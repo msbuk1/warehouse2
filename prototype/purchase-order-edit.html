@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="en-GB" data-theme="as400">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Warehouse 2 ERP static layout prototype: draft purchase order PO-20261206-001 with editable lines and lookup dialogs.">
+  <title>PO-20261206-001 · Warehouse 2</title>
+  <script>
+    (function () {
+      try {
+        var theme = window.localStorage.getItem("warehouse2.prototype.theme");
+        if (theme === "classic" || theme === "as400") {
+          document.documentElement.setAttribute("data-theme", theme);
+        }
+      } catch (error) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body data-page="purchase-orders">
+
+  <template id="page-content">
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="index.html">OVERVIEW</a></li>
+        <li>PURCHASING</li>
+        <li><a href="purchase-orders.html">PURCHASE ORDERS</a></li>
+        <li aria-current="page">NEW PO</li>
+      </ol>
+    </nav>
+
+    <header class="page-head">
+      <div>
+        <h1 class="page-title">PO-20261206-001</h1>
+        <p class="page-sub">PURCHASE ORDER · DRAFT · MAIN · GBP<span class="unsaved-marker" data-unsaved hidden>[ UNSAVED ]</span></p>
+      </div>
+      <div class="page-actions">
+        <span class="doc-status-line is-muted">
+          <span class="dot" aria-hidden="true"></span>
+          [ DRAFT ]
+        </span>
+        <a class="btn" href="purchase-orders.html">[ CANCEL ]</a>
+        <button class="btn" type="button" data-save-draft>[ SAVE DRAFT ]</button>
+        <button class="btn btn-primary" type="button" data-submit-po disabled>[ SUBMIT ]</button>
+      </div>
+    </header>
+
+    <div class="document-layout">
+      <div class="stack">
+        <ol class="workflow" aria-label="Purchase order status workflow">
+          <li class="flow-step is-current" aria-current="step">
+            <span class="flow-top">
+              <span class="dot dot-bright" aria-hidden="true"></span>
+              <span class="flow-label">DRAFT</span>
+            </span>
+            <span class="flow-meta">2026-12-06 08:05</span>
+          </li>
+          <li class="flow-step is-pending">
+            <span class="flow-top">
+              <span class="dot dot-faint" aria-hidden="true"></span>
+              <span class="flow-label">APPROVED</span>
+            </span>
+            <span class="flow-meta">NOT SUBMITTED</span>
+          </li>
+          <li class="flow-step is-pending">
+            <span class="flow-top">
+              <span class="dot dot-faint" aria-hidden="true"></span>
+              <span class="flow-label">SENT</span>
+            </span>
+            <span class="flow-meta">NOT SENT</span>
+          </li>
+          <li class="flow-step is-pending">
+            <span class="flow-top">
+              <span class="dot dot-faint" aria-hidden="true"></span>
+              <span class="flow-label">PARTIAL</span>
+            </span>
+            <span class="flow-meta">AWAITING RECEIPT</span>
+          </li>
+          <li class="flow-step is-pending">
+            <span class="flow-top">
+              <span class="dot dot-faint" aria-hidden="true"></span>
+              <span class="flow-label">RECEIVED</span>
+            </span>
+            <span class="flow-meta">—</span>
+          </li>
+        </ol>
+
+        <section class="panel" aria-labelledby="po-edit-header-title">
+          <div class="panel-head">
+            <h2 id="po-edit-header-title">ORDER HEADER</h2>
+            <span class="panel-meta">MAIN · GBP</span>
+          </div>
+          <div class="doc-form-grid" data-doc-form>
+            <div class="field">
+              <label for="po-supplier">SUPPLIER</label>
+              <span class="pick-field">
+                <input class="input" id="po-supplier" type="text" value="Northwind Components" readonly>
+                <button class="btn" type="button" data-pick="supplier" data-target="po-supplier" aria-label="Select supplier">[ ... ]</button>
+              </span>
+            </div>
+            <div class="field">
+              <label for="po-warehouse">WAREHOUSE</label>
+              <span class="select-wrap">
+                <select class="select" id="po-warehouse">
+                  <option>MAIN</option>
+                  <option>OVERFLOW</option>
+                </select>
+              </span>
+            </div>
+            <div class="field">
+              <label for="po-order-date">ORDER DATE</label>
+              <input class="input" id="po-order-date" type="date" value="2026-12-06">
+            </div>
+            <div class="field">
+              <label for="po-expected">EXPECTED</label>
+              <input class="input" id="po-expected" type="date" value="2026-12-13">
+            </div>
+            <div class="field">
+              <label for="po-buyer">BUYER</label>
+              <input class="input" id="po-buyer" type="text" value="MSBUK1" readonly>
+            </div>
+            <div class="field">
+              <label for="po-currency">CURRENCY</label>
+              <span class="select-wrap">
+                <select class="select" id="po-currency">
+                  <option>GBP</option>
+                  <option>EUR</option>
+                  <option>USD</option>
+                </select>
+              </span>
+            </div>
+            <div class="field">
+              <label for="po-terms">TERMS</label>
+              <span class="select-wrap">
+                <select class="select" id="po-terms">
+                  <option>Net 30</option>
+                  <option>Net 14</option>
+                  <option>COD</option>
+                </select>
+              </span>
+            </div>
+            <div class="field">
+              <label for="po-reference">REFERENCE</label>
+              <input class="input" id="po-reference" type="text" value="REQ-2026-0412">
+            </div>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="po-edit-lines-title">
+          <div class="panel-head">
+            <h2 id="po-edit-lines-title">ORDER LINES</h2>
+            <div class="panel-head-actions">
+              <span class="panel-meta" data-line-meta>04 LINES · 1,100 UNITS</span>
+              <button class="btn btn-sm" type="button" data-add-line>[ ADD LINE ]</button>
+            </div>
+          </div>
+
+          <div class="table-scroll">
+            <table class="data-table doc-table doc-edit-table" data-edit-lines>
+              <caption class="sr-only">Editable purchase order lines: SKU, description, quantity, unit of measure, unit cost, discount, line total and remove action.</caption>
+              <thead>
+                <tr>
+                  <th class="col-sku" scope="col">SKU</th>
+                  <th scope="col">DESCRIPTION</th>
+                  <th class="num col-qty" scope="col">QTY</th>
+                  <th class="col-uom" scope="col">UOM</th>
+                  <th class="num col-unit" scope="col">UNIT COST</th>
+                  <th class="num col-disc" scope="col">DISC %</th>
+                  <th class="num col-total" scope="col">LINE TOTAL</th>
+                  <th class="col-remove" scope="col" aria-label="Remove"></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="col-sku">
+                    <button class="line-sku" type="button" data-pick="product" data-target="line">[ FG-001-01 ]</button>
+                  </td>
+                  <td class="desc" data-line-desc>Industrial Bearing 6204</td>
+                  <td class="num col-qty">
+                    <input class="cell-input num" type="number" inputmode="numeric" min="0" step="1" value="500" data-line-qty aria-label="Quantity for FG-001-01">
+                  </td>
+                  <td class="col-uom" data-line-uom>EA</td>
+                  <td class="num col-unit">
+                    <input class="cell-input num" type="number" inputmode="decimal" min="0" step="0.01" value="4.82" data-line-cost aria-label="Unit cost for FG-001-01">
+                  </td>
+                  <td class="num col-disc">
+                    <input class="cell-input num" type="number" inputmode="numeric" min="0" max="100" step="1" value="0" data-line-disc aria-label="Discount percent for FG-001-01">
+                  </td>
+                  <td class="num col-total" data-line-total>£2,410.00</td>
+                  <td class="col-remove"><button class="row-remove" type="button" data-remove-line aria-label="Remove line FG-001-01">[ X ]</button></td>
+                </tr>
+                <tr>
+                  <td class="col-sku">
+                    <button class="line-sku" type="button" data-pick="product" data-target="line">[ RM-014-02 ]</button>
+                  </td>
+                  <td class="desc" data-line-desc>Steel Rod 12mm</td>
+                  <td class="num col-qty">
+                    <input class="cell-input num" type="number" inputmode="numeric" min="0" step="1" value="200" data-line-qty aria-label="Quantity for RM-014-02">
+                  </td>
+                  <td class="col-uom" data-line-uom>M</td>
+                  <td class="num col-unit">
+                    <input class="cell-input num" type="number" inputmode="decimal" min="0" step="0.01" value="8.15" data-line-cost aria-label="Unit cost for RM-014-02">
+                  </td>
+                  <td class="num col-disc">
+                    <input class="cell-input num" type="number" inputmode="numeric" min="0" max="100" step="1" value="0" data-line-disc aria-label="Discount percent for RM-014-02">
+                  </td>
+                  <td class="num col-total" data-line-total>£1,630.00</td>
+                  <td class="col-remove"><button class="row-remove" type="button" data-remove-line aria-label="Remove line RM-014-02">[ X ]</button></td>
+                </tr>
+                <tr>
+                  <td class="col-sku">
+                    <button class="line-sku" type="button" data-pick="product" data-target="line">[ PK-003-01 ]</button>
+                  </td>
+                  <td class="desc" data-line-desc>Shipping Carton 400×300</td>
+                  <td class="num col-qty">
+                    <input class="cell-input num" type="number" inputmode="numeric" min="0" step="1" value="400" data-line-qty aria-label="Quantity for PK-003-01">
+                  </td>
+                  <td class="col-uom" data-line-uom>EA</td>
+                  <td class="num col-unit">
+                    <input class="cell-input num" type="number" inputmode="decimal" min="0" step="0.01" value="0.74" data-line-cost aria-label="Unit cost for PK-003-01">
+                  </td>
+                  <td class="num col-disc">
+                    <input class="cell-input num" type="number" inputmode="numeric" min="0" max="100" step="1" value="0" data-line-disc aria-label="Discount percent for PK-003-01">
+                  </td>
+                  <td class="num col-total" data-line-total>£296.00</td>
+                  <td class="col-remove"><button class="row-remove" type="button" data-remove-line aria-label="Remove line PK-003-01">[ X ]</button></td>
+                </tr>
+                <tr class="is-invalid">
+                  <td class="col-sku">
+                    <button class="line-sku" type="button" data-pick="product" data-target="line">[ RM-022-01 ]</button>
+                  </td>
+                  <td class="desc" data-line-desc>Hydraulic Oil ISO 46</td>
+                  <td class="num col-qty is-invalid">
+                    <input class="cell-input num" type="number" inputmode="numeric" min="0" step="1" value="0" data-line-qty aria-label="Quantity for RM-022-01" aria-invalid="true">
+                    <p class="cell-error">[!] QTY MUST BE &gt; 0</p>
+                  </td>
+                  <td class="col-uom" data-line-uom>L</td>
+                  <td class="num col-unit">
+                    <input class="cell-input num" type="number" inputmode="decimal" min="0" step="0.01" value="3.20" data-line-cost aria-label="Unit cost for RM-022-01">
+                  </td>
+                  <td class="num col-disc">
+                    <input class="cell-input num" type="number" inputmode="numeric" min="0" max="100" step="1" value="0" data-line-disc aria-label="Discount percent for RM-022-01">
+                  </td>
+                  <td class="num col-total" data-line-total>£0.00</td>
+                  <td class="col-remove"><button class="row-remove" type="button" data-remove-line aria-label="Remove line RM-022-01">[ X ]</button></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="doc-summary">
+            <div class="doc-summary-left">
+              <p class="doc-summary-note"><strong data-line-count>04</strong> LINES · <strong data-unit-count>1,100</strong> UNITS</p>
+              <p class="doc-summary-note">ALL PRICES GBP · VAT STANDARD 20%</p>
+            </div>
+            <div class="doc-totals">
+              <dl class="totals-list">
+                <div class="totals-row">
+                  <dt>SUBTOTAL</dt>
+                  <dd data-subtotal>£4,336.00</dd>
+                </div>
+                <div class="totals-row">
+                  <dt>VAT 20%</dt>
+                  <dd data-vat>£867.20</dd>
+                </div>
+                <div class="totals-row is-total">
+                  <dt>TOTAL</dt>
+                  <dd data-grand-total>£5,203.20</dd>
+                </div>
+              </dl>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <aside class="rail" aria-label="Draft purchase order rail">
+        <section class="panel" aria-labelledby="po-checks-title">
+          <div class="panel-head">
+            <h2 id="po-checks-title">DOCUMENT CHECKS</h2>
+            <span class="panel-meta">LIVE</span>
+          </div>
+          <div class="rail-body">
+            <ul class="checks-list">
+              <li class="check-ok" data-check="supplier">
+                <span class="dot" aria-hidden="true"></span>
+                <span class="check-label">SUPPLIER</span>
+                <span class="check-value" data-check-value>[ SET ]</span>
+              </li>
+              <li class="check-idle" data-check="lines">
+                <span class="dot" aria-hidden="true"></span>
+                <span class="check-label">LINES</span>
+                <span class="check-value" data-check-value>[ 4 ]</span>
+              </li>
+              <li class="check-warn" data-check="quantities">
+                <span class="dot" aria-hidden="true"></span>
+                <span class="check-label">QUANTITIES</span>
+                <span class="check-value" data-check-value>[ 1 ERROR ]</span>
+              </li>
+            </ul>
+            <p class="checks-note" data-check-note>SUBMIT BLOCKED WHILE ERRORS EXIST</p>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="po-edit-related-title">
+          <div class="panel-head">
+            <h2 id="po-edit-related-title">RELATED</h2>
+            <span class="panel-meta">P2P</span>
+          </div>
+          <div class="rail-body">
+            <ul class="flag-list">
+              <li><span>REQUISITION</span><span>REQ-2026-0412</span></li>
+              <li><span>SUPPLIER PO</span><span class="flag-off">[ NONE ]</span></li>
+              <li><span>GRNS</span><span class="flag-off">[ NONE ]</span></li>
+            </ul>
+          </div>
+        </section>
+      </aside>
+    </div>
+
+    <template id="line-row-template">
+      <tr data-blank-line>
+        <td class="col-sku">
+          <button class="line-sku" type="button" data-pick="product" data-target="line">[ ... ]</button>
+        </td>
+        <td class="desc" data-line-desc></td>
+        <td class="num col-qty">
+          <input class="cell-input num" type="number" inputmode="numeric" min="0" step="1" value="" data-line-qty aria-label="Quantity">
+        </td>
+        <td class="col-uom" data-line-uom></td>
+        <td class="num col-unit">
+          <input class="cell-input num" type="number" inputmode="decimal" min="0" step="0.01" value="" data-line-cost aria-label="Unit cost">
+        </td>
+        <td class="num col-disc">
+          <input class="cell-input num" type="number" inputmode="numeric" min="0" max="100" step="1" value="0" data-line-disc aria-label="Discount percent">
+        </td>
+        <td class="num col-total" data-line-total>£0.00</td>
+        <td class="col-remove"><button class="row-remove" type="button" data-remove-line aria-label="Remove line">[ X ]</button></td>
+      </tr>
+    </template>
+  </template>
+
+  <dialog id="record-picker" class="picker" aria-labelledby="picker-title">
+    <div class="picker-head">
+      <h2 id="picker-title" data-picker-title>SELECT PRODUCT</h2>
+      <span class="panel-meta" data-picker-count aria-live="polite">[ 8 ]</span>
+      <button class="btn btn-sm" type="button" data-picker-close aria-label="Close picker">[ X ]</button>
+    </div>
+    <form class="picker-search" role="search" data-picker-search>
+      <label class="sr-only" for="picker-filter">Filter results</label>
+      <span class="search-lead" aria-hidden="true">===&gt;</span>
+      <input class="input" id="picker-filter" type="search" placeholder="TYPE TO FILTER PRODUCTS..." autocomplete="off">
+    </form>
+    <div class="picker-scroll">
+      <table class="data-table picker-table is-products" data-picker-table>
+        <caption class="sr-only">Lookup results. Use the search box, arrow keys and Enter to select a record.</caption>
+        <thead>
+          <tr>
+            <th class="col-p" scope="col">SKU</th>
+            <th class="col-p" scope="col">PRODUCT</th>
+            <th class="col-p picker-secondary" scope="col">CATEGORY</th>
+            <th class="col-p picker-secondary" scope="col">UOM</th>
+            <th class="col-p num picker-secondary" scope="col">WAC</th>
+            <th class="col-p num" scope="col">ON HAND</th>
+            <th class="col-s" scope="col">CODE</th>
+            <th class="col-s" scope="col">NAME</th>
+            <th class="col-s picker-secondary" scope="col">TERMS</th>
+            <th class="col-s" scope="col">LOCATION</th>
+          </tr>
+        </thead>
+        <tbody data-picker-rows></tbody>
+      </table>
+    </div>
+    <p class="picker-note">ARROW KEYS TO MOVE · ENTER TO SELECT · ESC TO CLOSE</p>
+  </dialog>
+
+  <noscript>
+    <p class="noscript">JAVASCRIPT IS REQUIRED TO BUILD THE PROTOTYPE SHELL.</p>
+  </noscript>
+
+</body>
+</html>

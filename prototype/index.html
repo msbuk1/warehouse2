@@ -38,7 +38,7 @@
     </header>
 
     <div class="proto-summary" aria-label="Prototype summary">
-      <span><strong>04</strong> SCREENS</span>
+      <span><strong>05</strong> SCREENS</span>
       <span><strong>02</strong> THEMES</span>
       <span><strong>00</strong> DEPENDENCIES</span>
       <span><strong>1440×900</strong> TARGET</span>
@@ -52,12 +52,13 @@
       <pre class="ascii-map" aria-label="Screen map">WAREHOUSE 2 / PROTOTYPE
 |
 +- MASTER DATA
-|  +- products.html ......... [ LIST ]
-|  `- product-form.html ..... [ FORM ]
+|  +- products.html ............ [ LIST ]
+|  `- product-form.html ........ [ FORM ]
 |
 `- PURCHASING
-   +- purchase-orders.html .. [ LIST ]
-   `- purchase-order.html ... [ DOCUMENT ]</pre>
+   +- purchase-orders.html ..... [ LIST ]
+   +- purchase-order.html ...... [ DOCUMENT ]
+   `- purchase-order-edit.html . [ DOCUMENT · DRAFT ]</pre>
     </section>
 
     <div class="screen-grid">
@@ -116,6 +117,21 @@
           <p>PO-20261205-001 with status workflow, header fields, four lines, totals, related documents and print.</p>
           <div class="screen-card-path">
             <span>purchase-order.html</span>
+            <span class="go">[ OPEN ]</span>
+          </div>
+        </div>
+      </a>
+
+      <a class="screen-card" href="purchase-order-edit.html">
+        <div class="screen-card-head">
+          <span class="ordinal">05</span>
+          <span class="kind">PURCHASING / DOCUMENT · DRAFT</span>
+        </div>
+        <div class="screen-card-body">
+          <h2>Purchase order draft</h2>
+          <p>Draft PO-20261206-001 with editable lines, live totals, line validation and product and supplier lookup dialogs.</p>
+          <div class="screen-card-path">
+            <span>purchase-order-edit.html</span>
             <span class="go">[ OPEN ]</span>
           </div>
         </div>

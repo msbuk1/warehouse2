@@ -23,8 +23,9 @@ C:\Users\msbuk\Documents\warehouse2\prototype\index.html
 | `product-form.html` | Product editor for `FG-001-01 / Industrial Bearing 6204` |
 | `purchase-orders.html` | Purchase order worklist, KPI strip and status filters |
 | `purchase-order.html` | Purchase order document `PO-20261205-001` and print view |
+| `purchase-order-edit.html` | Draft PO `PO-20261206-001` with editable lines, validation, totals and lookup dialogs |
 | `styles.css` | Tokens, shell, components, tables, responsive and print styles |
-| `app.js` | Shared shell injection, theme, drawer, filters, selection, pagination, toasts and print |
+| `app.js` | Shared shell injection, theme, drawer, filters, selection, pagination, draft editing, picker, toasts and print |
 | `README.md` | This file |
 
 ## Screen map
@@ -33,12 +34,13 @@ C:\Users\msbuk\Documents\warehouse2\prototype\index.html
 WAREHOUSE 2 / PROTOTYPE
 |
 +- MASTER DATA
-|  +- products.html ......... [ LIST ]
-|  `- product-form.html ..... [ FORM ]
+|  +- products.html ............ [ LIST ]
+|  `- product-form.html ........ [ FORM ]
 |
 `- PURCHASING
-   +- purchase-orders.html .. [ LIST ]
-   `- purchase-order.html ... [ DOCUMENT ]
+   +- purchase-orders.html ..... [ LIST ]
+   +- purchase-order.html ...... [ DOCUMENT ]
+   `- purchase-order-edit.html . [ DOCUMENT · DRAFT ]
 ```
 
 ## What to try
@@ -50,6 +52,9 @@ WAREHOUSE 2 / PROTOTYPE
 - **Global search** — the topbar search opens Products with a `?q=` filter.
 - **Product form** — the barcode deliberately shows an invalid state. `SAVE DRAFT` simulates a save; `SAVE & CLOSE` simulates save then returns to Products.
 - **Purchase order** — the line totals, VAT and received value are static. `PRINT` calls `window.print()`, `COPY` copies the PO number, and the other actions show prototype toasts.
+- **Draft editing** — open `purchase-order-edit.html`. Changing quantity, unit cost or discount updates the line total, subtotal, VAT, grand total, counts and document checks immediately. The last line deliberately has quantity `0`; `SUBMIT` stays disabled until it is corrected. `[ ADD LINE ]` clones a blank row and focuses its SKU button; removing a row with values asks for confirmation.
+- **Draft state** — only one blank line can exist at a time, and the `[ UNSAVED ]` marker clears on save.
+- **Lookup dialog** — open the supplier picker with `[ ... ]`, or the product picker from any SKU cell. Type to filter live, use ArrowUp/ArrowDown and Enter, or click a row. Products already on the document carry `[ ADDED ]` but remain selectable. The dialog closes with Escape, `[ X ]` or a selection and returns focus to the trigger.
 - **Responsive** — below 980px the sidebar becomes a drawer. The drawer closes with Escape, the backdrop or `[ X ]`; focus returns to the menu button.
 - **Sidebar accordion** — Overview is a direct link. Every other group is a single-open accordion: all groups start closed, only one can be open, the parent row toggles `[ + ]` / `[ - ]`, and the group containing the current page keeps a 6×6 active dot beside its label even when closed. The open group is not remembered across page loads. The sidebar remains the only scroll container.
 - **Print** — use `[ PRINT ]` on the purchase order. The print stylesheet hides the shell, navigation, rail, notes and actions and prints the header, lines and totals.
@@ -66,7 +71,7 @@ WAREHOUSE 2 / PROTOTYPE
 
 **Static by design.** There is no persistence, API or business logic. Save, copy, receive, cancel, import, export, new PO, new product, deactivate, add note and view supplier are local or simulated.
 
-**Navigation is mostly stubbed.** Only the four review screens are implemented. Sidebar items without a link are deliberately inert. Sidebar groups other than Overview are a single-open accordion; the group containing the current page shows a square active dot whether open or closed. Every product row opens the single `FG-001-01` form and every PO row opens the single `PO-20261205-001` document.
+**Navigation is mostly stubbed.** Only the five review screens are implemented. Sidebar items without a link are deliberately inert. Sidebar groups other than Overview are a single-open accordion; the group containing the current page shows a square active dot whether open or closed. Every product row opens the single `FG-001-01` form and every PO row opens the single `PO-20261205-001` document.
 
 **No overflow menus in v1.** Row actions stay inline in the table and the document rail, with bulk actions in the selection bar. There is no per-row context menu or `...` overflow menu anywhere in the prototype.
 
@@ -76,11 +81,13 @@ WAREHOUSE 2 / PROTOTYPE
 
 **The invalid barcode is a layout sample.** `501234567890` is intentionally 12 digits. The form does not block saving; validation is not wired to the prototype buttons.
 
+**The invalid draft line is deliberate.** `RM-022-01` starts with quantity `0` so the validation, document checks and disabled `SUBMIT` state can be reviewed. Correcting the quantity enables `SUBMIT`; nothing is sent anywhere.
+
 **Some rail content had to be invented.** Supplier contact details, `SUP-0007`, attachment names, requisition and audit entries are plausible filler to review density. All PO line values and totals in the document use the supplied figures.
 
 **Theme scope.** AS/400 is the default, matching `DESIGN.md`. Classic is the light theme only; its dark token set is not exposed in this prototype. Classic is blue-tinted: reverse video and progress fills are blue, and KPI values use blue, teal, amber and green. The `info` token is now documented in `DESIGN.md`. Scanlines and glow exist only on AS/400.
 
-**Responsive choices.** The sidebar drawer starts at 980px; form and document rails stack at 1100px; the form grid becomes one column at 620px. The topbar user label is hidden on narrow screens. The status filter packs tightly on phones and scrolls inside its own border if needed.
+**Responsive choices.** The sidebar drawer starts at 980px; form and document rails stack at 1100px; the form grid becomes one column at 620px. The draft header grid steps from four columns to two at 980px and one at 620px. The record picker fills the viewport at 760px and hides its secondary result columns. The topbar user label is hidden on narrow screens. The status filter packs tightly on phones and scrolls inside its own border if needed.
 
 **Document actions.** The five actions are laid out as `BACK / PRINT / COPY` then `RECEIVE / CANCEL` so the document and its action rail fit 1440×900. On mobile the rail follows the document and the line table scrolls horizontally.
 

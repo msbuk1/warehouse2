@@ -13,6 +13,25 @@
      Shared shell
      ----------------------------------------------------------------------- */
 
+  var PICKER_DATA = {
+    product: [
+      { sku: "FG-001-01", name: "Industrial Bearing 6204", category: "Bearings", uom: "EA", wac: 4.82, onHand: 1240 },
+      { sku: "RM-014-02", name: "Steel Rod 12mm", category: "Raw Material", uom: "M", wac: 8.15, onHand: 860 },
+      { sku: "PK-003-01", name: "Shipping Carton 400×300", category: "Packaging", uom: "EA", wac: 0.74, onHand: 3200 },
+      { sku: "FG-002-01", name: "Hydraulic Pump HP-40", category: "Hydraulics", uom: "EA", wac: 128.5, onHand: 64 },
+      { sku: "RM-022-01", name: "Hydraulic Oil ISO 46", category: "Lubricants", uom: "L", wac: 3.2, onHand: 540 },
+      { sku: "FG-003-01", name: "Conveyor Roller 50mm", category: "Conveyors", uom: "EA", wac: 12.95, onHand: 210 },
+      { sku: "PK-004-01", name: "Pallet Wrap 500mm", category: "Packaging", uom: "ROLL", wac: 6.4, onHand: 180 },
+      { sku: "RM-031-01", name: "Aluminium Sheet 2mm", category: "Raw Material", uom: "M2", wac: 18.75, onHand: 96 }
+    ],
+    supplier: [
+      { code: "SUP-0007", name: "Northwind Components", terms: "Net 30", location: "LEEDS · GB" },
+      { code: "SUP-0012", name: "Baltic Fasteners", terms: "Net 14", location: "RIGA · LV" },
+      { code: "SUP-0021", name: "Meridian Packaging", terms: "Net 30", location: "SHEFFIELD · GB" },
+      { code: "SUP-0034", name: "Vertex Hydraulics", terms: "COD", location: "COVENTRY · GB" }
+    ]
+  };
+
   var NAV = [
     {
       label: "Overview",
@@ -167,7 +186,7 @@
       '<input class="input" id="global-search" name="q" type="search" placeholder="SEARCH PRODUCTS / SKU" autocomplete="off">' +
       "</form>" +
       '<div class="topbar-actions">' +
-      '<a class="btn btn-sm" href="purchase-orders.html">[ NEW PO ]</a>' +
+      '<a class="btn btn-sm" href="purchase-order-edit.html">[ NEW PO ]</a>' +
       '<div class="theme-switch" role="group" aria-label="Colour theme">' +
       '<button type="button" data-set-theme="classic" aria-pressed="false">CLASSIC</button>' +
       '<button type="button" data-set-theme="as400" aria-pressed="true">AS/400</button>' +
@@ -868,6 +887,728 @@
   }
 
   /* -----------------------------------------------------------------------
+     Draft purchase order editor & record picker
+     ----------------------------------------------------------------------- */
+
+  function formatMoney(pence) {
+    var sign = pence < 0 ? "-" : "";
+    var text = (Math.abs(pence) / 100)
+      .toFixed(2)
+      .replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    return sign + "\u00a3" + text;
+  }
+
+  function formatNumber(value) {
+    var rounded = Math.round((value + 0) * 100) / 100;
+    if (!isFinite(rounded)) {
+      rounded = 0;
+    }
+    var parts = String(rounded).split(".");
+    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    return parts.join(".");
+  }
+
+  function setCellValidation(input, message) {
+    var cell = input.closest("td");
+    if (!cell) {
+      return false;
+    }
+
+    var error = cell.querySelector(".cell-error");
+    if (message) {
+      cell.classList.add("is-invalid");
+      input.setAttribute("aria-invalid", "true");
+      if (!error) {
+        error = document.createElement("p");
+        error.className = "cell-error";
+        cell.appendChild(error);
+      }
+      error.textContent = "[!] " + message;
+      return true;
+    }
+
+    cell.classList.remove("is-invalid");
+    input.removeAttribute("aria-invalid");
+    if (error) {
+      error.remove();
+    }
+    return false;
+  }
+
+  function setCheck(name, tone, value) {
+    var row = document.querySelector('[data-check="' + name + '"]');
+    if (!row) {
+      return;
+    }
+
+    row.classList.remove("check-ok", "check-warn", "check-idle");
+    row.classList.add("check-" + tone);
+
+    var valueElement = row.querySelector("[data-check-value]");
+    if (valueElement) {
+      valueElement.textContent = value;
+    }
+  }
+
+  function setDraftUnsaved(dirty) {
+    var marker = document.querySelector("[data-unsaved]");
+    if (!marker) {
+      return;
+    }
+    marker.hidden = !dirty;
+  }
+
+  function rowHasValues(row) {
+    var skuButton = row.querySelector(".line-sku");
+    var sku = skuButton
+      ? skuButton.textContent.replace(/[\[\]]/g, "").trim()
+      : "";
+    if (sku && sku !== "...") {
+      return true;
+    }
+
+    var description = row.querySelector("[data-line-desc]");
+    if (description && description.textContent.trim()) {
+      return true;
+    }
+
+    var quantity = row.querySelector("[data-line-qty]");
+    if (quantity && quantity.value.trim() !== "") {
+      return true;
+    }
+
+    var cost = row.querySelector("[data-line-cost]");
+    if (cost && cost.value.trim() !== "") {
+      return true;
+    }
+
+    var discount = row.querySelector("[data-line-disc]");
+    if (discount && discount.value.trim() !== "") {
+      if (parseFloat(discount.value) !== 0) {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
+  function refreshDraftEditor() {
+    var table = document.querySelector("[data-edit-lines]");
+    if (!table) {
+      return;
+    }
+
+    var rows = Array.prototype.slice.call(
+      table.querySelectorAll("tbody tr")
+    );
+    var subtotal = 0;
+    var units = 0;
+    var errorCount = 0;
+    var blankLine = false;
+
+    rows.forEach(function (row) {
+      var skuButton = row.querySelector(".line-sku");
+      var sku = skuButton
+        ? skuButton.textContent.replace(/[\[\]]/g, "").trim()
+        : "";
+
+      if (!sku || sku === "...") {
+        row.setAttribute("data-blank-line", "");
+        blankLine = true;
+      } else {
+        row.removeAttribute("data-blank-line");
+      }
+    });
+
+    rows.forEach(function (row) {
+      var quantityInput = row.querySelector("[data-line-qty]");
+      var costInput = row.querySelector("[data-line-cost]");
+      var discountInput = row.querySelector("[data-line-disc]");
+      var totalCell = row.querySelector("[data-line-total]");
+
+      if (!quantityInput || !costInput || !discountInput) {
+        return;
+      }
+
+      var quantity = parseFloat(quantityInput.value);
+      var cost = parseFloat(costInput.value);
+      var discount = parseFloat(discountInput.value);
+
+      var quantityValid = !isNaN(quantity) && quantity > 0;
+      var costValid = !isNaN(cost) && cost >= 0;
+      var discountValid = !isNaN(discount) && discount >= 0 && discount <= 100;
+
+      var rowErrors = 0;
+      if (setCellValidation(quantityInput, quantityValid ? "" : "QTY MUST BE > 0")) {
+        rowErrors += 1;
+      }
+      if (setCellValidation(costInput, costValid ? "" : "UNIT COST MUST BE >= 0")) {
+        rowErrors += 1;
+      }
+      if (setCellValidation(discountInput, discountValid ? "" : "DISC MUST BE 0-100")) {
+        rowErrors += 1;
+      }
+
+      errorCount += rowErrors;
+      row.classList.toggle("is-invalid", rowErrors > 0);
+
+      var safeQuantity = quantityValid ? quantity : 0;
+      var safeCost = costValid ? cost : 0;
+      var safeDiscount = discountValid ? discount : 0;
+      var linePence = Math.round(
+        (safeQuantity * Math.round(safeCost * 100) * (100 - safeDiscount)) / 100
+      );
+
+      if (totalCell) {
+        totalCell.textContent = formatMoney(linePence);
+      }
+
+      subtotal += linePence;
+      units += safeQuantity;
+    });
+
+    var vat = Math.round(subtotal * 0.2);
+    var total = subtotal + vat;
+    var lineCount = rows.length;
+
+    Array.prototype.forEach.call(
+      document.querySelectorAll("[data-line-count]"),
+      function (element) {
+        element.textContent = padNumber(lineCount);
+      }
+    );
+
+    Array.prototype.forEach.call(
+      document.querySelectorAll("[data-unit-count]"),
+      function (element) {
+        element.textContent = formatNumber(units);
+      }
+    );
+
+    Array.prototype.forEach.call(
+      document.querySelectorAll("[data-subtotal]"),
+      function (element) {
+        element.textContent = formatMoney(subtotal);
+      }
+    );
+
+    Array.prototype.forEach.call(
+      document.querySelectorAll("[data-vat]"),
+      function (element) {
+        element.textContent = formatMoney(vat);
+      }
+    );
+
+    Array.prototype.forEach.call(
+      document.querySelectorAll("[data-grand-total]"),
+      function (element) {
+        element.textContent = formatMoney(total);
+      }
+    );
+
+    var lineMeta = document.querySelector("[data-line-meta]");
+    if (lineMeta) {
+      lineMeta.textContent =
+        padNumber(lineCount) + " LINES \u00b7 " + formatNumber(units) + " UNITS";
+    }
+
+    var supplierInput = document.getElementById("po-supplier");
+    var supplierSet = !!(supplierInput && supplierInput.value.trim());
+
+    setCheck(
+      "supplier",
+      supplierSet ? "ok" : "warn",
+      supplierSet ? "[ SET ]" : "[ MISSING ]"
+    );
+    setCheck(
+      "lines",
+      lineCount > 0 ? "idle" : "warn",
+      "[ " + lineCount + " ]"
+    );
+    setCheck(
+      "quantities",
+      errorCount > 0 ? "warn" : "ok",
+      errorCount > 0
+        ? "[ " + errorCount + " ERROR" + (errorCount === 1 ? "" : "S") + " ]"
+        : "[ OK ]"
+    );
+
+    var checkNote = document.querySelector("[data-check-note]");
+    if (checkNote) {
+      checkNote.textContent =
+        errorCount === 0 && supplierSet
+          ? "ALL CHECKS PASS \u00b7 READY TO SUBMIT"
+          : "SUBMIT BLOCKED WHILE ERRORS EXIST";
+    }
+
+    var addButton = document.querySelector("[data-add-line]");
+    if (addButton) {
+      addButton.disabled = blankLine;
+    }
+
+    var submitButton = document.querySelector("[data-submit-po]");
+    if (submitButton) {
+      submitButton.disabled = errorCount > 0 || !supplierSet;
+    }
+  }
+
+  function initDraftEditor() {
+    var table = document.querySelector("[data-edit-lines]");
+    if (!table) {
+      return;
+    }
+
+    var body = table.querySelector("tbody");
+    var template = document.getElementById("line-row-template");
+    var addButton = document.querySelector("[data-add-line]");
+    var saveButton = document.querySelector("[data-save-draft]");
+    var submitButton = document.querySelector("[data-submit-po]");
+    var headerForm = document.querySelector("[data-doc-form]");
+
+    table.addEventListener("input", function () {
+      setDraftUnsaved(true);
+      refreshDraftEditor();
+    });
+    table.addEventListener("change", function () {
+      setDraftUnsaved(true);
+      refreshDraftEditor();
+    });
+
+    table.addEventListener("keydown", function (event) {
+      if (event.key !== "Enter") {
+        return;
+      }
+
+      var input = event.target;
+      var field = "";
+
+      if (input.hasAttribute("data-line-qty")) {
+        field = "data-line-qty";
+      } else if (input.hasAttribute("data-line-cost")) {
+        field = "data-line-cost";
+      } else if (input.hasAttribute("data-line-disc")) {
+        field = "data-line-disc";
+      }
+
+      if (!field) {
+        return;
+      }
+
+      event.preventDefault();
+
+      var row = input.closest("tr");
+      var nextRow = row ? row.nextElementSibling : null;
+      if (!nextRow) {
+        return;
+      }
+
+      var nextInput = nextRow.querySelector("[" + field + "]");
+      if (nextInput) {
+        nextInput.focus();
+      }
+    });
+
+    table.addEventListener("click", function (event) {
+      var removeButton = event.target.closest("[data-remove-line]");
+      if (!removeButton) {
+        return;
+      }
+
+      var row = removeButton.closest("tr");
+      if (!row) {
+        return;
+      }
+
+      var skuButton = row.querySelector(".line-sku");
+      var sku = skuButton
+        ? skuButton.textContent.replace(/[\[\]]/g, "").trim()
+        : "";
+
+      if (rowHasValues(row)) {
+        var label = sku && sku !== "..." ? " " + sku : "";
+        if (!window.confirm("REMOVE LINE" + label + "?")) {
+          return;
+        }
+      }
+
+      row.remove();
+      setDraftUnsaved(true);
+      refreshDraftEditor();
+    });
+
+    if (addButton && template && body) {
+      addButton.addEventListener("click", function () {
+        var fragment = template.content.cloneNode(true);
+        var newRow = fragment.querySelector("tr");
+        body.appendChild(fragment);
+        setDraftUnsaved(true);
+        refreshDraftEditor();
+        if (newRow) {
+          var skuButton = newRow.querySelector(".line-sku");
+          if (skuButton) {
+            skuButton.focus();
+          }
+        }
+      });
+    }
+
+    if (saveButton) {
+      saveButton.addEventListener("click", function () {
+        setDraftUnsaved(false);
+        showToast("DRAFT SAVED \u00b7 PO-20261206-001 \u00b7 LOCAL ONLY");
+      });
+    }
+
+    if (submitButton) {
+      submitButton.addEventListener("click", function () {
+        if (submitButton.disabled) {
+          return;
+        }
+        setDraftUnsaved(false);
+        showToast("SUBMIT \u00b7 PO-20261206-001 \u00b7 APPROVAL NOT WIRED IN PROTOTYPE");
+      });
+    }
+
+    if (headerForm) {
+      headerForm.addEventListener("input", function () {
+        setDraftUnsaved(true);
+        refreshDraftEditor();
+      });
+      headerForm.addEventListener("change", function () {
+        setDraftUnsaved(true);
+        refreshDraftEditor();
+      });
+    }
+
+    refreshDraftEditor();
+  }
+
+  function initRecordPicker() {
+    var dialog = document.getElementById("record-picker");
+    if (!dialog) {
+      return;
+    }
+
+    var title = dialog.querySelector("[data-picker-title]");
+    var count = dialog.querySelector("[data-picker-count]");
+    var searchForm = dialog.querySelector("[data-picker-search]");
+    var searchInput = dialog.querySelector("#picker-filter");
+    var table = dialog.querySelector("[data-picker-table]");
+    var body = dialog.querySelector("[data-picker-rows]");
+    var closeButton = dialog.querySelector("[data-picker-close]");
+    var mode = "product";
+    var filtered = [];
+    var activeIndex = -1;
+    var trigger = null;
+
+    function documentSkuSet() {
+      var skus = {};
+      var buttons = document.querySelectorAll("[data-edit-lines] .line-sku");
+      Array.prototype.forEach.call(buttons, function (button) {
+        var sku = button.textContent.replace(/[\[\]]/g, "").trim();
+        if (sku && sku !== "...") {
+          skus[sku] = true;
+        }
+      });
+      return skus;
+    }
+
+    function setActive(index) {
+      var rows = Array.prototype.slice.call(
+        body.querySelectorAll("[data-picker-row]")
+      );
+      if (!rows.length) {
+        activeIndex = -1;
+        return;
+      }
+
+      if (index < 0) {
+        index = 0;
+      }
+      if (index >= rows.length) {
+        index = rows.length - 1;
+      }
+      activeIndex = index;
+
+      rows.forEach(function (row, rowIndex) {
+        var selected = rowIndex === index;
+        row.classList.toggle("is-selected", selected);
+        row.setAttribute("aria-selected", selected ? "true" : "false");
+      });
+
+      if (rows[index] && rows[index].scrollIntoView) {
+        rows[index].scrollIntoView({ block: "nearest" });
+      }
+    }
+
+    function renderRows() {
+      var query = searchInput ? searchInput.value.trim().toLowerCase() : "";
+      var data = PICKER_DATA[mode] || [];
+
+      filtered = data.filter(function (item) {
+        if (!query) {
+          return true;
+        }
+
+        var haystack =
+          mode === "product"
+            ? [item.sku, item.name, item.category, item.uom].join(" ")
+            : [item.code, item.name, item.terms, item.location].join(" ");
+        return haystack.toLowerCase().indexOf(query) !== -1;
+      });
+
+      if (count) {
+        count.textContent = "[ " + filtered.length + " ]";
+      }
+
+      if (!filtered.length) {
+        body.innerHTML =
+          '<tr class="picker-empty"><td colspan="' +
+          (mode === "product" ? 6 : 4) +
+          '">NO MATCHES \u00b7 ADJUST THE SEARCH</td></tr>';
+        activeIndex = -1;
+        return;
+      }
+
+      var added = mode === "product" ? documentSkuSet() : {};
+
+      body.innerHTML = filtered
+        .map(function (item, index) {
+          if (mode === "product") {
+            var marker = added[item.sku]
+              ? ' <span class="picker-added">[ ADDED ]</span>'
+              : "";
+            return (
+              '<tr data-picker-row data-index="' +
+              index +
+              '" aria-selected="false">' +
+              '<td class="col-p"><span class="sku">' +
+              item.sku +
+              "</span>" +
+              marker +
+              "</td>" +
+              '<td class="col-p">' +
+              item.name +
+              "</td>" +
+              '<td class="col-p picker-secondary">' +
+              item.category +
+              "</td>" +
+              '<td class="col-p picker-secondary">' +
+              item.uom +
+              "</td>" +
+              '<td class="col-p num picker-secondary">' +
+              formatMoney(Math.round(item.wac * 100)) +
+              "</td>" +
+              '<td class="col-p num">' +
+              formatNumber(item.onHand) +
+              "</td>" +
+              "</tr>"
+            );
+          }
+
+          return (
+            '<tr data-picker-row data-index="' +
+            index +
+            '" aria-selected="false">' +
+            '<td class="col-s"><span class="sku">' +
+            item.code +
+            "</span></td>" +
+            '<td class="col-s">' +
+            item.name +
+            "</td>" +
+            '<td class="col-s picker-secondary">' +
+            item.terms +
+            "</td>" +
+            '<td class="col-s">' +
+            item.location +
+            "</td>" +
+            "</tr>"
+          );
+        })
+        .join("");
+
+      setActive(0);
+    }
+
+    function moveActive(delta) {
+      if (!filtered.length) {
+        return;
+      }
+
+      var next = activeIndex + delta;
+      if (next < 0) {
+        next = filtered.length - 1;
+      }
+      if (next >= filtered.length) {
+        next = 0;
+      }
+      setActive(next);
+    }
+
+    function choose(index) {
+      var item = filtered[index];
+      if (!item) {
+        return;
+      }
+
+      if (mode === "product") {
+        var row = trigger ? trigger.closest("tr") : null;
+        if (row) {
+          row.removeAttribute("data-blank-line");
+          var skuButton = row.querySelector(".line-sku");
+          var description = row.querySelector("[data-line-desc]");
+          var uom = row.querySelector("[data-line-uom]");
+          var costInput = row.querySelector("[data-line-cost]");
+          var quantityInput = row.querySelector("[data-line-qty]");
+
+          if (skuButton) {
+            skuButton.textContent = "[ " + item.sku + " ]";
+          }
+          if (description) {
+            description.textContent = item.name;
+          }
+          if (uom) {
+            uom.textContent = item.uom;
+          }
+          if (costInput) {
+            costInput.value = item.wac.toFixed(2);
+          }
+          if (quantityInput) {
+            quantityInput.setAttribute("aria-label", "Quantity for " + item.sku);
+          }
+          if (costInput) {
+            costInput.setAttribute("aria-label", "Unit cost for " + item.sku);
+          }
+        }
+      } else {
+        var target = null;
+        var targetId = trigger ? trigger.getAttribute("data-target") : "";
+        if (targetId) {
+          target = document.getElementById(targetId);
+        }
+        if (!target) {
+          target = document.getElementById("po-supplier");
+        }
+        if (target) {
+          target.value = item.name;
+        }
+      }
+
+      setDraftUnsaved(true);
+      dialog.close();
+      refreshDraftEditor();
+    }
+
+    function openPicker(opener) {
+      mode = opener.getAttribute("data-pick") === "supplier" ? "supplier" : "product";
+      trigger = opener;
+
+      if (table) {
+        table.classList.toggle("is-products", mode === "product");
+        table.classList.toggle("is-suppliers", mode === "supplier");
+      }
+
+      if (title) {
+        title.textContent = mode === "product" ? "SELECT PRODUCT" : "SELECT SUPPLIER";
+      }
+
+      if (searchInput) {
+        searchInput.value = "";
+        searchInput.placeholder =
+          mode === "product"
+            ? "TYPE TO FILTER PRODUCTS..."
+            : "TYPE TO FILTER SUPPLIERS...";
+      }
+
+      renderRows();
+
+      if (!dialog.open) {
+        dialog.showModal();
+      }
+      if (searchInput) {
+        searchInput.focus();
+      }
+    }
+
+    document.addEventListener("click", function (event) {
+      var opener = event.target.closest("[data-pick]");
+      if (!opener) {
+        return;
+      }
+      event.preventDefault();
+      openPicker(opener);
+    });
+
+    if (searchForm) {
+      searchForm.addEventListener("submit", function (event) {
+        event.preventDefault();
+      });
+    }
+
+    if (searchInput) {
+      searchInput.addEventListener("input", renderRows);
+      searchInput.addEventListener("keydown", function (event) {
+        if (event.key === "ArrowDown") {
+          event.preventDefault();
+          moveActive(1);
+          return;
+        }
+        if (event.key === "ArrowUp") {
+          event.preventDefault();
+          moveActive(-1);
+          return;
+        }
+        if (event.key === "Enter") {
+          event.preventDefault();
+          choose(activeIndex);
+          return;
+        }
+        if (event.key === "Escape") {
+          event.preventDefault();
+          dialog.close();
+        }
+      });
+    }
+
+    if (body) {
+      function activateRow(event) {
+        var row = event.target.closest("[data-picker-row]");
+        if (!row) {
+          return;
+        }
+        var index = parseInt(row.getAttribute("data-index"), 10);
+        if (isNaN(index)) {
+          return;
+        }
+        setActive(index);
+        choose(index);
+      }
+
+      body.addEventListener("click", activateRow);
+      body.addEventListener("dblclick", activateRow);
+    }
+
+    if (closeButton) {
+      closeButton.addEventListener("click", function () {
+        dialog.close();
+      });
+    }
+
+    dialog.addEventListener("cancel", function (event) {
+      event.preventDefault();
+      dialog.close();
+    });
+
+    dialog.addEventListener("close", function () {
+      var opener = trigger;
+      trigger = null;
+      if (opener && typeof opener.focus === "function" && document.body.contains(opener)) {
+        opener.focus();
+      }
+    });
+  }
+
+  /* -----------------------------------------------------------------------
      Boot
      ----------------------------------------------------------------------- */
 
@@ -877,6 +1618,8 @@
     initSidebar();
     initDrawer();
     initGlobalActions();
+    initDraftEditor();
+    initRecordPicker();
 
     document.querySelectorAll("[data-table]").forEach(function (table) {
       initTable(table);

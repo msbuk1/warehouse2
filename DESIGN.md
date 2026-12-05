@@ -359,6 +359,66 @@ Same skeleton as master data, plus:
 - **Rail** (right, 300px): supplier, related documents, audit trail, actions. Missing related documents use `[ NONE ]` / `[ NOT MATCHED ]`, never blanks. Audit entries are reverse-chronological with timestamp, text and actor.
 - Rail actions: back/print/copy in a 3-up row; workflow actions (receive, cancel) full width below. The destructive action is `danger-quiet`.
 
+### Draft documents
+
+An editable transactional document: same header, workflow strip, lines panel and rail as Transactional document above. Only the differences are listed here.
+
+- Status is `[ DRAFT ]` in the actions slot; the current workflow step is reverse video, later steps stay pending.
+- Header values become inputs/selects. Foreign keys are a read-only value plus a `[ ... ]` browse button that opens the record picker (see Components); they are never free text.
+- Lines are an editable table at document density:
+
+| Column | Behaviour |
+|---|---|
+| SKU | `[ ... ]` opens the record picker |
+| Description | auto-filled from the product, read-only |
+| Quantity, unit cost, discount % | numeric inputs, right-aligned tabular |
+| UOM | read-only, from the product |
+| Line total | derived, never editable |
+| Remove | `[ X ]` at the row end |
+
+- `[ ADD LINE ]` appends one blank row and moves focus to its SKU cell; the table never shows more than one blank row. With no lines it shows the empty state.
+- Line total, subtotal, VAT and grand total recompute on every input event. Money uses integer minor units or `Decimal`; never binary floats.
+- Editable rows do not reverse on hover; the focused input is the interaction state. Reverse video still applies to read-only row selection and approved documents.
+- Validation follows the Input invalid treatment (dashed `ink-bright`, `[!]` under the field) plus an `[!]` marker on the row. No red.
+
+| Field | Rule |
+|---|---|
+| Product | required |
+| Quantity | `> 0` |
+| Unit cost | `≥ 0` |
+| Discount % | `0–100` |
+
+- `[ SAVE DRAFT ]` is always enabled, even with incomplete data. `[ SUBMIT ]` stays disabled until there are zero errors and the required header fields are set; the checks rail shows the error count.
+- Explicit save only — no autosave. Unsaved edits show `[ UNSAVED ]` next to the title and leaving the screen warns. Removing a non-empty line asks for confirmation; the last line may be removed, leaving the empty state.
+- Keyboard: native Tab order. `Enter` moves down the same column instead of submitting; `Escape` closes the record picker only.
+
+### Journal entry
+
+A transactional document variant for the general ledger: same header, lines panel, summary and rail.
+
+- Header: journal number, date, period, reference, description in the standard meta grid.
+- Lines table: account, description, debit, credit. Exactly one of debit/credit per line — both blank or both filled is invalid. Amounts are two decimals, right-aligned tabular.
+- Footer: total debit, total credit and the difference. Balanced shows `[ BALANCED ]` in the success treatment; unbalanced shows `OUT OF BALANCE [ n ]` in the warning treatment, and `[ POST ]` stays disabled.
+- Rail checks before posting: period open, balanced, at least two lines, all accounts postable.
+- A posted journal is read-only. Corrections are a reversing journal, never an edit.
+- `[ POST ]` posts the whole journal in one command, honouring the one-aggregate, one-write-path rule.
+
+### Dashboard
+
+- KPI strip across the top: four cells with the same contract as Transactional list.
+- Below, a panel grid: one primary worklist panel plus chart panels. 2 columns at desktop, 1 column at ≤1100px, gap `8–10px`; charts `180–240px` tall.
+- Charts use the `chart-1…chart-5` ramp only — no gradients, no rounded corners, no 3D. Axes and gridlines use `line`; labels `9.5px` uppercase; legends uppercase. `info` may accent one series; nothing else is coloured.
+- Every panel has a `screen-deep` header strip with a right-aligned meta label; empty panels use the standard empty state.
+- No chart library is mandated; SVG or canvas is fine if it keeps these tokens.
+
+### Reports
+
+- Parameter panel above the results: date range, filters, `[ RUN ]` primary and `[ RESET ]`.
+- Results panel header: report title, period, generated timestamp and `[ n ] ROWS`; actions `[ EXPORT CSV ]` and `[ PRINT ]`.
+- Results use the data table (see Components), with a totals row at the foot where applicable. Pagination is for screen use only.
+- A report is either tabular or charted, not both by default; use charts only when the report is defined as a chart report.
+- Print: parameters collapse to one header line (title, period, filters), the parameter panel and action buttons hide, and the footer follows Print above. Empty results print `NO DATA FOR PERIOD`.
+
 ### Action model
 
 - Row actions are inline in the table, maximum two. There is no overflow menu and no right-click menu in v1.
@@ -366,6 +426,7 @@ Same skeleton as master data, plus:
 - Document actions sit in the page header (status) and the rail (workflow, print, copy).
 - State-changing actions require a confirmation dialog. A destructive confirmation uses the solid reverse fill, not coloured text on white.
 - Keyboard order follows DOM order: page actions → filters → table → bulk → pagination → rail.
+- Foreign-key fields are chosen with the record picker (see Components), never typed as free text.
 
 ### Print
 
@@ -554,6 +615,25 @@ Native `<dialog>` in the top layer. Card: square, `screen-soft`, `1px line-stron
 - Title `20px/700` `ink-bright`; subtitle `10.5px` `ink-dim`.
 - Backdrop: `rgba(0,4,1,0.74)` dark, `rgba(0,36,13,0.45)` light.
 - Fields separated by `1px dashed line`, no gap-only grouping.
+
+### Record picker
+
+Native `<dialog>` in the top layer (see Dialog). Card: square, `screen-soft`, `1px line-strong`, `glow`, `min(720px, calc(100vw - 28px))`, max height `min(88vh, 800px)`.
+
+- Head on `screen-deep`: title `SELECT PRODUCT` / `SELECT SUPPLIER` (`20px/700` `ink-bright`), result count `[ n ]`, `[ X ]` close.
+- Search field directly under the head: `===>` lead-in, autofocus. Results filter live on input; no Apply button.
+- Results are a dense data table (see Data table):
+
+| Picker | Columns |
+|---|---|
+| Product | SKU, product, category, UOM, WAC, on hand |
+| Supplier | code, name, terms, location |
+
+Header `screen-deep` `9.5px/700` uppercase; rows `12px`; bottom `1px dashed line`. Hover and the selected row use reverse video.
+
+- Keyboard: `Up`/`Down` move the selected row, `Enter` selects, `Escape` closes, double-click selects. `aria-selected` marks the active row. Focus returns to the field or button that opened the picker.
+- Single-select only in v1. Products already on the document are marked `[ ADDED ]` but remain selectable. An empty result shows `NO MATCHES`.
+- At ≤760px the dialog fills the viewport width and secondary columns drop.
 
 ### Toast
 
