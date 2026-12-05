@@ -109,6 +109,8 @@ docs/
 | `adr/0001-transactional-integrity-and-wac-valuation.md` | Cached WAC and atomic stock engine | R2R, P2I | Reference; reconciled by DEC-02 |
 | `adr/0002-adopt-sema4ai-action-server-for-warehouse-rpa.md` | Sema4.ai RPA adoption (proposed) | Integrations | Deferred |
 | `adr/0003-sales-order-allocation-policy.md` | One allocation path; lenient allocation | O2C | Reference; extended by §4.6 |
+| `adr/0004-build-general-ledger-in-house.md` | GL built in-house; no external ledger | R2R | **Accepted** |
+| `adr/0005-rebuild-database-from-canonical-model.md` | New database from the canonical model; existing `warehouse` DB reference only | All | **Accepted** |
 
 ## Rule IDs
 

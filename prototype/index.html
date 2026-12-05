@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en-GB" data-theme="as400">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Warehouse 2 ERP static layout prototype: screen map and review questions.">
+  <title>Prototype Map · Warehouse 2</title>
+  <script>
+    (function () {
+      try {
+        var theme = window.localStorage.getItem("warehouse2.prototype.theme");
+        if (theme === "classic" || theme === "as400") {
+          document.documentElement.setAttribute("data-theme", theme);
+        }
+      } catch (error) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body data-page="dashboard">
+
+  <template id="page-content">
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <ol>
+        <li aria-current="page">OVERVIEW</li>
+      </ol>
+    </nav>
+
+    <header class="page-head">
+      <div>
+        <h1 class="page-title">PROTOTYPE MAP</h1>
+        <p class="page-sub">LAYOUT REVIEW · STATIC BUILD · 2026-12-05</p>
+      </div>
+    </header>
+
+    <div class="proto-summary" aria-label="Prototype summary">
+      <span><strong>04</strong> SCREENS</span>
+      <span><strong>02</strong> THEMES</span>
+      <span><strong>00</strong> DEPENDENCIES</span>
+      <span><strong>1440×900</strong> TARGET</span>
+    </div>
+
+    <section class="panel" aria-labelledby="screen-map-title">
+      <div class="panel-head">
+        <h2 id="screen-map-title">SCREEN MAP</h2>
+        <span class="panel-meta">FILES OPEN DIRECTLY</span>
+      </div>
+      <pre class="ascii-map" aria-label="Screen map">WAREHOUSE 2 / PROTOTYPE
+|
++- MASTER DATA
+|  +- products.html ......... [ LIST ]
+|  `- product-form.html ..... [ FORM ]
+|
+`- PURCHASING
+   +- purchase-orders.html .. [ LIST ]
+   `- purchase-order.html ... [ DOCUMENT ]</pre>
+    </section>
+
+    <div class="screen-grid">
+      <a class="screen-card" href="products.html">
+        <div class="screen-card-head">
+          <span class="ordinal">01</span>
+          <span class="kind">MASTER DATA / LIST</span>
+        </div>
+        <div class="screen-card-body">
+          <h2>Products</h2>
+          <p>Dense product master with category, type and status filters, row selection, an empty state and pagination.</p>
+          <div class="screen-card-path">
+            <span>products.html</span>
+            <span class="go">[ OPEN ]</span>
+          </div>
+        </div>
+      </a>
+
+      <a class="screen-card" href="product-form.html">
+        <div class="screen-card-head">
+          <span class="ordinal">02</span>
+          <span class="kind">MASTER DATA / FORM</span>
+        </div>
+        <div class="screen-card-body">
+          <h2>Product form</h2>
+          <p>Editor for FG-001-01 with identity, valuation, planning, tracking, storage and an audit rail.</p>
+          <div class="screen-card-path">
+            <span>product-form.html</span>
+            <span class="go">[ OPEN ]</span>
+          </div>
+        </div>
+      </a>
+
+      <a class="screen-card" href="purchase-orders.html">
+        <div class="screen-card-head">
+          <span class="ordinal">03</span>
+          <span class="kind">PURCHASING / LIST</span>
+        </div>
+        <div class="screen-card-body">
+          <h2>Purchase orders</h2>
+          <p>Procure-to-pay worklist with KPI strip, supplier and warehouse filters, status workflow and receipt progress.</p>
+          <div class="screen-card-path">
+            <span>purchase-orders.html</span>
+            <span class="go">[ OPEN ]</span>
+          </div>
+        </div>
+      </a>
+
+      <a class="screen-card" href="purchase-order.html">
+        <div class="screen-card-head">
+          <span class="ordinal">04</span>
+          <span class="kind">PURCHASING / DOCUMENT</span>
+        </div>
+        <div class="screen-card-body">
+          <h2>Purchase order</h2>
+          <p>PO-20261205-001 with status workflow, header fields, four lines, totals, related documents and print.</p>
+          <div class="screen-card-path">
+            <span>purchase-order.html</span>
+            <span class="go">[ OPEN ]</span>
+          </div>
+        </div>
+      </a>
+    </div>
+
+    <section class="panel" aria-labelledby="review-questions-title">
+      <div class="panel-head">
+        <h2 id="review-questions-title">REVIEW QUESTIONS</h2>
+        <span class="panel-meta">LAYOUT ONLY</span>
+      </div>
+      <ol class="review-list">
+        <li><span class="q">01</span><span>Does the shell scale to more modules without becoming noise?</span></li>
+        <li><span class="q">02</span><span>Is the density right for data entry and list scanning?</span></li>
+        <li><span class="q">03</span><span>Do Classic and AS/400 both hold up, including state and focus?</span></li>
+        <li><span class="q">04</span><span>Does the document fit 1440×900 without horizontal scrolling?</span></li>
+        <li><span class="q">05</span><span>What is missing for a real ERP: workflows, permissions, audit, document states?</span></li>
+      </ol>
+      <p class="review-note">NO BACKEND. ALL ACTIONS ARE LOCAL OR SIMULATED. NAV ITEMS WITHOUT A LINK ARE OUT OF SCOPE FOR THIS PROTOTYPE.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="how-to-read-title">
+      <div class="panel-head">
+        <h2 id="how-to-read-title">HOW TO READ THIS</h2>
+        <span class="panel-meta">PLAIN HTML / CSS / JS</span>
+      </div>
+      <div class="panel-body">
+        <p class="prose-note">Open any screen directly from the file system. Use CLASSIC or AS/400 in the topbar; the choice is stored when the browser permits localStorage on file://. The purchase order print action calls the browser print dialog. Tables filter live and paginate locally.</p>
+      </div>
+    </section>
+  </template>
+
+  <noscript>
+    <p class="noscript">JAVASCRIPT IS REQUIRED TO BUILD THE PROTOTYPE SHELL.</p>
+  </noscript>
+
+</body>
+</html>

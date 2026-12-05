@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en-GB" data-theme="as400">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Warehouse 2 ERP static layout prototype: purchase order document PO-20261205-001.">
+  <title>PO-20261205-001 · Warehouse 2</title>
+  <script>
+    (function () {
+      try {
+        var theme = window.localStorage.getItem("warehouse2.prototype.theme");
+        if (theme === "classic" || theme === "as400") {
+          document.documentElement.setAttribute("data-theme", theme);
+        }
+      } catch (error) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body data-page="purchase-orders">
+
+  <template id="page-content">
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="index.html">OVERVIEW</a></li>
+        <li>PURCHASING</li>
+        <li><a href="purchase-orders.html">PURCHASE ORDERS</a></li>
+        <li aria-current="page">PO-20261205-001</li>
+      </ol>
+    </nav>
+
+    <header class="page-head">
+      <div>
+        <h1 class="page-title">PO-20261205-001</h1>
+        <p class="page-sub">PURCHASE ORDER · NORTHWIND COMPONENTS · MAIN · GBP</p>
+      </div>
+      <div class="page-actions">
+        <span class="doc-status-line">
+          <span class="dot" aria-hidden="true"></span>
+          [ APPROVED ]
+        </span>
+      </div>
+    </header>
+
+    <div class="document-layout">
+      <div class="stack">
+        <ol class="workflow" aria-label="Purchase order status workflow">
+          <li class="flow-step is-done">
+            <span class="flow-top">
+              <span class="dot dot-bright" aria-hidden="true"></span>
+              <span class="flow-label">DRAFT</span>
+            </span>
+            <span class="flow-meta">2026-12-05 09:14</span>
+          </li>
+          <li class="flow-step is-current" aria-current="step">
+            <span class="flow-top">
+              <span class="dot dot-bright" aria-hidden="true"></span>
+              <span class="flow-label">APPROVED</span>
+            </span>
+            <span class="flow-meta">2026-12-05 09:42</span>
+          </li>
+          <li class="flow-step is-pending">
+            <span class="flow-top">
+              <span class="dot dot-faint" aria-hidden="true"></span>
+              <span class="flow-label">SENT</span>
+            </span>
+            <span class="flow-meta">NOT SENT</span>
+          </li>
+          <li class="flow-step is-pending">
+            <span class="flow-top">
+              <span class="dot dot-faint" aria-hidden="true"></span>
+              <span class="flow-label">PARTIAL</span>
+            </span>
+            <span class="flow-meta">AWAITING RECEIPT</span>
+          </li>
+          <li class="flow-step is-pending">
+            <span class="flow-top">
+              <span class="dot dot-faint" aria-hidden="true"></span>
+              <span class="flow-label">RECEIVED</span>
+            </span>
+            <span class="flow-meta">—</span>
+          </li>
+        </ol>
+
+        <section class="panel" aria-labelledby="po-order-header-title">
+          <div class="panel-head">
+            <h2 id="po-order-header-title">ORDER HEADER</h2>
+            <span class="panel-meta">LAST UPDATED 2026-12-05 09:42</span>
+          </div>
+          <div class="doc-meta-grid">
+            <div class="doc-meta-cell">
+              <span class="doc-meta-label">SUPPLIER</span>
+              <span class="doc-meta-value">Northwind Components</span>
+            </div>
+            <div class="doc-meta-cell">
+              <span class="doc-meta-label">WAREHOUSE</span>
+              <span class="doc-meta-value">MAIN</span>
+            </div>
+            <div class="doc-meta-cell">
+              <span class="doc-meta-label">ORDER DATE</span>
+              <span class="doc-meta-value">2026-12-05</span>
+            </div>
+            <div class="doc-meta-cell">
+              <span class="doc-meta-label">EXPECTED</span>
+              <span class="doc-meta-value">2026-12-12</span>
+            </div>
+            <div class="doc-meta-cell">
+              <span class="doc-meta-label">BUYER</span>
+              <span class="doc-meta-value">MSBUK1</span>
+            </div>
+            <div class="doc-meta-cell">
+              <span class="doc-meta-label">CURRENCY</span>
+              <span class="doc-meta-value">GBP</span>
+            </div>
+            <div class="doc-meta-cell">
+              <span class="doc-meta-label">TERMS</span>
+              <span class="doc-meta-value">Net 30</span>
+            </div>
+            <div class="doc-meta-cell">
+              <span class="doc-meta-label">REFERENCE</span>
+              <span class="doc-meta-value">REQ-2026-0412</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="po-lines-title">
+          <div class="panel-head">
+            <h2 id="po-lines-title">ORDER LINES</h2>
+            <span class="panel-meta">04 LINES · 1,250 UNITS</span>
+          </div>
+
+          <div class="table-scroll">
+            <table class="data-table doc-table">
+              <caption class="sr-only">Purchase order lines for PO-20261205-001: SKU, description, ordered and received quantities, UoM, unit cost, discount, line total, location and status.</caption>
+              <thead>
+                <tr>
+                  <th class="col-sku" scope="col">SKU</th>
+                  <th scope="col">DESCRIPTION</th>
+                  <th class="num col-ordered" scope="col">ORDERED</th>
+                  <th class="num col-received" scope="col">RECEIVED</th>
+                  <th class="col-uom" scope="col">UOM</th>
+                  <th class="num col-unit" scope="col">UNIT COST</th>
+                  <th class="num col-disc" scope="col">DISC %</th>
+                  <th class="num col-total" scope="col">LINE TOTAL</th>
+                  <th class="col-location" scope="col">LOCATION</th>
+                  <th class="col-status" scope="col">STATUS</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="col-sku"><span class="sku">FG-001-01</span></td>
+                  <td class="desc">Industrial Bearing 6204</td>
+                  <td class="num col-ordered">500</td>
+                  <td class="num col-received">0</td>
+                  <td class="col-uom">EA</td>
+                  <td class="num col-unit">£4.82</td>
+                  <td class="num col-disc">0%</td>
+                  <td class="num col-total">£2,410.00</td>
+                  <td class="col-location">A-01-03</td>
+                  <td class="col-status"><span class="status-pill"><span class="dot dot-mid" aria-hidden="true"></span><span class="status-text">[ OPEN ]</span></span></td>
+                </tr>
+                <tr>
+                  <td class="col-sku"><span class="sku">RM-014-02</span></td>
+                  <td class="desc">Steel Rod 12mm</td>
+                  <td class="num col-ordered">200</td>
+                  <td class="num col-received">0</td>
+                  <td class="col-uom">M</td>
+                  <td class="num col-unit">£8.15</td>
+                  <td class="num col-disc">0%</td>
+                  <td class="num col-total">£1,630.00</td>
+                  <td class="col-location">A-02-01</td>
+                  <td class="col-status"><span class="status-pill"><span class="dot dot-mid" aria-hidden="true"></span><span class="status-text">[ OPEN ]</span></span></td>
+                </tr>
+                <tr>
+                  <td class="col-sku"><span class="sku">PK-003-01</span></td>
+                  <td class="desc">Shipping Carton 400×300</td>
+                  <td class="num col-ordered">400</td>
+                  <td class="num col-received">0</td>
+                  <td class="col-uom">EA</td>
+                  <td class="num col-unit">£0.74</td>
+                  <td class="num col-disc">0%</td>
+                  <td class="num col-total">£296.00</td>
+                  <td class="col-location">B-01-02</td>
+                  <td class="col-status"><span class="status-pill"><span class="dot dot-mid" aria-hidden="true"></span><span class="status-text">[ OPEN ]</span></span></td>
+                </tr>
+                <tr>
+                  <td class="col-sku"><span class="sku">RM-022-01</span></td>
+                  <td class="desc">Hydraulic Oil ISO 46</td>
+                  <td class="num col-ordered">150</td>
+                  <td class="num col-received">0</td>
+                  <td class="col-uom">L</td>
+                  <td class="num col-unit">£3.20</td>
+                  <td class="num col-disc">5%</td>
+                  <td class="num col-total">£456.00</td>
+                  <td class="col-location">A-03-04</td>
+                  <td class="col-status"><span class="status-pill"><span class="dot dot-mid" aria-hidden="true"></span><span class="status-text">[ OPEN ]</span></span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="doc-summary">
+            <div class="doc-summary-left">
+              <p class="doc-summary-note"><strong>04</strong> LINES · <strong>1,250</strong> UNITS · 04 LOCATIONS</p>
+              <p class="doc-summary-note">RECEIVED VALUE <strong>£0.00</strong> · 0% OF ORDER</p>
+            </div>
+            <div class="doc-totals">
+              <dl class="totals-list">
+                <div class="totals-row">
+                  <dt>SUBTOTAL</dt>
+                  <dd>£4,792.00</dd>
+                </div>
+                <div class="totals-row">
+                  <dt>VAT 20%</dt>
+                  <dd>£958.40</dd>
+                </div>
+                <div class="totals-row is-total">
+                  <dt>TOTAL</dt>
+                  <dd>£5,750.40</dd>
+                </div>
+              </dl>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel notes-panel" aria-labelledby="po-notes-title">
+          <div class="panel-head">
+            <h2 id="po-notes-title">NOTES / ATTACHMENTS</h2>
+            <span class="panel-meta">[ 2 ] FILES</span>
+          </div>
+          <div class="notes-body">
+            <p class="note-text">Deliver to Goods In, door 3. Quote PO-20261205-001 on all paperwork. No substitutions without buyer approval.</p>
+            <ul class="attachments">
+              <li>
+                <span><span class="file">PO-20261205-001.PDF</span> <span class="size">184 KB</span></span>
+                <span>[ ATTACHED ]</span>
+              </li>
+              <li>
+                <span><span class="file">RFQ-NORTHWIND-1204.PDF</span> <span class="size">62 KB</span></span>
+                <span>[ ATTACHED ]</span>
+              </li>
+            </ul>
+            <div class="note-add">
+              <div class="field">
+                <label class="sr-only" for="po-note">Add a note</label>
+                <textarea class="textarea" id="po-note" placeholder="ADD A NOTE..."></textarea>
+              </div>
+              <button class="btn" type="button" data-toast="NOTE · NOT SAVED IN PROTOTYPE">[ ADD NOTE ]</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <aside class="rail" aria-label="Purchase order rail">
+        <section class="panel" aria-labelledby="po-supplier-title">
+          <div class="panel-head">
+            <h2 id="po-supplier-title">SUPPLIER</h2>
+            <span class="panel-meta">SUP-0007</span>
+          </div>
+          <div class="rail-body">
+            <p class="rail-name">Northwind Components</p>
+            <dl>
+              <div class="kv"><dt>CONTACT</dt><dd>Ellen Park</dd></div>
+              <div class="kv"><dt>EMAIL</dt><dd>ellen.park@northwind.example</dd></div>
+              <div class="kv"><dt>PHONE</dt><dd>+44 113 555 0142</dd></div>
+              <div class="kv"><dt>TERMS</dt><dd>Net 30</dd></div>
+              <div class="kv"><dt>LOCATION</dt><dd>LEEDS · GB</dd></div>
+            </dl>
+            <button class="btn btn-sm btn-block" type="button" data-toast="SUPPLIER RECORD NOT IN PROTOTYPE">[ VIEW SUPPLIER ]</button>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="po-related-title">
+          <div class="panel-head">
+            <h2 id="po-related-title">RELATED DOCUMENTS</h2>
+            <span class="panel-meta">P2P</span>
+          </div>
+          <div class="rail-body">
+            <ul class="flag-list">
+              <li><span>REQUISITION</span><span>REQ-2026-0412</span></li>
+              <li><span>GRNs</span><span class="flag-off">[ NONE ]</span></li>
+              <li><span>INVOICE</span><span class="flag-off">[ NOT MATCHED ]</span></li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="po-audit-title">
+          <div class="panel-head">
+            <h2 id="po-audit-title">AUDIT TRAIL</h2>
+            <span class="panel-meta">LAST 4</span>
+          </div>
+          <div class="rail-body">
+            <ol class="audit-list">
+              <li>
+                <time datetime="2026-12-05T09:42">2026-12-05 09:42</time>
+                APPROVED · THRESHOLD £10,000
+                <span class="audit-who">MSBUK1</span>
+              </li>
+              <li>
+                <time datetime="2026-12-05T09:14">2026-12-05 09:14</time>
+                CREATED FROM REQ-2026-0412
+                <span class="audit-who">JROBERTS</span>
+              </li>
+              <li>
+                <time datetime="2026-12-05T09:08">2026-12-05 09:08</time>
+                TOTALS RECALCULATED
+                <span class="audit-who">SYSTEM</span>
+              </li>
+              <li>
+                <time datetime="2026-12-04T16:31">2026-12-04 16:31</time>
+                REQUISITION SUBMITTED
+                <span class="audit-who">JROBERTS</span>
+              </li>
+            </ol>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="po-actions-title">
+          <div class="panel-head">
+            <h2 id="po-actions-title">ACTIONS</h2>
+            <span class="panel-meta">APPROVED</span>
+          </div>
+          <div class="rail-actions">
+            <a class="btn" href="purchase-orders.html">[ BACK ]</a>
+            <button class="btn" type="button" data-print>[ PRINT ]</button>
+            <button class="btn" type="button" data-copy="PO-20261205-001">[ COPY ]</button>
+            <button class="btn btn-primary" type="button" data-toast="RECEIVE · GOODS RECEIPT NOT IN PROTOTYPE">[ RECEIVE ]</button>
+            <button class="btn btn-danger" type="button" data-toast="CANCEL · CONFIRMATION NOT IN PROTOTYPE">[ CANCEL ]</button>
+          </div>
+        </section>
+      </aside>
+    </div>
+
+    <p class="print-only print-foot">WAREHOUSE 2 · PO-20261205-001 · PRINTED 2026-12-05 15:42 · MSBUK1 (ADMIN)</p>
+  </template>
+
+  <noscript>
+    <p class="noscript">JAVASCRIPT IS REQUIRED TO BUILD THE PROTOTYPE SHELL.</p>
+  </noscript>
+
+</body>
+</html>

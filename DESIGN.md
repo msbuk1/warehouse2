@@ -1,6 +1,6 @@
 # Design System
 
-A monochrome green-phosphor terminal interface: one hue, square edges, reverse-video selection, mono type, and a single blinking cursor. Every component and page **must** follow the rules below. When in doubt, do less: fewer colours, fewer sizes, fewer effects.
+A monochrome green-phosphor terminal interface by default, with optional traditional palettes: square edges, reverse-video selection, mono type, and a single blinking cursor. Every component and page **must** follow the rules below. When in doubt, do less: fewer colours, fewer sizes, fewer effects.
 
 ---
 
@@ -83,6 +83,7 @@ These figures describe the AS/400 default. Optional themes carry their own measu
 | `destructive` | `destructive` var (`ink-bright` on AS/400) | **No red on AS/400**; optional themes use their palette red |
 | `warning` | `warning` var (`ink-bright` on AS/400) | Overdue / priority-medium |
 | `success` | `success` var (`ink-dim` on AS/400) | Done / priority-low |
+| `info` | `info` var (`ink-bright` on AS/400) | Metric accent for KPI values and charts; never a state marker |
 | `priority-high` / `priority-medium` / `priority-low` | matching vars | Weight ramp always accompanies colour |
 | `border` | `line` | |
 | `input` | `line-strong` | |
@@ -115,34 +116,35 @@ Charts reuse the ink scale instead of five unrelated hues:
 
 Five palettes ship, each with light + dark modes: **AS/400** (default), **Classic**, **Nord**, **Gruvbox**, **Solarized**. `as400` needs no CSS block — it is the `:root` / `.dark` defaults. The other palettes are `[data-theme="…"]` / `[data-theme="…"].dark` token blocks in `globals.css`; each block defines the complete base token set plus the accent layer.
 
-**Accent layer.** Components consume semantic tokens — `primary`, `primary-foreground`, `destructive`, `warning`, `success`, `priority-high/medium/low`, `ring` — never palette hex. On AS/400 every accent resolves to an ink level (mono rules above). On the optional themes the same tokens map to the palette's official or derived accent colours, contrast-adjusted where needed.
+**Accent layer.** Components consume semantic tokens — `primary`, `primary-foreground`, `destructive`, `warning`, `success`, `info`, `priority-high/medium/low`, `ring` — never palette hex. On AS/400 every accent resolves to an ink level (mono rules above). On the optional themes the same tokens map to the palette's official or derived accent colours, contrast-adjusted where needed.
 
-**Classic** is the traditional enterprise palette: neutral grey surfaces, a Bootstrap-style blue primary, and conventional red/amber/green state colours. It keeps the system's square geometry, mono type and reverse-video interaction; it is not a second design language. Its tokens are defined here because it is derived for this project, not copied from an upstream palette.
+**Classic** is the traditional enterprise palette: cool blue-tinted surfaces, a Bootstrap-style blue primary, a teal metric accent, and conventional red/amber/green state colours. In light mode the reverse-video fill is primary blue; dark mode keeps the ink fill. It keeps the system's square geometry, mono type and reverse-video interaction; it is not a second design language. Its tokens are defined here because it is derived for this project, not copied from an upstream palette.
 
 **Classic base tokens**
 
 | Token | Light | Dark |
 |---|---|---|
-| `screen` | `#f4f6f9` | `#212529` |
-| `screen-deep` | `#e9ecef` | `#16191c` |
-| `screen-soft` | `#fdfdfd` | `#2b3035` |
-| `ink` | `#212529` | `#e9ecef` |
-| `ink-bright` | `#000000` | `#ffffff` |
-| `ink-dim` | `#495057` | `#adb5bd` |
-| `ink-faint` | `#5a6268` | `#8a929a` |
-| `line` | `#dee2e6` | `#343a40` |
-| `line-strong` | `#7a828a` | `#7a828a` |
-| `reverse-bg` | `#212529` | `#e9ecef` |
-| `reverse-ink` | `#fdfdfd` | `#212529` |
+| `screen` | `#edf3fa` | `#212529` |
+| `screen-deep` | `#dce7f3` | `#16191c` |
+| `screen-soft` | `#f9fcff` | `#2b3035` |
+| `ink` | `#1b2733` | `#e9ecef` |
+| `ink-bright` | `#06121f` | `#ffffff` |
+| `ink-dim` | `#4b5f73` | `#adb5bd` |
+| `ink-faint` | `#556779` | `#8a929a` |
+| `line` | `#c9d6e4` | `#343a40` |
+| `line-strong` | `#6f8398` | `#7a828a` |
+| `reverse-bg` | `#0b5ed7` | `#e9ecef` |
+| `reverse-ink` | `#ffffff` | `#212529` |
 
 **Classic accent layer**
 
 | Token | Light | Dark |
 |---|---|---|
-| `primary` (fill) / `primary-foreground` | `#0056b3` / `#ffffff` | `#0b5ed7` / `#ffffff` |
+| `primary` (fill) / `primary-foreground` | `#0b5ed7` / `#ffffff` | `#0b5ed7` / `#ffffff` |
 | `destructive` / `priority-high` | `#b02a37` | `#ff6b6b` |
-| `warning` / `priority-medium` | `#856404` | `#f1c40f` |
+| `warning` / `priority-medium` | `#7a5c00` | `#f1c40f` |
 | `success` / `priority-low` | `#157347` | `#51cf66` |
+| `info` | `#0b6e7a` | `#66d9e8` |
 | `ring` | `#0056b3` | `#66b2ff` |
 
 **Rules that survive every theme:**
@@ -158,7 +160,7 @@ Five palettes ship, each with light + dark modes: **AS/400** (default), **Classi
 
 | Theme | destructive | warning | success | priority-low | primary fill |
 |---|---|---|---|---|---|
-| Classic light | 6.00 / 6.39 / 5.48 | 5.08 / 5.40 / 4.63 | 5.43 / 5.77 / 4.95 | 5.43 / 5.77 / 4.95 | 7.04 |
+| Classic light | 5.82 / 6.31 / 5.19 | 5.60 / 6.07 / 4.99 | 5.26 / 5.70 / 4.69 | 5.26 / 5.70 / 4.69 | 5.84 |
 | Classic dark | 5.56 / 4.80 / 6.36 | 9.29 / 8.02 / 10.62 | 7.69 / 6.64 / 8.80 | 7.69 / 6.64 / 8.80 | 5.84 |
 | Nord light | 5.06 / 5.34 / 4.56 | 5.09 / 5.38 / 4.59 | 5.06 / 5.35 / 4.56 | 5.06 / 5.35 / 4.56 | 4.55 |
 | Nord dark | 5.32 / 4.56 / 6.60 | 6.44 / 5.52 / 8.00 | 5.32 / 4.56 / 6.60 | 5.32 / 4.56 / 6.60 | 6.24 |
@@ -168,6 +170,8 @@ Five palettes ship, each with light + dark modes: **AS/400** (default), **Classi
 | Solarized dark | 5.28 / 4.57 / 6.08 | 5.28 / 4.57 / 6.09 | 5.27 / 4.56 / 6.07 | 5.27 / 4.56 / 6.07 | 4.55 |
 
 Ring outlines clear 3:1 everywhere; the tightest pair is Nord light at 3.88:1 on `screen-deep`. `ink-faint` stays meta-only: it clears 4.5:1 on the page background in every theme, but may sit slightly below on recessed surfaces in some themes — never use it for prose.
+
+`info` is a metric accent, not a state role. Classic `info` measures 5.33 / 5.79 / 4.76 (light) and 9.30 / 8.03 / 10.64 (dark); AS/400 resolves it to `ink-bright`. Nord, Gruvbox and Solarized must pin a measured blue/cyan accent before using `info`. Classic light base tokens also clear the floors: `ink-faint` 5.22 / 5.66 / 4.65 and `line-strong` 3.50 / 3.79 / 3.12 on `screen` / `screen-soft` / `screen-deep`.
 
 ---
 
@@ -188,9 +192,9 @@ The scale is deliberately narrow. Do not introduce intermediate sizes.
 
 | Size | Usage |
 |---|---|
-| 20px | Wordmark, dialog title, calendar title (700, tracking `0.01–0.06em`) |
+| 20px | Wordmark, page title, dialog title (700, tracking `0.01–0.06em`) |
 | 14px | Body base |
-| 13px | Card title, list primary text (600) |
+| 13px | Card title, rail name, record name, list primary text (600) |
 | 12.5px | Form inputs, dialog list titles (600) |
 | 12px | Search input, empty-state copy |
 | 11px | Notes, notes-clamp text, pills, toast |
@@ -209,7 +213,7 @@ Only three: `400` (body, low-emphasis meta), `600` (labels, buttons, card titles
 | Chrome labels, buttons, chips, column titles, tagline | UPPERCASE | `0.08em` |
 | Tagline, eyebrow, weekday headers | UPPERCASE | `0.10–0.14em` |
 | Form labels, dialog eyebrow | UPPERCASE | `0.10em` |
-| Body, notes, task titles | as written | `0`–`0.005em` |
+| Body, notes, record names | as written | `0`–`0.005em` |
 | Numeric meta (counts, stats) | as written | `0.03–0.05em` |
 
 Never use sentence-case labels for controls. Never use italic or underline for emphasis — use `ink-bright`, weight, or a bracketed marker.
@@ -218,24 +222,49 @@ Never use sentence-case labels for controls. Never use italic or underline for e
 
 ## Layout & density
 
-### Frame
+### App shell
 
 ```
-max-width: 1500px
-topbar:   min-height 58px, padding 10px 20px, sticky (border-bottom line-strong)
-main:     padding 12px 20px 20px
-footer:   padding 7px 20px 14px, border-top line
+max-width: 1500px, centred
+topbar:    58px, sticky, screen-deep, border-bottom line-strong
+sidebar:   232px column, sticky under topbar, screen-deep, border-right line-strong
+main:      minmax(0, 1fr), padding 12px 20px 20px
+statusbar: 37px, screen-deep, border-top line
 ```
 
-`html { scroll-padding-top: 76px }` so anchors clear the sticky topbar.
+Order is `topbar → shell(sidebar + main) → statusbar`. The sidebar is a grid column, not a floating panel; it scrolls independently (`height: calc(100vh - 58px - 37px)`) while the topbar and status bar stay put. `html { scroll-padding-top: 76px }` so anchors clear the sticky topbar.
+
+**Topbar.** Wordmark plus tagline, global search (`===>` lead-in, `30px` tall, max `420px`), then right-aligned actions: `[ NEW PO ]`, theme switch, notifications `[ 3 ]`, user block. At ≤1180px the user block hides and the search narrows to `190px`; at ≤980px the hamburger appears and the sidebar becomes a drawer.
+
+**Main.** Starts with breadcrumbs (`9.5px/600`, uppercase, `/` separators, current page `ink-bright`), then the page header, then the content panels.
+
+**Status bar.** `SYS ONLINE` with dot, module, currency, timestamp, user, build tag, separated by `·`, `9.5px/600` uppercase `ink-faint`. It is the only place for system meta below the fold.
+
+### Accordion navigation
+
+The sidebar is a single-open accordion. All groups are closed on first paint, including when the current page belongs to a group; the group is marked with a 6px `ink` dot on the parent row instead of being force-opened. Opening a group closes the one that was open. Every parent exposes `aria-expanded` and `aria-controls`.
+
+| Part | Contract |
+|---|---|
+| Parent button | full width, `min-height 24px`, padding `4px 14px`, left border `2px` transparent; `10.5px/600` uppercase; `[ + ]` collapsed / `[ - ]` open at the right edge |
+| Parent hover/focus | reverse video; left border `ink`; marker and dot switch to `reverse-ink` |
+| Parent containing the active page | 6px `ink` dot after the label |
+| Link | `min-height 24px`, padding `4px 14px`, `10.5px/600`; trailing `[ n ]` count |
+| Active link | solid reverse video, weight 700, left border `ink`, count in `reverse-ink` |
+| Stub (not built) | `ink-dim`, no hover, no pointer |
+| Separators | `1px dashed line` between groups, none after the last |
+
+Keyboard uses the native elements: `Enter`/`Space` toggles a group, `Tab` walks the open panel. The mobile drawer reuses the same markup: focus is trapped, `Escape` closes it, focus returns to the hamburger, and `main` is `inert` while open.
+
+Drawer (≤980px): fixed, `min(84vw, 300px)` wide, `z-index 50`, backdrop `40`, body scroll locked, `translateX(-100%)` closed.
 
 ### Surfaces
 
 Three levels, each with a fixed role:
 
-- `screen` — page, inputs, calendar cells
-- `screen-deep` — topbar, column heads, dialog head/foot, recessed wells
-- `screen-soft` — board columns, calendar panel, hover fill
+- `screen` — page background and form inputs
+- `screen-deep` — topbar, sidebar, table head, panel headers/footers, status bar, inputs, recessed wells
+- `screen-soft` — panels, form sections, KPI cells, workflow strip, rail cards, hover fill
 
 Panels are `1px solid line-strong` on `screen-soft`, with `screen-deep` header strips. No panel is ever raised with a shadow.
 
@@ -244,29 +273,107 @@ Panels are `1px solid line-strong` on `screen-soft`, with `screen-deep` header s
 | Context | Value |
 |---|---|
 | Control gaps, button groups | `4–8px` |
-| Panel padding | `6–13px` (never above 13px) |
-| Card padding | `6px 4px 7px` |
-| Section gaps | `8–12px` |
-| Page gutters | `20px`, `14px` at ≤760px, `10px` at ≤360px |
+| Topbar | padding `10px 20px` |
+| Sidebar row | padding `4px 14px`, `min-height 24px` |
+| Panel header / footer | padding `5px 10px`, `min-height 28–29px` |
+| Panel body | `10px` |
+| Table cells | `6px 7px`; document lines `5px 7px` |
+| Form field cell | `8px 10px`, dashed internal rules |
+| Section gaps | `8–10px` |
+| Page gutters | `20px`, `14px` at ≤980px, `10px` at ≤430px, `8px` at ≤360px |
 
 Density is the point: if a layout feels airy, it is wrong.
 
-### Grid
+### Page grids
 
-- 4-column board: `repeat(4, minmax(0, 1fr))`, gap `8px`, column height `clamp(420px, calc(100vh - 274px), 780px)`.
-- Calendar: 7-column grid, `min-width: 680px` inside a horizontal scroller, cells `min-height: 108px`.
-- Dialog: `min(560px, calc(100vw - 28px))`, day dialog `520px`, max height `min(88vh, 800px)`.
+- Shell: `232px minmax(0, 1fr)`, no gap; the sidebar border is the separator.
+- Editor and document: `minmax(0, 1fr) 300px`, gap `10px`; the rail is sticky below the topbar above 1100px, then stacks under the content as a 2-column card grid (first and last full width), then one column at ≤760px.
+- Master-data form: 2-column field grid; full-width fields span both; single column at ≤620px.
+- Document header: 4-column meta grid (`2` at ≤980px, `1` at ≤620px), dashed cell rules only.
+- KPI strip: 4 cells, gap `8px`; 2 at ≤980px.
+- Dialog: `min(560px, calc(100vw - 28px))`, max height `min(88vh, 800px)`.
 
 ### Breakpoints
 
 | Width | Behaviour |
 |---|---|
-| ≤1180px | Search field narrows to 190px |
-| ≤980px | Topbar wraps; board becomes a horizontal snap rail (`width: min(84vw, 340px)`, `scroll-snap: x mandatory`); calendar min-width 660px |
-| ≤760px | Topbar becomes static; calendar stops scrolling; dialogs and toast go full-width; filter bar stacks; subtitle hidden |
-| ≤620px | Topbar becomes a 3-column grid (search / theme / new); view switch spans a full row; calendar tasks collapse to a `[n]` count; `field-row` goes single column; footer stacks |
-| ≤430px | New-task button becomes icon-only; empty states tighten; modal actions stack |
-| ≤360px | Minimum paddings and chip sizes |
+| ≤1180px | Global search narrows to `190px`; topbar user block hides |
+| ≤1100px | Editor/document rail drops below the content and becomes a 2-column card grid |
+| ≤980px | Sidebar becomes the drawer and the hamburger appears; KPI strip and document meta grid go to 2 columns; page gutters `14px` |
+| ≤760px | Topbar becomes static and search takes its own row; rail and document summary go single column; dialogs and toast go full width; filter bar stacks |
+| ≤620px | Topbar becomes a 3-row grid; form grid, document meta grid and workflow steps go single column; filter fields go full row |
+| ≤430px | Page gutters `10px`; page and filter actions stack; theme switch stays inline |
+| ≤360px | Minimum paddings (`8px`), status bar tightens |
+
+---
+
+## Page patterns
+
+These are the screen archetypes every module reuses. Copy the prototype composition; do not invent a new layout per module.
+
+### Page header
+
+- Breadcrumb above the title: `9.5px/600`, uppercase, `/` separators, ancestors `ink-dim`, current `ink-bright`.
+- Title `20px/700` `ink-bright`, uppercase, tracking `0.04em`; subtitle `10.5px/600` `ink-dim`.
+- Actions right-aligned, gap `5px`: primary action first (`[ NEW PRODUCT ]`, `[ NEW PO ]`), then secondary (`[ IMPORT ]`, `[ EXPORT ]`).
+- Document screens put a `doc-status-line` in the actions slot: bordered, dot + `[ STATUS ]`, `10px/700`.
+- At ≤760px the action row wraps below the title and fills the width.
+
+### Master-data list
+
+One bordered panel owns the whole list. Inside, top to bottom:
+
+1. **Filter bar** — `screen-deep`, `7px 10px`, bottom `1px line`; search flexible (`min-width 170px`), selects `30px` tall, `[ APPLY ] [ RESET ]` pushed right. Labels sit above controls at `9.5px/600` uppercase.
+2. **Bulk bar** — `screen-soft`, `min-height 31px`, bottom `1px dashed line`; `SELECTED [ n ]` left, bulk actions right. Nothing selected shows `[ 0 ]` and disabled actions.
+3. **Data table** — header `screen-deep` `9.5px/700` uppercase, rows `12px`, numeric cells right-aligned tabular. Row actions are right-aligned, maximum two inline (`[ EDIT ]` plus one).
+4. **Table foot** — `SHOWING 01–10 OF 12` left; `[ < PREV ] PAGE 01 / 02 [ NEXT > ]` right; controls `24px` tall, `9.5px`.
+
+Selection uses the same checkbox in header and rows. Filtering, selection and pagination are independent; filters apply only on `[ APPLY ]`.
+
+### Master-data form
+
+- Section panels (`form-section`) stack in a `1fr 300px` layout with the audit/actions rail.
+- Each section: `screen-deep` header with ordinal (`01`, `02` …), title `10.5px/700` uppercase, optional right meta; the body is a 2-column field grid with dashed internal rules.
+- Field: label `9.5px/600` uppercase `ink-dim`, control below, hint `9.5px` `ink-faint`, error `9.5px/700` `ink-bright` prefixed `[!]`.
+- Full-width fields span both columns and drop the right rule.
+- Primary `[ SAVE ]` sits in the page actions; the rail repeats destructive actions.
+- At ≤620px the grid is single column and every field keeps only a bottom dashed rule.
+
+### Transactional list
+
+Same skeleton as master data, plus:
+
+- **KPI strip** above the panel: four cells with `primary`, `info`, `warning`, `success` value accents; index `01–04` in `ink-faint`, label `9.5px/700`, value `20px/700`, meta `9.5px` uppercase. On Classic the four cells use four distinct hues; on AS/400 all four resolve to ink levels, so the labels carry the meaning.
+- Status column uses the status pill (see Components).
+- A two-line cell is allowed for supplier/document reference; every other cell stays single-line.
+- Row density is identical to master data; do not enlarge rows for documents.
+
+### Transactional document
+
+- Header: the title is the document number; subtitle is `TYPE · PARTY · SITE · CURRENCY`; status sits in the actions slot.
+- **Workflow strip** directly under the header: full-width bordered `ol`, one step per state in order; step `6px 10px`, `flex: 1 1 130px`, dashed right divider; label `10px/700` uppercase with a ` ->` suffix except the last; meta line `9.5px` `ink-faint`. Done = `ink-dim` + line-through; current = reverse-video label; pending = `ink-faint`. Steps stack one per row at ≤620px.
+- **Header panel** with a 4-column meta grid; cell label `9.5px/600` uppercase, value `12px` `ink-bright`; dashed rules, no vertical gaps.
+- **Lines panel**: document table `11px`, `min-width 760px` in a horizontal scroller; description may wrap, all other cells nowrap; ordered/received/unit cost/discount/line total are right-aligned tabular.
+- **Summary row** inside the lines panel: counts and received value left, totals right; `dt` `9.5px` uppercase `ink-dim`, `dd` right-aligned tabular, grand total separated by `1px line-strong` at `13px/700`. Stacks at ≤760px.
+- **Notes panel**: text `11px/1.5` max `72ch`, attachments as `[ ATTACHED ]` rows, composer with textarea and `[ ADD NOTE ]`.
+- **Rail** (right, 300px): supplier, related documents, audit trail, actions. Missing related documents use `[ NONE ]` / `[ NOT MATCHED ]`, never blanks. Audit entries are reverse-chronological with timestamp, text and actor.
+- Rail actions: back/print/copy in a 3-up row; workflow actions (receive, cancel) full width below. The destructive action is `danger-quiet`.
+
+### Action model
+
+- Row actions are inline in the table, maximum two. There is no overflow menu and no right-click menu in v1.
+- Collection actions sit in the bulk bar and only enable when at least one row is selected.
+- Document actions sit in the page header (status) and the rail (workflow, print, copy).
+- State-changing actions require a confirmation dialog. A destructive confirmation uses the solid reverse fill, not coloured text on white.
+- Keyboard order follows DOM order: page actions → filters → table → bulk → pagination → rail.
+
+### Print
+
+- `@page A4 portrait`, margin `12mm`; force light tokens (white surfaces, black ink, no glow, no scanlines).
+- Hide: topbar, sidebar/drawer, status bar, toast, breadcrumbs, page actions, workflow, rail, notes, filter bar, bulk bar, table foot, row actions.
+- Document layout becomes block; tables lose min-width and horizontal scroll; type drops to `9.5pt` (`8pt` in tables).
+- A `print-only` footer repeats document number, timestamp and user.
+- Panels avoid breaking inside; totals and summary rows stay with their table.
 
 ---
 
@@ -344,14 +451,15 @@ ASCII is the icon set for chrome. Use it consistently:
 | Pattern | Where |
 |---|---|
 | `[ label ]` | Text buttons, toast actions, counters, priority pills |
-| `01`–`04` | Column ordinals before column titles |
+| `01`–`04` | Section ordinals and KPI indexes |
 | `===>` | Search field lead-in |
 | `[!]` | Error messages, invalid fields |
-| `[n]` | Calendar day task count (compact/mobile) |
+| `[ + ]` / `[ - ]` | Accordion parent, right edge |
+| `[ n ]` | Nav counts, notification count |
 | `▮` (block) | Blinking cursor after the wordmark |
 
 Rules:
-- Uppercase, terse, machine-like copy in chrome: `NEW TASK`, `NO MATCHES`, `[ 3 ]`.
+- Uppercase, terse, machine-like copy in chrome: `NEW PRODUCT`, `NO MATCHES`, `[ 3 ]`.
 - No emoji, no exclamation marks, no "Oops", no exclamation-styled error copy.
 - Numbers always tabular; counts always bracketed.
 - Lucide icons are allowed only for genuine iconography (close, next/prev, theme), sized 14–16px, monochrome.
@@ -366,9 +474,12 @@ Z-order is fixed and must not be reused:
 
 | Layer | z-index |
 |---|---|
-| Sticky topbar | 30 |
-| Scanline overlay | 70 |
+| Skip link | 100 |
 | Toast | 80 |
+| Scanline overlay | 70 |
+| Drawer sidebar | 50 |
+| Drawer backdrop | 40 |
+| Sticky topbar | 30 |
 | Dialogs | top layer (native `<dialog>`) |
 
 Dialogs render above the scanlines by design — modal surfaces stay clean. Overlay is hidden under reduced motion and in print.
@@ -412,13 +523,27 @@ Outer `1px line-strong` on `screen-deep`; segments divided by `1px line`; each s
 
 `screen-soft` fill, `1px line-strong`, square, no shadow. Optional header strip on `screen-deep` with a bottom `line-strong` border. Interactive cards use the reverse-video contract, not a lift.
 
-### List row (task record)
+### Data table
 
-Transparent, no outer border, `1px dashed line` bottom divider (last row: none). Hover/focus = reverse video. Done = `ink-dim` + 1px line-through, notes `ink-faint`. Meta is `11px`; title `13px/600`; notes clamped to 2 lines at `11px`.
+`border-collapse: collapse`, `12px/1.35`. Header cells: `screen-deep`, `9.5px/700`, uppercase, tracking `0.08em`, padding `6px 7px`, bottom `1px line-strong`. Body cells: padding `6px 7px`, bottom `1px dashed line`, nowrap by default; the last row has no divider. Numeric cells are right-aligned with `tabular-nums`; the selection column is `28px`; actions are right-aligned. Row hover/focus = reverse video. Document tables override to `11px` and `5px 7px`.
+
+### Status pill
+
+Inline dot + bracketed text, `9.5px/600`, uppercase, nowrap, gap `5px`. State never relies on hue alone.
+
+| State | Class | Rendering |
+|---|---|---|
+| DRAFT / inactive | `is-muted` | `ink-dim` dot and text |
+| PARTIAL / due / attention | `is-warning` | `warning` dot and text |
+| RECEIVED / posted / paid | `is-success status-done` | `success` dot and text, line-through |
+| CANCELLED / failed | `is-danger` | `destructive` dot and text |
+| OPEN / active | default | `ink` dot and text |
+
+On AS/400 every accent resolves to an ink level; the dot, weight and line-through carry the state alone. Status text always keeps its brackets.
 
 ### Priority pill
 
-Bracketed `[ HIGH ]`, `11px`, uppercase. Priority is expressed by weight and ink, never hue: high = `ink-bright/700`, medium = `ink/600`, low = `ink-dim/400`.
+Bracketed `[ HIGH ]`, `11px`, uppercase. Weight and ink are the primary carrier: high = `ink-bright/700`, medium = `ink/600`, low = `ink-dim/400`. Optional themes may tint the text with the `priority-*` accent, never the background.
 
 ### Dialog
 
@@ -440,7 +565,7 @@ Reverse-video bar, fixed bottom centre, `11px`, square, `1px` solid `ink`, `glow
 
 ### Status dot
 
-6×6 square, brightness encodes status: `ink-faint` (backlog) → `ink-dim` (todo) → `ink` (doing) → `ink-bright` (done). Inside reverse video it becomes `reverse-ink`.
+6×6 square. Brightness encodes emphasis: `ink-faint` (pending/inactive) → `ink-dim` (done/reference) → `ink` (open) → `ink-bright` (current/attention). Inside reverse video it becomes `reverse-ink`. In optional themes the status pill may add its accent to the dot, but the brightness step and marker text remain.
 
 ---
 

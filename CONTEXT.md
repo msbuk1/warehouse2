@@ -11,6 +11,7 @@ Do not port its code or copy its documentation as authority.
 - **Canonical requirements:** [`docs/00-domain/ERP_DOMAIN_MODEL.md`](docs/00-domain/ERP_DOMAIN_MODEL.md).
 - **Entry point:** [`docs/README.md`](docs/README.md).
 - **Reviews and rationale:** [`docs/02-reviews/`](docs/02-reviews/).
+- **Architecture decisions:** [`docs/adr/`](docs/adr/) — GL built in-house (ADR-0004); new database from the canonical model, existing `warehouse` DB reference only (ADR-0005).
 - **Superseded material:** [`docs/99-archive/`](docs/99-archive/) — provenance only.
 
 No application code exists yet. Do not scaffold a slice until its rules and any dependent
@@ -25,7 +26,8 @@ No application code exists yet. Do not scaffold a slice until its rules and any 
 | Validation / settings | Pydantic v2 |
 | ORM / migrations | SQLAlchemy 2.0 typed, sync sessions; Alembic |
 | Database driver | psycopg 3 |
-| Database | PostgreSQL 17+ native on the development machine; **no Docker in development** |
+| Database | PostgreSQL 17+ native on the development machine; new database from the canonical model; existing `warehouse` DB is reference only (ADR-0005); **no Docker in development** |
+| General ledger | Built in-house within R2R (ADR-0004) |
 | Frontend | React + TypeScript + Vite SPA |
 | Routing / data | TanStack Router and TanStack Query |
 | Forms / validation | React Hook Form + Zod |
@@ -45,8 +47,8 @@ consequences. No payroll, fixed assets, manufacturing/MRP, multi-company, e-comm
 offline mode. The detailed boundary is in
 [`docs/01-requirements/README.md`](docs/01-requirements/README.md).
 
-The build-vs-integrate decision for the general ledger is **open**. The review recommends
-integrating Xero, QuickBooks or Sage. Record the choice as an ADR before the first R2R slice.
+The general ledger is built in-house within R2R (ADR-0004). The new database is built from
+the canonical model; the existing `warehouse` database is reference only (ADR-0005).
 
 ## Vocabulary and non-negotiables
 

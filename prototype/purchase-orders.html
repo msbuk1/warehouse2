@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en-GB" data-theme="as400">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Warehouse 2 ERP static layout prototype: purchase order worklist.">
+  <title>Purchase Orders · Warehouse 2</title>
+  <script>
+    (function () {
+      try {
+        var theme = window.localStorage.getItem("warehouse2.prototype.theme");
+        if (theme === "classic" || theme === "as400") {
+          document.documentElement.setAttribute("data-theme", theme);
+        }
+      } catch (error) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body data-page="purchase-orders">
+
+  <template id="page-content">
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="index.html">OVERVIEW</a></li>
+        <li>PURCHASING</li>
+        <li aria-current="page">PURCHASE ORDERS</li>
+      </ol>
+    </nav>
+
+    <header class="page-head">
+      <div>
+        <h1 class="page-title">PURCHASE ORDERS</h1>
+        <p class="page-sub">PROCURE TO PAY · 10 SAMPLE RECORDS</p>
+      </div>
+      <div class="page-actions">
+        <button class="btn btn-primary" type="button" data-toast="NEW PO · FORM NOT IN PROTOTYPE">[ NEW PO ]</button>
+        <button class="btn" type="button" data-toast="EXPORT · NOT IN PROTOTYPE">[ EXPORT ]</button>
+      </div>
+    </header>
+
+    <div class="kpi-strip" aria-label="Purchase order summary">
+      <div class="kpi is-primary">
+        <span class="kpi-index">01</span>
+        <div class="kpi-label">OPEN POs</div>
+        <div class="kpi-value">07</div>
+        <div class="kpi-meta">ACROSS 3 WAREHOUSES</div>
+      </div>
+      <div class="kpi is-info">
+        <span class="kpi-index">02</span>
+        <div class="kpi-label">VALUE ON ORDER</div>
+        <div class="kpi-value">£37,842.05</div>
+        <div class="kpi-meta">UNRECEIVED VALUE</div>
+      </div>
+      <div class="kpi is-warn">
+        <span class="kpi-index">03</span>
+        <div class="kpi-label">LATE</div>
+        <div class="kpi-value">00</div>
+        <div class="kpi-meta">NONE OVERDUE</div>
+      </div>
+      <div class="kpi is-success">
+        <span class="kpi-index">04</span>
+        <div class="kpi-label">RECEIVED THIS MONTH</div>
+        <div class="kpi-value">£12,760.20</div>
+        <div class="kpi-meta">02 ORDERS · 100%</div>
+      </div>
+    </div>
+
+    <section class="panel list-panel" aria-labelledby="po-worklist-title">
+      <div class="panel-head">
+        <h2 id="po-worklist-title">PURCHASE ORDER WORKLIST</h2>
+        <span class="panel-meta">10 RECORDS</span>
+      </div>
+
+      <form class="filter-bar" aria-label="Purchase order filters">
+        <div class="filter-field filter-search">
+          <label class="sr-only" for="po-search">Search purchase orders</label>
+          <span class="search-combo">
+            <span class="search-lead" aria-hidden="true">===&gt;</span>
+            <input class="input" id="po-search" type="search" placeholder="SEARCH PO / SUPPLIER / REFERENCE" data-filter-search>
+          </span>
+        </div>
+
+        <div class="filter-field">
+          <label for="po-supplier">SUPPLIER</label>
+          <span class="select-wrap">
+            <select class="select" id="po-supplier" data-filter-select="supplier">
+              <option value="">ALL</option>
+              <option value="northwind components">NORTHWIND COMPONENTS</option>
+              <option value="hydraflow ltd">HYDRAFLOW LTD</option>
+              <option value="packright supplies">PACKRIGHT SUPPLIES</option>
+              <option value="steelcore metals">STEELCORE METALS</option>
+              <option value="electraparts">ELECTRAPARTS</option>
+              <option value="bearingworks">BEARINGWORKS</option>
+            </select>
+          </span>
+        </div>
+
+        <div class="filter-field">
+          <label for="po-warehouse">WAREHOUSE</label>
+          <span class="select-wrap">
+            <select class="select" id="po-warehouse" data-filter-select="warehouse">
+              <option value="">ALL</option>
+              <option value="MAIN">MAIN</option>
+              <option value="NORTH">NORTH</option>
+              <option value="SOUTH">SOUTH</option>
+            </select>
+          </span>
+        </div>
+
+        <div class="filter-field">
+          <span class="mini-label" id="po-status-label">STATUS</span>
+          <div class="segmented" role="group" aria-labelledby="po-status-label">
+            <button type="button" data-filter-status="" aria-pressed="true">ALL</button>
+            <button type="button" data-filter-status="DRAFT" aria-pressed="false">DRAFT</button>
+            <button type="button" data-filter-status="APPROVED" aria-pressed="false">APPROVED</button>
+            <button type="button" data-filter-status="SENT" aria-pressed="false">SENT</button>
+            <button type="button" data-filter-status="PARTIAL" aria-pressed="false">PARTIAL</button>
+            <button type="button" data-filter-status="RECEIVED" aria-pressed="false">RECEIVED</button>
+            <button type="button" data-filter-status="CANCELLED" aria-pressed="false">CANCELLED</button>
+          </div>
+        </div>
+
+        <div class="filter-actions">
+          <button class="btn" type="button" data-filter-apply>[ APPLY ]</button>
+          <button class="btn" type="button" data-filter-reset>[ RESET ]</button>
+        </div>
+      </form>
+
+      <div class="bulk-bar is-empty" data-bulk-bar>
+        <span class="bulk-count" data-bulk-count aria-live="polite" aria-atomic="true">SELECTED [ 0 ]</span>
+        <div class="bulk-actions" role="group" aria-label="Bulk actions">
+          <button class="btn btn-sm" type="button" data-bulk-action="EXPORT" disabled>[ EXPORT SELECTED ]</button>
+        </div>
+      </div>
+
+      <div class="table-scroll">
+        <table class="data-table" id="purchase-orders-table" data-table data-page-size="8">
+          <caption class="sr-only">Purchase orders, 10 sample records with supplier, warehouse, dates, status, total and received percentage.</caption>
+          <thead>
+            <tr>
+              <th class="col-check" scope="col"><input type="checkbox" data-select-all aria-label="Select all purchase orders on this page"></th>
+              <th scope="col">PO #</th>
+              <th scope="col">SUPPLIER</th>
+              <th scope="col">WAREHOUSE</th>
+              <th scope="col">ORDER DATE</th>
+              <th scope="col">EXPECTED</th>
+              <th scope="col">STATUS</th>
+              <th class="num" scope="col">TOTAL</th>
+              <th scope="col">RECEIVED %</th>
+              <th class="col-actions" scope="col">ACTIONS</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-row data-search="po-20261205-001 northwind components main 2026-12-05 2026-12-12 approved 5,750.40 0%" data-supplier="northwind components" data-warehouse="MAIN" data-status="APPROVED">
+              <td class="col-check"><input class="row-check" type="checkbox" aria-label="Select PO-20261205-001"></td>
+              <td><span class="sku">PO-20261205-001</span></td>
+              <td>Northwind Components</td>
+              <td>MAIN</td>
+              <td>2026-12-05</td>
+              <td>2026-12-12</td>
+              <td><span class="status-pill"><span class="dot dot-mid" aria-hidden="true"></span><span class="status-text">[ APPROVED ]</span></span></td>
+              <td class="num">£5,750.40</td>
+              <td>
+                <span class="received">
+                  <span class="bar" aria-hidden="true"><span class="bar-fill" style="width: 0%"></span></span>
+                  <span class="received-pct">0%</span>
+                </span>
+              </td>
+              <td class="col-actions"><a class="row-action" href="purchase-order.html">[ OPEN ]</a></td>
+            </tr>
+
+            <tr data-row data-search="po-20261204-003 hydraflow ltd main 2026-12-04 2026-12-10 partial 8,415.50 62%" data-supplier="hydraflow ltd" data-warehouse="MAIN" data-status="PARTIAL">
+              <td class="col-check"><input class="row-check" type="checkbox" aria-label="Select PO-20261204-003"></td>
+              <td><span class="sku">PO-20261204-003</span></td>
+              <td>HydraFlow Ltd</td>
+              <td>MAIN</td>
+              <td>2026-12-04</td>
+              <td>2026-12-10</td>
+              <td><span class="status-pill is-warning"><span class="dot dot-bright" aria-hidden="true"></span><span class="status-text">[ PARTIAL ]</span></span></td>
+              <td class="num">£8,415.50</td>
+              <td>
+                <span class="received">
+                  <span class="bar" aria-hidden="true"><span class="bar-fill" style="width: 62%"></span></span>
+                  <span class="received-pct">62%</span>
+                </span>
+              </td>
+              <td class="col-actions"><a class="row-action" href="purchase-order.html">[ OPEN ]</a></td>
+            </tr>
+
+            <tr data-row data-search="po-20261204-002 packright supplies main 2026-12-04 2026-12-08 sent 1,240.75 0%" data-supplier="packright supplies" data-warehouse="MAIN" data-status="SENT">
+              <td class="col-check"><input class="row-check" type="checkbox" aria-label="Select PO-20261204-002"></td>
+              <td><span class="sku">PO-20261204-002</span></td>
+              <td>PackRight Supplies</td>
+              <td>MAIN</td>
+              <td>2026-12-04</td>
+              <td>2026-12-08</td>
+              <td><span class="status-pill"><span class="dot dot-mid" aria-hidden="true"></span><span class="status-text">[ SENT ]</span></span></td>
+              <td class="num">£1,240.75</td>
+              <td>
+                <span class="received">
+                  <span class="bar" aria-hidden="true"><span class="bar-fill" style="width: 0%"></span></span>
+                  <span class="received-pct">0%</span>
+                </span>
+              </td>
+              <td class="col-actions"><a class="row-action" href="purchase-order.html">[ OPEN ]</a></td>
+            </tr>
+
+            <tr data-row data-search="po-20261203-004 steelcore metals north 2026-12-03 2026-12-15 approved 12,980.00 0%" data-supplier="steelcore metals" data-warehouse="NORTH" data-status="APPROVED">
+              <td class="col-check"><input class="row-check" type="checkbox" aria-label="Select PO-20261203-004"></td>
+              <td><span class="sku">PO-20261203-004</span></td>
+              <td>SteelCore Metals</td>
+              <td>NORTH</td>
+              <td>2026-12-03</td>
+              <td>2026-12-15</td>
+              <td><span class="status-pill"><span class="dot dot-mid" aria-hidden="true"></span><span class="status-text">[ APPROVED ]</span></span></td>
+              <td class="num">£12,980.00</td>
+              <td>
+                <span class="received">
+                  <span class="bar" aria-hidden="true"><span class="bar-fill" style="width: 0%"></span></span>
+                  <span class="received-pct">0%</span>
+                </span>
+              </td>
+              <td class="col-actions"><a class="row-action" href="purchase-order.html">[ OPEN ]</a></td>
+            </tr>
+
+            <tr data-row data-search="po-20261203-001 electraparts main 2026-12-03 2026-12-09 received 3,640.20 100%" data-supplier="electraparts" data-warehouse="MAIN" data-status="RECEIVED">
+              <td class="col-check"><input class="row-check" type="checkbox" aria-label="Select PO-20261203-001"></td>
+              <td><span class="sku">PO-20261203-001</span></td>
+              <td>ElectraParts</td>
+              <td>MAIN</td>
+              <td>2026-12-03</td>
+              <td>2026-12-09</td>
+              <td><span class="status-pill status-done is-success"><span class="dot dot-bright" aria-hidden="true"></span><span class="status-text">[ RECEIVED ]</span></span></td>
+              <td class="num">£3,640.20</td>
+              <td>
+                <span class="received">
+                  <span class="bar" aria-hidden="true"><span class="bar-fill" style="width: 100%"></span></span>
+                  <span class="received-pct">100%</span>
+                </span>
+              </td>
+              <td class="col-actions"><a class="row-action" href="purchase-order.html">[ OPEN ]</a></td>
+            </tr>
+
+            <tr data-row data-search="po-20261202-002 bearingworks south 2026-12-02 2026-12-11 partial 2,175.00 45%" data-supplier="bearingworks" data-warehouse="SOUTH" data-status="PARTIAL">
+              <td class="col-check"><input class="row-check" type="checkbox" aria-label="Select PO-20261202-002"></td>
+              <td><span class="sku">PO-20261202-002</span></td>
+              <td>BearingWorks</td>
+              <td>SOUTH</td>
+              <td>2026-12-02</td>
+              <td>2026-12-11</td>
+              <td><span class="status-pill is-warning"><span class="dot dot-bright" aria-hidden="true"></span><span class="status-text">[ PARTIAL ]</span></span></td>
+              <td class="num">£2,175.00</td>
+              <td>
+                <span class="received">
+                  <span class="bar" aria-hidden="true"><span class="bar-fill" style="width: 45%"></span></span>
+                  <span class="received-pct">45%</span>
+                </span>
+              </td>
+              <td class="col-actions"><a class="row-action" href="purchase-order.html">[ OPEN ]</a></td>
+            </tr>
+
+            <tr data-row data-search="po-20261202-001 northwind components main 2026-12-02 2026-12-06 draft 980.40 0%" data-supplier="northwind components" data-warehouse="MAIN" data-status="DRAFT">
+              <td class="col-check"><input class="row-check" type="checkbox" aria-label="Select PO-20261202-001"></td>
+              <td><span class="sku">PO-20261202-001</span></td>
+              <td>Northwind Components</td>
+              <td>MAIN</td>
+              <td>2026-12-02</td>
+              <td>2026-12-06</td>
+              <td><span class="status-pill is-muted"><span class="dot dot-faint" aria-hidden="true"></span><span class="status-text">[ DRAFT ]</span></span></td>
+              <td class="num">£980.40</td>
+              <td>
+                <span class="received">
+                  <span class="bar" aria-hidden="true"><span class="bar-fill" style="width: 0%"></span></span>
+                  <span class="received-pct">0%</span>
+                </span>
+              </td>
+              <td class="col-actions"><a class="row-action" href="purchase-order.html">[ OPEN ]</a></td>
+            </tr>
+
+            <tr data-row data-search="po-20261201-005 hydraflow ltd main 2026-12-01 2026-12-18 sent 6,300.00 0%" data-supplier="hydraflow ltd" data-warehouse="MAIN" data-status="SENT">
+              <td class="col-check"><input class="row-check" type="checkbox" aria-label="Select PO-20261201-005"></td>
+              <td><span class="sku">PO-20261201-005</span></td>
+              <td>HydraFlow Ltd</td>
+              <td>MAIN</td>
+              <td>2026-12-01</td>
+              <td>2026-12-18</td>
+              <td><span class="status-pill"><span class="dot dot-mid" aria-hidden="true"></span><span class="status-text">[ SENT ]</span></span></td>
+              <td class="num">£6,300.00</td>
+              <td>
+                <span class="received">
+                  <span class="bar" aria-hidden="true"><span class="bar-fill" style="width: 0%"></span></span>
+                  <span class="received-pct">0%</span>
+                </span>
+              </td>
+              <td class="col-actions"><a class="row-action" href="purchase-order.html">[ OPEN ]</a></td>
+            </tr>
+
+            <tr data-row data-search="po-20261130-002 packright supplies north 2026-11-30 2026-12-07 cancelled 540.00 0%" data-supplier="packright supplies" data-warehouse="NORTH" data-status="CANCELLED">
+              <td class="col-check"><input class="row-check" type="checkbox" aria-label="Select PO-20261130-002"></td>
+              <td><span class="sku">PO-20261130-002</span></td>
+              <td>PackRight Supplies</td>
+              <td>NORTH</td>
+              <td>2026-11-30</td>
+              <td>2026-12-07</td>
+              <td><span class="status-pill is-danger"><span class="dot dot-faint" aria-hidden="true"></span><span class="status-text">[ CANCELLED ]</span></span></td>
+              <td class="num">£540.00</td>
+              <td>
+                <span class="received">
+                  <span class="bar" aria-hidden="true"><span class="bar-fill" style="width: 0%"></span></span>
+                  <span class="received-pct">0%</span>
+                </span>
+              </td>
+              <td class="col-actions"><a class="row-action" href="purchase-order.html">[ OPEN ]</a></td>
+            </tr>
+
+            <tr data-row data-search="po-20261129-001 steelcore metals main 2026-11-29 2026-12-13 received 9,120.00 100%" data-supplier="steelcore metals" data-warehouse="MAIN" data-status="RECEIVED">
+              <td class="col-check"><input class="row-check" type="checkbox" aria-label="Select PO-20261129-001"></td>
+              <td><span class="sku">PO-20261129-001</span></td>
+              <td>SteelCore Metals</td>
+              <td>MAIN</td>
+              <td>2026-11-29</td>
+              <td>2026-12-13</td>
+              <td><span class="status-pill status-done is-success"><span class="dot dot-bright" aria-hidden="true"></span><span class="status-text">[ RECEIVED ]</span></span></td>
+              <td class="num">£9,120.00</td>
+              <td>
+                <span class="received">
+                  <span class="bar" aria-hidden="true"><span class="bar-fill" style="width: 100%"></span></span>
+                  <span class="received-pct">100%</span>
+                </span>
+              </td>
+              <td class="col-actions"><a class="row-action" href="purchase-order.html">[ OPEN ]</a></td>
+            </tr>
+
+            <tr class="empty-row" data-empty hidden>
+              <td colspan="10">
+                <div class="empty-state">NO MATCHES · ADJUST FILTERS OR [ RESET ]</div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-foot">
+        <span data-table-info>SHOWING 01–08 OF 10</span>
+        <div class="pagination" role="group" aria-label="Purchase order pages">
+          <button class="btn" type="button" data-page-prev disabled>[ &lt; PREV ]</button>
+          <span class="page-label" data-page-label>PAGE 01 / 02</span>
+          <button class="btn" type="button" data-page-next>[ NEXT &gt; ]</button>
+        </div>
+      </div>
+    </section>
+  </template>
+
+  <noscript>
+    <p class="noscript">JAVASCRIPT IS REQUIRED TO BUILD THE PROTOTYPE SHELL.</p>
+  </noscript>
+
+</body>
+</html>

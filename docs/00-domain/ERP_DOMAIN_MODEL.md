@@ -751,6 +751,8 @@ sequenceDiagram
 | `docs/Inventory planning/Visualizing Stock Levels with a Time Fence — Full Plan.md` | P2I | Time-fence zones and snapshots |
 | `docs/Inventory planning/Inventory Planning Dashboard — Complete Element Breakdown.md` | P2I, UI | Planning KPIs, workflow states, dashboard elements |
 | `docs/specs/0001-warehouse-rpa-assistant.md`, ADR-0002 | O2C, P2P, integrations | RPA PO ingestion, approvals, human-in-the-loop |
+| `docs/adr/0004-build-general-ledger-in-house.md` | R2R | In-house general ledger decision |
+| `docs/adr/0005-rebuild-database-from-canonical-model.md` | All | New database baseline; legacy DB reference only |
 | `docs/reviews/2026-09-07-architecture-review.html` | Cross-cutting | Duplication, one-write-path lessons |
 | `docs/reviews/2026-12-05-whole-system-review.md` | All | Current-state gaps and priorities |
 

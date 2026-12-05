@@ -30,5 +30,8 @@ Thumbs.db
 .idea/
 .vscode/
 
+# Agent browser artefacts
+.playwright-mcp/
+
 # Skill caches
 .agents/skills/**/node_modules/

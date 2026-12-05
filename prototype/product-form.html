@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en-GB" data-theme="as400">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Warehouse 2 ERP static layout prototype: product master form.">
+  <title>FG-001-01 · Warehouse 2</title>
+  <script>
+    (function () {
+      try {
+        var theme = window.localStorage.getItem("warehouse2.prototype.theme");
+        if (theme === "classic" || theme === "as400") {
+          document.documentElement.setAttribute("data-theme", theme);
+        }
+      } catch (error) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body data-page="products">
+
+  <template id="page-content">
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="index.html">OVERVIEW</a></li>
+        <li>MASTER DATA</li>
+        <li><a href="products.html">PRODUCTS</a></li>
+        <li aria-current="page">FG-001-01</li>
+      </ol>
+    </nav>
+
+    <header class="page-head">
+      <div>
+        <h1 class="page-title">FG-001-01</h1>
+        <p class="page-sub">INDUSTRIAL BEARING 6204 · LAST UPDATED 2026-12-03 14:22 · MSBUK1</p>
+      </div>
+      <div class="page-actions">
+        <a class="btn" href="products.html">[ CANCEL ]</a>
+        <button class="btn" type="submit" form="product-form" name="action" value="draft">[ SAVE DRAFT ]</button>
+        <button class="btn btn-primary" type="submit" form="product-form" name="action" value="close">[ SAVE &amp; CLOSE ]</button>
+      </div>
+    </header>
+
+    <div class="editor-layout">
+      <form class="editor-main" id="product-form" data-prototype-form novalidate>
+        <section class="form-section" aria-labelledby="identity-title">
+          <div class="form-section-head">
+            <span class="ordinal">01</span>
+            <h2 id="identity-title">IDENTITY</h2>
+            <span class="panel-meta">MASTER KEYS</span>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label for="product-sku">SKU <span class="required" aria-hidden="true">*</span></label>
+              <input class="input" id="product-sku" type="text" value="FG-001-01" readonly required>
+              <p class="field-hint">IMMUTABLE AFTER FIRST MOVEMENT</p>
+            </div>
+            <div class="field">
+              <label for="product-name">PRODUCT NAME <span class="required" aria-hidden="true">*</span></label>
+              <input class="input" id="product-name" type="text" value="Industrial Bearing 6204" required>
+            </div>
+            <div class="field">
+              <label for="product-category-edit">CATEGORY <span class="required" aria-hidden="true">*</span></label>
+              <span class="select-wrap">
+                <select class="select" id="product-category-edit" required>
+                  <option>Bearings</option>
+                  <option>Raw Material</option>
+                  <option>Packaging</option>
+                  <option>Hydraulics</option>
+                  <option>Lubricants</option>
+                  <option>Conveyors</option>
+                  <option>Electrical</option>
+                  <option>Drives</option>
+                </select>
+              </span>
+            </div>
+            <div class="field">
+              <label for="product-type-edit">TYPE <span class="required" aria-hidden="true">*</span></label>
+              <span class="select-wrap">
+                <select class="select" id="product-type-edit" required>
+                  <option>Finished</option>
+                  <option>Component</option>
+                  <option>Consumable</option>
+                </select>
+              </span>
+            </div>
+            <div class="field field--full is-invalid">
+              <label for="product-barcode">BARCODE</label>
+              <input class="input" id="product-barcode" type="text" inputmode="numeric" value="501234567890" aria-invalid="true" aria-describedby="barcode-hint barcode-error">
+              <p class="field-hint" id="barcode-hint">EAN-13 · 13 DIGITS · OPTIONAL</p>
+              <p class="field-error" id="barcode-error">[!] BARCODE MUST BE 13 DIGITS · FOUND 12</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="form-section" aria-labelledby="units-title">
+          <div class="form-section-head">
+            <span class="ordinal">02</span>
+            <h2 id="units-title">UNITS &amp; VALUATION</h2>
+            <span class="panel-meta">GBP · DECIMAL</span>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label for="product-uom">UNIT OF MEASURE <span class="required" aria-hidden="true">*</span></label>
+              <span class="select-wrap">
+                <select class="select" id="product-uom" required>
+                  <option>EA</option>
+                  <option>M</option>
+                  <option>L</option>
+                  <option>ROLL</option>
+                  <option>M2</option>
+                  <option>KG</option>
+                </select>
+              </span>
+            </div>
+            <div class="field">
+              <label for="product-precision">QUANTITY PRECISION</label>
+              <span class="select-wrap">
+                <select class="select" id="product-precision">
+                  <option>0</option>
+                  <option>1</option>
+                  <option>2</option>
+                  <option>3</option>
+                </select>
+              </span>
+              <p class="field-hint">DECIMAL PLACES BY UOM</p>
+            </div>
+            <div class="field">
+              <label for="product-wac">MOVING AVERAGE COST</label>
+              <input class="input" id="product-wac" type="text" value="4.8200" readonly>
+              <p class="field-hint">CALCULATED AT GOODS RECEIPT</p>
+            </div>
+            <div class="field">
+              <label for="product-retail">RETAIL PRICE</label>
+              <input class="input" id="product-retail" type="number" value="6.95" step="0.01" min="0">
+            </div>
+            <div class="field field--full">
+              <label for="product-vat">VAT RATE</label>
+              <span class="select-wrap">
+                <select class="select" id="product-vat">
+                  <option>20% STANDARD</option>
+                  <option>5% REDUCED</option>
+                  <option>0% ZERO</option>
+                </select>
+              </span>
+            </div>
+          </div>
+        </section>
+
+        <section class="form-section" aria-labelledby="planning-title">
+          <div class="form-section-head">
+            <span class="ordinal">03</span>
+            <h2 id="planning-title">PLANNING</h2>
+            <span class="panel-meta">REORDER POLICY</span>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label for="product-reorder">REORDER POINT</label>
+              <input class="input" id="product-reorder" type="number" value="120" min="0" step="1">
+            </div>
+            <div class="field">
+              <label for="product-safety">SAFETY STOCK</label>
+              <input class="input" id="product-safety" type="number" value="40" min="0" step="1">
+            </div>
+            <div class="field">
+              <label for="product-moq">MINIMUM ORDER QTY</label>
+              <input class="input" id="product-moq" type="number" value="50" min="0" step="1">
+            </div>
+            <div class="field">
+              <label for="product-multiple">ORDER MULTIPLE</label>
+              <input class="input" id="product-multiple" type="number" value="10" min="0" step="1">
+            </div>
+            <div class="field">
+              <label for="product-lead">LEAD TIME (DAYS)</label>
+              <input class="input" id="product-lead" type="number" value="7" min="0" step="1">
+            </div>
+            <div class="field">
+              <label for="product-method">PLANNING METHOD</label>
+              <span class="select-wrap">
+                <select class="select" id="product-method">
+                  <option>Reorder point</option>
+                  <option>Min / max</option>
+                  <option>Manual</option>
+                </select>
+              </span>
+            </div>
+          </div>
+        </section>
+
+        <section class="form-section" aria-labelledby="tracking-title">
+          <div class="form-section-head">
+            <span class="ordinal">04</span>
+            <h2 id="tracking-title">TRACKING</h2>
+            <span class="panel-meta">STOCK IDENTITY</span>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label class="check-control" for="track-batch">
+                <input id="track-batch" type="checkbox" checked>
+                <span>TRACK BATCH / LOT</span>
+              </label>
+              <p class="field-hint">LOT MASTER REQUIRED FOR RECEIPTS</p>
+            </div>
+            <div class="field">
+              <label class="check-control" for="track-expiry">
+                <input id="track-expiry" type="checkbox">
+                <span>TRACK EXPIRY</span>
+              </label>
+              <p class="field-hint">ENABLES FEFO PICKING</p>
+            </div>
+            <div class="field">
+              <label class="check-control" for="track-serial">
+                <input id="track-serial" type="checkbox">
+                <span>TRACK SERIALS</span>
+              </label>
+              <p class="field-hint">ONE SERIAL PER UNIT</p>
+            </div>
+            <div class="field">
+              <label class="check-control" for="allow-negative">
+                <input id="allow-negative" type="checkbox">
+                <span>ALLOW NEGATIVE STOCK</span>
+              </label>
+              <p class="field-hint">DEFAULT OFF · DEC-22</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="form-section" aria-labelledby="storage-title">
+          <div class="form-section-head">
+            <span class="ordinal">05</span>
+            <h2 id="storage-title">STORAGE</h2>
+            <span class="panel-meta">DEFAULT PUTAWAY</span>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label for="product-warehouse">DEFAULT WAREHOUSE</label>
+              <span class="select-wrap">
+                <select class="select" id="product-warehouse">
+                  <option>MAIN</option>
+                  <option>NORTH</option>
+                  <option>SOUTH</option>
+                </select>
+              </span>
+            </div>
+            <div class="field">
+              <label for="product-location">DEFAULT LOCATION</label>
+              <input class="input" id="product-location" type="text" value="A-01-03">
+              <p class="field-hint">WAREHOUSE / AISLE / BAY / LEVEL</p>
+            </div>
+          </div>
+        </section>
+      </form>
+
+      <aside class="rail" aria-label="Product record rail">
+        <section class="panel" aria-labelledby="record-status-title">
+          <div class="panel-head">
+            <h2 id="record-status-title">STATUS</h2>
+            <span class="panel-meta">MASTER DATA</span>
+          </div>
+          <div class="rail-body">
+            <p class="rail-status">
+              <span class="dot dot-bright" aria-hidden="true"></span>
+              [ ACTIVE ]
+            </p>
+            <dl>
+              <div class="kv"><dt>ON HAND</dt><dd><strong>1,240</strong> EA</dd></div>
+              <div class="kv"><dt>ALLOCATED</dt><dd>180 EA</dd></div>
+              <div class="kv"><dt>AVAILABLE</dt><dd><strong>1,060</strong> EA</dd></div>
+              <div class="kv"><dt>LAST MOVEMENT</dt><dd>2026-12-04 16:08</dd></div>
+            </dl>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="flags-title">
+          <div class="panel-head">
+            <h2 id="flags-title">FLAGS</h2>
+            <span class="panel-meta">TRACKING</span>
+          </div>
+          <div class="rail-body">
+            <ul class="flag-list">
+              <li><span>BATCH / LOT</span><span class="flag-on">[ ON ]</span></li>
+              <li><span>EXPIRY</span><span class="flag-off">[ OFF ]</span></li>
+              <li><span>SERIAL</span><span class="flag-off">[ OFF ]</span></li>
+              <li><span>NEGATIVE STOCK</span><span class="flag-off">[ OFF ]</span></li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="audit-title">
+          <div class="panel-head">
+            <h2 id="audit-title">AUDIT TRAIL</h2>
+            <span class="panel-meta">LAST 4</span>
+          </div>
+          <div class="rail-body">
+            <ol class="audit-list">
+              <li>
+                <time datetime="2026-12-03T14:22">2026-12-03 14:22</time>
+                WAC UPDATED · 4.76 → 4.82
+                <span class="audit-who">MSBUK1</span>
+              </li>
+              <li>
+                <time datetime="2026-11-28T10:05">2026-11-28 10:05</time>
+                REORDER POINT · 100 → 120
+                <span class="audit-who">MSBUK1</span>
+              </li>
+              <li>
+                <time datetime="2026-11-20T08:47">2026-11-20 08:47</time>
+                CATEGORY CHANGED · BEARINGS
+                <span class="audit-who">JROBERTS</span>
+              </li>
+              <li>
+                <time datetime="2026-10-02T09:12">2026-10-02 09:12</time>
+                PRODUCT CREATED
+                <span class="audit-who">JROBERTS</span>
+              </li>
+            </ol>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="danger-title">
+          <div class="panel-head">
+            <h2 id="danger-title">DANGER ZONE</h2>
+            <span class="panel-meta">AUDITED</span>
+          </div>
+          <div class="danger-zone">
+            <p>DEACTIVATION BLOCKS NEW PO AND SO LINES. STOCK AND HISTORY REMAIN.</p>
+            <button class="btn btn-danger btn-block" type="button" data-toast="DEACTIVATE · CONFIRMATION NOT IN PROTOTYPE">[ DEACTIVATE ]</button>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </template>
+
+  <noscript>
+    <p class="noscript">JAVASCRIPT IS REQUIRED TO BUILD THE PROTOTYPE SHELL.</p>
+  </noscript>
+
+</body>
+</html>

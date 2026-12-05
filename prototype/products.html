@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en-GB" data-theme="as400">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Warehouse 2 ERP static layout prototype: product master list.">
+  <title>Products · Warehouse 2</title>
+  <script>
+    (function () {
+      try {
+        var theme = window.localStorage.getItem("warehouse2.prototype.theme");
+        if (theme === "classic" || theme === "as400") {
+          document.documentElement.setAttribute("data-theme", theme);
+        }
+      } catch (error) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body data-page="products">
+
+  <template id="page-content">
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="index.html">OVERVIEW</a></li>
+        <li>MASTER DATA</li>
+        <li aria-current="page">PRODUCTS</li>
+      </ol>
+    </nav>
+
+    <header class="page-head">
+      <div>
+        <h1 class="page-title">PRODUCTS</h1>
+        <p class="page-sub">MASTER DATA · 12 SAMPLE RECORDS · 1 INACTIVE</p>
+      </div>
+      <div class="page-actions">
+        <a class="btn btn-primary" href="product-form.html">[ NEW PRODUCT ]</a>
+        <button class="btn" type="button" data-toast="IMPORT · NOT IN PROTOTYPE">[ IMPORT ]</button>
+        <button class="btn" type="button" data-toast="EXPORT · NOT IN PROTOTYPE">[ EXPORT ]</button>
+      </div>
+    </header>
+
+    <section class="panel list-panel" aria-labelledby="product-master-title">
+      <div class="panel-head">
+        <h2 id="product-master-title">PRODUCT MASTER</h2>
+        <span class="panel-meta">12 RECORDS</span>
+      </div>
+
+      <form class="filter-bar" aria-label="Product filters">
+        <div class="filter-field filter-search">
+          <label class="sr-only" for="product-search">Search products</label>
+          <span class="search-combo">
+            <span class="search-lead" aria-hidden="true">===&gt;</span>
+            <input class="input" id="product-search" type="search" placeholder="SEARCH SKU / PRODUCT / CATEGORY" data-filter-search>
+          </span>
+        </div>
+
+        <div class="filter-field">
+          <label for="product-category">CATEGORY</label>
+          <span class="select-wrap">
+            <select class="select" id="product-category" data-filter-select="category">
+              <option value="">ALL</option>
+              <option value="bearings">BEARINGS</option>
+              <option value="raw material">RAW MATERIAL</option>
+              <option value="packaging">PACKAGING</option>
+              <option value="hydraulics">HYDRAULICS</option>
+              <option value="lubricants">LUBRICANTS</option>
+              <option value="conveyors">CONVEYORS</option>
+              <option value="electrical">ELECTRICAL</option>
+              <option value="drives">DRIVES</option>
+            </select>
+          </span>
+        </div>
+
+        <div class="filter-field">
+          <label for="product-type">TYPE</label>
+          <span class="select-wrap">
+            <select class="select" id="product-type" data-filter-select="type">
+              <option value="">ALL</option>
+              <option value="finished">FINISHED</option>
+              <option value="component">COMPONENT</option>
+              <option value="consumable">CONSUMABLE</option>
+            </select>
+          </span>
+        </div>
+
+        <div class="filter-field">
+          <span class="mini-label" id="product-status-label">STATUS</span>
+          <div class="segmented" role="group" aria-labelledby="product-status-label">
+            <button type="button" data-filter-status="" aria-pressed="true">ALL</button>
+            <button type="button" data-filter-status="ACTIVE" aria-pressed="false">ACTIVE</button>
+            <button type="button" data-filter-status="INACTIVE" aria-pressed="false">INACTIVE</button>
+          </div>
+        </div>
+
+        <div class="filter-actions">
+          <button class="btn" type="button" data-filter-apply>[ APPLY ]</button>
+          <button class="btn" type="button" data-filter-reset>[ RESET ]</button>
+        </div>
+      </form>
+
+      <div class="bulk-bar is-empty" data-bulk-bar>
+        <span class="bulk-count" data-bulk-count aria-live="polite" aria-atomic="true">SELECTED [ 0 ]</span>
+        <div class="bulk-actions" role="group" aria-label="Bulk actions">
+          <button class="btn btn-sm" type="button" data-bulk-action="ACTIVATE" disabled>[ ACTIVATE ]</button>
+          <button class="btn btn-sm" type="button" data-bulk-action="DEACTIVATE" disabled>[ DEACTIVATE ]</button>
+          <button class="btn btn-sm" type="button" data-bulk-action="EXPORT" disabled>[ EXPORT ]</button>
+        </div>
+      </div>
+
+      <div class="table-scroll">
+        <table class="data-table" id="products-table" data-table data-page-size="10">
+          <caption class="sr-only">Products, 12 sample records with SKU, category, type, unit of measure, moving average cost, reorder point and status.</caption>
+          <thead>
+            <tr>
+              <th class="col-check" scope="col"><input type="checkbox" data-select-all aria-label="Select all products on this page"></th>
+              <th scope="col">SKU</th>
+              <th scope="col">PRODUCT</th>
+              <th scope="col">CATEGORY</th>
+              <th scope="col">TYPE</th>
+              <th scope="col">UOM</th>
+              <th class="num" scope="col">WAC</th>
+              <th class="num" scope="col">REORDER</th>
+              <th scope="col">STATUS</th>
+              <th class="col-actions" scope="col">ACTIONS</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-row data-search="fg-001-01 industrial bearing 6204 bearings finished ea 4.82 120 active" data-category="bearings" data-type="finished" data-status="ACTIVE">
+              <td class="col-check"><input class="row-check" type="checkbox" aria-label="Select FG-001-01 Industrial Bearing 6204"></td>
+              <td><span class="sku">FG-001-01</span></td>
+              <td><a class="row-link" href="product-form.html">Industrial Bearing 6204</a></td>
+              <td>Bearings</td>
+              <td>Finished</td>
+              <td>EA</td>
+              <td class="num">£4.82</td>
+              <td class="num">120</td>
+              <td><span class="status-pill"><span class="dot dot-bright" aria-hidden="true"></span><span class="status-text">[ ACTIVE ]</span></span></td>
+              <td class="col-actions"><a class="row-action" href="product-form.html">[ EDIT ]</a></td>
+            </tr>
+
+            <tr data-row data-search="rm-014-02 steel rod 12mm raw material component m 8.15 250 active" data-category="raw material" data-type="component" data-status="ACTIVE">
+              <td class="col-check"><input class="row-check" type="checkbox" aria-label="Select RM-014-02 Steel Rod 12mm"></td>
+              <td><span class="sku">RM-014-02</span></td>
+              <td><a class="row-link" href="product-form.html">Steel Rod 12mm</a></td>
+              <td>Raw Material</td>
+              <td>Component</td>
+              <td>M</td>
+              <td class="num">£8.15</td>
+              <td class="num">250</td>
+              <td><span class="status-pill"><span class="dot dot-bright" aria-hidden="true"></span><span class="status-text">[ ACTIVE ]</span></span></td>
+              <td class="col-actions"><a class="row-action" href="product-form.html">[ EDIT ]</a></td>
+            </tr>
+
+            <tr data-row data-search="pk-003-01 shipping carton 400x300 packaging consumable ea 0.74 500 active" data-category="packaging" data-type="consumable" data-status="ACTIVE">
+              <td class="col-check"><input class="row-check" type="checkbox" aria-label="Select PK-003-01 Shipping Carton 400×300"></td>
+              <td><span class="sku">PK-003-01</span></td>
+              <td><a class="row-link" href="product-form.html">Shipping Carton 400×300</a></td>
+              <td>Packaging</td>
+              <td>Consumable</td>
+              <td>EA</td>
+              <td class="num">£0.74</td>
+              <td class="num">500</td>
+              <td><span class="status-pill"><span class="dot dot-bright" aria-hidden="true"></span><span class="status-text">[ ACTIVE ]</span></span></td>
+              <td class="col-actions"><a class="row-action" href="product-form.html">[ EDIT ]</a></td>
+            </tr>
+
+            <tr data-row data-search="fg-002-01 hydraulic pump hp-40 hydraulics finished ea 128.50 25 active" data-category="hydraulics" data-type="finished" data-status="ACTIVE">
+              <td class="col-check"><input class="row-check" type="checkbox" aria-label="Select FG-002-01 Hydraulic Pump HP-40"></td>
+              <td><span class="sku">FG-002-01</span></td>
+              <td><a class="row-link" href="product-form.html">Hydraulic Pump HP-40</a></td>
+              <td>Hydraulics</td>
+              <td>Finished</td>
+              <td>EA</td>
+              <td class="num">£128.50</td>
+              <td class="num">25</td>
+              <td><span class="status-pill"><span class="dot dot-bright" aria-hidden="true"></span><span class="status-text">[ ACTIVE ]</span></span></td>
+              <td class="col-actions"><a class="row-action" href="product-form.html">[ EDIT ]</a></td>
+            </tr>
+
+            <tr data-row data-search="rm-022-01 hydraulic oil iso 46 lubricants consumable l 3.20 80 active" data-category="lubricants" data-type="consumable" data-status="ACTIVE">
+              <td class="col-check"><input class="row-check" type="checkbox" aria-label="Select RM-022-01 Hydraulic Oil ISO 46"></td>
+              <td><span class="sku">RM-022-01</span></td>
+              <td><a class="row-link" href="product-form.html">Hydraulic Oil ISO 46</a></td>
+              <td>Lubricants</td>
+              <td>Consumable</td>
+              <td>L</td>
+              <td class="num">£3.20</td>
+              <td class="num">80</td>
+              <td><span class="status-pill"><span class="dot dot-bright" aria-hidden="true"></span><span class="status-text">[ ACTIVE ]</span></span></td>
+              <td class="col-actions"><a class="row-action" href="product-form.html">[ EDIT ]</a></td>
+            </tr>
+
+            <tr data-row data-search="fg-003-01 conveyor roller 50mm conveyors finished ea 12.95 60 active" data-category="conveyors" data-type="finished" data-status="ACTIVE">
+              <td class="col-check"><input class="row-check" type="checkbox" aria-label="Select FG-003-01 Conveyor Roller 50mm"></td>
+              <td><span class="sku">FG-003-01</span></td>
+              <td><a class="row-link" href="product-form.html">Conveyor Roller 50mm</a></td>
+              <td>Conveyors</td>
+              <td>Finished</td>
+              <td>EA</td>
+              <td class="num">£12.95</td>
+              <td class="num">60</td>
+              <td><span class="status-pill"><span class="dot dot-bright" aria-hidden="true"></span><span class="status-text">[ ACTIVE ]</span></span></td>
+              <td class="col-actions"><a class="row-action" href="product-form.html">[ EDIT ]</a></td>
+            </tr>
+
+            <tr data-row data-search="pk-004-01 pallet wrap 500mm packaging consumable roll 6.40 40 active" data-category="packaging" data-type="consumable" data-status="ACTIVE">
+              <td class="col-check"><input class="row-check" type="checkbox" aria-label="Select PK-004-01 Pallet Wrap 500mm"></td>
+              <td><span class="sku">PK-004-01</span></td>
+              <td><a class="row-link" href="product-form.html">Pallet Wrap 500mm</a></td>
+              <td>Packaging</td>
+              <td>Consumable</td>
+              <td>ROLL</td>
+              <td class="num">£6.40</td>
+              <td class="num">40</td>
+              <td><span class="status-pill"><span class="dot dot-bright" aria-hidden="true"></span><span class="status-text">[ ACTIVE ]</span></span></td>
+              <td class="col-actions"><a class="row-action" href="product-form.html">[ EDIT ]</a></td>
+            </tr>
+
+            <tr data-row data-search="rm-031-01 aluminium sheet 2mm raw material component m2 18.75 100 active" data-category="raw material" data-type="component" data-status="ACTIVE">
+              <td class="col-check"><input class="row-check" type="checkbox" aria-label="Select RM-031-01 Aluminium Sheet 2mm"></td>
+              <td><span class="sku">RM-031-01</span></td>
+              <td><a class="row-link" href="product-form.html">Aluminium Sheet 2mm</a></td>
+              <td>Raw Material</td>
+              <td>Component</td>
+              <td>M2</td>
+              <td class="num">£18.75</td>
+              <td class="num">100</td>
+              <td><span class="status-pill"><span class="dot dot-bright" aria-hidden="true"></span><span class="status-text">[ ACTIVE ]</span></span></td>
+              <td class="col-actions"><a class="row-action" href="product-form.html">[ EDIT ]</a></td>
+            </tr>
+
+            <tr data-row data-search="fg-004-01 control panel cp-12 electrical finished ea 245.00 10 active" data-category="electrical" data-type="finished" data-status="ACTIVE">
+              <td class="col-check"><input class="row-check" type="checkbox" aria-label="Select FG-004-01 Control Panel CP-12"></td>
+              <td><span class="sku">FG-004-01</span></td>
+              <td><a class="row-link" href="product-form.html">Control Panel CP-12</a></td>
+              <td>Electrical</td>
+              <td>Finished</td>
+              <td>EA</td>
+              <td class="num">£245.00</td>
+              <td class="num">10</td>
+              <td><span class="status-pill"><span class="dot dot-bright" aria-hidden="true"></span><span class="status-text">[ ACTIVE ]</span></span></td>
+              <td class="col-actions"><a class="row-action" href="product-form.html">[ EDIT ]</a></td>
+            </tr>
+
+            <tr data-row data-search="rm-040-01 copper wire 1.5mm electrical component m 1.12 400 active" data-category="electrical" data-type="component" data-status="ACTIVE">
+              <td class="col-check"><input class="row-check" type="checkbox" aria-label="Select RM-040-01 Copper Wire 1.5mm"></td>
+              <td><span class="sku">RM-040-01</span></td>
+              <td><a class="row-link" href="product-form.html">Copper Wire 1.5mm</a></td>
+              <td>Electrical</td>
+              <td>Component</td>
+              <td>M</td>
+              <td class="num">£1.12</td>
+              <td class="num">400</td>
+              <td><span class="status-pill"><span class="dot dot-bright" aria-hidden="true"></span><span class="status-text">[ ACTIVE ]</span></span></td>
+              <td class="col-actions"><a class="row-action" href="product-form.html">[ EDIT ]</a></td>
+            </tr>
+
+            <tr data-row data-search="pk-005-01 void fill paper packaging consumable kg 2.10 75 inactive" data-category="packaging" data-type="consumable" data-status="INACTIVE">
+              <td class="col-check"><input class="row-check" type="checkbox" aria-label="Select PK-005-01 Void Fill Paper"></td>
+              <td><span class="sku">PK-005-01</span></td>
+              <td><a class="row-link" href="product-form.html">Void Fill Paper</a></td>
+              <td>Packaging</td>
+              <td>Consumable</td>
+              <td>KG</td>
+              <td class="num">£2.10</td>
+              <td class="num">75</td>
+              <td><span class="status-pill is-muted"><span class="dot dot-faint" aria-hidden="true"></span><span class="status-text">[ INACTIVE ]</span></span></td>
+              <td class="col-actions"><a class="row-action" href="product-form.html">[ EDIT ]</a></td>
+            </tr>
+
+            <tr data-row data-search="fg-005-01 gearbox gx-22 drives finished ea 310.00 8 active" data-category="drives" data-type="finished" data-status="ACTIVE">
+              <td class="col-check"><input class="row-check" type="checkbox" aria-label="Select FG-005-01 Gearbox GX-22"></td>
+              <td><span class="sku">FG-005-01</span></td>
+              <td><a class="row-link" href="product-form.html">Gearbox GX-22</a></td>
+              <td>Drives</td>
+              <td>Finished</td>
+              <td>EA</td>
+              <td class="num">£310.00</td>
+              <td class="num">8</td>
+              <td><span class="status-pill"><span class="dot dot-bright" aria-hidden="true"></span><span class="status-text">[ ACTIVE ]</span></span></td>
+              <td class="col-actions"><a class="row-action" href="product-form.html">[ EDIT ]</a></td>
+            </tr>
+
+            <tr class="empty-row" data-empty hidden>
+              <td colspan="10">
+                <div class="empty-state">NO MATCHES · ADJUST FILTERS OR [ RESET ]</div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-foot">
+        <span data-table-info>SHOWING 01–10 OF 12</span>
+        <div class="pagination" role="group" aria-label="Product pages">
+          <button class="btn" type="button" data-page-prev disabled>[ &lt; PREV ]</button>
+          <span class="page-label" data-page-label>PAGE 01 / 02</span>
+          <button class="btn" type="button" data-page-next>[ NEXT &gt; ]</button>
+        </div>
+      </div>
+    </section>
+  </template>
+
+  <noscript>
+    <p class="noscript">JAVASCRIPT IS REQUIRED TO BUILD THE PROTOTYPE SHELL.</p>
+  </noscript>
+
+</body>
+</html>

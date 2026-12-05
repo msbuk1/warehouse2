@@ -18,21 +18,23 @@ React SPA and every integration use the same versioned HTTP API.
 | **P2I** | Product/location/UoM master; stock in, out, move, adjust; lots and serials; count sessions; transfers; forecasts; reorder points and safety stock; planned POs; planning KPIs | Automated replenishment optimisation, multi-echelon planning, warehouse automation |
 | **P2P** | Supplier master; purchase orders; goods receipts and discrepancies; supplier invoice matching; purchase returns; GRNI and price variance postings | Supplier portals, EDI, automated invoice capture (RPA is deferred) |
 | **O2C** | Customer master; price lists, customer prices and discounts; sales orders; credit checks; allocation; pick/pack/ship; sales invoices; credit notes; returns; backorders | E-commerce, customer portal, carrier-rate shopping, multi-currency |
-| **R2R** | Chart of accounts, journals, VAT, AR/AP, payments, bank reconciliation, periods, trial balance, P&L and aged reports, inventory valuation. **Build-vs-integrate is still open** — see below | Payroll, fixed assets, corporation tax, consolidation |
+| **R2R** | Chart of accounts, journals, VAT, AR/AP, payments, bank reconciliation, periods, trial balance, P&L and aged reports, inventory valuation. **Built in-house (ADR-0004)** — see below | Payroll, fixed assets, corporation tax, consolidation |
 | **Cross-cutting** | Permission-based RBAC and segregation of duties; audit trail; document numbering; idempotency and ETags; API versioning; asynchronous jobs; transactional outbox | Public API for third parties, partner self-service |
 
-### R2R: build or integrate?
+### R2R: built in-house
 
-The model specifies a complete R2R domain, but the whole-system review recommends integrating
-an established ledger (Xero, QuickBooks or Sage) instead of building one. That decision has
-not been made. If Warehouse 2 integrates:
+The general ledger is built in-house as part of the R2R domain (ADR-0004). The whole-system
+review recommended integrating an established ledger; that option was rejected because v1
+scope includes the complete R2R domain and Warehouse 2 is the system of record for stock,
+purchasing, sales and their financial consequences. An external ledger would add a second
+system of record, reconciliation work and vendor dependency.
 
-- The external ledger owns the GL, VAT return and statutory reports.
-- Warehouse 2 still owns operational AR/AP state, invoice and credit documents, and the
-  events/postings defined in R2R.
-- The integration consumes the API/outbox, never the database (X-22).
+Warehouse 2 owns the GL, VAT, statutory reports and the operational AR/AP documents and
+postings defined in R2R. If an external ledger is added later, it consumes the API/outbox,
+never the database (X-22).
 
-Record the choice as an ADR before the first R2R slice.
+The R2R rules in the canonical model are the build baseline. The policy decisions listed in
+§11 still need sign-off before their affected slices.
 
 ## Explicitly out of scope for v1
 
@@ -52,7 +54,7 @@ Record the choice as an ADR before the first R2R slice.
 | API | `/api/v1`, command endpoints, OpenAPI contract, generated TypeScript client |
 | Concurrency | Idempotency keys on writes; ETag/version on editable aggregates; row locks on stock and ledger posting |
 | Money and quantity | `Decimal` in code, `NUMERIC(18,4)` for money and costs, UoM-defined precision for quantities, `ROUND_HALF_UP` |
-| Database | PostgreSQL 17+ native on the development machine; no Docker in development |
+| Database | PostgreSQL 17+ native on the development machine; new database from the canonical model; existing `warehouse` DB reference only (ADR-0005); no Docker in development |
 | Security | Deny by default; permission-based RBAC; MFA for admin/finance; session timeout; re-authentication for privileged actions; no implicit god mode |
 | Audit | Every state change and master-data change audited; stock and journal records append-only |
 | Integration | Transactional outbox; consumers are idempotent; no database-level integration |
@@ -74,7 +76,9 @@ copy a requirement from either file without checking the model first.
 
 ## Open decisions
 
-The sixteen sign-off items are in model §11. The ones that block the first slices are:
+The sixteen sign-off items are in model §11. Architectural decisions already taken are in
+`docs/adr/`: the GL is built in-house (ADR-0004) and the database is rebuilt from the model
+(ADR-0005). The sign-off items that block the first slices are:
 
 - **DEC-02/03** — receipt-driven WAC and COGS at shipment (blocks P2P, O2C and R2R posting).
 - **DEC-04/05/06** — lot master, per-location balances and FEFO/FIFO (blocks P2I stock).
