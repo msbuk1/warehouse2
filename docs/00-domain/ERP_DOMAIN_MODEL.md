@@ -61,9 +61,9 @@ flowchart LR
 
 | ID | Rule | Tag |
 |---|---|---|
-| X-07 | Business documents follow explicit state machines. A status is changed only by a named command (`confirm`, `post`, `receive`, `ship`, `issue`, `void`, `reverse`), never by a generic status update. | `PROC` |
-| X-08 | DRAFT documents are editable. POSTED/ISSUED/RECORDED documents are immutable except for metadata explicitly allowed by policy. Corrections use reversal, credit note or return documents. | `INV` |
-| X-09 | Document numbers are unique, human-readable and never reused: `PREFIX-YYYYMMDD-NNN`, generated per type and day. A draft consumes its number; cancellation does not release it. | `INV` |
+| X-07 | Business documents follow explicit state machines. A status is changed only by a named command (`enter`, `acknowledge`, `confirm`, `allocate`, `post`, `receive`, `ship`, `issue`, `close`, `void`, `reverse`), never by a generic status update. | `PROC` |
+| X-08 | Editable documents are editable only in their named editable state: `20 Entered` for purchase and sales orders, `DRAFT` for receipts, invoices, journals and planning proposals. Once confirmed, posted, issued or recorded, a document is immutable except for metadata explicitly allowed by policy. Corrections use reversal, credit note or return documents. | `INV` |
+| X-09 | Document numbers are unique, human-readable and never reused: `PREFIX-YYYYMMDD-NNN`, generated per type and day. Creation consumes the number; cancellation does not release it. | `INV` |
 | X-10 | Every command is idempotent. State-changing requests carry an idempotency key; retries return the original result. | `INV` |
 | X-11 | Editable aggregates carry a version/ETag. Concurrent edits fail with `409` rather than overwriting silently. | `INV` |
 | X-12 | Each aggregate has one write path. Routes/API handlers call application use cases; they do not write tables directly. | `INV` |
@@ -89,6 +89,8 @@ flowchart LR
 | X-22 | Cross-domain effects are published as events through a transactional outbox. Integrations (accounting, email, RPA, EDI) consume events/API, never the database. | `INV` |
 | X-23 | Reports are read-only, currency-consistent, paginated and generated from posted records only. Long exports are asynchronous jobs. | `PROC` |
 | X-24 | Data retention and backups are defined per record class; financial and audit records are retained according to UK statutory requirements. | `POL` |
+| X-25 | Purchase and sales orders share stable status codes with gaps: `10 Planned`, `20 Entered`, `30 Confirmed/Acknowledged`, `40–70` document-specific fulfilment states, `90 Closed`, `99 Cancelled`. Codes are never renumbered; each document type defines its labels and allowed transitions. | `PROC` |
+| X-26 | Approval is a separate record — pending, approved or rejected, with actor, timestamp, threshold and reason — not a status and not a boolean. Where policy requires approval, it gates the `20 Entered → 30 Confirmed/Acknowledged` command. | `POL` |
 
 ## 3. Record to Report (R2R)
 
@@ -150,7 +152,7 @@ flowchart LR
 
 | ID | Rule | Tag |
 |---|---|---|
-| R2R-10 | A sales invoice is created from a **shipped** sales order (or a closed order for an approved corrective invoice). It cannot be created from a draft or merely confirmed order. | `PROC` |
+| R2R-10 | A sales invoice is created from a **shipped** sales order (or a closed order for an approved corrective invoice). It cannot be created from an order that has not shipped: `20 Entered`, `30 Acknowledged` or `40 Allocated`. | `PROC` |
 | R2R-11 | Invoice lines copy shipped quantities, unit price, discount, VAT rate and currency snapshot from the sales order. `quantity_invoiced` on the SO line prevents over-invoicing. Partial shipments may be invoiced separately. | `INV` |
 | R2R-12 | Invoice date is the tax point unless a separate tax date is explicitly supported; due date = invoice date + customer payment terms. | `CALC` |
 | R2R-13 | Sales invoice status: `DRAFT → ISSUED → PARTIALLY_PAID → PAID`, with `VOID` from DRAFT, ISSUED or PARTIALLY_PAID. Issued invoices are frozen. | `PROC` |
@@ -166,7 +168,7 @@ flowchart LR
 
 | ID | Rule | Tag |
 |---|---|---|
-| R2R-21 | A purchase invoice is created from a **received or partially received** purchase order. It cannot be recorded against an unconfirmed or unreceived PO. | `PROC` |
+| R2R-21 | A purchase invoice is created from a **received or partially received** purchase order. It cannot be recorded before receipt has started: the PO must be `40 Partially Received` or `50 Received`. | `PROC` |
 | R2R-22 | The supplier’s invoice reference is stored per supplier and must be unique for that supplier; duplicate supplier references are rejected unless explicitly voided/reissued. | `INV` |
 | R2R-23 | Purchase invoice status: `DRAFT → RECORDED → PARTIALLY_PAID → PAID`, with `VOID`. Recording freezes the invoice. | `PROC` |
 | R2R-24 | Three-way match: invoiced quantity must not exceed received quantity; invoiced unit cost must match the PO within a configured tolerance. Outside tolerance, the invoice is held for discrepancy approval. | `PROC` |
@@ -310,15 +312,16 @@ Convert customer demand into priced, allocated, fulfilled, shipped, invoiced and
 
 ```mermaid
 flowchart LR
-  C[Customer] --> SO[Sales order DRAFT]
-  SO -->|confirm| CONF[CONFIRMED]
-  CONF -->|allocate| ALLOC[Allocated]
-  ALLOC -->|pick/pack| PICK[Picked/Packed]
-  PICK -->|ship| SHIP[Shipped]
-  SHIP -->|invoice| INV[Invoice issued]
-  INV -->|receipt| PAID[Paid]
+  C[Customer] --> SO[Sales order 20 Entered]
+  SO -->|acknowledge| ACK[30 Acknowledged]
+  ACK -->|allocate| ALLOC[40 Allocated]
+  ALLOC -->|ship| SHIP[60 Shipped]
+  SHIP -->|invoice| INV[70 Invoiced]
+  INV -->|close| CLOSED[90 Closed]
   SHIP -->|return| RET[Return / credit note]
 ```
+
+`50` is reserved for a future packing step between allocation and shipment.
 
 ### 4.4 Customer and order rules
 
@@ -326,8 +329,8 @@ flowchart LR
 |---|---|---|
 | O2C-01 | A sales order requires an active customer, a warehouse, at least one line, positive quantities, a resolved price and a valid VAT code. | `INV` |
 | O2C-02 | A customer has payment terms (days), credit limit, currency (GBP v1), VAT registration/tax status and a default price list via its group. Inactive/blocked customers cannot receive new orders. | `INV` |
-| O2C-03 | Sales order number is generated at draft creation and never reused. Draft can be edited or deleted; confirmed orders are amended only through the controlled edit rules. | `INV` |
-| O2C-04 | Required date is explicit or defaults to today + `sales.internal_leadtime_days`. A confirmed order must have a required date. | `CALC` |
+| O2C-03 | Sales order number is generated when the order is created and never reused. Status `20 Entered` is editable; after `30 Acknowledged`, changes are only through the controlled edit rules. | `INV` |
+| O2C-04 | Required date is explicit or defaults to today + `sales.internal_leadtime_days`. An acknowledged order must have a required date. | `CALC` |
 | O2C-05 | Sales order lines snapshot product SKU, description, UoM, unit price, discount, VAT rate, warehouse and warehouse code at the time of entry. Snapshot values are not retroactively changed by master-data edits. | `INV` |
 | O2C-06 | Order header totals are derived from stored line totals; the client never supplies authoritative totals. | `INV` |
 
@@ -349,15 +352,15 @@ flowchart LR
 
 | ID | Rule | Tag |
 |---|---|---|
-| O2C-16 | Confirming an order requires DRAFT status, at least one line and a due date. It sets `CONFIRMED`, records actor/time and triggers allocation. Allocation shortfalls never block confirmation. | `PROC` |
-| O2C-17 | Credit exposure = unpaid invoice balances + confirmed or partially fulfilled order value not yet invoiced − unapplied customer credit. If exposure would exceed the credit limit, confirmation is blocked by default; a user with `sales:credit:override` may approve with a reason. | `POL` `DECISION` |
+| O2C-16 | Acknowledging an order requires `20 Entered`, at least one line and a required date. It sets `30 Acknowledged`, records actor/time, sends the confirmation to the customer and triggers allocation. Approval and credit clearance gate the command. Allocation shortfalls never block acknowledgment. | `PROC` |
+| O2C-17 | Credit exposure = unpaid invoice balances + acknowledged or partially fulfilled order value not yet invoiced − unapplied customer credit. If exposure would exceed the credit limit, acknowledgment is blocked by default; a user with `sales:credit:override` may approve with a reason. | `POL` `DECISION` |
 | O2C-18 | Allocation is a reservation, not a stock movement. It reserves `available = sellable on-hand − allocated` at specific locations (and lots where tracked). | `INV` |
 | O2C-19 | Allocation attempts one location for the full outstanding quantity first, then splits across locations in zone/rack/shelf order. Lot-tracked products follow the product’s lot policy (FEFO or FIFO); serial-tracked products reserve specific serials. | `PROC` |
 | O2C-20 | Allocation never exceeds available stock at a location. Concurrent allocations use row locks or an atomic reservation; losers retry or report a shortfall. | `INV` |
 | O2C-21 | A line is unallocated, partially allocated or fully allocated, derived from `quantity_allocated` versus `quantity_ordered − quantity_fulfilled − quantity_cancelled`. | `CALC` |
-| O2C-22 | Releasing an allocation returns quantity to available stock. Cancelling a DRAFT/CONFIRMED order releases all active allocations. | `PROC` |
-| O2C-23 | Editing a CONFIRMED or PARTIALLY_FULFILLED order preserves fulfilled quantities, never reduces a line below fulfilled/allocated-in-use, and re-runs allocation for the increase. SHIPPED/CLOSED/CANCELLED orders are not editable. | `PROC` |
-| O2C-24 | Customers may be put on hold. A hold blocks new confirmations and optionally shipments; it does not change historical documents. | `POL` |
+| O2C-22 | Releasing an allocation returns quantity to available stock. Cancelling an order in `10 Planned`, `20 Entered` or `30 Acknowledged` releases all active allocations. | `PROC` |
+| O2C-23 | Editing a `30 Acknowledged` or `40 Allocated` order preserves fulfilled quantities, never reduces a line below fulfilled/allocated-in-use, and re-runs allocation for the increase. `60 Shipped`, `70 Invoiced`, `90 Closed` and `99 Cancelled` orders are not editable. | `PROC` |
+| O2C-24 | Customers may be put on hold. A hold blocks new acknowledgments and optionally shipments; it does not change historical documents. | `POL` |
 
 ### 4.7 Fulfilment, shipment and invoice
 
@@ -366,10 +369,10 @@ flowchart LR
 | O2C-25 | Fulfilment starts from active allocations and creates a Stock OUT document per warehouse shipment. The OUT posting decrements both allocated and on-hand quantities through the stock engine. | `PROC` |
 | O2C-26 | Picking can be partial and can short-pick. Short-pick records the actual quantity, releases the unfulfilled allocation and leaves the line open/backordered; it never creates a negative stock movement without an audit record. | `PROC` |
 | O2C-27 | Packing records packages, quantities and weights. A shipment records carrier, tracking number, dispatch date and delivery address. A shipment is invoiceable only when dispatched. | `PROC` |
-| O2C-28 | Order status: `DRAFT → CONFIRMED → PARTIALLY_FULFILLED → SHIPPED → CLOSED`; `CANCELLED` only from DRAFT/CONFIRMED before any shipment. A fully fulfilled but not yet shipped order is `PARTIALLY_FULFILLED`; `SHIPPED` means all lines dispatched. | `PROC` |
+| O2C-28 | Order status: `10 Planned → 20 Entered → 30 Acknowledged → 40 Allocated → 60 Shipped → 70 Invoiced → 90 Closed`; `99 Cancelled` from 10/20/30 before any shipment. `50` is reserved for packing. `60 Shipped` means all lines dispatched; delivery/POD is a separate date, not a status. Partial shipments stay at `40 Allocated`. | `PROC` |
 | O2C-29 | Invoicing may be per shipment or cumulative. An SO line stores `quantity_invoiced`; total invoiced quantity cannot exceed shipped quantity. Invoices reference the shipment(s) that caused them. | `INV` `DECISION` |
-| O2C-30 | `CLOSED` requires fully shipped and fully invoiced; payment is a financial state and does not block operational close. | `PROC` `DECISION` |
-| O2C-31 | After shipment, cancellation is replaced by a sales return and credit note. Reopening a shipped order is not allowed. | `PROC` |
+| O2C-30 | `90 Closed` requires fully shipped and fully invoiced; payment is a financial state on the invoice and does not block operational close. | `PROC` `DECISION` |
+| O2C-31 | After `60 Shipped`, cancellation is replaced by a sales return and credit note. Reopening a shipped order is not allowed. | `PROC` |
 | O2C-32 | Backordered lines stay open until fulfilled, cancelled with customer consent or closed by policy. Replenishment receipts can auto-allocate to backorders by required date/order date priority. | `PROC` |
 
 ### 4.8 Returns and credit
@@ -389,14 +392,34 @@ discount_pct = resolve_discount(product)
 line_total = round(qty × price × (1 − discount_pct / 100), 2)
 available = sellable_on_hand − allocated
 shortfall = max(0, ordered − fulfilled − allocated)
-credit_exposure = unpaid_invoices + confirmed_open_order_value − unapplied_credit
+credit_exposure = unpaid_invoices + acknowledged_open_order_value − unapplied_credit
 ```
 
-### 4.10 O2C events
+### 4.10 O2C state machine
 
-`SalesOrderConfirmed`, `StockAllocated`, `AllocationReleased`, `PickConfirmed`, `ShipmentDispatched`, `SalesInvoiceIssued`, `ReceiptPosted`, `CreditNoteIssued`, `SalesReturnReceived`, `OrderClosed`.
+**Sales order**
 
-### 4.11 Current implementation status
+| From | Command | To | Guard |
+|---|---|---|---|
+| 10 Planned | enter | 20 Entered | valid customer and lines |
+| 10 Planned | cancel | 99 Cancelled | — |
+| 20 Entered | acknowledge | 30 Acknowledged | approval/credit clearance where required; valid lines and required date; sends the confirmation |
+| 20 Entered | cancel | 99 Cancelled | — |
+| 30 Acknowledged | allocate | 40 Allocated | allocation attempted; shortfalls allowed |
+| 30 Acknowledged | cancel | 99 Cancelled | no shipment |
+| 40 Allocated | ship | 60 Shipped | picked, packed and dispatched; partial shipments stay at 40 |
+| 40 Allocated | close short | 90 Closed | remaining lines cancelled/waived, approval |
+| 60 Shipped | invoice | 70 Invoiced | all shipped lines invoiced |
+| 70 Invoiced | close | 90 Closed | fully shipped and fully invoiced |
+| 90 / 99 | — | — | terminal |
+
+`50` is reserved for packing and has no transition yet. After `60 Shipped`, cancellation is replaced by a return and credit note.
+
+### 4.11 O2C events
+
+`SalesOrderAcknowledged`, `StockAllocated`, `AllocationReleased`, `PickConfirmed`, `ShipmentDispatched`, `SalesInvoiceIssued`, `ReceiptPosted`, `CreditNoteIssued`, `SalesReturnReceived`, `OrderClosed`.
+
+### 4.12 Current implementation status
 
 - Sales order lifecycle, line totals, allocation, fulfilment via Stock OUT, ship/close statuses exist (ADR 0003).
 - Pricing chain and discounts are unimplemented; only retail/manual price.
@@ -431,9 +454,9 @@ Acquire goods at the right price and terms, receive them accurately, match suppl
 
 ```mermaid
 flowchart LR
-  PLAN[Planned PO / requisition] --> PO[Purchase order]
-  PO -->|confirm| CONF[Confirmed PO]
-  CONF -->|receive| GRN[Goods receipt / Stock IN]
+  PLAN[10 Planned] -->|enter| PO[20 Entered]
+  PO -->|confirm| CONF[30 Confirmed]
+  CONF -->|receive| GRN[40 Partially Received / 50 Received]
   GRN -->|match| PI[Purchase invoice]
   PI -->|pay| PAY[Supplier payment]
   GRN -->|discrepancy| DISC[Discrepancy approval]
@@ -446,10 +469,10 @@ flowchart LR
 |---|---|---|
 | P2P-01 | A supplier must be active and have payment terms, tax status and (optionally) banking details. Bank details require `partners:banking:view` to read and `partners:banking:edit` to change. | `INV` |
 | P2P-02 | A purchase order requires an active supplier, a warehouse, at least one line, positive quantity, unit cost and valid UoM/VAT. | `INV` |
-| P2P-03 | PO number is generated at draft creation and never reused. Draft is editable; after confirmation, changes require a revision or cancellation/reissue. | `PROC` |
-| P2P-04 | PO status: `DRAFT → CONFIRMED → PARTIALLY_RECEIVED → RECEIVED → CLOSED`; `CANCELLED` from DRAFT/CONFIRMED with no receipts. | `PROC` |
-| P2P-05 | A supplier invoice cannot be recorded against an unconfirmed or unreceived PO. Receiving is the evidence of supply, not the PO itself. | `PROC` |
-| P2P-06 | Planned POs are replenishment proposals owned by P2I. Approving/releasing a planned PO creates a real PO; the planned PO records the link and moves to `ORDERED`. | `PROC` |
+| P2P-03 | PO number is generated when the PO record is created and never reused. Status `20 Entered` is editable; after `30 Confirmed`, changes require a revision or cancellation/reissue. | `PROC` |
+| P2P-04 | PO status: `10 Planned → 20 Entered → 30 Confirmed → 40 Partially Received → 50 Received → 90 Closed`; `99 Cancelled` from 10/20/30 with no receipts. `30 Confirmed` means the confirmation has been sent to the supplier and approval has been granted where required. Invoice matching and payment are tracked on the purchase invoice, not as PO statuses. | `PROC` |
+| P2P-05 | A supplier invoice cannot be recorded before receipt has started: the PO must be `40 Partially Received` or `50 Received`. Receiving is the evidence of supply, not the PO itself. | `PROC` |
+| P2P-06 | Planned POs are replenishment proposals owned by P2I. Releasing a planned PO creates a purchase order at `20 Entered`; the planned PO records the link and moves to `ORDERED`. The record boundary between a planned PO and a purchase order in `10 Planned` is open (see §11). | `PROC` |
 | P2P-07 | PO lines snapshot UoM, unit cost, VAT rate and expected date. Receipts compare against the PO line, not the current product master. | `INV` |
 | P2P-08 | The expected total is recomputed from lines; the client does not supply authoritative totals. | `INV` |
 
@@ -457,10 +480,10 @@ flowchart LR
 
 | ID | Rule | Tag |
 |---|---|---|
-| P2P-09 | Receipt is allowed only for CONFIRMED or PARTIALLY_RECEIVED POs, against a PO line, with positive quantity and a valid location. | `PROC` |
+| P2P-09 | Receipt is allowed only for `30 Confirmed` or `40 Partially Received` POs, against a PO line, with positive quantity and a valid location. | `PROC` |
 | P2P-10 | Receipt creates a Goods Receipt/GRN and a Stock IN document, then posts the stock through the stock engine. Receipt is not complete until posting succeeds. | `PROC` |
 | P2P-11 | Over-receipt is controlled by a configurable tolerance (percentage and/or absolute). Within tolerance, receipt is allowed; outside tolerance, a `ReceivingDiscrepancy` is raised and approval is required. Unexpected items require a discrepancy and approval before posting. | `POL` `DECISION` |
-| P2P-12 | Under-receipt is allowed and leaves the PO line open. The PO becomes `RECEIVED` only when all lines’ received quantity meets or exceeds ordered quantity within tolerance. | `PROC` |
+| P2P-12 | Under-receipt is allowed and leaves the PO line open. The PO becomes `50 Received` only when all lines’ received quantity meets or exceeds ordered quantity within tolerance. | `PROC` |
 | P2P-13 | Batch/lot and expiry/serial capture is mandatory for tracked products at receipt. The lot is linked to the supplier, PO/GRN, receipt date and cost. | `INV` |
 | P2P-14 | Receiving discrepancy records the type (quantity, price, condition, wrong item), the affected line, evidence/notes and the approver. Only approved discrepancies can be posted/invoiced. | `PROC` |
 | P2P-15 | A receipt cannot be silently deleted after posting; corrections use a return, reversal or adjustment with audit. | `INV` |
@@ -485,13 +508,16 @@ flowchart LR
 
 | From | Command | To | Guard |
 |---|---|---|---|
-| DRAFT | confirm | CONFIRMED | valid supplier/lines |
-| DRAFT | cancel | CANCELLED | — |
-| CONFIRMED | partial receipt | PARTIALLY_RECEIVED | receipt posted |
-| CONFIRMED / PARTIALLY_RECEIVED | full receipt | RECEIVED | all lines received within tolerance |
-| RECEIVED | close | CLOSED | invoices recorded or explicitly waived |
-| CONFIRMED | cancel | CANCELLED | no receipts; otherwise close remaining |
-| DRAFT / CONFIRMED / RECEIVED | — | — | no edits after confirm except revisions |
+| 10 Planned | enter | 20 Entered | valid supplier and lines |
+| 10 Planned | cancel | 99 Cancelled | — |
+| 20 Entered | confirm | 30 Confirmed | approval granted where required; valid supplier/lines; sends the confirmation |
+| 20 Entered | cancel | 99 Cancelled | — |
+| 30 Confirmed | partial receipt | 40 Partially Received | receipt posted |
+| 30 Confirmed / 40 Partially Received | full receipt | 50 Received | all lines received within tolerance |
+| 30 Confirmed | cancel | 99 Cancelled | no receipts |
+| 40 Partially Received | close short | 90 Closed | remaining lines cancelled/waived, approval |
+| 50 Received | close | 90 Closed | invoices recorded or explicitly waived |
+| 90 / 99 | — | — | terminal |
 
 **Goods receipt**
 
@@ -585,7 +611,7 @@ flowchart LR
 | P2I-09 | Reorder suggestion is generated when `inventory_position < reorder_point`. The gap is `reorder_point − inventory_position`; recommended quantity is `max(gap, MOQ)` rounded up to the order multiple. Safety stock is already included in the reorder point; it is not added again. | `CALC` `DECISION` |
 | P2I-10 | Suggestions suppress products with an active planned PO or an open PO that covers the gap, unless the planner explicitly requests a review. | `PROC` |
 | P2I-11 | Suggestions group by supplier and warehouse for bulk planned POs. The proposal records the inputs (on hand, allocated, on order, ROP, safety, MOQ, multiple, lead time) for audit. | `PROC` |
-| P2I-12 | Planned PO status: `DRAFT → APPROVED → ORDERED → RECEIVED`, plus `CANCELLED`. Approval is permissioned; release creates the real PO and records the link. | `PROC` |
+| P2I-12 | Planned POs are P2I proposals, not purchase orders. Their status is `DRAFT → APPROVED → ORDERED`, plus `CANCELLED`; approval is a separate record. Release creates a purchase order at `20 Entered` and records the link. The planned PO and the PO's `10 Planned` state remain distinct until the boundary is settled (§11). | `PROC` |
 | P2I-13 | Planned POs have a header and lines only; no duplicated head-level product/quantity fields. Multi-product planned POs share supplier and warehouse. | `INV` |
 | P2I-14 | `on_order` is updated transactionally when POs are confirmed, received, cancelled or closed. It is never manually editable except through an audited correction. | `INV` |
 | P2I-15 | Backorders and active allocations feed `committed`; reports must show on-hand, allocated, available, on-order and projected separately. | `CALC` |
@@ -711,8 +737,8 @@ sequenceDiagram
 | DEC-07 | Customer group has one price list vs multiple lists with shortest window | `CONTEXT.md` vs pricing plan | v1: one default price list per group; header override. Multiple lists deferred. | Pricing |
 | DEC-08 | Safety stock added twice in reorder formula | Planning code and docs | Reorder point includes safety stock; recommended qty = ROP − position; do not add safety again. | Replenishment |
 | DEC-09 | Over-receipt allowed vs rejected | Requirements vs current code | Configurable tolerance; outside tolerance requires discrepancy approval. | Receiving |
-| DEC-10 | Sales cancellation “at any point” vs before shipment | Glossary vs workflow | Cancel only DRAFT/CONFIRMED before shipment; after shipment use return/credit. | Audit |
-| DEC-11 | Planned PO statuses and duplicated head/line fields | Planning docs vs current model | Header+lines only; `DRAFT → APPROVED → ORDERED → RECEIVED/CANCELLED`. | Planning |
+| DEC-10 | Sales cancellation “at any point” vs before shipment | Glossary vs workflow | Cancel only in `10 Planned`, `20 Entered` or `30 Acknowledged` before shipment; after `60 Shipped` use return/credit. | Audit |
+| DEC-11 | Planned PO statuses and duplicated head/line fields | Planning docs vs current model | Header+lines only; `DRAFT → APPROVED → ORDERED`, plus `CANCELLED`; release creates a PO at `20 Entered`. | Planning |
 | DEC-12 | Forecast unique product+period vs product+warehouse+period | Planning plan vs multi-warehouse need | Include warehouse in uniqueness and reporting. | Forecasting |
 | DEC-13 | Stock count direct adjustment vs approval workflow | Planning plan vs requirements | Count session with submit/approve/post; no direct balance edit. | Controls |
 | DEC-14 | Invoice only after ship vs partial invoicing | Accounting plan | Invoice per shipment; track `quantity_invoiced`; no over-invoice. | Revenue |
@@ -789,6 +815,7 @@ sequenceDiagram
 14. **DEC-29 inventory valuation scope:** global product WAC vs per-warehouse WAC.
 15. **DEC-30 approval thresholds:** order value, credit override, count variance, over-receipt, invoice variance.
 16. **DEC-31 credit-limit enforcement:** block vs warn vs override.
+17. **Planned-order boundary:** whether `10 Planned` is the same record as the purchase order or the separate P2I planned-order proposal (P2P-06/P2I-12). Blocks the planning-to-purchasing conversion.
 
 ---
 

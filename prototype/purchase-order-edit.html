@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Warehouse 2 ERP static layout prototype: draft purchase order PO-20261206-001 with editable lines and lookup dialogs.">
+  <meta name="description" content="Warehouse 2 ERP static layout prototype: entered purchase order PO-20261206-001 with editable lines and lookup dialogs.">
   <title>PO-20261206-001 · Warehouse 2</title>
   <script>
     (function () {
@@ -36,47 +36,47 @@
     <header class="page-head">
       <div>
         <h1 class="page-title">PO-20261206-001</h1>
-        <p class="page-sub">PURCHASE ORDER · DRAFT · MAIN · GBP<span class="unsaved-marker" data-unsaved hidden>[ UNSAVED ]</span></p>
+        <p class="page-sub">PURCHASE ORDER · ENTERED · MAIN · GBP<span class="unsaved-marker" data-unsaved hidden>[ UNSAVED ]</span></p>
       </div>
       <div class="page-actions">
         <span class="doc-status-line is-muted">
-          <span class="dot" aria-hidden="true"></span>
-          [ DRAFT ]
+          <span class="dot dot-faint" aria-hidden="true"></span>
+          [ ENTERED ]
         </span>
         <a class="btn" href="purchase-orders.html">[ CANCEL ]</a>
-        <button class="btn" type="button" data-save-draft>[ SAVE DRAFT ]</button>
-        <button class="btn btn-primary" type="button" data-submit-po disabled>[ SUBMIT ]</button>
+        <button class="btn" type="button" data-save-draft>[ SAVE ]</button>
+        <button class="btn btn-primary" type="button" data-submit-po disabled>[ CONFIRM ]</button>
       </div>
     </header>
 
     <div class="document-layout">
       <div class="stack">
         <ol class="workflow" aria-label="Purchase order status workflow">
+          <li class="flow-step is-done">
+            <span class="flow-top">
+              <span class="dot dot-bright" aria-hidden="true"></span>
+              <span class="flow-label">PLANNED</span>
+            </span>
+            <span class="flow-meta">2026-12-06 08:00</span>
+          </li>
           <li class="flow-step is-current" aria-current="step">
             <span class="flow-top">
               <span class="dot dot-bright" aria-hidden="true"></span>
-              <span class="flow-label">DRAFT</span>
+              <span class="flow-label">ENTERED</span>
             </span>
             <span class="flow-meta">2026-12-06 08:05</span>
           </li>
           <li class="flow-step is-pending">
             <span class="flow-top">
               <span class="dot dot-faint" aria-hidden="true"></span>
-              <span class="flow-label">APPROVED</span>
-            </span>
-            <span class="flow-meta">NOT SUBMITTED</span>
-          </li>
-          <li class="flow-step is-pending">
-            <span class="flow-top">
-              <span class="dot dot-faint" aria-hidden="true"></span>
-              <span class="flow-label">SENT</span>
+              <span class="flow-label">CONFIRMED</span>
             </span>
             <span class="flow-meta">NOT SENT</span>
           </li>
           <li class="flow-step is-pending">
             <span class="flow-top">
               <span class="dot dot-faint" aria-hidden="true"></span>
-              <span class="flow-label">PARTIAL</span>
+              <span class="flow-label">PART. RECEIVED</span>
             </span>
             <span class="flow-meta">AWAITING RECEIPT</span>
           </li>
@@ -84,6 +84,13 @@
             <span class="flow-top">
               <span class="dot dot-faint" aria-hidden="true"></span>
               <span class="flow-label">RECEIVED</span>
+            </span>
+            <span class="flow-meta">—</span>
+          </li>
+          <li class="flow-step is-pending">
+            <span class="flow-top">
+              <span class="dot dot-faint" aria-hidden="true"></span>
+              <span class="flow-label">CLOSED</span>
             </span>
             <span class="flow-meta">—</span>
           </li>
@@ -277,7 +284,7 @@
         </section>
       </div>
 
-      <aside class="rail" aria-label="Draft purchase order rail">
+      <aside class="rail" aria-label="Purchase order rail">
         <section class="panel" aria-labelledby="po-checks-title">
           <div class="panel-head">
             <h2 id="po-checks-title">DOCUMENT CHECKS</h2>
@@ -301,7 +308,7 @@
                 <span class="check-value" data-check-value>[ 1 ERROR ]</span>
               </li>
             </ul>
-            <p class="checks-note" data-check-note>SUBMIT BLOCKED WHILE ERRORS EXIST</p>
+            <p class="checks-note" data-check-note>CONFIRM BLOCKED WHILE ERRORS EXIST</p>
           </div>
         </section>
 

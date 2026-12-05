@@ -116,11 +116,11 @@
           <span class="mini-label" id="po-status-label">STATUS</span>
           <div class="segmented" role="group" aria-labelledby="po-status-label">
             <button type="button" data-filter-status="" aria-pressed="true">ALL</button>
-            <button type="button" data-filter-status="DRAFT" aria-pressed="false">DRAFT</button>
-            <button type="button" data-filter-status="APPROVED" aria-pressed="false">APPROVED</button>
-            <button type="button" data-filter-status="SENT" aria-pressed="false">SENT</button>
-            <button type="button" data-filter-status="PARTIAL" aria-pressed="false">PARTIAL</button>
+            <button type="button" data-filter-status="ENTERED" aria-pressed="false">ENTERED</button>
+            <button type="button" data-filter-status="CONFIRMED" aria-pressed="false">CONFIRMED</button>
+            <button type="button" data-filter-status="PARTIAL" aria-pressed="false">PART. RECEIVED</button>
             <button type="button" data-filter-status="RECEIVED" aria-pressed="false">RECEIVED</button>
+            <button type="button" data-filter-status="CLOSED" aria-pressed="false">CLOSED</button>
             <button type="button" data-filter-status="CANCELLED" aria-pressed="false">CANCELLED</button>
           </div>
         </div>
@@ -156,14 +156,14 @@
             </tr>
           </thead>
           <tbody>
-            <tr data-row data-search="po-20261205-001 northwind components main 2026-12-05 2026-12-12 approved 5,750.40 0%" data-supplier="northwind components" data-warehouse="MAIN" data-status="APPROVED">
+            <tr data-row data-search="po-20261205-001 northwind components main 2026-12-05 2026-12-12 confirmed 5,750.40 0%" data-supplier="northwind components" data-warehouse="MAIN" data-status="CONFIRMED">
               <td class="col-check"><input class="row-check" type="checkbox" aria-label="Select PO-20261205-001"></td>
               <td><span class="sku">PO-20261205-001</span></td>
               <td>Northwind Components</td>
               <td>MAIN</td>
               <td>2026-12-05</td>
               <td>2026-12-12</td>
-              <td><span class="status-pill"><span class="dot dot-mid" aria-hidden="true"></span><span class="status-text">[ APPROVED ]</span></span></td>
+              <td><span class="status-pill"><span class="dot dot-mid" aria-hidden="true"></span><span class="status-text">[ CONFIRMED ]</span></span></td>
               <td class="num">£5,750.40</td>
               <td>
                 <span class="received">
@@ -174,14 +174,14 @@
               <td class="col-actions"><a class="row-action" href="purchase-order.html">[ OPEN ]</a></td>
             </tr>
 
-            <tr data-row data-search="po-20261204-003 hydraflow ltd main 2026-12-04 2026-12-10 partial 8,415.50 62%" data-supplier="hydraflow ltd" data-warehouse="MAIN" data-status="PARTIAL">
+            <tr data-row data-search="po-20261204-003 hydraflow ltd main 2026-12-04 2026-12-10 part received 8,415.50 62%" data-supplier="hydraflow ltd" data-warehouse="MAIN" data-status="PARTIAL">
               <td class="col-check"><input class="row-check" type="checkbox" aria-label="Select PO-20261204-003"></td>
               <td><span class="sku">PO-20261204-003</span></td>
               <td>HydraFlow Ltd</td>
               <td>MAIN</td>
               <td>2026-12-04</td>
               <td>2026-12-10</td>
-              <td><span class="status-pill is-warning"><span class="dot dot-bright" aria-hidden="true"></span><span class="status-text">[ PARTIAL ]</span></span></td>
+              <td><span class="status-pill is-warning"><span class="dot dot-bright" aria-hidden="true"></span><span class="status-text">[ PART. RECEIVED ]</span></span></td>
               <td class="num">£8,415.50</td>
               <td>
                 <span class="received">
@@ -192,14 +192,14 @@
               <td class="col-actions"><a class="row-action" href="purchase-order.html">[ OPEN ]</a></td>
             </tr>
 
-            <tr data-row data-search="po-20261204-002 packright supplies main 2026-12-04 2026-12-08 sent 1,240.75 0%" data-supplier="packright supplies" data-warehouse="MAIN" data-status="SENT">
+            <tr data-row data-search="po-20261204-002 packright supplies main 2026-12-04 2026-12-08 confirmed 1,240.75 0%" data-supplier="packright supplies" data-warehouse="MAIN" data-status="CONFIRMED">
               <td class="col-check"><input class="row-check" type="checkbox" aria-label="Select PO-20261204-002"></td>
               <td><span class="sku">PO-20261204-002</span></td>
               <td>PackRight Supplies</td>
               <td>MAIN</td>
               <td>2026-12-04</td>
               <td>2026-12-08</td>
-              <td><span class="status-pill"><span class="dot dot-mid" aria-hidden="true"></span><span class="status-text">[ SENT ]</span></span></td>
+              <td><span class="status-pill"><span class="dot dot-mid" aria-hidden="true"></span><span class="status-text">[ CONFIRMED ]</span></span></td>
               <td class="num">£1,240.75</td>
               <td>
                 <span class="received">
@@ -210,14 +210,14 @@
               <td class="col-actions"><a class="row-action" href="purchase-order.html">[ OPEN ]</a></td>
             </tr>
 
-            <tr data-row data-search="po-20261203-004 steelcore metals north 2026-12-03 2026-12-15 approved 12,980.00 0%" data-supplier="steelcore metals" data-warehouse="NORTH" data-status="APPROVED">
+            <tr data-row data-search="po-20261203-004 steelcore metals north 2026-12-03 2026-12-15 confirmed 12,980.00 0%" data-supplier="steelcore metals" data-warehouse="NORTH" data-status="CONFIRMED">
               <td class="col-check"><input class="row-check" type="checkbox" aria-label="Select PO-20261203-004"></td>
               <td><span class="sku">PO-20261203-004</span></td>
               <td>SteelCore Metals</td>
               <td>NORTH</td>
               <td>2026-12-03</td>
               <td>2026-12-15</td>
-              <td><span class="status-pill"><span class="dot dot-mid" aria-hidden="true"></span><span class="status-text">[ APPROVED ]</span></span></td>
+              <td><span class="status-pill"><span class="dot dot-mid" aria-hidden="true"></span><span class="status-text">[ CONFIRMED ]</span></span></td>
               <td class="num">£12,980.00</td>
               <td>
                 <span class="received">
@@ -246,14 +246,14 @@
               <td class="col-actions"><a class="row-action" href="purchase-order.html">[ OPEN ]</a></td>
             </tr>
 
-            <tr data-row data-search="po-20261202-002 bearingworks south 2026-12-02 2026-12-11 partial 2,175.00 45%" data-supplier="bearingworks" data-warehouse="SOUTH" data-status="PARTIAL">
+            <tr data-row data-search="po-20261202-002 bearingworks south 2026-12-02 2026-12-11 part received 2,175.00 45%" data-supplier="bearingworks" data-warehouse="SOUTH" data-status="PARTIAL">
               <td class="col-check"><input class="row-check" type="checkbox" aria-label="Select PO-20261202-002"></td>
               <td><span class="sku">PO-20261202-002</span></td>
               <td>BearingWorks</td>
               <td>SOUTH</td>
               <td>2026-12-02</td>
               <td>2026-12-11</td>
-              <td><span class="status-pill is-warning"><span class="dot dot-bright" aria-hidden="true"></span><span class="status-text">[ PARTIAL ]</span></span></td>
+              <td><span class="status-pill is-warning"><span class="dot dot-bright" aria-hidden="true"></span><span class="status-text">[ PART. RECEIVED ]</span></span></td>
               <td class="num">£2,175.00</td>
               <td>
                 <span class="received">
@@ -264,14 +264,14 @@
               <td class="col-actions"><a class="row-action" href="purchase-order.html">[ OPEN ]</a></td>
             </tr>
 
-            <tr data-row data-search="po-20261202-001 northwind components main 2026-12-02 2026-12-06 draft 980.40 0%" data-supplier="northwind components" data-warehouse="MAIN" data-status="DRAFT">
+            <tr data-row data-search="po-20261202-001 northwind components main 2026-12-02 2026-12-06 entered 980.40 0%" data-supplier="northwind components" data-warehouse="MAIN" data-status="ENTERED">
               <td class="col-check"><input class="row-check" type="checkbox" aria-label="Select PO-20261202-001"></td>
               <td><span class="sku">PO-20261202-001</span></td>
               <td>Northwind Components</td>
               <td>MAIN</td>
               <td>2026-12-02</td>
               <td>2026-12-06</td>
-              <td><span class="status-pill is-muted"><span class="dot dot-faint" aria-hidden="true"></span><span class="status-text">[ DRAFT ]</span></span></td>
+              <td><span class="status-pill is-muted"><span class="dot dot-faint" aria-hidden="true"></span><span class="status-text">[ ENTERED ]</span></span></td>
               <td class="num">£980.40</td>
               <td>
                 <span class="received">
@@ -282,14 +282,14 @@
               <td class="col-actions"><a class="row-action" href="purchase-order.html">[ OPEN ]</a></td>
             </tr>
 
-            <tr data-row data-search="po-20261201-005 hydraflow ltd main 2026-12-01 2026-12-18 sent 6,300.00 0%" data-supplier="hydraflow ltd" data-warehouse="MAIN" data-status="SENT">
+            <tr data-row data-search="po-20261201-005 hydraflow ltd main 2026-12-01 2026-12-18 confirmed 6,300.00 0%" data-supplier="hydraflow ltd" data-warehouse="MAIN" data-status="CONFIRMED">
               <td class="col-check"><input class="row-check" type="checkbox" aria-label="Select PO-20261201-005"></td>
               <td><span class="sku">PO-20261201-005</span></td>
               <td>HydraFlow Ltd</td>
               <td>MAIN</td>
               <td>2026-12-01</td>
               <td>2026-12-18</td>
-              <td><span class="status-pill"><span class="dot dot-mid" aria-hidden="true"></span><span class="status-text">[ SENT ]</span></span></td>
+              <td><span class="status-pill"><span class="dot dot-mid" aria-hidden="true"></span><span class="status-text">[ CONFIRMED ]</span></span></td>
               <td class="num">£6,300.00</td>
               <td>
                 <span class="received">

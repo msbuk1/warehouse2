@@ -23,9 +23,9 @@ C:\Users\msbuk\Documents\warehouse2\prototype\index.html
 | `product-form.html` | Product editor for `FG-001-01 / Industrial Bearing 6204` |
 | `purchase-orders.html` | Purchase order worklist, KPI strip and status filters |
 | `purchase-order.html` | Purchase order document `PO-20261205-001` and print view |
-| `purchase-order-edit.html` | Draft PO `PO-20261206-001` with editable lines, validation, totals and lookup dialogs |
+| `purchase-order-edit.html` | Entered PO `PO-20261206-001` with editable lines, validation, totals and lookup dialogs |
 | `styles.css` | Tokens, shell, components, tables, responsive and print styles |
-| `app.js` | Shared shell injection, theme, drawer, filters, selection, pagination, draft editing, picker, toasts and print |
+| `app.js` | Shared shell injection, theme, drawer, filters, selection, pagination, order editing, picker, toasts and print |
 | `README.md` | This file |
 
 ## Screen map
@@ -40,7 +40,7 @@ WAREHOUSE 2 / PROTOTYPE
 `- PURCHASING
    +- purchase-orders.html ..... [ LIST ]
    +- purchase-order.html ...... [ DOCUMENT ]
-   `- purchase-order-edit.html . [ DOCUMENT · DRAFT ]
+   `- purchase-order-edit.html . [ DOCUMENT · ENTERED ]
 ```
 
 ## What to try
@@ -52,8 +52,8 @@ WAREHOUSE 2 / PROTOTYPE
 - **Global search** — the topbar search opens Products with a `?q=` filter.
 - **Product form** — the barcode deliberately shows an invalid state. `SAVE DRAFT` simulates a save; `SAVE & CLOSE` simulates save then returns to Products.
 - **Purchase order** — the line totals, VAT and received value are static. `PRINT` calls `window.print()`, `COPY` copies the PO number, and the other actions show prototype toasts.
-- **Draft editing** — open `purchase-order-edit.html`. Changing quantity, unit cost or discount updates the line total, subtotal, VAT, grand total, counts and document checks immediately. The last line deliberately has quantity `0`; `SUBMIT` stays disabled until it is corrected. `[ ADD LINE ]` clones a blank row and focuses its SKU button; removing a row with values asks for confirmation.
-- **Draft state** — only one blank line can exist at a time, and the `[ UNSAVED ]` marker clears on save.
+- **Order entry** — open `purchase-order-edit.html`. Changing quantity, unit cost or discount updates the line total, subtotal, VAT, grand total, counts and document checks immediately. The last line deliberately has quantity `0`; `[ CONFIRM ]` stays disabled until it is corrected. `[ SAVE ]` keeps the changes locally. `[ ADD LINE ]` clones a blank row and focuses its SKU button; removing a row with values asks for confirmation.
+- **Entered state** — only one blank line can exist at a time, and the `[ UNSAVED ]` marker clears on save or confirm.
 - **Lookup dialog** — open the supplier picker with `[ ... ]`, or the product picker from any SKU cell. Type to filter live, use ArrowUp/ArrowDown and Enter, or click a row. Products already on the document carry `[ ADDED ]` but remain selectable. The dialog closes with Escape, `[ X ]` or a selection and returns focus to the trigger.
 - **Responsive** — below 980px the sidebar becomes a drawer. The drawer closes with Escape, the backdrop or `[ X ]`; focus returns to the menu button.
 - **Sidebar accordion** — Overview is a direct link. Every other group is a single-open accordion: all groups start closed, only one can be open, the parent row toggles `[ + ]` / `[ - ]`, and the group containing the current page keeps a 6×6 active dot beside its label even when closed. The open group is not remembered across page loads. The sidebar remains the only scroll container.
@@ -77,17 +77,17 @@ WAREHOUSE 2 / PROTOTYPE
 
 **Counts.** The Products subtitle reports 12 sample records and 1 inactive. The PO subtitle reports 10 sample records; the KPI strip shows 7 open POs (10 records minus 2 received and 1 cancelled), £37,842.05 unreceived value, no late orders as at 2026-12-05, and £12,760.20 received this month.
 
-**PO status accents.** The proposed mapping applies the semantic accent layer on top of the existing markers: DRAFT is muted, PARTIAL warning, RECEIVED success with line-through, and CANCELLED destructive. AS/400 collapses those accents to ink levels; the bracketed labels, status dots and line-through remain.
+**PO status accents.** The proposed mapping applies the semantic accent layer on top of the existing markers: ENTERED is muted, CONFIRMED is default, PART. RECEIVED is warning, RECEIVED is success with line-through, CLOSED is muted, and CANCELLED is destructive. AS/400 collapses those accents to ink levels; the bracketed labels, status dots and line-through remain.
 
 **The invalid barcode is a layout sample.** `501234567890` is intentionally 12 digits. The form does not block saving; validation is not wired to the prototype buttons.
 
-**The invalid draft line is deliberate.** `RM-022-01` starts with quantity `0` so the validation, document checks and disabled `SUBMIT` state can be reviewed. Correcting the quantity enables `SUBMIT`; nothing is sent anywhere.
+**The invalid entered line is deliberate.** `RM-022-01` starts with quantity `0` so the validation, document checks and disabled `CONFIRM` state can be reviewed. Correcting the quantity enables `CONFIRM`; nothing is sent anywhere.
 
 **Some rail content had to be invented.** Supplier contact details, `SUP-0007`, attachment names, requisition and audit entries are plausible filler to review density. All PO line values and totals in the document use the supplied figures.
 
 **Theme scope.** AS/400 is the default, matching `DESIGN.md`. Classic is the light theme only; its dark token set is not exposed in this prototype. Classic is blue-tinted: reverse video and progress fills are blue, and KPI values use blue, teal, amber and green. The `info` token is now documented in `DESIGN.md`. Scanlines and glow exist only on AS/400.
 
-**Responsive choices.** The sidebar drawer starts at 980px; form and document rails stack at 1100px; the form grid becomes one column at 620px. The draft header grid steps from four columns to two at 980px and one at 620px. The record picker fills the viewport at 760px and hides its secondary result columns. The topbar user label is hidden on narrow screens. The status filter packs tightly on phones and scrolls inside its own border if needed.
+**Responsive choices.** The sidebar drawer starts at 980px; form and document rails stack at 1100px; the form grid becomes one column at 620px. The entered header grid steps from four columns to two at 980px and one at 620px. The record picker fills the viewport at 760px and hides its secondary result columns. The topbar user label is hidden on narrow screens. The status filter packs tightly on phones and scrolls inside its own border if needed.
 
 **Document actions.** The five actions are laid out as `BACK / PRINT / COPY` then `RECEIVE / CANCEL` so the document and its action rail fit 1440×900. On mobile the rail follows the document and the line table scrolls horizontally.
 

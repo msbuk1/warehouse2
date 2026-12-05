@@ -71,7 +71,7 @@ integration points and should have explicit tests.
 | Receipt → valuation | DEC-02, P2P-10, P2P-16, P2P-20, R2R-25 | Receipt posts `Dr Inventory / Cr GRNI` at PO cost; invoice clears GRNI and posts PPV |
 | Shipment → COGS | DEC-03, O2C-25, R2R-15 | COGS posts at shipment; revenue posts at invoice issue |
 | Allocation → stock | O2C-18, O2C-19, O2C-20, P2I-19 | Allocation is a reservation, never a stock movement |
-| Receipt → backorders | O2C-32, P2P-10 | Receipts may auto-allocate to confirmed under-allocated orders |
+| Receipt → backorders | O2C-32, P2P-10 | Receipts may auto-allocate to open under-allocated orders |
 | Count → ledger | DEC-13, P2I-22, P2I-23, P2I-24, R2R-46 | Count approval posts an adjustment; no direct balance edit |
 | Master data → documents | X-06, X-21, O2C-05 | Tax rates, prices and terms are snapshotted by document date |
 | Domain → integration | X-22 | Events go through the transactional outbox; integrations never read the database |

@@ -887,7 +887,7 @@
   }
 
   /* -----------------------------------------------------------------------
-     Draft purchase order editor & record picker
+     Entered order editor & record picker
      ----------------------------------------------------------------------- */
 
   function formatMoney(pence) {
@@ -1137,8 +1137,8 @@
     if (checkNote) {
       checkNote.textContent =
         errorCount === 0 && supplierSet
-          ? "ALL CHECKS PASS \u00b7 READY TO SUBMIT"
-          : "SUBMIT BLOCKED WHILE ERRORS EXIST";
+          ? "ALL CHECKS PASS \u00b7 READY TO CONFIRM"
+          : "CONFIRM BLOCKED WHILE ERRORS EXIST";
     }
 
     var addButton = document.querySelector("[data-add-line]");
@@ -1255,7 +1255,7 @@
     if (saveButton) {
       saveButton.addEventListener("click", function () {
         setDraftUnsaved(false);
-        showToast("DRAFT SAVED \u00b7 PO-20261206-001 \u00b7 LOCAL ONLY");
+        showToast("SAVED \u00b7 PO-20261206-001 \u00b7 LOCAL ONLY");
       });
     }
 
@@ -1265,7 +1265,7 @@
           return;
         }
         setDraftUnsaved(false);
-        showToast("SUBMIT \u00b7 PO-20261206-001 \u00b7 APPROVAL NOT WIRED IN PROTOTYPE");
+        showToast("CONFIRMED \u00b7 PO-20261206-001 \u00b7 SENT TO SUPPLIER \u00b7 LOCAL ONLY");
       });
     }
 

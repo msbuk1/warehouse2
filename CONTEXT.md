@@ -11,7 +11,7 @@ Do not port its code or copy its documentation as authority.
 - **Canonical requirements:** [`docs/00-domain/ERP_DOMAIN_MODEL.md`](docs/00-domain/ERP_DOMAIN_MODEL.md).
 - **Entry point:** [`docs/README.md`](docs/README.md).
 - **Reviews and rationale:** [`docs/02-reviews/`](docs/02-reviews/).
-- **Architecture decisions:** [`docs/adr/`](docs/adr/) — GL built in-house (ADR-0004); new database from the canonical model, existing `warehouse` DB reference only (ADR-0005).
+- **Architecture decisions:** [`docs/adr/`](docs/adr/) — GL built in-house (ADR-0004); new database from the canonical model, existing `warehouse` DB reference only (ADR-0005); shared order status codes and confirmation semantics (ADR-0006).
 - **Superseded material:** [`docs/99-archive/`](docs/99-archive/) — provenance only.
 
 No application code exists yet. Do not scaffold a slice until its rules and any dependent
@@ -67,6 +67,10 @@ Use the model's terms; do not invent synonyms.
   (DEC-26, DEC-27).
 - **One aggregate, one write path.** Routes and integrations call use cases; nothing writes
   tables directly (X-12).
+- **Order status codes** are shared by purchase and sales orders: `10 Planned`, `20 Entered`,
+  `30 Confirmed`/`Acknowledged`, `40–70` document-specific fulfilment, `90 Closed`,
+  `99 Cancelled`. `30` means we sent the confirmation; approval is a separate record and
+  gates it (X-25, X-26).
 - **Every rule ID gets a test.** For example
   `test_O2C_18_credit_limit_blocks_confirmation`.
 

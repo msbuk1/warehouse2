@@ -352,6 +352,7 @@ Same skeleton as master data, plus:
 
 - Header: the title is the document number; subtitle is `TYPE · PARTY · SITE · CURRENCY`; status sits in the actions slot.
 - **Workflow strip** directly under the header: full-width bordered `ol`, one step per state in order; step `6px 10px`, `flex: 1 1 130px`, dashed right divider; label `10px/700` uppercase with a ` ->` suffix except the last; meta line `9.5px` `ink-faint`. Done = `ink-dim` + line-through; current = reverse-video label; pending = `ink-faint`. Steps stack one per row at ≤620px.
+- Workflow labels follow the canonical order statuses: PO `Planned → Entered → Confirmed → Partially Received → Received → Closed`; sales order `Planned → Entered → Acknowledged → Allocated → Shipped → Invoiced → Closed` (packing at `50` is reserved). `Confirmed`/`Acknowledged` means our confirmation has been sent, not the counterparty’s reply. Show the label, not the numeric code.
 - **Header panel** with a 4-column meta grid; cell label `9.5px/600` uppercase, value `12px` `ink-bright`; dashed rules, no vertical gaps.
 - **Lines panel**: document table `11px`, `min-width 760px` in a horizontal scroller; description may wrap, all other cells nowrap; ordered/received/unit cost/discount/line total are right-aligned tabular.
 - **Summary row** inside the lines panel: counts and received value left, totals right; `dt` `9.5px` uppercase `ink-dim`, `dd` right-aligned tabular, grand total separated by `1px line-strong` at `13px/700`. Stacks at ≤760px.
@@ -359,11 +360,11 @@ Same skeleton as master data, plus:
 - **Rail** (right, 300px): supplier, related documents, audit trail, actions. Missing related documents use `[ NONE ]` / `[ NOT MATCHED ]`, never blanks. Audit entries are reverse-chronological with timestamp, text and actor.
 - Rail actions: back/print/copy in a 3-up row; workflow actions (receive, cancel) full width below. The destructive action is `danger-quiet`.
 
-### Draft documents
+### Entered orders
 
-An editable transactional document: same header, workflow strip, lines panel and rail as Transactional document above. Only the differences are listed here.
+An editable order: same header, workflow strip, lines panel and rail as Transactional document above. Only the differences are listed here.
 
-- Status is `[ DRAFT ]` in the actions slot; the current workflow step is reverse video, later steps stay pending.
+- Status is `[ ENTERED ]` in the actions slot; the current workflow step is reverse video, later steps stay pending. `Entered` is code `20`; it is the editable order state.
 - Header values become inputs/selects. Foreign keys are a read-only value plus a `[ ... ]` browse button that opens the record picker (see Components); they are never free text.
 - Lines are an editable table at document density:
 
@@ -378,7 +379,7 @@ An editable transactional document: same header, workflow strip, lines panel and
 
 - `[ ADD LINE ]` appends one blank row and moves focus to its SKU cell; the table never shows more than one blank row. With no lines it shows the empty state.
 - Line total, subtotal, VAT and grand total recompute on every input event. Money uses integer minor units or `Decimal`; never binary floats.
-- Editable rows do not reverse on hover; the focused input is the interaction state. Reverse video still applies to read-only row selection and approved documents.
+- Editable rows do not reverse on hover; the focused input is the interaction state. Reverse video still applies to read-only row selection and confirmed documents.
 - Validation follows the Input invalid treatment (dashed `ink-bright`, `[!]` under the field) plus an `[!]` marker on the row. No red.
 
 | Field | Rule |
@@ -388,7 +389,8 @@ An editable transactional document: same header, workflow strip, lines panel and
 | Unit cost | `≥ 0` |
 | Discount % | `0–100` |
 
-- `[ SAVE DRAFT ]` is always enabled, even with incomplete data. `[ SUBMIT ]` stays disabled until there are zero errors and the required header fields are set; the checks rail shows the error count.
+- `[ SAVE ]` is always enabled, even with incomplete data. `[ CONFIRM ]` stays disabled until there are zero errors, the required header fields are set and approval is granted where required; the checks rail shows the error count.
+- Confirming is the `20 → 30` command: it sends the confirmation to the supplier (PO `Confirmed`) or customer (SO `Acknowledged`) and records actor/time. Approval is a separate record and is not a status.
 - Explicit save only — no autosave. Unsaved edits show `[ UNSAVED ]` next to the title and leaving the screen warns. Removing a non-empty line asks for confirmation; the last line may be removed, leaving the empty state.
 - Keyboard: native Tab order. `Enter` moves down the same column instead of submitting; `Escape` closes the record picker only.
 
@@ -590,15 +592,16 @@ Outer `1px line-strong` on `screen-deep`; segments divided by `1px line`; each s
 
 ### Status pill
 
-Inline dot + bracketed text, `9.5px/600`, uppercase, nowrap, gap `5px`. State never relies on hue alone.
+Inline dot + bracketed text, `9.5px/600`, uppercase, nowrap, gap `5px`. State never relies on hue alone. Order labels come from the canonical model; show the label, not the numeric code. `Confirmed` (PO) and `Acknowledged` (SO) share code `30`.
 
 | State | Class | Rendering |
 |---|---|---|
-| DRAFT / inactive | `is-muted` | `ink-dim` dot and text |
-| PARTIAL / due / attention | `is-warning` | `warning` dot and text |
+| DRAFT / ENTERED / inactive | `is-muted` | `ink-dim` dot and text |
+| CONFIRMED / ACKNOWLEDGED / open | default | `ink` dot and text |
+| PARTIALLY RECEIVED / due / attention | `is-warning` | `warning` dot and text |
 | RECEIVED / posted / paid | `is-success status-done` | `success` dot and text, line-through |
+| CLOSED / archived | `is-muted` | `ink-dim` dot and text |
 | CANCELLED / failed | `is-danger` | `destructive` dot and text |
-| OPEN / active | default | `ink` dot and text |
 
 On AS/400 every accent resolves to an ink level; the dot, weight and line-through carry the state alone. Status text always keeps its brackets.
 

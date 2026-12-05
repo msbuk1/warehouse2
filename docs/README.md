@@ -111,6 +111,7 @@ docs/
 | `adr/0003-sales-order-allocation-policy.md` | One allocation path; lenient allocation | O2C | Reference; extended by §4.6 |
 | `adr/0004-build-general-ledger-in-house.md` | GL built in-house; no external ledger | R2R | **Accepted** |
 | `adr/0005-rebuild-database-from-canonical-model.md` | New database from the canonical model; existing `warehouse` DB reference only | All | **Accepted** |
+| `adr/0006-shared-order-status-codes.md` | Shared PO/SO status codes; `30` means confirmation sent; approval separate | P2P, O2C, UI | **Accepted** |
 
 ## Rule IDs
 

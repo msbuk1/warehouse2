@@ -41,7 +41,7 @@
       <div class="page-actions">
         <span class="doc-status-line">
           <span class="dot" aria-hidden="true"></span>
-          [ APPROVED ]
+          [ CONFIRMED ]
         </span>
       </div>
     </header>
@@ -52,28 +52,28 @@
           <li class="flow-step is-done">
             <span class="flow-top">
               <span class="dot dot-bright" aria-hidden="true"></span>
-              <span class="flow-label">DRAFT</span>
+              <span class="flow-label">PLANNED</span>
+            </span>
+            <span class="flow-meta">2026-12-04 16:31</span>
+          </li>
+          <li class="flow-step is-done">
+            <span class="flow-top">
+              <span class="dot dot-bright" aria-hidden="true"></span>
+              <span class="flow-label">ENTERED</span>
             </span>
             <span class="flow-meta">2026-12-05 09:14</span>
           </li>
           <li class="flow-step is-current" aria-current="step">
             <span class="flow-top">
               <span class="dot dot-bright" aria-hidden="true"></span>
-              <span class="flow-label">APPROVED</span>
+              <span class="flow-label">CONFIRMED</span>
             </span>
             <span class="flow-meta">2026-12-05 09:42</span>
           </li>
           <li class="flow-step is-pending">
             <span class="flow-top">
               <span class="dot dot-faint" aria-hidden="true"></span>
-              <span class="flow-label">SENT</span>
-            </span>
-            <span class="flow-meta">NOT SENT</span>
-          </li>
-          <li class="flow-step is-pending">
-            <span class="flow-top">
-              <span class="dot dot-faint" aria-hidden="true"></span>
-              <span class="flow-label">PARTIAL</span>
+              <span class="flow-label">PART. RECEIVED</span>
             </span>
             <span class="flow-meta">AWAITING RECEIPT</span>
           </li>
@@ -81,6 +81,13 @@
             <span class="flow-top">
               <span class="dot dot-faint" aria-hidden="true"></span>
               <span class="flow-label">RECEIVED</span>
+            </span>
+            <span class="flow-meta">—</span>
+          </li>
+          <li class="flow-step is-pending">
+            <span class="flow-top">
+              <span class="dot dot-faint" aria-hidden="true"></span>
+              <span class="flow-label">CLOSED</span>
             </span>
             <span class="flow-meta">—</span>
           </li>
@@ -297,18 +304,18 @@
             <ol class="audit-list">
               <li>
                 <time datetime="2026-12-05T09:42">2026-12-05 09:42</time>
-                APPROVED · THRESHOLD £10,000
+                CONFIRMED · SENT TO SUPPLIER
                 <span class="audit-who">MSBUK1</span>
+              </li>
+              <li>
+                <time datetime="2026-12-05T09:38">2026-12-05 09:38</time>
+                APPROVED · THRESHOLD £10,000
+                <span class="audit-who">JROBERTS</span>
               </li>
               <li>
                 <time datetime="2026-12-05T09:14">2026-12-05 09:14</time>
                 CREATED FROM REQ-2026-0412
                 <span class="audit-who">JROBERTS</span>
-              </li>
-              <li>
-                <time datetime="2026-12-05T09:08">2026-12-05 09:08</time>
-                TOTALS RECALCULATED
-                <span class="audit-who">SYSTEM</span>
               </li>
               <li>
                 <time datetime="2026-12-04T16:31">2026-12-04 16:31</time>
@@ -322,7 +329,7 @@
         <section class="panel" aria-labelledby="po-actions-title">
           <div class="panel-head">
             <h2 id="po-actions-title">ACTIONS</h2>
-            <span class="panel-meta">APPROVED</span>
+            <span class="panel-meta">CONFIRMED</span>
           </div>
           <div class="rail-actions">
             <a class="btn" href="purchase-orders.html">[ BACK ]</a>
