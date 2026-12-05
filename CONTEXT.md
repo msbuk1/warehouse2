@@ -1,0 +1,82 @@
+# Context: Warehouse 2
+
+Warehouse 2 is a greenfield ERP for multi-location stock control, purchasing, sales and the
+financial consequences of those operations. It is a rebuild, not a refactor: the original
+Flask application at `C:\Users\msbuk\Documents\warehouse` is reference material only.
+Do not port its code or copy its documentation as authority.
+
+## Current status
+
+- **Phase:** documentation baseline, pre-code.
+- **Canonical requirements:** [`docs/00-domain/ERP_DOMAIN_MODEL.md`](docs/00-domain/ERP_DOMAIN_MODEL.md).
+- **Entry point:** [`docs/README.md`](docs/README.md).
+- **Reviews and rationale:** [`docs/02-reviews/`](docs/02-reviews/).
+- **Superseded material:** [`docs/99-archive/`](docs/99-archive/) — provenance only.
+
+No application code exists yet. Do not scaffold a slice until its rules and any dependent
+`DECISION` items are agreed.
+
+## Decided technology
+
+| Layer | Choice |
+|---|---|
+| Language | Python 3.12+ |
+| Web framework | FastAPI (Flask is being replaced; Django is explicitly not used) |
+| Validation / settings | Pydantic v2 |
+| ORM / migrations | SQLAlchemy 2.0 typed, sync sessions; Alembic |
+| Database driver | psycopg 3 |
+| Database | PostgreSQL 17+ native on the development machine; **no Docker in development** |
+| Frontend | React + TypeScript + Vite SPA |
+| Routing / data | TanStack Router and TanStack Query |
+| Forms / validation | React Hook Form + Zod |
+| Tables | AG Grid or TanStack Table (decide per screen) |
+| Styling / components | Tailwind CSS + shadcn/ui |
+| API client | Generated from the OpenAPI contract (Orval or openapi-typescript) |
+| API style | API-first, `/api/v1`, command endpoints, idempotency keys, ETags, `202 + /jobs` for long work, transactional outbox |
+
+The full rationale is in
+[`docs/02-reviews/2026-12-05-technology-decision.md`](docs/02-reviews/2026-12-05-technology-decision.md)
+and [`docs/02-reviews/2026-12-05-api-first-approach.md`](docs/02-reviews/2026-12-05-api-first-approach.md).
+
+## v1 scope
+
+Single company, GBP only, no FX. Inventory, purchasing, sales and their financial
+consequences. No payroll, fixed assets, manufacturing/MRP, multi-company, e-commerce or
+offline mode. The detailed boundary is in
+[`docs/01-requirements/README.md`](docs/01-requirements/README.md).
+
+The build-vs-integrate decision for the general ledger is **open**. The review recommends
+integrating Xero, QuickBooks or Sage. Record the choice as an ADR before the first R2R slice.
+
+## Vocabulary and non-negotiables
+
+Use the model's terms; do not invent synonyms.
+
+- **Record to Report (R2R)** is the financial domain. “Report to Report” was a misnomer
+  (DEC-01).
+- **WAC is calculated at goods receipt** at PO cost. The purchase invoice clears GRNI and
+  posts price variance; it does not re-blend WAC (DEC-02).
+- **COGS posts at shipment**, revenue at invoice issue (DEC-03).
+- **FEFO** for expiry-tracked lots, **FIFO** otherwise, configurable per product
+  (DEC-04).
+- **Sellable stock excludes virtual locations** such as damaged, QC hold and in-transit
+  (DEC-21).
+- **No implicit god mode.** Privileged access is explicit, time-bound and audited
+  (DEC-26, DEC-27).
+- **One aggregate, one write path.** Routes and integrations call use cases; nothing writes
+  tables directly (X-12).
+- **Every rule ID gets a test.** For example
+  `test_O2C_18_credit_limit_blocks_confirmation`.
+
+## Working rules
+
+1. Change the canonical model before changing behaviour. If a rule is missing, add it with an
+   ID and a tag.
+2. Record architectural decisions as ADRs in [`docs/adr/`](docs/adr/). Do not leave a
+   decision only in chat or a review.
+3. Reviews are immutable. When a recommendation is adopted, reference it from the model or an
+   ADR.
+4. Supersede documents; do not delete them. Move them to `docs/99-archive/` and update its
+   index.
+5. Decimal for money and quantities; no floats across the API boundary.
+6. Deny by default; every endpoint declares its permission scope.

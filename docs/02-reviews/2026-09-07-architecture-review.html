@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<title>Architecture review — warehouse</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+  mermaid.initialize({ startOnLoad: true, theme: "neutral", securityLevel: "loose" });
+</script>
+<style>
+  .seam { stroke-dasharray: 4 4; }
+  .deep { background: linear-gradient(135deg, #0f172a, #1e293b); }
+</style>
+</head>
+<body class="bg-stone-50 text-slate-900 font-sans">
+<main class="max-w-5xl mx-auto px-6 py-12 space-y-12">
+
+<header>
+  <h1 class="text-3xl font-serif font-bold">Architecture review — <span class="text-indigo-700">warehouse</span></h1>
+  <p class="text-sm text-slate-500 mt-1">7 Sep 2026 · focus: RPA assistant slices 1–4 + Sales Order paths · cross-checked against Spec 0001, ADR-0001, ADR-0002</p>
+  <div class="flex gap-4 mt-4 text-xs text-slate-600">
+    <span class="inline-flex items-center gap-1"><span class="inline-block w-4 h-3 border-2 border-slate-500"></span> module</span>
+    <span class="inline-flex items-center gap-1"><svg width="20" height="8"><line x1="0" y1="4" x2="20" y2="4" stroke="#64748b" stroke-width="2" class="seam"/></svg> seam</span>
+    <span class="inline-flex items-center gap-1"><svg width="20" height="8"><line x1="0" y1="4" x2="20" y2="4" stroke="#dc2626" stroke-width="2"/></svg> leakage</span>
+    <span class="inline-flex items-center gap-1"><span class="inline-block w-4 h-3 deep"></span> deep module</span>
+  </div>
+</header>
+
+<section id="candidates" class="space-y-10">
+
+<!-- ══════════ 1. SO allocation ×3 ══════════ -->
+<article id="c1" class="rounded-xl border border-slate-200 bg-white p-6 space-y-4">
+  <div class="flex items-start justify-between">
+    <h2 class="text-xl font-serif font-semibold">SO allocation lives in three copies with drifted shortfall semantics</h2>
+    <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-xs font-medium">Strong</span>
+  </div>
+  <p class="font-mono text-sm text-slate-600">app/routes/sales_routes.py:203–283 · sales_routes.py:365–435 · app/routes/approvals_routes.py:242–283</p>
+  <div class="grid grid-cols-2 gap-4">
+    <div class="rounded-lg border border-slate-200 p-3">
+      <p class="text-xs uppercase tracking-wider text-slate-400 mb-2">Before</p>
+      <pre class="mermaid">
+flowchart TD
+  UI["UI confirm button"] --> A
+  RE["re-allocate endpoint"] --> B
+  AP["Approve card"] --> C
+  A["copy 1<br/>sales_routes confirm"]:::copy
+  B["copy 2<br/>sales_routes allocate"]:::copy
+  C["copy 3<br/>approvals _allocate"]:::copy
+  A --> INV[("InventoryBalance<br/>+ StockLocation")]:::db
+  B --> INV
+  C --> INV
+  C -. "strict: fail all" .-> X1["rollback SO"]:::leak
+  A -. "lenient: warn" .-> X2["commit CONFIRMED"]:::leak
+  classDef copy fill:#f1f5f9,stroke:#94a3b8,stroke-dasharray:3 3;
+  classDef db fill:#f8fafc,stroke:#cbd5e1;
+  classDef leak stroke:#dc2626,stroke-width:2px,color:#dc2626;
+      </pre>
+    </div>
+    <div class="rounded-lg border border-slate-200 p-3">
+      <p class="text-xs uppercase tracking-wider text-slate-400 mb-2">After</p>
+      <div class="relative" style="height:300px">
+        <div class="deep text-white rounded-lg p-3 h-full flex flex-col">
+          <p class="text-xs uppercase tracking-wider text-slate-300">SalesOrderAllocator</p>
+          <p class="text-sm mt-1">allocate(so, strict) — one shortfall policy</p>
+          <div class="mt-auto space-y-1 text-xs text-slate-400 font-mono">
+            <p>balance query · zone/rack/shelf order</p>
+            <p>single-location → split attempt</p>
+            <p>StockAllocation per line</p>
+          </div>
+        </div>
+      </div>
+      <p class="text-xs text-slate-500 mt-2">UI confirm · re-allocate · approvals → all cross one seam, pass <span class="font-mono">strict</span> explicitly</p>
+    </div>
+  </div>
+  <p><span class="font-semibold">Problem</span> — same confirm-an-SO algorithm, three hand-written adapters; two have already drifted (approval roll-back on shortfall vs UI commit-with-warning).</p>
+  <p><span class="font-semibold">Solution</span> — extract one allocator module; confirm, re-allocate and the po_to_so approval become thin callers.</p>
+  <ul class="text-sm list-disc pl-5 space-y-0.5">
+    <li>locality: shortfall semantics live in one module</li>
+    <li>leverage: one interface, three call sites</li>
+    <li>tests hit one interface, not three routes</li>
+  </ul>
+  <p class="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded px-2 py-1 inline-block">Not covered by ADR-0001 — allocation is reservation, not a Stock Log move.</p>
+  <p class="text-xs text-sky-700 bg-sky-50 border border-sky-200 rounded px-2 py-1 inline-block">Spec 0001 says Approve "calls Flask create then post" — the approvals copy shadow-implements confirm instead of calling it. This is a spec-compliance gap, which strengthens the case.</p>
+</article>
+
+<!-- ══════════ 2. SO construction + totals ══════════ -->
+<article id="c2" class="rounded-xl border border-slate-200 bg-white p-6 space-y-4">
+  <div class="flex items-start justify-between">
+    <h2 class="text-xl font-serif font-semibold">"What does a Sales Order cost?" — three implementations, newest bypasses the model</h2>
+    <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-xs font-medium">Strong</span>
+  </div>
+  <p class="font-mono text-sm text-slate-600">app/models/order.py:204–209 · order.py:249–250 · app/routes/approvals_routes.py:210–233</p>
+  <div class="grid grid-cols-2 gap-4">
+    <div class="rounded-lg border border-slate-200 p-3">
+      <p class="text-xs uppercase tracking-wider text-slate-400 mb-2">Before — mass diagram</p>
+      <div class="space-y-2" style="height:260px">
+        <div class="flex gap-2 items-end">
+          <div class="border-2 border-slate-500 rounded px-2 py-1 text-xs w-40">recalc_totals</div>
+          <div class="border-2 border-slate-500 rounded px-2 py-1 text-xs w-40">calc_line_total</div>
+          <div class="border-2 border-red-500 rounded px-2 py-1 text-xs w-40 text-red-700 bg-red-50">approvals loop</div>
+        </div>
+        <div class="flex gap-2 items-end">
+          <div class="w-40 text-center"><div class="bg-slate-300 rounded-b" style="height:36px"></div><p class="text-[10px] text-slate-500 mt-1">ignores discount_pct</p></div>
+          <div class="w-40 text-center"><div class="bg-slate-300 rounded-b" style="height:36px"></div><p class="text-[10px] text-slate-500 mt-1">applies discount</p></div>
+          <div class="w-40 text-center"><div class="bg-red-300 rounded-b" style="height:36px"></div><p class="text-[10px] text-slate-500 mt-1">applies, sums with discount</p></div>
+        </div>
+      </div>
+    </div>
+    <div class="rounded-lg border border-slate-200 p-3">
+      <p class="text-xs uppercase tracking-wider text-slate-400 mb-2">After</p>
+      <div style="height:260px" class="flex flex-col">
+        <div class="deep text-white rounded-lg p-3">
+          <p class="text-xs uppercase tracking-wider text-slate-300">SalesOrder module</p>
+          <p class="text-sm mt-1">create_from_payload(payload, actor)</p>
+          <p class="text-sm">recalc_totals() — one line-total rule</p>
+        </div>
+        <p class="text-xs text-slate-500 mt-3">head construction, line totals and header total share one implementation; the approvals loop is deleted, not copied</p>
+      </div>
+    </div>
+  </div>
+  <p><span class="font-semibold">Problem</span> — the line-total invariant is knowledge in 2+ places that already drifts; the approvals path is a shadow copy because the Sales Order module is too shallow to own SO construction.</p>
+  <p><span class="font-semibold">Solution</span> — deepen the Sales Order module: construct-with-lines from a validated payload, fix <span class="font-mono">recalc_totals</span> as part of it.</p>
+  <ul class="text-sm list-disc pl-5 space-y-0.5">
+    <li>locality: discount changes touch one module</li>
+    <li>kills the known recalc_totals bug</li>
+    <li>approval-created and UI-created SOs match</li>
+  </ul>
+  <p class="text-xs text-sky-700 bg-sky-50 border border-sky-200 rounded px-2 py-1 inline-block">Spec 0001 routes Approve through POST /api/sales/orders + confirm — the approvals line loop bypasses both. Same spec-compliance gap as #1.</p>
+</article>
+
+<!-- ══════════ 3. Price resolution ══════════ -->
+<article id="c3" class="rounded-xl border border-slate-200 bg-white p-6 space-y-4">
+  <div class="flex items-start justify-between">
+    <h2 class="text-xl font-serif font-semibold">Price resolution chain has no owner — and RPA ingestion mints fake line overrides</h2>
+    <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-xs font-medium">Strong</span>
+  </div>
+  <p class="font-mono text-sm text-slate-600">app/routes/sales_routes.py:125,177 · approvals_routes.py:213–215 · actions/rpa_wrapper.py:237–243 · CONTEXT.md:115–123</p>
+  <div class="grid grid-cols-2 gap-4">
+    <div class="rounded-lg border border-slate-200 p-3">
+      <p class="text-xs uppercase tracking-wider text-slate-400 mb-2">Before — cross-section</p>
+      <div class="space-y-1" style="height:260px">
+        <div class="h-12 border-l-4 border-red-500 bg-red-50 flex items-center px-3 text-xs">override <span class="text-red-600 ml-2">← every RPA line lands here</span></div>
+        <div class="h-12 border-l-4 border-slate-300 bg-stone-100 flex items-center px-3 text-xs text-slate-400">customer price — specified, not built</div>
+        <div class="h-12 border-l-4 border-slate-300 bg-stone-100 flex items-center px-3 text-xs text-slate-400">header list — specified, not built</div>
+        <div class="h-12 border-l-4 border-slate-300 bg-stone-100 flex items-center px-3 text-xs text-slate-400">group list — specified, not built</div>
+        <div class="h-8 border-l-4 border-slate-400 bg-stone-200 flex items-center px-3 text-xs">retail fallback — copy-pasted ×3</div>
+      </div>
+    </div>
+    <div class="rounded-lg border border-slate-200 p-3">
+      <p class="text-xs uppercase tracking-wider text-slate-400 mb-2">After</p>
+      <div style="height:260px" class="flex flex-col">
+        <div class="deep text-white rounded-lg p-3">
+          <p class="text-xs uppercase tracking-wider text-slate-300">resolve_line_price(product, customer, order, line)</p>
+          <p class="text-xs text-slate-400 mt-1 font-mono">returns price + source: resolved | override</p>
+          <div class="mt-3 space-y-1 text-xs text-slate-400">
+            <p>1 override</p><p>2 customer price</p><p>3 header list</p><p>4 group list</p><p>5 retail</p>
+          </div>
+        </div>
+        <p class="text-xs text-slate-500 mt-3">RPA card payloads carry "price was auto-resolved" — no phantom overrides</p>
+      </div>
+    </div>
+  </div>
+  <p><span class="font-semibold">Problem</span> — the chain is specified in CONTEXT.md but implemented only as a 2-line fallback copy-pasted across three tiers; worse, the Sema4 wrapper bakes retail into every line, so each PO-ingested line is born a line override — which "wins everything" and blocks future reprice.</p>
+  <p><span class="font-semibold">Solution</span> — one price-resolution module now, even with two levels; callers carry resolved-vs-override explicitly.</p>
+  <ul class="text-sm list-disc pl-5 space-y-0.5">
+    <li>leverage: pricing levels land once, not N times</li>
+    <li>RPA lines stop blocking auto-reprice</li>
+    <li>deletion test fails today — the module is missing, not shallow</li>
+  </ul>
+  <p class="text-xs text-sky-700 bg-sky-50 border border-sky-200 rounded px-2 py-1 inline-block">Spec 0001 defers "pricing chain rerun from CONTEXT" to fog — so chain levels stay parked. But the phantom-override trap is slice-1 code, not fog: spec line 84 calls the card price a "price hint"; the approvals path treats it as a binding override. That part is in scope now.</p>
+</article>
+
+<!-- ══════════ 4. Chat write policy ══════════ -->
+<article id="c4" class="rounded-xl border border-slate-200 bg-white p-6 space-y-4">
+  <div class="flex items-start justify-between">
+    <h2 class="text-xl font-serif font-semibold">"LLM proposes, human approves" — two approval modules, one with no permissions and no idempotency</h2>
+    <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-xs font-medium">Strong</span>
+  </div>
+  <p class="font-mono text-sm text-slate-600">app/chat/engine.py:185–314, 427–586 + chat/pending.py · app/routes/approvals_routes.py:360–404 + models/system.py:380–456</p>
+  <div class="grid grid-cols-2 gap-4">
+    <div class="rounded-lg border border-slate-200 p-3">
+      <p class="text-xs uppercase tracking-wider text-slate-400 mb-2">Before</p>
+      <pre class="mermaid">
+flowchart LR
+  LLM["chat engine"] --> P["pending.py<br/>in-memory, 30-min TTL"]
+  P --> W["confirmed write runs<br/>no permission check<br/>no idempotency key"]:::leak
+  LLM --> C["Notification card<br/>DB-backed"]
+  C --> A["approvals_routes<br/>idempotency + permission"]:::ok
+  classDef leak stroke:#dc2626,stroke-width:2px,color:#dc2626;
+  classDef ok fill:#ecfdf5,stroke:#10b981;
+      </pre>
+    </div>
+    <div class="rounded-lg border border-slate-200 p-3">
+      <p class="text-xs uppercase tracking-wider text-slate-400 mb-2">After</p>
+      <div style="height:290px" class="flex flex-col justify-center">
+        <div class="deep text-white rounded-lg p-3">
+          <p class="text-xs uppercase tracking-wider text-slate-300">one approval policy</p>
+          <p class="text-sm mt-1">durable writes → card + idempotency + permission</p>
+          <p class="text-xs text-slate-400 mt-1">chat confirm = card approve; two frontends, one module</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p><span class="font-semibold">Problem</span> — the chat confirm path executes confirmed writes with no execution-time permission check and no idempotency; the card path has both. Same concept, incomparable invariants.</p>
+  <p><span class="font-semibold">Solution</span> — converge: per-tool permission map at registration, durable writes route through the Notification policy.</p>
+  <ul class="text-sm list-disc pl-5 space-y-0.5">
+    <li>locality: one policy, one place to audit</li>
+    <li>closes the no-permission write path</li>
+    <li>pending.py multi-worker fragility shrinks</li>
+  </ul>
+  <p class="text-xs text-sky-700 bg-sky-50 border border-sky-200 rounded px-2 py-1 inline-block">Spec 0001 says "keep the tool loop and write gate as is" and parks pending.py multi-worker in fog — so full convergence is deferred. The missing execution-time permission check isn't in either document though; that half is new and in scope.</p>
+</article>
+
+<!-- ══════════ 5. Sema4 tool seam ══════════ -->
+<article id="c5" class="rounded-xl border border-slate-200 bg-white p-6 space-y-4">
+  <div class="flex items-start justify-between">
+    <h2 class="text-xl font-serif font-semibold">The same Sema4 action is registered twice with inverted gating</h2>
+    <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-xs font-medium">Strong</span>
+  </div>
+  <p class="font-mono text-sm text-slate-600">app/chat/tools/__init__.py:57–79 · app/chat/rpa_flow.py:26, 155–170 · tests/test_sema4_flow.py:307, 338</p>
+  <div class="grid grid-cols-2 gap-4">
+    <div class="rounded-lg border border-slate-200 p-3">
+      <p class="text-xs uppercase tracking-wider text-slate-400 mb-2">Before</p>
+      <div class="space-y-2" style="height:260px">
+        <div class="border border-slate-300 rounded p-2">
+          <p class="text-xs uppercase tracking-wider text-slate-500">openapi registration</p>
+          <p class="text-xs mt-1">parse actions → <span class="text-red-600 font-mono">write=True</span> (confirm gate)</p>
+          <p class="text-xs text-slate-500">returns DRAFT_READY string to the LLM — no card, result evaporates</p>
+        </div>
+        <div class="border border-slate-300 rounded p-2">
+          <p class="text-xs uppercase tracking-wider text-slate-500">rpa_flow registration</p>
+          <p class="text-xs mt-1">same actions → <span class="text-red-600 font-mono">write=False</span>, but mints a DB card</p>
+        </div>
+      </div>
+    </div>
+    <div class="rounded-lg border border-slate-200 p-3">
+      <p class="text-xs uppercase tracking-wider text-slate-400 mb-2">After</p>
+      <div style="height:260px" class="flex flex-col justify-center">
+        <div class="deep text-white rounded-lg p-3">
+          <p class="text-xs uppercase tracking-wider text-slate-300">rule</p>
+          <p class="text-sm mt-1">Sema4 wrapper actions reach chat exclusively through rpa_flow card tools</p>
+          <p class="text-xs text-slate-400 mt-2">openapi registration keeps future non-wrapper actions only</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p><span class="font-semibold">Problem</span> — two adapters for one operation, with inverted write-gating: the parse-only action is confirm-gated, the card-minting one is not. A phantom path returns bare JSON to the LLM with no side effect and no card.</p>
+  <p><span class="font-semibold">Solution</span> — exclude the two wrapper actions from openapi registration; rpa_flow is the only adapter for them.</p>
+  <ul class="text-sm list-disc pl-5 space-y-0.5">
+    <li>one seam, one adapter: no phantom path</li>
+    <li>gating rationale stops being inverted</li>
+    <li>generic openapi mechanism survives untouched</li>
+  </ul>
+  <p class="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded px-2 py-1 inline-block">Partially spec-mandated: spec 0001 line 33 says "registers each action as a tool" — the double registration follows the spec's letter. The spec didn't anticipate the same actions also having card tools; fixing this means amending one sentence of the spec, not reopening it.</p>
+</article>
+
+<!-- ══════════ 6. engine loop ══════════ -->
+<article id="c6" class="rounded-xl border border-slate-200 bg-white p-6 space-y-4">
+  <div class="flex items-start justify-between">
+    <h2 class="text-xl font-serif font-semibold">ChatEngine runs its streaming loop twice — the copies have already drifted</h2>
+    <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-xs font-medium">Strong</span>
+  </div>
+  <p class="font-mono text-sm text-slate-600">app/chat/engine.py:190–328 (stream_response) · engine.py:440–586 (_execute_pending_writes)</p>
+  <div class="grid grid-cols-2 gap-4">
+    <div class="rounded-lg border border-slate-200 p-3">
+      <p class="text-xs uppercase tracking-wider text-slate-400 mb-2">Before — call-graph, duplicated</p>
+      <div class="space-y-1 font-mono text-xs" style="height:240px">
+        <div class="border border-slate-400 rounded p-2">initial turn <span class="text-red-600">✓ enrich_confirmation_args</span>
+          <div class="pl-3 mt-1 text-slate-500">chunk loop · fingerprint dedup (batch + last-3 + ABAB) · read/write split · pending store</div>
+        </div>
+        <div class="border border-red-400 rounded p-2 text-red-700 bg-red-50">post-confirm turn <span>✗ forgot enrich</span>
+          <div class="pl-3 mt-1 text-slate-500">same four pieces, re-typed; stale <span class="font-mono">pending_tool_calls</span> sizing bug at :481</div>
+        </div>
+      </div>
+    </div>
+    <div class="rounded-lg border border-slate-200 p-3">
+      <p class="text-xs uppercase tracking-wider text-slate-400 mb-2">After</p>
+      <div style="height:240px" class="flex flex-col justify-center">
+        <div class="deep text-white rounded-lg p-3">
+          <p class="text-xs uppercase tracking-wider text-slate-300">_run_turn(messages, tool_call_history)</p>
+          <p class="text-xs text-slate-400 mt-1 font-mono">one generator; initial + confirmed paths feed it</p>
+        </div>
+        <p class="text-xs text-slate-500 mt-3">first real test surface for the loop — today no test imports it</p>
+      </div>
+    </div>
+  </div>
+  <p><span class="font-semibold">Problem</span> — one concept ("one LLM turn with tools") lives in two ~160-line copies; drift is live (missing enrichment, stale-variable sizing) and ships silently because the loop is only testable through the untested whole.</p>
+  <p><span class="font-semibold">Solution</span> — collapse both loops into one generator; the two callers differ by four lines.</p>
+  <ul class="text-sm list-disc pl-5 space-y-0.5">
+    <li>locality: loop bugs fix once</li>
+    <li>interface becomes the test surface</li>
+    <li>delete ~160 duplicated lines</li>
+  </ul>
+</article>
+
+<!-- ══════════ 7. Planned PO ══════════ -->
+<article id="c7" class="rounded-xl border border-slate-200 bg-white p-6 space-y-4">
+  <div class="flex items-start justify-between">
+    <h2 class="text-xl font-serif font-semibold">PlannedPurchaseOrder construction duplicated across HTTP and chat tiers</h2>
+    <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-xs font-medium">Worth exploring</span>
+  </div>
+  <p class="font-mono text-sm text-slate-600">app/routes/planning_routes.py:147–191 · app/chat/tools/order_tools.py:401–489 · third copy looming at planning_routes.py:394–412</p>
+  <div class="grid grid-cols-2 gap-4">
+    <div class="rounded-lg border border-slate-200 p-3">
+      <p class="text-xs uppercase tracking-wider text-slate-400 mb-2">Before</p>
+      <pre class="mermaid">
+flowchart LR
+  HTTP["planning route"] --> PO(("PlannedPurchaseOrder"))
+  CHAT["create_draft_po"] --> PO
+  CHAT -. "auto-approves" .-> D1["quantity_approved=qty"]:::leak
+  HTTP -. "awaits approve endpoint" .-> D2["approved=null"]:::leak
+  CHAT -. "mints PO number" .-> D3
+  HTTP -. "number stays NULL" .-> D4
+  classDef leak stroke:#dc2626,stroke-width:2px,color:#dc2626;
+      </pre>
+    </div>
+    <div class="rounded-lg border border-slate-200 p-3">
+      <p class="text-xs uppercase tracking-wider text-slate-400 mb-2">After</p>
+      <div style="height:250px" class="flex flex-col justify-center">
+        <div class="deep text-white rounded-lg p-3">
+          <p class="text-xs uppercase tracking-wider text-slate-300">create_planned_po(product, qty, warehouse, supplier, actor, approved)</p>
+          <p class="text-xs text-slate-400 mt-1">MAC cost · lead-time date · head+line · numbering — one implementation</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p><span class="font-semibold">Problem</span> — two adapters build the same aggregate with divergent approval state, numbering, warehouse defaults, and no shared permission check.</p>
+  <p><span class="font-semibold">Solution</span> — one domain constructor; approval state becomes an explicit parameter.</p>
+  <ul class="text-sm list-disc pl-5 space-y-0.5">
+    <li>chat POs stop bypassing approval semantics</li>
+    <li>bulk-propose copy is prevented before it exists</li>
+  </ul>
+</article>
+
+<!-- ══════════ 8. plumbing ══════════ -->
+<article id="c8" class="rounded-xl border border-slate-200 bg-white p-6 space-y-4">
+  <div class="flex items-start justify-between">
+    <h2 class="text-xl font-serif font-semibold">Rate-limiter and file-extractor plumbing buried in blueprints</h2>
+    <span class="px-2 py-0.5 rounded bg-slate-200 text-slate-700 text-xs font-medium">Worth exploring</span>
+  </div>
+  <p class="font-mono text-sm text-slate-600">app/routes/chat_routes.py:16–30 · app/routes/rpa_upload_routes.py:32–81</p>
+  <div class="grid grid-cols-2 gap-4">
+    <div class="rounded-lg border border-slate-200 p-3">
+      <p class="text-xs uppercase tracking-wider text-slate-400 mb-2">Before</p>
+      <div class="space-y-2" style="height:200px">
+        <div class="border border-slate-300 rounded p-2 text-xs">chat_routes <span class="text-red-600 font-mono">chat_rate_limit</span> — 15/60s bucket</div>
+        <div class="border border-slate-300 rounded p-2 text-xs">rpa_upload_routes <span class="text-red-600 font-mono">upload_rate_limit</span> — same bucket, re-typed</div>
+        <div class="border border-slate-300 rounded p-2 text-xs">file→text <span class="font-mono">_EXTRACTORS</span> — shallow: interface = implementation, unreachable except via HTTP</div>
+      </div>
+    </div>
+    <div class="rounded-lg border border-slate-200 p-3">
+      <p class="text-xs uppercase tracking-wider text-slate-400 mb-2">After</p>
+      <div style="height:200px" class="flex flex-col justify-center gap-2">
+        <div class="deep text-white rounded p-2 text-xs">app/utils: rate_limit(max, window) decorator</div>
+        <div class="deep text-white rounded p-2 text-xs">file_text module: extract(stream, filename) → text</div>
+      </div>
+    </div>
+  </div>
+  <p><span class="font-semibold">Problem</span> — the extractor passes the deletion test today (pass-through), so this is speculative against a near future where Sema4 or chat attachments need the same text pull.</p>
+  <p><span class="font-semibold">Solution</span> — lift both into small modules; ten-minute job, do it when the second consumer appears.</p>
+  <ul class="text-sm list-disc pl-5 space-y-0.5">
+    <li>seam becomes real when a second adapter arrives</li>
+  </ul>
+</article>
+
+</section>
+
+<!-- ══════════ TOP RECOMMENDATION ══════════ -->
+<section id="top-recommendation" class="rounded-xl deep text-white p-8 space-y-3">
+  <p class="text-xs uppercase tracking-wider text-slate-400">Top recommendation</p>
+  <h2 class="text-2xl font-serif font-semibold"><a href="#c1" class="underline decoration-slate-500">Deepen the Sales Order path: allocator + construction (#1, #2)</a></h2>
+  <p class="text-sm text-slate-300 max-w-3xl">The drift is live, not hypothetical: approving a card can roll back an order the UI would have confirmed with a warning, and approval-created totals disagree with edited ones. Both fixes sit on the newest code (slices 1–4), so the change lands while the surface is small — and #2 kills the <span class="font-mono">recalc_totals</span> bug already on record in CONTEXT.md. #3 (price resolution) is the natural second cut and shares the same call sites.</p>
+</section>
+
+</main>
+</body>
+</html>
