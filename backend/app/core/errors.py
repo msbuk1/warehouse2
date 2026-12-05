@@ -1,0 +1,73 @@
+"""Application error types and API error envelopes.
+
+This module is deliberately independent of FastAPI so it can be used by
+services, jobs and tests without pulling in the web framework.
+"""
+
+from __future__ import annotations
+
+from pydantic import BaseModel
+
+
+class AppError(Exception):
+    """Base class for expected application failures."""
+
+    status_code: int = 500
+    code: str = "internal_error"
+    default_message: str = "An unexpected error occurred."
+
+    def __init__(
+        self,
+        message: str | None = None,
+        details: dict[str, object] | None = None,
+    ) -> None:
+        self.message = message if message is not None else self.default_message
+        self.details = details
+        super().__init__(self.message)
+
+
+class NotFoundError(AppError):
+    """The requested resource does not exist."""
+
+    status_code = 404
+    code = "not_found"
+    default_message = "Resource not found."
+
+
+class ConflictError(AppError):
+    """The request conflicts with the current state."""
+
+    status_code = 409
+    code = "conflict"
+    default_message = "The request conflicts with the current state."
+
+
+class UnprocessableError(AppError):
+    """The request is well-formed but cannot be processed."""
+
+    status_code = 422
+    code = "unprocessable"
+    default_message = "The request could not be processed."
+
+
+class ServiceUnavailableError(AppError):
+    """A required dependency is currently unavailable."""
+
+    status_code = 503
+    code = "service_unavailable"
+    default_message = "Service unavailable."
+
+
+class ErrorBody(BaseModel):
+    """Machine-readable error payload."""
+
+    code: str
+    message: str
+    details: dict[str, object] | None = None
+    request_id: str | None = None
+
+
+class ErrorResponse(BaseModel):
+    """Top-level error response returned by the API."""
+
+    error: ErrorBody

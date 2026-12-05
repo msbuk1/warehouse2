@@ -7,15 +7,18 @@ Do not port its code or copy its documentation as authority.
 
 ## Current status
 
-- **Phase:** documentation baseline, pre-code.
+- **Phase:** backend platform scaffold; no domain slices yet.
 - **Canonical requirements:** [`docs/00-domain/ERP_DOMAIN_MODEL.md`](docs/00-domain/ERP_DOMAIN_MODEL.md).
 - **Entry point:** [`docs/README.md`](docs/README.md).
+- **Backend:** [`backend/`](backend/) — FastAPI platform skeleton; no domain tables or business routes yet.
 - **Reviews and rationale:** [`docs/02-reviews/`](docs/02-reviews/).
 - **Architecture decisions:** [`docs/adr/`](docs/adr/) — GL built in-house (ADR-0004); new database from the canonical model, existing `warehouse` DB reference only (ADR-0005); shared order status codes and confirmation semantics (ADR-0006); event documents commit on entry (ADR-0007); planned POs stay separate from purchase orders (ADR-0008).
 - **Superseded material:** [`docs/99-archive/`](docs/99-archive/) — provenance only.
 
-No application code exists yet. Do not scaffold a slice until its rules and any dependent
-`DECISION` items are agreed.
+A backend platform skeleton exists in `backend/` (app factory, settings, lazy sync DB
+sessions, health/readiness, error envelope and Alembic baseline). It has no domain tables or
+business routes. Do not scaffold a domain slice until its rules and any dependent `DECISION`
+items are agreed.
 
 ## Decided technology
 

@@ -1,0 +1,84 @@
+"""Application settings loaded from the environment."""
+
+from __future__ import annotations
+
+from functools import lru_cache
+from typing import Literal
+from urllib.parse import urlsplit
+
+from pydantic import AliasChoices, Field, SecretStr, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_LOG_LEVELS = frozenset({"CRITICAL", "ERROR", "WARNING", "INFO", "DEBUG", "NOTSET"})
+_LOG_LEVEL_ALIASES = {"WARN": "WARNING", "FATAL": "CRITICAL"}
+
+
+class Settings(BaseSettings):
+    """Environment-backed settings for the Warehouse 2 API."""
+
+    model_config = SettingsConfigDict(
+        env_prefix="WAREHOUSE2_",
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+        populate_by_name=True,
+    )
+
+    app_name: str = "Warehouse 2 API"
+    app_version: str = "0.1.0"
+    environment: Literal["local", "test", "staging", "production"] = "local"
+    api_v1_prefix: str = "/api/v1"
+    database_url: SecretStr = Field(
+        validation_alias=AliasChoices(
+            "WAREHOUSE2_DATABASE_URL",
+            "DATABASE_URL",
+        ),
+    )
+    sql_echo: bool = False
+    log_level: str = "INFO"
+    cors_origins: list[str] = Field(default_factory=list)
+    request_id_header: str = "X-Request-ID"
+
+    @field_validator("database_url")
+    @classmethod
+    def _validate_database_url(cls, value: SecretStr) -> SecretStr:
+        scheme = urlsplit(value.get_secret_value()).scheme
+        if scheme != "postgresql+psycopg":
+            raise ValueError(
+                "database_url must use the 'postgresql+psycopg' scheme: this "
+                "application requires psycopg 3 and a new warehouse2 database; "
+                "the legacy 'warehouse' database is not supported."
+            )
+        return value
+
+    @field_validator("api_v1_prefix")
+    @classmethod
+    def _validate_api_v1_prefix(cls, value: str) -> str:
+        if not value.startswith("/"):
+            raise ValueError("api_v1_prefix must start with '/'")
+        if value.endswith("/"):
+            raise ValueError("api_v1_prefix must not have a trailing slash")
+        return value
+
+    @field_validator("log_level")
+    @classmethod
+    def _validate_log_level(cls, value: str) -> str:
+        level = value.strip().upper()
+        level = _LOG_LEVEL_ALIASES.get(level, level)
+        if level not in _LOG_LEVELS:
+            allowed = ", ".join(sorted(_LOG_LEVELS))
+            raise ValueError(f"log_level must be one of: {allowed}")
+        return level
+
+    @property
+    def database_dsn(self) -> str:
+        """Return the database connection string as plain text."""
+
+        return self.database_url.get_secret_value()
+
+
+@lru_cache
+def get_settings() -> Settings:
+    """Return the process-wide settings instance, loaded once."""
+
+    return Settings()

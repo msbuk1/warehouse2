@@ -1,0 +1,43 @@
+"""Settings tests."""
+
+from __future__ import annotations
+
+import pytest
+from pydantic import SecretStr, ValidationError
+
+from app.core.config import Settings
+
+
+def test_settings_load_from_environment() -> None:
+    settings = Settings()
+
+    assert settings.environment == "test"
+    assert settings.api_v1_prefix == "/api/v1"
+    assert settings.database_dsn.startswith("postgresql+psycopg://")
+    assert settings.log_level == "INFO"
+
+
+def test_invalid_database_scheme_is_rejected() -> None:
+    with pytest.raises(ValidationError):
+        Settings(database_url=SecretStr("postgresql://test:test@localhost:5432/warehouse2_test"))
+
+
+def test_prefix_without_leading_slash_is_rejected() -> None:
+    with pytest.raises(ValidationError):
+        Settings(api_v1_prefix="api/v1")
+
+
+def test_prefix_with_trailing_slash_is_rejected() -> None:
+    with pytest.raises(ValidationError):
+        Settings(api_v1_prefix="/api/v1/")
+
+
+def test_invalid_log_level_is_rejected() -> None:
+    with pytest.raises(ValidationError):
+        Settings(log_level="NOPE")
+
+
+def test_warn_log_level_alias_maps_to_warning() -> None:
+    settings = Settings(log_level="warn")
+
+    assert settings.log_level == "WARNING"
