@@ -21,7 +21,7 @@
   <link rel="stylesheet" href="styles.css">
   <script src="app.js" defer></script>
 </head>
-<body data-page="dashboard">
+<body data-page="map">
 
   <template id="page-content">
     <nav class="breadcrumbs" aria-label="Breadcrumb">
@@ -38,7 +38,7 @@
     </header>
 
     <div class="proto-summary" aria-label="Prototype summary">
-      <span><strong>05</strong> SCREENS</span>
+      <span><strong>07</strong> SCREENS</span>
       <span><strong>02</strong> THEMES</span>
       <span><strong>00</strong> DEPENDENCIES</span>
       <span><strong>1440×900</strong> TARGET</span>
@@ -51,14 +51,20 @@
       </div>
       <pre class="ascii-map" aria-label="Screen map">WAREHOUSE 2 / PROTOTYPE
 |
++- OVERVIEW
+|  `- dashboard.html ........... [ DASHBOARD ]
+|
 +- MASTER DATA
 |  +- products.html ............ [ LIST ]
 |  `- product-form.html ........ [ FORM ]
 |
-`- PURCHASING
-   +- purchase-orders.html ..... [ LIST ]
-   +- purchase-order.html ...... [ DOCUMENT ]
-   `- purchase-order-edit.html . [ DOCUMENT · ENTERED ]</pre>
++- PURCHASING
+|  +- purchase-orders.html ..... [ LIST ]
+|  +- purchase-order.html ...... [ DOCUMENT ]
+|  `- purchase-order-edit.html . [ DOCUMENT · ENTERED ]
+|
+`- FINANCE
+   `- reports.html ............. [ REPORT RUNNER ]</pre>
     </section>
 
     <div class="screen-grid">
@@ -136,6 +142,36 @@
           </div>
         </div>
       </a>
+
+      <a class="screen-card" href="dashboard.html">
+        <div class="screen-card-head">
+          <span class="ordinal">06</span>
+          <span class="kind">OVERVIEW / DASHBOARD</span>
+        </div>
+        <div class="screen-card-body">
+          <h2>Dashboard</h2>
+          <p>Operations overview with KPI strip, open PO worklist, stock value and goods receipt charts, and reorder watch.</p>
+          <div class="screen-card-path">
+            <span>dashboard.html</span>
+            <span class="go">[ OPEN ]</span>
+          </div>
+        </div>
+      </a>
+
+      <a class="screen-card" href="reports.html">
+        <div class="screen-card-head">
+          <span class="ordinal">07</span>
+          <span class="kind">FINANCE / REPORT RUNNER</span>
+        </div>
+        <div class="screen-card-body">
+          <h2>Reports</h2>
+          <p>Parameter panel and tabular stock valuation with totals, export, print and a posted-records-only note.</p>
+          <div class="screen-card-path">
+            <span>reports.html</span>
+            <span class="go">[ OPEN ]</span>
+          </div>
+        </div>
+      </a>
     </div>
 
     <section class="panel" aria-labelledby="review-questions-title">
@@ -149,6 +185,8 @@
         <li><span class="q">03</span><span>Do Classic and AS/400 both hold up, including state and focus?</span></li>
         <li><span class="q">04</span><span>Does the document fit 1440×900 without horizontal scrolling?</span></li>
         <li><span class="q">05</span><span>What is missing for a real ERP: workflows, permissions, audit, document states?</span></li>
+        <li><span class="q">06</span><span>Does the dashboard surface the right work without duplicating the worklists?</span></li>
+        <li><span class="q">07</span><span>Does the report runner handle parameters, totals and print cleanly?</span></li>
       </ol>
       <p class="review-note">NO BACKEND. ALL ACTIONS ARE LOCAL OR SIMULATED. NAV ITEMS WITHOUT A LINK ARE OUT OF SCOPE FOR THIS PROTOTYPE.</p>
     </section>

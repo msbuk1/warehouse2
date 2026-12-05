@@ -35,7 +35,7 @@
   var NAV = [
     {
       label: "Overview",
-      items: [{ name: "Dashboard", href: "index.html", key: "dashboard" }]
+      items: [{ name: "Dashboard", href: "dashboard.html", key: "dashboard" }]
     },
     {
       label: "Inventory",
@@ -72,7 +72,11 @@
     },
     {
       label: "Finance",
-      items: [{ name: "Journals" }, { name: "Periods" }, { name: "Reports" }]
+      items: [
+        { name: "Journals" },
+        { name: "Periods" },
+        { name: "Reports", href: "reports.html", key: "reports", count: "4" }
+      ]
     },
     {
       label: "System",
@@ -176,7 +180,7 @@
       '<a class="skip-link" href="#main">SKIP TO CONTENT</a>' +
       '<header class="topbar">' +
       '<div class="topbar-inner">' +
-      '<a class="brand" href="index.html" aria-label="Warehouse 2 prototype home">' +
+      '<a class="brand" href="dashboard.html" aria-label="Warehouse 2 prototype home">' +
       '<span class="wordmark" aria-hidden="true">WAREHOUSE 2<span class="wordmark-cursor"></span></span>' +
       '<span class="brand-tagline">STOCK / PURCHASE / SALES / LEDGER</span>' +
       "</a>" +

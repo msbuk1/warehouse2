@@ -31,6 +31,13 @@
   --reverse-bg: var(--ink);
   --reverse-ink: oklch(0.155 0.031 156.7);
 
+  /* Chart ramp: ink scale, no hues */
+  --chart-1: var(--ink-bright);
+  --chart-2: var(--ink);
+  --chart-3: var(--ink-dim);
+  --chart-4: var(--ink-faint);
+  --chart-5: var(--line-strong);
+
   /* Semantic layer: every accent collapses to an ink level on AS/400 */
   --primary: var(--ink);
   --primary-foreground: var(--reverse-ink);
@@ -70,6 +77,13 @@
   --line-strong: #6f8398;
   --reverse-bg: #0b5ed7;
   --reverse-ink: #ffffff;
+
+  /* Chart ramp: ink scale, no hues */
+  --chart-1: var(--ink-bright);
+  --chart-2: var(--ink);
+  --chart-3: var(--ink-dim);
+  --chart-4: var(--ink-faint);
+  --chart-5: var(--line-strong);
 
   /* Classic accent layer */
   --primary: #0b5ed7;
@@ -2911,6 +2925,208 @@ dialog.picker[open] {
 }
 
 /* -------------------------------------------------------------------------
+   Dashboard
+   ------------------------------------------------------------------------- */
+
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 8px;
+  align-items: start;
+}
+
+.dashboard-grid > *:last-child {
+  margin-bottom: 0;
+}
+
+.panel-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 31px;
+  padding: 5px 10px;
+  border-top: 1px dashed var(--line);
+  background: var(--screen-soft);
+  color: var(--ink-dim);
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.cell-sub {
+  display: block;
+  margin-top: 1px;
+  color: var(--ink-dim);
+  font-size: 9.5px;
+  letter-spacing: 0.03em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.data-table tbody tr:hover .cell-sub,
+.data-table tbody tr.is-selected .cell-sub {
+  color: var(--reverse-ink);
+}
+
+/* -------------------------------------------------------------------------
+   Charts
+   ------------------------------------------------------------------------- */
+
+.chart-body {
+  padding: 10px 10px 8px;
+}
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-bottom: 6px;
+  color: var(--ink-dim);
+  font-size: 9.5px;
+  text-transform: uppercase;
+}
+
+.chart-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.chart-legend .swatch {
+  width: 8px;
+  height: 8px;
+  background: var(--chart-1);
+}
+
+.chart-legend .swatch.is-accent {
+  background: var(--info);
+}
+
+.chart-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.chart-grid-line {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.chart-axis-line {
+  stroke: var(--line-strong);
+  stroke-width: 1;
+}
+
+.chart-label {
+  fill: var(--ink-dim);
+  font-family: var(--font-geist-mono);
+  font-size: 9px;
+  letter-spacing: 0.04em;
+}
+
+.chart-value {
+  fill: var(--ink-bright);
+  font-family: var(--font-geist-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+}
+
+.chart-bar-1 {
+  fill: var(--chart-1);
+}
+
+.chart-bar-2 {
+  fill: var(--chart-2);
+}
+
+.chart-bar-3 {
+  fill: var(--chart-3);
+}
+
+.chart-bar-4 {
+  fill: var(--chart-4);
+}
+
+.chart-bar-5 {
+  fill: var(--chart-5);
+}
+
+.chart-bar-accent {
+  fill: var(--info);
+}
+
+.chart-line {
+  fill: none;
+  stroke: var(--chart-1);
+  stroke-width: 1.5;
+}
+
+.chart-point {
+  fill: var(--chart-1);
+}
+
+/* -------------------------------------------------------------------------
+   Reports
+   ------------------------------------------------------------------------- */
+
+.report-params {
+  border-bottom: 0;
+}
+
+.report-params-panel {
+  margin-bottom: 8px;
+}
+
+.report-head {
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+
+.report-head > div:first-child {
+  min-width: 0;
+}
+
+.report-period {
+  display: block;
+  margin-top: 2px;
+  color: var(--ink-dim);
+  font-size: 9.5px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.report-actions {
+  flex-wrap: wrap;
+}
+
+.report-print-head {
+  margin: 0 0 6px;
+  color: #333;
+  font-size: 8pt;
+  text-transform: uppercase;
+}
+
+.report-table tfoot td {
+  padding: 6px 7px;
+  border-top: 1px solid var(--line-strong);
+  background: var(--screen-deep);
+  color: var(--ink-bright);
+  font-weight: 700;
+}
+
+.report-foot {
+  border-top: 1px solid var(--line);
+}
+
+.report-results {
+  min-width: 0;
+}
+
+/* -------------------------------------------------------------------------
    Responsive
    ------------------------------------------------------------------------- */
 
@@ -2941,6 +3157,10 @@ dialog.picker[open] {
   .rail > .panel:first-child,
   .rail > .panel:last-child {
     grid-column: 1 / -1;
+  }
+
+  .dashboard-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -3194,6 +3414,22 @@ dialog.picker[open] {
     animation: none;
     text-align: center;
   }
+
+  .report-head {
+    align-items: flex-start;
+  }
+
+  .report-actions {
+    width: 100%;
+  }
+
+  .report-actions .btn {
+    flex: 1 1 auto;
+  }
+
+  .report-params .filter-field {
+    flex: 1 1 100%;
+  }
 }
 
 @media (max-width: 620px) {
@@ -3390,6 +3626,11 @@ dialog.picker[open] {
     --ink-faint: #555555;
     --line: #999999;
     --line-strong: #000000;
+    --chart-1: #000;
+    --chart-2: #222;
+    --chart-3: #444;
+    --chart-4: #666;
+    --chart-5: #999;
     --reverse-bg: #000000;
     --reverse-ink: #ffffff;
     --primary: #000000;
@@ -3432,6 +3673,16 @@ dialog.picker[open] {
     display: none !important;
   }
 
+  .report-params-panel,
+  .report-actions,
+  .report-foot {
+    display: none !important;
+  }
+
+  .dashboard-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .shell {
     display: block;
     max-width: none;
@@ -3458,6 +3709,18 @@ dialog.picker[open] {
   .page-sub {
     color: #333333;
     font-size: 8pt;
+  }
+
+  .report-head {
+    display: none !important;
+  }
+
+  .report-period {
+    color: #333333;
+  }
+
+  .report-print-head {
+    display: block;
   }
 
   .panel {
@@ -3510,6 +3773,12 @@ dialog.picker[open] {
 
   .data-table tbody tr:hover {
     background: transparent;
+    color: #000000;
+  }
+
+  .report-table tfoot td {
+    background: #ffffff;
+    border-top: 1px solid #000000;
     color: #000000;
   }
 

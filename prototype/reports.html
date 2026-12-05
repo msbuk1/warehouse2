@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en-GB" data-theme="as400">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Warehouse 2 ERP static layout prototype: stock valuation report runner.">
+  <title>Reports · Warehouse 2</title>
+  <script>
+    (function () {
+      try {
+        var theme = window.localStorage.getItem("warehouse2.prototype.theme");
+        if (theme === "classic" || theme === "as400") {
+          document.documentElement.setAttribute("data-theme", theme);
+        }
+      } catch (error) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body data-page="reports">
+
+  <template id="page-content">
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="index.html">OVERVIEW</a></li>
+        <li>FINANCE</li>
+        <li aria-current="page">REPORTS</li>
+      </ol>
+    </nav>
+
+    <header class="page-head">
+      <div>
+        <h1 class="page-title">REPORTS</h1>
+        <p class="page-sub">REPORT RUNNER · POSTED RECORDS ONLY · GBP</p>
+      </div>
+      <div class="page-actions">
+        <a class="btn" href="index.html">[ PROTOTYPE MAP ]</a>
+      </div>
+    </header>
+
+    <section class="panel report-params-panel no-print" aria-labelledby="report-params-title">
+      <div class="panel-head">
+        <h2 id="report-params-title">PARAMETERS</h2>
+        <span class="panel-meta">STOCK VALUATION</span>
+      </div>
+
+      <form class="filter-bar report-params" aria-label="Report parameters">
+        <div class="filter-field">
+          <label for="report-type">REPORT</label>
+          <span class="select-wrap">
+            <select class="select" id="report-type">
+              <option value="STOCK VALUATION" selected>STOCK VALUATION</option>
+              <option value="AGED PAYABLES">AGED PAYABLES</option>
+              <option value="TRIAL BALANCE">TRIAL BALANCE</option>
+              <option value="SALES BY CUSTOMER">SALES BY CUSTOMER</option>
+            </select>
+          </span>
+        </div>
+
+        <div class="filter-field">
+          <label for="report-from">FROM</label>
+          <input class="input" id="report-from" type="date" value="2026-12-01">
+        </div>
+
+        <div class="filter-field">
+          <label for="report-to">TO</label>
+          <input class="input" id="report-to" type="date" value="2026-12-31">
+        </div>
+
+        <div class="filter-field">
+          <label for="report-warehouse">WAREHOUSE</label>
+          <span class="select-wrap">
+            <select class="select" id="report-warehouse">
+              <option value="ALL" selected>ALL</option>
+              <option value="MAIN">MAIN</option>
+              <option value="NORTH">NORTH</option>
+              <option value="SOUTH">SOUTH</option>
+            </select>
+          </span>
+        </div>
+
+        <div class="filter-field">
+          <label for="report-category">CATEGORY</label>
+          <span class="select-wrap">
+            <select class="select" id="report-category">
+              <option value="ALL" selected>ALL</option>
+              <option value="BEARINGS">BEARINGS</option>
+              <option value="CONVEYORS">CONVEYORS</option>
+              <option value="DRIVES">DRIVES</option>
+              <option value="ELECTRICAL">ELECTRICAL</option>
+              <option value="HYDRAULICS">HYDRAULICS</option>
+              <option value="LUBRICANTS">LUBRICANTS</option>
+              <option value="PACKAGING">PACKAGING</option>
+              <option value="RAW MATERIAL">RAW MATERIAL</option>
+            </select>
+          </span>
+        </div>
+
+        <div class="filter-actions">
+          <button class="btn btn-primary" type="button" data-toast="REPORT RUN · STOCK VALUATION · 12 ROWS">[ RUN ]</button>
+          <button class="btn" type="reset">[ RESET ]</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel report-results" aria-labelledby="report-results-title">
+      <div class="panel-head report-head">
+        <div>
+          <h2 id="report-results-title">STOCK VALUATION</h2>
+          <span class="report-period">01–31 DEC 2026 · GENERATED 2026-12-05 15:42</span>
+        </div>
+        <div class="panel-head-actions report-actions">
+          <span class="panel-meta">12 ROWS</span>
+          <button class="btn btn-sm no-print" type="button" data-toast="EXPORT CSV · STOCK VALUATION · 12 ROWS">[ EXPORT CSV ]</button>
+          <button class="btn btn-sm no-print" type="button" data-print>[ PRINT ]</button>
+        </div>
+      </div>
+
+      <div class="print-only report-print-head">STOCK VALUATION · 01–31 DEC 2026 · WAREHOUSE: ALL · CATEGORY: ALL · 12 ROWS</div>
+
+      <div class="table-scroll">
+        <table class="data-table report-table">
+          <caption class="sr-only">Stock valuation for 01–31 December 2026: twelve SKUs with on-hand quantity, weighted average cost and value in GBP.</caption>
+          <thead>
+            <tr>
+              <th scope="col">SKU</th>
+              <th scope="col">PRODUCT</th>
+              <th scope="col">CATEGORY</th>
+              <th scope="col">WAREHOUSE</th>
+              <th class="num" scope="col">ON HAND</th>
+              <th class="num" scope="col">WAC</th>
+              <th class="num" scope="col">VALUE</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="sku">FG-001-01</span></td>
+              <td>Industrial Bearing 6204</td>
+              <td>Bearings</td>
+              <td>MAIN</td>
+              <td class="num">1,240</td>
+              <td class="num">£4.82</td>
+              <td class="num">£5,976.80</td>
+            </tr>
+            <tr>
+              <td><span class="sku">RM-014-02</span></td>
+              <td>Steel Rod 12mm</td>
+              <td>Raw Material</td>
+              <td>MAIN</td>
+              <td class="num">850</td>
+              <td class="num">£8.15</td>
+              <td class="num">£6,927.50</td>
+            </tr>
+            <tr>
+              <td><span class="sku">PK-003-01</span></td>
+              <td>Shipping Carton 400×300</td>
+              <td>Packaging</td>
+              <td>MAIN</td>
+              <td class="num">2,400</td>
+              <td class="num">£0.74</td>
+              <td class="num">£1,776.00</td>
+            </tr>
+            <tr>
+              <td><span class="sku">FG-002-01</span></td>
+              <td>Hydraulic Pump HP-40</td>
+              <td>Hydraulics</td>
+              <td>NORTH</td>
+              <td class="num">320</td>
+              <td class="num">£128.50</td>
+              <td class="num">£41,120.00</td>
+            </tr>
+            <tr>
+              <td><span class="sku">RM-022-01</span></td>
+              <td>Hydraulic Oil ISO 46</td>
+              <td>Lubricants</td>
+              <td>MAIN</td>
+              <td class="num">640</td>
+              <td class="num">£3.20</td>
+              <td class="num">£2,048.00</td>
+            </tr>
+            <tr>
+              <td><span class="sku">FG-003-01</span></td>
+              <td>Conveyor Roller 50mm</td>
+              <td>Conveyors</td>
+              <td>SOUTH</td>
+              <td class="num">480</td>
+              <td class="num">£12.95</td>
+              <td class="num">£6,216.00</td>
+            </tr>
+            <tr>
+              <td><span class="sku">PK-004-01</span></td>
+              <td>Pallet Wrap 500mm</td>
+              <td>Packaging</td>
+              <td>NORTH</td>
+              <td class="num">360</td>
+              <td class="num">£6.40</td>
+              <td class="num">£2,304.00</td>
+            </tr>
+            <tr>
+              <td><span class="sku">RM-031-01</span></td>
+              <td>Aluminium Sheet 2mm</td>
+              <td>Raw Material</td>
+              <td>MAIN</td>
+              <td class="num">410</td>
+              <td class="num">£18.75</td>
+              <td class="num">£7,687.50</td>
+            </tr>
+            <tr>
+              <td><span class="sku">FG-004-01</span></td>
+              <td>Control Panel CP-12</td>
+              <td>Electrical</td>
+              <td>NORTH</td>
+              <td class="num">95</td>
+              <td class="num">£245.00</td>
+              <td class="num">£23,275.00</td>
+            </tr>
+            <tr>
+              <td><span class="sku">RM-040-01</span></td>
+              <td>Copper Wire 1.5mm</td>
+              <td>Electrical</td>
+              <td>SOUTH</td>
+              <td class="num">1,800</td>
+              <td class="num">£1.12</td>
+              <td class="num">£2,016.00</td>
+            </tr>
+            <tr>
+              <td><span class="sku">PK-005-01</span></td>
+              <td>Void Fill Paper</td>
+              <td>Packaging</td>
+              <td>MAIN</td>
+              <td class="num">220</td>
+              <td class="num">£2.10</td>
+              <td class="num">£462.00</td>
+            </tr>
+            <tr>
+              <td><span class="sku">FG-005-01</span></td>
+              <td>Gearbox GX-22</td>
+              <td>Drives</td>
+              <td>SOUTH</td>
+              <td class="num">275</td>
+              <td class="num">£310.00</td>
+              <td class="num">£85,250.00</td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr class="report-total">
+              <td colspan="4">TOTAL · 12 SKUs</td>
+              <td class="num">—</td>
+              <td></td>
+              <td class="num">£185,058.80</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <div class="table-foot">
+        <span>SHOWING 01–12 OF 12</span>
+        <div class="pagination" role="group" aria-label="Report pages">
+          <button class="btn" type="button" disabled>[ &lt; PREV ]</button>
+          <span class="page-label">PAGE 01 / 01</span>
+          <button class="btn" type="button" disabled>[ NEXT &gt; ]</button>
+        </div>
+      </div>
+
+      <div class="panel-foot report-foot">
+        <span>POSTED RECORDS ONLY · REVERSED SOURCES EXCLUDED</span>
+        <span>VALUED AT WAC · GBP</span>
+      </div>
+    </section>
+
+    <p class="print-only print-foot">WAREHOUSE 2 · STOCK VALUATION · PRINTED 2026-12-05 15:42 · MSBUK1 (ADMIN)</p>
+  </template>
+
+  <noscript>
+    <p class="noscript">JAVASCRIPT IS REQUIRED TO BUILD THE PROTOTYPE SHELL.</p>
+  </noscript>
+
+</body>
+</html>

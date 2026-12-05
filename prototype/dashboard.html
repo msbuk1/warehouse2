@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en-GB" data-theme="as400">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Warehouse 2 ERP static layout prototype: operations dashboard.">
+  <title>Dashboard · Warehouse 2</title>
+  <script>
+    (function () {
+      try {
+        var theme = window.localStorage.getItem("warehouse2.prototype.theme");
+        if (theme === "classic" || theme === "as400") {
+          document.documentElement.setAttribute("data-theme", theme);
+        }
+      } catch (error) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body data-page="dashboard">
+
+  <template id="page-content">
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="index.html">OVERVIEW</a></li>
+        <li aria-current="page">DASHBOARD</li>
+      </ol>
+    </nav>
+
+    <header class="page-head">
+      <div>
+        <h1 class="page-title">DASHBOARD</h1>
+        <p class="page-sub">OPERATIONS OVERVIEW · 2026-12-05 15:42 · GBP</p>
+      </div>
+      <div class="page-actions">
+        <a class="btn btn-primary" href="purchase-order-edit.html">[ NEW PO ]</a>
+        <a class="btn" href="index.html">[ PROTOTYPE MAP ]</a>
+      </div>
+    </header>
+
+    <div class="kpi-strip" aria-label="Operations summary">
+      <div class="kpi is-primary">
+        <span class="kpi-index">01</span>
+        <div class="kpi-label">OPEN POs</div>
+        <div class="kpi-value">07</div>
+        <div class="kpi-meta">3 WAREHOUSES · £37,842.05</div>
+      </div>
+      <div class="kpi is-info">
+        <span class="kpi-index">02</span>
+        <div class="kpi-label">STOCK VALUE</div>
+        <div class="kpi-value">£185,058.80</div>
+        <div class="kpi-meta">AT WAC · 12 SKUs</div>
+      </div>
+      <div class="kpi is-warn">
+        <span class="kpi-index">03</span>
+        <div class="kpi-label">DUE THIS WEEK</div>
+        <div class="kpi-value">03</div>
+        <div class="kpi-meta">2 POs · 1 SO</div>
+      </div>
+      <div class="kpi is-success">
+        <span class="kpi-index">04</span>
+        <div class="kpi-label">RECEIVED THIS MONTH</div>
+        <div class="kpi-value">£12,760.20</div>
+        <div class="kpi-meta">02 ORDERS · 100%</div>
+      </div>
+    </div>
+
+    <div class="dashboard-grid">
+      <section class="panel" aria-labelledby="po-worklist-title">
+        <div class="panel-head">
+          <h2 id="po-worklist-title">PURCHASE ORDER WORKLIST</h2>
+          <span class="panel-meta">07 OPEN</span>
+        </div>
+
+        <div class="table-scroll">
+          <table class="data-table">
+            <caption class="sr-only">Open purchase orders, six of seven, with supplier, status, total and row action.</caption>
+            <thead>
+              <tr>
+                <th scope="col">PO</th>
+                <th scope="col">SUPPLIER</th>
+                <th scope="col">STATUS</th>
+                <th class="num" scope="col">TOTAL</th>
+                <th class="col-actions" scope="col">ACTION</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><a class="row-link" href="purchase-order.html"><span class="sku">PO-20261205-001</span></a></td>
+                <td>Northwind Components</td>
+                <td><span class="status-pill"><span class="dot dot-mid" aria-hidden="true"></span><span class="status-text">[ CONFIRMED ]</span></span></td>
+                <td class="num">£5,750.40</td>
+                <td class="col-actions"><a class="row-action" href="purchase-order.html">[ OPEN ]</a></td>
+              </tr>
+
+              <tr>
+                <td><a class="row-link" href="purchase-order.html"><span class="sku">PO-20261204-003</span></a></td>
+                <td>HydraFlow Ltd</td>
+                <td><span class="status-pill is-warning"><span class="dot dot-bright" aria-hidden="true"></span><span class="status-text">[ PART. RECEIVED ]</span></span></td>
+                <td class="num">£8,415.50</td>
+                <td class="col-actions"><a class="row-action" href="purchase-order.html">[ OPEN ]</a></td>
+              </tr>
+
+              <tr>
+                <td><a class="row-link" href="purchase-order.html"><span class="sku">PO-20261204-002</span></a></td>
+                <td>PackRight Supplies</td>
+                <td><span class="status-pill"><span class="dot dot-mid" aria-hidden="true"></span><span class="status-text">[ CONFIRMED ]</span></span></td>
+                <td class="num">£1,240.75</td>
+                <td class="col-actions"><a class="row-action" href="purchase-order.html">[ OPEN ]</a></td>
+              </tr>
+
+              <tr>
+                <td><a class="row-link" href="purchase-order.html"><span class="sku">PO-20261203-004</span></a></td>
+                <td>SteelCore Metals</td>
+                <td><span class="status-pill"><span class="dot dot-mid" aria-hidden="true"></span><span class="status-text">[ CONFIRMED ]</span></span></td>
+                <td class="num">£12,980.00</td>
+                <td class="col-actions"><a class="row-action" href="purchase-order.html">[ OPEN ]</a></td>
+              </tr>
+
+              <tr>
+                <td><a class="row-link" href="purchase-order.html"><span class="sku">PO-20261202-002</span></a></td>
+                <td>BearingWorks</td>
+                <td><span class="status-pill is-warning"><span class="dot dot-bright" aria-hidden="true"></span><span class="status-text">[ PART. RECEIVED ]</span></span></td>
+                <td class="num">£2,175.00</td>
+                <td class="col-actions"><a class="row-action" href="purchase-order.html">[ OPEN ]</a></td>
+              </tr>
+
+              <tr>
+                <td><a class="row-link" href="purchase-order.html"><span class="sku">PO-20261202-001</span></a></td>
+                <td>Northwind Components</td>
+                <td><span class="status-pill is-muted"><span class="dot dot-dim" aria-hidden="true"></span><span class="status-text">[ ENTERED ]</span></span></td>
+                <td class="num">£980.40</td>
+                <td class="col-actions"><a class="row-action" href="purchase-order.html">[ OPEN ]</a></td>
+              </tr>
+
+              <tr>
+                <td><a class="row-link" href="purchase-order.html"><span class="sku">PO-20261201-005</span></a></td>
+                <td>HydraFlow Ltd</td>
+                <td><span class="status-pill"><span class="dot dot-mid" aria-hidden="true"></span><span class="status-text">[ CONFIRMED ]</span></span></td>
+                <td class="num">£6,300.00</td>
+                <td class="col-actions"><a class="row-action" href="purchase-order.html">[ OPEN ]</a></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="panel-foot">
+          <span>SHOWING 07 OF 07 OPEN</span>
+          <a class="text-action" href="purchase-orders.html">[ VIEW ALL POs ]</a>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="stock-value-title">
+        <div class="panel-head">
+          <h2 id="stock-value-title">STOCK VALUE BY CATEGORY</h2>
+          <span class="panel-meta">AT WAC · 12 SKUs</span>
+        </div>
+
+        <div class="panel-body chart-body">
+          <svg class="chart-svg" viewBox="0 0 520 220" role="img" aria-labelledby="stock-chart-title stock-chart-desc">
+            <title id="stock-chart-title">Stock value by category at weighted average cost</title>
+            <desc id="stock-chart-desc">Horizontal bar chart: Drives £85,250.00, Hydraulics £41,120.00, Electrical £25,291.00, Raw Material £14,615.00, Other £18,782.80.</desc>
+
+            <line class="chart-grid-line" x1="177.42" y1="10" x2="177.42" y2="192"></line>
+            <line class="chart-grid-line" x1="254.84" y1="10" x2="254.84" y2="192"></line>
+            <line class="chart-grid-line" x1="332.26" y1="10" x2="332.26" y2="192"></line>
+            <line class="chart-grid-line" x1="409.68" y1="10" x2="409.68" y2="192"></line>
+
+            <rect class="chart-bar-1" x="100" y="18" width="330" height="20"></rect>
+            <rect class="chart-bar-2" x="100" y="52" width="159.2" height="20"></rect>
+            <rect class="chart-bar-3" x="100" y="86" width="97.9" height="20"></rect>
+            <rect class="chart-bar-4" x="100" y="120" width="56.6" height="20"></rect>
+            <rect class="chart-bar-5" x="100" y="154" width="72.7" height="20"></rect>
+
+            <text class="chart-label" x="92" y="31.5" text-anchor="end">DRIVES</text>
+            <text class="chart-label" x="92" y="65.5" text-anchor="end">HYDRAULICS</text>
+            <text class="chart-label" x="92" y="99.5" text-anchor="end">ELECTRICAL</text>
+            <text class="chart-label" x="92" y="133.5" text-anchor="end">RAW MATERIAL</text>
+            <text class="chart-label" x="92" y="167.5" text-anchor="end">OTHER</text>
+
+            <text class="chart-value" x="436" y="31.5" text-anchor="start">£85,250.00</text>
+            <text class="chart-value" x="265.2" y="65.5" text-anchor="start">£41,120.00</text>
+            <text class="chart-value" x="203.9" y="99.5" text-anchor="start">£25,291.00</text>
+            <text class="chart-value" x="162.6" y="133.5" text-anchor="start">£14,615.00</text>
+            <text class="chart-value" x="178.7" y="167.5" text-anchor="start">£18,782.80</text>
+
+            <line class="chart-axis-line" x1="100" y1="192" x2="430" y2="192"></line>
+
+            <text class="chart-label" x="100" y="206" text-anchor="middle">0</text>
+            <text class="chart-label" x="177.42" y="206" text-anchor="middle">20K</text>
+            <text class="chart-label" x="254.84" y="206" text-anchor="middle">40K</text>
+            <text class="chart-label" x="332.26" y="206" text-anchor="middle">60K</text>
+            <text class="chart-label" x="409.68" y="206" text-anchor="middle">80K</text>
+          </svg>
+        </div>
+
+        <div class="panel-foot">
+          <span>VALUATION FROM POSTED RECEIPTS</span>
+          <span>£185,058.80</span>
+        </div>
+      </section>
+    </div>
+
+    <div class="dashboard-grid">
+      <section class="panel" aria-labelledby="goods-receipts-title">
+        <div class="panel-head">
+          <h2 id="goods-receipts-title">GOODS RECEIPTS · 6 WEEKS</h2>
+          <span class="panel-meta">UNITS RECEIVED</span>
+        </div>
+
+        <div class="panel-body chart-body">
+          <div class="chart-legend">
+            <span class="chart-legend-item">
+              <svg class="chart-key" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" focusable="false">
+                <rect class="chart-bar-2" width="10" height="10"></rect>
+              </svg>
+              UNITS RECEIVED
+            </span>
+            <span class="chart-legend-item">
+              <svg class="chart-key" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" focusable="false">
+                <rect class="chart-bar-accent" width="10" height="10"></rect>
+              </svg>
+              CURRENT WEEK
+            </span>
+          </div>
+
+          <svg class="chart-svg" viewBox="0 0 520 220" role="img" aria-labelledby="receipts-chart-title receipts-chart-desc">
+            <title id="receipts-chart-title">Goods receipts by week</title>
+            <desc id="receipts-chart-desc">Vertical bar chart of units received over six weeks: W41 420, W42 510, W43 380, W44 620, W45 580, W46 710. Week 46 is the current week.</desc>
+
+            <line class="chart-grid-line" x1="60" y1="14" x2="500" y2="14"></line>
+            <line class="chart-grid-line" x1="60" y1="58" x2="500" y2="58"></line>
+            <line class="chart-grid-line" x1="60" y1="102" x2="500" y2="102"></line>
+            <line class="chart-grid-line" x1="60" y1="146" x2="500" y2="146"></line>
+
+            <rect class="chart-bar-2" x="74.67" y="97.6" width="44" height="92.4"></rect>
+            <rect class="chart-bar-2" x="148" y="77.8" width="44" height="112.2"></rect>
+            <rect class="chart-bar-2" x="221.33" y="106.4" width="44" height="83.6"></rect>
+            <rect class="chart-bar-2" x="294.67" y="53.6" width="44" height="136.4"></rect>
+            <rect class="chart-bar-2" x="368" y="62.4" width="44" height="127.6"></rect>
+            <rect class="chart-bar-accent" x="441.33" y="33.8" width="44" height="156.2"></rect>
+
+            <text class="chart-value" x="96.67" y="92.6" text-anchor="middle">420</text>
+            <text class="chart-value" x="170" y="72.8" text-anchor="middle">510</text>
+            <text class="chart-value" x="243.33" y="101.4" text-anchor="middle">380</text>
+            <text class="chart-value" x="316.67" y="48.6" text-anchor="middle">620</text>
+            <text class="chart-value" x="390" y="57.4" text-anchor="middle">580</text>
+            <text class="chart-value" x="463.33" y="28.8" text-anchor="middle">710</text>
+
+            <line class="chart-axis-line" x1="60" y1="190" x2="500" y2="190"></line>
+
+            <text class="chart-label" x="52" y="17" text-anchor="end">800</text>
+            <text class="chart-label" x="52" y="61" text-anchor="end">600</text>
+            <text class="chart-label" x="52" y="105" text-anchor="end">400</text>
+            <text class="chart-label" x="52" y="149" text-anchor="end">200</text>
+            <text class="chart-label" x="52" y="193" text-anchor="end">0</text>
+
+            <text class="chart-label" x="96.67" y="206" text-anchor="middle">W41</text>
+            <text class="chart-label" x="170" y="206" text-anchor="middle">W42</text>
+            <text class="chart-label" x="243.33" y="206" text-anchor="middle">W43</text>
+            <text class="chart-label" x="316.67" y="206" text-anchor="middle">W44</text>
+            <text class="chart-label" x="390" y="206" text-anchor="middle">W45</text>
+            <text class="chart-label" x="463.33" y="206" text-anchor="middle">W46</text>
+          </svg>
+        </div>
+
+        <div class="panel-foot">
+          <span>WEEK 46 · 2026-12-05</span>
+          <span>+22.4% VS W45</span>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="reorder-watch-title">
+        <div class="panel-head">
+          <h2 id="reorder-watch-title">REORDER WATCH</h2>
+          <span class="panel-meta">04 SUGGESTIONS</span>
+        </div>
+
+        <div class="table-scroll">
+          <table class="data-table">
+            <caption class="sr-only">Products below their reorder point with on-hand stock, reorder point, suggested quantity and status.</caption>
+            <thead>
+              <tr>
+                <th scope="col">PRODUCT</th>
+                <th class="num" scope="col">STOCK (ON HAND / ROP)</th>
+                <th class="num" scope="col">SUGGEST</th>
+                <th scope="col">STATUS</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="sku">FG-005-01</span> <span class="cell-sub">Gearbox GX-22</span></td>
+                <td class="num">6 / 8</td>
+                <td class="num">4 EA</td>
+                <td><span class="status-pill is-warning"><span class="dot dot-bright" aria-hidden="true"></span><span class="status-text">[ REORDER ]</span></span></td>
+              </tr>
+
+              <tr>
+                <td><span class="sku">FG-004-01</span> <span class="cell-sub">Control Panel CP-12</span></td>
+                <td class="num">7 / 10</td>
+                <td class="num">5 EA</td>
+                <td><span class="status-pill is-warning"><span class="dot dot-bright" aria-hidden="true"></span><span class="status-text">[ REORDER ]</span></span></td>
+              </tr>
+
+              <tr>
+                <td><span class="sku">PK-004-01</span> <span class="cell-sub">Pallet Wrap 500mm</span></td>
+                <td class="num">32 / 40</td>
+                <td class="num">16 ROLL</td>
+                <td><span class="status-pill is-warning"><span class="dot dot-bright" aria-hidden="true"></span><span class="status-text">[ REORDER ]</span></span></td>
+              </tr>
+
+              <tr>
+                <td><span class="sku">RM-022-01</span> <span class="cell-sub">Hydraulic Oil ISO 46</span></td>
+                <td class="num">62 / 80</td>
+                <td class="num">24 L</td>
+                <td><span class="status-pill is-warning"><span class="dot dot-bright" aria-hidden="true"></span><span class="status-text">[ REORDER ]</span></span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="panel-foot">
+          <span>BELOW REORDER POINT</span>
+          <a class="text-action" href="products.html">[ VIEW PRODUCTS ]</a>
+        </div>
+      </section>
+    </div>
+  </template>
+
+  <noscript>
+    <p class="noscript">JAVASCRIPT IS REQUIRED TO BUILD THE PROTOTYPE SHELL.</p>
+  </noscript>
+
+</body>
+</html>
