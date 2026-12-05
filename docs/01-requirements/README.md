@@ -76,13 +76,14 @@ copy a requirement from either file without checking the model first.
 
 ## Open decisions
 
-The seventeen sign-off items are in model §11. Architectural decisions already taken are in
+The sixteen sign-off items are in model §11. Architectural decisions already taken are in
 `docs/adr/`: the GL is built in-house (ADR-0004), the database is rebuilt from the model
-(ADR-0005), and purchase and sales orders share status codes (ADR-0006). The sign-off items that block the first slices are:
+(ADR-0005), purchase and sales orders share status codes (ADR-0006), event documents commit on
+entry (ADR-0007), and planned POs stay separate from purchase orders (ADR-0008). The sign-off
+items that block the first slices are:
 
 - **DEC-02/03** — receipt-driven WAC and COGS at shipment (blocks P2P, O2C and R2R posting).
 - **DEC-04/05/06** — lot master, per-location balances and FEFO/FIFO (blocks P2I stock).
 - **DEC-19** — quantity precision by UoM (blocks the schema).
 - **DEC-20/26/27** — role model, break-glass access, MFA and session policy (blocks auth).
-- **DEC-30/31** — approval thresholds and credit-limit enforcement (blocks order acknowledgment and confirmation).
-- **Planned-order boundary** — whether `10 Planned` is the same record as the PO or the separate P2I proposal (blocks planning-to-purchasing conversion).
+- **DEC-30/31** — order/count approval thresholds and credit-limit enforcement (blocks order acknowledgment and confirmation).

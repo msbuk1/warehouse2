@@ -41,8 +41,8 @@ Purchase orders and sales orders share stable numeric status codes with gaps:
 - Receipts are allowed from `30 Confirmed` or `40 Partially Received`. Invoices are recorded only from `40 Partially Received` or `50 Received`.
 - Sales invoices are issued only from `60 Shipped`; the sales order can be `70 Invoiced` before payment, and `90 Closed` before payment.
 - The field can be stored as a small integer with a per-document CHECK constraint. The API exposes both the code and a stable label.
-- The record boundary between a P2I planned PO and a purchase order in `10 Planned` remains open (model §11 item 17) and blocks the planning-to-purchasing conversion.
-- Existing prototypes and design docs must use `Entered`, `Confirmed`, `Partially Received`, `Received`, `Acknowledged`, `Allocated`, `Shipped`, `Invoiced`, `Closed` and `Cancelled`; `DRAFT` remains only for receipts, invoices, journals and planning proposals.
+- The record boundary between a P2I planned PO and a purchase order in `10 Planned` remains open (model §11 item 17) and blocks the planning-to-purchasing conversion. **Superseded by ADR-0008.**
+- Existing prototypes and design docs must use `Entered`, `Confirmed`, `Partially Received`, `Received`, `Acknowledged`, `Allocated`, `Shipped`, `Invoiced`, `Closed` and `Cancelled`; `DRAFT` remains only for receipts, invoices, journals and planning proposals. **Superseded by ADR-0007.**
 
 ## Alternatives considered
 
@@ -51,3 +51,8 @@ Purchase orders and sales orders share stable numeric status codes with gaps:
 - **Use confirmation as a status for the PO only** — rejected: the sales order has the same outbound milestone (sending the acknowledgment), so the shared code is more consistent.
 - **One end-to-end PO status including invoice matched and paid** — rejected: one PO can have multiple invoices, partial matches and partial payments; those are invoice states, not order states.
 - **Approval as a status or boolean** — rejected: a status cannot carry actor, threshold, reason or rejection; a boolean loses history and cannot support multiple approval levels.
+
+## Amendments
+
+- **2026-12-05 — planned-order boundary settled.** ADR-0008 keeps planned POs separate from purchase orders. The consequence above that leaves the boundary open is superseded.
+- **2026-12-05 — event documents commit on entry.** ADR-0007 removes `DRAFT` from receipts, invoices, journals and payments. The consequence above is superseded: `DRAFT` remains only for planned POs and stock count sessions.

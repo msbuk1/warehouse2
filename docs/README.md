@@ -112,6 +112,8 @@ docs/
 | `adr/0004-build-general-ledger-in-house.md` | GL built in-house; no external ledger | R2R | **Accepted** |
 | `adr/0005-rebuild-database-from-canonical-model.md` | New database from the canonical model; existing `warehouse` DB reference only | All | **Accepted** |
 | `adr/0006-shared-order-status-codes.md` | Shared PO/SO status codes; `30` means confirmation sent; approval separate | P2P, O2C, UI | **Accepted** |
+| `adr/0007-commit-event-documents-on-entry.md` | GRNs, stock documents, journals, invoices and payments commit on entry; reversal is the correction | All | **Accepted** |
+| `adr/0008-keep-planned-pos-separate.md` | Planned POs are separate P2I records; release creates a PO at `20 Entered` | P2I, P2P | **Accepted** |
 
 ## Rule IDs
 

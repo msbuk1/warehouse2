@@ -61,8 +61,8 @@ flowchart LR
 
 | ID | Rule | Tag |
 |---|---|---|
-| X-07 | Business documents follow explicit state machines. A status is changed only by a named command (`enter`, `acknowledge`, `confirm`, `allocate`, `post`, `receive`, `ship`, `issue`, `close`, `void`, `reverse`), never by a generic status update. | `PROC` |
-| X-08 | Editable documents are editable only in their named editable state: `20 Entered` for purchase and sales orders, `DRAFT` for receipts, invoices, journals and planning proposals. Once confirmed, posted, issued or recorded, a document is immutable except for metadata explicitly allowed by policy. Corrections use reversal, credit note or return documents. | `INV` |
+| X-07 | Business documents follow explicit state machines. A status is changed only by a named command (`enter`, `release`, `acknowledge`, `confirm`, `allocate`, `post`, `receive`, `ship`, `issue`, `close`, `void`, `reverse`), never by a generic status update. | `PROC` |
+| X-08 | Editable documents are editable only in their named editable state: `20 Entered` for purchase and sales orders, `DRAFT` for planning proposals. Event documents (GRNs, stock movements, stock adjustments, journals, invoices and payments) post/issue/record at entry and are immutable immediately. Stock count sessions have their own counting/approval workflow. Corrections use reversal, credit note or return documents. | `INV` |
 | X-09 | Document numbers are unique, human-readable and never reused: `PREFIX-YYYYMMDD-NNN`, generated per type and day. Creation consumes the number; cancellation does not release it. | `INV` |
 | X-10 | Every command is idempotent. State-changing requests carry an idempotency key; retries return the original result. | `INV` |
 | X-11 | Editable aggregates carry a version/ETag. Concurrent edits fail with `409` rather than overwriting silently. | `INV` |
@@ -74,7 +74,7 @@ flowchart LR
 |---|---|---|
 | X-13 | Authentication is required by default on every route. Public routes are an explicit allow-list. | `INV` |
 | X-14 | Authorization is permission-based (`stock:post`, `sales:invoice:issue`, `accounting:period:close`, etc.). Roles are bundles of permissions; warehouse/location scoping is data-level. | `INV` |
-| X-15 | Segregation of duties: creating, approving, posting and paying are separate permissions. A user cannot both create and approve the same high-value document unless explicitly granted both by an administrator and audited. | `POL` |
+| X-15 | Segregation of duties: creating, approving, posting and paying are separate permissions. Approval applies only to commitments, planned POs and stock counts (X-26); a user cannot both create and approve the same high-value document unless explicitly granted both by an administrator and audited. | `POL` |
 | X-16 | Sensitive data (bank details, payroll-like data, secrets) is encrypted at rest and access is permission-gated and audited. | `INV` |
 | X-17 | Sessions expire; privileged actions require re-authentication; MFA is supported for administrators and finance users. | `POL` `DECISION` |
 | X-18 | There is no implicit “god mode”. If an emergency override exists, it is explicit, time-bound and audited. | `POL` |
@@ -90,7 +90,7 @@ flowchart LR
 | X-23 | Reports are read-only, currency-consistent, paginated and generated from posted records only. Long exports are asynchronous jobs. | `PROC` |
 | X-24 | Data retention and backups are defined per record class; financial and audit records are retained according to UK statutory requirements. | `POL` |
 | X-25 | Purchase and sales orders share stable status codes with gaps: `10 Planned`, `20 Entered`, `30 Confirmed/Acknowledged`, `40–70` document-specific fulfilment states, `90 Closed`, `99 Cancelled`. Codes are never renumbered; each document type defines its labels and allowed transitions. | `PROC` |
-| X-26 | Approval is a separate record — pending, approved or rejected, with actor, timestamp, threshold and reason — not a status and not a boolean. Where policy requires approval, it gates the `20 Entered → 30 Confirmed/Acknowledged` command. | `POL` |
+| X-26 | Approval is a separate record — pending, approved or rejected, with actor, timestamp, threshold and reason — not a status and not a boolean. It applies only to purchase/sales order confirmation, planned PO release and stock count approval. Event documents (GRNs, stock movements, adjustments, journals, invoices, payments) post on entry and are corrected by reversal; they have no approval gate. | `POL` |
 
 ## 3. Record to Report (R2R)
 
@@ -143,7 +143,7 @@ flowchart LR
 | R2R-03 | Normal balance follows account type: ASSET/EXPENSE are debit-normal; LIABILITY/EQUITY/REVENUE are credit-normal. Reports apply the normal side; the ledger stores gross debits and credits. | `CALC` |
 | R2R-04 | Every journal entry has at least two lines. For each line, exactly one of debit or credit is greater than zero. Sum of debits equals sum of credits to 2 decimal places. | `INV` |
 | R2R-05 | Journal amounts are positive; direction is expressed by debit/credit. A zero-value line is rejected. | `INV` |
-| R2R-06 | Posted journals are immutable. A correction is a linked reversal entry; the original becomes `REVERSED` and cannot be reversed twice. Draft entries can be edited or cancelled. | `INV` |
+| R2R-06 | Journals are posted at entry. Posted journals are immutable. A correction is a linked reversal entry; the original becomes `REVERSED` and cannot be reversed twice. There is no draft or approval workflow. | `INV` |
 | R2R-07 | Auto-generated journals are idempotent per source event and carry a foreign key to the source document. Re-posting the same event never creates a duplicate journal. | `INV` |
 | R2R-08 | Every journal posting is checked against an open accounting period. Posting to a closed period is rejected. | `PROC` |
 | R2R-09 | Manual journals require the `accounting:journal:create` permission; posting requires `accounting:journal:post`; reversal requires `accounting:journal:reverse`. | `POL` |
@@ -152,16 +152,16 @@ flowchart LR
 
 | ID | Rule | Tag |
 |---|---|---|
-| R2R-10 | A sales invoice is created from a **shipped** sales order (or a closed order for an approved corrective invoice). It cannot be created from an order that has not shipped: `20 Entered`, `30 Acknowledged` or `40 Allocated`. | `PROC` |
+| R2R-10 | A sales invoice is created from a **shipped** sales order (or a closed order for a corrective invoice). It cannot be created from an order that has not shipped: `20 Entered`, `30 Acknowledged` or `40 Allocated`. | `PROC` |
 | R2R-11 | Invoice lines copy shipped quantities, unit price, discount, VAT rate and currency snapshot from the sales order. `quantity_invoiced` on the SO line prevents over-invoicing. Partial shipments may be invoiced separately. | `INV` |
 | R2R-12 | Invoice date is the tax point unless a separate tax date is explicitly supported; due date = invoice date + customer payment terms. | `CALC` |
-| R2R-13 | Sales invoice status: `DRAFT → ISSUED → PARTIALLY_PAID → PAID`, with `VOID` from DRAFT, ISSUED or PARTIALLY_PAID. Issued invoices are frozen. | `PROC` |
+| R2R-13 | Sales invoice status: `ISSUED → PARTIALLY_PAID → PAID`, with `VOID` from ISSUED or PARTIALLY_PAID. Issuing is part of entry; issued invoices are frozen. | `PROC` |
 | R2R-14 | Issuing a sales invoice posts: **Dr Accounts Receivable (gross)**, **Cr Sales Revenue (net)**, **Cr VAT Output (VAT)**. Revenue is recognised at issue. | `CALC` |
 | R2R-15 | COGS is recognised at **shipment**, not invoice issue: **Dr COGS (shipped qty × WAC at shipment)**, **Cr Inventory**. One journal per shipment; lines are grouped by product/cost. | `CALC` `DECISION` |
 | R2R-16 | Voiding an issued sales invoice creates a linked reversal journal and excludes the invoice from VAT and aging. The original document remains visible for audit. | `PROC` |
 | R2R-17 | A sales credit note uses the same invoice aggregate with type `CREDIT_NOTE`, links to the original invoice, supports full or partial quantities, and on issue: **Dr Sales Revenue (net)**, **Dr VAT Output (VAT)**, **Cr Accounts Receivable (gross)**. | `CALC` |
 | R2R-18 | Credit notes reduce the original invoice balance first. Any excess becomes an unapplied customer credit (see R2R-34). VAT impact is in the credit-note issue period. | `PROC` |
-| R2R-19 | Draft and voided invoices are excluded from VAT returns and aged receivables. Credit notes reduce the relevant boxes in their issue period, not the original invoice period. | `INV` |
+| R2R-19 | Voided invoices are excluded from VAT returns and aged receivables. Credit notes reduce the relevant boxes in their issue period, not the original invoice period. | `INV` |
 | R2R-20 | A sales return is executed as a stock receipt plus a credit note. The credit note alone does not move stock; the stock receipt alone does not reduce the receivable. | `PROC` |
 
 ### 3.6 Purchase invoicing and payables
@@ -170,8 +170,8 @@ flowchart LR
 |---|---|---|
 | R2R-21 | A purchase invoice is created from a **received or partially received** purchase order. It cannot be recorded before receipt has started: the PO must be `40 Partially Received` or `50 Received`. | `PROC` |
 | R2R-22 | The supplier’s invoice reference is stored per supplier and must be unique for that supplier; duplicate supplier references are rejected unless explicitly voided/reissued. | `INV` |
-| R2R-23 | Purchase invoice status: `DRAFT → RECORDED → PARTIALLY_PAID → PAID`, with `VOID`. Recording freezes the invoice. | `PROC` |
-| R2R-24 | Three-way match: invoiced quantity must not exceed received quantity; invoiced unit cost must match the PO within a configured tolerance. Outside tolerance, the invoice is held for discrepancy approval. | `PROC` |
+| R2R-23 | Purchase invoice status: `RECORDED → PARTIALLY_PAID → PAID`, with `VOID`. Recording is part of entry and freezes the invoice. | `PROC` |
+| R2R-24 | Three-way match: invoiced quantity must not exceed received quantity; invoiced unit cost is compared with the PO within a configured tolerance. A price variance is recorded and flagged, not blocked; quantity above received is rejected. | `PROC` |
 | R2R-25 | Goods receipt posts **Dr Inventory (receipt net)** and **Cr GRNI (receipt net)** at the PO/receipt cost. Recording a matched purchase invoice clears the accrual: **Dr GRNI (receipt net)**, **Dr VAT Input (VAT)**, **Dr/Cr Purchase Price Variance (difference between invoice net and receipt net)**, **Cr Accounts Payable (invoice gross)**. Inventory is not debited again at invoice. If policy capitalises the variance, adjust Inventory instead of PPV. | `CALC` `DECISION` |
 | R2R-26 | A purchase credit note/debit note reduces AP and VAT input in its issue period, links to the original invoice, and is paired with a purchase return stock OUT where goods are returned. | `PROC` |
 | R2R-27 | Supplier payments are allocated against purchase invoices. Payment amount may exceed the allocated amount; the unallocated remainder is a supplier credit on account. | `PROC` |
@@ -198,33 +198,33 @@ flowchart LR
 | R2R-38 | VAT codes are static categories (standard, reduced, zero, exempt, outside scope); VAT rates are effective-dated children. Every document line snapshots `vat_code`, `vat_rate_pct`, `net`, `vat` and `gross`. | `INV` |
 | R2R-39 | VAT return boxes follow UK VAT: Box 1 output VAT on sales, Box 4 input VAT on purchases, Box 5 net payable, Box 6 net sales, Box 7 net purchases, with credit notes reducing the relevant boxes in their issue period. | `CALC` |
 | R2R-40 | VAT is rounded per line to 2 decimal places; invoice totals are the sum of line VAT. Rounding differences are not posted as a separate tax line unless the configured policy requires it. | `CALC` |
-| R2R-41 | Trial balance, P&L, aged receivables/payables and inventory valuation are generated from posted journals and posted subledger documents only; drafts, voided and cancelled records are excluded. | `INV` |
+| R2R-41 | Trial balance, P&L, aged receivables/payables and inventory valuation are generated from posted journals and posted subledger documents only; voided, cancelled and reversed source records are excluded; posted reversal entries are included. | `INV` |
 | R2R-42 | Aged AR/AP buckets are based on due date versus as-of date: Current, 1-30, 31-60, 61-90, 91-120, 120+. | `CALC` |
 | R2R-43 | Inventory valuation = `SUM(quantity_on_hand × product WAC)` across locations, at the report date. Negative quantities are included only if negative stock is permitted; the negative valuation is called out. | `CALC` |
 | R2R-44 | Financial reports support an as-of date and a posted-journal-only filter. They are read-only and exportable asynchronously. | `PROC` |
-| R2R-45 | Accounting periods are monthly. Closing requires no draft journals in the period, and is audited. Reopening is admin-only, reason-required and audited. | `PROC` |
-| R2R-46 | Stock adjustments and count variances post to Inventory and a Stock Adjustment Expense account at WAC, with reason code and approval. They never bypass the stock engine or the ledger. | `CALC` |
+| R2R-45 | Accounting periods are monthly. Closing requires all journals posted; there is no draft journal state. Closing is audited. Reopening is admin-only, reason-required and audited. | `PROC` |
+| R2R-46 | Stock adjustments and count variances post to Inventory and a Stock Adjustment Expense account at WAC, with reason code and audit; no approval gate. They never bypass the stock engine or the ledger. | `CALC` |
 | R2R-47 | Stock transfers within the company move quantity/lot between locations and do not create a GL entry; total inventory value is unchanged. | `INV` |
 | R2R-48 | Purchase returns reduce Inventory at the receipt/WAC cost and AP via a debit note; any difference from the original invoice goes to PPV. | `CALC` |
-| R2R-49 | Sales returns increase Inventory at the original COGS/WAC when restocked, and credit AR/Revenue/VAT via the credit note. If not restockable, the cost is written off to the appropriate expense with approval. | `CALC` |
+| R2R-49 | Sales returns increase Inventory at the original COGS/WAC when restocked, and credit AR/Revenue/VAT via the credit note. If not restockable, the cost is written off to the appropriate expense with a reason code. | `CALC` |
 
 ### 3.9 R2R state machines
 
 **Journal entry**
 
+Created and posted in one command; no draft or approval state.
+
 | From | Command | To | Guard |
 |---|---|---|---|
-| DRAFT | post | POSTED | balanced, open period, active non-header accounts |
-| DRAFT | cancel | CANCELLED | author or permission |
 | POSTED | reverse | REVERSED | not already reversed, open target period |
 | REVERSED | — | — | terminal |
 
 **Sales invoice**
 
+Created and issued in one command; no draft state.
+
 | From | Command | To | Guard |
 |---|---|---|---|
-| DRAFT | issue | ISSUED | source SO shipped/closed, lines valid, period open |
-| DRAFT | void | VOID | — |
 | ISSUED | payment allocated | PARTIALLY_PAID | amount > 0 < balance |
 | ISSUED / PARTIALLY_PAID | payment covers balance | PAID | balance ≤ 0 |
 | ISSUED / PARTIALLY_PAID | void | VOID | reversal journal created |
@@ -232,10 +232,10 @@ flowchart LR
 
 **Purchase invoice**
 
+Created and recorded in one command after receipt; no draft or approval state.
+
 | From | Command | To | Guard |
 |---|---|---|---|
-| DRAFT | record | RECORDED | PO received, 3-way match or approved discrepancy |
-| DRAFT | void | VOID | — |
 | RECORDED | payment allocated | PARTIALLY_PAID | amount > 0 < balance |
 | RECORDED / PARTIALLY_PAID | payment covers balance | PAID | balance ≤ 0 |
 | RECORDED / PARTIALLY_PAID | void | VOID | reversal journal created |
@@ -244,7 +244,7 @@ flowchart LR
 
 | From | Command | To | Guard |
 |---|---|---|---|
-| OPEN | close | CLOSED | no draft journals, no unposted subledger documents |
+| OPEN | close | CLOSED | no unposted journals, no unposted subledger documents |
 | CLOSED | reopen | OPEN | admin permission, reason, audit |
 
 **Payment**
@@ -382,7 +382,7 @@ flowchart LR
 | O2C-33 | A sales return requires an RMA/return document linked to the original order/invoice, a reason code and a disposition: restock, quarantine, damage/scrap. | `PROC` |
 | O2C-34 | Return receipt creates a Stock IN document against the chosen location/lot; the financial side creates a credit note. Stock and credit are separate but linked operations. | `PROC` |
 | O2C-35 | A credit note cannot exceed the original invoice’s remaining creditable amount; partial credits are allowed and cumulative credits are tracked. | `INV` |
-| O2C-36 | A return of a lot/serial records the exact lot/serial; if the item is not traceable, the user must choose a reason and supervisor approval. | `POL` |
+| O2C-36 | A return of a lot/serial records the exact lot/serial; if the item is not traceable, the user must choose a reason code and the action is audited. | `POL` |
 
 ### 4.9 O2C calculations
 
@@ -408,7 +408,7 @@ credit_exposure = unpaid_invoices + acknowledged_open_order_value − unapplied_
 | 30 Acknowledged | allocate | 40 Allocated | allocation attempted; shortfalls allowed |
 | 30 Acknowledged | cancel | 99 Cancelled | no shipment |
 | 40 Allocated | ship | 60 Shipped | picked, packed and dispatched; partial shipments stay at 40 |
-| 40 Allocated | close short | 90 Closed | remaining lines cancelled/waived, approval |
+| 40 Allocated | close short | 90 Closed | remaining lines cancelled/waived, reason recorded; no approval |
 | 60 Shipped | invoice | 70 Invoiced | all shipped lines invoiced |
 | 70 Invoiced | close | 90 Closed | fully shipped and fully invoiced |
 | 90 / 99 | — | — | terminal |
@@ -459,7 +459,7 @@ flowchart LR
   CONF -->|receive| GRN[40 Partially Received / 50 Received]
   GRN -->|match| PI[Purchase invoice]
   PI -->|pay| PAY[Supplier payment]
-  GRN -->|discrepancy| DISC[Discrepancy approval]
+  GRN -->|discrepancy| DISC[Discrepancy record]
   GRN -->|return| RET[Purchase return / debit note]
 ```
 
@@ -472,7 +472,7 @@ flowchart LR
 | P2P-03 | PO number is generated when the PO record is created and never reused. Status `20 Entered` is editable; after `30 Confirmed`, changes require a revision or cancellation/reissue. | `PROC` |
 | P2P-04 | PO status: `10 Planned → 20 Entered → 30 Confirmed → 40 Partially Received → 50 Received → 90 Closed`; `99 Cancelled` from 10/20/30 with no receipts. `30 Confirmed` means the confirmation has been sent to the supplier and approval has been granted where required. Invoice matching and payment are tracked on the purchase invoice, not as PO statuses. | `PROC` |
 | P2P-05 | A supplier invoice cannot be recorded before receipt has started: the PO must be `40 Partially Received` or `50 Received`. Receiving is the evidence of supply, not the PO itself. | `PROC` |
-| P2P-06 | Planned POs are replenishment proposals owned by P2I. Releasing a planned PO creates a purchase order at `20 Entered`; the planned PO records the link and moves to `ORDERED`. The record boundary between a planned PO and a purchase order in `10 Planned` is open (see §11). | `PROC` |
+| P2P-06 | Planned POs are replenishment proposals owned by P2I and are separate records from purchase orders. Releasing a planned PO creates a purchase order at `20 Entered`, records the link and moves the planned PO to `ORDERED` (ADR-0008). A purchase order in `10 Planned` is an order created before entry; it is not a planned PO and cannot be released. | `PROC` |
 | P2P-07 | PO lines snapshot UoM, unit cost, VAT rate and expected date. Receipts compare against the PO line, not the current product master. | `INV` |
 | P2P-08 | The expected total is recomputed from lines; the client does not supply authoritative totals. | `INV` |
 
@@ -482,20 +482,20 @@ flowchart LR
 |---|---|---|
 | P2P-09 | Receipt is allowed only for `30 Confirmed` or `40 Partially Received` POs, against a PO line, with positive quantity and a valid location. | `PROC` |
 | P2P-10 | Receipt creates a Goods Receipt/GRN and a Stock IN document, then posts the stock through the stock engine. Receipt is not complete until posting succeeds. | `PROC` |
-| P2P-11 | Over-receipt is controlled by a configurable tolerance (percentage and/or absolute). Within tolerance, receipt is allowed; outside tolerance, a `ReceivingDiscrepancy` is raised and approval is required. Unexpected items require a discrepancy and approval before posting. | `POL` `DECISION` |
+| P2P-11 | Over-receipt is controlled by a configurable tolerance (percentage and/or absolute). The receipt posts on entry; outside tolerance, a `ReceivingDiscrepancy` is raised for review, and unexpected items are recorded with a discrepancy. Corrections use return or reversal; there is no approval gate. | `POL` `DECISION` |
 | P2P-12 | Under-receipt is allowed and leaves the PO line open. The PO becomes `50 Received` only when all lines’ received quantity meets or exceeds ordered quantity within tolerance. | `PROC` |
 | P2P-13 | Batch/lot and expiry/serial capture is mandatory for tracked products at receipt. The lot is linked to the supplier, PO/GRN, receipt date and cost. | `INV` |
-| P2P-14 | Receiving discrepancy records the type (quantity, price, condition, wrong item), the affected line, evidence/notes and the approver. Only approved discrepancies can be posted/invoiced. | `PROC` |
+| P2P-14 | Receiving discrepancy records the type (quantity, price, condition, wrong item), the affected line, evidence/notes and the user. Discrepancies are informational and do not block posting or invoicing. | `PROC` |
 | P2P-15 | A receipt cannot be silently deleted after posting; corrections use a return, reversal or adjustment with audit. | `INV` |
-| P2P-16 | Receipt costs are taken from the PO line unless a discrepancy approves a different cost; the approved cost is used for WAC and invoice matching. | `CALC` |
+| P2P-16 | Receipt costs are taken from the PO line unless a discrepancy records a different cost; the recorded cost is used for WAC and invoice matching. | `CALC` |
 
 ### 5.6 Supplier invoice, match and payment
 
 | ID | Rule | Tag |
 |---|---|---|
-| P2P-17 | Purchase invoice lines reference PO lines and received quantities. Invoiced quantity cannot exceed received quantity; invoiced unit cost must be within tolerance of the PO/receipt cost. | `INV` |
-| P2P-18 | A supplier invoice reference is unique per supplier. Duplicate references are rejected or held for approval. | `INV` |
-| P2P-19 | Three-way match result is `MATCHED`, `PRICE_VARIANCE`, `QUANTITY_VARIANCE` or `UNMATCHED`. Only `MATCHED` or an approved variance can be recorded. | `PROC` |
+| P2P-17 | Purchase invoice lines reference PO lines and received quantities. Invoiced quantity cannot exceed received quantity; invoiced unit cost is compared with the PO/receipt cost and any variance is recorded. | `INV` |
+| P2P-18 | A supplier invoice reference is unique per supplier. Duplicate references are rejected; corrections use void/reissue. | `INV` |
+| P2P-19 | Three-way match result is `MATCHED`, `PRICE_VARIANCE`, `QUANTITY_VARIANCE` or `UNMATCHED`. Every invoice is recorded with its match result; variances are flagged for review, not blocked. Invoiced quantity above received is rejected (P2P-17). | `PROC` |
 | P2P-20 | Recording the invoice clears the receipt accrual/GRNI and posts AP/VAT plus any price variance (R2R). The receipt already debited Inventory at PO cost; the invoice does not debit Inventory again. Price variance posts to PPV, not inventory WAC, unless the configured policy capitalises it. | `CALC` `DECISION` |
 | P2P-21 | Payment terms determine due date. Payments are allocated to one or more invoices; partial payments are allowed; overpayment becomes supplier credit. | `PROC` |
 | P2P-22 | A supplier payment cannot exceed the open AP balance plus existing supplier credit unless explicitly recorded as a prepayment/credit. | `INV` |
@@ -515,24 +515,25 @@ flowchart LR
 | 30 Confirmed | partial receipt | 40 Partially Received | receipt posted |
 | 30 Confirmed / 40 Partially Received | full receipt | 50 Received | all lines received within tolerance |
 | 30 Confirmed | cancel | 99 Cancelled | no receipts |
-| 40 Partially Received | close short | 90 Closed | remaining lines cancelled/waived, approval |
+| 40 Partially Received | close short | 90 Closed | remaining lines cancelled/waived, reason recorded; no approval |
 | 50 Received | close | 90 Closed | invoices recorded or explicitly waived |
 | 90 / 99 | — | — | terminal |
 
 **Goods receipt**
 
+Created and posted in one command; no draft state.
+
 | From | Command | To | Guard |
 |---|---|---|---|
-| DRAFT | post | POSTED | PO line, location, quantities, lots valid |
-| POSTED | reverse/return | REVERSED | stock can be restored, approval |
-| DRAFT | cancel | CANCELLED | — |
+| POSTED | reverse/return | REVERSED | stock can be restored, audit |
+| REVERSED | — | — | terminal |
 
 **Purchase invoice**
 
+Created and recorded in one command; no draft or approval state.
+
 | From | Command | To | Guard |
 |---|---|---|---|
-| DRAFT | record | RECORDED | three-way match or approved variance |
-| DRAFT | void | VOID | — |
 | RECORDED | payment | PARTIALLY_PAID | partial |
 | RECORDED / PARTIALLY_PAID | full payment | PAID | balance ≤ 0 |
 | RECORDED / PARTIALLY_PAID | void | VOID | reversal journal |
@@ -549,7 +550,7 @@ fill_rate = received_qty / ordered_qty
 
 ### 5.9 P2P events
 
-`PurchaseOrderConfirmed`, `GoodsReceived`, `ReceivingDiscrepancyRaised`, `ReceivingDiscrepancyApproved`, `PurchaseInvoiceRecorded`, `SupplierPaymentPosted`, `PurchaseReturned`, `DebitNoteIssued`.
+`PurchaseOrderConfirmed`, `GoodsReceived`, `ReceivingDiscrepancyRecorded`, `PurchaseInvoiceRecorded`, `SupplierPaymentPosted`, `PurchaseReturned`, `DebitNoteIssued`.
 
 ### 5.10 Current implementation status
 
@@ -611,7 +612,7 @@ flowchart LR
 | P2I-09 | Reorder suggestion is generated when `inventory_position < reorder_point`. The gap is `reorder_point − inventory_position`; recommended quantity is `max(gap, MOQ)` rounded up to the order multiple. Safety stock is already included in the reorder point; it is not added again. | `CALC` `DECISION` |
 | P2I-10 | Suggestions suppress products with an active planned PO or an open PO that covers the gap, unless the planner explicitly requests a review. | `PROC` |
 | P2I-11 | Suggestions group by supplier and warehouse for bulk planned POs. The proposal records the inputs (on hand, allocated, on order, ROP, safety, MOQ, multiple, lead time) for audit. | `PROC` |
-| P2I-12 | Planned POs are P2I proposals, not purchase orders. Their status is `DRAFT → APPROVED → ORDERED`, plus `CANCELLED`; approval is a separate record. Release creates a purchase order at `20 Entered` and records the link. The planned PO and the PO's `10 Planned` state remain distinct until the boundary is settled (§11). | `PROC` |
+| P2I-12 | Planned POs are P2I proposals, not purchase orders, and remain separate records. Their status is `DRAFT → APPROVED → ORDERED`, plus `CANCELLED`; approval is a separate record. Release creates a distinct purchase order at `20 Entered` and records the link (ADR-0008). | `PROC` |
 | P2I-13 | Planned POs have a header and lines only; no duplicated head-level product/quantity fields. Multi-product planned POs share supplier and warehouse. | `INV` |
 | P2I-14 | `on_order` is updated transactionally when POs are confirmed, received, cancelled or closed. It is never manually editable except through an audited correction. | `INV` |
 | P2I-15 | Backorders and active allocations feed `committed`; reports must show on-hand, allocated, available, on-order and projected separately. | `CALC` |
@@ -622,10 +623,10 @@ flowchart LR
 | ID | Rule | Tag |
 |---|---|---|
 | P2I-17 | Every quantity change creates an immutable StockLog entry and updates InventoryBalance in the same transaction. There is no direct balance edit. | `INV` |
-| P2I-18 | Stock document lifecycle: `DRAFT → POSTED`, and `CANCELLED`; posted documents are reversed/corrected, not edited. | `PROC` |
+| P2I-18 | Stock documents are posted on entry and immutable; there is no draft state. Corrections use reversal, not edits; status is `POSTED → REVERSED`. | `PROC` |
 | P2I-19 | Stock OUT checks sellable availability: `on_hand − allocated` at location. Negative stock is allowed only if the product/warehouse policy permits it, and never below zero at the warehouse total. | `INV` |
 | P2I-20 | Stock MOVE decrements source and increments destination atomically, with two StockLog entries. Source and destination must differ; both locations must belong to the document’s warehouse or an approved inter-warehouse transfer. | `PROC` |
-| P2I-21 | Stock ADJUST sets the absolute physical quantity, computes variance, requires a reason code and approval above a configured threshold, and writes an adjustment log. | `PROC` |
+| P2I-21 | Stock ADJUST sets the absolute physical quantity, computes variance, requires a reason code, posts on entry and writes an adjustment log. It has no approval gate; corrections use reversal. | `PROC` |
 | P2I-22 | A stock count is a session, not a direct adjustment: count scope, snapshot of system quantities, counted quantities, variance approval and posting. | `PROC` `DECISION` |
 | P2I-23 | Count sessions have status `DRAFT → COUNTING → SUBMITTED → APPROVED → POSTED`, plus `CANCELLED`. The counter and approver should be different users. | `PROC` |
 | P2I-24 | Count variance posts one ADJUST document per location/warehouse, linked to the count session. Variances cannot be posted without approval. | `PROC` |
@@ -682,7 +683,7 @@ sequenceDiagram
   participant O as O2C
   participant I as Inventory
   participant F as R2R
-  C->>O: Order (DRAFT)
+  C->>O: Order (planned or entered)
   O->>O: Resolve price/discount/VAT, credit check
   O->>I: Confirm + allocate
   I-->>O: Allocation result/shortfall
@@ -736,7 +737,7 @@ sequenceDiagram
 | DEC-06 | Decrement InventoryBalance only when batch reaches zero | `batch_tracking.md` | Always decrement InventoryBalance on issue; keep lot balances in sync. | Stock accuracy |
 | DEC-07 | Customer group has one price list vs multiple lists with shortest window | `CONTEXT.md` vs pricing plan | v1: one default price list per group; header override. Multiple lists deferred. | Pricing |
 | DEC-08 | Safety stock added twice in reorder formula | Planning code and docs | Reorder point includes safety stock; recommended qty = ROP − position; do not add safety again. | Replenishment |
-| DEC-09 | Over-receipt allowed vs rejected | Requirements vs current code | Configurable tolerance; outside tolerance requires discrepancy approval. | Receiving |
+| DEC-09 | Over-receipt allowed vs rejected | Requirements vs current code | Configurable tolerance; outside tolerance the receipt still posts and a `ReceivingDiscrepancy` is recorded for review; no approval gate (ADR-0007). | Receiving |
 | DEC-10 | Sales cancellation “at any point” vs before shipment | Glossary vs workflow | Cancel only in `10 Planned`, `20 Entered` or `30 Acknowledged` before shipment; after `60 Shipped` use return/credit. | Audit |
 | DEC-11 | Planned PO statuses and duplicated head/line fields | Planning docs vs current model | Header+lines only; `DRAFT → APPROVED → ORDERED`, plus `CANCELLED`; release creates a PO at `20 Entered`. | Planning |
 | DEC-12 | Forecast unique product+period vs product+warehouse+period | Planning plan vs multi-warehouse need | Include warehouse in uniqueness and reporting. | Forecasting |
@@ -757,7 +758,7 @@ sequenceDiagram
 | DEC-27 | Session timeout, MFA and critical-action re-auth documented vs absent in current code | `CONTEXT.md` vs current auth | Implement session timeout, MFA for admin/finance, and re-authentication for critical actions. | Security |
 | DEC-28 | Tax point at invoice date vs dispatch date | Accounting plan VAT rules vs UK VAT | v1 uses invoice date as tax point; make it configurable if dispatch-date VAT is required. | VAT |
 | DEC-29 | Inventory valuation global product WAC vs per warehouse | Accounting plan global WAC vs multi-warehouse operations | Global product WAC in v1; per-warehouse WAC is a future policy toggle. | Valuation |
-| DEC-30 | Approval thresholds for orders, credit, counts, over-receipt and invoice variance | Requirements vs no central policy | Configure per document type with defaults; approvals are permissioned, reason-required and audited. | Controls |
+| DEC-30 | Approval thresholds for order confirmation, planned PO release and stock counts | Requirements vs no central policy | Configure per document type with defaults; approvals are permissioned, reason-required and audited. Event documents post on entry and are corrected by reversal; no approval gate (ADR-0007). | Controls |
 | DEC-31 | Credit-limit enforcement policy | Requirements vs current unimplemented field | Block by default at confirmation; allow a permissioned override with reason; optionally warn-only per customer. | Credit |
 
 ## 9. Traceability matrix
@@ -803,19 +804,18 @@ sequenceDiagram
 2. **DEC-03/15 revenue/COGS/close timing:** shipment vs invoice; operational close vs paid.
 3. **DEC-04/05/06 lot model and consumption:** FEFO/FIFO, lot master vs per-location rows.
 4. **DEC-07 pricing model:** one group default list vs multiple lists.
-5. **DEC-09 over-receipt tolerance and approval roles.**
+5. **DEC-09 over-receipt tolerance and discrepancy recording.**
 6. **DEC-17/23 credit/overpayment handling and invoice status names.**
 7. **DEC-18 multi-currency timing and scope.**
 8. **DEC-19 quantity precision/UoM scope.**
 9. **DEC-20 role model and segregation of duties.**
 10. **DEC-22 negative stock policy.**
-11. **DEC-24 returns disposition and approval thresholds.**
+11. **DEC-24 returns disposition.**
 12. **DEC-26/27 security model:** break-glass access, MFA, session timeout, critical re-auth.
 13. **DEC-28 tax point policy:** invoice date vs dispatch date for VAT.
 14. **DEC-29 inventory valuation scope:** global product WAC vs per-warehouse WAC.
-15. **DEC-30 approval thresholds:** order value, credit override, count variance, over-receipt, invoice variance.
+15. **DEC-30 approval thresholds:** order confirmation value, planned PO release and stock count variance.
 16. **DEC-31 credit-limit enforcement:** block vs warn vs override.
-17. **Planned-order boundary:** whether `10 Planned` is the same record as the purchase order or the separate P2I planned-order proposal (P2P-06/P2I-12). Blocks the planning-to-purchasing conversion.
 
 ---
 

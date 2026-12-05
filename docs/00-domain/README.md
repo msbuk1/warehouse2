@@ -11,7 +11,7 @@ source of truth.
 
 | Domain | Section | Rules | Owns |
 |---|---|---|---|
-| **Cross-cutting** | [§2](#2-cross-cutting-rules) | 24 (`X-01`…`X-24`) | Identity, permissions, audit, numbering, idempotency, events, retention |
+| **Cross-cutting** | [§2](#2-cross-cutting-rules) | 26 (`X-01`…`X-26`) | Identity, permissions, audit, numbering, idempotency, events, retention |
 | **Record to Report (R2R)** | [§3](#3-record-to-report-r2r) | 49 (`R2R-01`…`R2R-49`) | Ledger, VAT, periods, AR/AP, payments, bank reconciliation, valuation, reports |
 | **Order to Cash (O2C)** | [§4](#4-order-to-cash-o2c) | 36 (`O2C-01`…`O2C-36`) | Customers, pricing, orders, allocation, fulfilment, invoices, returns |
 | **Procure to Pay (P2P)** | [§5](#5-procure-to-pay-p2p) | 24 (`P2P-01`…`P2P-24`) | Suppliers, purchase orders, receipts, discrepancies, invoice matching, purchase returns |
@@ -85,7 +85,7 @@ integration points and should have explicit tests.
 - **Pricing, credit and returns:** DEC-07, DEC-24, DEC-31.
 - **Currency and precision:** DEC-18, DEC-19, DEC-28.
 - **Security and segregation:** DEC-20, DEC-26, DEC-27.
-- **Receiving and approvals:** DEC-09, DEC-30.
+- **Receiving tolerance and approvals:** DEC-09, DEC-30.
 - **Invoice and payment handling:** DEC-16, DEC-17, DEC-23.
 - **Stock policy:** DEC-22.
 

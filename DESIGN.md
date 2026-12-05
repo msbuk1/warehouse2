@@ -353,6 +353,7 @@ Same skeleton as master data, plus:
 - Header: the title is the document number; subtitle is `TYPE · PARTY · SITE · CURRENCY`; status sits in the actions slot.
 - **Workflow strip** directly under the header: full-width bordered `ol`, one step per state in order; step `6px 10px`, `flex: 1 1 130px`, dashed right divider; label `10px/700` uppercase with a ` ->` suffix except the last; meta line `9.5px` `ink-faint`. Done = `ink-dim` + line-through; current = reverse-video label; pending = `ink-faint`. Steps stack one per row at ≤620px.
 - Workflow labels follow the canonical order statuses: PO `Planned → Entered → Confirmed → Partially Received → Received → Closed`; sales order `Planned → Entered → Acknowledged → Allocated → Shipped → Invoiced → Closed` (packing at `50` is reserved). `Confirmed`/`Acknowledged` means our confirmation has been sent, not the counterparty’s reply. Show the label, not the numeric code.
+- Event documents — GRNs, stock movements, stock adjustments, journals, invoices and payments — do not use this workflow. They post/issue/record on entry and are immutable; corrections use reversal, credit note or return. `DRAFT` remains only for planning proposals and stock count sessions.
 - **Header panel** with a 4-column meta grid; cell label `9.5px/600` uppercase, value `12px` `ink-bright`; dashed rules, no vertical gaps.
 - **Lines panel**: document table `11px`, `min-width 760px` in a horizontal scroller; description may wrap, all other cells nowrap; ordered/received/unit cost/discount/line total are right-aligned tabular.
 - **Summary row** inside the lines panel: counts and received value left, totals right; `dt` `9.5px` uppercase `ink-dim`, `dd` right-aligned tabular, grand total separated by `1px line-strong` at `13px/700`. Stacks at ≤760px.
@@ -402,7 +403,7 @@ A transactional document variant for the general ledger: same header, lines pane
 - Lines table: account, description, debit, credit. Exactly one of debit/credit per line — both blank or both filled is invalid. Amounts are two decimals, right-aligned tabular.
 - Footer: total debit, total credit and the difference. Balanced shows `[ BALANCED ]` in the success treatment; unbalanced shows `OUT OF BALANCE [ n ]` in the warning treatment, and `[ POST ]` stays disabled.
 - Rail checks before posting: period open, balanced, at least two lines, all accounts postable.
-- A posted journal is read-only. Corrections are a reversing journal, never an edit.
+- There is no draft state: `[ POST ]` is the entry command. A posted journal is read-only; corrections are a reversing journal, never an edit.
 - `[ POST ]` posts the whole journal in one command, honouring the one-aggregate, one-write-path rule.
 
 ### Dashboard
