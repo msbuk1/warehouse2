@@ -731,6 +731,8 @@ export interface components {
              * Format: date-time
              */
             requested_at: string;
+            /** Document Created By User Id */
+            document_created_by_user_id: string | null;
             /** Decided By */
             decided_by: string | null;
             /** Decided At */
@@ -750,10 +752,15 @@ export interface components {
             document_type: string;
             /** Document Id */
             document_id: string;
+            /**
+             * Document Created By User Id
+             * Format: uuid
+             */
+            document_created_by_user_id: string;
             /** Value */
             value: number | string;
             /** Reason */
-            reason?: string | null;
+            reason: string;
         };
         /** ApprovalThresholdOut */
         ApprovalThresholdOut: {
@@ -1402,6 +1409,10 @@ export interface components {
             role_codes?: string[];
             /** Permission Codes */
             permission_codes?: string[];
+            /** Grant Reason */
+            grant_reason?: string | null;
+            /** Sod Override Reason */
+            sod_override_reason?: string | null;
             /** Location Scope */
             location_scope?: string[] | null;
             /**
@@ -1440,7 +1451,7 @@ export interface components {
             /** Explicit Permissions */
             explicit_permissions: string[];
             /** Break Glass */
-            break_glass: components["schemas"]["BreakGlassOut"][];
+            break_glass: components["schemas"]["ActiveBreakGlassOut"][];
             /** Last Login At */
             last_login_at: string | null;
             /**

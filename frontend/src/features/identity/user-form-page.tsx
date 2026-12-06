@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -32,9 +32,24 @@ const schema = z.object({
   roleCodes: z.array(z.string()),
   permissionCodes: z.array(z.string()),
   grantReason: z.string(),
+  sodOverrideReason: z.string(),
 });
 
 type UserFormValues = z.infer<typeof schema>;
+
+const SOD_PERMISSION_PAIRS: Array<[string, string]> = [
+  ["purchasing:order:create", "purchasing:order:approve"],
+  ["sales:order:create", "sales:order:approve"],
+  ["purchasing:planned_po:create", "purchasing:planned_po:release"],
+  ["inventory:count:create", "inventory:count:approve"],
+];
+
+function hasSodConflict(permissionCodes: string[]): boolean {
+  return SOD_PERMISSION_PAIRS.some(
+    ([create, approve]) =>
+      permissionCodes.includes(create) && permissionCodes.includes(approve),
+  );
+}
 
 export interface UserFormPageProps {
   userId?: string;
@@ -62,6 +77,7 @@ export function UserFormPage({ userId, canGrant }: UserFormPageProps) {
     register,
     handleSubmit,
     reset,
+    control,
     formState: { errors, isSubmitting },
   } = useForm<UserFormValues>({
     resolver: zodResolver(schema),
@@ -75,8 +91,11 @@ export function UserFormPage({ userId, canGrant }: UserFormPageProps) {
       roleCodes: [],
       permissionCodes: [],
       grantReason: "",
+      sodOverrideReason: "",
     },
   });
+  const selectedPermissionCodes = useWatch({ control, name: "permissionCodes" }) ?? [];
+  const sodConflict = hasSodConflict(selectedPermissionCodes);
 
   useEffect(() => {
     const user = userQuery.data;
@@ -93,6 +112,7 @@ export function UserFormPage({ userId, canGrant }: UserFormPageProps) {
       roleCodes: user.roles.map((role) => role.code),
       permissionCodes: user.explicit_permissions,
       grantReason: "",
+      sodOverrideReason: "",
     });
   }, [reset, userQuery.data]);
 
@@ -148,12 +168,31 @@ export function UserFormPage({ userId, canGrant }: UserFormPageProps) {
           );
         }
       } else {
+        const grantReason = values.grantReason.trim();
+        if (canGrant && values.permissionCodes.length > 0) {
+          if (grantReason.length < 3) {
+            setFormError(
+              "A REASON OF AT LEAST 3 CHARACTERS IS REQUIRED WHEN EXPLICIT GRANTS ARE SELECTED.",
+            );
+            return;
+          }
+          if (sodConflict && values.sodOverrideReason.trim().length < 3) {
+            setFormError(
+              "A SEGREGATION-OF-DUTIES OVERRIDE REASON IS REQUIRED WHEN THE GRANT SET INCLUDES BOTH CREATE AND APPROVE DUTIES.",
+            );
+            return;
+          }
+        }
         const created = await createUser({
           login: values.login,
           display_name: values.displayName,
           password: values.password,
           role_codes: values.roleCodes,
           permission_codes: canGrant ? values.permissionCodes : [],
+          grant_reason:
+            canGrant && values.permissionCodes.length > 0 ? grantReason : null,
+          sod_override_reason:
+            canGrant && sodConflict ? values.sodOverrideReason.trim() : null,
           location_scope: locationScope.length ? locationScope : null,
           mfa_required: values.mfaRequired,
         });
@@ -354,7 +393,7 @@ export function UserFormPage({ userId, canGrant }: UserFormPageProps) {
                     <Field
                       label="GRANT REASON"
                       htmlFor="user-grant-reason"
-                      hint="REQUIRED WHEN THE EXPLICIT GRANT SET CHANGES"
+                      hint="REQUIRED WHEN EXPLICIT GRANTS ARE SELECTED OR CHANGE"
                       className="field--full"
                     >
                       <Input
@@ -362,6 +401,19 @@ export function UserFormPage({ userId, canGrant }: UserFormPageProps) {
                         {...register("grantReason")}
                       />
                     </Field>
+                    {sodConflict ? (
+                      <Field
+                        label="SOD OVERRIDE REASON"
+                        htmlFor="user-sod-override-reason"
+                        hint="THE GRANT SET INCLUDES CREATE AND APPROVE DUTIES. RECORD WHY THIS IS SAFE."
+                        className="field--full"
+                      >
+                        <Input
+                          id="user-sod-override-reason"
+                          {...register("sodOverrideReason")}
+                        />
+                      </Field>
+                    ) : null}
                   </>
                 )}
               </PanelBody>

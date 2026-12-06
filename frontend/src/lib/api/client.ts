@@ -31,6 +31,33 @@ export interface ApiRequestOptions extends Omit<RequestInit, "body"> {
   idempotencyKey?: string;
 }
 
+type MfaRequiredHandler = () => void | Promise<void>;
+
+let mfaRequiredHandler: MfaRequiredHandler | null = null;
+
+/**
+ * Register the SPA navigation used when the API rejects a request because the
+ * active session must complete an MFA challenge. The composition root wires
+ * this to the router; the client stays framework-independent.
+ */
+export function setMfaRequiredHandler(handler: MfaRequiredHandler | null): void {
+  mfaRequiredHandler = handler;
+}
+
+async function notifyMfaRequired(): Promise<void> {
+  if (mfaRequiredHandler) {
+    try {
+      await mfaRequiredHandler();
+      return;
+    } catch {
+      // Fall through to a hard navigation rather than swallowing the error.
+    }
+  }
+  if (typeof window !== "undefined") {
+    window.location.assign("/mfa");
+  }
+}
+
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? "";
 
 function isErrorResponse(value: unknown): value is ErrorResponse {
@@ -89,7 +116,11 @@ export async function apiRequest<T>(
   });
 
   if (!response.ok) {
-    throw await parseError(response);
+    const error = await parseError(response);
+    if (error.code === "mfa_required") {
+      await notifyMfaRequired();
+    }
+    throw error;
   }
 
   if (response.status === 204) {

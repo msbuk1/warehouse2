@@ -101,6 +101,18 @@ PERMISSION_CATALOGUE: tuple[PermissionDefinition, ...] = (
         "Change the approval threshold configuration.",
     ),
     PermissionDefinition(
+        "approvals:override:threshold",
+        "approvals",
+        "Override approval threshold",
+        "Request approval below the configured threshold with an audited reason.",
+    ),
+    PermissionDefinition(
+        "approvals:override:segregation",
+        "approvals",
+        "Override segregation of duties",
+        "Decide an approval for a document the same user created, with an audited reason.",
+    ),
+    PermissionDefinition(
         "documents:view", "documents", "View documents", "Read document lineage and relationships."
     ),
     PermissionDefinition("jobs:view", "system", "View jobs", "Read long-running job status."),
@@ -257,7 +269,6 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "audit:view",
             "approvals:view",
             "approvals:decide",
-            "approvals:thresholds:manage",
             "documents:view",
             "partners:view",
             "partners:banking:view",
@@ -358,7 +369,7 @@ ROLE_DEFINITIONS: tuple[dict[str, object], ...] = (
 
 ROLE_PERMISSION_BUNDLES: dict[str, frozenset[str]] = _ROLE_PERMISSIONS
 
-PERMISSION_CATALOGUE_VERSION = "2026-12-06.1"
+PERMISSION_CATALOGUE_VERSION = "2026-12-06.2"
 
 
 @dataclass(frozen=True)

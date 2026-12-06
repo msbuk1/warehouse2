@@ -16,13 +16,16 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, NotFoundError, PermissionDeniedError, UnprocessableError
 from app.domains.identity.context import ActorContext
-from app.domains.identity.models import Approval, ApprovalThreshold
+from app.domains.identity.models import Approval, ApprovalThreshold, AppUser, UserPermission
 from app.domains.identity.policy import (
     APPROVAL_DOCUMENT_POLICIES,
     EVENT_DOCUMENT_TYPES,
     ApprovalDocumentPolicy,
 )
 from app.domains.platform.audit import AuditService
+
+THRESHOLD_OVERRIDE_PERMISSION = "approvals:override:threshold"
+SEGREGATION_OVERRIDE_PERMISSION = "approvals:override:segregation"
 
 
 class ApprovalPolicyService:
@@ -68,12 +71,57 @@ class ApprovalService:
             raise NotFoundError("Approval not found.")
         return approval
 
+    def get_for_update(self, approval_id: uuid.UUID) -> Approval:
+        """Load an approval and lock its row for a decision (X-15, X-26)."""
+
+        approval = self._session.execute(
+            select(Approval)
+            .where(Approval.id == approval_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        ).scalar_one_or_none()
+        if approval is None:
+            raise NotFoundError("Approval not found.")
+        return approval
+
+    def _has_explicit_override(self, actor: ActorContext, permission: str) -> bool:
+        """An override counts only when it is granted directly, with a reason."""
+
+        if permission not in actor.explicit_permissions:
+            return False
+        reason = self._session.execute(
+            select(UserPermission.reason).where(
+                UserPermission.user_id == actor.user_id,
+                UserPermission.permission_code == permission,
+            )
+        ).scalar_one_or_none()
+        return reason is not None and bool(reason.strip())
+
+    def ensure_document_scope(
+        self, actor: ActorContext, document_type: str
+    ) -> ApprovalDocumentPolicy:
+        """Require the generic decision scope and the document-type approve scope."""
+
+        if not actor.has_permission("approvals:decide"):
+            raise PermissionDeniedError(
+                "You do not have permission to decide approvals.",
+                details={"required_scope": "approvals:decide"},
+            )
+        policy = self._policy.policy_for(document_type)
+        if not actor.has_permission(policy.approve_permission):
+            raise PermissionDeniedError(
+                "You do not have permission to approve this document type.",
+                details={"required_scope": policy.approve_permission},
+            )
+        return policy
+
     def request(
         self,
         *,
         actor: ActorContext,
         document_type: str,
         document_id: str,
+        document_created_by_user_id: uuid.UUID,
         value: Decimal,
         reason: str | None = None,
         request_id: str | None = None,
@@ -84,11 +132,32 @@ class ApprovalService:
                 "You do not have permission to request approval for this document.",
                 details={"required_scope": policy.create_permission},
             )
+        creator = self._session.get(AppUser, document_created_by_user_id)
+        if creator is None:
+            raise UnprocessableError("The document creator is not a known user.")
         threshold = self._policy.threshold_for(document_type)
         if threshold is None:
             raise UnprocessableError("No approval threshold is configured for this document type.")
         if value < 0:
             raise UnprocessableError("An approval value cannot be negative.")
+        cleaned_reason = (reason or "").strip()
+        threshold_override = False
+        if not threshold.requires_approval or value < threshold.threshold:
+            if not self._has_explicit_override(actor, THRESHOLD_OVERRIDE_PERMISSION):
+                raise UnprocessableError(
+                    "Approval is not required for this document at its value.",
+                    details={
+                        "threshold": str(threshold.threshold),
+                        "value": str(value),
+                        "requires_approval": threshold.requires_approval,
+                    },
+                )
+            if len(cleaned_reason) < 3:
+                raise UnprocessableError(
+                    "A reason is required for a threshold override.",
+                    details={"required_field": "reason"},
+                )
+            threshold_override = True
         existing = self._session.execute(
             select(Approval).where(
                 Approval.document_type == document_type,
@@ -103,9 +172,10 @@ class ApprovalService:
             document_id=document_id,
             status="PENDING",
             requested_by=actor.login,
+            document_created_by_user_id=creator.id,
             threshold=threshold.threshold,
             value=value,
-            reason=reason,
+            reason=cleaned_reason or None,
         )
         self._session.add(approval)
         self._session.flush()
@@ -121,8 +191,13 @@ class ApprovalService:
                 "threshold": approval.threshold,
                 "value": approval.value,
                 "reason": approval.reason,
+                "requested_by": approval.requested_by,
+                "document_created_by_user_id": approval.document_created_by_user_id,
+                "threshold_override": threshold_override,
             },
+            reason=cleaned_reason or None,
             request_id=request_id,
+            privileged=threshold_override,
         )
         self._session.commit()
         return approval
@@ -136,38 +211,24 @@ class ApprovalService:
         reason: str,
         request_id: str | None = None,
     ) -> Approval:
-        approval = self.get(approval_id)
+        approval = self.get_for_update(approval_id)
         if approval.status != "PENDING":
             raise ConflictError("This approval has already been decided.")
         if decision not in {"APPROVED", "REJECTED"}:
             raise UnprocessableError("Decision must be APPROVED or REJECTED.")
-        if not actor.has_permission("approvals:decide"):
+        policy = self.ensure_document_scope(actor, approval.document_type)
+        creator_decision = approval.document_created_by_user_id == actor.user_id
+        if creator_decision and not self._has_explicit_override(
+            actor, SEGREGATION_OVERRIDE_PERMISSION
+        ):
             raise PermissionDeniedError(
-                "You do not have permission to decide approvals.",
-                details={"required_scope": "approvals:decide"},
+                "The approver cannot be the document creator without an explicit "
+                "segregation override.",
+                details={
+                    "required_explicit_permission": SEGREGATION_OVERRIDE_PERMISSION,
+                    "document_created_by_user_id": str(approval.document_created_by_user_id),
+                },
             )
-        policy = self._policy.policy_for(approval.document_type)
-        if not actor.has_permission(policy.approve_permission):
-            raise PermissionDeniedError(
-                "You do not have permission to approve this document type.",
-                details={"required_scope": policy.approve_permission},
-            )
-        self_approval = actor.login == approval.requested_by
-        if self_approval:
-            explicit = actor.explicit_permissions
-            if not {
-                policy.create_permission,
-                policy.approve_permission,
-            }.issubset(explicit):
-                raise PermissionDeniedError(
-                    "Self-approval requires both permissions to be granted explicitly.",
-                    details={
-                        "required_explicit_permissions": [
-                            policy.create_permission,
-                            policy.approve_permission,
-                        ]
-                    },
-                )
         moment = datetime.now(UTC)
         approval.status = decision
         approval.decided_by = actor.login
@@ -184,11 +245,14 @@ class ApprovalService:
             after={
                 "status": approval.status,
                 "decision_reason": reason,
-                "self_approval": self_approval,
+                "document_created_by_user_id": approval.document_created_by_user_id,
+                "self_approval": creator_decision,
+                "segregation_override": creator_decision,
+                "required_scope": policy.approve_permission,
             },
             reason=reason,
             request_id=request_id,
-            privileged=self_approval,
+            privileged=creator_decision,
         )
         self._session.commit()
         return approval

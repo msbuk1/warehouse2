@@ -2353,6 +2353,18 @@
             "format": "date-time",
             "title": "Requested At"
           },
+          "document_created_by_user_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Created By User Id"
+          },
           "decided_by": {
             "anyOf": [
               {
@@ -2415,6 +2427,7 @@
           "status",
           "requested_by",
           "requested_at",
+          "document_created_by_user_id",
           "decided_by",
           "decided_at",
           "threshold",
@@ -2436,6 +2449,11 @@
             "minLength": 1,
             "title": "Document Id"
           },
+          "document_created_by_user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Document Created By User Id"
+          },
           "value": {
             "anyOf": [
               {
@@ -2449,14 +2467,9 @@
             "title": "Value"
           },
           "reason": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 3,
             "title": "Reason"
           }
         },
@@ -2464,7 +2477,9 @@
         "required": [
           "document_type",
           "document_id",
-          "value"
+          "document_created_by_user_id",
+          "value",
+          "reason"
         ],
         "title": "ApprovalRequestInput"
       },
@@ -4080,6 +4095,32 @@
             "type": "array",
             "title": "Permission Codes"
           },
+          "grant_reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grant Reason"
+          },
+          "sod_override_reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sod Override Reason"
+          },
           "location_scope": {
             "anyOf": [
               {
@@ -4205,7 +4246,7 @@
           },
           "break_glass": {
             "items": {
-              "$ref": "#/components/schemas/BreakGlassOut"
+              "$ref": "#/components/schemas/ActiveBreakGlassOut"
             },
             "type": "array",
             "title": "Break Glass"

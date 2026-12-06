@@ -20,6 +20,7 @@ import { Route as AppAdminApprovalsRouteImport } from './routes/_app/admin/appro
 import { Route as AppAdminBreakGlassRouteImport } from './routes/_app/admin/break-glass'
 import { Route as AppAdminRolesRouteImport } from './routes/_app/admin/roles'
 import { Route as AppAdminUsersRouteImport } from './routes/_app/admin/users'
+import { Route as AppAdminUsersIndexRouteImport } from './routes/_app/admin/users.index'
 import { Route as AppAdminUsersUserIdRouteImport } from './routes/_app/admin/users.$userId'
 import { Route as AppAdminUsersNewRouteImport } from './routes/_app/admin/users.new'
 
@@ -77,6 +78,11 @@ const AppAdminUsersRoute = AppAdminUsersRouteImport.update({
   path: '/admin/users',
   getParentRoute: () => AppRoute,
 } as any)
+const AppAdminUsersIndexRoute = AppAdminUsersIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppAdminUsersRoute,
+} as any)
 const AppAdminUsersUserIdRoute = AppAdminUsersUserIdRouteImport.update({
   id: '/$userId',
   path: '/$userId',
@@ -101,6 +107,7 @@ export interface FileRoutesByFullPath {
   '/admin/users': typeof AppAdminUsersRouteWithChildren
   '/admin/users/$userId': typeof AppAdminUsersUserIdRoute
   '/admin/users/new': typeof AppAdminUsersNewRoute
+  '/admin/users/': typeof AppAdminUsersIndexRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
@@ -112,9 +119,9 @@ export interface FileRoutesByTo {
   '/admin/approvals': typeof AppAdminApprovalsRoute
   '/admin/break-glass': typeof AppAdminBreakGlassRoute
   '/admin/roles': typeof AppAdminRolesRoute
-  '/admin/users': typeof AppAdminUsersRouteWithChildren
   '/admin/users/$userId': typeof AppAdminUsersUserIdRoute
   '/admin/users/new': typeof AppAdminUsersNewRoute
+  '/admin/users': typeof AppAdminUsersIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -131,6 +138,7 @@ export interface FileRoutesById {
   '/_app/admin/users': typeof AppAdminUsersRouteWithChildren
   '/_app/admin/users/$userId': typeof AppAdminUsersUserIdRoute
   '/_app/admin/users/new': typeof AppAdminUsersNewRoute
+  '/_app/admin/users/': typeof AppAdminUsersIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -147,6 +155,7 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/admin/users/$userId'
     | '/admin/users/new'
+    | '/admin/users/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
@@ -158,9 +167,9 @@ export interface FileRouteTypes {
     | '/admin/approvals'
     | '/admin/break-glass'
     | '/admin/roles'
-    | '/admin/users'
     | '/admin/users/$userId'
     | '/admin/users/new'
+    | '/admin/users'
   id:
     | '__root__'
     | '/_app'
@@ -176,6 +185,7 @@ export interface FileRouteTypes {
     | '/_app/admin/users'
     | '/_app/admin/users/$userId'
     | '/_app/admin/users/new'
+    | '/_app/admin/users/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -264,6 +274,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminUsersRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/admin/users/': {
+      id: '/_app/admin/users/'
+      path: '/'
+      fullPath: '/admin/users/'
+      preLoaderRoute: typeof AppAdminUsersIndexRouteImport
+      parentRoute: typeof AppAdminUsersRoute
+    }
     '/_app/admin/users/$userId': {
       id: '/_app/admin/users/$userId'
       path: '/$userId'
@@ -284,11 +301,13 @@ declare module '@tanstack/react-router' {
 interface AppAdminUsersRouteChildren {
   AppAdminUsersUserIdRoute: typeof AppAdminUsersUserIdRoute
   AppAdminUsersNewRoute: typeof AppAdminUsersNewRoute
+  AppAdminUsersIndexRoute: typeof AppAdminUsersIndexRoute
 }
 
 const AppAdminUsersRouteChildren: AppAdminUsersRouteChildren = {
   AppAdminUsersUserIdRoute: AppAdminUsersUserIdRoute,
   AppAdminUsersNewRoute: AppAdminUsersNewRoute,
+  AppAdminUsersIndexRoute: AppAdminUsersIndexRoute,
 }
 
 const AppAdminUsersRouteWithChildren = AppAdminUsersRoute._addFileChildren(

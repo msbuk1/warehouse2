@@ -152,7 +152,7 @@ class UserOut(BaseModel):
     roles: list[RoleSummaryOut]
     permissions: list[str]
     explicit_permissions: list[str]
-    break_glass: list[BreakGlassOut]
+    break_glass: list[ActiveBreakGlassOut]
     last_login_at: datetime | None
     created_at: datetime
     updated_at: datetime
@@ -164,6 +164,8 @@ class UserCreateRequest(BaseModel):
     password: str = Field(min_length=8, max_length=256)
     role_codes: list[str] = Field(default_factory=list)
     permission_codes: list[str] = Field(default_factory=list)
+    grant_reason: str | None = Field(default=None, min_length=3, max_length=500)
+    sod_override_reason: str | None = Field(default=None, min_length=3, max_length=500)
     location_scope: list[str] | None = None
     mfa_required: bool = False
 
@@ -227,6 +229,7 @@ class ApprovalOut(BaseModel):
     status: ApprovalStatus
     requested_by: str
     requested_at: datetime
+    document_created_by_user_id: uuid.UUID | None
     decided_by: str | None
     decided_at: datetime | None
     threshold: Decimal
@@ -238,8 +241,9 @@ class ApprovalOut(BaseModel):
 class ApprovalRequestInput(BaseModel):
     document_type: str
     document_id: str = Field(min_length=1, max_length=64)
+    document_created_by_user_id: uuid.UUID
     value: Decimal = Field(ge=0)
-    reason: str | None = None
+    reason: str = Field(min_length=3, max_length=500)
 
 
 class ApprovalDecisionRequest(BaseModel):

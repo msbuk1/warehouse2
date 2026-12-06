@@ -472,6 +472,53 @@ test("signed-in users without the route scope see the denied screen", async ({ p
   expect(errors).toEqual([]);
 });
 
+test("the user detail screen is readable with the view scope", async ({ page }) => {
+  const errors = watchConsole(page);
+  const viewer: AuthUser = {
+    ...ADMIN_USER,
+    login: "USERVIEW",
+    displayName: "USERVIEW",
+    role: "VIEWER",
+    roles: ["VIEWER"],
+    permissions: ["identity:self", "identity:users:view"],
+  };
+  await mockAuthenticated(page, viewer);
+  await page.route("**/api/v1/admin/roles", (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: "[]" }),
+  );
+  await page.route("**/api/v1/admin/users/**", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        id: viewer.id,
+        login: viewer.login,
+        display_name: viewer.displayName,
+        is_active: true,
+        mfa_required: false,
+        mfa_enrolled: false,
+        location_scope: null,
+        theme: viewer.theme,
+        theme_mode: viewer.themeMode,
+        roles: [],
+        permissions: viewer.permissions,
+        explicit_permissions: [],
+        break_glass: [],
+        last_login_at: null,
+        created_at: "2026-01-01T00:00:00Z",
+        updated_at: "2026-01-01T00:00:00Z",
+      }),
+    }),
+  );
+
+  await page.goto(`/admin/users/${viewer.id}`);
+
+  await expect(page.getByRole("heading", { name: "EDIT USER" })).toBeVisible();
+  await expect(page).not.toHaveURL(/\/denied/);
+
+  expect(errors).toEqual([]);
+});
+
 test("guards redirect signed-out users and show no permission for a missing scope", async ({
   page,
 }) => {
@@ -634,6 +681,49 @@ test("expired sessions land on the session-expired screen", async ({ page }) => 
   await expect(page.getByRole("button", { name: "[ SIGN IN AGAIN ]" })).toBeVisible();
 
   expect(errors).toEqual([]);
+});
+
+test("an mfa_required API error moves the user to the MFA challenge", async ({
+  page,
+}) => {
+  const errors = watchConsole(page);
+  let session: unknown = authenticated(ADMIN_USER);
+  await page.route("**/api/v1/auth/session", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(session),
+    }),
+  );
+  await page.route("**/api/v1/admin/users**", (route) => {
+    session = {
+      status: "mfa_required",
+      challenge_id: "00000000-0000-0000-0000-00000000c0de",
+      login: "MSBUK1",
+      enrollment_required: false,
+      otpauth_uri: null,
+    };
+    return route.fulfill({
+      status: 403,
+      contentType: "application/json",
+      body: JSON.stringify({
+        error: {
+          code: "mfa_required",
+          message: "Multi-factor authentication is required.",
+          details: { challenge_id: "00000000-0000-0000-0000-00000000c0de" },
+          request_id: null,
+        },
+      }),
+    });
+  });
+
+  await page.goto("/admin/users");
+  await page.waitForURL("**/mfa");
+  await expect(page.getByRole("heading", { name: "VERIFY" })).toBeVisible();
+
+  expect(
+    errors.filter((message) => !message.includes("Failed to load resource")),
+  ).toEqual([]);
 });
 
 test("approval inbox renders empty and error states", async ({ page }) => {

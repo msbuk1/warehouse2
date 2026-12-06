@@ -365,6 +365,11 @@ class Approval(Base):
     requested_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
+    document_created_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        PgUUID(as_uuid=True),
+        ForeignKey("app_user.id", ondelete="SET NULL"),
+        nullable=True,
+    )
     decided_by: Mapped[str | None] = mapped_column(String(100), nullable=True)
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     threshold: Mapped[Decimal] = mapped_column(Numeric(18, 4), nullable=False)
@@ -392,6 +397,7 @@ class Approval(Base):
         CheckConstraint("length(btrim(requested_by)) > 0", name="requested_by_present"),
         Index("ix_approval_status_requested_at", "status", "requested_at"),
         Index("ix_approval_document", "document_type", "document_id"),
+        Index("ix_approval_document_created_by", "document_created_by_user_id"),
         Index(
             "uq_approval_pending_document",
             "document_type",

@@ -1,6 +1,4 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
-
-import { UsersPage } from "@/features/identity/users-page";
+import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_app/admin/users")({
   beforeLoad: ({ context }) => {
@@ -11,14 +9,9 @@ export const Route = createFileRoute("/_app/admin/users")({
       });
     }
   },
-  component: UsersRoute,
+  component: UsersLayout,
 });
 
-function UsersRoute() {
-  const { auth, session } = Route.useRouteContext();
-  return (
-    <UsersPage
-      canManage={auth.hasPermission(session, "identity:users:manage")}
-    />
-  );
+function UsersLayout() {
+  return <Outlet />;
 }

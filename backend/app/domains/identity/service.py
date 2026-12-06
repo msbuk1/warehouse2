@@ -17,6 +17,7 @@ from app.core.errors import (
     MfaRequiredError,
     NotFoundError,
     PermissionDeniedError,
+    ReauthenticationRequiredError,
     SessionExpiredError,
     UnprocessableError,
 )
@@ -43,6 +44,7 @@ from app.domains.identity.models import (
     UserSession,
 )
 from app.domains.identity.policy import (
+    APPROVAL_DOCUMENT_POLICIES,
     BREAK_GLASS_CODE,
 )
 from app.domains.platform.audit import AuditService
@@ -221,6 +223,8 @@ class UserService:
         password: str,
         role_codes: list[str] | None = None,
         permission_codes: list[str] | None = None,
+        grant_reason: str | None = None,
+        sod_override_reason: str | None = None,
         location_scope: list[str] | None = None,
         mfa_required: bool = False,
         request_id: str | None = None,
@@ -231,6 +235,36 @@ class UserService:
         if self.get_user_by_login(login) is not None:
             raise ConflictError("That login is already in use.")
         self._validate_password(password)
+        permission_reason = (grant_reason or "").strip()
+        sod_reason = (sod_override_reason or "").strip()
+        sod_conflicts: list[str] = []
+        if permission_codes:
+            if not actor.has_permission("identity:grants:manage"):
+                raise PermissionDeniedError(
+                    "You do not have permission to grant explicit permissions.",
+                    details={"required_scope": "identity:grants:manage"},
+                )
+            if len(permission_reason) < 3:
+                raise UnprocessableError(
+                    "A reason of at least 3 characters is required when explicit permissions "
+                    "are granted.",
+                    details={"required_field": "grant_reason"},
+                )
+            granted = set(permission_codes)
+            sod_conflicts = [
+                policy.document_type
+                for policy in APPROVAL_DOCUMENT_POLICIES.values()
+                if {policy.create_permission, policy.approve_permission}.issubset(granted)
+            ]
+            if sod_conflicts and len(sod_reason) < 3:
+                raise UnprocessableError(
+                    "A segregation-of-duties override reason is required when the grant set "
+                    "gives the same user both create and approve duties.",
+                    details={
+                        "required_field": "sod_override_reason",
+                        "document_types": sod_conflicts,
+                    },
+                )
         user = AppUser(
             login=login,
             display_name=display_name.strip() or login,
@@ -249,12 +283,12 @@ class UserService:
         if role_codes:
             self._replace_roles(actor=actor, user=user, role_codes=role_codes)
         if permission_codes:
-            if not actor.has_permission("identity:grants:manage"):
-                raise PermissionDeniedError(
-                    "You do not have permission to grant explicit permissions.",
-                    details={"required_scope": "identity:grants:manage"},
-                )
-            self._replace_permissions(actor=actor, user=user, permission_codes=permission_codes)
+            self._replace_permissions(
+                actor=actor,
+                user=user,
+                permission_codes=permission_codes,
+                reason=permission_reason,
+            )
         self._audit.record(
             actor=actor.login,
             action="identity.user_created",
@@ -264,6 +298,10 @@ class UserService:
                 "login": user.login,
                 "display_name": user.display_name,
                 "roles": sorted(role_codes or []),
+                "permissions": sorted(set(permission_codes or [])),
+                "grant_reason": permission_reason or None,
+                "sod_override_reason": sod_reason or None,
+                "sod_conflicts": sod_conflicts,
                 "mfa_required": mfa_required,
                 "location_scope": location_scope,
             },
@@ -1088,6 +1126,16 @@ class BreakGlassService:
             raise UnprocessableError(
                 "Break-glass access requires a reason of at least 10 characters."
             )
+        if target.id == actor.user_id:
+            raise PermissionDeniedError(
+                "Break-glass access cannot be granted to yourself.",
+                details={"policy": "no_self_grant"},
+            )
+        moment = now_utc()
+        if actor.reauthenticated_at is None or moment - actor.reauthenticated_at > timedelta(
+            minutes=self._settings.reauthentication_minutes
+        ):
+            raise ReauthenticationRequiredError()
         if duration_minutes < 5 or duration_minutes > self._settings.break_glass_max_minutes:
             raise UnprocessableError(
                 f"Break-glass duration must be between 5 and "
@@ -1100,7 +1148,6 @@ class BreakGlassService:
         ).scalar_one_or_none()
         if role is None or not role.is_break_glass:
             raise UnprocessableError("The break-glass role is not configured.")
-        moment = now_utc()
         existing = (
             self._session.execute(
                 select(UserRole).where(
@@ -1185,12 +1232,23 @@ class BreakGlassService:
         assignment_id: uuid.UUID,
         request_id: str | None = None,
     ) -> None:
-        assignment = self._session.get(UserRole, assignment_id)
-        if assignment is None:
+        row = self._session.execute(
+            select(UserRole, Role)
+            .join(Role, Role.id == UserRole.role_id)
+            .where(UserRole.id == assignment_id)
+        ).one_or_none()
+        if row is None:
             raise NotFoundError("Break-glass assignment not found.")
+        assignment, role = row
+        if not role.is_break_glass:
+            raise UnprocessableError(
+                "Only break-glass role assignments can be revoked through this endpoint.",
+                details={"role_code": role.code},
+            )
         if assignment.revoked_at is not None:
             raise ConflictError("Break-glass access is already revoked.")
-        assignment.revoked_at = now_utc()
+        moment = now_utc()
+        assignment.revoked_at = moment
         SessionService(self._session, self._settings).revoke_all_for_user(
             assignment.user_id,
             actor=actor.login,
@@ -1202,6 +1260,14 @@ class BreakGlassService:
             action="identity.break_glass_revoked",
             entity_type="user_role",
             entity_id=str(assignment.id),
+            before={
+                "role": role.code,
+                "user_id": str(assignment.user_id),
+                "expires_at": assignment.expires_at,
+                "revoked_at": None,
+            },
+            after={"role": role.code, "revoked_at": moment},
+            reason="Break-glass access revoked.",
             request_id=request_id,
             privileged=True,
         )

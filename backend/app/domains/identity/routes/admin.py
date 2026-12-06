@@ -155,6 +155,8 @@ def create_user(
         password=payload.password,
         role_codes=payload.role_codes,
         permission_codes=payload.permission_codes,
+        grant_reason=payload.grant_reason,
+        sod_override_reason=payload.sod_override_reason,
         location_scope=payload.location_scope,
         mfa_required=payload.mfa_required,
         request_id=_request_id(request),
@@ -508,7 +510,9 @@ def set_threshold(
     before = (
         {
             "threshold": str(threshold.threshold),
+            "currency": threshold.currency,
             "requires_approval": threshold.requires_approval,
+            "updated_by": threshold.updated_by,
         }
         if threshold is not None
         else None
@@ -535,8 +539,11 @@ def set_threshold(
         before=before,
         after={
             "threshold": str(payload.threshold),
+            "currency": payload.currency,
             "requires_approval": payload.requires_approval,
+            "updated_by": actor.login,
         },
+        reason="Approval threshold configuration changed.",
         request_id=_request_id(request),
         privileged=True,
     )
@@ -590,6 +597,7 @@ def request_approval(
         actor=actor,
         document_type=payload.document_type,
         document_id=payload.document_id,
+        document_created_by_user_id=payload.document_created_by_user_id,
         value=payload.value,
         reason=payload.reason,
         request_id=_request_id(request),
@@ -627,7 +635,10 @@ def decide_approval(
     _permission: Annotated[PermissionScope, Depends(require_permission("approvals:decide"))],
     idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
 ) -> ApprovalOut:
-    approval = ApprovalService(session).decide(
+    service = ApprovalService(session)
+    approval = service.get(approval_id)
+    service.ensure_document_scope(actor, approval.document_type)
+    approval = service.decide(
         actor=actor,
         approval_id=approval_id,
         decision=payload.decision,
