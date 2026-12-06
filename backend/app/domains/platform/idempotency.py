@@ -1,0 +1,140 @@
+"""Idempotency-key handling (X-10).
+
+A write reserves a key before doing work, stores the request fingerprint, the
+response status and the response body in the same transaction as the domain
+change, and returns the stored result on replay. A different payload for the
+same key is a conflict.
+"""
+
+from __future__ import annotations
+
+import hashlib
+from dataclasses import dataclass
+from typing import Any
+
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.domains.platform.models import IdempotencyKey
+
+
+class IdempotencyError(RuntimeError):
+    """Base class for idempotency contract failures."""
+
+
+class IdempotencyConflict(IdempotencyError):
+    """The same key was used for a different request."""
+
+
+class IdempotencyInProgress(IdempotencyError):
+    """The same key is already being processed."""
+
+
+class IdempotencyReplay(IdempotencyError):
+    """Raised to return the stored response for a completed key."""
+
+    def __init__(self, status_code: int, body: Any) -> None:
+        super().__init__("Idempotent replay.")
+        self.status_code = status_code
+        self.body = body
+
+
+def fingerprint_request(method: str, path: str, body: bytes) -> str:
+    """Return a stable SHA-256 fingerprint of method, path and raw body."""
+
+    digest = hashlib.sha256()
+    digest.update(method.upper().encode("utf-8"))
+    digest.update(b"\x00")
+    digest.update(path.encode("utf-8"))
+    digest.update(b"\x00")
+    digest.update(body)
+    return digest.hexdigest()
+
+
+@dataclass
+class IdempotencyReservation:
+    """A newly reserved key that the caller must complete and commit."""
+
+    record: IdempotencyKey
+
+
+class IdempotencyService:
+    """Reserve, complete and replay idempotency keys."""
+
+    def __init__(self, session: Session) -> None:
+        self._session = session
+
+    def _find(self, key: str) -> IdempotencyKey | None:
+        return self._session.execute(
+            select(IdempotencyKey).where(IdempotencyKey.key == key)
+        ).scalar_one_or_none()
+
+    def _check_existing(
+        self,
+        existing: IdempotencyKey,
+        *,
+        fingerprint: str,
+    ) -> IdempotencyReservation:
+        if existing.request_fingerprint != fingerprint:
+            raise IdempotencyConflict(
+                "This Idempotency-Key was already used with a different payload."
+            )
+        if existing.status_code is None:
+            raise IdempotencyInProgress("This Idempotency-Key is still being processed.")
+        raise IdempotencyReplay(existing.status_code, existing.response_body)
+
+    def reserve(
+        self,
+        *,
+        key: str,
+        method: str,
+        path: str,
+        body: bytes,
+    ) -> IdempotencyReservation:
+        """Reserve a key or raise a replay/conflict.
+
+        The inserted row is flushed but not committed; it shares the caller's
+        transaction with the domain change.
+        """
+
+        key = key.strip()
+        if not key:
+            raise IdempotencyConflict("Idempotency-Key must not be blank.")
+        fingerprint = fingerprint_request(method, path, body)
+
+        existing = self._find(key)
+        if existing is not None:
+            return self._check_existing(existing, fingerprint=fingerprint)
+
+        record = IdempotencyKey(
+            key=key,
+            request_fingerprint=fingerprint,
+            method=method.upper(),
+            path=path,
+            status_code=None,
+            response_body=None,
+        )
+        try:
+            with self._session.begin_nested():
+                self._session.add(record)
+                self._session.flush()
+        except IntegrityError:
+            existing = self._find(key)
+            if existing is None:
+                raise
+            return self._check_existing(existing, fingerprint=fingerprint)
+        return IdempotencyReservation(record=record)
+
+    def complete(
+        self,
+        record: IdempotencyKey,
+        *,
+        status_code: int,
+        body: Any,
+    ) -> None:
+        """Store the response for a reserved key; caller commits the transaction."""
+
+        record.status_code = status_code
+        record.response_body = body
+        self._session.flush()

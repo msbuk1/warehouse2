@@ -1,5 +1,61 @@
-"""ORM package exports."""
+"""ORM package exports.
 
-from app.models.base import Base, TimestampMixin
+The platform models are exported lazily: importing ``app.models.base`` must not
+eagerly import the platform package, because the platform models themselves
+import the declarative base. Alembic imports the platform module explicitly in
+``alembic/env.py`` so every table is registered with ``Base.metadata``. The
+canonical ``document_chain`` view is a derived read model and is not mapped
+here.
+"""
 
-__all__ = ["Base", "TimestampMixin"]
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from app.domains.platform.models import (
+        AuditEvent,
+        DocumentMixin,
+        DocumentSequence,
+        IdempotencyKey,
+        ImportBatch,
+        Job,
+        OutboxMessage,
+    )
+    from app.models.base import Base, TimestampMixin
+
+__all__ = [
+    "AuditEvent",
+    "Base",
+    "DocumentMixin",
+    "DocumentSequence",
+    "IdempotencyKey",
+    "ImportBatch",
+    "Job",
+    "OutboxMessage",
+    "TimestampMixin",
+]
+
+_PLATFORM_EXPORTS = frozenset(
+    {
+        "AuditEvent",
+        "DocumentMixin",
+        "DocumentSequence",
+        "IdempotencyKey",
+        "ImportBatch",
+        "Job",
+        "OutboxMessage",
+    }
+)
+
+
+def __getattr__(name: str) -> Any:
+    if name in {"Base", "TimestampMixin"}:
+        from app.models import base
+
+        return getattr(base, name)
+    if name in _PLATFORM_EXPORTS:
+        from app.domains.platform import models
+
+        return getattr(models, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

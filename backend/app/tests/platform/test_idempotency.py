@@ -1,0 +1,63 @@
+"""Idempotent writes: replay returns the stored result, different payload conflicts."""
+
+from __future__ import annotations
+
+from fastapi.testclient import TestClient
+from sqlalchemy import Engine, func, select
+from sqlalchemy.orm import Session
+
+from app.domains.platform.imports.definition import (
+    ImportColumn,
+    ImportContext,
+    ImportDefinition,
+    ImportDefinitionRegistry,
+    ImportRow,
+)
+from app.domains.platform.models import Job
+
+
+def _register_definition(registry: ImportDefinitionRegistry, calls: list[str]) -> ImportDefinition:
+    def handler(row: ImportRow, context: ImportContext) -> None:
+        code = row.values["code"]
+        calls.append(code)
+        context.session.add(Job(job_type=f"import:{code}"))
+
+    definition = ImportDefinition(
+        key="test_entity",
+        label="Test entity",
+        columns=(ImportColumn("code"),),
+        handler=handler,
+    )
+    registry.register(definition)
+    return definition
+
+
+def test_X_10_idempotent_retry_returns_original_result(
+    db_client: TestClient,
+    platform_engine: Engine,
+    import_registry: ImportDefinitionRegistry,
+) -> None:
+    calls: list[str] = []
+    _register_definition(import_registry, calls)
+    url = "/api/v1/imports?definition=test_entity&file_name=test.csv"
+    headers = {"Idempotency-Key": "idem-key-1"}
+    content = b"code\nA\nB\n"
+
+    first = db_client.post(url, content=content, headers=headers)
+    assert first.status_code == 201
+    first_body = first.json()
+    assert first_body["success"] is True
+    assert calls == ["A", "B"]
+
+    second = db_client.post(url, content=content, headers=headers)
+    assert second.status_code == 201
+    assert second.json()["batch"]["id"] == first_body["batch"]["id"]
+    assert calls == ["A", "B"]
+
+    conflict = db_client.post(url, content=b"code\nC\n", headers=headers)
+    assert conflict.status_code == 409
+    assert conflict.json()["error"]["code"] == "conflict"
+
+    with Session(platform_engine) as session:
+        job_count = session.execute(select(func.count()).select_from(Job)).scalar_one()
+    assert job_count == 2

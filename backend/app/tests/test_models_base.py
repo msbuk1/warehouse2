@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from sqlalchemy import MetaData
+from sqlalchemy import Float, MetaData
 from sqlalchemy.orm import MappedColumn
 
 from app.models.base import Base, TimestampMixin
@@ -18,9 +18,25 @@ def test_naming_convention_covers_constraint_kinds() -> None:
     assert convention["ix"] == "ix_%(column_0_label)s"
 
 
-def test_metadata_exists_and_has_no_domain_tables() -> None:
+def test_metadata_contains_the_platform_tables() -> None:
     assert isinstance(Base.metadata, MetaData)
-    assert len(Base.metadata.tables) == 0
+    assert set(Base.metadata.tables) == {
+        "audit_event",
+        "document_sequence",
+        "idempotency_key",
+        "import_batch",
+        "job",
+        "outbox_message",
+    }
+    assert "document_chain" not in Base.metadata.tables
+
+
+def test_platform_tables_have_no_float_columns() -> None:
+    for table in Base.metadata.tables.values():
+        for column in table.columns:
+            assert not isinstance(column.type, Float), (
+                f"{table.name}.{column.name} must not be a binary float"
+            )
 
 
 def test_timestamp_mixin_defines_timestamp_columns() -> None:

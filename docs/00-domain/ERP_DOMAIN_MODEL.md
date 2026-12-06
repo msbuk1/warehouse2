@@ -901,22 +901,39 @@ sequenceDiagram
 
 ## 11. Decisions required before build
 
-1. **DEC-02 WAC policy:** receipt-driven vs invoice-driven valuation.
-2. **DEC-03/15 revenue/COGS/close timing:** shipment vs invoice; operational close vs paid.
-3. **DEC-04/05/06 lot model and consumption:** FEFO/FIFO, lot master vs per-location rows.
-4. **DEC-07 pricing model:** one group default list vs multiple lists.
-5. **DEC-09 over-receipt tolerance and discrepancy recording.**
-6. **DEC-17/23 credit/overpayment handling and invoice status names.**
-7. **DEC-18 multi-currency timing and scope.**
-8. **DEC-19 quantity precision/UoM scope.**
-9. **DEC-20 role model and segregation of duties.**
-10. **DEC-22 negative stock policy.**
-11. **DEC-24 returns disposition.**
-12. **DEC-26/27 security model:** break-glass access, MFA, session timeout, critical re-auth.
-13. **DEC-28 tax point policy:** invoice date vs dispatch date for VAT.
-14. **DEC-29 inventory valuation scope:** global product WAC vs per-warehouse WAC.
-15. **DEC-30 approval thresholds:** order confirmation value, planned PO release and stock count variance.
-16. **DEC-31 credit-limit enforcement:** block vs warn vs override.
+The following decisions are recorded as decided and are no longer open gates.
+`CONTEXT.md` is the source of truth; the conflict analysis is in §8.
+
+- **DEC-02 WAC policy:** WAC is calculated at goods receipt at PO cost. The
+  purchase invoice clears GRNI and posts price variance; it does not re-blend
+  WAC (`CONTEXT.md`; §8 DEC-02; ADR-0001).
+- **DEC-03 revenue/COGS timing:** COGS posts at shipment; revenue posts at
+  invoice issue (`CONTEXT.md`; §8 DEC-03).
+- **DEC-04 lot consumption:** FEFO where expiry is tracked, FIFO otherwise,
+  configurable per product (`CONTEXT.md`; §8 DEC-04).
+- **DEC-26/27 security model:** no implicit god mode; privileged access is
+  explicit, time-bound and audited. MFA applies to administrators and finance
+  users, with session timeout and re-authentication for critical actions
+  (`CONTEXT.md`; §8 DEC-26/DEC-27).
+
+The remaining open gates are listed once:
+
+1. **DEC-05/06 lot model and consumption:** lot master vs per-location rows;
+   always decrement the inventory balance and the lot balance together.
+2. **DEC-07 pricing model:** one group default list vs multiple lists.
+3. **DEC-09 over-receipt tolerance and discrepancy recording.**
+4. **DEC-15 operational close:** close after shipped and invoiced vs paid.
+5. **DEC-17/23 credit/overpayment handling and invoice status names.**
+6. **DEC-18 multi-currency timing and scope.**
+7. **DEC-19 quantity precision/UoM scope.**
+8. **DEC-20 role model and segregation of duties.**
+9. **DEC-22 negative stock policy.**
+10. **DEC-24 returns disposition.**
+11. **DEC-28 tax point policy:** invoice date vs dispatch date for VAT.
+12. **DEC-29 inventory valuation scope:** global product WAC vs per-warehouse WAC.
+13. **DEC-30 approval thresholds:** order confirmation value, planned PO release
+    and stock count variance.
+14. **DEC-31 credit-limit enforcement:** block vs warn vs override.
 
 ---
 

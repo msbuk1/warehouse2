@@ -1,0 +1,329 @@
+"""Platform tables and the shared document mixin.
+
+These tables are infrastructure for every domain slice: number sequences,
+idempotency records, audit events, outbox messages, jobs and import batches.
+The canonical ``document_chain`` view is deliberately not mapped here; it is a
+derived read model created by the migration and queried by
+``DocumentChainService``.
+"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import date, datetime
+from typing import Any
+
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    CheckConstraint,
+    Date,
+    DateTime,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+    text,
+)
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import UUID as PgUUID
+from sqlalchemy.orm import Mapped, declared_attr, mapped_column
+
+from app.models.base import Base, TimestampMixin
+
+
+class DocumentSequence(Base):
+    """Row-locked per-type, per-day counter used for document numbers (X-09)."""
+
+    __tablename__ = "document_sequence"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    document_type: Mapped[str] = mapped_column(String(40), nullable=False)
+    sequence_date: Mapped[date] = mapped_column(Date, nullable=False)
+    last_number: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False,
+    )
+
+    __table_args__ = (
+        UniqueConstraint(
+            "document_type",
+            "sequence_date",
+            name="uq_document_sequence_document_type_sequence_date",
+        ),
+        CheckConstraint("last_number >= 0", name="last_number_non_negative"),
+        CheckConstraint(
+            "length(btrim(document_type)) BETWEEN 1 AND 40",
+            name="document_type_present",
+        ),
+    )
+
+
+class IdempotencyKey(Base):
+    """Stored result of a write, keyed by ``Idempotency-Key`` (X-10)."""
+
+    __tablename__ = "idempotency_key"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        PgUUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    key: Mapped[str] = mapped_column(String(128), nullable=False, unique=True)
+    request_fingerprint: Mapped[str] = mapped_column(String(64), nullable=False)
+    method: Mapped[str] = mapped_column(String(10), nullable=False)
+    path: Mapped[str] = mapped_column(String(255), nullable=False)
+    status_code: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    response_body: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False,
+    )
+
+    __table_args__ = (
+        CheckConstraint("length(btrim(key)) > 0", name="key_present"),
+        CheckConstraint(
+            "length(request_fingerprint) = 64",
+            name="fingerprint_length",
+        ),
+        CheckConstraint(
+            "status_code IS NULL OR (status_code BETWEEN 100 AND 599)",
+            name="status_code_range",
+        ),
+    )
+
+
+class AuditEvent(Base):
+    """Append-only audit record; rows are never updated or deleted (X-19)."""
+
+    __tablename__ = "audit_event"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    occurred_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    actor: Mapped[str] = mapped_column(String(100), nullable=False)
+    action: Mapped[str] = mapped_column(String(100), nullable=False)
+    entity_type: Mapped[str] = mapped_column(String(100), nullable=False)
+    entity_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    source_document_type: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    source_document_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    before_values: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+    after_values: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+    reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    request_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    privileged: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+
+    __table_args__ = (
+        CheckConstraint("length(btrim(actor)) > 0", name="actor_present"),
+        CheckConstraint("length(btrim(action)) > 0", name="action_present"),
+        Index("ix_audit_event_entity", "entity_type", "entity_id"),
+        Index("ix_audit_event_occurred_at", "occurred_at"),
+    )
+
+
+class OutboxMessage(Base):
+    """Transactional outbox row written in the domain transaction (X-22)."""
+
+    __tablename__ = "outbox_message"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        PgUUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    event_type: Mapped[str] = mapped_column(String(100), nullable=False)
+    aggregate_type: Mapped[str] = mapped_column(String(100), nullable=False)
+    aggregate_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    payload: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb")
+    )
+    status: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="PENDING", server_default="PENDING"
+    )
+    attempts: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default=text("0")
+    )
+    available_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    deduplication_key: Mapped[str | None] = mapped_column(String(128), nullable=True, unique=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False,
+    )
+
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('PENDING', 'PUBLISHED', 'FAILED')",
+            name="status_allowed",
+        ),
+        CheckConstraint("attempts >= 0", name="attempts_non_negative"),
+        Index("ix_outbox_message_status_available_at", "status", "available_at"),
+    )
+
+
+class Job(Base):
+    """Long-running work record returned by ``202 + /jobs/{id}`` (X-23)."""
+
+    __tablename__ = "job"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        PgUUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    job_type: Mapped[str] = mapped_column(String(100), nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="QUEUED", server_default="QUEUED"
+    )
+    progress: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default=text("0")
+    )
+    result: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    requested_by: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False,
+    )
+
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('QUEUED', 'RUNNING', 'SUCCEEDED', 'FAILED', 'CANCELLED')",
+            name="status_allowed",
+        ),
+        CheckConstraint("progress BETWEEN 0 AND 100", name="progress_range"),
+        Index("ix_job_status", "status"),
+    )
+
+
+class ImportBatch(Base):
+    """One CSV file, its checksum, row counts and outcome (X-29, X-30)."""
+
+    __tablename__ = "import_batch"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        PgUUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    definition_key: Mapped[str] = mapped_column(String(100), nullable=False)
+    mode: Mapped[str] = mapped_column(String(10), nullable=False)
+    file_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    checksum: Mapped[str] = mapped_column(String(64), nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="VALIDATING", server_default="VALIDATING"
+    )
+    row_count: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default=text("0")
+    )
+    valid_row_count: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default=text("0")
+    )
+    error_count: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default=text("0")
+    )
+    errors: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb")
+    )
+    summary: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb")
+    )
+    actor: Mapped[str] = mapped_column(String(100), nullable=False)
+    started_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False,
+    )
+
+    __table_args__ = (
+        UniqueConstraint(
+            "definition_key",
+            "mode",
+            "checksum",
+            name="uq_import_batch_definition_key_mode_checksum",
+        ),
+        CheckConstraint("mode IN ('CREATE', 'UPDATE')", name="mode_allowed"),
+        CheckConstraint(
+            "status IN ('VALIDATING', 'VALIDATED', 'COMMITTED', 'FAILED')",
+            name="status_allowed",
+        ),
+        CheckConstraint("row_count >= 0", name="row_count_non_negative"),
+        CheckConstraint("valid_row_count >= 0", name="valid_row_count_non_negative"),
+        CheckConstraint("error_count >= 0", name="error_count_non_negative"),
+        CheckConstraint("checksum ~ '^[0-9a-f]{64}$'", name="checksum_sha256"),
+        Index("ix_import_batch_definition_status", "definition_key", "status"),
+    )
+
+
+class DocumentMixin(TimestampMixin):
+    """Shared columns for business document headers.
+
+    Concrete document tables inherit this mixin and add their own status sets,
+    line tables and typed lineage links. The mixin supplies the immutable
+    identity of the document, its optimistic version (ETag), its source link
+    and the audit fields required by X-07, X-11 and X-19.
+    """
+
+    document_type: Mapped[str] = mapped_column(String(40), nullable=False)
+    document_number: Mapped[str] = mapped_column(String(40), nullable=False)
+    status: Mapped[int] = mapped_column(Integer, nullable=False)
+    version: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=1, server_default=text("1")
+    )
+    source_document_type: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    source_document_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    created_by: Mapped[str] = mapped_column(String(100), nullable=False)
+    updated_by: Mapped[str] = mapped_column(String(100), nullable=False)
+    posted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    @declared_attr.directive
+    def __table_args__(cls) -> tuple[Any, ...]:
+        table_name = getattr(cls, "__tablename__", None)
+        if not isinstance(table_name, str):
+            table_name = "document"
+        return (
+            UniqueConstraint(
+                "document_type",
+                "document_number",
+                name=f"uq_{table_name}_document_type_document_number",
+            ),
+            CheckConstraint("status > 0", name="status_positive"),
+            CheckConstraint("version >= 1", name="version_positive"),
+        )
+
+    @property
+    def etag(self) -> str:
+        """Return the HTTP entity tag for this document version."""
+
+        return f'"{self.version}"'

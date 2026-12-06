@@ -38,6 +38,9 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     cors_origins: list[str] = Field(default_factory=list)
     request_id_header: str = "X-Request-ID"
+    outbox_batch_size: int = Field(default=100, ge=1, le=1000)
+    import_sync_row_limit: int = Field(default=20_000, ge=1)
+    test_database_url: SecretStr | None = None
 
     @field_validator("database_url")
     @classmethod
@@ -70,11 +73,27 @@ class Settings(BaseSettings):
             raise ValueError(f"log_level must be one of: {allowed}")
         return level
 
+    @field_validator("test_database_url")
+    @classmethod
+    def _validate_test_database_url(cls, value: SecretStr | None) -> SecretStr | None:
+        if value is None:
+            return None
+        scheme = urlsplit(value.get_secret_value()).scheme
+        if scheme != "postgresql+psycopg":
+            raise ValueError("test_database_url must use the 'postgresql+psycopg' scheme.")
+        return value
+
     @property
     def database_dsn(self) -> str:
         """Return the database connection string as plain text."""
 
         return self.database_url.get_secret_value()
+
+    @property
+    def test_database_dsn(self) -> str | None:
+        """Return the dedicated test connection string as plain text, if set."""
+
+        return self.test_database_url.get_secret_value() if self.test_database_url else None
 
 
 @lru_cache

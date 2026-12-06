@@ -33,7 +33,7 @@ Warehouse 2 owns the GL, VAT, statutory reports and the operational AR/AP docume
 postings defined in R2R. If an external ledger is added later, it consumes the API/outbox,
 never the database (X-22).
 
-The R2R rules in the canonical model are the build baseline. The policy decisions listed in
+The R2R rules in the canonical model are the build baseline. The remaining policy decisions listed in
 §11 still need sign-off before their affected slices.
 
 ## Explicitly out of scope for v1
@@ -74,16 +74,23 @@ first production slice; do not infer them from the legacy application.
 Known contradictions in these and other legacy documents are listed in model §7.3. Do not
 copy a requirement from either file without checking the model first.
 
-## Open decisions
+## Decided and open decisions
 
-The sixteen sign-off items are in model §11. Architectural decisions already taken are in
-`docs/adr/`: the GL is built in-house (ADR-0004), the database is rebuilt from the model
-(ADR-0005), purchase and sales orders share status codes (ADR-0006), event documents commit on
-entry (ADR-0007), and planned POs stay separate from purchase orders (ADR-0008). The sign-off
-items that block the first slices are:
+DEC-02 (receipt-driven WAC), DEC-03 (COGS at shipment, revenue at invoice issue),
+DEC-04 (FEFO/FIFO per product), DEC-26 (no implicit god mode) and DEC-27
+(session timeout, MFA and re-authentication) are recorded as decided in
+[`CONTEXT.md`](../../CONTEXT.md) and in model §8 and §11. They are no longer open
+gates.
 
-- **DEC-02/03** — receipt-driven WAC and COGS at shipment (blocks P2P, O2C and R2R posting).
-- **DEC-04/05/06** — lot master, per-location balances and FEFO/FIFO (blocks P2I stock).
+The remaining sign-off items are listed once in model §11. Architectural decisions
+already taken are in `docs/adr/`: the GL is built in-house (ADR-0004), the database
+is rebuilt from the model (ADR-0005), purchase and sales orders share status codes
+(ADR-0006), event documents commit on entry (ADR-0007), and planned POs stay
+separate from purchase orders (ADR-0008). The open items that block the first
+slices are:
+
+- **DEC-05/06** — lot master, per-location balances and paired decrements (blocks P2I stock).
+- **DEC-15** — operational close after shipped and invoiced (blocks O2C and R2R).
 - **DEC-19** — quantity precision by UoM (blocks the schema).
-- **DEC-20/26/27** — role model, break-glass access, MFA and session policy (blocks auth).
+- **DEC-20** — role model and segregation of duties (blocks auth).
 - **DEC-30/31** — order/count approval thresholds and credit-limit enforcement (blocks order acknowledgment and confirmation).

@@ -1,0 +1,48 @@
+"""Quantity precision is exact and governed by the unit of measure."""
+
+from __future__ import annotations
+
+from decimal import Decimal
+from typing import Any
+
+import pytest
+from sqlalchemy import Numeric
+
+from app.domains.platform.quantity import (
+    Quantity,
+    QuantityError,
+    precision_for_uom,
+    quantize_quantity,
+    sum_quantities,
+    to_quantity,
+    validate_quantity,
+)
+
+
+def test_X_04_uom_precision_applies_to_stock() -> None:
+    assert precision_for_uom("EA") == 0
+    assert precision_for_uom("KG") == 3
+    assert to_quantity("3.49", "EA") == Decimal("3")
+    assert to_quantity("3.50", "EA") == Decimal("4")
+    assert to_quantity("1.23456", "KG") == Decimal("1.235")
+    assert sum_quantities([Decimal("0.1"), Decimal("0.2")], "KG") == Decimal("0.300")
+
+    bad_float: Any = 1.5
+    with pytest.raises(QuantityError):
+        to_quantity(bad_float, "EA")
+    with pytest.raises(QuantityError):
+        validate_quantity(Decimal("0"), "EA")
+    with pytest.raises(QuantityError):
+        validate_quantity(Decimal("-1"), "KG")
+    with pytest.raises(QuantityError):
+        precision_for_uom("L")
+
+    quantity_type = Quantity()
+    assert isinstance(quantity_type.impl, Numeric)
+    assert quantity_type.impl.precision == 18
+    assert quantity_type.impl.scale == 4
+
+
+def test_quantity_precision_is_round_half_up() -> None:
+    assert quantize_quantity(Decimal("2.5"), 0) == Decimal("3")
+    assert quantize_quantity(Decimal("-2.5"), 0) == Decimal("-3")

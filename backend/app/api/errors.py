@@ -14,6 +14,7 @@ from starlette.responses import JSONResponse
 
 from app.core.config import Settings
 from app.core.errors import AppError, ErrorBody, ErrorResponse
+from app.domains.platform.idempotency import IdempotencyReplay
 
 logger = logging.getLogger(__name__)
 
@@ -100,6 +101,15 @@ def _handle_validation_error(request: Request, exc: Exception) -> JSONResponse:
     )
 
 
+def _handle_idempotent_replay(request: Request, exc: Exception) -> JSONResponse:
+    replay = cast(IdempotencyReplay, exc)
+    response = JSONResponse(status_code=replay.status_code, content=replay.body)
+    request_id = _get_request_id(request)
+    if request_id is not None:
+        response.headers[_request_id_header(request)] = request_id
+    return response
+
+
 def _handle_unhandled_exception(request: Request, exc: Exception) -> JSONResponse:
     logger.exception(
         "unhandled_exception method=%s path=%s",
@@ -119,6 +129,7 @@ def register_exception_handlers(app: FastAPI) -> None:
     """Attach the API error envelope handlers to ``app``."""
 
     app.add_exception_handler(AppError, _handle_app_error)
+    app.add_exception_handler(IdempotencyReplay, _handle_idempotent_replay)
     app.add_exception_handler(StarletteHTTPException, _handle_http_exception)
     app.add_exception_handler(RequestValidationError, _handle_validation_error)
     app.add_exception_handler(Exception, _handle_unhandled_exception)

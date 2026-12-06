@@ -1,0 +1,397 @@
+"""Atomic CSV import batches (X-29, X-30).
+
+The service reads and validates the whole file, then invokes each row's entity
+command inside nested transactions. Any failure rolls the whole batch back and
+marks the batch failed. A dry run executes the same commands inside a savepoint
+and always rolls it back, so nothing is stored.
+"""
+
+from __future__ import annotations
+
+import hashlib
+from dataclasses import dataclass
+from datetime import UTC, datetime
+
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.domains.platform.audit import AuditService
+from app.domains.platform.imports.definition import (
+    DEFAULT_IMPORT_REGISTRY,
+    ImportContext,
+    ImportDefinition,
+    ImportDefinitionError,
+    ImportDefinitionRegistry,
+    ImportMode,
+    ImportRow,
+)
+from app.domains.platform.imports.errors import (
+    ImportCommandError,
+    ImportRowError,
+    ImportValidationError,
+)
+from app.domains.platform.imports.reader import CsvDocument, CsvReader, CsvRow
+from app.domains.platform.models import ImportBatch
+from app.domains.platform.outbox import OutboxService
+
+
+class ImportBatchInProgress(RuntimeError):
+    """The same batch is already being processed."""
+
+
+@dataclass
+class ImportOutcome:
+    """Result of validating or committing one import file."""
+
+    batch: ImportBatch | None
+    success: bool
+    row_count: int
+    error_count: int
+    errors: list[ImportRowError]
+    dry_run: bool = False
+    replay: bool = False
+
+
+def get_import_registry() -> ImportDefinitionRegistry:
+    """FastAPI dependency returning the shared definition registry."""
+
+    return DEFAULT_IMPORT_REGISTRY
+
+
+def register_import_definition(definition: ImportDefinition) -> None:
+    """Register a definition with the process-wide registry."""
+
+    DEFAULT_IMPORT_REGISTRY.register(definition)
+
+
+class ImportBatchService:
+    """Validate, dry-run and commit one CSV file as an audited batch."""
+
+    def __init__(
+        self,
+        session: Session,
+        *,
+        registry: ImportDefinitionRegistry | None = None,
+        actor: str = "api",
+        request_id: str | None = None,
+        max_rows: int = 20_000,
+    ) -> None:
+        self._session = session
+        self._registry = registry or DEFAULT_IMPORT_REGISTRY
+        self._actor = actor
+        self._request_id = request_id
+        self._max_rows = max_rows
+
+    def execute(
+        self,
+        *,
+        definition_key: str,
+        mode: ImportMode,
+        file_name: str,
+        content: bytes,
+        dry_run: bool = False,
+    ) -> ImportOutcome:
+        definition = self._registry.get(definition_key)
+        if definition is None:
+            raise ImportDefinitionError(f"Unknown import definition {definition_key!r}.")
+
+        checksum = hashlib.sha256(content).hexdigest()
+        if not dry_run:
+            existing = self._find_batch(definition_key, mode, checksum)
+            if existing is not None:
+                return self._replay(existing)
+
+        document = CsvReader(max_rows=self._max_rows).read(content)
+
+        if dry_run:
+            return self._dry_run(definition, mode, document)
+
+        batch = self._create_batch(definition, mode, file_name, checksum)
+        return self._validate_and_commit(definition, mode, batch, document)
+
+    def _find_batch(
+        self, definition_key: str, mode: ImportMode, checksum: str
+    ) -> ImportBatch | None:
+        return self._session.execute(
+            select(ImportBatch).where(
+                ImportBatch.definition_key == definition_key,
+                ImportBatch.mode == mode.value,
+                ImportBatch.checksum == checksum,
+            )
+        ).scalar_one_or_none()
+
+    def _replay(self, batch: ImportBatch) -> ImportOutcome:
+        if batch.status == "VALIDATING":
+            raise ImportBatchInProgress("The same import file is already being processed.")
+        errors = [ImportRowError(**error) for error in batch.errors]
+        return ImportOutcome(
+            batch=batch,
+            success=batch.status == "COMMITTED",
+            row_count=batch.row_count,
+            error_count=batch.error_count,
+            errors=errors,
+            replay=True,
+        )
+
+    def _create_batch(
+        self,
+        definition: ImportDefinition,
+        mode: ImportMode,
+        file_name: str,
+        checksum: str,
+    ) -> ImportBatch:
+        batch = ImportBatch(
+            definition_key=definition.key,
+            mode=mode.value,
+            file_name=file_name[:255] or "upload.csv",
+            checksum=checksum,
+            status="VALIDATING",
+            actor=self._actor,
+        )
+        try:
+            with self._session.begin_nested():
+                self._session.add(batch)
+                self._session.flush()
+        except IntegrityError:
+            existing = self._find_batch(definition.key, mode, checksum)
+            if existing is None:
+                raise ImportBatchInProgress(
+                    "The same import file is already being processed."
+                ) from None
+            if existing.status == "VALIDATING":
+                raise ImportBatchInProgress(
+                    "The same import file is already being processed."
+                ) from None
+            return existing
+        return batch
+
+    def _dry_run(
+        self,
+        definition: ImportDefinition,
+        mode: ImportMode,
+        document: CsvDocument,
+    ) -> ImportOutcome:
+        rows, errors = self._validate_document(definition, document)
+        if errors:
+            return ImportOutcome(
+                batch=None,
+                success=False,
+                row_count=len(document.rows),
+                error_count=len(errors),
+                errors=errors,
+                dry_run=True,
+            )
+
+        savepoint = self._session.begin_nested()
+        try:
+            self._run_handlers(definition, mode, rows)
+        except ImportValidationError as exc:
+            errors = exc.errors
+        finally:
+            savepoint.rollback()
+
+        return ImportOutcome(
+            batch=None,
+            success=not errors,
+            row_count=len(rows),
+            error_count=len(errors),
+            errors=errors,
+            dry_run=True,
+        )
+
+    def _validate_and_commit(
+        self,
+        definition: ImportDefinition,
+        mode: ImportMode,
+        batch: ImportBatch,
+        document: CsvDocument,
+    ) -> ImportOutcome:
+        if batch.status != "VALIDATING":
+            # A concurrent request already completed the same checksum.
+            return self._replay(batch)
+
+        rows, errors = self._validate_document(definition, document)
+        if errors:
+            self._finish_failed(batch, errors, len(document.rows), len(rows))
+            return ImportOutcome(
+                batch=batch,
+                success=False,
+                row_count=len(document.rows),
+                error_count=len(errors),
+                errors=errors,
+            )
+
+        try:
+            self._run_handlers(definition, mode, rows)
+        except ImportValidationError as exc:
+            self._finish_failed(batch, exc.errors, len(document.rows), len(rows))
+            return ImportOutcome(
+                batch=batch,
+                success=False,
+                row_count=len(document.rows),
+                error_count=len(exc.errors),
+                errors=exc.errors,
+            )
+
+        self._finish_committed(batch, rows)
+        return ImportOutcome(
+            batch=batch,
+            success=True,
+            row_count=len(rows),
+            error_count=0,
+            errors=[],
+        )
+
+    def _validate_document(
+        self,
+        definition: ImportDefinition,
+        document: CsvDocument,
+    ) -> tuple[list[ImportRow], list[ImportRowError]]:
+        errors: list[ImportRowError] = list(document.errors)
+        if errors:
+            return [], errors
+
+        for header in definition.missing_columns(document.headers):
+            errors.append(
+                ImportRowError(
+                    row=1,
+                    column=header,
+                    message="Required column is missing from the header row.",
+                )
+            )
+        for header in definition.unknown_columns(document.headers):
+            errors.append(
+                ImportRowError(
+                    row=1,
+                    column=header,
+                    message="Column is not defined for this import.",
+                )
+            )
+        if errors:
+            return [], errors
+
+        valid_rows: list[ImportRow] = []
+        for csv_row in document.rows:
+            parsed, row_errors = definition.validate_row(self._to_import_row(csv_row))
+            if row_errors:
+                errors.extend(row_errors)
+            else:
+                valid_rows.append(parsed)
+        return valid_rows, errors
+
+    @staticmethod
+    def _to_import_row(csv_row: CsvRow) -> ImportRow:
+        return ImportRow(row_number=csv_row.row_number, values=csv_row.values, parsed={})
+
+    def _run_handlers(
+        self,
+        definition: ImportDefinition,
+        mode: ImportMode,
+        rows: list[ImportRow],
+    ) -> None:
+        context = ImportContext(
+            session=self._session,
+            actor=self._actor,
+            mode=mode,
+            definition=definition,
+        )
+        errors: list[ImportRowError] = []
+        outer = self._session.begin_nested()
+        for row in rows:
+            row_savepoint = self._session.begin_nested()
+            try:
+                definition.handler(row, context)
+            except ImportCommandError as exc:
+                row_savepoint.rollback()
+                errors.append(
+                    ImportRowError(
+                        row=row.row_number,
+                        column=exc.column,
+                        message=exc.message,
+                    )
+                )
+            except Exception as exc:
+                row_savepoint.rollback()
+                errors.append(
+                    ImportRowError(
+                        row=row.row_number,
+                        column="",
+                        message=f"Import command failed: {exc}",
+                    )
+                )
+            else:
+                row_savepoint.commit()
+        if errors:
+            outer.rollback()
+            raise ImportValidationError(errors)
+        outer.commit()
+
+    def _finish_failed(
+        self,
+        batch: ImportBatch,
+        errors: list[ImportRowError],
+        row_count: int,
+        valid_row_count: int,
+    ) -> None:
+        batch.status = "FAILED"
+        batch.row_count = row_count
+        batch.valid_row_count = valid_row_count
+        batch.error_count = len(errors)
+        batch.errors = [error.as_dict() for error in errors]
+        batch.finished_at = datetime.now(UTC)
+        AuditService(self._session).record(
+            actor=self._actor,
+            action="import.batch.failed",
+            entity_type="IMPORT_BATCH",
+            entity_id=str(batch.id),
+            source_document_type="IMPORT_BATCH",
+            source_document_id=str(batch.id),
+            before={"status": "VALIDATING"},
+            after={"status": "FAILED", "error_count": len(errors)},
+            request_id=self._request_id,
+        )
+        OutboxService(self._session).add(
+            event_type="import.batch.failed",
+            aggregate_type="IMPORT_BATCH",
+            aggregate_id=str(batch.id),
+            payload={
+                "batch_id": str(batch.id),
+                "definition_key": batch.definition_key,
+                "checksum": batch.checksum,
+                "error_count": len(errors),
+            },
+        )
+        self._session.flush()
+
+    def _finish_committed(self, batch: ImportBatch, rows: list[ImportRow]) -> None:
+        batch.status = "COMMITTED"
+        batch.row_count = len(rows)
+        batch.valid_row_count = len(rows)
+        batch.error_count = 0
+        batch.errors = []
+        batch.finished_at = datetime.now(UTC)
+        batch.summary = {"imported_rows": len(rows)}
+        AuditService(self._session).record(
+            actor=self._actor,
+            action="import.batch.committed",
+            entity_type="IMPORT_BATCH",
+            entity_id=str(batch.id),
+            source_document_type="IMPORT_BATCH",
+            source_document_id=str(batch.id),
+            before={"status": "VALIDATING"},
+            after={"status": "COMMITTED", "imported_rows": len(rows)},
+            request_id=self._request_id,
+        )
+        OutboxService(self._session).add(
+            event_type="import.batch.committed",
+            aggregate_type="IMPORT_BATCH",
+            aggregate_id=str(batch.id),
+            payload={
+                "batch_id": str(batch.id),
+                "definition_key": batch.definition_key,
+                "checksum": batch.checksum,
+                "row_count": len(rows),
+            },
+        )
+        self._session.flush()

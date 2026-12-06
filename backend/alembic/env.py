@@ -8,7 +8,12 @@ from alembic import context
 from sqlalchemy import create_engine, pool
 
 from app.core.config import get_settings
-from app.models.base import Base
+from app.domains.platform import models as platform_models
+from app.models import Base
+
+# Importing the platform models registers every mapped table with the metadata.
+# ``platform_models`` is intentionally imported for that side effect.
+_ = platform_models
 
 config = context.config
 
