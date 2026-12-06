@@ -12,11 +12,13 @@ from datetime import UTC, datetime
 from decimal import Decimal
 
 from sqlalchemy import (
+    BigInteger,
     Boolean,
     CheckConstraint,
     DateTime,
     ForeignKey,
     Index,
+    Integer,
     Numeric,
     String,
     Text,
@@ -68,6 +70,13 @@ class AppUser(Base, TimestampMixin):
     theme: Mapped[str | None] = mapped_column(String(20), nullable=True)
     theme_mode: Mapped[str | None] = mapped_column(String(10), nullable=True)
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    failed_password_attempts: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default=text("0")
+    )
+    failed_totp_attempts: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default=text("0")
+    )
+    locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     role_links: Mapped[list[UserRole]] = relationship(
         back_populates="user", cascade="all, delete-orphan", lazy="selectin"
@@ -291,9 +300,10 @@ class MfaCredential(Base):
         nullable=False,
         unique=True,
     )
-    secret: Mapped[str] = mapped_column(String(64), nullable=False)
+    secret: Mapped[str] = mapped_column(String(255), nullable=False)
     confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_used_counter: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
@@ -306,7 +316,7 @@ class MfaCredential(Base):
 
     user: Mapped[AppUser] = relationship(back_populates="mfa_credential")
 
-    __table_args__ = (CheckConstraint("length(secret) BETWEEN 16 AND 64", name="secret_length"),)
+    __table_args__ = (CheckConstraint("length(secret) BETWEEN 16 AND 255", name="secret_length"),)
 
 
 class ApprovalThreshold(Base, TimestampMixin):

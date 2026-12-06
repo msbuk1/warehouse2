@@ -53,15 +53,22 @@ New platform settings:
 | `WAREHOUSE2_OUTBOX_BATCH_SIZE` | `100` | Outbox dispatcher batch size used by the worker. |
 | `WAREHOUSE2_IMPORT_SYNC_ROW_LIMIT` | `20000` | Rows the CSV engine handles synchronously; a larger file is queued as a job. |
 | `WAREHOUSE2_TEST_DATABASE_URL` | none | Dedicated database for DB-backed tests; never the development database. |
-| `WAREHOUSE2_SECRET_KEY` | local placeholder | Keyed hash for session tokens. Replace it outside local development. |
+| `WAREHOUSE2_SECRET_KEY` | local placeholder | Keyed hash for session tokens and the local/test field-encryption key derivation. Replace it outside local development. |
+| `WAREHOUSE2_FIELD_ENCRYPTION_KEY` | derived locally | Fernet-compatible key that encrypts TOTP secrets at rest. Required in staging and production. |
 | `WAREHOUSE2_SESSION_IDLE_MINUTES` | `30` | Sliding idle timeout. |
 | `WAREHOUSE2_SESSION_ABSOLUTE_MINUTES` | `480` | Absolute session lifetime. |
 | `WAREHOUSE2_SESSION_COOKIE_NAME` | `warehouse2_session` | HttpOnly session cookie name. |
-| `WAREHOUSE2_SESSION_COOKIE_SECURE` | `false` | Set `true` behind HTTPS. |
+| `WAREHOUSE2_SESSION_COOKIE_SECURE` | `false` | Must be `true` in staging and production. |
 | `WAREHOUSE2_REAUTHENTICATION_MINUTES` | `5` | Window for privileged actions after re-authentication. |
+| `WAREHOUSE2_MFA_CHALLENGE_MINUTES` | `5` | A pending MFA sign-in must verify within this window. |
 | `WAREHOUSE2_BREAK_GLASS_MAX_MINUTES` | `120` | Longest permitted break-glass grant. |
 | `WAREHOUSE2_MFA_ISSUER` | `Warehouse 2` | Label shown in authenticator apps. |
 | `WAREHOUSE2_PASSWORD_MIN_LENGTH` | `12` | Minimum password length. |
+| `WAREHOUSE2_AUTH_MAX_ATTEMPTS` | `5` | Failed password or TOTP attempts before the account locks. |
+| `WAREHOUSE2_AUTH_LOCK_MINUTES` | `15` | Lockout window after too many failed attempts. |
+| `WAREHOUSE2_SCRYPT_N` | `32768` | scrypt CPU/memory factor. Staging and production require at least `131072`. |
+| `WAREHOUSE2_SCRYPT_R` | `8` | scrypt block-size factor. |
+| `WAREHOUSE2_SCRYPT_P` | `1` | scrypt parallelisation factor. |
 | `WAREHOUSE2_SEED_ADMIN_PASSWORD` | none | Password used only when the seed creates the initial administrator. |
 
 ## Database
@@ -119,8 +126,19 @@ outbox in `WAREHOUSE2_OUTBOX_BATCH_SIZE` batches:
 drive it without the polling loop.
 
 The API refuses to start in `staging` or `production` while
-`WAREHOUSE2_SECRET_KEY` still holds the local development default. Set a real
-secret there; local development and tests may keep the default.
+`WAREHOUSE2_SECRET_KEY` still holds the local development default, while
+`WAREHOUSE2_SESSION_COOKIE_SECURE` is false, while
+`WAREHOUSE2_FIELD_ENCRYPTION_KEY` is missing, or while `WAREHOUSE2_SCRYPT_N` is
+below `131072`. Set all four before deploying. Local development and tests may
+keep the defaults; local and test derive the field key from
+`WAREHOUSE2_SECRET_KEY` with HMAC-SHA256 over the fixed context
+`warehouse2:field-encryption:v1`.
+
+MFA secrets are stored encrypted. Self-service enrolment and replacement
+require a fresh re-authentication (and therefore the current TOTP when a
+factor is already confirmed), administrator resets require
+`identity:mfa:reset` plus re-authentication and are audited, accepted TOTP time
+steps cannot be replayed, and a password or MFA change revokes other sessions.
 
 ## Endpoints
 

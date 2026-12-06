@@ -135,7 +135,7 @@ export interface paths {
         put?: never;
         /**
          * Start or restart own MFA enrolment
-         * @description Return a fresh TOTP secret and provisioning URI for the current user.
+         * @description Replace the current user's TOTP factor after fresh re-authentication.
          */
         post: operations["enrol_mfa_api_v1_auth_mfa_enrol_post"];
         delete?: never;

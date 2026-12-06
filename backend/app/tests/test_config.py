@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pytest
+from cryptography.fernet import Fernet
 from pydantic import SecretStr, ValidationError
 
 from app.core.config import Settings
@@ -54,6 +55,9 @@ def test_custom_session_secret_is_accepted_in_production() -> None:
     settings = Settings(
         environment="production",
         secret_key=SecretStr("a-production-grade-session-secret"),
+        session_cookie_secure=True,
+        field_encryption_key=SecretStr(Fernet.generate_key().decode()),
+        scrypt_n=2**17,
     )
 
     assert settings.environment == "production"

@@ -38,8 +38,10 @@ def require_authenticated(
     if not token:
         raise AuthenticationRequiredError()
     settings: Settings = request.app.state.settings
-    row, user = SessionService(session, settings).resolve(token)
-    actor = SessionService(session, settings).actor_for(row, user)
+    sessions = SessionService(session, settings)
+    row, user = sessions.resolve(token)
+    sessions.ensure_mfa(row, user)
+    actor = sessions.actor_for(row, user)
     request.state.actor = actor
     return actor
 

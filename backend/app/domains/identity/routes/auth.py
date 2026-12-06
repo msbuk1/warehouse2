@@ -9,12 +9,17 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.core.db import get_db
-from app.core.errors import AuthenticationRequiredError, SessionExpiredError
-from app.core.security import verify_password
+from app.core.errors import (
+    AuthenticationRequiredError,
+    MfaRequiredError,
+    ReauthenticationRequiredError,
+    SessionExpiredError,
+)
 from app.domains.identity.context import ActorContext, PermissionScope
 from app.domains.identity.dependencies import (
     require_authenticated,
     require_permission,
+    require_reauthentication,
     session_token,
 )
 from app.domains.identity.models import AppUser, UserSession
@@ -79,6 +84,20 @@ def _authenticated_session(
     )
 
 
+def _mfa_required_out(
+    session: Session, settings: Settings, row: UserSession, user: AppUser
+) -> MfaRequiredSessionOut:
+    mfa = MfaService(session, settings)
+    enrolment_required, otpauth_uri = mfa.challenge_uri(user)
+    session.commit()
+    return MfaRequiredSessionOut(
+        challenge_id=row.id,
+        login=user.login,
+        enrollment_required=enrolment_required,
+        otpauth_uri=otpauth_uri,
+    )
+
+
 @router.post(
     "/sign-in",
     response_model=SessionOut,
@@ -97,7 +116,11 @@ def sign_in(
     audit = AuditService(session)
     users = UserService(session, settings)
     try:
-        user = users.authenticate(payload.login, payload.password)
+        user = users.authenticate(
+            payload.login,
+            payload.password,
+            request_id=_request_id(request),
+        )
     except AuthenticationRequiredError:
         audit.record(
             actor=payload.login.strip()[:100] or "unknown",
@@ -129,12 +152,6 @@ def sign_in(
         session.commit()
         return _authenticated_session(session, settings, row, user)
 
-    mfa = MfaService(session, settings)
-    credential = mfa.credential_for(user.id)
-    enrolment_required = credential is None or credential.confirmed_at is None
-    otpauth_uri: str | None = None
-    if enrolment_required:
-        _, otpauth_uri = mfa.start_enrolment(user)
     audit.record(
         actor=user.login,
         action="identity.mfa_challenge_issued",
@@ -142,13 +159,7 @@ def sign_in(
         entity_id=str(user.id),
         request_id=_request_id(request),
     )
-    session.commit()
-    return MfaRequiredSessionOut(
-        challenge_id=row.id,
-        login=user.login,
-        enrollment_required=enrolment_required,
-        otpauth_uri=otpauth_uri,
-    )
+    return _mfa_required_out(session, settings, row, user)
 
 
 @router.get(
@@ -175,20 +186,11 @@ def read_session(
     try:
         if row.state == "PENDING_MFA":
             pending, user = sessions.resolve_pending(token)
-            mfa = MfaService(session, settings)
-            credential = mfa.credential_for(user.id)
-            enrolment_required = credential is None or credential.confirmed_at is None
-            otpauth_uri = None
-            if enrolment_required:
-                _, otpauth_uri = mfa.start_enrolment(user)
-                session.commit()
-            return MfaRequiredSessionOut(
-                challenge_id=pending.id,
-                login=user.login,
-                enrollment_required=enrolment_required,
-                otpauth_uri=otpauth_uri,
-            )
+            return _mfa_required_out(session, settings, pending, user)
         resolved, user = sessions.resolve(token)
+        sessions.ensure_mfa(resolved, user)
+    except MfaRequiredError:
+        return _mfa_required_out(session, settings, row, user)
     except SessionExpiredError:
         _clear_session_cookie(response, settings)
         return ExpiredSessionOut()
@@ -219,7 +221,10 @@ def verify_mfa(
     row, user = sessions.resolve_pending(token)
     if row.id != payload.challenge_id:
         raise AuthenticationRequiredError("MFA challenge not found.")
-    if not MfaService(session, settings).verify(user, payload.code):
+    mfa = MfaService(session, settings)
+    credential = mfa.credential_for(user.id)
+    was_confirmed = credential is not None and credential.confirmed_at is not None
+    if not mfa.verify(user, payload.code, request_id=_request_id(request)):
         AuditService(session).record(
             actor=user.login,
             action="identity.mfa_failed",
@@ -230,6 +235,14 @@ def verify_mfa(
         session.commit()
         raise AuthenticationRequiredError("The MFA code was rejected.")
     sessions.activate_after_mfa(row)
+    if not was_confirmed:
+        sessions.revoke_other_sessions(
+            user.id,
+            keep_session_id=row.id,
+            actor=user.login,
+            request_id=_request_id(request),
+            reason="mfa_enrolment_confirmed",
+        )
     AuditService(session).record(
         actor=user.login,
         action="identity.mfa_verified",
@@ -274,23 +287,46 @@ def sign_out(
 def enrol_mfa(
     request: Request,
     session: Annotated[Session, Depends(get_db)],
-    actor: Annotated[ActorContext, Depends(require_authenticated)],
+    actor: Annotated[ActorContext, Depends(require_reauthentication)],
     _permission: Annotated[PermissionScope, Depends(require_permission("identity:self"))],
 ) -> MfaEnrolmentOut:
-    """Return a fresh TOTP secret and provisioning URI for the current user."""
+    """Replace the current user's TOTP factor after fresh re-authentication."""
 
     settings = _settings(request)
+    if actor.session_id is None:  # pragma: no cover - authenticated actors have a session
+        raise AuthenticationRequiredError()
     user = UserService(session, settings).get_user(actor.user_id)
-    credential, uri = MfaService(session, settings).start_enrolment(user)
+    mfa = MfaService(session, settings)
+    credential = mfa.credential_for(user.id)
+    if credential is not None and credential.confirmed_at is not None:
+        row = session.get(UserSession, actor.session_id)
+        if (
+            row is None
+            or row.reauthenticated_at is None
+            or row.reauthenticated_at < credential.confirmed_at
+        ):
+            raise ReauthenticationRequiredError(
+                "Re-authenticate with the current TOTP before replacing it."
+            )
+    enrolment = mfa.start_enrolment(user, rotate=True)
+    SessionService(session, settings).revoke_other_sessions(
+        user.id,
+        keep_session_id=actor.session_id,
+        actor=actor.login,
+        request_id=_request_id(request),
+        reason="mfa_enrolment_started",
+    )
     AuditService(session).record(
         actor=actor.login,
         action="identity.mfa_enrolment_started",
         entity_type="app_user",
         entity_id=str(user.id),
+        after={"rotated": True},
         request_id=_request_id(request),
+        privileged=True,
     )
     session.commit()
-    return MfaEnrolmentOut(secret=credential.secret, otpauth_uri=uri)
+    return MfaEnrolmentOut(secret=enrolment.secret, otpauth_uri=enrolment.otpauth_uri)
 
 
 @router.post(
@@ -302,21 +338,44 @@ def verify_enrolment(
     payload: MfaCodeRequest,
     request: Request,
     session: Annotated[Session, Depends(get_db)],
-    actor: Annotated[ActorContext, Depends(require_authenticated)],
+    actor: Annotated[ActorContext, Depends(require_reauthentication)],
     _permission: Annotated[PermissionScope, Depends(require_permission("identity:self"))],
 ) -> AuthenticatedSessionOut:
     """Verify a code against the current user's own credential."""
 
     settings = _settings(request)
+    if actor.session_id is None:  # pragma: no cover - authenticated actors have a session
+        raise AuthenticationRequiredError()
     user = UserService(session, settings).get_user(actor.user_id)
-    if not MfaService(session, settings).verify(user, payload.code):
+    mfa = MfaService(session, settings)
+    credential = mfa.credential_for(user.id)
+    was_confirmed = credential is not None and credential.confirmed_at is not None
+    if not mfa.verify(user, payload.code, request_id=_request_id(request)):
+        AuditService(session).record(
+            actor=user.login,
+            action="identity.mfa_failed",
+            entity_type="app_user",
+            entity_id=str(user.id),
+            request_id=_request_id(request),
+        )
+        session.commit()
         raise AuthenticationRequiredError("The MFA code was rejected.")
+    sessions = SessionService(session, settings)
+    if not was_confirmed:
+        sessions.revoke_other_sessions(
+            user.id,
+            keep_session_id=actor.session_id,
+            actor=actor.login,
+            request_id=_request_id(request),
+            reason="mfa_enrolment_confirmed",
+        )
     AuditService(session).record(
         actor=user.login,
         action="identity.mfa_enrolment_confirmed",
         entity_type="app_user",
         entity_id=str(user.id),
         request_id=_request_id(request),
+        privileged=True,
     )
     session.commit()
     row = session.get(UserSession, actor.session_id)
@@ -341,15 +400,38 @@ def reauthenticate(
 
     settings = _settings(request)
     user = UserService(session, settings).get_user(actor.user_id)
-    if not verify_password(payload.password, user.password_hash):
-        raise AuthenticationRequiredError("The password is not correct.")
+    users = UserService(session, settings)
+    try:
+        users.check_password(user, payload.password, request_id=_request_id(request))
+    except AuthenticationRequiredError:
+        AuditService(session).record(
+            actor=user.login,
+            action="identity.reauthentication_failed",
+            entity_type="app_user",
+            entity_id=str(user.id),
+            request_id=_request_id(request),
+            privileged=True,
+        )
+        session.commit()
+        raise
     mfa = MfaService(session, settings)
     credential = mfa.credential_for(user.id)
     if (
         credential is not None
         and credential.confirmed_at is not None
-        and (payload.code is None or not mfa.verify(user, payload.code))
+        and (
+            payload.code is None
+            or not mfa.verify(user, payload.code, request_id=_request_id(request))
+        )
     ):
+        AuditService(session).record(
+            actor=user.login,
+            action="identity.mfa_failed",
+            entity_type="app_user",
+            entity_id=str(user.id),
+            request_id=_request_id(request),
+        )
+        session.commit()
         raise AuthenticationRequiredError("The MFA code was rejected.")
     row = session.get(UserSession, actor.session_id)
     if row is None:  # pragma: no cover - defensive
@@ -417,6 +499,7 @@ def change_password(
         user=user,
         current_password=payload.current_password,
         new_password=payload.new_password,
+        keep_session_id=actor.session_id,
         request_id=_request_id(request),
     )
     return Response(status_code=204)

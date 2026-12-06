@@ -42,6 +42,14 @@ class SessionExpiredError(AppError):
     default_message = "The session has expired. Sign in again."
 
 
+class MfaRequiredError(AppError):
+    """An active session must complete MFA before it may continue (X-17)."""
+
+    status_code = 403
+    code = "mfa_required"
+    default_message = "Multi-factor authentication is required."
+
+
 class PermissionDeniedError(AppError):
     """The authenticated principal lacks the required scope (X-13, X-14)."""
 

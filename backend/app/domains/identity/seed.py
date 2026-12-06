@@ -141,7 +141,12 @@ def seed_identity(
         admin = AppUser(
             login=login,
             display_name=admin_display_name.strip() or "Administrator",
-            password_hash=hash_password(admin_password),
+            password_hash=hash_password(
+                admin_password,
+                n=settings.scrypt_n,
+                r=settings.scrypt_r,
+                p=settings.scrypt_p,
+            ),
             is_active=True,
             mfa_required=False,
         )

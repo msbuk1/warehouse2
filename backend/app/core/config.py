@@ -2,16 +2,22 @@
 
 from __future__ import annotations
 
+import base64
+import hashlib
+import hmac
 from functools import lru_cache
 from typing import Literal
 from urllib.parse import urlsplit
 
+from cryptography.fernet import Fernet
 from pydantic import AliasChoices, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _LOG_LEVELS = frozenset({"CRITICAL", "ERROR", "WARNING", "INFO", "DEBUG", "NOTSET"})
 _LOG_LEVEL_ALIASES = {"WARN": "WARNING", "FATAL": "CRITICAL"}
 _DEFAULT_SECRET_KEY = "local-development-session-key-change-me"
+_FIELD_KEY_CONTEXT = b"warehouse2:field-encryption:v1"
+_PRODUCTION_ENVIRONMENTS = frozenset({"staging", "production"})
 
 
 class Settings(BaseSettings):
@@ -43,6 +49,7 @@ class Settings(BaseSettings):
     import_sync_row_limit: int = Field(default=20_000, ge=1)
     test_database_url: SecretStr | None = None
     secret_key: SecretStr = SecretStr(_DEFAULT_SECRET_KEY)
+    field_encryption_key: SecretStr | None = None
     session_idle_minutes: int = Field(default=30, ge=1, le=1440)
     session_absolute_minutes: int = Field(default=480, ge=1, le=10080)
     session_cookie_name: str = "warehouse2_session"
@@ -50,7 +57,13 @@ class Settings(BaseSettings):
     reauthentication_minutes: int = Field(default=5, ge=1, le=60)
     break_glass_max_minutes: int = Field(default=120, ge=5, le=1440)
     mfa_issuer: str = "Warehouse 2"
+    mfa_challenge_minutes: int = Field(default=5, ge=1, le=60)
     password_min_length: int = Field(default=12, ge=8, le=128)
+    auth_max_attempts: int = Field(default=5, ge=1, le=20)
+    auth_lock_minutes: int = Field(default=15, ge=1, le=1440)
+    scrypt_n: int = Field(default=2**15, ge=2**14, le=2**20)
+    scrypt_r: int = Field(default=8, ge=1, le=64)
+    scrypt_p: int = Field(default=1, ge=1, le=16)
 
     @field_validator("database_url")
     @classmethod
@@ -90,16 +103,50 @@ class Settings(BaseSettings):
             raise ValueError("secret_key must be at least 16 characters.")
         return value
 
+    @field_validator("field_encryption_key")
+    @classmethod
+    def _validate_field_encryption_key(cls, value: SecretStr | None) -> SecretStr | None:
+        if value is None:
+            return None
+        key = value.get_secret_value().strip()
+        if not key:
+            return None
+        try:
+            Fernet(key.encode("ascii"))
+        except (TypeError, ValueError) as exc:
+            raise ValueError(
+                "field_encryption_key must be a Fernet-compatible urlsafe base64 key; "
+                "generate one with "
+                '`python -c "from cryptography.fernet import Fernet; '
+                'print(Fernet.generate_key().decode())"`.'
+            ) from exc
+        return SecretStr(key)
+
+    @field_validator("scrypt_n")
+    @classmethod
+    def _validate_scrypt_n(cls, value: int) -> int:
+        if value & (value - 1):
+            raise ValueError("scrypt_n must be a power of two.")
+        return value
+
     @model_validator(mode="after")
-    def _reject_default_secret_outside_development(self) -> Settings:
-        if (
-            self.environment in {"staging", "production"}
-            and self.secret_key.get_secret_value() == _DEFAULT_SECRET_KEY
-        ):
+    def _reject_insecure_production_defaults(self) -> Settings:
+        if self.environment not in _PRODUCTION_ENVIRONMENTS:
+            return self
+        if self.secret_key.get_secret_value() == _DEFAULT_SECRET_KEY:
             raise ValueError(
                 "secret_key still uses the local development default; set "
                 "WAREHOUSE2_SECRET_KEY before running in staging or production."
             )
+        if not self.session_cookie_secure:
+            raise ValueError("session_cookie_secure must be true in staging and production.")
+        if self.field_encryption_key is None:
+            raise ValueError(
+                "field_encryption_key must be set in staging and production; "
+                "set WAREHOUSE2_FIELD_ENCRYPTION_KEY to a Fernet-compatible key."
+            )
+        if self.scrypt_n < 2**17:
+            raise ValueError("scrypt_n must be at least 2**17 in staging and production.")
         return self
 
     @field_validator("test_database_url")
@@ -123,6 +170,33 @@ class Settings(BaseSettings):
         """Return the dedicated test connection string as plain text, if set."""
 
         return self.test_database_url.get_secret_value() if self.test_database_url else None
+
+    @property
+    def field_encryption_key_material(self) -> bytes:
+        """Return the Fernet key used for sensitive fields.
+
+        Outside local and test the key must be configured explicitly. Locally
+        it is derived from ``secret_key`` with HMAC-SHA256 over a fixed context,
+        then urlsafe-base64 encoded so it is a valid Fernet key::
+
+            base64.urlsafe_b64encode(
+                hmac.new(secret_key.encode(), b"warehouse2:field-encryption:v1",
+                         hashlib.sha256).digest()
+            )
+        """
+
+        if self.field_encryption_key is not None:
+            return self.field_encryption_key.get_secret_value().encode("ascii")
+        if self.environment in {"local", "test"}:
+            digest = hmac.new(
+                self.secret_key.get_secret_value().encode("utf-8"),
+                _FIELD_KEY_CONTEXT,
+                hashlib.sha256,
+            ).digest()
+            return base64.urlsafe_b64encode(digest)
+        raise RuntimeError(  # pragma: no cover - guarded by the model validator
+            "field_encryption_key is required outside local and test."
+        )
 
 
 @lru_cache

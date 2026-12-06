@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from fastapi import FastAPI
@@ -10,7 +11,9 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, select, text
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.core.config import get_settings
 from app.core.db import get_db
+from app.core.field_crypto import FieldCipher
 from app.core.security import hash_password, totp_code
 from app.domains.identity.models import (
     AppUser,
@@ -159,9 +162,34 @@ def credential_for(engine: Engine, login: str) -> MfaCredential | None:
         ).scalar_one_or_none()
 
 
-def mfa_code_for(engine: Engine, login: str) -> str | None:
+def mfa_secret_for(engine: Engine, login: str) -> str | None:
     credential = credential_for(engine, login)
-    return totp_code(credential.secret) if credential is not None else None
+    if credential is None:
+        return None
+    return FieldCipher.from_settings(get_settings()).decrypt(credential.secret)
+
+
+def mfa_code_for(
+    engine: Engine,
+    login: str,
+    *,
+    at: datetime | None = None,
+) -> str | None:
+    secret = mfa_secret_for(engine, login)
+    return totp_code(secret, at=at) if secret is not None else None
+
+
+def _mfa_codes(engine: Engine, login: str) -> Iterator[str]:
+    """Yield current and next-step codes; a replay rejects the earlier one."""
+
+    for step in range(0, 2):
+        code = mfa_code_for(
+            engine,
+            login,
+            at=datetime.now(UTC) + timedelta(seconds=30 * step),
+        )
+        if code is not None:
+            yield code
 
 
 def sign_in(
@@ -177,15 +205,19 @@ def sign_in(
     assert response.status_code == 200, response.text
     body: dict[str, object] = response.json()
     if body.get("status") == "mfa_required":
-        code = mfa_code_for(engine, login)
-        assert code is not None
-        verified = client.post(
-            "/api/v1/auth/mfa/verify",
-            json={"challenge_id": body["challenge_id"], "code": code},
-        )
-        assert verified.status_code == 200, verified.text
-        verified_body: dict[str, object] = verified.json()
-        return verified_body
+        challenge_id = body["challenge_id"]
+        last_response = None
+        for code in _mfa_codes(engine, login):
+            verified = client.post(
+                "/api/v1/auth/mfa/verify",
+                json={"challenge_id": challenge_id, "code": code},
+            )
+            if verified.status_code == 200:
+                verified_body: dict[str, object] = verified.json()
+                return verified_body
+            last_response = verified
+        assert last_response is not None
+        raise AssertionError(last_response.text)
     return body
 
 
@@ -195,9 +227,19 @@ def reauthenticate(
     login: str,
     password: str,
 ) -> None:
-    payload: dict[str, object] = {"password": password}
-    code = mfa_code_for(engine, login)
-    if code is not None:
-        payload["code"] = code
-    response = client.post("/api/v1/auth/reauthenticate", json=payload)
-    assert response.status_code == 200, response.text
+    credential = credential_for(engine, login)
+    if credential is None or credential.confirmed_at is None:
+        response = client.post("/api/v1/auth/reauthenticate", json={"password": password})
+        assert response.status_code == 200, response.text
+        return
+    last_response = None
+    for code in _mfa_codes(engine, login):
+        response = client.post(
+            "/api/v1/auth/reauthenticate",
+            json={"password": password, "code": code},
+        )
+        if response.status_code == 200:
+            return
+        last_response = response
+    assert last_response is not None
+    raise AssertionError(last_response.text)

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -13,19 +14,22 @@ from app.core.config import Settings
 from app.core.errors import (
     AuthenticationRequiredError,
     ConflictError,
+    MfaRequiredError,
     NotFoundError,
     PermissionDeniedError,
     SessionExpiredError,
     UnprocessableError,
 )
+from app.core.field_crypto import FieldCipher, FieldCipherError
 from app.core.security import (
     generate_session_token,
     generate_totp_secret,
     hash_password,
     otpauth_uri,
+    password_needs_rehash,
     session_token_hash,
     verify_password,
-    verify_totp,
+    verify_totp_counter,
 )
 from app.domains.identity.context import ActorContext, BreakGlassGrant
 from app.domains.identity.models import (
@@ -45,6 +49,8 @@ from app.domains.platform.audit import AuditService
 
 _SESSION_TOUCH_SECONDS = 30
 _SELF_PERMISSION = "identity:self"
+_MFA_RESET_PERMISSION = "identity:mfa:reset"
+_TOTP_SECRET_RE = re.compile(r"^[A-Z2-7]{16,64}$")
 
 
 def now_utc() -> datetime:
@@ -228,7 +234,12 @@ class UserService:
         user = AppUser(
             login=login,
             display_name=display_name.strip() or login,
-            password_hash=hash_password(password),
+            password_hash=hash_password(
+                password,
+                n=self._settings.scrypt_n,
+                r=self._settings.scrypt_r,
+                p=self._settings.scrypt_p,
+            ),
             is_active=True,
             mfa_required=mfa_required,
             location_scope=location_scope,
@@ -291,6 +302,16 @@ class UserService:
             user.location_scope = location_scope
         if mfa_required is not None:
             user.mfa_required = mfa_required
+        security_changed = (is_active is not None and is_active != before["is_active"]) or (
+            mfa_required is not None and mfa_required != before["mfa_required"]
+        )
+        if security_changed:
+            SessionService(self._session, self._settings).revoke_all_for_user(
+                user.id,
+                actor=actor.login,
+                request_id=request_id,
+                reason="user_security_changed",
+            )
         self._audit.record(
             actor=actor.login,
             action="identity.user_updated",
@@ -320,7 +341,14 @@ class UserService:
     ) -> AppUser:
         user = self.get_user(user_id)
         before = [role.code for role in self.role_summaries(user.id)]
-        self._replace_roles(actor=actor, user=user, role_codes=role_codes)
+        changed = self._replace_roles(actor=actor, user=user, role_codes=role_codes)
+        if changed:
+            SessionService(self._session, self._settings).revoke_all_for_user(
+                user.id,
+                actor=actor.login,
+                request_id=request_id,
+                reason="roles_changed",
+            )
         self._audit.record(
             actor=actor.login,
             action="identity.user_roles_changed",
@@ -399,14 +427,96 @@ class UserService:
         self._session.commit()
         return user
 
-    def authenticate(self, login: str, password: str) -> AppUser:
+    def authenticate(self, login: str, password: str, *, request_id: str | None = None) -> AppUser:
         user = self.get_user_by_login(login)
-        if user is None or not verify_password(password, user.password_hash):
+        if user is None:
             raise AuthenticationRequiredError("Invalid login or password.")
+        self.check_password(user, password, request_id=request_id)
         if not user.is_active:
             raise PermissionDeniedError("This account is inactive.")
         user.last_login_at = now_utc()
         return user
+
+    def check_password(
+        self,
+        user: AppUser,
+        password: str,
+        *,
+        request_id: str | None = None,
+    ) -> None:
+        """Verify a password, count failures and upgrade a weak hash."""
+
+        moment = now_utc()
+        if user.locked_until is not None and user.locked_until > moment:
+            self._audit.record(
+                actor=user.login,
+                action="identity.authentication_blocked",
+                entity_type="app_user",
+                entity_id=str(user.id),
+                reason="The account is temporarily locked.",
+                request_id=request_id,
+                privileged=True,
+            )
+            raise AuthenticationRequiredError("Invalid login or password.")
+        if not verify_password(password, user.password_hash):
+            self.record_failed_attempt(user, factor="password", request_id=request_id)
+            raise AuthenticationRequiredError("Invalid login or password.")
+        if password_needs_rehash(
+            user.password_hash,
+            n=self._settings.scrypt_n,
+            r=self._settings.scrypt_r,
+            p=self._settings.scrypt_p,
+        ):
+            user.password_hash = hash_password(
+                password,
+                n=self._settings.scrypt_n,
+                r=self._settings.scrypt_r,
+                p=self._settings.scrypt_p,
+            )
+            self._audit.record(
+                actor=user.login,
+                action="identity.password_rehashed",
+                entity_type="app_user",
+                entity_id=str(user.id),
+                request_id=request_id,
+                privileged=True,
+            )
+        user.failed_password_attempts = 0
+        if user.locked_until is not None and user.locked_until <= moment:
+            user.locked_until = None
+        self._session.flush()
+
+    def record_failed_attempt(
+        self,
+        user: AppUser,
+        *,
+        factor: str,
+        request_id: str | None = None,
+    ) -> None:
+        """Increment a failed factor counter and lock the account if needed."""
+
+        if factor == "password":
+            user.failed_password_attempts += 1
+            attempts = user.failed_password_attempts
+        else:
+            user.failed_totp_attempts += 1
+            attempts = user.failed_totp_attempts
+        if attempts >= self._settings.auth_max_attempts:
+            user.locked_until = now_utc() + timedelta(minutes=self._settings.auth_lock_minutes)
+            self._audit.record(
+                actor=user.login,
+                action="identity.account_locked",
+                entity_type="app_user",
+                entity_id=str(user.id),
+                after={
+                    "factor": factor,
+                    "attempts": attempts,
+                    "locked_until": user.locked_until,
+                },
+                request_id=request_id,
+                privileged=True,
+            )
+        self._session.flush()
 
     def requires_mfa(self, user: AppUser) -> bool:
         if user.mfa_required:
@@ -421,12 +531,46 @@ class UserService:
         user: AppUser,
         current_password: str,
         new_password: str,
+        keep_session_id: uuid.UUID | None = None,
         request_id: str | None = None,
     ) -> None:
         if not verify_password(current_password, user.password_hash):
+            self.record_failed_attempt(user, factor="password", request_id=request_id)
+            self._audit.record(
+                actor=actor.login,
+                action="identity.password_change_failed",
+                entity_type="app_user",
+                entity_id=str(user.id),
+                request_id=request_id,
+                privileged=True,
+            )
+            self._session.commit()
             raise AuthenticationRequiredError("The current password is not correct.")
         self._validate_password(new_password)
-        user.password_hash = hash_password(new_password)
+        user.password_hash = hash_password(
+            new_password,
+            n=self._settings.scrypt_n,
+            r=self._settings.scrypt_r,
+            p=self._settings.scrypt_p,
+        )
+        user.failed_password_attempts = 0
+        user.locked_until = None
+        sessions = SessionService(self._session, self._settings)
+        if keep_session_id is not None:
+            sessions.revoke_other_sessions(
+                user.id,
+                keep_session_id=keep_session_id,
+                actor=actor.login,
+                request_id=request_id,
+                reason="password_changed",
+            )
+        else:
+            sessions.revoke_all_for_user(
+                user.id,
+                actor=actor.login,
+                request_id=request_id,
+                reason="password_changed",
+            )
         self._audit.record(
             actor=actor.login,
             action="identity.password_changed",
@@ -444,7 +588,7 @@ class UserService:
         if len(password) < minimum:
             raise UnprocessableError(f"The password must be at least {minimum} characters long.")
 
-    def _replace_roles(self, *, actor: ActorContext, user: AppUser, role_codes: list[str]) -> None:
+    def _replace_roles(self, *, actor: ActorContext, user: AppUser, role_codes: list[str]) -> bool:
         codes = {code.strip().upper() for code in role_codes if code.strip()}
         roles = (
             self._session.execute(select(Role).where(Role.code.in_(codes))).scalars().all()
@@ -482,9 +626,11 @@ class UserService:
                 UserRole.revoked_at.is_(None),
             )
         ).all()
+        changed = False
         for link, role in active_links:
             if not role.is_break_glass and link.role_id not in wanted:
                 link.revoked_at = now_utc()
+                changed = True
         for role_id in wanted - current:
             self._session.add(
                 UserRole(
@@ -494,7 +640,9 @@ class UserService:
                     reason="Administrator role assignment.",
                 )
             )
+            changed = True
         self._session.flush()
+        return changed
 
     def _replace_permissions(
         self,
@@ -548,12 +696,17 @@ class SessionService:
     ) -> tuple[UserSession, str]:
         token = generate_session_token()
         moment = now_utc()
+        idle_minutes = (
+            self._settings.mfa_challenge_minutes
+            if state == "PENDING_MFA"
+            else self._settings.session_idle_minutes
+        )
         row = UserSession(
             user_id=user.id,
             token_hash=session_token_hash(token, self._settings.secret_key.get_secret_value()),
             state=state,
             last_seen_at=moment,
-            idle_expires_at=moment + timedelta(minutes=self._settings.session_idle_minutes),
+            idle_expires_at=moment + timedelta(minutes=idle_minutes),
             absolute_expires_at=moment + timedelta(minutes=self._settings.session_absolute_minutes),
             ip_address=ip_address,
             user_agent=(user_agent or "")[:255] or None,
@@ -632,6 +785,22 @@ class SessionService:
             break_glass_grants=access.break_glass_grants,
         )
 
+    def ensure_mfa(self, row: UserSession, user: AppUser) -> None:
+        """Reject an active session that now needs a verified MFA factor."""
+
+        if row.state != "ACTIVE" or row.mfa_verified_at is not None:
+            return
+        if not UserService(self._session, self._settings).requires_mfa(user):
+            return
+        moment = now_utc()
+        row.state = "PENDING_MFA"
+        row.idle_expires_at = min(
+            moment + timedelta(minutes=self._settings.mfa_challenge_minutes),
+            row.absolute_expires_at,
+        )
+        self._session.commit()
+        raise MfaRequiredError(details={"challenge_id": str(row.id)})
+
     def activate_after_mfa(self, row: UserSession) -> None:
         moment = now_utc()
         row.state = "ACTIVE"
@@ -657,7 +826,14 @@ class SessionService:
         )
         self._session.commit()
 
-    def revoke_all_for_user(self, user_id: uuid.UUID, *, actor: str, request_id: str | None) -> int:
+    def revoke_all_for_user(
+        self,
+        user_id: uuid.UUID,
+        *,
+        actor: str,
+        request_id: str | None,
+        reason: str | None = None,
+    ) -> int:
         rows = (
             self._session.execute(
                 select(UserSession).where(
@@ -676,12 +852,58 @@ class SessionService:
             action="identity.sessions_revoked",
             entity_type="app_user",
             entity_id=str(user_id),
-            after={"revoked": len(rows)},
+            after={"revoked": len(rows), "reason": reason},
             request_id=request_id,
             privileged=True,
         )
-        self._session.commit()
+        self._session.flush()
         return len(rows)
+
+    def revoke_other_sessions(
+        self,
+        user_id: uuid.UUID,
+        *,
+        keep_session_id: uuid.UUID,
+        actor: str,
+        request_id: str | None,
+        reason: str | None = None,
+    ) -> int:
+        rows = (
+            self._session.execute(
+                select(UserSession).where(
+                    UserSession.user_id == user_id,
+                    UserSession.id != keep_session_id,
+                    UserSession.revoked_at.is_(None),
+                )
+            )
+            .scalars()
+            .all()
+        )
+        moment = now_utc()
+        for row in rows:
+            row.revoked_at = moment
+        self._audit.record(
+            actor=actor,
+            action="identity.sessions_revoked",
+            entity_type="app_user",
+            entity_id=str(user_id),
+            after={
+                "revoked": len(rows),
+                "reason": reason,
+                "kept_session_id": str(keep_session_id),
+            },
+            request_id=request_id,
+            privileged=True,
+        )
+        self._session.flush()
+        return len(rows)
+
+
+@dataclass(frozen=True)
+class MfaEnrolment:
+    credential: MfaCredential
+    secret: str
+    otpauth_uri: str
 
 
 class MfaService:
@@ -691,34 +913,104 @@ class MfaService:
         self._session = session
         self._settings = settings
         self._audit = AuditService(session)
+        self._cipher = FieldCipher.from_settings(settings)
 
     def credential_for(self, user_id: uuid.UUID) -> MfaCredential | None:
         return self._session.execute(
             select(MfaCredential).where(MfaCredential.user_id == user_id)
         ).scalar_one_or_none()
 
-    def start_enrolment(self, user: AppUser) -> tuple[MfaCredential, str]:
-        credential = self.credential_for(user.id)
-        if credential is None:
-            credential = MfaCredential(user_id=user.id, secret=generate_totp_secret())
-            self._session.add(credential)
-        else:
-            credential.secret = generate_totp_secret()
-            credential.confirmed_at = None
-        self._session.flush()
-        uri = otpauth_uri(self._settings.mfa_issuer, user.login, credential.secret)
-        return credential, uri
+    def _plaintext_secret(self, credential: MfaCredential) -> tuple[str, bool]:
+        """Return ``(secret, is_legacy_plaintext)`` for a stored credential."""
 
-    def verify(self, user: AppUser, code: str) -> bool:
+        if self._cipher.is_encrypted(credential.secret):
+            return self._cipher.decrypt(credential.secret), False
+        if _TOTP_SECRET_RE.fullmatch(credential.secret):
+            return credential.secret, True
+        raise FieldCipherError("The stored MFA secret is neither encrypted nor plain base32.")
+
+    def start_enrolment(self, user: AppUser, *, rotate: bool = False) -> MfaEnrolment:
+        """Create or rotate a TOTP credential and return the provisioning URI.
+
+        A confirmed credential is only replaced when the caller has already
+        proved the current factor and passes ``rotate=True``.
+        """
+
+        credential = self.credential_for(user.id)
+        if credential is None:
+            secret = generate_totp_secret()
+            credential = MfaCredential(user_id=user.id, secret=self._cipher.encrypt(secret))
+            self._session.add(credential)
+        elif credential.confirmed_at is None or rotate:
+            secret = generate_totp_secret()
+            credential.secret = self._cipher.encrypt(secret)
+            credential.confirmed_at = None
+            credential.last_used_at = None
+            credential.last_used_counter = None
+        else:
+            secret, _ = self._plaintext_secret(credential)
+        self._session.flush()
+        return MfaEnrolment(
+            credential=credential,
+            secret=secret,
+            otpauth_uri=otpauth_uri(self._settings.mfa_issuer, user.login, secret),
+        )
+
+    def challenge_uri(self, user: AppUser) -> tuple[bool, str | None]:
+        """Return ``(enrolment_required, otpauth_uri)`` for a sign-in challenge."""
+
+        credential = self.credential_for(user.id)
+        if credential is not None and credential.confirmed_at is not None:
+            return False, None
+        enrolment = self.start_enrolment(user, rotate=False)
+        return True, enrolment.otpauth_uri
+
+    def verify(
+        self,
+        user: AppUser,
+        code: str,
+        *,
+        at: datetime | None = None,
+        request_id: str | None = None,
+    ) -> bool:
+        """Verify a TOTP code and reject a replayed time step (X-17)."""
+
+        moment = now_utc()
+        if user.locked_until is not None and user.locked_until > moment:
+            self._audit.record(
+                actor=user.login,
+                action="identity.authentication_blocked",
+                entity_type="app_user",
+                entity_id=str(user.id),
+                reason="The account is temporarily locked.",
+                request_id=request_id,
+                privileged=True,
+            )
+            return False
         credential = self.credential_for(user.id)
         if credential is None:
             return False
-        if not verify_totp(credential.secret, code):
+        try:
+            secret, legacy_plaintext = self._plaintext_secret(credential)
+        except FieldCipherError:
             return False
-        moment = now_utc()
-        if credential.confirmed_at is None:
-            credential.confirmed_at = moment
+        counter = verify_totp_counter(secret, code, at=at)
+        if counter is None or (
+            credential.last_used_counter is not None and counter <= credential.last_used_counter
+        ):
+            UserService(self._session, self._settings).record_failed_attempt(
+                user, factor="totp", request_id=request_id
+            )
+            return False
+        credential.confirmed_at = credential.confirmed_at or moment
         credential.last_used_at = moment
+        credential.last_used_counter = counter
+        if legacy_plaintext:
+            credential.secret = self._cipher.encrypt(secret)
+        user.failed_totp_attempts = 0
+        if user.locked_until is not None and user.locked_until <= moment:
+            user.locked_until = None
+        self._session.flush()
         return True
 
     def reset(
@@ -728,14 +1020,32 @@ class MfaService:
         user: AppUser,
         request_id: str | None = None,
     ) -> None:
+        """Delete another user's factor, revoke their sessions and audit it."""
+
+        if not actor.has_permission(_MFA_RESET_PERMISSION):
+            raise PermissionDeniedError(
+                "You do not have permission to reset MFA credentials.",
+                details={"required_scope": _MFA_RESET_PERMISSION},
+            )
         credential = self.credential_for(user.id)
+        enrolled = credential is not None
         if credential is not None:
             self._session.delete(credential)
+        user.failed_totp_attempts = 0
+        user.locked_until = None
+        SessionService(self._session, self._settings).revoke_all_for_user(
+            user.id,
+            actor=actor.login,
+            request_id=request_id,
+            reason="mfa_reset",
+        )
         self._audit.record(
             actor=actor.login,
             action="identity.mfa_reset",
             entity_type="app_user",
             entity_id=str(user.id),
+            before={"enrolled": enrolled},
+            after={"enrolled": False},
             request_id=request_id,
             privileged=True,
         )
@@ -815,6 +1125,12 @@ class BreakGlassService:
         )
         self._session.add(assignment)
         self._session.flush()
+        SessionService(self._session, self._settings).revoke_all_for_user(
+            target.id,
+            actor=actor.login,
+            request_id=request_id,
+            reason="break_glass_granted",
+        )
         self._audit.record(
             actor=actor.login,
             action="identity.break_glass_granted",
@@ -875,6 +1191,12 @@ class BreakGlassService:
         if assignment.revoked_at is not None:
             raise ConflictError("Break-glass access is already revoked.")
         assignment.revoked_at = now_utc()
+        SessionService(self._session, self._settings).revoke_all_for_user(
+            assignment.user_id,
+            actor=actor.login,
+            request_id=request_id,
+            reason="break_glass_revoked",
+        )
         self._audit.record(
             actor=actor.login,
             action="identity.break_glass_revoked",
@@ -990,6 +1312,8 @@ class RoleService:
         request_id: str | None = None,
     ) -> Role:
         role = self.get_role(role_id)
+        if role.is_system and requires_mfa is not None and requires_mfa != role.requires_mfa:
+            raise UnprocessableError("requires_mfa cannot be changed on a system role.")
         before = {
             "name": role.name,
             "description": role.description,
@@ -1001,6 +1325,21 @@ class RoleService:
             role.description = description
         if requires_mfa is not None:
             role.requires_mfa = requires_mfa
+        if role.requires_mfa != before["requires_mfa"]:
+            user_ids = self._session.execute(
+                select(UserRole.user_id).where(
+                    UserRole.role_id == role.id,
+                    UserRole.revoked_at.is_(None),
+                )
+            ).scalars()
+            sessions = SessionService(self._session, self._settings)
+            for user_id in sorted(set(user_ids.all())):
+                sessions.revoke_all_for_user(
+                    user_id,
+                    actor=actor.login,
+                    request_id=request_id,
+                    reason="role_mfa_changed",
+                )
         self._audit.record(
             actor=actor.login,
             action="identity.role_updated",

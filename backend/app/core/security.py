@@ -1,9 +1,8 @@
 """Password hashing, session tokens and TOTP primitives.
 
-Everything here is pure standard-library code so that authentication does not
-add a runtime dependency. Values are encoded into self-describing strings where
-they are persisted. Session tokens are random and only their keyed hash is
-stored (X-17).
+Session tokens are random and only their keyed hash is stored. Password hashes
+are self-describing, so the work factor used to create a hash can be read back
+and upgraded on a successful sign-in (X-17).
 """
 
 from __future__ import annotations
@@ -17,15 +16,21 @@ import struct
 from datetime import UTC, datetime
 from urllib.parse import quote, urlencode
 
-_SCRYPT_N = 2**14
+_SCRYPT_N = 2**15
 _SCRYPT_R = 8
 _SCRYPT_P = 1
 _SCRYPT_DKLEN = 64
 _SALT_BYTES = 16
-_TOTP_STEP_SECONDS = 30
+TOTP_STEP_SECONDS = 30
 _TOTP_DIGITS = 6
 
 PASSWORD_SCHEME = "scrypt"
+
+
+def _scrypt_maxmem(n: int, r: int) -> int:
+    """Return an OpenSSL memory limit that fits scrypt's 128*N*r requirement."""
+
+    return max(32 * 1024 * 1024, 128 * n * r * 2)
 
 
 class PasswordHashError(ValueError):
@@ -43,7 +48,13 @@ def _b64decode(value: str) -> bytes:
         raise PasswordHashError("The stored password hash is not valid base64.") from exc
 
 
-def hash_password(password: str) -> str:
+def hash_password(
+    password: str,
+    *,
+    n: int = _SCRYPT_N,
+    r: int = _SCRYPT_R,
+    p: int = _SCRYPT_P,
+) -> str:
     """Return a self-describing scrypt hash for ``password``."""
 
     if not password:
@@ -52,15 +63,13 @@ def hash_password(password: str) -> str:
     digest = hashlib.scrypt(
         password.encode("utf-8"),
         salt=salt,
-        n=_SCRYPT_N,
-        r=_SCRYPT_R,
-        p=_SCRYPT_P,
+        n=n,
+        r=r,
+        p=p,
         dklen=_SCRYPT_DKLEN,
+        maxmem=_scrypt_maxmem(n, r),
     )
-    return (
-        f"{PASSWORD_SCHEME}${_SCRYPT_N}${_SCRYPT_R}${_SCRYPT_P}$"
-        f"{_b64encode(salt)}${_b64encode(digest)}"
-    )
+    return f"{PASSWORD_SCHEME}${n}${r}${p}${_b64encode(salt)}${_b64encode(digest)}"
 
 
 def verify_password(password: str, encoded: str) -> bool:
@@ -79,10 +88,43 @@ def verify_password(password: str, encoded: str) -> bool:
             r=int(r),
             p=int(p),
             dklen=len(expected),
+            maxmem=_scrypt_maxmem(int(n), int(r)),
         )
     except (ValueError, PasswordHashError):
         return False
     return hmac.compare_digest(candidate, expected)
+
+
+def password_hash_parameters(encoded: str) -> tuple[int, int, int] | None:
+    """Return ``(n, r, p)`` from a stored hash, or ``None`` when malformed."""
+
+    try:
+        scheme, n, r, p, _salt_b64, _digest_b64 = encoded.split("$", 5)
+        if scheme != PASSWORD_SCHEME:
+            return None
+        return int(n), int(r), int(p)
+    except (ValueError, PasswordHashError):
+        return None
+
+
+def password_needs_rehash(
+    encoded: str,
+    *,
+    n: int,
+    r: int,
+    p: int,
+) -> bool:
+    """Return whether a stored hash is weaker than the configured parameters."""
+
+    stored = password_hash_parameters(encoded)
+    if stored is None:
+        return True
+    stored_n, stored_r, stored_p = stored
+    if stored_n != n:
+        return stored_n < n
+    if stored_r != r:
+        return stored_r < r
+    return stored_p < p
 
 
 def generate_session_token() -> str:
@@ -107,9 +149,11 @@ def generate_totp_secret() -> str:
     return base64.b32encode(secrets.token_bytes(20)).decode("ascii").rstrip("=")
 
 
-def _totp_counter(at: datetime) -> int:
+def totp_time_step(at: datetime) -> int:
+    """Return the RFC 6238 time-step counter for ``at``."""
+
     moment = at if at.tzinfo is not None else at.replace(tzinfo=UTC)
-    return int(moment.timestamp()) // _TOTP_STEP_SECONDS
+    return int(moment.timestamp()) // TOTP_STEP_SECONDS
 
 
 def totp_code(secret: str, at: datetime | None = None) -> str:
@@ -117,30 +161,45 @@ def totp_code(secret: str, at: datetime | None = None) -> str:
 
     padded = secret + "=" * (-len(secret) % 8)
     key = base64.b32decode(padded, casefold=True)
-    counter = _totp_counter(at or datetime.now(UTC))
+    counter = totp_time_step(at or datetime.now(UTC))
     digest = hmac.new(key, struct.pack(">Q", counter), hashlib.sha1).digest()
     offset = digest[-1] & 0x0F
     value = struct.unpack(">I", digest[offset : offset + 4])[0] & 0x7FFFFFFF
     return str(value % (10**_TOTP_DIGITS)).zfill(_TOTP_DIGITS)
 
 
-def verify_totp(secret: str, code: str, at: datetime | None = None, window: int = 1) -> bool:
-    """Verify a TOTP code allowing one step of clock skew either side."""
+def verify_totp_counter(
+    secret: str,
+    code: str,
+    at: datetime | None = None,
+    window: int = 1,
+) -> int | None:
+    """Return the accepted time-step counter, or ``None`` when it is invalid.
+
+    Allowing one step of clock skew either side is standard for TOTP. Callers
+    persist the returned counter to reject replayed codes (X-17).
+    """
 
     candidate = code.strip()
     if len(candidate) != _TOTP_DIGITS or not candidate.isdigit():
-        return False
+        return None
     moment = at or datetime.now(UTC)
     for offset in range(-window, window + 1):
-        shifted = moment.timestamp() + offset * _TOTP_STEP_SECONDS
+        shifted = moment.timestamp() + offset * TOTP_STEP_SECONDS
         check_at = datetime.fromtimestamp(shifted, tz=UTC)
         try:
             expected = totp_code(secret, check_at)
         except (ValueError, binascii.Error):
-            return False
+            return None
         if hmac.compare_digest(candidate, expected):
-            return True
-    return False
+            return totp_time_step(check_at)
+    return None
+
+
+def verify_totp(secret: str, code: str, at: datetime | None = None, window: int = 1) -> bool:
+    """Verify a TOTP code allowing one step of clock skew either side."""
+
+    return verify_totp_counter(secret, code, at=at, window=window) is not None
 
 
 def otpauth_uri(issuer: str, login: str, secret: str) -> str:
@@ -153,7 +212,7 @@ def otpauth_uri(issuer: str, login: str, secret: str) -> str:
             "issuer": issuer,
             "algorithm": "SHA1",
             "digits": _TOTP_DIGITS,
-            "period": _TOTP_STEP_SECONDS,
+            "period": TOTP_STEP_SECONDS,
         }
     )
     return f"otpauth://totp/{label}?{query}"
