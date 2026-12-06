@@ -44,19 +44,26 @@ const SOD_PERMISSION_PAIRS: Array<[string, string]> = [
   ["inventory:count:create", "inventory:count:approve"],
 ];
 
-function hasSodConflict(permissionCodes: string[]): boolean {
+function hasSodConflict(permissionCodes: Iterable<string>): boolean {
+  const codes = new Set(permissionCodes);
   return SOD_PERMISSION_PAIRS.some(
-    ([create, approve]) =>
-      permissionCodes.includes(create) && permissionCodes.includes(approve),
+    ([create, approve]) => codes.has(create) && codes.has(approve),
   );
 }
 
 export interface UserFormPageProps {
   userId?: string;
+  canManage: boolean;
   canGrant: boolean;
+  canViewRoles: boolean;
 }
 
-export function UserFormPage({ userId, canGrant }: UserFormPageProps) {
+export function UserFormPage({
+  userId,
+  canManage,
+  canGrant,
+  canViewRoles,
+}: UserFormPageProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { showToast } = useToast();
@@ -67,7 +74,10 @@ export function UserFormPage({ userId, canGrant }: UserFormPageProps) {
     ...userQueryOptions(userId ?? "new"),
     enabled: editing,
   });
-  const rolesQuery = useQuery(rolesQueryOptions());
+  const rolesQuery = useQuery({
+    ...rolesQueryOptions(),
+    enabled: canViewRoles,
+  });
   const permissionsQuery = useQuery({
     ...permissionsQueryOptions(),
     enabled: canGrant,
@@ -95,7 +105,18 @@ export function UserFormPage({ userId, canGrant }: UserFormPageProps) {
     },
   });
   const selectedPermissionCodes = useWatch({ control, name: "permissionCodes" }) ?? [];
-  const sodConflict = hasSodConflict(selectedPermissionCodes);
+  const selectedRoleCodes = useWatch({ control, name: "roleCodes" }) ?? [];
+  const effectivePermissionCodes = new Set(selectedPermissionCodes);
+  if (canViewRoles) {
+    for (const role of rolesQuery.data ?? []) {
+      if (selectedRoleCodes.includes(role.code)) {
+        for (const code of role.permissions) {
+          effectivePermissionCodes.add(code);
+        }
+      }
+    }
+  }
+  const sodConflict = hasSodConflict(effectivePermissionCodes);
 
   useEffect(() => {
     const user = userQuery.data;
@@ -133,6 +154,9 @@ export function UserFormPage({ userId, canGrant }: UserFormPageProps) {
 
   const onSubmit = handleSubmit(async (values) => {
     setFormError(null);
+    if (!canManage) {
+      return;
+    }
     try {
       const locationScope = values.locationScope
         .split(",")
@@ -146,9 +170,24 @@ export function UserFormPage({ userId, canGrant }: UserFormPageProps) {
             values.permissionCodes.some(
               (code) => !originalGrants.includes(code),
             ));
+        const originalRoles = userQuery.data?.roles.map((role) => role.code) ?? [];
+        const rolesChanged =
+          values.roleCodes.length !== originalRoles.length ||
+          values.roleCodes.some((code) => !originalRoles.includes(code));
+        const sodOverrideReason = values.sodOverrideReason.trim();
         if (grantsChanged && values.grantReason.trim().length < 3) {
           setFormError(
             "A REASON OF AT LEAST 3 CHARACTERS IS REQUIRED WHEN EXPLICIT GRANTS CHANGE.",
+          );
+          return;
+        }
+        if (
+          sodConflict &&
+          (grantsChanged || rolesChanged) &&
+          sodOverrideReason.length < 3
+        ) {
+          setFormError(
+            "A SEGREGATION-OF-DUTIES OVERRIDE REASON IS REQUIRED WHEN THE CHANGE INTRODUCES BOTH CREATE AND APPROVE DUTIES.",
           );
           return;
         }
@@ -159,29 +198,37 @@ export function UserFormPage({ userId, canGrant }: UserFormPageProps) {
           clear_location_scope: locationScope.length === 0,
           mfa_required: values.mfaRequired,
         });
-        await setUserRoles(userId, values.roleCodes);
+        const sodOverrideForRequest =
+          sodConflict && sodOverrideReason.length >= 3
+            ? sodOverrideReason
+            : undefined;
+        await setUserRoles(
+          userId,
+          values.roleCodes,
+          undefined,
+          sodOverrideForRequest,
+        );
         if (grantsChanged) {
           await setUserPermissions(
             userId,
             values.permissionCodes,
             values.grantReason.trim(),
+            sodOverrideForRequest,
           );
         }
       } else {
         const grantReason = values.grantReason.trim();
-        if (canGrant && values.permissionCodes.length > 0) {
-          if (grantReason.length < 3) {
-            setFormError(
-              "A REASON OF AT LEAST 3 CHARACTERS IS REQUIRED WHEN EXPLICIT GRANTS ARE SELECTED.",
-            );
-            return;
-          }
-          if (sodConflict && values.sodOverrideReason.trim().length < 3) {
-            setFormError(
-              "A SEGREGATION-OF-DUTIES OVERRIDE REASON IS REQUIRED WHEN THE GRANT SET INCLUDES BOTH CREATE AND APPROVE DUTIES.",
-            );
-            return;
-          }
+        if (canGrant && values.permissionCodes.length > 0 && grantReason.length < 3) {
+          setFormError(
+            "A REASON OF AT LEAST 3 CHARACTERS IS REQUIRED WHEN EXPLICIT GRANTS ARE SELECTED.",
+          );
+          return;
+        }
+        if (sodConflict && values.sodOverrideReason.trim().length < 3) {
+          setFormError(
+            "A SEGREGATION-OF-DUTIES OVERRIDE REASON IS REQUIRED WHEN THE EFFECTIVE PERMISSIONS INCLUDE BOTH CREATE AND APPROVE DUTIES.",
+          );
+          return;
         }
         const created = await createUser({
           login: values.login,
@@ -192,11 +239,18 @@ export function UserFormPage({ userId, canGrant }: UserFormPageProps) {
           grant_reason:
             canGrant && values.permissionCodes.length > 0 ? grantReason : null,
           sod_override_reason:
-            canGrant && sodConflict ? values.sodOverrideReason.trim() : null,
+            sodConflict && values.sodOverrideReason.trim().length >= 3
+              ? values.sodOverrideReason.trim()
+              : null,
           location_scope: locationScope.length ? locationScope : null,
           mfa_required: values.mfaRequired,
         });
-        await setUserRoles(created.id, values.roleCodes);
+        await setUserRoles(
+          created.id,
+          values.roleCodes,
+          undefined,
+          values.sodOverrideReason.trim() || undefined,
+        );
       }
       await queryClient.invalidateQueries({ queryKey: ["identity", "users"] });
       showToast(editing ? "USER UPDATED." : "USER CREATED.");
@@ -228,14 +282,20 @@ export function UserFormPage({ userId, canGrant }: UserFormPageProps) {
             <Link className="btn" to="/admin/users">
               [ CANCEL ]
             </Link>
-            <Button
-              variant="primary"
-              type="submit"
-              form="user-form"
-              disabled={isSubmitting}
-            >
-              {isSubmitting ? "[ SAVING ... ]" : "[ SAVE ]"}
-            </Button>
+            {canManage ? (
+              <Button
+                variant="primary"
+                type="submit"
+                form="user-form"
+                disabled={isSubmitting}
+              >
+                {isSubmitting ? "[ SAVING ... ]" : "[ SAVE ]"}
+              </Button>
+            ) : (
+              <span className="cell-sub" data-testid="user-read-only">
+                READ ONLY · identity:users:manage REQUIRED
+              </span>
+            )}
           </>
         }
       />
@@ -262,7 +322,7 @@ export function UserFormPage({ userId, canGrant }: UserFormPageProps) {
                     <Input
                       id="user-login"
                       autoComplete="off"
-                      disabled={editing}
+                      disabled={editing || !canManage}
                       {...register("login")}
                     />
                   </Field>
@@ -272,7 +332,11 @@ export function UserFormPage({ userId, canGrant }: UserFormPageProps) {
                     required
                     error={errors.displayName?.message}
                   >
-                    <Input id="user-display-name" {...register("displayName")} />
+                    <Input
+                      id="user-display-name"
+                      disabled={!canManage}
+                      {...register("displayName")}
+                    />
                   </Field>
                   {!editing ? (
                     <Field
@@ -302,18 +366,41 @@ export function UserFormPage({ userId, canGrant }: UserFormPageProps) {
                     <Input
                       id="user-location-scope"
                       placeholder="WH1, WH2"
+                      disabled={!canManage}
                       {...register("locationScope")}
                     />
                   </Field>
                   <label className="check-row">
-                    <input type="checkbox" {...register("isActive")} />
+                    <input
+                      type="checkbox"
+                      disabled={!canManage}
+                      {...register("isActive")}
+                    />
                     <span>ACTIVE</span>
                   </label>
                   <label className="check-row">
-                    <input type="checkbox" {...register("mfaRequired")} />
+                    <input
+                      type="checkbox"
+                      disabled={!canManage}
+                      {...register("mfaRequired")}
+                    />
                     <span>REQUIRE MFA REGARDLESS OF ROLE</span>
                   </label>
                 </div>
+                {sodConflict ? (
+                  <Field
+                    label="SOD OVERRIDE REASON"
+                    htmlFor="user-sod-override-reason"
+                    hint="THE EFFECTIVE PERMISSIONS INCLUDE CREATE AND APPROVE DUTIES. RECORD WHY THIS IS SAFE."
+                    className="field--full"
+                  >
+                    <Input
+                      id="user-sod-override-reason"
+                      disabled={!canManage}
+                      {...register("sodOverrideReason")}
+                    />
+                  </Field>
+                ) : null}
               </div>
             </PanelBody>
           </Panel>
@@ -321,7 +408,14 @@ export function UserFormPage({ userId, canGrant }: UserFormPageProps) {
           <Panel aria-labelledby="user-roles-title">
             <PanelHead title="ROLES" id="user-roles-title" meta="02" />
             <PanelBody>
-              {rolesQuery.isPending ? (
+              {!canViewRoles ? (
+                <div className="empty-state" data-testid="roles-scope-missing">
+                  ROLE CATALOGUE REQUIRES identity:roles:view.
+                  {(userQuery.data?.roles ?? []).length > 0
+                    ? ` ASSIGNED: ${userQuery.data?.roles.map((role) => role.code).join(", ")}.`
+                    : ""}
+                </div>
+              ) : rolesQuery.isPending ? (
                 <div className="empty-state">LOADING ROLES ...</div>
               ) : rolesQuery.isError ? (
                 <div className="error-state" role="alert">
@@ -336,6 +430,7 @@ export function UserFormPage({ userId, canGrant }: UserFormPageProps) {
                         <input
                           type="checkbox"
                           value={role.code}
+                          disabled={!canManage}
                           {...register("roleCodes")}
                         />
                         <span>
@@ -353,7 +448,7 @@ export function UserFormPage({ userId, canGrant }: UserFormPageProps) {
                 <Button
                   type="button"
                   variant="danger"
-                  disabled={!canResetMfa || resetMfa.isPending}
+                  disabled={!canManage || !canResetMfa || resetMfa.isPending}
                   onClick={() => resetMfa.mutate()}
                 >
                   [ RESET MFA ]
@@ -384,6 +479,7 @@ export function UserFormPage({ userId, canGrant }: UserFormPageProps) {
                           <input
                             type="checkbox"
                             value={permission.code}
+                            disabled={!canManage}
                             {...register("permissionCodes")}
                           />
                           <span>{permission.code}</span>
@@ -398,22 +494,10 @@ export function UserFormPage({ userId, canGrant }: UserFormPageProps) {
                     >
                       <Input
                         id="user-grant-reason"
+                        disabled={!canManage}
                         {...register("grantReason")}
                       />
                     </Field>
-                    {sodConflict ? (
-                      <Field
-                        label="SOD OVERRIDE REASON"
-                        htmlFor="user-sod-override-reason"
-                        hint="THE GRANT SET INCLUDES CREATE AND APPROVE DUTIES. RECORD WHY THIS IS SAFE."
-                        className="field--full"
-                      >
-                        <Input
-                          id="user-sod-override-reason"
-                          {...register("sodOverrideReason")}
-                        />
-                      </Field>
-                    ) : null}
                   </>
                 )}
               </PanelBody>

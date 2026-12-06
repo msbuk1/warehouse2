@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -11,11 +12,15 @@ from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
-from app.core.errors import PermissionDeniedError, UnprocessableError
+from app.core.errors import (
+    PermissionDeniedError,
+    ReauthenticationRequiredError,
+    UnprocessableError,
+)
 from app.domains.identity.context import ActorContext
 from app.domains.identity.models import UserRole
 from app.domains.identity.sensitive import SensitiveFieldGate
-from app.domains.identity.service import UserService
+from app.domains.identity.service import BreakGlassService, UserService
 from app.domains.platform.models import AuditEvent
 from app.tests.identity.conftest import (
     ADMIN_LOGIN,
@@ -166,6 +171,86 @@ def test_X_18_break_glass_is_time_bound_and_audited(
     expired = identity_client.get("/api/v1/auth/session").json()
     assert "accounting:period:close" not in expired["user"]["permissions"]
     assert expired["user"]["break_glass"] == []
+
+
+def test_X_18_break_glass_service_requires_the_request_scope(
+    seeded_identity: object,
+    identity_session: Session,
+) -> None:
+    target = create_user(
+        identity_session,
+        login="scope-target",
+        password="password-123456",
+        role_codes=["VIEWER"],
+    )
+    actor = ActorContext(
+        user_id=uuid.uuid4(),
+        login="scope-admin",
+        display_name="Scope Admin",
+        permissions=frozenset({"identity:users:manage", "identity:break_glass:view"}),
+        reauthenticated_at=datetime.now(UTC),
+    )
+
+    with pytest.raises(PermissionDeniedError) as denied:
+        BreakGlassService(identity_session, get_settings()).grant(
+            actor=actor,
+            target=target,
+            reason="Emergency month-end close while the finance lead is unavailable.",
+            duration_minutes=10,
+        )
+
+    assert denied.value.details is not None
+    assert denied.value.details["required_scope"] == "identity:break_glass:request"
+
+
+def test_X_18_break_glass_service_requires_fresh_reauthentication(
+    seeded_identity: object,
+    identity_session: Session,
+) -> None:
+    target = create_user(
+        identity_session,
+        login="reauth-target",
+        password="password-123456",
+        role_codes=["VIEWER"],
+    )
+    service = BreakGlassService(identity_session, get_settings())
+    base = ActorContext(
+        user_id=uuid.uuid4(),
+        login="reauth-admin",
+        display_name="Reauth Admin",
+        permissions=frozenset({"identity:break_glass:request"}),
+    )
+
+    with pytest.raises(ReauthenticationRequiredError):
+        service.grant(
+            actor=replace(base, reauthenticated_at=datetime.now(UTC) - timedelta(hours=2)),
+            target=target,
+            reason="Emergency month-end close while the finance lead is unavailable.",
+            duration_minutes=10,
+        )
+
+    granted = service.grant(
+        actor=replace(base, reauthenticated_at=datetime.now(UTC)),
+        target=target,
+        reason="Emergency month-end close while the finance lead is unavailable.",
+        duration_minutes=10,
+    )
+
+    with pytest.raises(ReauthenticationRequiredError):
+        service.revoke(actor=base, assignment_id=granted.assignment_id)
+    with pytest.raises(ReauthenticationRequiredError):
+        service.revoke(
+            actor=replace(base, reauthenticated_at=datetime.now(UTC) - timedelta(hours=2)),
+            assignment_id=granted.assignment_id,
+        )
+
+    service.revoke(
+        actor=replace(base, reauthenticated_at=datetime.now(UTC)),
+        assignment_id=granted.assignment_id,
+    )
+    stored = identity_session.get(UserRole, granted.assignment_id)
+    assert stored is not None
+    assert stored.revoked_at is not None
 
 
 def test_X_18_no_implicit_god_mode(

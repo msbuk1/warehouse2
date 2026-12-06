@@ -472,7 +472,40 @@ test("signed-in users without the route scope see the denied screen", async ({ p
   expect(errors).toEqual([]);
 });
 
-test("the user detail screen is readable with the view scope", async ({ page }) => {
+async function mockUserDetail(page: Page, user: AuthUser, roles: string[]) {
+  await page.route("**/api/v1/admin/users/**", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        id: user.id,
+        login: user.login,
+        display_name: user.displayName,
+        is_active: true,
+        mfa_required: false,
+        mfa_enrolled: false,
+        location_scope: null,
+        theme: user.theme,
+        theme_mode: user.themeMode,
+        roles: roles.map((code, index) => ({
+          id: `00000000-0000-0000-0000-00000000010${index}`,
+          code,
+          name: code,
+          requires_mfa: false,
+          is_break_glass: false,
+        })),
+        permissions: user.permissions,
+        explicit_permissions: [],
+        break_glass: [],
+        last_login_at: null,
+        created_at: "2026-01-01T00:00:00Z",
+        updated_at: "2026-01-01T00:00:00Z",
+      }),
+    }),
+  );
+}
+
+test("the user detail screen is read-only without the manage scope", async ({ page }) => {
   const errors = watchConsole(page);
   const viewer: AuthUser = {
     ...ADMIN_USER,
@@ -483,38 +516,55 @@ test("the user detail screen is readable with the view scope", async ({ page }) 
     permissions: ["identity:self", "identity:users:view"],
   };
   await mockAuthenticated(page, viewer);
-  await page.route("**/api/v1/admin/roles", (route) =>
-    route.fulfill({ status: 200, contentType: "application/json", body: "[]" }),
-  );
-  await page.route("**/api/v1/admin/users/**", (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({
-        id: viewer.id,
-        login: viewer.login,
-        display_name: viewer.displayName,
-        is_active: true,
-        mfa_required: false,
-        mfa_enrolled: false,
-        location_scope: null,
-        theme: viewer.theme,
-        theme_mode: viewer.themeMode,
-        roles: [],
-        permissions: viewer.permissions,
-        explicit_permissions: [],
-        break_glass: [],
-        last_login_at: null,
-        created_at: "2026-01-01T00:00:00Z",
-        updated_at: "2026-01-01T00:00:00Z",
-      }),
-    }),
-  );
+  let rolesRequested = false;
+  await page.route("**/api/v1/admin/roles", (route) => {
+    rolesRequested = true;
+    return route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
+  });
+  await mockUserDetail(page, viewer, ["VIEWER"]);
 
   await page.goto(`/admin/users/${viewer.id}`);
 
   await expect(page.getByRole("heading", { name: "EDIT USER" })).toBeVisible();
   await expect(page).not.toHaveURL(/\/denied/);
+  await expect(page.getByTestId("user-read-only")).toBeVisible();
+  await expect(page.getByRole("button", { name: /SAVE/ })).toHaveCount(0);
+  await expect(page.locator("#user-display-name")).toBeDisabled();
+  await expect(page.getByTestId("roles-scope-missing")).toBeVisible();
+  expect(rolesRequested).toBe(false);
+
+  expect(errors).toEqual([]);
+});
+
+test("the user detail loads roles only with the roles view scope", async ({ page }) => {
+  const errors = watchConsole(page);
+  const editor: AuthUser = {
+    ...ADMIN_USER,
+    login: "USEREDIT",
+    displayName: "USEREDIT",
+    role: "USER ADMIN",
+    roles: ["USER_ADMIN"],
+    permissions: [
+      "identity:self",
+      "identity:users:view",
+      "identity:users:manage",
+    ],
+  };
+  await mockAuthenticated(page, editor);
+  let rolesRequested = false;
+  await page.route("**/api/v1/admin/roles", (route) => {
+    rolesRequested = true;
+    return route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
+  });
+  await mockUserDetail(page, editor, []);
+
+  await page.goto(`/admin/users/${editor.id}`);
+
+  await expect(page.getByRole("heading", { name: "EDIT USER" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /SAVE/ })).toBeVisible();
+  await expect(page.locator("#user-display-name")).toBeEnabled();
+  await expect(page.getByTestId("roles-scope-missing")).toBeVisible();
+  expect(rolesRequested).toBe(false);
 
   expect(errors).toEqual([]);
 });

@@ -31,7 +31,6 @@ from app.domains.identity.presenters import role_out, user_out
 from app.domains.identity.schemas import (
     ApprovalDecisionRequest,
     ApprovalOut,
-    ApprovalRequestInput,
     ApprovalThresholdOut,
     ApprovalThresholdUpdateRequest,
     BreakGlassOut,
@@ -236,6 +235,7 @@ def set_user_roles(
         user_id=user_id,
         role_codes=payload.role_codes,
         reason=payload.reason,
+        sod_override_reason=payload.sod_override_reason,
         request_id=_request_id(request),
     )
     result = user_out(session, settings, user)
@@ -264,6 +264,7 @@ def set_user_permissions(
         user_id=user_id,
         permission_codes=payload.permission_codes,
         reason=payload.reason,
+        sod_override_reason=payload.sod_override_reason,
         request_id=_request_id(request),
     )
     result = user_out(session, settings, user)
@@ -569,7 +570,7 @@ def list_approvals(
     status: Annotated[Literal["PENDING", "APPROVED", "REJECTED"] | None, Query()] = None,
     inbox: Annotated[bool, Query()] = False,
 ) -> Page[ApprovalOut]:
-    service = ApprovalService(session)
+    service = ApprovalService(session, _settings(request))
     actionable_by = actor if inbox else None
     rows, total = service.list(
         status=status,
@@ -580,35 +581,6 @@ def list_approvals(
     return _page([ApprovalOut.model_validate(row) for row in rows], paging, total)
 
 
-@router.post(
-    "/approvals",
-    response_model=ApprovalOut,
-    status_code=201,
-    summary="Request approval for an eligible document",
-)
-def request_approval(
-    payload: ApprovalRequestInput,
-    request: Request,
-    session: Annotated[Session, Depends(get_db)],
-    actor: Annotated[ActorContext, Depends(require_authenticated)],
-    _permission: Annotated[PermissionScope, Depends(require_permission("approvals:request"))],
-    idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
-) -> ApprovalOut:
-    approval = ApprovalService(session).request(
-        actor=actor,
-        document_type=payload.document_type,
-        document_id=payload.document_id,
-        document_created_by_user_id=payload.document_created_by_user_id,
-        value=payload.value,
-        reason=payload.reason,
-        request_id=_request_id(request),
-    )
-    result = ApprovalOut.model_validate(approval)
-    idempotency.complete(status_code=201, body=result.model_dump(mode="json"))
-    session.commit()
-    return result
-
-
 @router.get(
     "/approvals/{approval_id}",
     response_model=ApprovalOut,
@@ -616,10 +588,11 @@ def request_approval(
 )
 def get_approval(
     approval_id: uuid.UUID,
+    request: Request,
     session: Annotated[Session, Depends(get_db)],
     _permission: Annotated[PermissionScope, Depends(require_permission("approvals:view"))],
 ) -> ApprovalOut:
-    return ApprovalOut.model_validate(ApprovalService(session).get(approval_id))
+    return ApprovalOut.model_validate(ApprovalService(session, _settings(request)).get(approval_id))
 
 
 @router.post(
@@ -636,7 +609,7 @@ def decide_approval(
     _permission: Annotated[PermissionScope, Depends(require_permission("approvals:decide"))],
     idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
 ) -> ApprovalOut:
-    service = ApprovalService(session)
+    service = ApprovalService(session, _settings(request))
     approval = service.get(approval_id)
     service.ensure_document_scope(actor, approval.document_type)
     approval = service.decide(

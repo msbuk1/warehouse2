@@ -16,6 +16,7 @@ import os
 import sys
 from collections.abc import Sequence
 from dataclasses import dataclass
+from decimal import Decimal
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -24,18 +25,22 @@ from app.core.config import get_settings
 from app.core.db import get_engine
 from app.core.security import hash_password
 from app.domains.identity.models import (
+    ApprovalThreshold,
     AppUser,
     Permission,
     Role,
     RolePermission,
+    UserPermission,
     UserRole,
 )
 from app.domains.identity.policy import (
     ADMINISTRATOR_CODE,
+    APPROVAL_DOCUMENT_POLICIES,
     PERMISSION_CATALOGUE,
     PERMISSION_CATALOGUE_VERSION,
     ROLE_DEFINITIONS,
     ROLE_PERMISSION_BUNDLES,
+    THRESHOLDS_MANAGE_PERMISSION,
 )
 from app.domains.platform.audit import AuditService
 
@@ -124,6 +129,55 @@ def seed_identity(
             session.add(RolePermission(role_id=role.id, permission_code=permission_code))
     session.flush()
 
+    # The approval-threshold scope is an administrator duty. Migration
+    # 20261206_0009 cleans existing data; the seed keeps it clean if a custom
+    # role or a direct grant was added after the migration.
+    administrator_role = session.execute(
+        select(Role).where(Role.code == ADMINISTRATOR_CODE)
+    ).scalar_one()
+    for link in (
+        session.execute(
+            select(RolePermission)
+            .join(Role, Role.id == RolePermission.role_id)
+            .where(
+                RolePermission.permission_code == THRESHOLDS_MANAGE_PERMISSION,
+                RolePermission.role_id != administrator_role.id,
+            )
+        )
+        .scalars()
+        .all()
+    ):
+        session.delete(link)
+    for grant in (
+        session.execute(
+            select(UserPermission).where(
+                UserPermission.permission_code == THRESHOLDS_MANAGE_PERMISSION
+            )
+        )
+        .scalars()
+        .all()
+    ):
+        session.delete(grant)
+    session.flush()
+
+    # Fail-closed defaults: every allowed document type starts requiring an
+    # approval at a zero threshold. Administrators adjust the values.
+    for document_type in sorted(APPROVAL_DOCUMENT_POLICIES):
+        threshold = session.execute(
+            select(ApprovalThreshold).where(ApprovalThreshold.document_type == document_type)
+        ).scalar_one_or_none()
+        if threshold is None:
+            session.add(
+                ApprovalThreshold(
+                    document_type=document_type,
+                    threshold=Decimal("0.0000"),
+                    currency="GBP",
+                    requires_approval=True,
+                    updated_by="system",
+                )
+            )
+    session.flush()
+
     login = admin_login.strip()
     admin = session.execute(select(AppUser).where(AppUser.login == login)).scalar_one_or_none()
     created_admin = False
@@ -154,9 +208,6 @@ def seed_identity(
         session.flush()
         created_admin = True
 
-    administrator_role = session.execute(
-        select(Role).where(Role.code == ADMINISTRATOR_CODE)
-    ).scalar_one()
     active_link = session.execute(
         select(UserRole).where(
             UserRole.user_id == admin.id,

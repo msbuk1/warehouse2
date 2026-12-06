@@ -158,10 +158,15 @@ export function setUserRoles(
   userId: string,
   roleCodes: string[],
   reason?: string,
+  sodOverrideReason?: string,
 ): Promise<UserRecord> {
   return apiMutation<UserRecord>(`${BASE}/admin/users/${userId}/roles`, {
     method: "PUT",
-    body: { role_codes: roleCodes, reason },
+    body: {
+      role_codes: roleCodes,
+      reason,
+      sod_override_reason: sodOverrideReason,
+    },
   });
 }
 
@@ -169,10 +174,15 @@ export function setUserPermissions(
   userId: string,
   permissionCodes: string[],
   reason: string,
+  sodOverrideReason?: string,
 ): Promise<UserRecord> {
   return apiMutation<UserRecord>(`${BASE}/admin/users/${userId}/permissions`, {
     method: "PUT",
-    body: { permission_codes: permissionCodes, reason },
+    body: {
+      permission_codes: permissionCodes,
+      reason,
+      sod_override_reason: sodOverrideReason,
+    },
   });
 }
 
@@ -245,12 +255,6 @@ export function listApprovals(
     })}`,
     { signal },
   );
-}
-
-export function requestApproval(
-  body: components["schemas"]["ApprovalRequestInput"],
-): Promise<ApprovalRecord> {
-  return apiMutation<ApprovalRecord>(`${BASE}/admin/approvals`, { body });
 }
 
 export function decideApproval(

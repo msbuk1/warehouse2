@@ -294,6 +294,7 @@ BREAK_GLASS_WITHHELD_PERMISSIONS: frozenset[str] = frozenset(
         "identity:mfa:reset",
         "identity:sessions:manage",
         "identity:break_glass:request",
+        "approvals:thresholds:manage",
         "system:admin",
     }
 )
@@ -301,8 +302,14 @@ BREAK_GLASS_WITHHELD_PERMISSIONS: frozenset[str] = frozenset(
 ADMINISTRATOR_CODE = "ADMINISTRATOR"
 FINANCE_CODE = "FINANCE"
 OPERATIONS_CODE = "OPERATIONS"
+SUPERVISOR_CODE = "SUPERVISOR"
 VIEWER_CODE = "VIEWER"
 BREAK_GLASS_CODE = "BREAK_GLASS"
+
+# Only an administrator may hold this scope. Migration 20261206_0009 strips it
+# from other roles and explicit grants; the seed and the services enforce the
+# same rule so a later change cannot quietly re-open the threshold bypass.
+THRESHOLDS_MANAGE_PERMISSION = "approvals:thresholds:manage"
 
 _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
     ADMINISTRATOR_CODE: frozenset(item.code for item in PERMISSION_CATALOGUE),
@@ -335,7 +342,6 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "documents:view",
             "inventory:view",
             "inventory:count:create",
-            "inventory:count:approve",
             "stock:post",
             "stock:adjust",
             "stock:transfer",
@@ -348,6 +354,22 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "sales:order:create",
             "sales:order:confirm",
             "sales:shipment:create",
+            "partners:view",
+            "reports:view",
+        }
+    ),
+    SUPERVISOR_CODE: frozenset(
+        {
+            "dashboard:view",
+            "identity:self",
+            "documents:view",
+            "inventory:view",
+            "inventory:count:approve",
+            "approvals:view",
+            "approvals:decide",
+            "stock:post",
+            "purchasing:view",
+            "sales:view",
             "partners:view",
             "reports:view",
         }
@@ -395,6 +417,14 @@ ROLE_DEFINITIONS: tuple[dict[str, object], ...] = (
         "is_system": True,
     },
     {
+        "code": SUPERVISOR_CODE,
+        "name": "Supervisor",
+        "description": "Approve stock counts and review operational work.",
+        "requires_mfa": False,
+        "is_break_glass": False,
+        "is_system": True,
+    },
+    {
         "code": VIEWER_CODE,
         "name": "Viewer",
         "description": "Read-only access to operational data.",
@@ -414,7 +444,7 @@ ROLE_DEFINITIONS: tuple[dict[str, object], ...] = (
 
 ROLE_PERMISSION_BUNDLES: dict[str, frozenset[str]] = _ROLE_PERMISSIONS
 
-PERMISSION_CATALOGUE_VERSION = "2026-12-06.3"
+PERMISSION_CATALOGUE_VERSION = "2026-12-06.4"
 
 assert {definition.code for definition in PERMISSION_CATALOGUE} >= BREAK_GLASS_WITHHELD_PERMISSIONS
 

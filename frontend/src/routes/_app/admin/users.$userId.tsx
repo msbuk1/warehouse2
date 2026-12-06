@@ -17,10 +17,15 @@ export const Route = createFileRoute("/_app/admin/users/$userId")({
 function UserEditRoute() {
   const { userId } = Route.useParams();
   const { auth, session } = Route.useRouteContext();
+  const canManage = auth.hasPermission(session, "identity:users:manage");
   return (
     <UserFormPage
       userId={userId}
-      canGrant={auth.hasPermission(session, "identity:grants:manage")}
+      canManage={canManage}
+      canGrant={
+        canManage && auth.hasPermission(session, "identity:grants:manage")
+      }
+      canViewRoles={auth.hasPermission(session, "identity:roles:view")}
     />
   );
 }

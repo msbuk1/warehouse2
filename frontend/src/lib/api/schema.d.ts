@@ -442,8 +442,7 @@ export interface paths {
         /** List approval records */
         get: operations["list_approvals_api_v1_admin_approvals_get"];
         put?: never;
-        /** Request approval for an eligible document */
-        post: operations["request_approval_api_v1_admin_approvals_post"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -745,22 +744,6 @@ export interface components {
             reason: string | null;
             /** Decision Reason */
             decision_reason: string | null;
-        };
-        /** ApprovalRequestInput */
-        ApprovalRequestInput: {
-            /** Document Type */
-            document_type: string;
-            /** Document Id */
-            document_id: string;
-            /**
-             * Document Created By User Id
-             * Format: uuid
-             */
-            document_created_by_user_id: string;
-            /** Value */
-            value: number | string;
-            /** Reason */
-            reason: string;
         };
         /** ApprovalThresholdOut */
         ApprovalThresholdOut: {
@@ -1471,6 +1454,8 @@ export interface components {
             permission_codes: string[];
             /** Reason */
             reason: string;
+            /** Sod Override Reason */
+            sod_override_reason?: string | null;
         };
         /** UserRolesRequest */
         UserRolesRequest: {
@@ -1478,6 +1463,8 @@ export interface components {
             role_codes: string[];
             /** Reason */
             reason?: string | null;
+            /** Sod Override Reason */
+            sod_override_reason?: string | null;
         };
         /** UserUpdateRequest */
         UserUpdateRequest: {
@@ -2356,39 +2343,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Page_ApprovalOut_"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    request_approval_api_v1_admin_approvals_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ApprovalRequestInput"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApprovalOut"];
                 };
             };
             /** @description Validation Error */

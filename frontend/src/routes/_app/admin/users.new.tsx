@@ -18,7 +18,9 @@ function NewUserRoute() {
   const { auth, session } = Route.useRouteContext();
   return (
     <UserFormPage
+      canManage
       canGrant={auth.hasPermission(session, "identity:grants:manage")}
+      canViewRoles={auth.hasPermission(session, "identity:roles:view")}
     />
   );
 }

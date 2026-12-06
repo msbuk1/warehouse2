@@ -1280,45 +1280,6 @@
             }
           }
         }
-      },
-      "post": {
-        "tags": [
-          "identity-admin"
-        ],
-        "summary": "Request approval for an eligible document",
-        "operationId": "request_approval_api_v1_admin_approvals_post",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ApprovalRequestInput"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApprovalOut"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
       }
     },
     "/api/v1/admin/approvals/{approval_id}": {
@@ -2436,52 +2397,6 @@
           "decision_reason"
         ],
         "title": "ApprovalOut"
-      },
-      "ApprovalRequestInput": {
-        "properties": {
-          "document_type": {
-            "type": "string",
-            "title": "Document Type"
-          },
-          "document_id": {
-            "type": "string",
-            "maxLength": 64,
-            "minLength": 1,
-            "title": "Document Id"
-          },
-          "document_created_by_user_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Document Created By User Id"
-          },
-          "value": {
-            "anyOf": [
-              {
-                "type": "number",
-                "minimum": 0.0
-              },
-              {
-                "type": "string"
-              }
-            ],
-            "title": "Value"
-          },
-          "reason": {
-            "type": "string",
-            "maxLength": 500,
-            "minLength": 3,
-            "title": "Reason"
-          }
-        },
-        "type": "object",
-        "required": [
-          "document_type",
-          "document_id",
-          "document_created_by_user_id",
-          "value",
-          "reason"
-        ],
-        "title": "ApprovalRequestInput"
       },
       "ApprovalThresholdOut": {
         "properties": {
@@ -4309,6 +4224,19 @@
             "maxLength": 500,
             "minLength": 3,
             "title": "Reason"
+          },
+          "sod_override_reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sod Override Reason"
           }
         },
         "type": "object",
@@ -4337,6 +4265,19 @@
               }
             ],
             "title": "Reason"
+          },
+          "sod_override_reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sod Override Reason"
           }
         },
         "type": "object",

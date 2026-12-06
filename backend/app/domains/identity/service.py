@@ -44,8 +44,10 @@ from app.domains.identity.models import (
     UserSession,
 )
 from app.domains.identity.policy import (
+    ADMINISTRATOR_CODE,
     APPROVAL_DOCUMENT_POLICIES,
     BREAK_GLASS_CODE,
+    THRESHOLDS_MANAGE_PERMISSION,
     ensure_not_break_glass,
     is_sensitive_permission,
 )
@@ -54,6 +56,7 @@ from app.domains.platform.audit import AuditService
 _SESSION_TOUCH_SECONDS = 30
 _SELF_PERMISSION = "identity:self"
 _MFA_RESET_PERMISSION = "identity:mfa:reset"
+_BREAK_GLASS_REQUEST_PERMISSION = "identity:break_glass:request"
 _TOTP_SECRET_RE = re.compile(r"^[A-Z2-7]{16,64}$")
 
 
@@ -240,7 +243,6 @@ class UserService:
         self._validate_password(password)
         permission_reason = (grant_reason or "").strip()
         sod_reason = (sod_override_reason or "").strip()
-        sod_conflicts: list[str] = []
         if permission_codes:
             if not actor.has_permission("identity:grants:manage"):
                 raise PermissionDeniedError(
@@ -253,21 +255,32 @@ class UserService:
                     "are granted.",
                     details={"required_field": "grant_reason"},
                 )
-            granted = set(permission_codes)
-            sod_conflicts = [
-                policy.document_type
-                for policy in APPROVAL_DOCUMENT_POLICIES.values()
-                if {policy.create_permission, policy.approve_permission}.issubset(granted)
-            ]
-            if sod_conflicts and len(sod_reason) < 3:
-                raise UnprocessableError(
-                    "A segregation-of-duties override reason is required when the grant set "
-                    "gives the same user both create and approve duties.",
-                    details={
-                        "required_field": "sod_override_reason",
-                        "document_types": sod_conflicts,
-                    },
-                )
+        # Segregation of duties is judged on the effective permission set: the
+        # role bundles the user will hold plus any explicit grants. Checking only
+        # explicit grants would let a role bundle smuggle in the other duty.
+        granted_codes = {code.strip() for code in permission_codes or [] if code.strip()}
+        assigned_roles = self._roles_for_assignment(role_codes or [])
+        effective = self._permissions_for_roles(assigned_roles) | granted_codes
+        if THRESHOLDS_MANAGE_PERMISSION in effective and ADMINISTRATOR_CODE not in {
+            role.code for role in assigned_roles
+        }:
+            raise UnprocessableError(
+                "The approval-threshold scope may only be held by an administrator.",
+                details={
+                    "permission": THRESHOLDS_MANAGE_PERMISSION,
+                    "policy": "thresholds_manage_administrators_only",
+                },
+            )
+        sod_conflicts = self._sod_conflicts(effective)
+        if sod_conflicts and len(sod_reason) < 3:
+            raise UnprocessableError(
+                "A segregation-of-duties override reason is required when the effective "
+                "permissions give the same user both create and approve duties.",
+                details={
+                    "required_field": "sod_override_reason",
+                    "document_types": sod_conflicts,
+                },
+            )
         user = AppUser(
             login=login,
             display_name=display_name.strip() or login,
@@ -379,11 +392,29 @@ class UserService:
         user_id: uuid.UUID,
         role_codes: list[str],
         reason: str | None = None,
+        sod_override_reason: str | None = None,
         request_id: str | None = None,
     ) -> AppUser:
         user = self.get_user(user_id)
         ensure_not_break_glass(actor, "set_user_roles")
         before = [role.code for role in self.role_summaries(user.id)]
+        new_roles = self._roles_for_assignment(role_codes)
+        self._ensure_threshold_scope_survives_roles(user, new_roles)
+        before_conflicts = set(self._sod_conflicts(self.effective_access(user.id).permissions))
+        after_conflicts = self._sod_conflicts(
+            self._permissions_for_roles(new_roles) | self._explicit_permission_codes(user.id)
+        )
+        new_conflicts = sorted(set(after_conflicts) - before_conflicts)
+        sod_reason = (sod_override_reason or "").strip()
+        if new_conflicts and len(sod_reason) < 3:
+            raise UnprocessableError(
+                "A segregation-of-duties override reason is required when the new roles "
+                "give the user both create and approve duties.",
+                details={
+                    "required_field": "sod_override_reason",
+                    "document_types": new_conflicts,
+                },
+            )
         changed = self._replace_roles(actor=actor, user=user, role_codes=role_codes)
         if changed:
             SessionService(self._session, self._settings).revoke_all_for_user(
@@ -398,7 +429,11 @@ class UserService:
             entity_type="app_user",
             entity_id=str(user.id),
             before={"roles": sorted(before)},
-            after={"roles": sorted(set(role_codes))},
+            after={
+                "roles": sorted(set(role_codes)),
+                "sod_conflicts": after_conflicts,
+                "sod_override_reason": sod_reason or None,
+            },
             reason=reason,
             request_id=request_id,
             privileged=True,
@@ -413,6 +448,7 @@ class UserService:
         user_id: uuid.UUID,
         permission_codes: list[str],
         reason: str,
+        sod_override_reason: str | None = None,
         request_id: str | None = None,
     ) -> AppUser:
         user = self.get_user(user_id)
@@ -424,6 +460,22 @@ class UserService:
             .scalars()
             .all()
         )
+        before_conflicts = set(self._sod_conflicts(self.effective_access(user.id).permissions))
+        after_conflicts = self._sod_conflicts(
+            self._permissions_for_role_codes([role.code for role in self.role_summaries(user.id)])
+            | {code.strip() for code in permission_codes if code.strip()}
+        )
+        new_conflicts = sorted(set(after_conflicts) - before_conflicts)
+        sod_reason = (sod_override_reason or "").strip()
+        if new_conflicts and len(sod_reason) < 3:
+            raise UnprocessableError(
+                "A segregation-of-duties override reason is required when the new grants "
+                "give the user both create and approve duties.",
+                details={
+                    "required_field": "sod_override_reason",
+                    "document_types": new_conflicts,
+                },
+            )
         self._replace_permissions(
             actor=actor, user=user, permission_codes=permission_codes, reason=reason
         )
@@ -440,7 +492,11 @@ class UserService:
             entity_type="app_user",
             entity_id=str(user.id),
             before={"permissions": before},
-            after={"permissions": sorted(set(permission_codes))},
+            after={
+                "permissions": sorted(set(permission_codes)),
+                "sod_conflicts": after_conflicts,
+                "sod_override_reason": sod_reason or None,
+            },
             reason=reason,
             request_id=request_id,
             privileged=True,
@@ -675,10 +731,12 @@ class UserService:
         if len(password) < minimum:
             raise UnprocessableError(f"The password must be at least {minimum} characters long.")
 
-    def _replace_roles(self, *, actor: ActorContext, user: AppUser, role_codes: list[str]) -> bool:
+    def _roles_for_assignment(self, role_codes: list[str]) -> list[Role]:
+        """Validate role codes and return the roles, rejecting break-glass."""
+
         codes = {code.strip().upper() for code in role_codes if code.strip()}
         roles = (
-            self._session.execute(select(Role).where(Role.code.in_(codes))).scalars().all()
+            list(self._session.execute(select(Role).where(Role.code.in_(codes))).scalars().all())
             if codes
             else []
         )
@@ -692,6 +750,91 @@ class UserService:
                 "Break-glass roles must be granted through the break-glass endpoint "
                 "with a reason and an expiry."
             )
+        return roles
+
+    def _permissions_for_roles(self, roles: list[Role]) -> set[str]:
+        if not roles:
+            return set()
+        return set(
+            self._session.execute(
+                select(RolePermission.permission_code).where(
+                    RolePermission.role_id.in_([role.id for role in roles])
+                )
+            )
+            .scalars()
+            .all()
+        )
+
+    def _permissions_for_role_codes(self, role_codes: list[str]) -> set[str]:
+        return self._permissions_for_roles(self._roles_for_assignment(role_codes))
+
+    def _explicit_permission_codes(self, user_id: uuid.UUID) -> set[str]:
+        return set(
+            self._session.execute(
+                select(UserPermission.permission_code).where(UserPermission.user_id == user_id)
+            )
+            .scalars()
+            .all()
+        )
+
+    @staticmethod
+    def _sod_conflicts(permissions: set[str] | frozenset[str]) -> list[str]:
+        return [
+            policy.document_type
+            for policy in APPROVAL_DOCUMENT_POLICIES.values()
+            if {policy.create_permission, policy.approve_permission}.issubset(permissions)
+        ]
+
+    def _user_holds_administrator_role(self, user_id: uuid.UUID) -> bool:
+        moment = now_utc()
+        return (
+            self._session.execute(
+                select(UserRole.id)
+                .join(Role, Role.id == UserRole.role_id)
+                .where(
+                    UserRole.user_id == user_id,
+                    UserRole.revoked_at.is_(None),
+                    or_(UserRole.expires_at.is_(None), UserRole.expires_at > moment),
+                    Role.code == ADMINISTRATOR_CODE,
+                )
+            ).first()
+            is not None
+        )
+
+    def _ensure_threshold_scope_allowed(self, user: AppUser, codes: set[str]) -> None:
+        """Only an administrator may hold the approval-threshold scope."""
+
+        if THRESHOLDS_MANAGE_PERMISSION not in codes:
+            return
+        if not self._user_holds_administrator_role(user.id):
+            raise UnprocessableError(
+                "The approval-threshold scope may only be held by an administrator.",
+                details={
+                    "permission": THRESHOLDS_MANAGE_PERMISSION,
+                    "policy": "thresholds_manage_administrators_only",
+                },
+            )
+
+    def _ensure_threshold_scope_survives_roles(self, user: AppUser, roles: list[Role]) -> None:
+        """Do not leave a non-administrator holding the threshold scope."""
+
+        role_codes = {role.code for role in roles}
+        if ADMINISTRATOR_CODE in role_codes:
+            return
+        holds_scope = THRESHOLDS_MANAGE_PERMISSION in self._explicit_permission_codes(
+            user.id
+        ) or THRESHOLDS_MANAGE_PERMISSION in self._permissions_for_roles(roles)
+        if holds_scope:
+            raise UnprocessableError(
+                "Remove the approval-threshold scope before removing the administrator role.",
+                details={
+                    "permission": THRESHOLDS_MANAGE_PERMISSION,
+                    "policy": "thresholds_manage_administrators_only",
+                },
+            )
+
+    def _replace_roles(self, *, actor: ActorContext, user: AppUser, role_codes: list[str]) -> bool:
+        roles = self._roles_for_assignment(role_codes)
         current = {
             link.role_id
             for link, role in self._session.execute(
@@ -749,6 +892,7 @@ class UserService:
             missing = codes - found
             if missing:
                 raise UnprocessableError(f"Unknown permissions: {', '.join(sorted(missing))}.")
+        self._ensure_threshold_scope_allowed(user, codes)
         for link in self._session.execute(
             select(UserPermission).where(UserPermission.user_id == user.id)
         ).scalars():
@@ -1260,6 +1404,21 @@ class BreakGlassService:
         self._settings = settings
         self._audit = AuditService(session)
 
+    def _ensure_authority(self, actor: ActorContext, action: str) -> None:
+        """Guard every break-glass write, not only the HTTP route (X-18)."""
+
+        ensure_not_break_glass(actor, action)
+        if not actor.has_permission(_BREAK_GLASS_REQUEST_PERMISSION):
+            raise PermissionDeniedError(
+                "You do not have permission to change break-glass access.",
+                details={"required_scope": _BREAK_GLASS_REQUEST_PERMISSION},
+            )
+        moment = now_utc()
+        if actor.reauthenticated_at is None or moment - actor.reauthenticated_at > timedelta(
+            minutes=self._settings.reauthentication_minutes
+        ):
+            raise ReauthenticationRequiredError()
+
     def grant(
         self,
         *,
@@ -1269,7 +1428,7 @@ class BreakGlassService:
         duration_minutes: int,
         request_id: str | None = None,
     ) -> BreakGlassRecord:
-        ensure_not_break_glass(actor, "grant_break_glass")
+        self._ensure_authority(actor, "grant_break_glass")
         cleaned = reason.strip()
         if len(cleaned) < 10:
             raise UnprocessableError(
@@ -1281,10 +1440,6 @@ class BreakGlassService:
                 details={"policy": "no_self_grant"},
             )
         moment = now_utc()
-        if actor.reauthenticated_at is None or moment - actor.reauthenticated_at > timedelta(
-            minutes=self._settings.reauthentication_minutes
-        ):
-            raise ReauthenticationRequiredError()
         if duration_minutes < 5 or duration_minutes > self._settings.break_glass_max_minutes:
             raise UnprocessableError(
                 f"Break-glass duration must be between 5 and "
@@ -1381,7 +1536,7 @@ class BreakGlassService:
         assignment_id: uuid.UUID,
         request_id: str | None = None,
     ) -> None:
-        ensure_not_break_glass(actor, "revoke_break_glass")
+        self._ensure_authority(actor, "revoke_break_glass")
         row = self._session.execute(
             select(UserRole, Role)
             .join(Role, Role.id == UserRole.role_id)
@@ -1494,6 +1649,18 @@ class RoleService:
         ensure_not_break_glass(actor, "create_role")
         if not code:
             raise UnprocessableError("A role code is required.")
+        if (
+            THRESHOLDS_MANAGE_PERMISSION
+            in {item.strip() for item in permission_codes if item.strip()}
+            and code != ADMINISTRATOR_CODE
+        ):
+            raise UnprocessableError(
+                "The approval-threshold scope may only be held by the administrator role.",
+                details={
+                    "permission": THRESHOLDS_MANAGE_PERMISSION,
+                    "policy": "thresholds_manage_administrators_only",
+                },
+            )
         existing = self._session.execute(select(Role).where(Role.code == code)).scalar_one_or_none()
         if existing is not None:
             raise ConflictError("That role code already exists.")
@@ -1618,6 +1785,14 @@ class RoleService:
             missing = codes - found
             if missing:
                 raise UnprocessableError(f"Unknown permissions: {', '.join(sorted(missing))}.")
+        if THRESHOLDS_MANAGE_PERMISSION in codes and role.code != ADMINISTRATOR_CODE:
+            raise UnprocessableError(
+                "The approval-threshold scope may only be held by the administrator role.",
+                details={
+                    "permission": THRESHOLDS_MANAGE_PERMISSION,
+                    "policy": "thresholds_manage_administrators_only",
+                },
+            )
         for link in self._session.execute(
             select(RolePermission).where(RolePermission.role_id == role.id)
         ).scalars():

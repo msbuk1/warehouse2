@@ -181,11 +181,13 @@ class UserUpdateRequest(BaseModel):
 class UserRolesRequest(BaseModel):
     role_codes: list[str]
     reason: str | None = None
+    sod_override_reason: str | None = Field(default=None, min_length=3, max_length=500)
 
 
 class UserPermissionsRequest(BaseModel):
     permission_codes: list[str]
     reason: str = Field(min_length=3, max_length=500)
+    sod_override_reason: str | None = Field(default=None, min_length=3, max_length=500)
 
 
 class RoleCreateRequest(BaseModel):
@@ -236,14 +238,6 @@ class ApprovalOut(BaseModel):
     value: Decimal
     reason: str | None
     decision_reason: str | None
-
-
-class ApprovalRequestInput(BaseModel):
-    document_type: str
-    document_id: str = Field(min_length=1, max_length=64)
-    document_created_by_user_id: uuid.UUID
-    value: Decimal = Field(ge=0)
-    reason: str = Field(min_length=3, max_length=500)
 
 
 class ApprovalDecisionRequest(BaseModel):
