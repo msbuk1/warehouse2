@@ -174,6 +174,7 @@ flowchart LR
 | R2R-78 | An annual amount spreads evenly across the 12 periods with the rounding residual in the final period so the total is exact. Copying a budget keeps the account, period and dimension structure and applies an optional percentage uplift, re-rounded per line. | `CALC` |
 | R2R-79 | Variance is actual minus budget, where actual is posted journals excluding closing entries. The report labels variance favourable or adverse using the account's normal balance and shows the percentage only when the budget is non-zero. | `CALC` |
 | R2R-80 | A budget never posts, never changes an account balance and never appears in the trial balance. Budget-vs-actual reconciles to the P&L for the same period and dimension filter; an account with actuals but no budget line shows actual with a blank budget. | `INV` |
+| R2R-81 | The VAT return exports as a file containing the period, filing due date, boxes 1–9 and the figures behind them, computed from posted records only and from the same calculation as the on-screen return. The system does not submit to HMRC in v1 and stores no HMRC credentials. | `PROC` |
 
 ### 3.5 Sales invoicing and revenue
 

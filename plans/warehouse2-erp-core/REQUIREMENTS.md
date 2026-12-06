@@ -2,7 +2,7 @@
 
 - **Initiative:** `warehouse2-erp-core`
 - **Status:** Planning only. Nothing in this folder is implemented.
-- **Sources of truth:** [`CONTEXT.md`](../../CONTEXT.md), [`docs/00-domain/ERP_DOMAIN_MODEL.md`](../../docs/00-domain/ERP_DOMAIN_MODEL.md), [`docs/01-requirements/README.md`](../../docs/01-requirements/README.md), ADRs 0001–0020 in [`docs/adr/`](../../docs/adr/).
+- **Sources of truth:** [`CONTEXT.md`](../../CONTEXT.md), [`docs/00-domain/ERP_DOMAIN_MODEL.md`](../../docs/00-domain/ERP_DOMAIN_MODEL.md), [`docs/01-requirements/README.md`](../../docs/01-requirements/README.md), ADRs 0001–0021 in [`docs/adr/`](../../docs/adr/).
 - **When this plan and the model disagree:** the model wins. When the model and an ADR disagree, the later ADR wins.
 
 ## Overview
@@ -34,6 +34,7 @@ These are settled and are not reopened by this plan:
 | Statements are built from posted records only, stored per version and delivered as PDFs. Reminder policies produce suggestions that a user releases; the scheduler never sends. Paid, disputed, held and promised accounts are excluded, and credit holds block new acknowledgments. | ADR-0018 |
 | Accounting dimensions are a generic registry (values flat in v1) captured on journal lines and document lines. Resolution is explicit line → source line → source header → master default → dimension default. Required dimensions can be enforced for all postings or P&L only; reports filter and group by dimension. | ADR-0019 |
 | Budgets are versioned per fiscal year, by account, period and dimension, with one active budget per year. Active budgets are read-only; variance is actual minus budget and reconciles to the P&L. Budgets never post. | ADR-0020 |
+| The VAT return is exported as a CSV with the period, due date and boxes 1–9 for the accountant or bridging software. v1 does not submit to HMRC and stores no HMRC credentials. | ADR-0021 |
 | WAC is calculated at goods receipt at PO cost. The purchase invoice clears GRNI and posts price variance; it does not re-blend WAC. | DEC-02, `CONTEXT.md` |
 | COGS posts at shipment; revenue posts at invoice issue. | DEC-03, `CONTEXT.md` |
 | FEFO where expiry is tracked, FIFO otherwise, configurable per product. Sellable stock excludes virtual locations. | DEC-04, DEC-21, `CONTEXT.md` |
@@ -83,7 +84,7 @@ Open decisions must be signed off before the affected feature starts. A gate is 
 | DEC-31 | Open | Credit limit blocks by default; permissioned override with reason | 15 |
 | DEC-32 | Recorded | Payment-run output: BACS Standard 18 | — |
 
-ADR-0009, ADR-0010, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017, ADR-0018, ADR-0019 and ADR-0020 are recorded policies, not open gates.
+ADR-0009, ADR-0010, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017, ADR-0018, ADR-0019, ADR-0020 and ADR-0021 are recorded policies, not open gates.
 
 ## Stack
 
@@ -296,6 +297,7 @@ Safe parallel groups once stage 3a is complete: P2P (09–13) and O2C pricing/or
 | R2R-66…R2R-70 | 24 |
 | R2R-71…R2R-75 | 25 |
 | R2R-76…R2R-80 | 26 |
+| R2R-81 | 21 |
 | DIM-01…DIM-06 | 06D |
 | DIM-07 | 06D, 21 |
 | DIM-08 | 06D |
@@ -332,6 +334,7 @@ Safe parallel groups once stage 3a is complete: P2P (09–13) and O2C pricing/or
 - RPA ingestion (ADR-0002 is deferred; it can consume the API later).
 - Landed-cost allocation, inventory capitalisation of freight, freight-forwarder amortisation, duty and customs allocation.
 - A period-close checklist or sign-off workflow. The close guards and the standard reports are the control; the sequence of checks is accounting judgment, not system state.
+- Direct MTD VAT submission to HMRC. v1 exports the return for the accountant or bridging software (ADR-0021).
 - Write access through the query builder, scheduled/emailed reports and dashboard dashlets; the query builder is read-only in v1.
 - Performance, availability and retention targets; they must be agreed before the first production slice and are not inferred from the legacy application.
 

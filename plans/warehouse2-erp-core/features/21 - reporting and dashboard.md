@@ -3,7 +3,7 @@
 **Depends on:** 06, 06A, 07, 11, 12, 13, 17, 18, 19, 20
 **Goal:** Provide read-only financial and operational reports, a KPI dashboard and asynchronous exports from posted records only.
 
-**Rules:** R2R-38…R2R-44, R2R-59, R2R-62, DIM-07; X-23; P2P-24; P2I-15; X-19
+**Rules:** R2R-38…R2R-44, R2R-59, R2R-62, R2R-81, DIM-07; X-23; P2P-24; P2I-15; X-19
 **Gates:** DEC-15, DEC-28.
 
 ## Requirements
@@ -31,7 +31,9 @@
   payable, Box 6 net sales and Box 7 net purchases. Credit notes reduce the relevant boxes in their
   issue period, not the original invoice period. Voided invoices are excluded. Opening-balance items
   are excluded: their VAT was declared before cutover (R2R-62). Line VAT is rounded
-  per line to 2 decimals; invoice totals are the sum of line VAT.
+  per line to 2 decimals; invoice totals are the sum of line VAT. The return exports as a CSV with
+  the period, filing due date, boxes 1–9 and the figures behind them, for the accountant or bridging
+  software. The system does not submit to HMRC in v1 and stores no HMRC credentials (R2R-81).
 - **Operational reports.** Stock on hand, allocated, available, on order and projected shown
   separately (P2I-15). Purchase-order status and open quantities. Sales-order fulfilment and
   backorders. Supplier performance derived from posted receipts, invoices and returns: on-time
@@ -59,6 +61,8 @@
    filter `is_closing = false` by default; the post-closing trial balance includes closing entries.
 4. Implement the dashboard endpoints from the same services; no duplicate calculations. Apply the
    Classic KPI hues and AS/400 ink levels from `DESIGN.md`.
+5. Implement the VAT return export: one CSV per period with the period, filing due date, boxes 1–9
+   and the underlying figures, generated from the same calculation service as the screen and audited.
 5. Implement the export job: `202 Accepted`, job row, background worker, status endpoint and
    permission-filtered columns. Audit every job. Enforce a row and time limit.
 6. Implement permissions such as `reports:financial:view`, `reports:operational:view`,
@@ -70,6 +74,7 @@
    - `test_R2R_39_vat_return_boxes_are_correct`
    - `test_R2R_39_credit_note_reduces_vat_in_issue_period`
    - `test_R2R_62_vat_return_excludes_opening_items`
+   - `test_R2R_81_vat_return_export_matches_boxes`
    - `test_DIM_07_pnl_groups_by_dimension`
    - `test_R2R_40_vat_is_rounded_per_line`
    - `test_R2R_41_reports_use_posted_records_only`
@@ -97,6 +102,7 @@
 - [ ] Aged AR/AP use the defined buckets and group by control account, reconciling to the ledger.
 - [ ] Inventory valuation is on-hand × WAC with negative quantities called out.
 - [ ] VAT boxes 1/4/5/6/7 are correct, with credit notes in their issue period, voids and opening items excluded.
+- [ ] The VAT return exports with the period, due date and boxes 1–9 from the same calculation as the screen; no HMRC submission or credentials exist in v1.
 - [ ] Financial reports filter and group by dimension; dimensioned totals reconcile to the undimensioned report.
 - [ ] Operational reports show on-hand, allocated, available, on-order and projected separately.
 - [ ] Supplier performance is derived and read-only.
