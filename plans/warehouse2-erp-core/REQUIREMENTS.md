@@ -2,12 +2,12 @@
 
 - **Initiative:** `warehouse2-erp-core`
 - **Status:** Planning only. Nothing in this folder is implemented.
-- **Sources of truth:** [`CONTEXT.md`](../../CONTEXT.md), [`docs/00-domain/ERP_DOMAIN_MODEL.md`](../../docs/00-domain/ERP_DOMAIN_MODEL.md), [`docs/01-requirements/README.md`](../../docs/01-requirements/README.md), ADRs 0001–0022 in [`docs/adr/`](../../docs/adr/).
+- **Sources of truth:** [`CONTEXT.md`](../../CONTEXT.md), [`docs/00-domain/ERP_DOMAIN_MODEL.md`](../../docs/00-domain/ERP_DOMAIN_MODEL.md), [`docs/01-requirements/README.md`](../../docs/01-requirements/README.md), ADRs 0001–0023 in [`docs/adr/`](../../docs/adr/).
 - **When this plan and the model disagree:** the model wins. When the model and an ADR disagree, the later ADR wins.
 
 ## Overview
 
-This plan turns the canonical ERP rules into 31 dependency-ordered vertical slices. Each slice has one owning aggregate, a write path through a use case, its own API, the screens it needs, and tests named after the rule IDs it implements. The slices follow the real business checkpoints — master data, ledger, stock, buying, selling, planning and reporting — rather than technical layers.
+This plan turns the canonical ERP rules into 32 dependency-ordered vertical slices. Each slice has one owning aggregate, a write path through a use case, its own API, the screens it needs, and tests named after the rule IDs it implements. The slices follow the real business checkpoints — master data, ledger, stock, buying, selling, planning and reporting — rather than technical layers.
 
 The ordering is deliberate. Nothing that posts to the ledger starts before the ledger and its account determination exist. Nothing that moves stock starts before the stock engine exists. Nothing that invoices starts before receipts or shipments exist. The dependency table shows what can run in parallel and what must wait.
 
@@ -36,6 +36,7 @@ These are settled and are not reopened by this plan:
 | Budgets are versioned per fiscal year, by account, period and dimension, with one active budget per year. Active budgets are read-only; variance is actual minus budget and reconciles to the P&L. Budgets never post. | ADR-0020 |
 | The VAT return is exported as a CSV with the period, due date and boxes 1–9 for the accountant or bridging software. v1 does not submit to HMRC and stores no HMRC credentials. | ADR-0021 |
 | A write-off is a journal from the AR control to the company write-off account, reconciled to the invoice by an allocation. It is not a payment and not a separate document; a full write-off sets `WRITTEN_OFF`, VAT relief is left to the accountant. | ADR-0022 |
+| Document files are stored once, content-addressed, under a configured root with metadata in PostgreSQL. Attachments are append-only, permissioned and superseded with a reason; nothing is hard-deleted. | ADR-0023 |
 | WAC is calculated at goods receipt at PO cost. The purchase invoice clears GRNI and posts price variance; it does not re-blend WAC. | DEC-02, `CONTEXT.md` |
 | COGS posts at shipment; revenue posts at invoice issue. | DEC-03, `CONTEXT.md` |
 | FEFO where expiry is tracked, FIFO otherwise, configurable per product. Sellable stock excludes virtual locations. | DEC-04, DEC-21, `CONTEXT.md` |
@@ -85,7 +86,7 @@ Open decisions must be signed off before the affected feature starts. A gate is 
 | DEC-31 | Open | Credit limit blocks by default; permissioned override with reason | 15 |
 | DEC-32 | Recorded | Payment-run output: BACS Standard 18 | — |
 
-ADR-0009, ADR-0010, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017, ADR-0018, ADR-0019, ADR-0020, ADR-0021 and ADR-0022 are recorded policies, not open gates.
+ADR-0009, ADR-0010, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017, ADR-0018, ADR-0019, ADR-0020, ADR-0021, ADR-0022 and ADR-0023 are recorded policies, not open gates.
 
 ## Stack
 
@@ -178,6 +179,9 @@ Existing settings are read with the `WAREHOUSE2_` prefix (see `backend/app/core/
 | `WAREHOUSE2_SMTP_PASSWORD` | SMTP password | 25 |
 | `WAREHOUSE2_SMTP_FROM` | From address for statements and reminders | 25 |
 | `WAREHOUSE2_SMTP_USE_TLS` | Use STARTTLS for SMTP | 25 |
+| `WAREHOUSE2_ATTACHMENT_ROOT` | Root directory for attachment files | 27 |
+| `WAREHOUSE2_ATTACHMENT_MAX_BYTES` | Maximum attachment file size | 27 |
+| `WAREHOUSE2_ATTACHMENT_MAX_PER_RECORD` | Maximum attachments per record | 27 |
 | `VITE_API_BASE_URL` | SPA API base URL | 02 |
 
 Secrets live only in the git-ignored `.env`; `.env.example` carries placeholders. Never print or commit secret values.
@@ -242,6 +246,7 @@ Also required when the OpenAPI contract changes: regenerate the client, typechec
 | 24 | Payment runs | 12, 13 | DEC-16, DEC-32 | Proposal, review, confirm, bank file and remittances; reuses the payment aggregate |
 | 25 | Customer statements and credit control | 17, 21 | — | Statements, reminder policies and suggestions, disputes, promises, credit holds, customer history |
 | 26 | Budgets and budget-vs-actual | 06, 06D, 21 | — | Versioned budgets by account, period and dimension; spread, copy, import and variance |
+| 27 | Attachments and document files | 01, 02, 03 | — | Content-addressed store, allowlisted links, shared panel, supersede, cleanup |
 
 Feature 02 is the UI prerequisite for every feature that ships screens. Backend work can start before the shell is finished, but a feature is not done until its screens use the shell and the generated client.
 
@@ -253,6 +258,7 @@ Feature 02 is the UI prerequisite for every feature that ships screens. Backend 
 | 2 | 02, 03 | 01 |
 | 3 | 04, 05, 06 | 03 |
 | 3a | 06A, 06B, 06C, 06D | 06A needs 04+05+06; 06B needs 06; 06C needs 04+06A; 06D needs 04+05+06A; 06D before 07, 09 and 15 |
+| 3b | 27 | 01+02+03; independent of the ledger and master-data chain |
 | 4 | 07, 09, 14 | 07 needs 06A+06D; 09 needs 06C+06D; 14 needs 04+05 |
 | 5 | 08, 15, 18 | 08 needs 07; 15 needs 14+06C; 18 needs 07+09 |
 | 5a | 23 | 04+05+06C+14; independent of the order slices |
@@ -281,6 +287,7 @@ Safe parallel groups once stage 3a is complete: P2P (09–13) and O2C pricing/or
 | X-28 | 06A, 06C, 09, 10, 11, 15, 16, 17 |
 | X-29 | 01, 06, 23 |
 | X-30 | 23 |
+| X-31…X-32 | 27 |
 | R2R-01…R2R-09 | 06, 06A, 06B |
 | R2R-10…R2R-20 | 17 (COGS posting in 16) |
 | R2R-21…R2R-25 | 11 |

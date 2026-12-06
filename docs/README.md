@@ -128,6 +128,7 @@ docs/
 | `adr/0020-budgets-and-budget-vs-actual.md` | Versioned fiscal-year budgets by account, period and dimension; active budgets read-only; variance reconciles to the P&L | R2R | **Accepted** |
 | `adr/0021-vat-return-export.md` | VAT return exported with period, due date and boxes 1–9; no HMRC submission or credentials in v1 | R2R | **Accepted** |
 | `adr/0022-sales-invoice-write-offs.md` | A write-off is a journal from AR to the company write-off account, reconciled to the invoice by an allocation | R2R, O2C | **Accepted** |
+| `adr/0023-attachments-and-document-files.md` | Content-addressed file store, allowlisted document links, append-only attachments with supersede | All | **Accepted** |
 
 ## Rule IDs
 
@@ -135,7 +136,7 @@ The canonical model uses stable IDs in the form `PREFIX-NN`:
 
 | Prefix | Scope | Count |
 |---|---|---|
-| `X` | Cross-cutting rules | 30 |
+| `X` | Cross-cutting rules | 32 |
 | `R2R` | Record to Report | 83 |
 | `O2C` | Order to Cash | 37 |
 | `P2P` | Procure to Pay | 25 |
