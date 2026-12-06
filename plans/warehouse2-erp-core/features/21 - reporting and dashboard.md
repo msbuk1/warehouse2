@@ -3,7 +3,7 @@
 **Depends on:** 06, 06A, 07, 11, 12, 13, 17, 18, 19, 20
 **Goal:** Provide read-only financial and operational reports, a KPI dashboard and asynchronous exports from posted records only.
 
-**Rules:** R2R-38…R2R-44; X-23; P2P-24; P2I-15; X-19
+**Rules:** R2R-38…R2R-44, R2R-59; X-23; P2P-24; P2I-15; X-19
 **Gates:** DEC-15, DEC-28.
 
 ## Requirements
@@ -15,7 +15,9 @@
   paginated. Long exports run as asynchronous jobs.
 - **Trial balance and P&L.** Both derive from posted journals. The trial balance must balance and
   show debit/credit totals per account. The P&L groups by account type and supports the period and
-  as-of date.
+  as-of date. The P&L and the standard trial balance exclude closing entries by default. A separate
+  post-closing trial balance includes them, and the report UI exposes the include/exclude choice
+  explicitly. Closing entries carry a `CLOSING` marker in the journal and report lists.
 - **Aged AR and AP.** Buckets are based on due date versus as-of date: Current, 1–30, 31–60, 61–90,
   91–120, 120+. Aged receivables and payables group by the snapshotted control account from
   feature 06A; totals reconcile to the control accounts in the trial balance.
@@ -49,7 +51,8 @@
 2. Add one Alembic revision for any materialised helper views or indexes; keep it reversible.
 3. Implement the report services: trial balance, P&L, aged AR, aged AP, inventory valuation, VAT
    return, stock position, PO status, SO fulfilment and supplier performance. Each takes an as-of
-   date and optional filters and returns paginated rows plus totals.
+   date and optional filters and returns paginated rows plus totals. The trial balance and P&L
+   filter `is_closing = false` by default; the post-closing trial balance includes closing entries.
 4. Implement the dashboard endpoints from the same services; no duplicate calculations. Apply the
    Classic KPI hues and AS/400 ink levels from `DESIGN.md`.
 5. Implement the export job: `202 Accepted`, job row, background worker, status endpoint and
@@ -65,6 +68,9 @@
    - `test_R2R_40_vat_is_rounded_per_line`
    - `test_R2R_41_reports_use_posted_records_only`
    - `test_R2R_41_reversed_source_is_excluded_and_reversal_is_included`
+   - `test_R2R_41_closing_entries_excluded_from_profit_and_loss`
+   - `test_R2R_41_closing_entries_excluded_from_standard_trial_balance`
+   - `test_R2R_59_post_closing_trial_balance_includes_closing_entries`
    - `test_R2R_42_aging_buckets_use_due_date`
    - `test_R2R_43_inventory_valuation_uses_on_hand_times_wac`
    - `test_R2R_43_negative_valuation_is_called_out`
@@ -80,7 +86,8 @@
 ## Acceptance Criteria
 
 - [ ] All reports read posted records only and support an as-of date where financial.
-- [ ] Trial balance balances; P&L groups by account type.
+- [ ] Trial balance balances; P&L groups by account type; both exclude closing entries by default.
+- [ ] A post-closing trial balance includes closing entries and is visibly distinct.
 - [ ] Aged AR/AP use the defined buckets and group by control account, reconciling to the ledger.
 - [ ] Inventory valuation is on-hand × WAC with negative quantities called out.
 - [ ] VAT boxes 1/4/5/6/7 are correct, with credit notes in their issue period and voids excluded.

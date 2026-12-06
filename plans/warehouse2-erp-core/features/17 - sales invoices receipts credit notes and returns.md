@@ -3,7 +3,7 @@
 **Depends on:** 06A, 12, 16
 **Goal:** Invoice dispatched sales orders, collect receipts, and handle credit notes and returns without posting COGS twice.
 
-**Rules:** O2C-29…O2C-36; R2R-10…R2R-20, R2R-29…R2R-34 (AR side), R2R-49
+**Rules:** O2C-29…O2C-36; R2R-10…R2R-20, R2R-29…R2R-34 (AR side), R2R-49, R2R-51, R2R-53, R2R-54
 **Gates:** DEC-14, DEC-15, DEC-24, DEC-28.
 
 ## Requirements
@@ -20,8 +20,7 @@
 - **No over-invoicing.** The sales-order line stores `quantity_invoiced`; total invoiced quantity
   cannot exceed shipped quantity, or the completed service quantity for non-stock lines. Partial
   shipments may be invoiced separately or cumulatively.
-- **Dates and status.** Invoice date is the tax point unless a separate tax date is supported. Due
-  date = invoice date + customer payment terms. Status is
+- **Dates and AR cutoff.** A sales invoice, credit note and return store a document date (the tax point) and an accounting date; the two are the same for sales documents. The AR cutoff is the period end: a sales document whose accounting date falls in a prior period is rejected after month end. There is no late-AR posting and no backdating. Due date = document date + customer payment terms. Status is
   `ISSUED → PARTIALLY_PAID → PAID`, with `VOID` from `ISSUED` or `PARTIALLY_PAID`. Issuing is part
   of entry and issued invoices are frozen.
 - **Posting.** Issuing posts **Dr Accounts Receivable (gross)**, **Cr Sales Revenue (net)** and
@@ -50,7 +49,10 @@
 - **Receipts.** Customer receipts reuse the feature-12 `Payment` aggregate with type `RECEIPT`.
   One receipt may allocate to multiple invoices; allocations cannot exceed the receipt amount or
   the open invoice balance, unless the excess is explicitly an unapplied credit. A receipt posts
-  **Dr Bank**, **Cr Accounts Receivable**; the bank account supplies the GL account.
+  **Dr Bank**, **Cr Accounts Receivable**; the bank account supplies the GL account. Receipts store
+  the bank date and an accounting date. Cash has no day cutoff: it posts while the period is
+  `OPEN`; after close the accounting date moves to the current period and the bank date is
+  preserved.
 - **Invoice status derivation.** `PAID` when balance ≤ 0; `PARTIALLY_PAID` when paid > 0 and balance
   > 0. Reversing a receipt reopens the invoice.
 - **Credit exposure port.** Implement `CreditExposurePort` for feature 15 using paid and unpaid
@@ -70,13 +72,12 @@
 2. Add one Alembic revision; keep it reversible. Add constraints for `quantity_invoiced ≤
    quantity_shipped` and credit notes not exceeding the remaining creditable amount.
 3. Implement `SalesInvoiceService.issue()` as the only write path: validate dispatched quantity or
-   completed service, copy snapshots, prevent over-invoice, resolve AR/revenue/VAT accounts through
-   feature 06A, post the journal, update `quantity_invoiced`, and audit in one transaction.
-   `void()` posts a linked reversal and excludes the document from reports.
+   completed service, resolve the accounting date through feature-06 `resolve_accounting_date("AR", document_date)` (which rejects a prior-period date after month end), copy snapshots, prevent over-invoice, resolve AR/revenue/VAT accounts through feature 06A, post the journal, update `quantity_invoiced`, and audit in one transaction. `void()` posts a linked reversal and excludes the document from reports.
 4. Implement `CreditNoteService.issue()`: validate remaining creditable amount, post the credit
    journal, apply to the original invoice balance first, then create an unapplied customer credit.
-5. Implement receipts by extending `PaymentService` from feature 12: accept `RECEIPT`, allocate to
-   invoices, derive invoice status, support reversal, and expose unapplied credits.
+5. Implement receipts by extending `PaymentService` from feature 12: accept `RECEIPT`, resolve the
+   cash accounting date through `resolve_accounting_date("CASH", bank_date)`, allocate to invoices,
+   derive invoice status, support reversal, and expose unapplied credits.
 6. Implement returns: RMA validation, Stock IN through feature 07, valuation at original COGS/WAC
    or expense write-off, and a linked credit note. Restock and credit are separate commands that
    must both be recorded for the return to complete.
@@ -95,6 +96,11 @@
     - `test_O2C_34_return_creates_stock_in_and_credit_note`
     - `test_O2C_35_credit_note_cannot_exceed_remaining_creditable`
     - `test_O2C_36_traceable_return_records_lot_or_serial`
+    - `test_R2R_51_sales_invoice_after_month_end_is_rejected`
+    - `test_R2R_51_sales_credit_note_after_month_end_is_rejected`
+    - `test_R2R_53_receipt_posts_while_period_is_open`
+    - `test_R2R_53_receipt_after_period_close_posts_in_current_period_and_keeps_bank_date`
+    - `test_R2R_54_sales_invoice_document_and_accounting_dates_match`
     - `test_R2R_10_invoice_cannot_be_created_from_unshipped_order`
     - `test_R2R_10_non_stock_line_invoiceable_at_acknowledgment`
     - `test_R2R_11_invoice_copies_order_snapshots`
@@ -119,6 +125,8 @@
 
 - [ ] Stock invoices are created only from dispatched quantities; non-stock lines follow the
       documented exception.
+- [ ] Sales documents use the document date as the accounting date; a prior-period sales document is rejected after month end.
+- [ ] Receipts carry a bank date and an accounting date, post while the period is open, and keep the bank date after close.
 - [ ] `quantity_invoiced` prevents over-invoicing; invoice lines copy order snapshots.
 - [ ] Issuing posts Dr AR / Cr Revenue / Cr VAT with AR, revenue and VAT accounts resolved through
       06A; COGS is not posted again.

@@ -116,6 +116,8 @@ docs/
 | `adr/0008-keep-planned-pos-separate.md` | Planned POs are separate P2I records; release creates a PO at `20 Entered` | P2I, P2P | **Accepted** |
 | `adr/0009-query-builder-policy.md` | Permissioned read-only query builder for the reporting role | Reporting | **Accepted** |
 | `adr/0010-gl-account-determination.md` | Central account-determination rules, visible accounts, control/VAT/GRNI placement, non-stock lines | R2R, P2P, O2C, P2I | **Accepted** |
+| `adr/0011-fiscal-calendar-and-period-cutoffs.md` | 12 monthly periods per fiscal year; AR 0-day, AP grace and cash/GL period-open cutoffs; document vs accounting date; user-initiated year-end rollover with flagged closing entries | R2R, P2P, O2C | **Accepted** |
+| `adr/0012-journal-templates-and-recurring-journals.md` | Reusable journal templates; calendar-driven recurring suggestions with scheduled automatic reversal | R2R | **Accepted** |
 
 ## Rule IDs
 
@@ -124,7 +126,7 @@ The canonical model uses stable IDs in the form `PREFIX-NN`:
 | Prefix | Scope | Count |
 |---|---|---|
 | `X` | Cross-cutting rules | 24 |
-| `R2R` | Record to Report | 49 |
+| `R2R` | Record to Report | 59 |
 | `O2C` | Order to Cash | 36 |
 | `P2P` | Procure to Pay | 24 |
 | `P2I` | Plan to Inventory | 34 |

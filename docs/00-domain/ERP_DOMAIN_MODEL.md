@@ -106,8 +106,11 @@ Capture financial consequences of O2C, P2P and inventory in a double-entry ledge
 | Entity | Purpose | Key relationships |
 |---|---|---|
 | `Account` | Chart-of-accounts node | self-referencing parent; system flag; type; active |
-| `JournalEntry` / `JournalLine` | Double-entry journal | source invoice/payment/order; reversal links; period |
-| `AccountingPeriod` | Monthly open/closed period | close/reopen audit |
+| `JournalEntry` / `JournalLine` | Double-entry journal; closing entries carry an immutable flag | source invoice/payment/order; reversal links; period; closing fiscal year |
+| `JournalTemplate` / `JournalTemplateLine` | Reusable journal lines with no posting | prefill journals; recurring schedule |
+| `RecurringJournal` / `RecurringJournalRun` | Schedule producing journal suggestions and scheduled reversals | template; journal; reversal; period |
+| `FiscalYear` | 12 monthly accounting periods; `OPEN`/`CLOSED` | start month setting; year-end close |
+| `AccountingPeriod` | Monthly period with AR/AP cutoffs and open/closed status | fiscal year; close/reopen audit |
 | `VatCode` / `VatRate` | VAT category and effective-dated rate | snapshot on lines |
 | `SalesInvoice` / `SalesInvoiceLine` | Customer receivable document | SO, shipment, credit note, journal |
 | `PurchaseInvoice` / `PurchaseInvoiceLine` | Supplier payable document | PO, receipt, debit note, journal |
@@ -138,14 +141,14 @@ flowchart LR
 
 | ID | Rule | Tag |
 |---|---|---|
-| R2R-01 | The chart of accounts is seeded with system accounts at go-live: Cash at Bank (1100), Accounts Receivable (1200), Inventory (1300), Accounts Payable (2100), Goods Received Not Invoiced/GRNI (2150), VAT Output (2200), VAT Input (2300), Sales Revenue (4100), COGS (5100), and Purchase Price Variance/PPV (5150). System accounts cannot be deleted or re-typed; their mapping is configuration, not hard-coded IDs. | `INV` |
+| R2R-01 | The chart of accounts is seeded with system accounts at go-live: Cash at Bank (1100), Accounts Receivable (1200), Inventory (1300), Accounts Payable (2100), Goods Received Not Invoiced/GRNI (2150), VAT Output (2200), VAT Input (2300), Retained Earnings (3200), Year-End Clearing (3900), Sales Revenue (4100), COGS (5100), and Purchase Price Variance/PPV (5150). System accounts cannot be deleted or re-typed; their mapping is configuration, not hard-coded IDs. | `INV` |
 | R2R-02 | Account codes are unique and immutable after use. Header accounts (`is_header`) group children and cannot be posted to. Control accounts (`is_control`) are posted only by their subledger. Inactive accounts cannot receive postings. | `INV` |
 | R2R-03 | Normal balance follows account type: ASSET/EXPENSE are debit-normal; LIABILITY/EQUITY/REVENUE are credit-normal. Reports apply the normal side; the ledger stores gross debits and credits. | `CALC` |
 | R2R-04 | Every journal entry has at least two lines. For each line, exactly one of debit or credit is greater than zero. Sum of debits equals sum of credits to 2 decimal places. | `INV` |
 | R2R-05 | Journal amounts are positive; direction is expressed by debit/credit. A zero-value line is rejected. | `INV` |
 | R2R-06 | Journals are posted at entry. Posted journals are immutable. A correction is a linked reversal entry; the original becomes `REVERSED` and cannot be reversed twice. There is no draft or approval workflow. | `INV` |
 | R2R-07 | Auto-generated journals are idempotent per source event and carry a foreign key to the source document. Re-posting the same event never creates a duplicate journal. | `INV` |
-| R2R-08 | Every journal posting is checked against an open accounting period. Posting to a closed period is rejected. | `PROC` |
+| R2R-08 | Every journal posting is checked against an open accounting period. Posting to a closed period is rejected, except the system-generated, flagged year-end closing entry posted by the close command. | `PROC` |
 | R2R-09 | Manual journals require the `accounting:journal:create` permission; posting requires `accounting:journal:post`; reversal requires `accounting:journal:reverse`. | `POL` |
 
 ### 3.5 Sales invoicing and revenue
@@ -154,7 +157,7 @@ flowchart LR
 |---|---|---|
 | R2R-10 | A sales invoice is created from a **shipped** sales order (or a closed order for a corrective invoice). It cannot be created from an order that has not shipped: `20 Entered`, `30 Acknowledged` or `40 Allocated`. | `PROC` |
 | R2R-11 | Invoice lines copy shipped quantities, unit price, discount, VAT rate and currency snapshot from the sales order. `quantity_invoiced` on the SO line prevents over-invoicing. Partial shipments may be invoiced separately. | `INV` |
-| R2R-12 | Invoice date is the tax point unless a separate tax date is explicitly supported; due date = invoice date + customer payment terms. | `CALC` |
+| R2R-12 | The document date is the tax point. The accounting date determines the posting period and cutoff. Due date = document date + customer payment terms. | `CALC` |
 | R2R-13 | Sales invoice status: `ISSUED → PARTIALLY_PAID → PAID`, with `VOID` from ISSUED or PARTIALLY_PAID. Issuing is part of entry; issued invoices are frozen. | `PROC` |
 | R2R-14 | Issuing a sales invoice posts: **Dr Accounts Receivable (gross)**, **Cr Sales Revenue (net)**, **Cr VAT Output (VAT)**. Revenue is recognised at issue. | `CALC` |
 | R2R-15 | COGS is recognised at **shipment**, not invoice issue: **Dr COGS (shipped qty × WAC at shipment)**, **Cr Inventory**. One journal per shipment; lines are grouped by product/cost. | `CALC` `DECISION` |
@@ -198,17 +201,32 @@ flowchart LR
 | R2R-38 | VAT codes are static categories (standard, reduced, zero, exempt, outside scope); VAT rates are effective-dated children. Every document line snapshots `vat_code`, `vat_rate_pct`, `net`, `vat` and `gross`. | `INV` |
 | R2R-39 | VAT return boxes follow UK VAT: Box 1 output VAT on sales, Box 4 input VAT on purchases, Box 5 net payable, Box 6 net sales, Box 7 net purchases, with credit notes reducing the relevant boxes in their issue period. | `CALC` |
 | R2R-40 | VAT is rounded per line to 2 decimal places; invoice totals are the sum of line VAT. Rounding differences are not posted as a separate tax line unless the configured policy requires it. | `CALC` |
-| R2R-41 | Trial balance, P&L, aged receivables/payables and inventory valuation are generated from posted journals and posted subledger documents only; voided, cancelled and reversed source records are excluded; posted reversal entries are included. | `INV` |
+| R2R-41 | Trial balance, P&L, aged receivables/payables and inventory valuation are generated from posted journals and posted subledger documents only; voided, cancelled and reversed source records are excluded; posted reversal entries are included. The P&L and the standard trial balance exclude closing entries by default; a separate post-closing trial balance includes them. | `INV` |
 | R2R-42 | Aged AR/AP buckets are based on due date versus as-of date: Current, 1-30, 31-60, 61-90, 91-120, 120+. | `CALC` |
 | R2R-43 | Inventory valuation = `SUM(quantity_on_hand × product WAC)` across locations, at the report date. Negative quantities are included only if negative stock is permitted; the negative valuation is called out. | `CALC` |
 | R2R-44 | Financial reports support an as-of date and a posted-journal-only filter. They are read-only and exportable asynchronously. | `PROC` |
-| R2R-45 | Accounting periods are monthly. Closing requires all journals posted; there is no draft journal state. Closing is audited. Reopening is admin-only, reason-required and audited. | `PROC` |
+| R2R-45 | Accounting periods are monthly, 12 per fiscal year; the fiscal year start month is a company setting. Closing requires all journals posted and the AP cutoff to have passed; there is no draft journal state. Periods close in order. Closing is audited; reopening is admin-only, reason-required and audited. | `PROC` |
 | R2R-46 | Stock adjustments and count variances post to Inventory and a Stock Adjustment Expense account at WAC, with reason code and audit; no approval gate. They never bypass the stock engine or the ledger. | `CALC` |
 | R2R-47 | Stock transfers within the company move quantity/lot between locations and do not create a GL entry; total inventory value is unchanged. | `INV` |
 | R2R-48 | Purchase returns reduce Inventory at the receipt/WAC cost and AP via a debit note; any difference from the original invoice goes to PPV. | `CALC` |
 | R2R-49 | Sales returns increase Inventory at the original COGS/WAC when restocked, and credit AR/Revenue/VAT via the credit note. If not restockable, the cost is written off to the appropriate expense with a reason code. | `CALC` |
 
-### 3.9 R2R state machines
+### 3.9 Calendar, cutoffs and recurring journals
+
+| ID | Rule | Tag |
+|---|---|---|
+| R2R-50 | A fiscal year contains 12 monthly accounting periods. The fiscal year start month is a company setting; the default is April. Periods are generated ahead and close in order. Close and reopen are audited. | `PROC` |
+| R2R-51 | The AR cutoff is the period end. From the first day of the next period, sales invoices, credit notes and returns whose accounting date falls in the prior period are rejected. | `POL` |
+| R2R-52 | The AP cutoff is a company setting, default 5 calendar days after period end. Purchase invoices, debit notes and purchase returns whose accounting date falls in the period are accepted until the cutoff, then rejected from that period. | `POL` |
+| R2R-53 | Cash and general-ledger postings have no day cutoff. They are accepted while the period is `OPEN` and rejected when it is `CLOSED`. A period cannot close before its AP cutoff. | `PROC` |
+| R2R-54 | Financial documents carry a document date and an accounting date. The document date is the tax point and drives effective-dated reference data; the accounting date determines the period and cutoffs. A purchase invoice dated in a period whose AP cutoff has passed posts in the current open period, keeps its document date and is flagged late. | `INV` |
+| R2R-55 | A journal template is a named, reusable line set with no accounting effect and no schedule. It may prefill a manual journal; it is deactivated, not deleted, after use. | `INV` |
+| R2R-56 | A recurring journal combines lines or a journal template with a schedule (frequency, posting day, start/end, next run) and a reversal rule (a set day of the following period). A due run creates a suggestion only; it never posts automatically. | `PROC` |
+| R2R-57 | Posting a recurring journal suggestion records the run, advances the schedule and creates one linked scheduled reversal. A run is idempotent and cannot produce two journals. | `PROC` |
+| R2R-58 | The scheduled reversal posts automatically when its period is open. If the period is closed it becomes an exception and does not post; the original journal remains posted. Missed suggestions carry forward and are flagged. Recurring journals have no approval workflow; the user's post action is the control. | `PROC` |
+| R2R-59 | Fiscal-year close is user-initiated. After all 12 periods are `CLOSED`, the command posts one closing journal in the final period of the old fiscal year through a privileged closing path. The journal is flagged as a closing entry and stores the closing fiscal year; it zeroes revenue and expense accounts through the Year-End Clearing account and moves the net to Retained Earnings. The command then locks the fiscal year and opens the next. It is idempotent, permissioned and audited. Closing entries are excluded from the P&L and standard trial balance by default; a post-closing trial balance includes them. | `PROC` |
+
+### 3.10 R2R state machines
 
 **Journal entry**
 
@@ -244,8 +262,15 @@ Created and recorded in one command after receipt; no draft or approval state.
 
 | From | Command | To | Guard |
 |---|---|---|---|
-| OPEN | close | CLOSED | no unposted journals, no unposted subledger documents |
+| OPEN | close | CLOSED | all journals posted, AP cutoff passed, no earlier period open |
 | CLOSED | reopen | OPEN | admin permission, reason, audit |
+
+**Fiscal year**
+
+| From | Command | To | Guard |
+|---|---|---|---|
+| OPEN | close year-end | CLOSED | all 12 periods closed, user permission, closing journal posted idempotently |
+| CLOSED | — | — | terminal; next fiscal year is opened by the same command |
 
 **Payment**
 
@@ -254,7 +279,25 @@ Created and recorded in one command after receipt; no draft or approval state.
 | POSTED | reverse | REVERSED | not already reversed, open period |
 | REVERSED | — | — | terminal |
 
-### 3.10 R2R calculations
+**Recurring journal suggestion**
+
+| From | Command | To | Guard |
+|---|---|---|---|
+| SUGGESTED | post | POSTED | period open, lines valid, balanced |
+| SUGGESTED | skip | SKIPPED | reason required, audited |
+| POSTED | — | — | terminal; scheduled reversal handled separately |
+
+**Scheduled reversal**
+
+| From | Command | To | Guard |
+|---|---|---|---|
+| SCHEDULED | due date | POSTED | target period open |
+| SCHEDULED | due date, period closed | EXCEPTION | no posting; alert raised |
+| SCHEDULED | original reversed | CANCELLED | audited |
+| EXCEPTION | period reopened | POSTED | retry posting |
+| EXCEPTION | cancel | CANCELLED | reason required, audited |
+
+### 3.11 R2R calculations
 
 ```text
 line_net      = round(qty × unit_price × (1 − discount_pct / 100), 2)
@@ -273,11 +316,11 @@ ar_balance = invoice_gross − Σ applied_receipts
 ap_balance = invoice_gross − Σ applied_payments
 ```
 
-### 3.11 Events
+### 3.12 Events
 
-`SalesInvoiceIssued`, `SalesInvoiceVoided`, `CreditNoteIssued`, `PurchaseInvoiceRecorded`, `PurchaseInvoiceVoided`, `DebitNoteIssued`, `PaymentPosted`, `PaymentReversed`, `JournalPosted`, `JournalReversed`, `PeriodClosed`, `BankReconciled`.
+`SalesInvoiceIssued`, `SalesInvoiceVoided`, `CreditNoteIssued`, `PurchaseInvoiceRecorded`, `PurchaseInvoiceVoided`, `DebitNoteIssued`, `PaymentPosted`, `PaymentReversed`, `JournalPosted`, `JournalReversed`, `RecurringJournalSuggested`, `RecurringJournalPosted`, `ScheduledReversalPosted`, `ScheduledReversalException`, `FiscalYearClosed`, `YearEndRolloverPosted`, `PeriodClosed`, `BankReconciled`.
 
-### 3.12 Current implementation status (reference repo)
+### 3.13 Current implementation status (reference repo)
 
 - Chart of accounts and manual journals exist; VAT codes/rates and partner accounting fields exist.
 - No sales/purchase invoices, payments, bank accounts, credit notes, periods, VAT return, trial balance, P&L or aged reports.

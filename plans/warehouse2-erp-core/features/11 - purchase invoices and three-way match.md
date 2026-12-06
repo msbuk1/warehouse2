@@ -3,7 +3,7 @@
 **Depends on:** 06A, 09, 10
 **Goal:** Record supplier invoices against received purchase orders, run the three-way match, clear GRNI and post AP, VAT and purchase price variance.
 
-**Rules:** P2P-17…P2P-20; R2R-21…R2R-25
+**Rules:** P2P-17…P2P-20; R2R-21…R2R-25, R2R-52, R2R-54
 **Gates:** DEC-25 (price variance to PPV; capitalisation only by policy)
 
 ## Requirements
@@ -13,18 +13,19 @@
 - **Lines and match.** Invoice lines reference PO lines and received quantities. Invoiced quantity cannot exceed received quantity for stock lines. Invoiced unit cost is compared with the PO/receipt cost within a configured tolerance. The match result is `MATCHED`, `PRICE_VARIANCE`, `QUANTITY_VARIANCE` or `UNMATCHED`; every invoice stores its result. Variances are flagged, not blocked; quantity above received is rejected.
 - **Status.** `RECORDED → PARTIALLY_PAID → PAID`, plus `VOID`. Recording is part of entry and freezes the invoice. There is no draft or approval state. Corrections use debit note or void with a reversal journal.
 - **Posting.** Stock lines record **Dr GRNI (receipt net)**, **Dr VAT Input (VAT)**, **Dr/Cr PPV**, **Cr Accounts Payable (invoice gross)**. Non-stock lines record **Dr Purchase Expense**, **Dr VAT Input**, **Cr Accounts Payable**. Inventory is not debited again; WAC is not re-blended. If policy capitalises the variance, adjust Inventory instead of PPV (DEC-25). All accounts are resolved by feature 06A.
-- **Totals and tax.** Line net/VAT/gross are rounded per line; invoice totals are the sum of rounded lines. The tax rate and currency are snapshotted. The invoice date is the tax point in v1 (DEC-28, feature 17 owns the shared invoice rule).
-- **UI:** purchase-invoice entry from a received PO, match-result panel, variance review, duplicate-reference error, invoice list and detail. Non-stock lines show the resolved purchase expense account. Use transactional-document and data-table patterns.
+- **Dates and AP cutoff.** The invoice stores the supplier’s **document date** (the tax point) and an **accounting date** that determines the posting period. The accounting date defaults to the document date. If the document date falls in a period whose AP cutoff has passed, the accounting date moves to the current open period, the document date is preserved and the invoice is flagged **late**. The cutoff is resolved by the feature-06 `FiscalCalendarService`; this feature does not implement its own check.
+- **Totals and tax.** Line net/VAT/gross are rounded per line; invoice totals are the sum of rounded lines. The tax rate and currency are snapshotted. The document date is the tax point in v1 (DEC-28, feature 17 owns the shared invoice rule). Effective-dated reference data uses the document date; the journal posts in the accounting period.
+- **UI:** purchase-invoice entry from a received PO, match-result panel, variance review, duplicate-reference error, invoice list and detail, document and accounting dates with the late flag. Non-stock lines show the resolved purchase expense account. Use transactional-document and data-table patterns.
 
 ## Technical Implementation Steps
 
 1. Create `backend/app/domains/purchasing/invoices/` with models, schemas, services and routes.
-2. Add models: `PurchaseInvoice`, `PurchaseInvoiceLine`, and the match-result fields. Add unique `(supplier_id, invoice_reference)`, quantity/cost checks and the source-PO/receipt links. Add the product type/non-stock flag to the line snapshot.
+2. Add models: `PurchaseInvoice`, `PurchaseInvoiceLine`, and the match-result fields. Add `document_date`, `accounting_date` and `is_late`; add unique `(supplier_id, invoice_reference)`, quantity/cost checks and the source-PO/receipt links. Add the product type/non-stock flag to the line snapshot.
 3. Add one Alembic revision; keep it reversible.
-4. Implement `PurchaseInvoiceService.record()` as the only write path. In one transaction: validate the PO/receipt, check duplicate reference, run the match, create the invoice and lines, resolve GRNI/VAT/PPV/AP or Purchase Expense through feature 06A, call the ledger posting service (feature 06), update the PO progress read model, write audit and outbox. Do not call the stock engine.
+4. Implement `PurchaseInvoiceService.record()` as the only write path. In one transaction: validate the PO/receipt, check duplicate reference, run the match, call feature-06 `resolve_accounting_date("AP", document_date)` to get the accounting date and late flag, create the invoice and lines, resolve GRNI/VAT/PPV/AP or Purchase Expense through feature 06A, post the journal in the accounting period through feature 06, update the PO progress read model, write audit and outbox. Do not call the stock engine.
 5. Add endpoints: `POST /api/v1/purchase-invoices`, `GET /api/v1/purchase-invoices`, `GET /api/v1/purchase-invoices/{id}`, `POST /api/v1/purchase-invoices/{id}/void`, `GET /api/v1/purchase-invoices/{id}/match`.
 6. Add permission scopes: `purchasing:invoice:view/create/void`.
-7. Add tests: `test_P2P_17_invoice_before_receipt_is_rejected`, `test_P2P_17_invoiced_quantity_cannot_exceed_received`, `test_P2P_18_duplicate_supplier_reference_is_rejected`, `test_P2P_19_match_result_is_recorded`, `test_P2P_19_price_variance_is_flagged_not_blocked`, `test_P2P_20_invoice_posts_grni_vat_ppv_ap`, `test_P2P_20_invoice_does_not_debit_inventory_again`, `test_R2R_21_invoice_requires_received_po`, `test_R2R_22_supplier_reference_unique`, `test_R2R_24_quantity_above_received_rejected`, `test_R2R_25_ppv_posting`, plus a non-stock invoice test.
+7. Add tests: `test_P2P_17_invoice_before_receipt_is_rejected`, `test_P2P_17_invoiced_quantity_cannot_exceed_received`, `test_P2P_18_duplicate_supplier_reference_is_rejected`, `test_P2P_19_match_result_is_recorded`, `test_P2P_19_price_variance_is_flagged_not_blocked`, `test_P2P_20_invoice_posts_grni_vat_ppv_ap`, `test_P2P_20_invoice_does_not_debit_inventory_again`, `test_R2R_21_invoice_requires_received_po`, `test_R2R_22_supplier_reference_unique`, `test_R2R_24_quantity_above_received_rejected`, `test_R2R_25_ppv_posting`, `test_R2R_52_purchase_invoice_within_ap_window_posts_in_document_period`, `test_R2R_54_late_purchase_invoice_posts_in_current_period_and_keeps_document_date`, `test_R2R_54_late_purchase_invoice_is_flagged`, plus a non-stock invoice test.
 8. Add the frontend screens and wire the generated client.
 
 ## Acceptance Criteria
@@ -36,6 +37,7 @@
 - [ ] Stock lines post GRNI, VAT Input, PPV and AP; non-stock lines post Purchase Expense, VAT and AP; Inventory is not debited again and WAC is unchanged.
 - [ ] Voiding creates a linked reversal and keeps the original visible.
 - [ ] Invoice totals are the sum of rounded line totals; tax and currency are snapshotted.
+- [ ] The invoice stores a document date and an accounting date; a late invoice keeps its document date, posts in the current period and is flagged.
 - [ ] All accounts come from feature 06A.
 - [ ] The invoice screen shows the match result, variance and non-stock expense account.
 - [ ] Quality gates pass, including the migration round trip.

@@ -7,7 +7,7 @@
 
 ## Overview
 
-This plan turns the canonical ERP rules into 23 dependency-ordered vertical slices. Each slice has one owning aggregate, a write path through a use case, its own API, the screens it needs, and tests named after the rule IDs it implements. The slices follow the real business checkpoints — master data, ledger, stock, buying, selling, planning and reporting — rather than technical layers.
+This plan turns the canonical ERP rules into 24 dependency-ordered vertical slices. Each slice has one owning aggregate, a write path through a use case, its own API, the screens it needs, and tests named after the rule IDs it implements. The slices follow the real business checkpoints — master data, ledger, stock, buying, selling, planning and reporting — rather than technical layers.
 
 The ordering is deliberate. Nothing that posts to the ledger starts before the ledger and its account determination exist. Nothing that moves stock starts before the stock engine exists. Nothing that invoices starts before receipts or shipments exist. The dependency table shows what can run in parallel and what must wait.
 
@@ -24,6 +24,8 @@ These are settled and are not reopened by this plan:
 | Planned POs are separate P2I records. Release creates a purchase order at `20 Entered` and links both records; release is idempotent. | ADR-0008 |
 | The query report writer is a permissioned, read-only reporting tool for the dedicated reporting role, with a read-only database role, statement timeout, row cap and audit. | ADR-0009 |
 | GL accounts are resolved through a central rule table; the effective account is visible on the master record. AR/AP control sits with the customer/supplier, VAT accounts with the VAT code, and GRNI/VAT clearing/year-end clearing are company-level. Non-stock lines can share stock documents and skip stock steps. | ADR-0010 |
+| A fiscal year has 12 monthly periods. AR cuts off at month end, AP has a configurable grace window, and cash/GL post until the period closes. Invoices carry a document date and an accounting date; a late purchase invoice posts in the current period with a late flag. Year-end close is user-initiated and posts a flagged closing entry through year-end clearing into retained earnings; TB and P&L exclude closing entries by default. | ADR-0011 |
+| Journal templates are reusable line sets. Recurring journals produce calendar suggestions for the user to post and schedule an automatic reversal on a set day of the following period. There is no approval step. | ADR-0012 |
 | WAC is calculated at goods receipt at PO cost. The purchase invoice clears GRNI and posts price variance; it does not re-blend WAC. | DEC-02, `CONTEXT.md` |
 | COGS posts at shipment; revenue posts at invoice issue. | DEC-03, `CONTEXT.md` |
 | FEFO where expiry is tracked, FIFO otherwise, configurable per product. Sellable stock excludes virtual locations. | DEC-04, DEC-21, `CONTEXT.md` |
@@ -72,7 +74,7 @@ Open decisions must be signed off before the affected feature starts. A gate is 
 | DEC-30 | Partial | Approval applies only to commitments, planned POs and counts; thresholds still open | 09, 15, 19, 20 |
 | DEC-31 | Open | Credit limit blocks by default; permissioned override with reason | 15 |
 
-ADR-0009 and ADR-0010 are recorded policies, not open gates.
+ADR-0009, ADR-0010, ADR-0011 and ADR-0012 are recorded policies, not open gates.
 
 ## Stack
 
@@ -111,7 +113,7 @@ The full entity list and relationships are in the canonical model. This is the a
 | Platform | `document_sequence`, `idempotency_key`, `audit_event`, `outbox_message`, `job` | 01 |
 | Identity | `app_user`, `role`, `permission`, `role_permission`, `user_role`, `session`, `mfa_credential`, `approval` | 03 |
 | Master data | `uom`, `product`, `warehouse`, `location`, `supplier`, `customer`, `customer_group`, `payment_term`; account overrides are rule-backed, not nominal-code columns | 04, 05, 06A |
-| Ledger | `account`, `journal_entry`, `journal_line`, `accounting_period`, `vat_code`, `vat_rate`, `account_role`, `account_determination_rule` | 06, 06A |
+| Ledger | `account`, `journal_entry`, `journal_line`, `fiscal_year`, `accounting_period`, `company_accounting_setting`, `journal_template`, `journal_template_line`, `recurring_journal`, `recurring_journal_run`, `scheduled_reversal`, `vat_code`, `vat_rate`, `account_role`, `account_determination_rule` | 06, 06A, 06B |
 | Inventory | `inventory_balance`, `stock_log`, `stock_document`, `stock_document_line`, `inventory_lot`, `inventory_lot_balance`, `stock_count`, `stock_count_line` | 07, 08, 20 |
 | Purchasing | `purchase_order`, `purchase_order_line`, `goods_receipt`, `goods_receipt_line`, `receiving_discrepancy`, `purchase_invoice`, `purchase_invoice_line`, `purchase_return`, `debit_note` | 09, 10, 11, 12 |
 | Sales | `price_list`, `price_list_line`, `customer_price`, `discount`, `sales_order`, `sales_order_line`, `stock_allocation`, `allocation_line`, `shipment`, `shipment_line`, `package`, `sales_return` | 14, 15, 16, 17 |
@@ -121,8 +123,8 @@ The full entity list and relationships are in the canonical model. This is the a
 
 Key database constraints:
 
-- Unique: `(product_id, location_id)` inventory balance; `(product_id, lot_number)` lot; `(lot_id, location_id)` lot balance; `(supplier_id, invoice_reference)` purchase invoice; `(product_id, warehouse_id, period)` forecast; all document numbers; all codes.
-- Check: status in the allowed set per document; quantity > 0 on demand lines; discount 0–100; exactly one of debit/credit positive on a journal line; no zero journal line.
+- Unique: `(product_id, location_id)` inventory balance; `(product_id, lot_number)` lot; `(lot_id, location_id)` lot balance; `(supplier_id, invoice_reference)` purchase invoice; `(product_id, warehouse_id, period)` forecast; `(recurring_journal_id, due_date)` recurring run; one scheduled reversal per original journal; one year-end closing journal per fiscal year; all document numbers; all codes.
+- Check: status in the allowed set per document; quantity > 0 on demand lines; discount 0–100; exactly one of debit/credit positive on a journal line; no zero journal line; template and recurring lines balanced; at most 12 periods per fiscal year and no overlapping fiscal years; a fiscal year closes only when all 12 periods are closed.
 - Append-only: `stock_log`, posted `journal_entry`/`journal_line`, `audit_event`.
 - Row locks: inventory balance on stock posting; payment/invoice balance on allocation.
 - Account rules: no ambiguous match for the same transaction type, role and effective period; record-level rules are unique per scope.
@@ -197,8 +199,9 @@ Also required when the OpenAPI contract changes: regenerate the client, typechec
 | 03 | Identity, permissions and approvals | 01, 02 | DEC-20 | RBAC, sessions, MFA, re-authentication, break-glass, approval records |
 | 04 | Product, UoM and warehouse master | 01, 02, 03 | DEC-19 | Parallel with 05 |
 | 05 | Supplier and customer master | 01, 02, 03 | — | Parallel with 04; bank details encrypted and permissioned |
-| 06 | Ledger core | 01, 03 | — | CoA, periods, journals, VAT setup |
+| 06 | Ledger core | 01, 03 | — | CoA, fiscal calendar and cutoffs, journals, VAT setup |
 | 06A | GL account determination | 01, 03, 04, 05, 06 | — | Rule table, visible accounts, control accounts, VAT-code accounts, non-stock roles |
+| 06B | Journal templates and recurring journals | 01, 03, 06 | — | Templates, calendar suggestions, scheduled automatic reversal |
 | 07 | Stock engine | 04, 06A | DEC-19, DEC-22, DEC-29 | Balances, movements, WAC, valuation |
 | 08 | Lots and serials | 07 | DEC-05, DEC-06 | Lot master, per-location balances, FEFO/FIFO, traceability |
 | 09 | Purchase orders | 03, 04, 05 | DEC-30 | Parallel with 14 |
@@ -225,7 +228,7 @@ Feature 02 is the UI prerequisite for every feature that ships screens. Backend 
 | 1 | 01 | — |
 | 2 | 02, 03 | 01 |
 | 3 | 04, 05, 06 | 03 |
-| 3a | 06A | 04+05+06 |
+| 3a | 06A, 06B | 06A needs 04+05+06; 06B needs 06 |
 | 4 | 07, 09, 14 | 07 needs 06A; 09 and 14 need 04+05 |
 | 5 | 08, 15, 18 | 08 needs 07; 15 needs 14; 18 needs 07+09 |
 | 6 | 10, 16, 19, 20 | 10 needs 08+09+06A; 16 needs 15+06A; 19 needs 18; 20 needs 07+06A |
@@ -245,13 +248,16 @@ Safe parallel groups once stage 3a is complete: P2P (09–13) and O2C pricing/or
 | X-19…X-24 | 01, 03, 04, 05, 21, 22 |
 | X-25 | 01, 03, 09, 15, 19, 20 |
 | X-26 | 03, 09, 15, 19, 20 |
-| R2R-01…R2R-09 | 06, 06A |
+| R2R-01…R2R-09 | 06, 06A, 06B |
 | R2R-10…R2R-20 | 17 (COGS posting in 16) |
 | R2R-21…R2R-25 | 11 |
 | R2R-26…R2R-28 | 05, 11, 12 |
 | R2R-29…R2R-37 | 12, 13, 17 |
 | R2R-38…R2R-45 | 06, 21 |
 | R2R-46…R2R-49 | 07, 12, 17, 20 |
+| R2R-50…R2R-54 | 06 |
+| R2R-55…R2R-58 | 06B |
+| R2R-59 | 06, 21 |
 | O2C-01…O2C-06 | 15 |
 | O2C-07…O2C-15 | 14 |
 | O2C-16…O2C-24 | 15, 16 |
