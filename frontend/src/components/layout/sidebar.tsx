@@ -1,0 +1,116 @@
+import { useRef, useState } from "react";
+import { Link, useRouterState } from "@tanstack/react-router";
+
+import { NAV_GROUPS, type NavItem } from "@/lib/navigation";
+import { cn } from "@/lib/utils";
+
+export interface SidebarProps {
+  onNavigate: () => void;
+  closeButtonRef: React.RefObject<HTMLButtonElement | null>;
+}
+
+function navItem(item: NavItem, active: boolean, onNavigate: () => void) {
+  if (item.stub || !item.to) {
+    return (
+      <span
+        key={item.label}
+        className="nav-link is-stub"
+        aria-disabled="true"
+        title="Not built in this slice"
+      >
+        <span>{item.label}</span>
+        {item.count ? <span className="nav-count">[ {item.count} ]</span> : null}
+      </span>
+    );
+  }
+
+  return (
+    <Link
+      key={item.label}
+      to={item.to}
+      className={cn("nav-link", active && "is-active")}
+      aria-current={active ? "page" : undefined}
+      onClick={onNavigate}
+    >
+      <span>{item.label}</span>
+      {item.count ? <span className="nav-count">[ {item.count} ]</span> : null}
+    </Link>
+  );
+}
+
+export function Sidebar({ onNavigate, closeButtonRef }: SidebarProps) {
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const [openKey, setOpenKey] = useState<string | null>(null);
+  const sidebarRef = useRef<HTMLElement>(null);
+  const activeGroupKey = NAV_GROUPS.find((group) =>
+    group.items.some((item) => item.to === pathname),
+  )?.key;
+
+  const toggle = (key: string) => {
+    setOpenKey((current) => (current === key ? null : key));
+  };
+
+  return (
+    <nav
+      ref={sidebarRef}
+      className="sidebar"
+      id="sidebar"
+      aria-label="Main navigation"
+    >
+      <div className="sidebar-head">
+        <span className="sidebar-brand">WAREHOUSE 2</span>
+        <button
+          ref={closeButtonRef}
+          type="button"
+          className="btn btn-sm"
+          aria-label="Close navigation"
+          onClick={onNavigate}
+        >
+          [ X ]
+        </button>
+      </div>
+
+      {NAV_GROUPS.map((group) => {
+        const expanded = openKey === group.key;
+        const hasActive =
+          group.key === activeGroupKey &&
+          group.items.some((item) => item.to === pathname);
+        const panelId = `nav-panel-${group.key}`;
+        const labelId = `nav-label-${group.key}`;
+        return (
+          <section
+            key={group.key}
+            className="nav-section"
+            aria-labelledby={labelId}
+          >
+            <button
+              type="button"
+              className={cn("nav-parent", expanded && "is-open")}
+              id={`nav-parent-${group.key}`}
+              aria-expanded={expanded}
+              aria-controls={panelId}
+              onClick={() => toggle(group.key)}
+            >
+              <span className="nav-parent-label" id={labelId}>
+                {group.label}
+              </span>
+              {hasActive ? <span className="nav-dot" aria-hidden="true" /> : null}
+              <span className="nav-marker" aria-hidden="true">
+                {expanded ? "[ - ]" : "[ + ]"}
+              </span>
+            </button>
+            <div className="nav-panel" id={panelId} hidden={!expanded}>
+              {group.items.map((item) =>
+                navItem(
+                  item,
+                  item.to === pathname,
+                  onNavigate,
+                ),
+              )}
+            </div>
+          </section>
+        );
+      })}
+    </nav>
+  );
+}

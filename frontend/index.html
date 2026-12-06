@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en-GB" data-theme="as400" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Warehouse 2 ERP: stock control, purchasing, sales and the general ledger."
+    />
+    <title>Warehouse 2</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script>
+      (function () {
+        try {
+          var themes = ["as400", "classic", "nord", "gruvbox", "solarized"];
+          var cookies = {};
+          String(document.cookie || "")
+            .split(";")
+            .forEach(function (part) {
+              var index = part.indexOf("=");
+              if (index > 0) {
+                cookies[part.slice(0, index).trim()] = decodeURIComponent(
+                  part.slice(index + 1).trim(),
+                );
+              }
+            });
+          var theme =
+            themes.indexOf(cookies.theme) >= 0 ? cookies.theme : "as400";
+          var mode = cookies["theme-mode"] === "light" ? "light" : "dark";
+          document.documentElement.setAttribute("data-theme", theme);
+          document.documentElement.classList.toggle("dark", mode === "dark");
+          document.documentElement.style.colorScheme = mode;
+        } catch (error) {
+          /* Defaults in the html element stand. */
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>
+      <p class="noscript">
+        JAVASCRIPT IS REQUIRED TO RUN THE WAREHOUSE 2 APPLICATION.
+      </p>
+    </noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

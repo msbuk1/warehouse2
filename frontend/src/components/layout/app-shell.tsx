@@ -1,0 +1,143 @@
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+
+import type { AuthUser } from "@/features/auth/auth-adapter";
+import { cn } from "@/lib/utils";
+import { Sidebar } from "./sidebar";
+import { Statusbar } from "./statusbar";
+import { Topbar } from "./topbar";
+
+const MOBILE_QUERY = "(max-width: 980px)";
+
+export interface AppShellProps {
+  user: AuthUser;
+  onSignOut: () => void;
+  onExpireSession: () => void;
+  children: ReactNode;
+}
+
+export function AppShell({
+  user,
+  onSignOut,
+  onExpireSession,
+  children,
+}: AppShellProps) {
+  const [navOpen, setNavOpen] = useState(false);
+  const mainRef = useRef<HTMLElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(false);
+
+  const closeNav = useCallback(() => setNavOpen(false), []);
+  const openNav = useCallback(() => setNavOpen(true), []);
+
+  useEffect(() => {
+    if (mainRef.current) {
+      mainRef.current.inert = navOpen;
+    }
+    document.body.style.overflow = navOpen ? "hidden" : "";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [navOpen]);
+
+  useEffect(() => {
+    if (navOpen) {
+      wasOpen.current = true;
+      closeButtonRef.current?.focus();
+    } else if (wasOpen.current) {
+      wasOpen.current = false;
+      menuButtonRef.current?.focus();
+    }
+  }, [navOpen]);
+
+  useEffect(() => {
+    const mobile = window.matchMedia(MOBILE_QUERY);
+    const handleChange = () => {
+      if (!mobile.matches) {
+        setNavOpen(false);
+      }
+    };
+    mobile.addEventListener("change", handleChange);
+    return () => mobile.removeEventListener("change", handleChange);
+  }, []);
+
+  useEffect(() => {
+    if (!navOpen) {
+      return;
+    }
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeNav();
+        return;
+      }
+      if (event.key !== "Tab") {
+        return;
+      }
+
+      const sidebar = document.getElementById("sidebar");
+      if (!sidebar) {
+        return;
+      }
+      const focusable = Array.from(
+        sidebar.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter((element) => element.getClientRects().length > 0);
+
+      if (focusable.length === 0) {
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement;
+
+      if (event.shiftKey && (active === first || !sidebar.contains(active))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (active === last || !sidebar.contains(active))) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [navOpen, closeNav]);
+
+  return (
+    <div className={cn("app-frame", navOpen && "nav-open")}>
+      <a className="skip-link" href="#main">
+        SKIP TO CONTENT
+      </a>
+      <Topbar
+        user={user}
+        onOpenNav={openNav}
+        navOpen={navOpen}
+        menuButtonRef={menuButtonRef}
+        onSignOut={onSignOut}
+        onExpireSession={onExpireSession}
+      />
+      <div className="shell">
+        <Sidebar onNavigate={closeNav} closeButtonRef={closeButtonRef} />
+        <main id="main" ref={mainRef} tabIndex={-1}>
+          {children}
+        </main>
+      </div>
+      <Statusbar user={user} />
+      <div
+        className="drawer-backdrop"
+        hidden={!navOpen}
+        onClick={closeNav}
+        aria-hidden="true"
+      />
+    </div>
+  );
+}
