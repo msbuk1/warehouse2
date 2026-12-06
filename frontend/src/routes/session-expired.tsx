@@ -30,7 +30,7 @@ function SessionExpiredPage() {
       eyebrow="SESSION"
       title="SESSION EXPIRED"
       subtitle="IDLE OR ABSOLUTE TIMEOUT REACHED"
-      note="SIGNING OUT LEAVES THE THEME COOKIES IN PLACE, AS DESIGNED."
+      note="SIGNING IN AGAIN REPLACES THE SERVER-SIDE SESSION; THE THEME COOKIES STAY IN PLACE."
     >
       <div className="auth-body">
         <div className="auth-state">
@@ -52,7 +52,7 @@ function SessionExpiredPage() {
       </div>
       <div className="auth-foot">
         <span>SERVER-SIDE SESSION · HTTPONLY</span>
-        <span>FEATURE 03 ENFORCES TIMEOUTS</span>
+        <span>IDLE AND ABSOLUTE TIMEOUTS</span>
       </div>
     </AuthFrame>
   );

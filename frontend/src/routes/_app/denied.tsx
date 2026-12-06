@@ -50,16 +50,15 @@ function DeniedPage() {
             <dd>{session.user.login}</dd>
           </dl>
           <dl className="kv">
-            <dt>ROLE</dt>
-            <dd>{session.user.role}</dd>
+            <dt>ROLES</dt>
+            <dd>{session.user.roles.join(" · ") || "NONE"}</dd>
           </dl>
           <dl className="kv">
             <dt>HELD SCOPES</dt>
             <dd>{session.user.permissions.length}</dd>
           </dl>
           <p className="auth-hint">
-            FEATURE 03 REPLACES THE STUB GUARD WITH SERVER-SIDE PERMISSION ENFORCEMENT. THE UI
-            NEVER ASSUMES ACCESS.
+            THE SERVER ENFORCES THE SCOPE ON EVERY REQUEST. THE UI NEVER ASSUMES ACCESS.
           </p>
         </PanelBody>
         <PanelFoot>

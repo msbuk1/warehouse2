@@ -15,7 +15,6 @@ export interface TopbarProps {
   navOpen: boolean;
   menuButtonRef: React.RefObject<HTMLButtonElement | null>;
   onSignOut: () => void;
-  onExpireSession: () => void;
 }
 
 export function Topbar({
@@ -24,7 +23,6 @@ export function Topbar({
   navOpen,
   menuButtonRef,
   onSignOut,
-  onExpireSession,
 }: TopbarProps) {
   const navigate = useNavigate();
   const { showToast } = useToast();
@@ -141,30 +139,31 @@ export function Topbar({
             <dd>{user.login}</dd>
           </dl>
           <dl className="kv">
-            <dt>ROLE</dt>
+            <dt>ROLES</dt>
             <dd>
-              <strong>{user.role}</strong>
+              <strong>{user.roles.join(" · ") || "NONE"}</strong>
             </dd>
           </dl>
           <dl className="kv">
-            <dt>STUB</dt>
-            <dd>FEATURE 03 REPLACES THIS ADAPTER</dd>
+            <dt>LOCATION SCOPE</dt>
+            <dd>{user.locationScope ? user.locationScope.join(" · ") : "ALL LOCATIONS"}</dd>
           </dl>
+          {user.breakGlass.length > 0 ? (
+            <dl className="kv">
+              <dt>BREAK GLASS</dt>
+              <dd>
+                <strong>
+                  {user.breakGlass.map((grant) => grant.roleCode).join(" · ")}
+                </strong>
+              </dd>
+            </dl>
+          ) : null}
           <p className="auth-hint">
-            SIGN-OUT LEAVES THE theme / theme-mode COOKIES IN PLACE. EXPIRING THE SESSION IS A STUB
-            ACTION FOR REVIEWING THE SESSION-EXPIRED SCREEN.
+            THE SESSION IS SERVER-SIDE AND HTTPONLY. SIGNING OUT REVOKES IT; THE THEME COOKIES REMAIN
+            IN PLACE.
           </p>
         </div>
         <div className="dialog-foot">
-          <Button
-            variant="danger"
-            onClick={() => {
-              setUserOpen(false);
-              onExpireSession();
-            }}
-          >
-            [ EXPIRE SESSION ]
-          </Button>
           <Button
             onClick={() => {
               setUserOpen(false);

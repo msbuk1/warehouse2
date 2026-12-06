@@ -1,0 +1,440 @@
+"""Identity policy: permission catalogue, public routes and approval policy.
+
+The catalogue is the single source for the seed script and for the generated
+API contract. Scopes are atomic. ``identity:self`` is the baseline capability
+of every authenticated user: it covers self-service MFA enrolment, theme
+preferences and re-authentication.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from app.domains.identity.models import APPROVAL_DOCUMENT_TYPES
+
+
+@dataclass(frozen=True)
+class PermissionDefinition:
+    code: str
+    domain: str
+    name: str
+    description: str
+
+
+PERMISSION_CATALOGUE: tuple[PermissionDefinition, ...] = (
+    PermissionDefinition(
+        "dashboard:view", "dashboard", "View dashboard", "Open the operations dashboard."
+    ),
+    PermissionDefinition(
+        "identity:self", "identity", "Self service", "Manage own MFA and theme preference."
+    ),
+    PermissionDefinition(
+        "audit:view", "identity", "View audit", "Read the append-only audit trail."
+    ),
+    PermissionDefinition(
+        "identity:users:view", "identity", "View users", "Read application users."
+    ),
+    PermissionDefinition(
+        "identity:users:manage",
+        "identity",
+        "Manage users",
+        "Create and update users and role assignments.",
+    ),
+    PermissionDefinition(
+        "identity:roles:view", "identity", "View roles", "Read roles and their permission bundles."
+    ),
+    PermissionDefinition(
+        "identity:roles:manage",
+        "identity",
+        "Manage roles",
+        "Create roles and change their permissions.",
+    ),
+    PermissionDefinition(
+        "identity:permissions:view",
+        "identity",
+        "View permissions",
+        "Read the permission catalogue.",
+    ),
+    PermissionDefinition(
+        "identity:grants:manage",
+        "identity",
+        "Manage grants",
+        "Grant or revoke explicit user permissions.",
+    ),
+    PermissionDefinition(
+        "identity:mfa:reset", "identity", "Reset MFA", "Reset another user's MFA credential."
+    ),
+    PermissionDefinition(
+        "identity:sessions:manage", "identity", "Manage sessions", "Revoke another user's sessions."
+    ),
+    PermissionDefinition(
+        "identity:break_glass:request",
+        "identity",
+        "Request break glass",
+        "Grant time-bound break-glass access with a reason.",
+    ),
+    PermissionDefinition(
+        "identity:break_glass:view",
+        "identity",
+        "View break glass",
+        "Read active and expired break-glass grants.",
+    ),
+    PermissionDefinition(
+        "approvals:view", "approvals", "View approvals", "Read the approval inbox and records."
+    ),
+    PermissionDefinition(
+        "approvals:request",
+        "approvals",
+        "Request approval",
+        "Request approval for an eligible document.",
+    ),
+    PermissionDefinition(
+        "approvals:decide",
+        "approvals",
+        "Decide approvals",
+        "Approve or reject an eligible document.",
+    ),
+    PermissionDefinition(
+        "approvals:thresholds:manage",
+        "approvals",
+        "Manage approval thresholds",
+        "Change the approval threshold configuration.",
+    ),
+    PermissionDefinition(
+        "documents:view", "documents", "View documents", "Read document lineage and relationships."
+    ),
+    PermissionDefinition("jobs:view", "system", "View jobs", "Read long-running job status."),
+    PermissionDefinition("imports:view", "system", "View imports", "Read CSV import batches."),
+    PermissionDefinition(
+        "imports:run", "system", "Run imports", "Validate and commit CSV imports."
+    ),
+    PermissionDefinition(
+        "inventory:view", "inventory", "View inventory", "Read stock, movements and counts."
+    ),
+    PermissionDefinition(
+        "inventory:count:create", "inventory", "Create stock counts", "Start a stock count."
+    ),
+    PermissionDefinition(
+        "inventory:count:approve",
+        "inventory",
+        "Approve stock counts",
+        "Approve a stock count variance.",
+    ),
+    PermissionDefinition(
+        "stock:post", "inventory", "Post stock movements", "Post stock movements and adjustments."
+    ),
+    PermissionDefinition("stock:adjust", "inventory", "Adjust stock", "Create stock adjustments."),
+    PermissionDefinition(
+        "stock:transfer", "inventory", "Transfer stock", "Create stock transfers."
+    ),
+    PermissionDefinition(
+        "purchasing:view",
+        "purchasing",
+        "View purchasing",
+        "Read purchase orders and planned purchase orders.",
+    ),
+    PermissionDefinition(
+        "purchasing:order:create", "purchasing", "Create purchase orders", "Enter a purchase order."
+    ),
+    PermissionDefinition(
+        "purchasing:order:approve",
+        "purchasing",
+        "Approve purchase orders",
+        "Approve a purchase order confirmation.",
+    ),
+    PermissionDefinition(
+        "purchasing:order:confirm",
+        "purchasing",
+        "Confirm purchase orders",
+        "Send a purchase order confirmation.",
+    ),
+    PermissionDefinition(
+        "purchasing:order:post",
+        "purchasing",
+        "Post purchase orders",
+        "Post committed purchase orders.",
+    ),
+    PermissionDefinition(
+        "purchasing:planned_po:create",
+        "purchasing",
+        "Create planned purchase orders",
+        "Create a planned purchase order.",
+    ),
+    PermissionDefinition(
+        "purchasing:planned_po:release",
+        "purchasing",
+        "Release planned purchase orders",
+        "Release a planned purchase order.",
+    ),
+    PermissionDefinition(
+        "purchasing:receipt:create",
+        "purchasing",
+        "Create goods receipts",
+        "Record a goods receipt.",
+    ),
+    PermissionDefinition(
+        "purchasing:invoice:create",
+        "purchasing",
+        "Create purchase invoices",
+        "Enter a purchase invoice.",
+    ),
+    PermissionDefinition("sales:view", "sales", "View sales", "Read sales orders and shipments."),
+    PermissionDefinition(
+        "sales:order:create", "sales", "Create sales orders", "Enter a sales order."
+    ),
+    PermissionDefinition(
+        "sales:order:approve",
+        "sales",
+        "Approve sales orders",
+        "Approve a sales order confirmation.",
+    ),
+    PermissionDefinition(
+        "sales:order:confirm", "sales", "Confirm sales orders", "Acknowledge a sales order."
+    ),
+    PermissionDefinition(
+        "sales:shipment:create", "sales", "Create shipments", "Record a shipment."
+    ),
+    PermissionDefinition(
+        "sales:invoice:issue", "sales", "Issue sales invoices", "Issue a sales invoice."
+    ),
+    PermissionDefinition(
+        "partners:view", "partners", "View partners", "Read customers and suppliers."
+    ),
+    PermissionDefinition(
+        "partners:manage",
+        "partners",
+        "Manage partners",
+        "Create and update customers and suppliers.",
+    ),
+    PermissionDefinition(
+        "partners:banking:view",
+        "partners",
+        "View bank details",
+        "Read masked or full partner bank details.",
+    ),
+    PermissionDefinition(
+        "partners:banking:edit", "partners", "Edit bank details", "Change partner bank details."
+    ),
+    PermissionDefinition(
+        "accounting:view", "accounting", "View accounting", "Read journals and periods."
+    ),
+    PermissionDefinition(
+        "accounting:journal:post", "accounting", "Post journals", "Post a journal."
+    ),
+    PermissionDefinition(
+        "accounting:journal:reverse", "accounting", "Reverse journals", "Reverse a posted journal."
+    ),
+    PermissionDefinition(
+        "accounting:period:close", "accounting", "Close periods", "Close an accounting period."
+    ),
+    PermissionDefinition(
+        "accounting:payment:run",
+        "accounting",
+        "Run payment proposals",
+        "Propose a supplier payment run.",
+    ),
+    PermissionDefinition(
+        "accounting:payment:pay", "accounting", "Pay suppliers", "Confirm and pay a payment run."
+    ),
+    PermissionDefinition("reports:view", "reports", "View reports", "Run read-only reports."),
+    PermissionDefinition(
+        "system:admin", "system", "System administration", "Administer system configuration."
+    ),
+)
+
+ADMINISTRATOR_CODE = "ADMINISTRATOR"
+FINANCE_CODE = "FINANCE"
+OPERATIONS_CODE = "OPERATIONS"
+VIEWER_CODE = "VIEWER"
+BREAK_GLASS_CODE = "BREAK_GLASS"
+
+_ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
+    ADMINISTRATOR_CODE: frozenset(item.code for item in PERMISSION_CATALOGUE),
+    FINANCE_CODE: frozenset(
+        {
+            "dashboard:view",
+            "identity:self",
+            "audit:view",
+            "approvals:view",
+            "approvals:decide",
+            "approvals:thresholds:manage",
+            "documents:view",
+            "partners:view",
+            "partners:banking:view",
+            "partners:banking:edit",
+            "accounting:view",
+            "accounting:journal:post",
+            "accounting:journal:reverse",
+            "accounting:period:close",
+            "accounting:payment:run",
+            "accounting:payment:pay",
+            "purchasing:view",
+            "purchasing:invoice:create",
+            "reports:view",
+        }
+    ),
+    OPERATIONS_CODE: frozenset(
+        {
+            "dashboard:view",
+            "identity:self",
+            "documents:view",
+            "inventory:view",
+            "inventory:count:create",
+            "inventory:count:approve",
+            "stock:post",
+            "stock:adjust",
+            "stock:transfer",
+            "purchasing:view",
+            "purchasing:order:create",
+            "purchasing:order:confirm",
+            "purchasing:planned_po:create",
+            "purchasing:receipt:create",
+            "sales:view",
+            "sales:order:create",
+            "sales:order:confirm",
+            "sales:shipment:create",
+            "partners:view",
+            "reports:view",
+        }
+    ),
+    VIEWER_CODE: frozenset(
+        {
+            "dashboard:view",
+            "identity:self",
+            "documents:view",
+            "inventory:view",
+            "purchasing:view",
+            "sales:view",
+            "partners:view",
+            "accounting:view",
+            "reports:view",
+        }
+    ),
+    BREAK_GLASS_CODE: frozenset(item.code for item in PERMISSION_CATALOGUE),
+}
+
+ROLE_DEFINITIONS: tuple[dict[str, object], ...] = (
+    {
+        "code": ADMINISTRATOR_CODE,
+        "name": "Administrator",
+        "description": "Full configuration access. MFA is required.",
+        "requires_mfa": True,
+        "is_break_glass": False,
+        "is_system": True,
+    },
+    {
+        "code": FINANCE_CODE,
+        "name": "Finance",
+        "description": "Accounting, payment and banking access. MFA is required.",
+        "requires_mfa": True,
+        "is_break_glass": False,
+        "is_system": True,
+    },
+    {
+        "code": OPERATIONS_CODE,
+        "name": "Operations",
+        "description": "Purchasing, sales and stock entry.",
+        "requires_mfa": False,
+        "is_break_glass": False,
+        "is_system": True,
+    },
+    {
+        "code": VIEWER_CODE,
+        "name": "Viewer",
+        "description": "Read-only access to operational data.",
+        "requires_mfa": False,
+        "is_break_glass": False,
+        "is_system": True,
+    },
+    {
+        "code": BREAK_GLASS_CODE,
+        "name": "Break glass",
+        "description": "Explicit, time-bound emergency access. Always audited.",
+        "requires_mfa": True,
+        "is_break_glass": True,
+        "is_system": True,
+    },
+)
+
+ROLE_PERMISSION_BUNDLES: dict[str, frozenset[str]] = _ROLE_PERMISSIONS
+
+PERMISSION_CATALOGUE_VERSION = "2026-12-06.1"
+
+
+@dataclass(frozen=True)
+class ApprovalDocumentPolicy:
+    """The permissions a document type uses around its approval gate."""
+
+    document_type: str
+    label: str
+    create_permission: str
+    approve_permission: str
+
+
+APPROVAL_DOCUMENT_POLICIES: dict[str, ApprovalDocumentPolicy] = {
+    "PURCHASE_ORDER": ApprovalDocumentPolicy(
+        "PURCHASE_ORDER",
+        "Purchase order confirmation",
+        "purchasing:order:create",
+        "purchasing:order:approve",
+    ),
+    "SALES_ORDER": ApprovalDocumentPolicy(
+        "SALES_ORDER",
+        "Sales order confirmation",
+        "sales:order:create",
+        "sales:order:approve",
+    ),
+    "PLANNED_PURCHASE_ORDER": ApprovalDocumentPolicy(
+        "PLANNED_PURCHASE_ORDER",
+        "Planned purchase order release",
+        "purchasing:planned_po:create",
+        "purchasing:planned_po:release",
+    ),
+    "STOCK_COUNT": ApprovalDocumentPolicy(
+        "STOCK_COUNT",
+        "Stock count approval",
+        "inventory:count:create",
+        "inventory:count:approve",
+    ),
+}
+
+EVENT_DOCUMENT_TYPES: frozenset[str] = frozenset(
+    {
+        "GOODS_RECEIPT",
+        "GRN",
+        "STOCK_MOVEMENT",
+        "STOCK_ADJUSTMENT",
+        "STOCK_TRANSFER",
+        "JOURNAL",
+        "PURCHASE_INVOICE",
+        "SALES_INVOICE",
+        "CREDIT_NOTE",
+        "SUPPLIER_PAYMENT",
+        "CUSTOMER_PAYMENT",
+        "PAYMENT",
+        "WRITE_OFF",
+    }
+)
+
+assert frozenset(APPROVAL_DOCUMENT_POLICIES) == frozenset(APPROVAL_DOCUMENT_TYPES)
+
+PUBLIC_ROUTES: frozenset[str] = frozenset(
+    {
+        "/",
+        "/api/v1/health",
+        "/api/v1/ready",
+        "/api/v1/auth/sign-in",
+        "/api/v1/auth/sign-out",
+        "/api/v1/auth/session",
+        "/api/v1/auth/mfa/verify",
+    }
+)
+
+DOCS_ROUTES: frozenset[str] = frozenset(
+    {
+        "/openapi.json",
+        "/docs",
+        "/docs/oauth2-redirect",
+        "/redoc",
+    }
+)

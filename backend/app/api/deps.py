@@ -1,13 +1,12 @@
 """Shared FastAPI dependencies: pagination, ETags, idempotency, permissions.
 
-Authentication is not part of this slice. ``require_permission`` records the
-scope each endpoint declares (deny-by-default in feature 03) and
-``current_actor`` is a temporary stand-in for the authenticated principal.
+Authentication and permissions are implemented in the identity domain. This
+module re-exports the seam used by every route so that existing imports keep
+working and every endpoint still declares its scope.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Annotated, Any
 
@@ -17,6 +16,14 @@ from sqlalchemy.orm import Session
 
 from app.core.db import get_db
 from app.core.errors import ConflictError, UnprocessableError
+from app.domains.identity.context import ActorContext, PermissionScope
+from app.domains.identity.dependencies import (
+    current_actor,
+    require_any_permission,
+    require_authenticated,
+    require_permission,
+    require_reauthentication,
+)
 from app.domains.platform.documents import ETagMismatchError, ensure_if_match
 from app.domains.platform.idempotency import (
     IdempotencyConflict,
@@ -75,37 +82,6 @@ class Page[T](BaseModel):
 
     data: list[T]
     pagination: PageMeta
-
-
-@dataclass(frozen=True)
-class PermissionScope:
-    """The permission scope an endpoint declares."""
-
-    scope: str
-
-
-def require_permission(scope: str) -> Callable[[Request], PermissionScope]:
-    """Return a dependency that records the endpoint's permission scope.
-
-    Feature 03 replaces the body with the real RBAC check. Keeping the scope on
-    every endpoint now means the generated client and review see the contract.
-    """
-
-    def dependency(request: Request) -> PermissionScope:
-        request.state.required_permission = scope
-        return PermissionScope(scope=scope)
-
-    return dependency
-
-
-def current_actor(request: Request) -> str:
-    """Return the acting principal.
-
-    Until feature 03 provides authentication, the API accepts an ``X-Actor``
-    header and falls back to ``api``. The value is always audited.
-    """
-
-    return request.headers.get("X-Actor", "api")
 
 
 def request_id(request: Request) -> str | None:
@@ -168,3 +144,23 @@ async def require_idempotency(
     except IdempotencyInProgress as exc:
         raise ConflictError(str(exc)) from exc
     return IdempotencyContext(service=service, record=reservation.record)
+
+
+__all__ = [
+    "ActorContext",
+    "IdempotencyContext",
+    "Page",
+    "PageMeta",
+    "PaginationParams",
+    "PermissionScope",
+    "current_actor",
+    "etag_headers",
+    "pagination",
+    "request_id",
+    "require_any_permission",
+    "require_authenticated",
+    "require_idempotency",
+    "require_if_match",
+    "require_permission",
+    "require_reauthentication",
+]

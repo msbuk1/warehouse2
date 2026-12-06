@@ -23,9 +23,16 @@ type MfaValues = z.infer<typeof schema>;
 export interface MfaFormProps {
   challengeId: string;
   login: string;
+  enrollmentRequired?: boolean;
+  otpauthUri?: string | null;
 }
 
-export function MfaForm({ challengeId, login }: MfaFormProps) {
+export function MfaForm({
+  challengeId,
+  login,
+  enrollmentRequired = false,
+  otpauthUri = null,
+}: MfaFormProps) {
   const navigate = useNavigate();
   const router = useRouter();
   const { hydrate } = useTheme();
@@ -75,11 +82,18 @@ export function MfaForm({ challengeId, login }: MfaFormProps) {
             <strong>{login}</strong>
           </dd>
         </div>
+        {enrollmentRequired ? (
+          <div className="auth-hint" role="status">
+            <strong>[ ENROLMENT REQUIRED ]</strong> ADD THIS URI TO YOUR AUTHENTICATOR APP, THEN
+            ENTER THE SIX-DIGIT CODE.
+            {otpauthUri ? <code className="mfa-uri">{otpauthUri}</code> : null}
+          </div>
+        ) : null}
         <Field
           label="AUTHENTICATOR CODE"
           htmlFor="mfa-code"
           required
-          hint="SIX DIGITS · TOTP · STUB ACCEPTS 123456"
+          hint="SIX DIGITS · TOTP · 30-SECOND STEP"
           error={errors.code?.message}
         >
           <Input

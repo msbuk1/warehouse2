@@ -1,11 +1,87 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import type { AuthUser } from "../src/features/auth/auth-adapter";
+
 const HEALTH_PAYLOAD = {
   status: "ok",
   service: "Warehouse 2 API",
   version: "9.9.9-mock",
   environment: "test",
 };
+
+const ADMIN_PERMISSIONS = [
+  "dashboard:view",
+  "identity:self",
+  "audit:view",
+  "identity:users:view",
+  "identity:users:manage",
+  "identity:roles:view",
+  "identity:roles:manage",
+  "identity:permissions:view",
+  "identity:grants:manage",
+  "identity:mfa:reset",
+  "identity:sessions:manage",
+  "identity:break_glass:request",
+  "identity:break_glass:view",
+  "approvals:view",
+  "approvals:decide",
+  "approvals:request",
+  "approvals:thresholds:manage",
+  "purchasing:order:create",
+  "purchasing:order:approve",
+  "sales:order:create",
+  "sales:order:approve",
+  "accounting:journal:post",
+  "reports:view",
+];
+
+const ADMIN_USER: AuthUser = {
+  id: "00000000-0000-0000-0000-000000000001",
+  login: "MSBUK1",
+  displayName: "MSBUK1",
+  role: "ADMINISTRATOR",
+  roles: ["ADMINISTRATOR"],
+  permissions: ADMIN_PERMISSIONS,
+  explicitPermissions: [],
+  locationScope: null,
+  theme: "as400",
+  themeMode: "dark",
+  breakGlass: [],
+  reauthenticatedUntil: null,
+};
+
+const LIMITED_USER: AuthUser = {
+  ...ADMIN_USER,
+  id: "00000000-0000-0000-0000-000000000002",
+  login: "NOACCESS",
+  displayName: "NOACCESS",
+  role: "NO ROLE",
+  roles: [],
+  permissions: ["reports:view"],
+  theme: "nord",
+  themeMode: "light",
+};
+
+function wireUser(user: AuthUser) {
+  return {
+    id: user.id,
+    login: user.login,
+    display_name: user.displayName,
+    role: user.role,
+    roles: user.roles,
+    permissions: user.permissions,
+    explicit_permissions: user.explicitPermissions,
+    location_scope: user.locationScope,
+    theme: user.theme,
+    theme_mode: user.themeMode,
+    break_glass: [],
+    reauthenticated_until: null,
+  };
+}
+
+function authenticated(user: AuthUser) {
+  return { status: "authenticated", user: wireUser(user) };
+}
 
 function watchConsole(page: Page): string[] {
   const errors: string[] = [];
@@ -30,6 +106,26 @@ async function mockHealth(page: Page) {
   );
 }
 
+async function mockAuthenticated(page: Page, user: AuthUser = ADMIN_USER) {
+  await page.route("**/api/v1/auth/session", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(authenticated(user)),
+    }),
+  );
+  await page.route("**/api/v1/auth/preferences", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(authenticated(user)),
+    }),
+  );
+  await page.route("**/api/v1/auth/sign-out", (route) =>
+    route.fulfill({ status: 204, body: "" }),
+  );
+}
+
 async function openDrawerIfNeeded(page: Page) {
   const width = page.viewportSize()?.width ?? 0;
   if (width <= 980) {
@@ -40,6 +136,7 @@ async function openDrawerIfNeeded(page: Page) {
 
 test.beforeEach(async ({ page }) => {
   await mockHealth(page);
+  await mockAuthenticated(page);
 });
 
 test("shell renders the frame, navigation and page furniture", async ({ page }) => {
@@ -102,19 +199,19 @@ test("navigation is a single-open accordion and starts closed", async ({ page })
   await expect(overview).toHaveAttribute("aria-expanded", "false");
   await expect(overview.locator(".nav-dot")).toBeVisible();
 
+  const system = page.getByRole("button", { name: "SYSTEM" });
+  await system.click();
+  await expect(system).toHaveAttribute("aria-expanded", "true");
+  await expect(page.locator("#nav-panel-system")).toBeVisible();
+  await expect(page.locator("#nav-panel-system")).toContainText("Users");
+  await expect(page.locator("#nav-panel-system")).toContainText("Break Glass");
+
   const inventory = page.getByRole("button", { name: "INVENTORY" });
   await inventory.click();
   await expect(inventory).toHaveAttribute("aria-expanded", "true");
-  await expect(page.locator("#nav-panel-inventory")).toBeVisible();
-  await expect(page.locator("#nav-panel-inventory")).toContainText("Products");
+  await expect(system).toHaveAttribute("aria-expanded", "false");
 
-  const purchasing = page.getByRole("button", { name: "PURCHASING" });
-  await purchasing.click();
-  await expect(purchasing).toHaveAttribute("aria-expanded", "true");
-  await expect(inventory).toHaveAttribute("aria-expanded", "false");
-  await expect(page.locator("#nav-panel-inventory")).toBeHidden();
-
-  const stub = page.locator("#nav-panel-purchasing .nav-link.is-stub").first();
+  const stub = page.locator("#nav-panel-inventory .nav-link.is-stub").first();
   await expect(stub).toHaveAttribute("aria-disabled", "true");
   await expect(stub).toHaveJSProperty("tagName", "SPAN");
 
@@ -181,11 +278,21 @@ test("guards redirect signed-out users and show no permission for a missing scop
   page,
 }) => {
   const errors = watchConsole(page);
-  await page.addInitScript(() => {
-    window.localStorage.setItem(
-      "warehouse2.auth.stub",
-      JSON.stringify({ session: null }),
-    );
+  let session: unknown = { status: "anonymous" };
+  await page.route("**/api/v1/auth/session", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(session),
+    }),
+  );
+  await page.route("**/api/v1/auth/sign-in", (route) => {
+    session = authenticated(LIMITED_USER);
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(session),
+    });
   });
 
   await page.goto("/");
@@ -206,11 +313,36 @@ test("guards redirect signed-out users and show no permission for a missing scop
 
 test("sign-in with MFA reaches the dashboard", async ({ page }) => {
   const errors = watchConsole(page);
-  await page.addInitScript(() => {
-    window.localStorage.setItem(
-      "warehouse2.auth.stub",
-      JSON.stringify({ session: null }),
-    );
+  const challenge = {
+    status: "mfa_required",
+    challenge_id: "00000000-0000-0000-0000-00000000c0de",
+    login: "MSBUK1",
+    enrollment_required: false,
+    otpauth_uri: null,
+  };
+  let session: unknown = { status: "anonymous" };
+  await page.route("**/api/v1/auth/session", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(session),
+    }),
+  );
+  await page.route("**/api/v1/auth/sign-in", (route) => {
+    session = challenge;
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(challenge),
+    });
+  });
+  await page.route("**/api/v1/auth/mfa/verify", (route) => {
+    session = authenticated(ADMIN_USER);
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(session),
+    });
   });
 
   await page.goto("/");
@@ -234,12 +366,13 @@ test("sign-in with MFA reaches the dashboard", async ({ page }) => {
 
 test("expired sessions land on the session-expired screen", async ({ page }) => {
   const errors = watchConsole(page);
-  await page.addInitScript(() => {
-    window.localStorage.setItem(
-      "warehouse2.auth.stub",
-      JSON.stringify({ session: { status: "expired", user: null } }),
-    );
-  });
+  await page.route("**/api/v1/auth/session", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ status: "expired" }),
+    }),
+  );
 
   await page.goto("/");
   await page.waitForURL("**/session-expired");
@@ -247,6 +380,49 @@ test("expired sessions land on the session-expired screen", async ({ page }) => 
   await expect(page.getByRole("button", { name: "[ SIGN IN AGAIN ]" })).toBeVisible();
 
   expect(errors).toEqual([]);
+});
+
+test("approval inbox renders empty and error states", async ({ page }) => {
+  const errors = watchConsole(page);
+  const pagePayload = {
+    data: [],
+    pagination: { page: 1, page_size: 50, total: 0, pages: 0 },
+  };
+  let fails = false;
+  await page.route("**/api/v1/admin/approvals**", (route) => {
+    if (fails) {
+      return route.fulfill({
+        status: 500,
+        contentType: "application/json",
+        body: JSON.stringify({
+          error: {
+            code: "internal_error",
+            message: "The inbox is unavailable.",
+            details: null,
+            request_id: null,
+          },
+        }),
+      });
+    }
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(pagePayload),
+    });
+  });
+
+  await page.goto("/admin/approvals");
+  await expect(page.getByRole("heading", { name: "APPROVAL INBOX" })).toBeVisible();
+  await expect(page.getByText("NO APPROVALS")).toBeVisible();
+
+  fails = true;
+  await page.reload();
+  await expect(page.getByText("[!] The inbox is unavailable.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "[ RETRY ]" })).toBeVisible();
+
+  expect(
+    errors.filter((message) => !message.includes("Failed to load resource")),
+  ).toEqual([]);
 });
 
 test("drawer traps focus, makes main inert and closes with Escape", async ({ page }) => {

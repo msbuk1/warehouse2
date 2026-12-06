@@ -41,6 +41,15 @@ class Settings(BaseSettings):
     outbox_batch_size: int = Field(default=100, ge=1, le=1000)
     import_sync_row_limit: int = Field(default=20_000, ge=1)
     test_database_url: SecretStr | None = None
+    secret_key: SecretStr = SecretStr("local-development-session-key-change-me")
+    session_idle_minutes: int = Field(default=30, ge=1, le=1440)
+    session_absolute_minutes: int = Field(default=480, ge=1, le=10080)
+    session_cookie_name: str = "warehouse2_session"
+    session_cookie_secure: bool = False
+    reauthentication_minutes: int = Field(default=5, ge=1, le=60)
+    break_glass_max_minutes: int = Field(default=120, ge=5, le=1440)
+    mfa_issuer: str = "Warehouse 2"
+    password_min_length: int = Field(default=12, ge=8, le=128)
 
     @field_validator("database_url")
     @classmethod
@@ -72,6 +81,13 @@ class Settings(BaseSettings):
             allowed = ", ".join(sorted(_LOG_LEVELS))
             raise ValueError(f"log_level must be one of: {allowed}")
         return level
+
+    @field_validator("secret_key")
+    @classmethod
+    def _validate_secret_key(cls, value: SecretStr) -> SecretStr:
+        if len(value.get_secret_value()) < 16:
+            raise ValueError("secret_key must be at least 16 characters.")
+        return value
 
     @field_validator("test_database_url")
     @classmethod

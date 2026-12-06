@@ -21,12 +21,22 @@ def test_naming_convention_covers_constraint_kinds() -> None:
 def test_metadata_contains_the_platform_tables() -> None:
     assert isinstance(Base.metadata, MetaData)
     assert set(Base.metadata.tables) == {
+        "app_user",
+        "approval",
+        "approval_threshold",
         "audit_event",
         "document_sequence",
         "idempotency_key",
         "import_batch",
         "job",
+        "mfa_credential",
         "outbox_message",
+        "permission",
+        "role",
+        "role_permission",
+        "user_permission",
+        "user_role",
+        "user_session",
     }
     assert "document_chain" not in Base.metadata.tables
 

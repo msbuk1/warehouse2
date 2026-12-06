@@ -2,14 +2,26 @@ import type { Theme, ThemeMode } from "@/lib/theme";
 
 export type AuthPermission = string;
 
+export interface BreakGlassAccess {
+  assignmentId: string;
+  roleCode: string;
+  expiresAt: string;
+  reason: string | null;
+}
+
 export interface AuthUser {
   id: string;
   login: string;
   displayName: string;
   role: string;
+  roles: string[];
   permissions: AuthPermission[];
+  explicitPermissions: AuthPermission[];
+  locationScope: string[] | null;
   theme: Theme | null;
   themeMode: ThemeMode | null;
+  breakGlass: BreakGlassAccess[];
+  reauthenticatedUntil: string | null;
 }
 
 export interface AuthenticatedSession {
@@ -21,6 +33,8 @@ export interface MfaRequiredSession {
   status: "mfa_required";
   challengeId: string;
   login: string;
+  enrollmentRequired: boolean;
+  otpauthUri: string | null;
 }
 
 export interface ExpiredSession {
@@ -38,6 +52,11 @@ export interface SignInInput {
   password: string;
 }
 
+export interface ReauthenticateInput {
+  password: string;
+  code?: string;
+}
+
 export class AuthError extends Error {
   readonly code: string;
 
@@ -49,8 +68,8 @@ export class AuthError extends Error {
 }
 
 /**
- * Feature 03 replaces the local stub with the identity endpoints. Routes,
- * guards and screens depend only on this interface.
+ * The seam between the SPA and the identity API. Routes, guards and screens
+ * depend only on this interface; the implementation is the real API adapter.
  */
 export interface AuthAdapter {
   getSession(): Promise<AuthSession | null>;
@@ -58,6 +77,7 @@ export interface AuthAdapter {
   verifyMfa(challengeId: string, code: string): Promise<AuthenticatedSession>;
   signOut(): Promise<void>;
   expireSession(): Promise<void>;
+  reauthenticate(input: ReauthenticateInput): Promise<void>;
   updateThemePreference(theme: Theme, themeMode: ThemeMode): Promise<void>;
   hasPermission(session: AuthSession | null, scope: string): boolean;
   hasAnyPermission(session: AuthSession | null, scopes: string[]): boolean;

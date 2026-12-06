@@ -24,9 +24,14 @@ function MfaPage() {
       eyebrow="MFA CHALLENGE"
       title="VERIFY"
       subtitle="ADMIN AND FINANCE REQUIRE TOTP"
-      note="THE STUB CODE IS 123456. A REAL TOTP VERIFICATION REPLACES THIS IN FEATURE 03."
+      note="ADMINISTRATOR AND FINANCE ACCOUNTS MUST VERIFY A TOTP CODE BEFORE THE SESSION BECOMES ACTIVE."
     >
-      <MfaForm challengeId={challenge.challengeId} login={challenge.login} />
+      <MfaForm
+        challengeId={challenge.challengeId}
+        login={challenge.login}
+        enrollmentRequired={challenge.enrollmentRequired}
+        otpauthUri={challenge.otpauthUri}
+      />
     </AuthFrame>
   );
 }

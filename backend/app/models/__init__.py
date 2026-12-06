@@ -13,6 +13,18 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
+    from app.domains.identity.models import (
+        Approval,
+        ApprovalThreshold,
+        AppUser,
+        MfaCredential,
+        Permission,
+        Role,
+        RolePermission,
+        UserPermission,
+        UserRole,
+        UserSession,
+    )
     from app.domains.platform.models import (
         AuditEvent,
         DocumentMixin,
@@ -25,6 +37,9 @@ if TYPE_CHECKING:
     from app.models.base import Base, TimestampMixin
 
 __all__ = [
+    "AppUser",
+    "Approval",
+    "ApprovalThreshold",
     "AuditEvent",
     "Base",
     "DocumentMixin",
@@ -32,9 +47,31 @@ __all__ = [
     "IdempotencyKey",
     "ImportBatch",
     "Job",
+    "MfaCredential",
     "OutboxMessage",
+    "Permission",
+    "Role",
+    "RolePermission",
     "TimestampMixin",
+    "UserPermission",
+    "UserRole",
+    "UserSession",
 ]
+
+_IDENTITY_EXPORTS = frozenset(
+    {
+        "AppUser",
+        "Approval",
+        "ApprovalThreshold",
+        "MfaCredential",
+        "Permission",
+        "Role",
+        "RolePermission",
+        "UserPermission",
+        "UserRole",
+        "UserSession",
+    }
+)
 
 _PLATFORM_EXPORTS = frozenset(
     {
@@ -55,7 +92,11 @@ def __getattr__(name: str) -> Any:
 
         return getattr(base, name)
     if name in _PLATFORM_EXPORTS:
-        from app.domains.platform import models
+        from app.domains.platform import models as platform_models
 
-        return getattr(models, name)
+        return getattr(platform_models, name)
+    if name in _IDENTITY_EXPORTS:
+        from app.domains.identity import models as identity_models
+
+        return getattr(identity_models, name)
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

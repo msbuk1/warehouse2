@@ -43,7 +43,13 @@ export function Sidebar({ onNavigate, closeButtonRef }: SidebarProps) {
   const [openKey, setOpenKey] = useState<string | null>(null);
   const sidebarRef = useRef<HTMLElement>(null);
   const activeGroupKey = NAV_GROUPS.find((group) =>
-    group.items.some((item) => item.to === pathname),
+    group.items.some(
+      (item) =>
+        item.to === pathname ||
+        (item.to !== undefined &&
+          item.to !== "/" &&
+          pathname.startsWith(`${item.to}/`)),
+    ),
   )?.key;
 
   const toggle = (key: string) => {
@@ -74,7 +80,13 @@ export function Sidebar({ onNavigate, closeButtonRef }: SidebarProps) {
         const expanded = openKey === group.key;
         const hasActive =
           group.key === activeGroupKey &&
-          group.items.some((item) => item.to === pathname);
+          group.items.some(
+            (item) =>
+              item.to === pathname ||
+              (item.to !== undefined &&
+                item.to !== "/" &&
+                pathname.startsWith(`${item.to}/`)),
+          );
         const panelId = `nav-panel-${group.key}`;
         const labelId = `nav-label-${group.key}`;
         return (
@@ -103,7 +115,10 @@ export function Sidebar({ onNavigate, closeButtonRef }: SidebarProps) {
               {group.items.map((item) =>
                 navItem(
                   item,
-                  item.to === pathname,
+                  item.to === pathname ||
+                    (item.to !== undefined &&
+                      item.to !== "/" &&
+                      pathname.startsWith(`${item.to}/`)),
                   onNavigate,
                 ),
               )}

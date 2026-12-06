@@ -1,6 +1,14 @@
+export type NavPath =
+  | "/"
+  | "/admin/users"
+  | "/admin/roles"
+  | "/admin/approvals"
+  | "/admin/break-glass"
+  | "/audit";
+
 export interface NavItem {
   label: string;
-  to?: "/";
+  to?: NavPath;
   count?: string;
   stub?: boolean;
 }
@@ -12,9 +20,8 @@ export interface NavGroup {
 }
 
 /**
- * Sidebar navigation. Only the dashboard route exists in feature 02; every
- * other item is deliberately inert until its slice lands. Counts are static
- * sample data used to prove density, matching the prototype.
+ * Sidebar navigation. Stubbed links are deliberately inert until their slice
+ * lands. Counts are static sample data used to prove density.
  */
 export const NAV_GROUPS: NavGroup[] = [
   {
@@ -66,9 +73,12 @@ export const NAV_GROUPS: NavGroup[] = [
     key: "system",
     label: "System",
     items: [
+      { label: "Users", to: "/admin/users" },
+      { label: "Roles", to: "/admin/roles" },
+      { label: "Approvals", to: "/admin/approvals" },
+      { label: "Break Glass", to: "/admin/break-glass" },
+      { label: "Audit", to: "/audit" },
       { label: "Settings", stub: true },
-      { label: "Users", stub: true },
-      { label: "Audit", stub: true },
     ],
   },
 ];

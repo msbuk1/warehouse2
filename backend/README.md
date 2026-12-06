@@ -1,9 +1,10 @@
 # Warehouse 2 backend
 
-FastAPI platform skeleton for Warehouse 2, a greenfield ERP. It owns the shared
-platform foundation (decimal money and quantities, document numbering and
-lineage contracts, audit, transactional outbox, idempotency, jobs and the CSV
-import engine) but no business domain slices yet. Domain tables are added by
+FastAPI backend for Warehouse 2, a greenfield ERP. It owns the shared platform
+foundation (decimal money and quantities, document numbering and lineage
+contracts, audit, transactional outbox, idempotency, jobs and the CSV import
+engine) and the identity slice: users, roles, permissions, server-side sessions,
+MFA, approvals and break-glass access. Business document tables are added by
 their own features through Alembic.
 
 Stack: Python 3.12+, FastAPI, Pydantic v2, pydantic-settings, SQLAlchemy 2.0
@@ -52,6 +53,16 @@ New platform settings:
 | `WAREHOUSE2_OUTBOX_BATCH_SIZE` | `100` | Outbox dispatcher batch size. |
 | `WAREHOUSE2_IMPORT_SYNC_ROW_LIMIT` | `20000` | Maximum rows the CSV engine handles synchronously. |
 | `WAREHOUSE2_TEST_DATABASE_URL` | none | Dedicated database for DB-backed tests; never the development database. |
+| `WAREHOUSE2_SECRET_KEY` | local placeholder | Keyed hash for session tokens. Replace it outside local development. |
+| `WAREHOUSE2_SESSION_IDLE_MINUTES` | `30` | Sliding idle timeout. |
+| `WAREHOUSE2_SESSION_ABSOLUTE_MINUTES` | `480` | Absolute session lifetime. |
+| `WAREHOUSE2_SESSION_COOKIE_NAME` | `warehouse2_session` | HttpOnly session cookie name. |
+| `WAREHOUSE2_SESSION_COOKIE_SECURE` | `false` | Set `true` behind HTTPS. |
+| `WAREHOUSE2_REAUTHENTICATION_MINUTES` | `5` | Window for privileged actions after re-authentication. |
+| `WAREHOUSE2_BREAK_GLASS_MAX_MINUTES` | `120` | Longest permitted break-glass grant. |
+| `WAREHOUSE2_MFA_ISSUER` | `Warehouse 2` | Label shown in authenticator apps. |
+| `WAREHOUSE2_PASSWORD_MIN_LENGTH` | `12` | Minimum password length. |
+| `WAREHOUSE2_SEED_ADMIN_PASSWORD` | none | Password used only when the seed creates the initial administrator. |
 
 ## Database
 
@@ -73,17 +84,49 @@ session. They will fail rather than fall back to the development database.
 Alembic configuration lives in `alembic/` and the Python package is `app/`, both
 under this `backend` directory.
 
+## Seed the identity catalogue
+
+Feature 03 owns the permission catalogue, system roles and the initial
+administrator. Seed them with the versioned command; it is idempotent and does
+not reset an existing password or MFA credential:
+
+```bat
+.venv\Scripts\python -m app.domains.identity.seed --admin-login admin --admin-password "replace-with-a-strong-password"
+```
+
+Alternatively set `WAREHOUSE2_SEED_ADMIN_PASSWORD` and omit `--admin-password`.
+The first sign-in for an MFA-required user (administrator or finance) returns an
+otpauth URI so the user can enrol an authenticator; an administrator can reset a
+credential from the user screen or `POST /api/v1/admin/users/{id}/mfa/reset`.
+
 ## Run
 
 ```bat
 .venv\Scripts\alembic upgrade head
+.venv\Scripts\python -m app.domains.identity.seed
 .venv\Scripts\uvicorn app.main:app --reload
 ```
 
 ## Endpoints
 
-- `GET /api/v1/health` - liveness probe.
-- `GET /api/v1/ready` - readiness probe, including the database check.
+- `GET /api/v1/health` - liveness probe (public).
+- `GET /api/v1/ready` - readiness probe, including the database check (public).
+- `POST /api/v1/auth/sign-in` - sign in; returns an authenticated session or an MFA challenge.
+- `GET /api/v1/auth/session` - current session state.
+- `POST /api/v1/auth/mfa/verify` - verify a TOTP challenge.
+- `POST /api/v1/auth/sign-out` - revoke the session and clear the cookie.
+- `POST /api/v1/auth/mfa/enrol`, `POST /api/v1/auth/mfa/enrol/verify` - self-service TOTP enrolment.
+- `POST /api/v1/auth/reauthenticate` - refresh the privileged-action window.
+- `PATCH /api/v1/auth/preferences` - persist the theme preference.
+- `GET/POST/PATCH /api/v1/admin/users` and `PUT /users/{id}/roles`, `/permissions`,
+  `POST /users/{id}/mfa/reset`, `POST /users/{id}/sessions/revoke` - user administration.
+- `GET/POST/PATCH /api/v1/admin/roles`, `PUT /roles/{id}/permissions`,
+  `GET /api/v1/admin/permissions` - roles and the permission catalogue.
+- `GET/PUT /api/v1/admin/approval-thresholds` - per-document approval configuration.
+- `GET/POST /api/v1/admin/approvals`, `POST /api/v1/admin/approvals/{id}/decide` -
+  the approval aggregate and inbox (also `?inbox=true`).
+- `GET/POST/DELETE /api/v1/admin/break-glass` - explicit, time-bound emergency access.
+- `GET /api/v1/audit` - gated, paginated audit trail.
 - `GET /api/v1/jobs/{id}` - progress and result of a long-running job (`202 + /jobs`).
 - `GET /api/v1/documents/{type}/{id}/related` - related-documents rail backed by the
   derived `document_chain` view; document slices add their branches later.
@@ -94,8 +137,9 @@ under this `backend` directory.
   require an `Idempotency-Key` header; `dry_run=true` stores nothing.
 - `GET /api/v1/imports/{id}` - one batch with row/field errors.
 - `GET /api/v1/imports/{id}/errors.csv` - the batch errors as CSV.
-- `GET /docs` - interactive API documentation.
-- `GET /openapi.json` - OpenAPI contract used to generate the frontend client.
+- `GET /docs` - interactive API documentation (local environment only).
+- `GET /openapi.json` - OpenAPI contract used to generate the frontend client
+  (local environment only); the test suite reads `app.openapi()` directly.
 
 ## Quality gates
 

@@ -43,6 +43,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         title=resolved.app_name,
         version=resolved.app_version,
         lifespan=lifespan,
+        docs_url="/docs" if resolved.environment == "local" else None,
+        redoc_url="/redoc" if resolved.environment == "local" else None,
+        openapi_url="/openapi.json" if resolved.environment == "local" else None,
     )
     app.state.settings = resolved
 

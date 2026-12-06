@@ -271,7 +271,12 @@ def test_jobs_endpoint_returns_long_running_job(
 
 
 def test_openapi_includes_platform_routes(client: TestClient) -> None:
-    paths = client.get("/openapi.json").json()["paths"]
+    from typing import cast
+
+    from fastapi import FastAPI
+
+    application = cast(FastAPI, client.app)
+    paths = application.openapi()["paths"]
 
     assert "/api/v1/jobs/{job_id}" in paths
     assert "/api/v1/imports" in paths

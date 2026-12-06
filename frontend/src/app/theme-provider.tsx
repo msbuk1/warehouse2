@@ -32,10 +32,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const hydrate = useCallback((theme?: Theme | null, mode?: ThemeMode | null) => {
-    setState((current) => ({
-      theme: isTheme(theme) ? theme : current.theme,
-      mode: mode === "light" || mode === "dark" ? mode : current.mode,
-    }));
+    setState({
+      theme: isTheme(theme) ? theme : "as400",
+      mode: mode === "light" || mode === "dark" ? mode : "dark",
+    });
   }, []);
 
   const value = useMemo<ThemeContextValue>(

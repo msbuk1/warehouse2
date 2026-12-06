@@ -9,7 +9,6 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { AuthError } from "@/features/auth/auth-adapter";
 import { auth } from "@/features/auth";
-import { STUB_ADMIN_LOGIN } from "@/features/auth/stub-auth";
 import { useTheme } from "@/lib/theme-context";
 
 const schema = z.object({
@@ -83,8 +82,8 @@ export function SignInForm() {
           />
         </Field>
         <p className="auth-hint">
-          STUB: {STUB_ADMIN_LOGIN} REQUIRES MFA CODE 123456. NOACCESS SIGNS IN WITHOUT THE DASHBOARD
-          SCOPE. ANY OTHER NON-EMPTY LOGIN SIGNS IN DIRECTLY.
+          SESSIONS ARE SERVER-SIDE AND HTTPONLY. ADMINISTRATOR AND FINANCE ACCOUNTS REQUIRE A TOTP
+          CODE AFTER THE PASSWORD.
         </p>
         <Button type="submit" variant="primary" className="btn-block" disabled={isSubmitting}>
           {isSubmitting ? "[ SIGNING IN ... ]" : "[ SIGN IN ]"}
@@ -92,7 +91,7 @@ export function SignInForm() {
       </div>
       <div className="auth-foot">
         <span>SINGLE COMPANY · GBP</span>
-        <span>FEATURE 03 REPLACES THE STUB</span>
+        <span>DENY BY DEFAULT · SESSION COOKIE</span>
       </div>
     </form>
   );

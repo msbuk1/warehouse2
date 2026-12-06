@@ -1,0 +1,379 @@
+import { useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { z } from "zod";
+
+import { PageHeader } from "@/components/layout/page-header";
+import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Panel, PanelBody, PanelFoot, PanelHead } from "@/components/ui/panel";
+import { useToast } from "@/components/ui/toast";
+import { createUser, resetUserMfa, setUserPermissions, setUserRoles, updateUser } from "@/lib/api/identity";
+import { ApiError } from "@/lib/api/client";
+import { isReauthenticationRequired } from "@/features/identity/errors";
+import { ReauthDialog } from "@/features/identity/reauth-dialog";
+import {
+  identityKeys,
+  permissionsQueryOptions,
+  rolesQueryOptions,
+  userQueryOptions,
+} from "@/features/identity/queries";
+
+const schema = z.object({
+  login: z.string().trim().min(1, "LOGIN IS REQUIRED.").max(50),
+  displayName: z.string().trim().min(1, "DISPLAY NAME IS REQUIRED.").max(100),
+  password: z.string(),
+  isActive: z.boolean(),
+  mfaRequired: z.boolean(),
+  locationScope: z.string(),
+  roleCodes: z.array(z.string()),
+  permissionCodes: z.array(z.string()),
+  grantReason: z.string(),
+});
+
+type UserFormValues = z.infer<typeof schema>;
+
+export interface UserFormPageProps {
+  userId?: string;
+  canGrant: boolean;
+}
+
+export function UserFormPage({ userId, canGrant }: UserFormPageProps) {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { showToast } = useToast();
+  const editing = userId !== undefined;
+  const [formError, setFormError] = useState<string | null>(null);
+  const [reauthOpen, setReauthOpen] = useState(false);
+  const userQuery = useQuery({
+    ...userQueryOptions(userId ?? "new"),
+    enabled: editing,
+  });
+  const rolesQuery = useQuery(rolesQueryOptions());
+  const permissionsQuery = useQuery({
+    ...permissionsQueryOptions(),
+    enabled: canGrant,
+  });
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm<UserFormValues>({
+    resolver: zodResolver(schema),
+    defaultValues: {
+      login: "",
+      displayName: "",
+      password: "",
+      isActive: true,
+      mfaRequired: false,
+      locationScope: "",
+      roleCodes: [],
+      permissionCodes: [],
+      grantReason: "",
+    },
+  });
+
+  useEffect(() => {
+    const user = userQuery.data;
+    if (!user) {
+      return;
+    }
+    reset({
+      login: user.login,
+      displayName: user.display_name,
+      password: "",
+      isActive: user.is_active,
+      mfaRequired: user.mfa_required,
+      locationScope: user.location_scope?.join(", ") ?? "",
+      roleCodes: user.roles.map((role) => role.code),
+      permissionCodes: user.explicit_permissions,
+      grantReason: "",
+    });
+  }, [reset, userQuery.data]);
+
+  const resetMfa = useMutation({
+    mutationFn: () => resetUserMfa(userId ?? ""),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: identityKeys.user(userId ?? "") });
+      showToast("MFA CREDENTIAL RESET. THE USER MUST ENROL AGAIN AT NEXT SIGN-IN.");
+    },
+    onError: (error) => {
+      if (isReauthenticationRequired(error)) {
+        setReauthOpen(true);
+        return;
+      }
+      setFormError(error instanceof ApiError ? error.message : "MFA RESET FAILED.");
+    },
+  });
+
+  const onSubmit = handleSubmit(async (values) => {
+    setFormError(null);
+    try {
+      const locationScope = values.locationScope
+        .split(",")
+        .map((item) => item.trim())
+        .filter(Boolean);
+      if (editing && userId) {
+        const originalGrants = userQuery.data?.explicit_permissions ?? [];
+        const grantsChanged =
+          canGrant &&
+          (values.permissionCodes.length !== originalGrants.length ||
+            values.permissionCodes.some(
+              (code) => !originalGrants.includes(code),
+            ));
+        if (grantsChanged && values.grantReason.trim().length < 3) {
+          setFormError(
+            "A REASON OF AT LEAST 3 CHARACTERS IS REQUIRED WHEN EXPLICIT GRANTS CHANGE.",
+          );
+          return;
+        }
+        await updateUser(userId, {
+          display_name: values.displayName,
+          is_active: values.isActive,
+          location_scope: locationScope.length ? locationScope : null,
+          clear_location_scope: locationScope.length === 0,
+          mfa_required: values.mfaRequired,
+        });
+        await setUserRoles(userId, values.roleCodes);
+        if (grantsChanged) {
+          await setUserPermissions(
+            userId,
+            values.permissionCodes,
+            values.grantReason.trim(),
+          );
+        }
+      } else {
+        const created = await createUser({
+          login: values.login,
+          display_name: values.displayName,
+          password: values.password,
+          role_codes: values.roleCodes,
+          permission_codes: canGrant ? values.permissionCodes : [],
+          location_scope: locationScope.length ? locationScope : null,
+          mfa_required: values.mfaRequired,
+        });
+        await setUserRoles(created.id, values.roleCodes);
+      }
+      await queryClient.invalidateQueries({ queryKey: ["identity", "users"] });
+      showToast(editing ? "USER UPDATED." : "USER CREATED.");
+      void navigate({ to: "/admin/users" });
+    } catch (error) {
+      if (isReauthenticationRequired(error)) {
+        setReauthOpen(true);
+        return;
+      }
+      setFormError(error instanceof ApiError ? error.message : "SAVE FAILED.");
+    }
+  });
+
+  const title = editing ? "EDIT USER" : "NEW USER";
+  const canResetMfa = editing && userQuery.data?.mfa_enrolled;
+
+  return (
+    <>
+      <PageHeader
+        title={title}
+        subtitle="LOGIN · ROLES · MFA · LOCATION SCOPE"
+        breadcrumbs={[
+          { label: "SYSTEM" },
+          { label: "USERS", to: "/admin/users" },
+          { label: title },
+        ]}
+        actions={
+          <>
+            <Link className="btn" to="/admin/users">
+              [ CANCEL ]
+            </Link>
+            <Button
+              variant="primary"
+              type="submit"
+              form="user-form"
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? "[ SAVING ... ]" : "[ SAVE ]"}
+            </Button>
+          </>
+        }
+      />
+      <form id="user-form" onSubmit={onSubmit} noValidate>
+        <div className="identity-grid">
+          <div className="identity-span">
+            {formError ? (
+              <div className="error-state" role="alert">
+                [!] {formError}
+              </div>
+            ) : null}
+          </div>
+          <Panel aria-labelledby="user-details-title">
+            <PanelHead title="IDENTITY" id="user-details-title" meta="01" />
+            <PanelBody>
+              <div className="form-section">
+                <div className="form-grid">
+                  <Field
+                    label="LOGIN"
+                    htmlFor="user-login"
+                    required
+                    error={errors.login?.message}
+                  >
+                    <Input
+                      id="user-login"
+                      autoComplete="off"
+                      disabled={editing}
+                      {...register("login")}
+                    />
+                  </Field>
+                  <Field
+                    label="DISPLAY NAME"
+                    htmlFor="user-display-name"
+                    required
+                    error={errors.displayName?.message}
+                  >
+                    <Input id="user-display-name" {...register("displayName")} />
+                  </Field>
+                  {!editing ? (
+                    <Field
+                      label="PASSWORD"
+                      htmlFor="user-password"
+                      required
+                      hint="AT LEAST 12 CHARACTERS"
+                      error={errors.password?.message}
+                    >
+                      <Input
+                        id="user-password"
+                        type="password"
+                        autoComplete="new-password"
+                        {...register("password", {
+                          validate: (value) =>
+                            value.length >= 12 ||
+                            "THE PASSWORD MUST BE AT LEAST 12 CHARACTERS.",
+                        })}
+                      />
+                    </Field>
+                  ) : null}
+                  <Field
+                    label="LOCATION SCOPE"
+                    htmlFor="user-location-scope"
+                    hint="COMMA-SEPARATED LOCATION CODES. LEAVE BLANK FOR ALL LOCATIONS."
+                  >
+                    <Input
+                      id="user-location-scope"
+                      placeholder="WH1, WH2"
+                      {...register("locationScope")}
+                    />
+                  </Field>
+                  <label className="check-row">
+                    <input type="checkbox" {...register("isActive")} />
+                    <span>ACTIVE</span>
+                  </label>
+                  <label className="check-row">
+                    <input type="checkbox" {...register("mfaRequired")} />
+                    <span>REQUIRE MFA REGARDLESS OF ROLE</span>
+                  </label>
+                </div>
+              </div>
+            </PanelBody>
+          </Panel>
+
+          <Panel aria-labelledby="user-roles-title">
+            <PanelHead title="ROLES" id="user-roles-title" meta="02" />
+            <PanelBody>
+              {rolesQuery.isPending ? (
+                <div className="empty-state">LOADING ROLES ...</div>
+              ) : rolesQuery.isError ? (
+                <div className="error-state" role="alert">
+                  [!] ROLES COULD NOT BE LOADED.
+                </div>
+              ) : (
+                <div className="check-stack">
+                  {rolesQuery.data
+                    .filter((role) => !role.is_break_glass)
+                    .map((role) => (
+                      <label key={role.id} className="check-row">
+                        <input
+                          type="checkbox"
+                          value={role.code}
+                          {...register("roleCodes")}
+                        />
+                        <span>
+                          {role.code} · {role.name}
+                          {role.requires_mfa ? " · MFA" : ""}
+                        </span>
+                      </label>
+                    ))}
+                </div>
+              )}
+            </PanelBody>
+            {editing ? (
+              <PanelFoot>
+                <span>MFA CREDENTIAL</span>
+                <Button
+                  type="button"
+                  variant="danger"
+                  disabled={!canResetMfa || resetMfa.isPending}
+                  onClick={() => resetMfa.mutate()}
+                >
+                  [ RESET MFA ]
+                </Button>
+              </PanelFoot>
+            ) : null}
+          </Panel>
+
+          {canGrant ? (
+            <Panel aria-labelledby="user-grants-title" className="identity-span">
+              <PanelHead
+                title="DIRECT PERMISSION GRANTS"
+                id="user-grants-title"
+                meta="EXPLICIT · AUDITED"
+              />
+              <PanelBody>
+                {permissionsQuery.isPending ? (
+                  <div className="empty-state">LOADING PERMISSIONS ...</div>
+                ) : permissionsQuery.isError ? (
+                  <div className="error-state" role="alert">
+                    [!] THE PERMISSION CATALOGUE COULD NOT BE LOADED.
+                  </div>
+                ) : (
+                  <>
+                    <div className="permission-grid">
+                      {permissionsQuery.data.map((permission) => (
+                        <label key={permission.code} className="check-row">
+                          <input
+                            type="checkbox"
+                            value={permission.code}
+                            {...register("permissionCodes")}
+                          />
+                          <span>{permission.code}</span>
+                        </label>
+                      ))}
+                    </div>
+                    <Field
+                      label="GRANT REASON"
+                      htmlFor="user-grant-reason"
+                      hint="REQUIRED WHEN THE EXPLICIT GRANT SET CHANGES"
+                      className="field--full"
+                    >
+                      <Input
+                        id="user-grant-reason"
+                        {...register("grantReason")}
+                      />
+                    </Field>
+                  </>
+                )}
+              </PanelBody>
+            </Panel>
+          ) : null}
+        </div>
+      </form>
+      <ReauthDialog
+        open={reauthOpen}
+        onClose={() => setReauthOpen(false)}
+        onAuthenticated={() => showToast("RE-AUTHENTICATED. SUBMIT THE CHANGE AGAIN.")}
+      />
+    </>
+  );
+}

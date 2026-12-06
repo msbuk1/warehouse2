@@ -58,7 +58,8 @@ Files:
 - `src/lib/api/client.ts` — typed fetch wrapper: base URL, `credentials:
   "include"`, error-envelope parsing (`{ "error": { ... } }`), `204` handling and
   `Idempotency-Key` support for mutations.
-- `src/lib/api/queries.ts` — TanStack Query options for the system endpoints.
+- `src/lib/api/identity.ts` — typed identity, approval, break-glass and audit
+  requests built on the wrapper.
 
 Regenerate the contract and client from the repository root:
 
@@ -86,10 +87,10 @@ Nord, Gruvbox and Solarized. `data-theme` plus the `dark` class are set on
 
 - The inline script in `index.html` reads the `theme` and `theme-mode` cookies
   before first paint.
-- The topbar theme switch writes the same cookies immediately and updates the
-  stub user record (`updateThemePreference` on the auth adapter).
-- Sign-in hydrates the cookies from the stub user record; sign-out leaves them
-  in place.
+- The topbar theme switch writes the cookies immediately and persists the
+  preference with `PATCH /api/v1/auth/preferences`.
+- Sign-in hydrates the cookies from the user record (NULL falls back to `as400` /
+  `dark`); sign-out leaves them in place.
 - Scanlines and glow exist only on AS/400. Classic keeps its four KPI hues;
   AS/400 is mono.
 - Theme, mode and palette tokens live in `src/styles/globals.css`; components
@@ -104,28 +105,45 @@ Nord, Gruvbox and Solarized. `data-theme` plus the `dark` class are set on
 - At 980px and below the sidebar is a focus-trapped drawer, `main` is inert
   while it is open, Escape closes it and focus returns to the hamburger.
 - Routes: `__root`, `_app` (authenticated layout), `_app/index` (dashboard),
-  `_app/denied`, `login`, `mfa`, `session-expired`.
+  `_app/denied`, `login`, `mfa`, `session-expired`, plus the identity screens
+  `_app/admin/users`, `_app/admin/users/new`, `_app/admin/users/$userId`,
+  `_app/admin/roles`, `_app/admin/approvals`, `_app/admin/break-glass` and
+  `_app/audit`.
 
-Feature 03 replaces the local auth stub. The seam is
-`src/features/auth/index.ts`; screens and guards depend only on the typed
-`AuthAdapter` in `src/features/auth/auth-adapter.ts`.
+The real API adapter is `src/features/auth/api-auth.ts`; screens and guards
+depend only on the typed `AuthAdapter` in `src/features/auth/auth-adapter.ts`.
+It calls `/api/v1/auth`, keeps the server-side HttpOnly session, maps MFA
+challenges and persists theme changes with `PATCH /auth/preferences`.
 
-Stub behaviour for review:
+- Sign-in returns an authenticated session or an MFA challenge.
+- Administrator and finance accounts verify a TOTP code before the session is
+  active. A first sign-in returns a provisioning URI for enrolment.
+- Sign-out revokes the server session and clears the cookie.
+- The session-expired screen is shown when the API reports an idle or absolute
+  timeout.
+- Break-glass grants are shown in a banner above the page content and on the
+  break-glass screen.
 
-| Login | Result |
-|---|---|
-| `MSBUK1` / any password | MFA challenge; code `123456` |
-| `NOACCESS` / any password | Signed in without `dashboard:view`, redirected to the no-permission screen |
-| Any other login / any password | Signed in directly with the dashboard scope |
+Privileged writes need a recent re-authentication. The screens open the
+re-authentication dialog when the API answers `reauthentication_required`;
+submit the action again after confirming password (and TOTP when enrolled).
 
-The stub starts signed in as `MSBUK1` so the shell is reviewable without a
-backend. The session dialog in the topbar can sign out or expire the stub
-session to review the expired screen.
+## Identity screens
+
+- **Users** — searchable, paginated list with role, MFA and location scope; the
+  form creates or edits a user, replaces role assignments and resets MFA.
+- **Roles** — role bundle list and a permission editor grouped by domain.
+- **Approvals** — approval inbox with loading, empty and error states; decisions
+  record a reason. The approval record never changes document status.
+- **Break Glass** — explicit user, reason and duration; active/expired grants and
+  revocation are audited.
+- **Audit** — gated, paginated privileged-action trail with actor/action filters.
 
 ## Testing
 
 `e2e/shell.spec.ts` runs at 1440×900, 1024×768 and 390×844. It covers the frame,
 accordion, theme persistence, mocked `/api/v1/health` through the generated
-client, sign-in/MFA, guard redirects, the no-permission screen, the
-session-expired screen and the focus-trapped drawer. Console errors fail the
-assertions.
+client, the real auth adapter with mocked session/sign-in/MFA APIs, guard
+redirects, the no-permission screen, the session-expired screen, the approval
+inbox empty and error states, and the focus-trapped drawer. Console errors fail
+the assertions (the deliberate 500 in the inbox error test is filtered).

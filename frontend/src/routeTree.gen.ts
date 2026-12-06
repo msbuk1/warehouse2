@@ -14,7 +14,14 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as MfaRouteImport } from './routes/mfa'
 import { Route as SessionExpiredRouteImport } from './routes/session-expired'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
+import { Route as AppAuditRouteImport } from './routes/_app/audit'
 import { Route as AppDeniedRouteImport } from './routes/_app/denied'
+import { Route as AppAdminApprovalsRouteImport } from './routes/_app/admin/approvals'
+import { Route as AppAdminBreakGlassRouteImport } from './routes/_app/admin/break-glass'
+import { Route as AppAdminRolesRouteImport } from './routes/_app/admin/roles'
+import { Route as AppAdminUsersRouteImport } from './routes/_app/admin/users'
+import { Route as AppAdminUsersUserIdRouteImport } from './routes/_app/admin/users.$userId'
+import { Route as AppAdminUsersNewRouteImport } from './routes/_app/admin/users.new'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -40,10 +47,45 @@ const AppIndexRoute = AppIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppRoute,
 } as any)
+const AppAuditRoute = AppAuditRouteImport.update({
+  id: '/audit',
+  path: '/audit',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppDeniedRoute = AppDeniedRouteImport.update({
   id: '/denied',
   path: '/denied',
   getParentRoute: () => AppRoute,
+} as any)
+const AppAdminApprovalsRoute = AppAdminApprovalsRouteImport.update({
+  id: '/admin/approvals',
+  path: '/admin/approvals',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAdminBreakGlassRoute = AppAdminBreakGlassRouteImport.update({
+  id: '/admin/break-glass',
+  path: '/admin/break-glass',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAdminRolesRoute = AppAdminRolesRouteImport.update({
+  id: '/admin/roles',
+  path: '/admin/roles',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAdminUsersRoute = AppAdminUsersRouteImport.update({
+  id: '/admin/users',
+  path: '/admin/users',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAdminUsersUserIdRoute = AppAdminUsersUserIdRouteImport.update({
+  id: '/$userId',
+  path: '/$userId',
+  getParentRoute: () => AppAdminUsersRoute,
+} as any)
+const AppAdminUsersNewRoute = AppAdminUsersNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => AppAdminUsersRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -51,14 +93,28 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/mfa': typeof MfaRoute
   '/session-expired': typeof SessionExpiredRoute
+  '/audit': typeof AppAuditRoute
   '/denied': typeof AppDeniedRoute
+  '/admin/approvals': typeof AppAdminApprovalsRoute
+  '/admin/break-glass': typeof AppAdminBreakGlassRoute
+  '/admin/roles': typeof AppAdminRolesRoute
+  '/admin/users': typeof AppAdminUsersRouteWithChildren
+  '/admin/users/$userId': typeof AppAdminUsersUserIdRoute
+  '/admin/users/new': typeof AppAdminUsersNewRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/mfa': typeof MfaRoute
   '/session-expired': typeof SessionExpiredRoute
+  '/audit': typeof AppAuditRoute
   '/denied': typeof AppDeniedRoute
   '/': typeof AppIndexRoute
+  '/admin/approvals': typeof AppAdminApprovalsRoute
+  '/admin/break-glass': typeof AppAdminBreakGlassRoute
+  '/admin/roles': typeof AppAdminRolesRoute
+  '/admin/users': typeof AppAdminUsersRouteWithChildren
+  '/admin/users/$userId': typeof AppAdminUsersUserIdRoute
+  '/admin/users/new': typeof AppAdminUsersNewRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -66,22 +122,60 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/mfa': typeof MfaRoute
   '/session-expired': typeof SessionExpiredRoute
+  '/_app/audit': typeof AppAuditRoute
   '/_app/denied': typeof AppDeniedRoute
   '/_app/': typeof AppIndexRoute
+  '/_app/admin/approvals': typeof AppAdminApprovalsRoute
+  '/_app/admin/break-glass': typeof AppAdminBreakGlassRoute
+  '/_app/admin/roles': typeof AppAdminRolesRoute
+  '/_app/admin/users': typeof AppAdminUsersRouteWithChildren
+  '/_app/admin/users/$userId': typeof AppAdminUsersUserIdRoute
+  '/_app/admin/users/new': typeof AppAdminUsersNewRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/login' | '/mfa' | '/session-expired' | '/denied'
+  fullPaths:
+    | '/'
+    | '/login'
+    | '/mfa'
+    | '/session-expired'
+    | '/audit'
+    | '/denied'
+    | '/admin/approvals'
+    | '/admin/break-glass'
+    | '/admin/roles'
+    | '/admin/users'
+    | '/admin/users/$userId'
+    | '/admin/users/new'
   fileRoutesByTo: FileRoutesByTo
-  to: '/login' | '/mfa' | '/session-expired' | '/denied' | '/'
+  to:
+    | '/login'
+    | '/mfa'
+    | '/session-expired'
+    | '/audit'
+    | '/denied'
+    | '/'
+    | '/admin/approvals'
+    | '/admin/break-glass'
+    | '/admin/roles'
+    | '/admin/users'
+    | '/admin/users/$userId'
+    | '/admin/users/new'
   id:
     | '__root__'
     | '/_app'
     | '/login'
     | '/mfa'
     | '/session-expired'
+    | '/_app/audit'
     | '/_app/denied'
     | '/_app/'
+    | '/_app/admin/approvals'
+    | '/_app/admin/break-glass'
+    | '/_app/admin/roles'
+    | '/_app/admin/users'
+    | '/_app/admin/users/$userId'
+    | '/_app/admin/users/new'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -128,6 +222,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/audit': {
+      id: '/_app/audit'
+      path: '/audit'
+      fullPath: '/audit'
+      preLoaderRoute: typeof AppAuditRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/denied': {
       id: '/_app/denied'
       path: '/denied'
@@ -135,17 +236,83 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppDeniedRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/admin/approvals': {
+      id: '/_app/admin/approvals'
+      path: '/admin/approvals'
+      fullPath: '/admin/approvals'
+      preLoaderRoute: typeof AppAdminApprovalsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/admin/break-glass': {
+      id: '/_app/admin/break-glass'
+      path: '/admin/break-glass'
+      fullPath: '/admin/break-glass'
+      preLoaderRoute: typeof AppAdminBreakGlassRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/admin/roles': {
+      id: '/_app/admin/roles'
+      path: '/admin/roles'
+      fullPath: '/admin/roles'
+      preLoaderRoute: typeof AppAdminRolesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/admin/users': {
+      id: '/_app/admin/users'
+      path: '/admin/users'
+      fullPath: '/admin/users'
+      preLoaderRoute: typeof AppAdminUsersRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/admin/users/$userId': {
+      id: '/_app/admin/users/$userId'
+      path: '/$userId'
+      fullPath: '/admin/users/$userId'
+      preLoaderRoute: typeof AppAdminUsersUserIdRouteImport
+      parentRoute: typeof AppAdminUsersRoute
+    }
+    '/_app/admin/users/new': {
+      id: '/_app/admin/users/new'
+      path: '/new'
+      fullPath: '/admin/users/new'
+      preLoaderRoute: typeof AppAdminUsersNewRouteImport
+      parentRoute: typeof AppAdminUsersRoute
+    }
   }
 }
 
+interface AppAdminUsersRouteChildren {
+  AppAdminUsersUserIdRoute: typeof AppAdminUsersUserIdRoute
+  AppAdminUsersNewRoute: typeof AppAdminUsersNewRoute
+}
+
+const AppAdminUsersRouteChildren: AppAdminUsersRouteChildren = {
+  AppAdminUsersUserIdRoute: AppAdminUsersUserIdRoute,
+  AppAdminUsersNewRoute: AppAdminUsersNewRoute,
+}
+
+const AppAdminUsersRouteWithChildren = AppAdminUsersRoute._addFileChildren(
+  AppAdminUsersRouteChildren,
+)
+
 interface AppRouteChildren {
+  AppAuditRoute: typeof AppAuditRoute
   AppDeniedRoute: typeof AppDeniedRoute
   AppIndexRoute: typeof AppIndexRoute
+  AppAdminApprovalsRoute: typeof AppAdminApprovalsRoute
+  AppAdminBreakGlassRoute: typeof AppAdminBreakGlassRoute
+  AppAdminRolesRoute: typeof AppAdminRolesRoute
+  AppAdminUsersRoute: typeof AppAdminUsersRouteWithChildren
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppAuditRoute: AppAuditRoute,
   AppDeniedRoute: AppDeniedRoute,
   AppIndexRoute: AppIndexRoute,
+  AppAdminApprovalsRoute: AppAdminApprovalsRoute,
+  AppAdminBreakGlassRoute: AppAdminBreakGlassRoute,
+  AppAdminRolesRoute: AppAdminRolesRoute,
+  AppAdminUsersRoute: AppAdminUsersRouteWithChildren,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

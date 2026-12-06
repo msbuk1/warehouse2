@@ -17,16 +17,10 @@ const MOBILE_QUERY = "(max-width: 980px)";
 export interface AppShellProps {
   user: AuthUser;
   onSignOut: () => void;
-  onExpireSession: () => void;
   children: ReactNode;
 }
 
-export function AppShell({
-  user,
-  onSignOut,
-  onExpireSession,
-  children,
-}: AppShellProps) {
+export function AppShell({ user, onSignOut, children }: AppShellProps) {
   const [navOpen, setNavOpen] = useState(false);
   const mainRef = useRef<HTMLElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
@@ -123,11 +117,20 @@ export function AppShell({
         navOpen={navOpen}
         menuButtonRef={menuButtonRef}
         onSignOut={onSignOut}
-        onExpireSession={onExpireSession}
       />
       <div className="shell">
         <Sidebar onNavigate={closeNav} closeButtonRef={closeButtonRef} />
         <main id="main" ref={mainRef} tabIndex={-1}>
+          {user.breakGlass.length > 0 ? (
+            <div className="break-glass-banner" role="status">
+              <span>[ BREAK GLASS ACTIVE ]</span>
+              {user.breakGlass.map((grant) => (
+                <span key={grant.assignmentId}>
+                  {grant.roleCode} UNTIL {new Date(grant.expiresAt).toISOString()}
+                </span>
+              ))}
+            </div>
+          ) : null}
           {children}
         </main>
       </div>

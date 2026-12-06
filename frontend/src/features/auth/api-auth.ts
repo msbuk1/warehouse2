@@ -1,0 +1,159 @@
+import { ApiError } from "@/lib/api/client";
+import {
+  getAuthSession,
+  reauthenticateRequest,
+  signInRequest,
+  signOutRequest,
+  updatePreferencesRequest,
+  verifyMfaRequest,
+  type AuthUserRecord,
+  type SessionRecord,
+} from "@/lib/api/identity";
+import type { Theme, ThemeMode } from "@/lib/theme";
+
+import {
+  AuthError,
+  type AuthAdapter,
+  type AuthSession,
+  type AuthUser,
+  type AuthenticatedSession,
+  type SignInInput,
+} from "./auth-adapter";
+
+function toUser(record: AuthUserRecord): AuthUser {
+  return {
+    id: record.id,
+    login: record.login,
+    displayName: record.display_name,
+    role: record.role,
+    roles: record.roles,
+    permissions: record.permissions,
+    explicitPermissions: record.explicit_permissions,
+    locationScope: record.location_scope,
+    theme: record.theme,
+    themeMode: record.theme_mode,
+    breakGlass: record.break_glass.map((grant) => ({
+      assignmentId: grant.assignment_id,
+      roleCode: grant.role_code,
+      expiresAt: grant.expires_at,
+      reason: grant.reason,
+    })),
+    reauthenticatedUntil: record.reauthenticated_until,
+  };
+}
+
+function toSession(record: SessionRecord): AuthSession | null {
+  if (record.status === "anonymous") {
+    return null;
+  }
+  if (record.status === "expired") {
+    return { status: "expired", user: null };
+  }
+  if (record.status === "mfa_required") {
+    return {
+      status: "mfa_required",
+      challengeId: record.challenge_id,
+      login: record.login,
+      enrollmentRequired: record.enrollment_required,
+      otpauthUri: record.otpauth_uri ?? null,
+    };
+  }
+  return { status: "authenticated", user: toUser(record.user) };
+}
+
+function authError(error: unknown, fallback: string): AuthError {
+  if (error instanceof AuthError) {
+    return error;
+  }
+  if (error instanceof ApiError) {
+    return new AuthError(error.code, error.message.toUpperCase());
+  }
+  return new AuthError("request_failed", fallback);
+}
+
+const adapter: AuthAdapter = {
+  async getSession() {
+    try {
+      return toSession(await getAuthSession());
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        return error.code === "session_expired"
+          ? { status: "expired", user: null }
+          : null;
+      }
+      throw error;
+    }
+  },
+
+  async signIn(input: SignInInput): Promise<AuthSession> {
+    try {
+      const record = await signInRequest(input);
+      const session = toSession(record);
+      if (!session) {
+        throw new AuthError("sign_in_failed", "SIGN-IN FAILED. TRY AGAIN.");
+      }
+      return session;
+    } catch (error) {
+      throw authError(error, "SIGN-IN FAILED. TRY AGAIN.");
+    }
+  },
+
+  async verifyMfa(challengeId: string, code: string): Promise<AuthenticatedSession> {
+    try {
+      const record = await verifyMfaRequest(challengeId, code);
+      return { status: "authenticated", user: toUser(record.user) };
+    } catch (error) {
+      throw authError(error, "MFA VERIFICATION FAILED. TRY AGAIN.");
+    }
+  },
+
+  async signOut() {
+    try {
+      await signOutRequest();
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        return;
+      }
+      throw error;
+    }
+  },
+
+  async expireSession() {
+    await adapter.signOut();
+  },
+
+  async reauthenticate(input) {
+    try {
+      await reauthenticateRequest(input);
+    } catch (error) {
+      throw authError(error, "RE-AUTHENTICATION FAILED.");
+    }
+  },
+
+  async updateThemePreference(theme: Theme, themeMode: ThemeMode) {
+    try {
+      await updatePreferencesRequest(theme, themeMode);
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        return;
+      }
+      throw error;
+    }
+  },
+
+  hasPermission(session: AuthSession | null, scope: string) {
+    return (
+      session?.status === "authenticated" &&
+      session.user.permissions.includes(scope)
+    );
+  },
+
+  hasAnyPermission(session: AuthSession | null, scopes: string[]) {
+    return (
+      session?.status === "authenticated" &&
+      scopes.some((scope) => session.user.permissions.includes(scope))
+    );
+  },
+};
+
+export const apiAuth = adapter;

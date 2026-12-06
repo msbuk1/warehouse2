@@ -2,9 +2,11 @@ import type { ReactNode } from "react";
 
 import { Link } from "@tanstack/react-router";
 
+import type { NavPath } from "@/lib/navigation";
+
 export interface BreadcrumbItem {
   label: string;
-  to?: "/";
+  to?: NavPath;
 }
 
 export interface BreadcrumbsProps {

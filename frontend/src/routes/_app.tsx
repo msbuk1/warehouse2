@@ -28,17 +28,8 @@ function AppLayout() {
     await router.navigate({ to: "/login" });
   };
 
-  const onExpireSession = async () => {
-    await auth.expireSession();
-    await router.navigate({ to: "/session-expired" });
-  };
-
   return (
-    <AppShell
-      user={session.user}
-      onSignOut={() => void onSignOut()}
-      onExpireSession={() => void onExpireSession()}
-    >
+    <AppShell user={session.user} onSignOut={() => void onSignOut()}>
       <Outlet />
     </AppShell>
   );

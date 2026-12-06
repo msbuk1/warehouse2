@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import uuid
 from collections.abc import Iterator
 
 import pytest
@@ -11,6 +12,9 @@ from sqlalchemy import Engine, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.db import get_db
+from app.domains.identity.context import ActorContext
+from app.domains.identity.dependencies import require_authenticated
+from app.domains.identity.policy import PERMISSION_CATALOGUE
 from app.domains.platform.imports.batch_service import get_import_registry
 from app.domains.platform.imports.definition import ImportDefinitionRegistry
 
@@ -21,6 +25,13 @@ PLATFORM_TABLES = (
     "import_batch",
     "job",
     "document_sequence",
+)
+
+PLATFORM_ACTOR = ActorContext(
+    user_id=uuid.UUID(int=1),
+    login="platform-test",
+    display_name="Platform test",
+    permissions=frozenset(item.code for item in PERMISSION_CATALOGUE),
 )
 
 
@@ -120,6 +131,7 @@ def db_client(
 
     app.dependency_overrides[get_db] = override_get_db
     app.dependency_overrides[get_import_registry] = lambda: import_registry
+    app.dependency_overrides[require_authenticated] = lambda: PLATFORM_ACTOR
     try:
         with TestClient(app) as client:
             yield client

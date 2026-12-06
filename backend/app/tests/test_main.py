@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from typing import cast
+
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.core.config import get_settings
@@ -24,7 +27,7 @@ def test_root_reports_service_and_links(client: TestClient) -> None:
 
 
 def test_root_is_excluded_from_openapi_schema(client: TestClient) -> None:
-    response = client.get("/openapi.json")
+    application = cast(FastAPI, client.app)
+    schema = application.openapi()
 
-    assert response.status_code == 200
-    assert "/" not in response.json()["paths"]
+    assert "/" not in schema["paths"]

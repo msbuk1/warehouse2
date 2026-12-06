@@ -26,6 +26,38 @@ class AppError(Exception):
         super().__init__(self.message)
 
 
+class AuthenticationRequiredError(AppError):
+    """The request needs an authenticated session (X-13)."""
+
+    status_code = 401
+    code = "authentication_required"
+    default_message = "Authentication is required."
+
+
+class SessionExpiredError(AppError):
+    """The session reached its idle or absolute timeout (X-17)."""
+
+    status_code = 401
+    code = "session_expired"
+    default_message = "The session has expired. Sign in again."
+
+
+class PermissionDeniedError(AppError):
+    """The authenticated principal lacks the required scope (X-13, X-14)."""
+
+    status_code = 403
+    code = "forbidden"
+    default_message = "You do not have permission to perform this action."
+
+
+class ReauthenticationRequiredError(AppError):
+    """A privileged action needs a recent re-authentication (X-17)."""
+
+    status_code = 403
+    code = "reauthentication_required"
+    default_message = "Re-authenticate before performing this privileged action."
+
+
 class NotFoundError(AppError):
     """The requested resource does not exist."""
 

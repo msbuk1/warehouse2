@@ -1,0 +1,1076 @@
+"""Identity services: users, roles, grants, sessions, MFA and break-glass."""
+
+from __future__ import annotations
+
+import uuid
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+
+from sqlalchemy import func, or_, select
+from sqlalchemy.orm import Session
+
+from app.core.config import Settings
+from app.core.errors import (
+    AuthenticationRequiredError,
+    ConflictError,
+    NotFoundError,
+    PermissionDeniedError,
+    SessionExpiredError,
+    UnprocessableError,
+)
+from app.core.security import (
+    generate_session_token,
+    generate_totp_secret,
+    hash_password,
+    otpauth_uri,
+    session_token_hash,
+    verify_password,
+    verify_totp,
+)
+from app.domains.identity.context import ActorContext, BreakGlassGrant
+from app.domains.identity.models import (
+    AppUser,
+    MfaCredential,
+    Permission,
+    Role,
+    RolePermission,
+    UserPermission,
+    UserRole,
+    UserSession,
+)
+from app.domains.identity.policy import (
+    BREAK_GLASS_CODE,
+)
+from app.domains.platform.audit import AuditService
+
+_SESSION_TOUCH_SECONDS = 30
+_SELF_PERMISSION = "identity:self"
+
+
+def now_utc() -> datetime:
+    return datetime.now(UTC)
+
+
+def normalise_login(login: str) -> str:
+    return login.strip()
+
+
+def ensure_location_access(actor: ActorContext, location_id: str) -> None:
+    """Raise 403 when a location-scoped actor touches another location (X-14)."""
+
+    if not actor.allows_location(location_id):
+        raise PermissionDeniedError(
+            "This record belongs to a location outside your scope.",
+            details={"location_id": location_id},
+        )
+
+
+@dataclass(frozen=True)
+class EffectiveAccess:
+    roles: tuple[str, ...]
+    permissions: frozenset[str]
+    explicit_permissions: frozenset[str]
+    break_glass_grants: tuple[BreakGlassGrant, ...]
+
+
+class UserService:
+    """User records, role bundles and explicit grants."""
+
+    def __init__(self, session: Session, settings: Settings) -> None:
+        self._session = session
+        self._settings = settings
+        self._audit = AuditService(session)
+
+    # -- reads ---------------------------------------------------------
+
+    def get_user(self, user_id: uuid.UUID) -> AppUser:
+        user = self._session.get(AppUser, user_id)
+        if user is None:
+            raise NotFoundError("User not found.")
+        return user
+
+    def get_user_by_login(self, login: str) -> AppUser | None:
+        return self._session.execute(
+            select(AppUser).where(func.lower(AppUser.login) == login.strip().lower())
+        ).scalar_one_or_none()
+
+    def list_users(
+        self,
+        *,
+        offset: int,
+        limit: int,
+        search: str | None = None,
+        is_active: bool | None = None,
+    ) -> tuple[list[AppUser], int]:
+        filters = []
+        if search:
+            pattern = f"%{search.strip()}%"
+            filters.append(
+                or_(
+                    AppUser.login.ilike(pattern),
+                    AppUser.display_name.ilike(pattern),
+                )
+            )
+        if is_active is not None:
+            filters.append(AppUser.is_active.is_(is_active))
+        total = self._session.execute(
+            select(func.count()).select_from(AppUser).where(*filters)
+        ).scalar_one()
+        users = (
+            self._session.execute(
+                select(AppUser).where(*filters).order_by(AppUser.login).offset(offset).limit(limit)
+            )
+            .scalars()
+            .all()
+        )
+        return list(users), total
+
+    def effective_access(self, user_id: uuid.UUID, at: datetime | None = None) -> EffectiveAccess:
+        moment = at or now_utc()
+        assignments = (
+            self._session.execute(
+                select(UserRole).where(
+                    UserRole.user_id == user_id,
+                    UserRole.revoked_at.is_(None),
+                    or_(UserRole.expires_at.is_(None), UserRole.expires_at > moment),
+                )
+            )
+            .scalars()
+            .all()
+        )
+        role_ids = [assignment.role_id for assignment in assignments]
+        roles: list[Role] = []
+        if role_ids:
+            roles = list(
+                self._session.execute(select(Role).where(Role.id.in_(role_ids))).scalars().all()
+            )
+        permissions: set[str] = set()
+        if role_ids:
+            permissions.update(
+                self._session.execute(
+                    select(RolePermission.permission_code).where(
+                        RolePermission.role_id.in_(role_ids)
+                    )
+                )
+                .scalars()
+                .all()
+            )
+        explicit = set(
+            self._session.execute(
+                select(UserPermission.permission_code).where(UserPermission.user_id == user_id)
+            )
+            .scalars()
+            .all()
+        )
+        permissions.update(explicit)
+        permissions.add(_SELF_PERMISSION)
+        grants = tuple(
+            BreakGlassGrant(
+                assignment_id=assignment.id,
+                role_code=role.code,
+                expires_at=assignment.expires_at or moment,
+                reason=assignment.reason,
+            )
+            for assignment, role in (
+                (assignment, next((r for r in roles if r.id == assignment.role_id), None))
+                for assignment in assignments
+            )
+            if role is not None and role.is_break_glass and assignment.expires_at is not None
+        )
+        return EffectiveAccess(
+            roles=tuple(sorted({role.code for role in roles})),
+            permissions=frozenset(permissions),
+            explicit_permissions=frozenset(explicit),
+            break_glass_grants=grants,
+        )
+
+    def role_summaries(self, user_id: uuid.UUID) -> list[Role]:
+        moment = now_utc()
+        role_ids = [
+            link.role_id
+            for link in self._session.execute(
+                select(UserRole).where(
+                    UserRole.user_id == user_id,
+                    UserRole.revoked_at.is_(None),
+                    or_(UserRole.expires_at.is_(None), UserRole.expires_at > moment),
+                )
+            )
+            .scalars()
+            .all()
+        ]
+        if not role_ids:
+            return []
+        return list(
+            self._session.execute(select(Role).where(Role.id.in_(role_ids))).scalars().all()
+        )
+
+    # -- writes --------------------------------------------------------
+
+    def create_user(
+        self,
+        *,
+        actor: ActorContext,
+        login: str,
+        display_name: str,
+        password: str,
+        role_codes: list[str] | None = None,
+        permission_codes: list[str] | None = None,
+        location_scope: list[str] | None = None,
+        mfa_required: bool = False,
+        request_id: str | None = None,
+    ) -> AppUser:
+        login = normalise_login(login)
+        if not login or len(login) > 50:
+            raise UnprocessableError("A login of 1 to 50 characters is required.")
+        if self.get_user_by_login(login) is not None:
+            raise ConflictError("That login is already in use.")
+        self._validate_password(password)
+        user = AppUser(
+            login=login,
+            display_name=display_name.strip() or login,
+            password_hash=hash_password(password),
+            is_active=True,
+            mfa_required=mfa_required,
+            location_scope=location_scope,
+        )
+        self._session.add(user)
+        self._session.flush()
+        if role_codes:
+            self._replace_roles(actor=actor, user=user, role_codes=role_codes)
+        if permission_codes:
+            if not actor.has_permission("identity:grants:manage"):
+                raise PermissionDeniedError(
+                    "You do not have permission to grant explicit permissions.",
+                    details={"required_scope": "identity:grants:manage"},
+                )
+            self._replace_permissions(actor=actor, user=user, permission_codes=permission_codes)
+        self._audit.record(
+            actor=actor.login,
+            action="identity.user_created",
+            entity_type="app_user",
+            entity_id=str(user.id),
+            after={
+                "login": user.login,
+                "display_name": user.display_name,
+                "roles": sorted(role_codes or []),
+                "mfa_required": mfa_required,
+                "location_scope": location_scope,
+            },
+            request_id=request_id,
+            privileged=True,
+        )
+        self._session.commit()
+        return user
+
+    def update_user(
+        self,
+        *,
+        actor: ActorContext,
+        user_id: uuid.UUID,
+        display_name: str | None = None,
+        is_active: bool | None = None,
+        location_scope: list[str] | None = None,
+        clear_location_scope: bool = False,
+        mfa_required: bool | None = None,
+        request_id: str | None = None,
+    ) -> AppUser:
+        user = self.get_user(user_id)
+        before: dict[str, object] = {
+            "display_name": user.display_name,
+            "is_active": user.is_active,
+            "location_scope": user.location_scope,
+            "mfa_required": user.mfa_required,
+        }
+        if display_name is not None:
+            user.display_name = display_name.strip() or user.login
+        if is_active is not None:
+            user.is_active = is_active
+        if clear_location_scope:
+            user.location_scope = None
+        elif location_scope is not None:
+            user.location_scope = location_scope
+        if mfa_required is not None:
+            user.mfa_required = mfa_required
+        self._audit.record(
+            actor=actor.login,
+            action="identity.user_updated",
+            entity_type="app_user",
+            entity_id=str(user.id),
+            before=before,
+            after={
+                "display_name": user.display_name,
+                "is_active": user.is_active,
+                "location_scope": user.location_scope,
+                "mfa_required": user.mfa_required,
+            },
+            request_id=request_id,
+            privileged=True,
+        )
+        self._session.commit()
+        return user
+
+    def set_roles(
+        self,
+        *,
+        actor: ActorContext,
+        user_id: uuid.UUID,
+        role_codes: list[str],
+        reason: str | None = None,
+        request_id: str | None = None,
+    ) -> AppUser:
+        user = self.get_user(user_id)
+        before = [role.code for role in self.role_summaries(user.id)]
+        self._replace_roles(actor=actor, user=user, role_codes=role_codes)
+        self._audit.record(
+            actor=actor.login,
+            action="identity.user_roles_changed",
+            entity_type="app_user",
+            entity_id=str(user.id),
+            before={"roles": sorted(before)},
+            after={"roles": sorted(set(role_codes))},
+            reason=reason,
+            request_id=request_id,
+            privileged=True,
+        )
+        self._session.commit()
+        return user
+
+    def set_explicit_permissions(
+        self,
+        *,
+        actor: ActorContext,
+        user_id: uuid.UUID,
+        permission_codes: list[str],
+        reason: str,
+        request_id: str | None = None,
+    ) -> AppUser:
+        user = self.get_user(user_id)
+        before = sorted(
+            self._session.execute(
+                select(UserPermission.permission_code).where(UserPermission.user_id == user.id)
+            )
+            .scalars()
+            .all()
+        )
+        self._replace_permissions(
+            actor=actor, user=user, permission_codes=permission_codes, reason=reason
+        )
+        self._audit.record(
+            actor=actor.login,
+            action="identity.user_permissions_changed",
+            entity_type="app_user",
+            entity_id=str(user.id),
+            before={"permissions": before},
+            after={"permissions": sorted(set(permission_codes))},
+            reason=reason,
+            request_id=request_id,
+            privileged=True,
+        )
+        self._session.commit()
+        return user
+
+    def set_theme(
+        self,
+        *,
+        actor: ActorContext,
+        user: AppUser,
+        theme: str | None,
+        theme_mode: str | None,
+        request_id: str | None = None,
+    ) -> AppUser:
+        before = {"theme": user.theme, "theme_mode": user.theme_mode}
+        if theme is not None:
+            if theme not in {"as400", "classic", "nord", "gruvbox", "solarized"}:
+                raise UnprocessableError("Unknown theme.")
+            user.theme = theme
+        if theme_mode is not None:
+            if theme_mode not in {"light", "dark"}:
+                raise UnprocessableError("theme_mode must be 'light' or 'dark'.")
+            user.theme_mode = theme_mode
+        self._audit.record(
+            actor=actor.login,
+            action="identity.theme_changed",
+            entity_type="app_user",
+            entity_id=str(user.id),
+            before=before,
+            after={"theme": user.theme, "theme_mode": user.theme_mode},
+            request_id=request_id,
+        )
+        self._session.commit()
+        return user
+
+    def authenticate(self, login: str, password: str) -> AppUser:
+        user = self.get_user_by_login(login)
+        if user is None or not verify_password(password, user.password_hash):
+            raise AuthenticationRequiredError("Invalid login or password.")
+        if not user.is_active:
+            raise PermissionDeniedError("This account is inactive.")
+        user.last_login_at = now_utc()
+        return user
+
+    def requires_mfa(self, user: AppUser) -> bool:
+        if user.mfa_required:
+            return True
+        roles = self.role_summaries(user.id)
+        return any(role.requires_mfa for role in roles)
+
+    def change_password(
+        self,
+        *,
+        actor: ActorContext,
+        user: AppUser,
+        current_password: str,
+        new_password: str,
+        request_id: str | None = None,
+    ) -> None:
+        if not verify_password(current_password, user.password_hash):
+            raise AuthenticationRequiredError("The current password is not correct.")
+        self._validate_password(new_password)
+        user.password_hash = hash_password(new_password)
+        self._audit.record(
+            actor=actor.login,
+            action="identity.password_changed",
+            entity_type="app_user",
+            entity_id=str(user.id),
+            request_id=request_id,
+            privileged=True,
+        )
+        self._session.commit()
+
+    # -- helpers -------------------------------------------------------
+
+    def _validate_password(self, password: str) -> None:
+        minimum = self._settings.password_min_length
+        if len(password) < minimum:
+            raise UnprocessableError(f"The password must be at least {minimum} characters long.")
+
+    def _replace_roles(self, *, actor: ActorContext, user: AppUser, role_codes: list[str]) -> None:
+        codes = {code.strip().upper() for code in role_codes if code.strip()}
+        roles = (
+            self._session.execute(select(Role).where(Role.code.in_(codes))).scalars().all()
+            if codes
+            else []
+        )
+        found = {role.code for role in roles}
+        missing = codes - found
+        if missing:
+            raise UnprocessableError(f"Unknown roles: {', '.join(sorted(missing))}.")
+        break_glass = [role.code for role in roles if role.is_break_glass]
+        if break_glass:
+            raise UnprocessableError(
+                "Break-glass roles must be granted through the break-glass endpoint "
+                "with a reason and an expiry."
+            )
+        current = {
+            link.role_id
+            for link, role in self._session.execute(
+                select(UserRole, Role)
+                .join(Role, Role.id == UserRole.role_id)
+                .where(
+                    UserRole.user_id == user.id,
+                    UserRole.revoked_at.is_(None),
+                )
+            ).all()
+            if not role.is_break_glass
+        }
+        wanted = {role.id for role in roles}
+        active_links = self._session.execute(
+            select(UserRole, Role)
+            .join(Role, Role.id == UserRole.role_id)
+            .where(
+                UserRole.user_id == user.id,
+                UserRole.revoked_at.is_(None),
+            )
+        ).all()
+        for link, role in active_links:
+            if not role.is_break_glass and link.role_id not in wanted:
+                link.revoked_at = now_utc()
+        for role_id in wanted - current:
+            self._session.add(
+                UserRole(
+                    user_id=user.id,
+                    role_id=role_id,
+                    assigned_by=actor.login,
+                    reason="Administrator role assignment.",
+                )
+            )
+        self._session.flush()
+
+    def _replace_permissions(
+        self,
+        *,
+        actor: ActorContext,
+        user: AppUser,
+        permission_codes: list[str],
+        reason: str | None = None,
+    ) -> None:
+        codes = {code.strip() for code in permission_codes if code.strip()}
+        if codes:
+            found = set(
+                self._session.execute(select(Permission.code).where(Permission.code.in_(codes)))
+                .scalars()
+                .all()
+            )
+            missing = codes - found
+            if missing:
+                raise UnprocessableError(f"Unknown permissions: {', '.join(sorted(missing))}.")
+        for link in self._session.execute(
+            select(UserPermission).where(UserPermission.user_id == user.id)
+        ).scalars():
+            self._session.delete(link)
+        for code in sorted(codes):
+            self._session.add(
+                UserPermission(
+                    user_id=user.id,
+                    permission_code=code,
+                    granted_by=actor.login,
+                    reason=reason,
+                )
+            )
+        self._session.flush()
+
+
+class SessionService:
+    """Server-side sessions with idle and absolute timeouts (X-17)."""
+
+    def __init__(self, session: Session, settings: Settings) -> None:
+        self._session = session
+        self._settings = settings
+        self._audit = AuditService(session)
+
+    def create(
+        self,
+        *,
+        user: AppUser,
+        state: str,
+        ip_address: str | None = None,
+        user_agent: str | None = None,
+    ) -> tuple[UserSession, str]:
+        token = generate_session_token()
+        moment = now_utc()
+        row = UserSession(
+            user_id=user.id,
+            token_hash=session_token_hash(token, self._settings.secret_key.get_secret_value()),
+            state=state,
+            last_seen_at=moment,
+            idle_expires_at=moment + timedelta(minutes=self._settings.session_idle_minutes),
+            absolute_expires_at=moment + timedelta(minutes=self._settings.session_absolute_minutes),
+            ip_address=ip_address,
+            user_agent=(user_agent or "")[:255] or None,
+        )
+        self._session.add(row)
+        self._session.flush()
+        return row, token
+
+    def find_by_token(self, token: str) -> UserSession | None:
+        token_hash = session_token_hash(token, self._settings.secret_key.get_secret_value())
+        return self._session.execute(
+            select(UserSession).where(UserSession.token_hash == token_hash)
+        ).scalar_one_or_none()
+
+    def resolve(self, token: str) -> tuple[UserSession, AppUser]:
+        row = self.find_by_token(token)
+        if row is None:
+            raise AuthenticationRequiredError()
+        moment = now_utc()
+        if row.revoked_at is not None:
+            raise SessionExpiredError()
+        if moment >= row.absolute_expires_at or moment >= row.idle_expires_at:
+            row.revoked_at = moment
+            self._session.commit()
+            raise SessionExpiredError()
+        user = self._session.get(AppUser, row.user_id)
+        if user is None or not user.is_active:
+            row.revoked_at = moment
+            self._session.commit()
+            raise AuthenticationRequiredError("This account is inactive.")
+        if row.state != "ACTIVE":
+            raise AuthenticationRequiredError("MFA verification is required.")
+        if (moment - row.last_seen_at).total_seconds() > _SESSION_TOUCH_SECONDS:
+            row.last_seen_at = moment
+            row.idle_expires_at = min(
+                moment + timedelta(minutes=self._settings.session_idle_minutes),
+                row.absolute_expires_at,
+            )
+            self._session.commit()
+        return row, user
+
+    def resolve_pending(self, token: str) -> tuple[UserSession, AppUser]:
+        row = self.find_by_token(token)
+        if row is None:
+            raise AuthenticationRequiredError("MFA challenge not found.")
+        moment = now_utc()
+        if (
+            row.revoked_at is not None
+            or moment >= row.absolute_expires_at
+            or moment >= row.idle_expires_at
+        ):
+            row.revoked_at = moment
+            self._session.commit()
+            raise SessionExpiredError()
+        if row.state != "PENDING_MFA":
+            raise ConflictError("This session is already verified.")
+        user = self._session.get(AppUser, row.user_id)
+        if user is None or not user.is_active:
+            raise AuthenticationRequiredError("This account is inactive.")
+        return row, user
+
+    def actor_for(self, row: UserSession, user: AppUser) -> ActorContext:
+        access = UserService(self._session, self._settings).effective_access(user.id)
+        return ActorContext(
+            user_id=user.id,
+            login=user.login,
+            display_name=user.display_name,
+            roles=access.roles,
+            permissions=access.permissions,
+            explicit_permissions=access.explicit_permissions,
+            location_scope=(
+                frozenset(user.location_scope) if user.location_scope is not None else None
+            ),
+            session_id=row.id,
+            reauthenticated_at=row.reauthenticated_at,
+            break_glass_grants=access.break_glass_grants,
+        )
+
+    def activate_after_mfa(self, row: UserSession) -> None:
+        moment = now_utc()
+        row.state = "ACTIVE"
+        row.mfa_verified_at = moment
+        row.last_seen_at = moment
+        row.idle_expires_at = moment + timedelta(minutes=self._settings.session_idle_minutes)
+        self._session.commit()
+
+    def mark_reauthenticated(self, row: UserSession) -> datetime:
+        moment = now_utc()
+        row.reauthenticated_at = moment
+        self._session.commit()
+        return moment + timedelta(minutes=self._settings.reauthentication_minutes)
+
+    def revoke(self, row: UserSession, *, actor: str, action: str, request_id: str | None) -> None:
+        row.revoked_at = now_utc()
+        self._audit.record(
+            actor=actor,
+            action=action,
+            entity_type="user_session",
+            entity_id=str(row.id),
+            request_id=request_id,
+        )
+        self._session.commit()
+
+    def revoke_all_for_user(self, user_id: uuid.UUID, *, actor: str, request_id: str | None) -> int:
+        rows = (
+            self._session.execute(
+                select(UserSession).where(
+                    UserSession.user_id == user_id,
+                    UserSession.revoked_at.is_(None),
+                )
+            )
+            .scalars()
+            .all()
+        )
+        moment = now_utc()
+        for row in rows:
+            row.revoked_at = moment
+        self._audit.record(
+            actor=actor,
+            action="identity.sessions_revoked",
+            entity_type="app_user",
+            entity_id=str(user_id),
+            after={"revoked": len(rows)},
+            request_id=request_id,
+            privileged=True,
+        )
+        self._session.commit()
+        return len(rows)
+
+
+class MfaService:
+    """TOTP credentials: self-enrolment and administrator reset."""
+
+    def __init__(self, session: Session, settings: Settings) -> None:
+        self._session = session
+        self._settings = settings
+        self._audit = AuditService(session)
+
+    def credential_for(self, user_id: uuid.UUID) -> MfaCredential | None:
+        return self._session.execute(
+            select(MfaCredential).where(MfaCredential.user_id == user_id)
+        ).scalar_one_or_none()
+
+    def start_enrolment(self, user: AppUser) -> tuple[MfaCredential, str]:
+        credential = self.credential_for(user.id)
+        if credential is None:
+            credential = MfaCredential(user_id=user.id, secret=generate_totp_secret())
+            self._session.add(credential)
+        else:
+            credential.secret = generate_totp_secret()
+            credential.confirmed_at = None
+        self._session.flush()
+        uri = otpauth_uri(self._settings.mfa_issuer, user.login, credential.secret)
+        return credential, uri
+
+    def verify(self, user: AppUser, code: str) -> bool:
+        credential = self.credential_for(user.id)
+        if credential is None:
+            return False
+        if not verify_totp(credential.secret, code):
+            return False
+        moment = now_utc()
+        if credential.confirmed_at is None:
+            credential.confirmed_at = moment
+        credential.last_used_at = moment
+        return True
+
+    def reset(
+        self,
+        *,
+        actor: ActorContext,
+        user: AppUser,
+        request_id: str | None = None,
+    ) -> None:
+        credential = self.credential_for(user.id)
+        if credential is not None:
+            self._session.delete(credential)
+        self._audit.record(
+            actor=actor.login,
+            action="identity.mfa_reset",
+            entity_type="app_user",
+            entity_id=str(user.id),
+            request_id=request_id,
+            privileged=True,
+        )
+        self._session.commit()
+
+
+@dataclass(frozen=True)
+class BreakGlassRecord:
+    assignment_id: uuid.UUID
+    user_id: uuid.UUID
+    login: str
+    role_code: str
+    assigned_by: str | None
+    assigned_at: datetime
+    expires_at: datetime
+    reason: str | None
+    revoked_at: datetime | None
+    is_active: bool
+
+
+class BreakGlassService:
+    """Explicit, time-bound emergency access (X-18)."""
+
+    def __init__(self, session: Session, settings: Settings) -> None:
+        self._session = session
+        self._settings = settings
+        self._audit = AuditService(session)
+
+    def grant(
+        self,
+        *,
+        actor: ActorContext,
+        target: AppUser,
+        reason: str,
+        duration_minutes: int,
+        request_id: str | None = None,
+    ) -> BreakGlassRecord:
+        cleaned = reason.strip()
+        if len(cleaned) < 10:
+            raise UnprocessableError(
+                "Break-glass access requires a reason of at least 10 characters."
+            )
+        if duration_minutes < 5 or duration_minutes > self._settings.break_glass_max_minutes:
+            raise UnprocessableError(
+                f"Break-glass duration must be between 5 and "
+                f"{self._settings.break_glass_max_minutes} minutes."
+            )
+        if not target.is_active:
+            raise UnprocessableError("Break-glass access cannot be granted to an inactive user.")
+        role = self._session.execute(
+            select(Role).where(Role.code == BREAK_GLASS_CODE)
+        ).scalar_one_or_none()
+        if role is None or not role.is_break_glass:
+            raise UnprocessableError("The break-glass role is not configured.")
+        moment = now_utc()
+        existing = (
+            self._session.execute(
+                select(UserRole).where(
+                    UserRole.user_id == target.id,
+                    UserRole.role_id == role.id,
+                    UserRole.revoked_at.is_(None),
+                    or_(UserRole.expires_at.is_(None), UserRole.expires_at > moment),
+                )
+            )
+            .scalars()
+            .all()
+        )
+        if existing:
+            raise ConflictError("This user already holds active break-glass access.")
+        expires_at = moment + timedelta(minutes=duration_minutes)
+        assignment = UserRole(
+            user_id=target.id,
+            role_id=role.id,
+            assigned_by=actor.login,
+            expires_at=expires_at,
+            reason=cleaned,
+        )
+        self._session.add(assignment)
+        self._session.flush()
+        self._audit.record(
+            actor=actor.login,
+            action="identity.break_glass_granted",
+            entity_type="app_user",
+            entity_id=str(target.id),
+            after={
+                "assignment_id": str(assignment.id),
+                "role": role.code,
+                "expires_at": expires_at,
+                "duration_minutes": duration_minutes,
+            },
+            reason=cleaned,
+            request_id=request_id,
+            privileged=True,
+        )
+        self._session.commit()
+        return self._to_record(assignment, target, role, moment)
+
+    def list(
+        self,
+        *,
+        include_expired: bool = True,
+        user_id: uuid.UUID | None = None,
+    ) -> list[BreakGlassRecord]:
+        moment = now_utc()
+        stmt = (
+            select(UserRole, Role, AppUser)
+            .join(Role, Role.id == UserRole.role_id)
+            .join(AppUser, AppUser.id == UserRole.user_id)
+            .where(Role.is_break_glass.is_(True))
+            .order_by(UserRole.assigned_at.desc())
+        )
+        if user_id is not None:
+            stmt = stmt.where(UserRole.user_id == user_id)
+        rows = self._session.execute(stmt).all()
+        records: list[BreakGlassRecord] = []
+        for assignment, role, user in rows:
+            active = (
+                assignment.revoked_at is None
+                and assignment.expires_at is not None
+                and assignment.expires_at > moment
+            )
+            if not include_expired and not active:
+                continue
+            records.append(self._to_record(assignment, user, role, moment))
+        return records
+
+    def revoke(
+        self,
+        *,
+        actor: ActorContext,
+        assignment_id: uuid.UUID,
+        request_id: str | None = None,
+    ) -> None:
+        assignment = self._session.get(UserRole, assignment_id)
+        if assignment is None:
+            raise NotFoundError("Break-glass assignment not found.")
+        if assignment.revoked_at is not None:
+            raise ConflictError("Break-glass access is already revoked.")
+        assignment.revoked_at = now_utc()
+        self._audit.record(
+            actor=actor.login,
+            action="identity.break_glass_revoked",
+            entity_type="user_role",
+            entity_id=str(assignment.id),
+            request_id=request_id,
+            privileged=True,
+        )
+        self._session.commit()
+
+    @staticmethod
+    def _to_record(
+        assignment: UserRole, user: AppUser, role: Role, moment: datetime
+    ) -> BreakGlassRecord:
+        active = (
+            assignment.revoked_at is None
+            and assignment.expires_at is not None
+            and assignment.expires_at > moment
+        )
+        return BreakGlassRecord(
+            assignment_id=assignment.id,
+            user_id=user.id,
+            login=user.login,
+            role_code=role.code,
+            assigned_by=assignment.assigned_by,
+            assigned_at=assignment.assigned_at,
+            expires_at=assignment.expires_at or assignment.assigned_at,
+            reason=assignment.reason,
+            revoked_at=assignment.revoked_at,
+            is_active=active,
+        )
+
+
+class RoleService:
+    """Role bundles and the permission catalogue."""
+
+    def __init__(self, session: Session, settings: Settings) -> None:
+        self._session = session
+        self._settings = settings
+        self._audit = AuditService(session)
+
+    def list_roles(self) -> list[Role]:
+        return list(self._session.execute(select(Role).order_by(Role.code)).scalars().all())
+
+    def get_role(self, role_id: uuid.UUID) -> Role:
+        role = self._session.get(Role, role_id)
+        if role is None:
+            raise NotFoundError("Role not found.")
+        return role
+
+    def permissions_for_role(self, role_id: uuid.UUID) -> list[str]:
+        return sorted(
+            self._session.execute(
+                select(RolePermission.permission_code).where(RolePermission.role_id == role_id)
+            )
+            .scalars()
+            .all()
+        )
+
+    def list_permissions(self) -> list[Permission]:
+        return list(
+            self._session.execute(select(Permission).order_by(Permission.domain, Permission.code))
+            .scalars()
+            .all()
+        )
+
+    def create_role(
+        self,
+        *,
+        actor: ActorContext,
+        code: str,
+        name: str,
+        description: str,
+        requires_mfa: bool,
+        permission_codes: list[str],
+        request_id: str | None = None,
+    ) -> Role:
+        code = code.strip().upper()
+        if not code:
+            raise UnprocessableError("A role code is required.")
+        existing = self._session.execute(select(Role).where(Role.code == code)).scalar_one_or_none()
+        if existing is not None:
+            raise ConflictError("That role code already exists.")
+        role = Role(
+            code=code,
+            name=name.strip() or code,
+            description=description,
+            requires_mfa=requires_mfa,
+        )
+        self._session.add(role)
+        self._session.flush()
+        self._set_permissions(role, permission_codes)
+        self._audit.record(
+            actor=actor.login,
+            action="identity.role_created",
+            entity_type="role",
+            entity_id=str(role.id),
+            after={"code": code, "permissions": sorted(set(permission_codes))},
+            request_id=request_id,
+            privileged=True,
+        )
+        self._session.commit()
+        return role
+
+    def update_role(
+        self,
+        *,
+        actor: ActorContext,
+        role_id: uuid.UUID,
+        name: str | None = None,
+        description: str | None = None,
+        requires_mfa: bool | None = None,
+        request_id: str | None = None,
+    ) -> Role:
+        role = self.get_role(role_id)
+        before = {
+            "name": role.name,
+            "description": role.description,
+            "requires_mfa": role.requires_mfa,
+        }
+        if name is not None:
+            role.name = name.strip() or role.code
+        if description is not None:
+            role.description = description
+        if requires_mfa is not None:
+            role.requires_mfa = requires_mfa
+        self._audit.record(
+            actor=actor.login,
+            action="identity.role_updated",
+            entity_type="role",
+            entity_id=str(role.id),
+            before=before,
+            after={
+                "name": role.name,
+                "description": role.description,
+                "requires_mfa": role.requires_mfa,
+            },
+            request_id=request_id,
+            privileged=True,
+        )
+        self._session.commit()
+        return role
+
+    def set_permissions(
+        self,
+        *,
+        actor: ActorContext,
+        role_id: uuid.UUID,
+        permission_codes: list[str],
+        request_id: str | None = None,
+    ) -> Role:
+        role = self.get_role(role_id)
+        before = self.permissions_for_role(role.id)
+        self._set_permissions(role, permission_codes)
+        self._audit.record(
+            actor=actor.login,
+            action="identity.role_permissions_changed",
+            entity_type="role",
+            entity_id=str(role.id),
+            before={"permissions": before},
+            after={"permissions": sorted(set(permission_codes))},
+            request_id=request_id,
+            privileged=True,
+        )
+        self._session.commit()
+        return role
+
+    def _set_permissions(self, role: Role, permission_codes: list[str]) -> None:
+        codes = {code.strip() for code in permission_codes if code.strip()}
+        if codes:
+            found = set(
+                self._session.execute(select(Permission.code).where(Permission.code.in_(codes)))
+                .scalars()
+                .all()
+            )
+            missing = codes - found
+            if missing:
+                raise UnprocessableError(f"Unknown permissions: {', '.join(sorted(missing))}.")
+        for link in self._session.execute(
+            select(RolePermission).where(RolePermission.role_id == role.id)
+        ).scalars():
+            self._session.delete(link)
+        for code in sorted(codes):
+            self._session.add(RolePermission(role_id=role.id, permission_code=code))
+        self._session.flush()
+
+
+__all__ = [
+    "ActorContext",
+    "BreakGlassRecord",
+    "BreakGlassService",
+    "EffectiveAccess",
+    "MfaService",
+    "RoleService",
+    "SessionService",
+    "UserService",
+    "ensure_location_access",
+    "now_utc",
+]
