@@ -6,6 +6,10 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, func, select
 from sqlalchemy.orm import Session
 
+from app.domains.platform.idempotency import (
+    canonical_query_string,
+    fingerprint_request,
+)
 from app.domains.platform.imports.definition import (
     ImportColumn,
     ImportContext,
@@ -30,6 +34,78 @@ def _register_definition(registry: ImportDefinitionRegistry, calls: list[str]) -
     )
     registry.register(definition)
     return definition
+
+
+def test_X_10_fingerprint_includes_canonical_query() -> None:
+    canonical = canonical_query_string("definition=a&dry_run=true")
+    assert canonical == canonical_query_string("dry_run=true&definition=a")
+
+    base = fingerprint_request("POST", "/api/v1/imports", b"code\nA\n")
+    with_query = fingerprint_request(
+        "POST",
+        "/api/v1/imports",
+        b"code\nA\n",
+        "definition=a&dry_run=true",
+    )
+    reordered = fingerprint_request(
+        "POST",
+        "/api/v1/imports",
+        b"code\nA\n",
+        "dry_run=true&definition=a",
+    )
+    different = fingerprint_request(
+        "POST",
+        "/api/v1/imports",
+        b"code\nA\n",
+        "definition=a&dry_run=false",
+    )
+
+    assert with_query == reordered
+    assert with_query != different
+    assert with_query != base
+
+
+def test_X_10_same_key_different_query_conflicts(
+    db_client: TestClient,
+    import_registry: ImportDefinitionRegistry,
+) -> None:
+    calls: list[str] = []
+    _register_definition(import_registry, calls)
+    url = "/api/v1/imports?definition=test_entity&file_name=query.csv"
+    headers = {"Idempotency-Key": "query-key"}
+
+    first = db_client.post(url, content=b"code\nA\n", headers=headers)
+    assert first.status_code == 201
+
+    conflict = db_client.post(url + "&dry_run=true", content=b"code\nA\n", headers=headers)
+    assert conflict.status_code == 409
+    assert conflict.json()["error"]["code"] == "conflict"
+    assert calls == ["A"]
+
+
+def test_X_10_reordered_query_replays_the_stored_result(
+    db_client: TestClient,
+    import_registry: ImportDefinitionRegistry,
+) -> None:
+    calls: list[str] = []
+    _register_definition(import_registry, calls)
+    headers = {"Idempotency-Key": "order-key"}
+
+    first = db_client.post(
+        "/api/v1/imports?definition=test_entity&file_name=query.csv",
+        content=b"code\nA\n",
+        headers=headers,
+    )
+    replay = db_client.post(
+        "/api/v1/imports?file_name=query.csv&definition=test_entity",
+        content=b"code\nA\n",
+        headers=headers,
+    )
+
+    assert first.status_code == 201
+    assert replay.status_code == 201
+    assert replay.json()["batch"]["id"] == first.json()["batch"]["id"]
+    assert calls == ["A"]
 
 
 def test_X_10_idempotent_retry_returns_original_result(

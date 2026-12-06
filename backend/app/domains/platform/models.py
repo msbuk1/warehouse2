@@ -19,8 +19,10 @@ from sqlalchemy import (
     CheckConstraint,
     Date,
     DateTime,
+    ForeignKey,
     Index,
     Integer,
+    LargeBinary,
     String,
     Text,
     UniqueConstraint,
@@ -222,7 +224,13 @@ class Job(Base):
 
 
 class ImportBatch(Base):
-    """One CSV file, its checksum, row counts and outcome (X-29, X-30)."""
+    """One CSV file, its checksum, row counts and outcome (X-29, X-30).
+
+    A batch over the synchronous row limit is stored with status ``QUEUED``
+    together with its raw content and a linked :class:`Job`; the worker parses
+    and executes it. The content is cleared once the worker has processed the
+    batch so the payload is not retained unnecessarily.
+    """
 
     __tablename__ = "import_batch"
 
@@ -233,6 +241,15 @@ class ImportBatch(Base):
     mode: Mapped[str] = mapped_column(String(10), nullable=False)
     file_name: Mapped[str] = mapped_column(String(255), nullable=False)
     checksum: Mapped[str] = mapped_column(String(64), nullable=False)
+    dry_run: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    content: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+    job_id: Mapped[uuid.UUID | None] = mapped_column(
+        PgUUID(as_uuid=True),
+        ForeignKey("job.id", name="fk_import_batch_job_id_job"),
+        nullable=True,
+    )
     status: Mapped[str] = mapped_column(
         String(20), nullable=False, default="VALIDATING", server_default="VALIDATING"
     )
@@ -275,7 +292,7 @@ class ImportBatch(Base):
         ),
         CheckConstraint("mode IN ('CREATE', 'UPDATE')", name="mode_allowed"),
         CheckConstraint(
-            "status IN ('VALIDATING', 'VALIDATED', 'COMMITTED', 'FAILED')",
+            "status IN ('QUEUED', 'VALIDATING', 'VALIDATED', 'COMMITTED', 'FAILED')",
             name="status_allowed",
         ),
         CheckConstraint("row_count >= 0", name="row_count_non_negative"),
@@ -283,6 +300,7 @@ class ImportBatch(Base):
         CheckConstraint("error_count >= 0", name="error_count_non_negative"),
         CheckConstraint("checksum ~ '^[0-9a-f]{64}$'", name="checksum_sha256"),
         Index("ix_import_batch_definition_status", "definition_key", "status"),
+        UniqueConstraint("job_id", name="uq_import_batch_job_id"),
     )
 
 
@@ -291,8 +309,21 @@ class DocumentMixin(TimestampMixin):
 
     Concrete document tables inherit this mixin and add their own status sets,
     line tables and typed lineage links. The mixin supplies the immutable
-    identity of the document, its optimistic version (ETag), its source link
-    and the audit fields required by X-07, X-11 and X-19.
+    identity of the document, its optimistic version (ETag), its currency, its
+    source link and the audit fields required by X-06, X-07, X-11 and X-19.
+
+    A concrete model that declares its own ``__table_args__`` must compose the
+    shared constraints instead of replacing them::
+
+        __table_args__ = document_table_args(
+            CheckConstraint("status IN (20, 30, 90)", name="status_allowed"),
+            table_name="sales_order",
+        )
+
+    Passing ``table_name`` keeps the generated constraint names unique per
+    table. Tax rates are deliberately not stored here: X-06 is satisfied by a
+    document-level currency plus the per-line VAT snapshots the document
+    slices design; a single header tax rate would pre-empt that design.
     """
 
     document_type: Mapped[str] = mapped_column(String(40), nullable=False)
@@ -300,6 +331,12 @@ class DocumentMixin(TimestampMixin):
     status: Mapped[int] = mapped_column(Integer, nullable=False)
     version: Mapped[int] = mapped_column(
         Integer, nullable=False, default=1, server_default=text("1")
+    )
+    currency_code: Mapped[str] = mapped_column(
+        String(3),
+        nullable=False,
+        default="GBP",
+        server_default=text("'GBP'"),
     )
     source_document_type: Mapped[str | None] = mapped_column(String(40), nullable=True)
     source_document_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
@@ -312,18 +349,33 @@ class DocumentMixin(TimestampMixin):
         table_name = getattr(cls, "__tablename__", None)
         if not isinstance(table_name, str):
             table_name = "document"
-        return (
-            UniqueConstraint(
-                "document_type",
-                "document_number",
-                name=f"uq_{table_name}_document_type_document_number",
-            ),
-            CheckConstraint("status > 0", name="status_positive"),
-            CheckConstraint("version >= 1", name="version_positive"),
-        )
+        return document_table_args(table_name=table_name)
 
     @property
     def etag(self) -> str:
         """Return the HTTP entity tag for this document version."""
 
         return f'"{self.version}"'
+
+
+def document_table_args(*extra: Any, table_name: str | None = None) -> tuple[Any, ...]:
+    """Return the shared document constraints followed by ``extra``.
+
+    Concrete documents must use this helper in their ``__table_args__`` so the
+    document-number uniqueness and the status/version/currency checks survive.
+    A bare ``__table_args__`` on the concrete class would override (and lose)
+    the mixin's constraints.
+    """
+
+    resolved = table_name or "document"
+    return (
+        UniqueConstraint(
+            "document_type",
+            "document_number",
+            name=f"uq_{resolved}_document_type_document_number",
+        ),
+        CheckConstraint("status > 0", name="status_positive"),
+        CheckConstraint("version >= 1", name="version_positive"),
+        CheckConstraint("currency_code ~ '^[A-Z]{3}$'", name="currency_code_format"),
+        *extra,
+    )

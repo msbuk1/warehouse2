@@ -41,3 +41,19 @@ def test_warn_log_level_alias_maps_to_warning() -> None:
     settings = Settings(log_level="warn")
 
     assert settings.log_level == "WARNING"
+
+
+def test_default_session_secret_is_rejected_in_staging_and_production() -> None:
+    with pytest.raises(ValidationError):
+        Settings(environment="staging")
+    with pytest.raises(ValidationError):
+        Settings(environment="production")
+
+
+def test_custom_session_secret_is_accepted_in_production() -> None:
+    settings = Settings(
+        environment="production",
+        secret_key=SecretStr("a-production-grade-session-secret"),
+    )
+
+    assert settings.environment == "production"

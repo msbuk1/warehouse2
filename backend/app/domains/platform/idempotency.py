@@ -2,8 +2,10 @@
 
 A write reserves a key before doing work, stores the request fingerprint, the
 response status and the response body in the same transaction as the domain
-change, and returns the stored result on replay. A different payload for the
-same key is a conflict.
+change, and returns the stored result on replay. The fingerprint covers the
+method, path, canonical query string and raw body, so a dry run cannot replay
+as a real import and a different definition cannot reuse the same key. A
+different payload for the same key is a conflict.
 """
 
 from __future__ import annotations
@@ -11,6 +13,7 @@ from __future__ import annotations
 import hashlib
 from dataclasses import dataclass
 from typing import Any
+from urllib.parse import parse_qsl, urlencode
 
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -40,13 +43,26 @@ class IdempotencyReplay(IdempotencyError):
         self.body = body
 
 
-def fingerprint_request(method: str, path: str, body: bytes) -> str:
-    """Return a stable SHA-256 fingerprint of method, path and raw body."""
+def canonical_query_string(query: str) -> str:
+    """Return the query string with sorted name/value pairs.
+
+    Sorting makes ``a=1&b=2`` and ``b=2&a=1`` the same request while keeping
+    repeated names (for example ``tag=a&tag=b``) intact.
+    """
+
+    pairs = parse_qsl(query, keep_blank_values=True)
+    return urlencode(sorted(pairs), doseq=True)
+
+
+def fingerprint_request(method: str, path: str, body: bytes, query: str = "") -> str:
+    """Return a stable SHA-256 fingerprint of method, path, query and body."""
 
     digest = hashlib.sha256()
     digest.update(method.upper().encode("utf-8"))
     digest.update(b"\x00")
     digest.update(path.encode("utf-8"))
+    digest.update(b"\x00")
+    digest.update(canonical_query_string(query).encode("utf-8"))
     digest.update(b"\x00")
     digest.update(body)
     return digest.hexdigest()
@@ -91,6 +107,7 @@ class IdempotencyService:
         method: str,
         path: str,
         body: bytes,
+        query: str = "",
     ) -> IdempotencyReservation:
         """Reserve a key or raise a replay/conflict.
 
@@ -101,7 +118,7 @@ class IdempotencyService:
         key = key.strip()
         if not key:
             raise IdempotencyConflict("Idempotency-Key must not be blank.")
-        fingerprint = fingerprint_request(method, path, body)
+        fingerprint = fingerprint_request(method, path, body, query)
 
         existing = self._find(key)
         if existing is not None:

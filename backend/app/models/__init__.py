@@ -33,6 +33,7 @@ if TYPE_CHECKING:
         ImportBatch,
         Job,
         OutboxMessage,
+        document_table_args,
     )
     from app.models.base import Base, TimestampMixin
 
@@ -56,6 +57,7 @@ __all__ = [
     "UserPermission",
     "UserRole",
     "UserSession",
+    "document_table_args",
 ]
 
 _IDENTITY_EXPORTS = frozenset(
@@ -82,6 +84,7 @@ _PLATFORM_EXPORTS = frozenset(
         "ImportBatch",
         "Job",
         "OutboxMessage",
+        "document_table_args",
     }
 )
 

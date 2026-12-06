@@ -4,7 +4,8 @@ Quantities are exact decimals, never floats. ``Uom.precision`` determines the
 number of decimal places: EA is 0, KG is 3. The same precision applies to
 stock, allocations, counts and conversions. The database stores quantities as
 ``NUMERIC(18,4)``; the UoM precision is applied by the domain primitive before
-anything is persisted.
+anything is persisted, and it may not exceed the stored scale (4) or a value
+would be silently rounded on the way into PostgreSQL.
 """
 
 from __future__ import annotations
@@ -21,7 +22,7 @@ from app.domains.platform.money import MoneyError, as_decimal
 QUANTITY_PRECISION = 18
 QUANTITY_SCALE = 4
 DEFAULT_UOM_PRECISION: dict[str, int] = {"EA": 0, "KG": 3}
-MAX_UOM_PRECISION = 6
+MAX_UOM_PRECISION = QUANTITY_SCALE
 
 
 class QuantityError(ValueError):
@@ -32,7 +33,9 @@ def _precision_quantum(precision: int) -> Decimal:
     if isinstance(precision, bool) or not isinstance(precision, int):
         raise QuantityError("UoM precision must be an integer.")
     if precision < 0 or precision > MAX_UOM_PRECISION:
-        raise QuantityError(f"UoM precision must be between 0 and {MAX_UOM_PRECISION}.")
+        raise QuantityError(
+            f"UoM precision must be between 0 and {MAX_UOM_PRECISION} (the stored quantity scale)."
+        )
     return Decimal(1).scaleb(-precision)
 
 

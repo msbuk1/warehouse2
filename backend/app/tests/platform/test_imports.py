@@ -18,7 +18,7 @@ from app.domains.platform.imports.definition import (
     ImportRow,
     parse_decimal_string,
 )
-from app.domains.platform.imports.errors import ImportRowError
+from app.domains.platform.imports.errors import ImportCommandError, ImportRowError
 from app.domains.platform.models import AuditEvent, ImportBatch, Job, OutboxMessage
 
 
@@ -283,3 +283,142 @@ def test_openapi_includes_platform_routes(client: TestClient) -> None:
     assert "/api/v1/imports/{import_id}/errors.csv" in paths
     assert "/api/v1/documents/{document_type}/{document_id}/related" in paths
     assert "text/csv" in paths["/api/v1/imports"]["post"]["requestBody"]["content"]
+
+
+def test_import_post_declares_real_response_models(client: TestClient) -> None:
+    from typing import cast
+
+    from fastapi import FastAPI
+
+    application = cast(FastAPI, client.app)
+    responses = application.openapi()["paths"]["/api/v1/imports"]["post"]["responses"]
+
+    def schema_name(response: dict[str, Any]) -> str:
+        reference = response["content"]["application/json"]["schema"]["$ref"]
+        return str(reference).rsplit("/", 1)[-1]
+
+    assert schema_name(responses["200"]) == "ImportOutcomeResponse"
+    assert schema_name(responses["201"]) == "ImportOutcomeResponse"
+    assert schema_name(responses["202"]) == "JobResponse"
+    assert schema_name(responses["422"]) == "ErrorResponse"
+    assert "Location" in responses["202"]["headers"]
+
+
+def test_X_29_later_failing_row_rolls_back_earlier_handler_writes(
+    db_session: Session, import_registry: ImportDefinitionRegistry
+) -> None:
+    calls: list[str] = []
+
+    def handler(row: ImportRow, context: ImportContext) -> None:
+        code = row.values["code"]
+        calls.append(code)
+        context.session.add(Job(job_type=f"import:{code}"))
+        if code == "B":
+            raise ImportCommandError("Row B is rejected.", column="code")
+
+    import_registry.register(
+        ImportDefinition(
+            key="test_entity",
+            label="Test entity",
+            columns=(ImportColumn("code"),),
+            handler=handler,
+        )
+    )
+    service = ImportBatchService(db_session, registry=import_registry, actor="tester")
+
+    outcome = service.execute(
+        definition_key="test_entity",
+        mode=ImportMode.CREATE,
+        file_name="atomic.csv",
+        content=b"code\nA\nB\n",
+    )
+
+    assert outcome.success is False
+    assert outcome.batch is not None
+    assert outcome.batch.status == "FAILED"
+    assert calls == ["A", "B"]
+    assert _count(db_session, Job) == 0
+    assert _count(db_session, ImportBatch) == 1
+
+
+def test_X_29_import_replays_by_checksum_through_the_api(
+    db_client: TestClient,
+    import_registry: ImportDefinitionRegistry,
+) -> None:
+    calls: list[str] = []
+    _register_definition(import_registry, calls)
+    content = b"code\nA\n"
+
+    first = db_client.post(
+        "/api/v1/imports?definition=test_entity&file_name=same.csv",
+        content=content,
+        headers={"Idempotency-Key": "checksum-key-1"},
+    )
+    replay = db_client.post(
+        "/api/v1/imports?definition=test_entity&file_name=same.csv",
+        content=content,
+        headers={"Idempotency-Key": "checksum-key-2"},
+    )
+
+    assert first.status_code == 201
+    assert replay.status_code == 201
+    assert replay.json()["batch"]["id"] == first.json()["batch"]["id"]
+    assert replay.json()["replay"] is True
+    assert calls == ["A"]
+
+
+def _seed_import_batches(platform_engine: Engine) -> None:
+    with Session(platform_engine) as session:
+        session.add_all(
+            [
+                ImportBatch(
+                    definition_key="alpha",
+                    mode="CREATE",
+                    file_name="alpha.csv",
+                    checksum="a" * 64,
+                    status="COMMITTED",
+                    actor="tester",
+                ),
+                ImportBatch(
+                    definition_key="beta",
+                    mode="CREATE",
+                    file_name="beta.csv",
+                    checksum="b" * 64,
+                    status="FAILED",
+                    actor="tester",
+                ),
+            ]
+        )
+        session.commit()
+
+
+def test_import_list_supports_an_allowlisted_filter(
+    db_client: TestClient, platform_engine: Engine
+) -> None:
+    _seed_import_batches(platform_engine)
+
+    committed = db_client.get("/api/v1/imports?filter=status:COMMITTED")
+    definition = db_client.get("/api/v1/imports?filter=definition:beta")
+    unknown = db_client.get("/api/v1/imports?filter=actor:tester")
+
+    assert committed.status_code == 200
+    assert [item["definition_key"] for item in committed.json()["data"]] == ["alpha"]
+    assert definition.status_code == 200
+    assert [item["definition_key"] for item in definition.json()["data"]] == ["beta"]
+    assert unknown.status_code == 422
+
+
+def test_import_list_supports_an_allowlisted_sort(
+    db_client: TestClient, platform_engine: Engine
+) -> None:
+    _seed_import_batches(platform_engine)
+
+    ascending = db_client.get("/api/v1/imports?sort=definition")
+    descending = db_client.get("/api/v1/imports?sort=-definition")
+    unknown = db_client.get("/api/v1/imports?sort=checksum")
+
+    assert ascending.status_code == 200
+    assert [item["definition_key"] for item in ascending.json()["data"]] == ["alpha", "beta"]
+    assert descending.status_code == 200
+    assert [item["definition_key"] for item in descending.json()["data"]] == ["beta", "alpha"]
+    assert unknown.status_code == 422

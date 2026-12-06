@@ -252,8 +252,12 @@ def ensure_link_is_immutable(*, posted: bool) -> None:
         raise LineageError("Document lineage links are immutable after posting.")
 
 
-def rollup_parent_counter(children: Iterable[Decimal], uom_code: str = "EA") -> Decimal:
-    """Sum child line quantities into an authoritative parent counter."""
+def rollup_parent_counter(children: Iterable[Decimal], uom_code: str) -> Decimal:
+    """Sum child line quantities into an authoritative parent counter.
+
+    ``uom_code`` is required: defaulting it would silently quantise a weight
+    rollup as whole units when the caller forgets the unit.
+    """
 
     total = Decimal(0)
     for child in children:

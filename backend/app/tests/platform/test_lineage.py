@@ -65,6 +65,11 @@ def test_X_27_parent_counter_matches_child_lines() -> None:
         rollup_parent_counter([Decimal("-1")], uom_code="KG")
 
 
+def test_X_27_rollup_requires_an_explicit_uom_code() -> None:
+    with pytest.raises(TypeError):
+        rollup_parent_counter([Decimal("1")])  # type: ignore[call-arg]
+
+
 def test_X_27_document_chain_traverses_upstream_and_downstream(
     chain_session: Session,
 ) -> None:

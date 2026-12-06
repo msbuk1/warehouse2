@@ -135,6 +135,7 @@ async def require_idempotency(
             key=key,
             method=request.method,
             path=request.url.path,
+            query=request.url.query,
             body=body,
         )
     except IdempotencyReplay:

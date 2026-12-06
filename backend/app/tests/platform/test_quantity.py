@@ -9,6 +9,7 @@ import pytest
 from sqlalchemy import Numeric
 
 from app.domains.platform.quantity import (
+    MAX_UOM_PRECISION,
     Quantity,
     QuantityError,
     precision_for_uom,
@@ -46,3 +47,13 @@ def test_X_04_uom_precision_applies_to_stock() -> None:
 def test_quantity_precision_is_round_half_up() -> None:
     assert quantize_quantity(Decimal("2.5"), 0) == Decimal("3")
     assert quantize_quantity(Decimal("-2.5"), 0) == Decimal("-3")
+
+
+def test_X_04_uom_precision_cannot_exceed_the_stored_scale() -> None:
+    assert MAX_UOM_PRECISION == 4
+    assert quantize_quantity(Decimal("1.2345"), MAX_UOM_PRECISION) == Decimal("1.2345")
+
+    with pytest.raises(QuantityError):
+        quantize_quantity(Decimal("1.23456"), 5)
+    with pytest.raises(QuantityError):
+        quantize_quantity(Decimal("1.23456"), MAX_UOM_PRECISION + 1)

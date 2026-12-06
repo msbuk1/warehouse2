@@ -3,12 +3,15 @@
 The service reads and validates the whole file, then invokes each row's entity
 command inside nested transactions. Any failure rolls the whole batch back and
 marks the batch failed. A dry run executes the same commands inside a savepoint
-and always rolls it back, so nothing is stored.
+and always rolls it back, so nothing is stored. A file over the synchronous row
+limit is stored as a ``QUEUED`` batch with its content and processed later by
+the worker through :meth:`ImportBatchService.process_queued`.
 """
 
 from __future__ import annotations
 
 import hashlib
+import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
@@ -66,7 +69,7 @@ def register_import_definition(definition: ImportDefinition) -> None:
 
 
 class ImportBatchService:
-    """Validate, dry-run and commit one CSV file as an audited batch."""
+    """Validate, dry-run, commit or queue one CSV file as an audited batch."""
 
     def __init__(
         self,
@@ -75,7 +78,7 @@ class ImportBatchService:
         registry: ImportDefinitionRegistry | None = None,
         actor: str = "api",
         request_id: str | None = None,
-        max_rows: int = 20_000,
+        max_rows: int | None = 20_000,
     ) -> None:
         self._session = session
         self._registry = registry or DEFAULT_IMPORT_REGISTRY
@@ -110,6 +113,92 @@ class ImportBatchService:
         batch = self._create_batch(definition, mode, file_name, checksum)
         return self._validate_and_commit(definition, mode, batch, document)
 
+    def find_replay(
+        self,
+        *,
+        definition_key: str,
+        mode: ImportMode,
+        content: bytes,
+    ) -> ImportOutcome | None:
+        """Return the stored outcome for the same definition/mode/checksum.
+
+        Raises :class:`ImportBatchInProgress` when a queued or validating batch
+        already owns the checksum.
+        """
+
+        definition = self._registry.get(definition_key)
+        if definition is None:
+            raise ImportDefinitionError(f"Unknown import definition {definition_key!r}.")
+        existing = self._find_batch(definition_key, mode, hashlib.sha256(content).hexdigest())
+        if existing is None:
+            return None
+        return self._replay(existing)
+
+    def is_over_sync_limit(self, content: bytes) -> bool:
+        """Return true when the file exceeds the synchronous row limit."""
+
+        if self._max_rows is None:
+            return False
+        document = CsvReader(max_rows=self._max_rows).read(content)
+        return any("row limit" in error.message for error in document.errors)
+
+    def enqueue(
+        self,
+        *,
+        definition_key: str,
+        mode: ImportMode,
+        file_name: str,
+        content: bytes,
+        job_id: uuid.UUID,
+        dry_run: bool = False,
+    ) -> ImportBatch:
+        """Store a file as a queued batch for the worker to process."""
+
+        if self._registry.get(definition_key) is None:
+            raise ImportDefinitionError(f"Unknown import definition {definition_key!r}.")
+        checksum = hashlib.sha256(content).hexdigest()
+        batch = ImportBatch(
+            definition_key=definition_key,
+            mode=mode.value,
+            file_name=file_name[:255] or "upload.csv",
+            checksum=checksum,
+            dry_run=dry_run,
+            content=content,
+            job_id=job_id,
+            status="QUEUED",
+            actor=self._actor,
+        )
+        try:
+            with self._session.begin_nested():
+                self._session.add(batch)
+                self._session.flush()
+        except IntegrityError:
+            raise ImportBatchInProgress(
+                "The same import file is already queued or being processed."
+            ) from None
+        return batch
+
+    def process_queued(self, batch: ImportBatch) -> ImportOutcome:
+        """Validate and execute a queued batch; used by the worker."""
+
+        if batch.status != "QUEUED":
+            raise ImportBatchInProgress("Only a queued import batch can be processed.")
+        definition = self._registry.get(batch.definition_key)
+        if definition is None:
+            raise ImportDefinitionError(f"Unknown import definition {batch.definition_key!r}.")
+
+        mode = ImportMode(batch.mode)
+        document = CsvReader(max_rows=None).read(batch.content or b"")
+        batch.status = "VALIDATING"
+        self._session.flush()
+        try:
+            if batch.dry_run:
+                return self._validate_queued_dry_run(definition, batch, document)
+            return self._validate_and_commit(definition, mode, batch, document)
+        finally:
+            batch.content = None
+            self._session.flush()
+
     def _find_batch(
         self, definition_key: str, mode: ImportMode, checksum: str
     ) -> ImportBatch | None:
@@ -122,7 +211,7 @@ class ImportBatchService:
         ).scalar_one_or_none()
 
     def _replay(self, batch: ImportBatch) -> ImportOutcome:
-        if batch.status == "VALIDATING":
+        if batch.status in {"QUEUED", "VALIDATING"}:
             raise ImportBatchInProgress("The same import file is already being processed.")
         errors = [ImportRowError(**error) for error in batch.errors]
         return ImportOutcome(
@@ -159,7 +248,7 @@ class ImportBatchService:
                 raise ImportBatchInProgress(
                     "The same import file is already being processed."
                 ) from None
-            if existing.status == "VALIDATING":
+            if existing.status in {"QUEUED", "VALIDATING"}:
                 raise ImportBatchInProgress(
                     "The same import file is already being processed."
                 ) from None
@@ -195,6 +284,41 @@ class ImportBatchService:
             batch=None,
             success=not errors,
             row_count=len(rows),
+            error_count=len(errors),
+            errors=errors,
+            dry_run=True,
+        )
+
+    def _validate_queued_dry_run(
+        self,
+        definition: ImportDefinition,
+        batch: ImportBatch,
+        document: CsvDocument,
+    ) -> ImportOutcome:
+        """Validate a queued dry run, roll everything back and record the report."""
+
+        rows, errors = self._validate_document(definition, document)
+        if not errors:
+            savepoint = self._session.begin_nested()
+            try:
+                self._run_handlers(definition, ImportMode(batch.mode), rows)
+            except ImportValidationError as exc:
+                errors = exc.errors
+            finally:
+                savepoint.rollback()
+
+        batch.status = "FAILED" if errors else "VALIDATED"
+        batch.row_count = len(document.rows)
+        batch.valid_row_count = len(rows)
+        batch.error_count = len(errors)
+        batch.errors = [error.as_dict() for error in errors]
+        batch.finished_at = datetime.now(UTC)
+        batch.summary = {"dry_run": True, "imported_rows": 0}
+        self._session.flush()
+        return ImportOutcome(
+            batch=batch,
+            success=not errors,
+            row_count=len(document.rows),
             error_count=len(errors),
             errors=errors,
             dry_run=True,

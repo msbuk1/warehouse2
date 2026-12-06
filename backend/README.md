@@ -50,8 +50,8 @@ New platform settings:
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `WAREHOUSE2_OUTBOX_BATCH_SIZE` | `100` | Outbox dispatcher batch size. |
-| `WAREHOUSE2_IMPORT_SYNC_ROW_LIMIT` | `20000` | Maximum rows the CSV engine handles synchronously. |
+| `WAREHOUSE2_OUTBOX_BATCH_SIZE` | `100` | Outbox dispatcher batch size used by the worker. |
+| `WAREHOUSE2_IMPORT_SYNC_ROW_LIMIT` | `20000` | Rows the CSV engine handles synchronously; a larger file is queued as a job. |
 | `WAREHOUSE2_TEST_DATABASE_URL` | none | Dedicated database for DB-backed tests; never the development database. |
 | `WAREHOUSE2_SECRET_KEY` | local placeholder | Keyed hash for session tokens. Replace it outside local development. |
 | `WAREHOUSE2_SESSION_IDLE_MINUTES` | `30` | Sliding idle timeout. |
@@ -107,6 +107,21 @@ credential from the user screen or `POST /api/v1/admin/users/{id}/mfa/reset`.
 .venv\Scripts\uvicorn app.main:app --reload
 ```
 
+Run the background worker in a second terminal. It processes queued import
+jobs over `WAREHOUSE2_IMPORT_SYNC_ROW_LIMIT` and dispatches the transactional
+outbox in `WAREHOUSE2_OUTBOX_BATCH_SIZE` batches:
+
+```bat
+.venv\Scripts\python -m app.worker
+```
+
+`app.worker.process_once` performs one pass and returns counts, so tests can
+drive it without the polling loop.
+
+The API refuses to start in `staging` or `production` while
+`WAREHOUSE2_SECRET_KEY` still holds the local development default. Set a real
+secret there; local development and tests may keep the default.
+
 ## Endpoints
 
 - `GET /api/v1/health` - liveness probe (public).
@@ -134,7 +149,9 @@ credential from the user screen or `POST /api/v1/admin/users/{id}/mfa/reset`.
 - `GET /api/v1/imports` - paged import batches.
 - `POST /api/v1/imports?definition=...&mode=CREATE&file_name=...&dry_run=false` -
   validate and atomically commit a CSV body (`Content-Type: text/csv`). Writes
-  require an `Idempotency-Key` header; `dry_run=true` stores nothing.
+  require an `Idempotency-Key` header; `dry_run=true` commits no domain rows. A
+  file over `WAREHOUSE2_IMPORT_SYNC_ROW_LIMIT` returns `202` with a `Location`
+  header pointing at `/api/v1/jobs/{id}`; the worker finishes it.
 - `GET /api/v1/imports/{id}` - one batch with row/field errors.
 - `GET /api/v1/imports/{id}/errors.csv` - the batch errors as CSV.
 - `GET /docs` - interactive API documentation (local environment only).

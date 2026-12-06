@@ -6,11 +6,12 @@ from functools import lru_cache
 from typing import Literal
 from urllib.parse import urlsplit
 
-from pydantic import AliasChoices, Field, SecretStr, field_validator
+from pydantic import AliasChoices, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _LOG_LEVELS = frozenset({"CRITICAL", "ERROR", "WARNING", "INFO", "DEBUG", "NOTSET"})
 _LOG_LEVEL_ALIASES = {"WARN": "WARNING", "FATAL": "CRITICAL"}
+_DEFAULT_SECRET_KEY = "local-development-session-key-change-me"
 
 
 class Settings(BaseSettings):
@@ -41,7 +42,7 @@ class Settings(BaseSettings):
     outbox_batch_size: int = Field(default=100, ge=1, le=1000)
     import_sync_row_limit: int = Field(default=20_000, ge=1)
     test_database_url: SecretStr | None = None
-    secret_key: SecretStr = SecretStr("local-development-session-key-change-me")
+    secret_key: SecretStr = SecretStr(_DEFAULT_SECRET_KEY)
     session_idle_minutes: int = Field(default=30, ge=1, le=1440)
     session_absolute_minutes: int = Field(default=480, ge=1, le=10080)
     session_cookie_name: str = "warehouse2_session"
@@ -88,6 +89,18 @@ class Settings(BaseSettings):
         if len(value.get_secret_value()) < 16:
             raise ValueError("secret_key must be at least 16 characters.")
         return value
+
+    @model_validator(mode="after")
+    def _reject_default_secret_outside_development(self) -> Settings:
+        if (
+            self.environment in {"staging", "production"}
+            and self.secret_key.get_secret_value() == _DEFAULT_SECRET_KEY
+        ):
+            raise ValueError(
+                "secret_key still uses the local development default; set "
+                "WAREHOUSE2_SECRET_KEY before running in staging or production."
+            )
+        return self
 
     @field_validator("test_database_url")
     @classmethod
