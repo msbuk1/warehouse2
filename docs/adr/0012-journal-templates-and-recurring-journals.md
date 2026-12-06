@@ -38,3 +38,4 @@ Journals post on entry and have no approval workflow (ADR-0007, R2R-06). The pro
 - **Require approval for recurring journals** — rejected: would be an exception to R2R-06 and adds little for an entry that can be reversed.
 - **Treat recurring journals as templates only** — rejected: the product owner wants a calendar-driven suggestion and automatic reversal.
 - **Create the reversal journal at the same time as the original** — rejected: a posted journal is immutable; the reversal is scheduled and posted on its date.
+- **Recurring sales invoices in this slice** — deferred: journal schedules and sales-document schedules are different aggregates with different posting paths. A dedicated slice can be added later if recurring billing is needed.
