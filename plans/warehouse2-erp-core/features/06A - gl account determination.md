@@ -3,7 +3,7 @@
 **Depends on:** 01, 03, 04, 05, 06
 **Goal:** Resolve every posting's nominal account through one central, auditable rule table, while showing the effective account on the master record and the document.
 
-**Rules:** GLD-01…GLD-12; X-06, X-20, X-21, R2R-01, R2R-02
+**Rules:** GLD-01…GLD-12; X-06, X-20, X-21, X-28, R2R-01, R2R-02
 **Gates:** none. ADR-0010 records the policy.
 
 ## Requirements
@@ -16,9 +16,10 @@
   account types and whether it is a control account.
 - **Rule table.** `AccountDeterminationRule` stores transaction type, account role, optional
   dimensions (warehouse, product category, product, supplier group, supplier, customer group,
-  customer, country), account, priority, effective dates, active flag, notes and audit fields.
-  Only dimensions allowed for the role may be set. A rule that would create an ambiguous match
-  is rejected at save time.
+  customer, country, charge definition), account, priority, effective dates, active flag, notes
+  and audit fields. Only dimensions allowed for the role may be set. A rule that would create an
+  ambiguous match is rejected at save time. Feature 06C adds the nullable `charge_definition_id`
+  dimension in its own migration; this feature keeps the dimension registry open.
 - **Visible account.** Every master record shows a **Posting accounts** panel with one row per
   applicable role. Each row shows the effective account as `code — name` and the source:
   `set here`, inherited from category, inherited from warehouse, inherited from group, or
@@ -43,6 +44,11 @@
 - **Non-stock.** A `SERVICE` or `CHARGE` product uses `PURCHASE_EXPENSE` on purchase and
   `SALES_REVENUE` on sale. It never asks for inventory or COGS. Non-stock lines can share an
   order with stock lines; they skip allocation, GRN, shipment and COGS.
+- **Charge accounts.** Charge definitions use `PURCHASE_EXPENSE` or `FREIGHT_IN` on the purchase
+  side and `SALES_REVENUE` on the sales side. The `charge_definition` dimension lets each charge
+  resolve its own account. The charge definition shows the effective account and source, and the
+  posting snapshots the resolved account and rule trace. Purchase charges never resolve to
+  Inventory; sales charges never resolve to COGS.
 - **Validation.** The account picker filters by role, allowed account type and control flag.
   Header or inactive accounts are rejected. A posting with no matching rule or company default
   is blocked with a clear error; there is no silent fallback.
@@ -52,18 +58,19 @@
 - **Permissions.** `accounting:determination:view`, `accounting:determination:edit` and
   `accounting:determination:simulate`. Master-data editors may view the panel; only the
   accounting permission may change the account.
-- **UI.** Master-data "Posting accounts" panels; an account-determination rule list/form for
-  accountants with conflict warnings; a company accounts settings page for GRNI, VAT clearing,
-  year-end clearing and role defaults; and a "simulate posting" screen showing the resolved
-  account, rule trace and proposed debit/credit lines.
+- **UI.** Master-data "Posting accounts" panels, including charge definitions; an
+  account-determination rule list/form for accountants with conflict warnings; a company accounts
+  settings page for GRNI, VAT clearing, year-end clearing and role defaults; and a "simulate
+  posting" screen showing the resolved account, rule trace and proposed debit/credit lines.
 
 ## Technical Implementation Steps
 
 1. Add `GLD-01…GLD-12` to the canonical model and record the non-stock exceptions to R2R-10 and
    P2P-05. Reference ADR-0010.
 2. Add models: `AccountRole` (or a typed enum with a validation table), `AccountDeterminationRule`
-   and the rule-trace fields on the journal/source. Add nullable dimension FKs, effective
-   dates, priority and audit. Add partial unique indexes for record-level rules per
+   and the rule-trace fields on the journal/source. Add nullable dimension FKs for the dimensions
+   this feature owns, effective dates, priority and audit. Feature 06C adds `charge_definition_id`
+   in its migration. Add partial unique indexes for record-level rules per
    `(transaction_type, role, scope)` so a record cannot have two competing overrides.
 3. Add one Alembic revision; keep it reversible. Do not add nominal-code columns to product,
    category, warehouse, supplier or customer; the rule table is the source of truth and the
@@ -73,8 +80,9 @@
    specificity/priority, reject ambiguity, load the company default, and return the account,
    rule and trace. The service must raise a domain error when nothing resolves.
 5. Build the master-data posting-account panels for product, category, warehouse, supplier,
-   customer and VAT code. The panel shows the effective account and source; editing writes a
-   record-level rule through the service. The account picker filters by role/type/control.
+   customer, VAT code and charge definition. The panel shows the effective account and source;
+   editing writes a record-level rule through the service. The account picker filters by
+   role/type/control.
 6. Build the rule maintenance screen and the "simulate posting" screen. The simulation shows
    the account, rule trace and proposed debits/credits without writing.
 7. Add company accounts settings for GRNI, VAT clearing, year-end clearing and the default
@@ -89,6 +97,8 @@
     - `test_GLD_03_master_record_shows_effective_account_and_source`
     - `test_GLD_04_product_beats_category_beats_warehouse_beats_default`
     - `test_GLD_04_ambiguous_rule_is_rejected`
+    - `test_GLD_03_charge_definition_shows_effective_account`
+    - `test_GLD_04_charge_definition_rule_beats_company_default`
     - `test_GLD_05_ar_control_is_snapshotted_on_invoice`
     - `test_GLD_05_aging_groups_by_control_account`
     - `test_GLD_06_vat_accounts_come_from_vat_code`

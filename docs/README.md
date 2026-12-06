@@ -118,6 +118,8 @@ docs/
 | `adr/0010-gl-account-determination.md` | Central account-determination rules, visible accounts, control/VAT/GRNI placement, non-stock lines | R2R, P2P, O2C, P2I | **Accepted** |
 | `adr/0011-fiscal-calendar-and-period-cutoffs.md` | 12 monthly periods per fiscal year; AR 0-day, AP grace and cash/GL period-open cutoffs; document vs accounting date; user-initiated year-end rollover with flagged closing entries | R2R, P2P, O2C | **Accepted** |
 | `adr/0012-journal-templates-and-recurring-journals.md` | Reusable journal templates; calendar-driven recurring suggestions with scheduled automatic reversal | R2R | **Accepted** |
+| `adr/0013-document-lineage.md` | Every generated line references its source line; derived `document_chain` view | All | **Accepted** |
+| `adr/0014-document-charges.md` | Charge definitions with flat/weight/volume basis; purchase charges expensed, sales charges income; no landed cost in v1 | P2P, O2C, R2R | **Accepted** |
 
 ## Rule IDs
 
@@ -125,11 +127,11 @@ The canonical model uses stable IDs in the form `PREFIX-NN`:
 
 | Prefix | Scope | Count |
 |---|---|---|
-| `X` | Cross-cutting rules | 24 |
+| `X` | Cross-cutting rules | 28 |
 | `R2R` | Record to Report | 59 |
-| `O2C` | Order to Cash | 36 |
-| `P2P` | Procure to Pay | 24 |
-| `P2I` | Plan to Inventory | 34 |
+| `O2C` | Order to Cash | 37 |
+| `P2P` | Procure to Pay | 25 |
+| `P2I` | Plan to Inventory | 35 |
 | `DEC` | Canonical decisions and open sign-off items | 31 |
 
 Use the IDs directly in tests, tickets, ADRs and commit messages, for example

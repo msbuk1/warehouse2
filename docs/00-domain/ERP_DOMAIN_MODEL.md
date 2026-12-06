@@ -91,6 +91,8 @@ flowchart LR
 | X-24 | Data retention and backups are defined per record class; financial and audit records are retained according to UK statutory requirements. | `POL` |
 | X-25 | Purchase and sales orders share stable status codes with gaps: `10 Planned`, `20 Entered`, `30 Confirmed/Acknowledged`, `40–70` document-specific fulfilment states, `90 Closed`, `99 Cancelled`. Codes are never renumbered; each document type defines its labels and allowed transitions. | `PROC` |
 | X-26 | Approval is a separate record — pending, approved or rejected, with actor, timestamp, threshold and reason — not a status and not a boolean. It applies only to purchase/sales order confirmation, planned PO release and stock count approval. Event documents (GRNs, stock movements, adjustments, journals, invoices, payments) post on entry and are corrected by reversal; they have no approval gate. | `POL` |
+| X-27 | Every generated document line references the source document line it fulfils, bills or corrects, not just the source header. The link is immutable after posting and the child line must belong to the source header. Parent quantity counters are rollups of the child lines, which are authoritative. Reversals, credit notes and returns link to the document they correct; payments link to invoices through allocations. A read-only `document_chain` view exposes upstream and downstream links; it is derived from the typed links, never written directly. | `INV` |
+| X-28 | Sales and purchase orders support header charges. A charge definition sets the side (`SALES`/`PURCHASE`), basis (`FLAT`/`WEIGHT`/`VOLUME`), `applies_per` (`ORDER` or the side’s fulfilment document: `SHIPMENT`/`RECEIPT`), rate, default VAT code and account role. A document charge snapshots the definition and calculates its basis quantity from stock lines (quantity × product unit weight/volume; flat = 1), applies the rate, rounds to 2 dp and carries its own VAT. Order-level charges are billed once; fulfilment-level charges recalculate on the shipped or received quantity. The effective account is resolved through 06A with the charge definition as a dimension and is visible on the definition; the journal snapshots the account and rule trace. | `CALC` |
 
 ## 3. Record to Report (R2R)
 
@@ -426,6 +428,7 @@ flowchart LR
 | O2C-34 | Return receipt creates a Stock IN document against the chosen location/lot; the financial side creates a credit note. Stock and credit are separate but linked operations. | `PROC` |
 | O2C-35 | A credit note cannot exceed the original invoice’s remaining creditable amount; partial credits are allowed and cumulative credits are tracked. | `INV` |
 | O2C-36 | A return of a lot/serial records the exact lot/serial; if the item is not traceable, the user must choose a reason code and the action is audited. | `POL` |
+| O2C-37 | Sales charges are income lines posted to the resolved charge account. They do not move stock and do not create COGS. | `CALC` |
 
 ### 4.9 O2C calculations
 
@@ -544,6 +547,7 @@ flowchart LR
 | P2P-22 | A supplier payment cannot exceed the open AP balance plus existing supplier credit unless explicitly recorded as a prepayment/credit. | `INV` |
 | P2P-23 | Purchase returns use a `PurchaseReturn` and a debit note; stock is issued via the stock engine, AP/VAT are reduced, and the return links to the original receipt/invoice. | `PROC` |
 | P2P-24 | Supplier performance is derived from posted receipts, invoices and returns: on-time delivery, fill rate, price variance, rejection/return rate. It is read-only. | `CALC` |
+| P2P-25 | Purchase charges are expensed to the resolved charge account. They do not change inventory WAC or valuation and are not allocated to product cost. Landed-cost allocation and freight-forwarder amortisation are out of scope for v1. | `CALC` |
 
 ### 5.7 P2P state machines
 
@@ -675,6 +679,7 @@ flowchart LR
 | P2I-24 | Count variance posts one ADJUST document per location/warehouse, linked to the count session. Variances cannot be posted without approval. | `PROC` |
 | P2I-25 | Location capacity limits (weight/volume) are validated on receipt/putaway if configured; exceeding a limit requires override and audit. | `POL` |
 | P2I-26 | Warehouse and location codes are unique and immutable after use; locations can be deactivated but not deleted while they hold stock or history. | `INV` |
+| P2I-35 | Products store unit weight in kilograms and unit volume in cubic metres per stocking UoM. Both are non-negative; a product used in a weight or volume charge must have the relevant value greater than zero. | `INV` |
 
 ### 6.6 Lot, batch and serial rules
 

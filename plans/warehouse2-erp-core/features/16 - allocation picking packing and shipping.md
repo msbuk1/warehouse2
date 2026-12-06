@@ -1,9 +1,9 @@
 # Feature 16 — Allocation, Picking, Packing and Shipping
 
-**Depends on:** 06A, 07, 08, 15
+**Depends on:** 06A, 06C, 07, 08, 15
 **Goal:** Reserve stock against acknowledged sales orders, pick, pack and dispatch it, and post COGS at shipment.
 
-**Rules:** O2C-18…O2C-23, O2C-25…O2C-28, O2C-32; P2I-19, P2I-20; R2R-15
+**Rules:** O2C-18…O2C-23, O2C-25…O2C-28, O2C-32; P2I-19, P2I-20; R2R-15; X-27, X-28
 **Gates:** none.
 
 ## Requirements
@@ -33,6 +33,7 @@
 - **Picking.** Picking can be partial and can short-pick. A short-pick records the actual quantity,
   releases the unfulfilled allocation and leaves the line open or backordered. It never creates a
   negative stock movement without an audit record.
+- **Shipment charges.** If the SO has a shipment-level charge, recalculate it on the shipped stock lines using the actual packed weight or volume where captured, and store a `ShipmentCharge` linked to the source SO charge. Order-level charges are not recalculated here. The invoice copies the shipment charge; no GL is posted at shipment for the charge.
 - **Packing and dispatch.** Packing records packages, quantities and weights. A shipment records
   carrier, tracking number, dispatch date and delivery address. A shipment is invoiceable only when
   dispatched; a packed but undispatched shipment is not.
@@ -58,8 +59,10 @@
    nullable, quantity, state `ACTIVE`/`RELEASED`/`FULFILLED`, created/released timestamps, actor);
    `Shipment` (number, warehouse, carrier, tracking, dispatch date, delivery address, status
    `PACKED`/`DISPATCHED`); `ShipmentLine` (sales-order line, allocation, quantity picked, quantity
-   shipped, short-pick reason); `Package` (shipment, weight, dimensions). Add checks for positive
-   quantities and unique shipment numbers. Use the shared document base from feature 01.
+   shipped, short-pick reason); `ShipmentCharge` (source SO charge, basis quantity, amount, VAT
+   snapshot); `Package` (shipment, weight, dimensions). Add checks for positive quantities and
+   unique shipment numbers. Use the shared document base from feature 01 and the document-charge
+   mixin from feature 06C.
 2. Add one Alembic revision; keep it reversible. No new `StockLog` movement types: allocation writes
    no log row.
 3. Implement `AllocationService`: select locations in zone/rack/shelf order, choose lots by FEFO/FIFO
@@ -99,6 +102,8 @@
    - `test_P2I_20_internal_move_is_atomic`
    - `test_R2R_15_cogs_posts_at_shipment_at_wac`
    - `test_R2R_15_one_journal_per_shipment`
+   - `test_X_27_shipment_line_references_sales_order_line`
+   - `test_X_28_shipment_charge_recalculates_on_shipped_quantity`
    - `test_GLD_08_non_stock_line_is_never_allocated_or_shipped`
 9. Add a concurrency test that runs two allocations against the same balance, and a browser check
    of allocation, pick, pack and dispatch screens.
@@ -109,7 +114,8 @@
 - [ ] Location, lot and serial selection follows O2C-19; available stock is never exceeded.
 - [ ] Line allocation state is derived; release and cancellation return quantity to available.
 - [ ] Editing preserves fulfilled quantities and re-allocates increases; shipped orders are locked.
-- [ ] Dispatch posts the Stock OUT and one COGS journal per shipment at WAC through feature 06A.
+- [ ] Dispatch posts the Stock OUT and one COGS journal per shipment at WAC through feature 06A; COGS excludes header charges.
+- [ ] Shipment-level charges recalculate on the shipped stock lines, link to the source SO charge and post no GL at shipment.
 - [ ] Short-picks release the unfulfilled allocation and leave the line backordered.
 - [ ] Partial shipments stay at `40`; all lines dispatched reaches `60`; invoiceable only when
       dispatched.

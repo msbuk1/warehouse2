@@ -1,9 +1,9 @@
 # Feature 17 — Sales Invoices, Receipts, Credit Notes and Returns
 
-**Depends on:** 06A, 12, 16
+**Depends on:** 06A, 06C, 12, 16
 **Goal:** Invoice dispatched sales orders, collect receipts, and handle credit notes and returns without posting COGS twice.
 
-**Rules:** O2C-29…O2C-36; R2R-10…R2R-20, R2R-29…R2R-34 (AR side), R2R-49, R2R-51, R2R-53, R2R-54
+**Rules:** O2C-29…O2C-36, O2C-37; R2R-10…R2R-20, R2R-29…R2R-34 (AR side), R2R-49, R2R-51, R2R-53, R2R-54; X-27, X-28
 **Gates:** DEC-14, DEC-15, DEC-24, DEC-28.
 
 ## Requirements
@@ -17,6 +17,7 @@
 - **Invoice content.** Lines copy shipped quantities (or completed service quantities), unit price,
   discount, VAT code and rate, and the currency snapshot from the sales order. The invoice
   references the shipment(s) that caused it.
+- **Charges.** The invoice copies the order and shipment charges from feature 06C. An `ORDER` charge is copied once, on the first invoice; a `SHIPMENT` charge is copied from the `ShipmentCharge` that recalculated it on the shipped quantity. Each charge carries its own VAT. Posting is **Dr Accounts Receivable (gross), Cr Charge Income (net), Cr VAT Output (VAT)**. A charge never moves stock and never posts COGS. The source charge link is stored per X-27.
 - **No over-invoicing.** The sales-order line stores `quantity_invoiced`; total invoiced quantity
   cannot exceed shipped quantity, or the completed service quantity for non-stock lines. Partial
   shipments may be invoiced separately or cumulatively.
@@ -67,12 +68,18 @@
 1. Add models: `SalesInvoice` (type `INVOICE`/`CREDIT_NOTE`, customer, currency, dates, status,
    shipment links, original-invoice link, control-account snapshot, totals) and
    `SalesInvoiceLine` (sales-order line, shipment line, quantities, price, discount, VAT snapshot,
-   revenue account). Extend the shared payment aggregate from feature 12 for `RECEIPT` if not
-   already general. Add `SalesReturn`/RMA with reason, disposition and stock-document link.
+   revenue account). Add `SalesInvoiceCharge` with the source order or shipment charge. Extend the
+   shared payment aggregate from feature 12 for `RECEIPT` if not already general. Add
+   `SalesReturn`/RMA with reason, disposition, stock-document link and `SalesReturnLine` pointing
+   at the original order/invoice/shipment line.
 2. Add one Alembic revision; keep it reversible. Add constraints for `quantity_invoiced ≤
    quantity_shipped` and credit notes not exceeding the remaining creditable amount.
 3. Implement `SalesInvoiceService.issue()` as the only write path: validate dispatched quantity or
-   completed service, resolve the accounting date through feature-06 `resolve_accounting_date("AR", document_date)` (which rejects a prior-period date after month end), copy snapshots, prevent over-invoice, resolve AR/revenue/VAT accounts through feature 06A, post the journal, update `quantity_invoiced`, and audit in one transaction. `void()` posts a linked reversal and excludes the document from reports.
+   completed service, resolve the accounting date through feature-06 `resolve_accounting_date("AR", document_date)` (which rejects a prior-period date after month end), copy snapshots and the
+   open order/shipment charges with their source links, prevent over-invoice, resolve
+   AR/revenue/VAT and charge income accounts through feature 06A, post the journal, update
+   `quantity_invoiced`, and audit in one transaction. `void()` posts a linked reversal and excludes
+   the document from reports.
 4. Implement `CreditNoteService.issue()`: validate remaining creditable amount, post the credit
    journal, apply to the original invoice balance first, then create an unapplied customer credit.
 5. Implement receipts by extending `PaymentService` from feature 12: accept `RECEIPT`, resolve the
@@ -107,6 +114,9 @@
     - `test_R2R_12_due_date_uses_customer_payment_terms`
     - `test_R2R_13_invoice_status_is_derived_from_allocations`
     - `test_R2R_14_invoice_posting_debits_ar_and_credits_revenue_and_vat`
+    - `test_O2C_37_sales_charge_posts_to_income_and_not_cogs`
+    - `test_X_28_sales_invoice_copies_order_charge_once`
+    - `test_X_28_sales_invoice_copies_shipment_charge`
     - `test_R2R_16_void_posts_reversal_and_excludes_from_vat_and_aging`
     - `test_R2R_17_credit_note_posting_reverses_revenue_vat_and_ar`
     - `test_R2R_18_credit_note_applies_to_invoice_then_customer_credit`
@@ -119,6 +129,7 @@
     - `test_GLD_05_ar_control_comes_from_customer_and_is_snapshotted`
     - `test_GLD_05_aging_groups_by_control_account`
     - `test_R2R_15_invoicing_does_not_post_cogs_again`
+    - `test_X_27_credit_note_and_return_lines_reference_original_lines`
 11. Add a browser check of invoice, receipt, credit-note and RMA screens.
 
 ## Acceptance Criteria
@@ -128,6 +139,7 @@
 - [ ] Sales documents use the document date as the accounting date; a prior-period sales document is rejected after month end.
 - [ ] Receipts carry a bank date and an accounting date, post while the period is open, and keep the bank date after close.
 - [ ] `quantity_invoiced` prevents over-invoicing; invoice lines copy order snapshots.
+- [ ] Charges copy from the order or shipment with source links, post to charge income and VAT, and never post COGS.
 - [ ] Issuing posts Dr AR / Cr Revenue / Cr VAT with AR, revenue and VAT accounts resolved through
       06A; COGS is not posted again.
 - [ ] Invoice status is derived from receipt allocations; voiding posts a reversal and removes the

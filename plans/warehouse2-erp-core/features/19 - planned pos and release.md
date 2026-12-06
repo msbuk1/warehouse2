@@ -3,7 +3,7 @@
 **Depends on:** 09, 18
 **Goal:** Hold replenishment proposals as a separate aggregate and release an approved proposal into exactly one purchase order.
 
-**Rules:** P2I-12…P2I-14, P2P-06
+**Rules:** P2I-12…P2I-14, P2P-06; X-27
 **Gates:** DEC-30.
 
 ## Requirements
@@ -16,8 +16,9 @@
 - **Status.** `DRAFT → APPROVED → ORDERED`, plus `CANCELLED`. Approval is a separate record from
   feature 03 and is required for release. Only `APPROVED` proposals can be released.
 - **Release.** Releasing creates a purchase order at `20 Entered` in the **same transaction**,
-  snapshots the planned lines onto the PO, records the link on both records and moves the planned
-  PO to `ORDERED`. The PO is normal and editable from `20`.
+  snapshots the planned lines onto the PO, records the header link on both records and stores the
+  source planned-PO line on each PO line, then moves the planned PO to `ORDERED`. The PO is normal
+  and editable from `20`.
 - **Idempotent.** Repeated release commands for the same planned PO return the already-created PO
   and never create a second order.
 - **No reverse conversion.** A released planned PO cannot be reopened; cancelling the PO does not
@@ -43,8 +44,9 @@
    through feature 03, cancel before release. Editing after approval invalidates the approval or is
    blocked; choose one and enforce it consistently.
 4. Implement `release(planned_po_id)` as a single transactional command: lock the proposal, verify
-   `APPROVED`, create the PO at `20 Entered`, copy header and line snapshots, link both records,
-   set `ORDERED`, update `on_order`, audit and emit the event. On retry, return the existing PO.
+   `APPROVED`, create the PO at `20 Entered`, copy header and line snapshots with each PO line
+   storing its source planned-PO line, link both headers, set `ORDERED`, update `on_order`, audit
+   and emit the event. On retry, return the existing PO.
 5. Do not add a conversion back from PO to planned PO. Cancellation of the PO leaves the proposal
    `ORDERED` and does not reopen it.
 6. Add permission scopes such as `planning:plannedpo:view/create/edit/approve/release/cancel`.
@@ -63,6 +65,7 @@
    - `test_P2I_14_on_order_updated_with_release`
    - `test_P2I_14_on_order_is_not_manually_editable`
    - `test_P2P_06_po_in_10_planned_cannot_be_released`
+   - `test_X_27_released_po_line_references_planned_po_line`
    - `test_P2P_06_cancelled_po_does_not_reopen_planned_po`
 9. Add a concurrency test that releases the same proposal twice and a browser check of the proposal,
    approval and release screens.

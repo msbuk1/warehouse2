@@ -11,11 +11,11 @@ source of truth.
 
 | Domain | Section | Rules | Owns |
 |---|---|---|---|
-| **Cross-cutting** | [§2](#2-cross-cutting-rules) | 26 (`X-01`…`X-26`) | Identity, permissions, audit, numbering, idempotency, events, retention |
+| **Cross-cutting** | [§2](#2-cross-cutting-rules) | 28 (`X-01`…`X-28`) | Identity, permissions, audit, numbering, idempotency, document lineage, document charges, events, retention |
 | **Record to Report (R2R)** | [§3](#3-record-to-report-r2r) | 59 (`R2R-01`…`R2R-59`) | Ledger, fiscal calendar and cutoffs, VAT, periods, AR/AP, payments, recurring journals, year-end close, bank reconciliation, valuation, reports |
-| **Order to Cash (O2C)** | [§4](#4-order-to-cash-o2c) | 36 (`O2C-01`…`O2C-36`) | Customers, pricing, orders, allocation, fulfilment, invoices, returns |
-| **Procure to Pay (P2P)** | [§5](#5-procure-to-pay-p2p) | 24 (`P2P-01`…`P2P-24`) | Suppliers, purchase orders, receipts, discrepancies, invoice matching, purchase returns |
-| **Plan to Inventory (P2I)** | [§6](#6-plan-to-inventory-p2i) | 34 (`P2I-01`…`P2I-34`) | Forecast, reorder points, safety stock, planned POs, stock, lots/serials, counts, transfers |
+| **Order to Cash (O2C)** | [§4](#4-order-to-cash-o2c) | 37 (`O2C-01`…`O2C-37`) | Customers, pricing, orders, charges, allocation, fulfilment, invoices, returns |
+| **Procure to Pay (P2P)** | [§5](#5-procure-to-pay-p2p) | 25 (`P2P-01`…`P2P-25`) | Suppliers, purchase orders, charges, receipts, discrepancies, invoice matching, purchase returns |
+| **Plan to Inventory (P2I)** | [§6](#6-plan-to-inventory-p2i) | 35 (`P2I-01`…`P2I-35`) | Forecast, reorder points, safety stock, planned POs, stock, product weight/volume, lots/serials, counts, transfers |
 | **Decisions** | [§8](#8-documentation-conflicts-and-canonical-decisions) | 31 (`DEC-01`…`DEC-31`) | Resolved conflicts and open sign-off items |
 
 The ownership rule is explicit: each business rule has exactly one owning domain. Other

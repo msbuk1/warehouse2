@@ -7,7 +7,7 @@
 
 ## Overview
 
-This plan turns the canonical ERP rules into 24 dependency-ordered vertical slices. Each slice has one owning aggregate, a write path through a use case, its own API, the screens it needs, and tests named after the rule IDs it implements. The slices follow the real business checkpoints — master data, ledger, stock, buying, selling, planning and reporting — rather than technical layers.
+This plan turns the canonical ERP rules into 25 dependency-ordered vertical slices. Each slice has one owning aggregate, a write path through a use case, its own API, the screens it needs, and tests named after the rule IDs it implements. The slices follow the real business checkpoints — master data, ledger, stock, buying, selling, planning and reporting — rather than technical layers.
 
 The ordering is deliberate. Nothing that posts to the ledger starts before the ledger and its account determination exist. Nothing that moves stock starts before the stock engine exists. Nothing that invoices starts before receipts or shipments exist. The dependency table shows what can run in parallel and what must wait.
 
@@ -26,6 +26,8 @@ These are settled and are not reopened by this plan:
 | GL accounts are resolved through a central rule table; the effective account is visible on the master record. AR/AP control sits with the customer/supplier, VAT accounts with the VAT code, and GRNI/VAT clearing/year-end clearing are company-level. Non-stock lines can share stock documents and skip stock steps. | ADR-0010 |
 | A fiscal year has 12 monthly periods. AR cuts off at month end, AP has a configurable grace window, and cash/GL post until the period closes. Invoices carry a document date and an accounting date; a late purchase invoice posts in the current period with a late flag. Year-end close is user-initiated and posts a flagged closing entry through year-end clearing into retained earnings; TB and P&L exclude closing entries by default. | ADR-0011 |
 | Journal templates are reusable line sets. Recurring journals produce calendar suggestions for the user to post and schedule an automatic reversal on a set day of the following period. There is no approval step. | ADR-0012 |
+| Every generated document line references its source document line, not just the source header. Links are immutable, parent counters are rollups, and a derived `document_chain` view drives related documents and traceability. | ADR-0013 |
+| SO and PO headers support flat, weight and volume charges. Each charge resolves its own account through 06A; purchase charges are expensed and sales charges are income. Landed cost and freight-forwarder amortisation are out of scope for v1. | ADR-0014 |
 | WAC is calculated at goods receipt at PO cost. The purchase invoice clears GRNI and posts price variance; it does not re-blend WAC. | DEC-02, `CONTEXT.md` |
 | COGS posts at shipment; revenue posts at invoice issue. | DEC-03, `CONTEXT.md` |
 | FEFO where expiry is tracked, FIFO otherwise, configurable per product. Sellable stock excludes virtual locations. | DEC-04, DEC-21, `CONTEXT.md` |
@@ -74,7 +76,7 @@ Open decisions must be signed off before the affected feature starts. A gate is 
 | DEC-30 | Partial | Approval applies only to commitments, planned POs and counts; thresholds still open | 09, 15, 19, 20 |
 | DEC-31 | Open | Credit limit blocks by default; permissioned override with reason | 15 |
 
-ADR-0009, ADR-0010, ADR-0011 and ADR-0012 are recorded policies, not open gates.
+ADR-0009, ADR-0010, ADR-0011, ADR-0012, ADR-0013 and ADR-0014 are recorded policies, not open gates.
 
 ## Stack
 
@@ -110,13 +112,13 @@ The full entity list and relationships are in the canonical model. This is the a
 
 | Domain | Aggregates / key tables | Owning feature |
 |---|---|---|
-| Platform | `document_sequence`, `idempotency_key`, `audit_event`, `outbox_message`, `job` | 01 |
+| Platform | `document_sequence`, `idempotency_key`, `audit_event`, `outbox_message`, `job`, `document_chain` (read-only view) | 01 |
 | Identity | `app_user`, `role`, `permission`, `role_permission`, `user_role`, `session`, `mfa_credential`, `approval` | 03 |
-| Master data | `uom`, `product`, `warehouse`, `location`, `supplier`, `customer`, `customer_group`, `payment_term`; account overrides are rule-backed, not nominal-code columns | 04, 05, 06A |
+| Master data | `uom`, `product`, `warehouse`, `location`, `supplier`, `customer`, `customer_group`, `payment_term`, `charge_definition`; account overrides are rule-backed, not nominal-code columns | 04, 05, 06A, 06C |
 | Ledger | `account`, `journal_entry`, `journal_line`, `fiscal_year`, `accounting_period`, `company_accounting_setting`, `journal_template`, `journal_template_line`, `recurring_journal`, `recurring_journal_run`, `scheduled_reversal`, `vat_code`, `vat_rate`, `account_role`, `account_determination_rule` | 06, 06A, 06B |
 | Inventory | `inventory_balance`, `stock_log`, `stock_document`, `stock_document_line`, `inventory_lot`, `inventory_lot_balance`, `stock_count`, `stock_count_line` | 07, 08, 20 |
-| Purchasing | `purchase_order`, `purchase_order_line`, `goods_receipt`, `goods_receipt_line`, `receiving_discrepancy`, `purchase_invoice`, `purchase_invoice_line`, `purchase_return`, `debit_note` | 09, 10, 11, 12 |
-| Sales | `price_list`, `price_list_line`, `customer_price`, `discount`, `sales_order`, `sales_order_line`, `stock_allocation`, `allocation_line`, `shipment`, `shipment_line`, `package`, `sales_return` | 14, 15, 16, 17 |
+| Purchasing | `purchase_order`, `purchase_order_line`, `purchase_order_charge`, `goods_receipt`, `goods_receipt_line`, `goods_receipt_charge`, `receiving_discrepancy`, `purchase_invoice`, `purchase_invoice_line`, `purchase_invoice_charge`, `purchase_return`, `purchase_return_line`, `debit_note`, `debit_note_line` | 06C, 09, 10, 11, 12 |
+| Sales | `price_list`, `price_list_line`, `customer_price`, `discount`, `sales_order`, `sales_order_line`, `sales_order_charge`, `stock_allocation`, `allocation_line`, `shipment`, `shipment_line`, `shipment_charge`, `package`, `sales_invoice_charge`, `sales_return`, `sales_return_line` | 06C, 14, 15, 16, 17 |
 | Finance / AR-AP | `sales_invoice`, `sales_invoice_line`, `payment`, `payment_allocation`, `party_credit`, `bank_account`, `bank_transaction`, `reconciliation` | 12, 13, 17 |
 | Planning | `forecast`, `product_warehouse`, `planned_purchase_order`, `planned_purchase_order_line` | 18, 19 |
 | Reporting | read models and views over posted documents; no new write tables | 21 |
@@ -194,25 +196,26 @@ Also required when the OpenAPI contract changes: regenerate the client, typechec
 
 | # | Feature | Depends on | Gates | Notes |
 |---|---|---|---|---|
-| 01 | Domain foundation and API conventions | — | DEC-19 | Money, UoM precision, document base, audit, numbering, idempotency, outbox, jobs |
+| 01 | Domain foundation and API conventions | — | DEC-19 | Money, UoM precision, document base, document lineage, audit, numbering, idempotency, outbox, jobs |
 | 02 | Frontend shell and generated client | 01 | — | App frame, accordion nav, themes, typed client, auth shell |
 | 03 | Identity, permissions and approvals | 01, 02 | DEC-20 | RBAC, sessions, MFA, re-authentication, break-glass, approval records |
-| 04 | Product, UoM and warehouse master | 01, 02, 03 | DEC-19 | Parallel with 05 |
+| 04 | Product, UoM and warehouse master | 01, 02, 03 | DEC-19 | Parallel with 05; unit weight/volume for charges |
 | 05 | Supplier and customer master | 01, 02, 03 | — | Parallel with 04; bank details encrypted and permissioned |
 | 06 | Ledger core | 01, 03 | — | CoA, fiscal calendar and cutoffs, journals, VAT setup |
 | 06A | GL account determination | 01, 03, 04, 05, 06 | — | Rule table, visible accounts, control accounts, VAT-code accounts, non-stock roles |
 | 06B | Journal templates and recurring journals | 01, 03, 06 | — | Templates, calendar suggestions, scheduled automatic reversal |
+| 06C | Document charges | 04, 06A | — | Charge definitions, flat/weight/volume calculation, shared charges panel |
 | 07 | Stock engine | 04, 06A | DEC-19, DEC-22, DEC-29 | Balances, movements, WAC, valuation |
 | 08 | Lots and serials | 07 | DEC-05, DEC-06 | Lot master, per-location balances, FEFO/FIFO, traceability |
-| 09 | Purchase orders | 03, 04, 05 | DEC-30 | Parallel with 14 |
-| 10 | Goods receipt and discrepancies | 06A, 07, 08, 09 | DEC-09 | GRN, stock IN, GRNI, over/under receipt |
-| 11 | Purchase invoices and three-way match | 06A, 09, 10 | DEC-25 | Invoice recording, match, PPV |
+| 09 | Purchase orders | 03, 04, 05, 06C | DEC-30 | Parallel with 14; header charges |
+| 10 | Goods receipt and discrepancies | 06A, 06C, 07, 08, 09 | DEC-09 | GRN, stock IN, GRNI, over/under receipt, receipt charges |
+| 11 | Purchase invoices and three-way match | 06A, 06C, 09, 10 | DEC-25 | Invoice recording, match, PPV, expensed charges |
 | 12 | Supplier payments, purchase returns and performance | 06A, 11 | DEC-16, DEC-17 | Builds the shared payment/credit aggregate |
 | 13 | Bank accounts and reconciliation | 06, 12 | — | Statement import, matching, reconciliation |
 | 14 | Customer pricing | 04, 05 | DEC-07 | Parallel with 09 |
-| 15 | Sales orders, credit and acknowledgment | 03, 05, 14 | DEC-30, DEC-31 | SO lifecycle, credit check, confirmation |
-| 16 | Allocation, picking, packing and shipping | 06A, 07, 08, 15 | — | Reservations, pick/pack/ship, COGS at shipment |
-| 17 | Sales invoices, receipts, credit notes and returns | 06A, 12, 16 | DEC-14, DEC-15, DEC-24, DEC-28 | Reuses the payment aggregate from 12 |
+| 15 | Sales orders, credit and acknowledgment | 03, 05, 06C, 14 | DEC-30, DEC-31 | SO lifecycle, credit check, confirmation, header charges |
+| 16 | Allocation, picking, packing and shipping | 06A, 06C, 07, 08, 15 | — | Reservations, pick/pack/ship, COGS at shipment, shipment charges |
+| 17 | Sales invoices, receipts, credit notes and returns | 06A, 06C, 12, 16 | DEC-14, DEC-15, DEC-24, DEC-28 | Reuses the payment aggregate from 12; charge income |
 | 18 | Forecasting and reorder suggestions | 04, 07, 09 | DEC-08, DEC-12 | Forecast, ROP, safety stock, suggestions |
 | 19 | Planned POs and release | 09, 18 | DEC-30 | Separate aggregate; release creates a PO |
 | 20 | Stock counts | 03, 06A, 07 | DEC-13, DEC-30 | Count session, approval, adjustment posting |
@@ -228,11 +231,11 @@ Feature 02 is the UI prerequisite for every feature that ships screens. Backend 
 | 1 | 01 | — |
 | 2 | 02, 03 | 01 |
 | 3 | 04, 05, 06 | 03 |
-| 3a | 06A, 06B | 06A needs 04+05+06; 06B needs 06 |
-| 4 | 07, 09, 14 | 07 needs 06A; 09 and 14 need 04+05 |
-| 5 | 08, 15, 18 | 08 needs 07; 15 needs 14; 18 needs 07+09 |
-| 6 | 10, 16, 19, 20 | 10 needs 08+09+06A; 16 needs 15+06A; 19 needs 18; 20 needs 07+06A |
-| 7 | 11, 12, 17 | 11 needs 10+06A; 12 needs 11+06A; 17 needs 12+16+06A |
+| 3a | 06A, 06B, 06C | 06A needs 04+05+06; 06B needs 06; 06C needs 04+06A |
+| 4 | 07, 09, 14 | 07 needs 06A; 09 needs 06C; 14 needs 04+05 |
+| 5 | 08, 15, 18 | 08 needs 07; 15 needs 14+06C; 18 needs 07+09 |
+| 6 | 10, 16, 19, 20 | 10 needs 08+09+06A+06C; 16 needs 15+06A+06C; 19 needs 18; 20 needs 07+06A |
+| 7 | 11, 12, 17 | 11 needs 10+06A+06C; 12 needs 11+06A; 17 needs 12+16+06A+06C |
 | 8 | 13, 21 | 13 needs 12; 21 needs all posting slices |
 | 9 | 22 | Needs the reporting views from 21 and the permissions from 03 |
 
@@ -248,6 +251,8 @@ Safe parallel groups once stage 3a is complete: P2P (09–13) and O2C pricing/or
 | X-19…X-24 | 01, 03, 04, 05, 21, 22 |
 | X-25 | 01, 03, 09, 15, 19, 20 |
 | X-26 | 03, 09, 15, 19, 20 |
+| X-27 | 01, 10, 11, 12, 16, 17, 19 |
+| X-28 | 06A, 06C, 09, 10, 11, 15, 16, 17 |
 | R2R-01…R2R-09 | 06, 06A, 06B |
 | R2R-10…R2R-20 | 17 (COGS posting in 16) |
 | R2R-21…R2R-25 | 11 |
@@ -263,17 +268,20 @@ Safe parallel groups once stage 3a is complete: P2P (09–13) and O2C pricing/or
 | O2C-16…O2C-24 | 15, 16 |
 | O2C-25…O2C-32 | 16, 17 |
 | O2C-33…O2C-36 | 17 |
+| O2C-37 | 06C, 15, 17 |
 | P2P-01 | 05 |
 | P2P-02…P2P-08 | 09 |
 | P2P-09…P2P-16 | 10 |
 | P2P-17…P2P-20 | 11 |
 | P2P-21…P2P-24 | 12 |
+| P2P-25 | 06C, 09, 11 |
 | P2I-01…P2I-11 | 18 |
 | P2I-12…P2I-16 | 18, 19, 21 |
 | P2I-17…P2I-21 | 07 |
 | P2I-22…P2I-24 | 20 |
 | P2I-25, P2I-26 | 04, 07, 10 |
 | P2I-27…P2I-34 | 08 |
+| P2I-35 | 04, 06C |
 | GLD-01…GLD-12 | 06A |
 | QRY-01…QRY-08 | 22 |
 | DEC-01…DEC-31 | Sign-off register above; no rule test needed beyond the feature gates. |
@@ -286,6 +294,7 @@ Safe parallel groups once stage 3a is complete: P2P (09–13) and O2C pricing/or
 - E-commerce, EDI, portals and marketplaces.
 - Mobile apps, offline mode and warehouse automation.
 - RPA ingestion (ADR-0002 is deferred; it can consume the API later).
+- Landed-cost allocation, inventory capitalisation of freight, freight-forwarder amortisation, duty and customs allocation.
 - Write access through the query builder, scheduled/emailed reports and dashboard dashlets; the query builder is read-only in v1.
 - Performance, availability and retention targets; they must be agreed before the first production slice and are not inferred from the legacy application.
 
