@@ -12,7 +12,7 @@ Do not port its code or copy its documentation as authority.
 - **Entry point:** [`docs/README.md`](docs/README.md).
 - **Backend:** [`backend/`](backend/) — FastAPI platform skeleton; no domain tables or business routes yet.
 - **Reviews and rationale:** [`docs/02-reviews/`](docs/02-reviews/).
-- **Architecture decisions:** [`docs/adr/`](docs/adr/) — GL built in-house (ADR-0004); new database from the canonical model, existing `warehouse` DB reference only (ADR-0005); shared order status codes and confirmation semantics (ADR-0006); event documents commit on entry (ADR-0007); planned POs stay separate from purchase orders (ADR-0008).
+- **Architecture decisions:** [`docs/adr/`](docs/adr/) — GL built in-house (ADR-0004); new database from the canonical model, existing `warehouse` DB reference only (ADR-0005); shared order status codes and confirmation semantics (ADR-0006); event documents commit on entry (ADR-0007); planned POs stay separate from purchase orders (ADR-0008); permissioned read-only query builder for the reporting role (ADR-0009); central GL account determination with visible accounts (ADR-0010).
 - **Superseded material:** [`docs/99-archive/`](docs/99-archive/) — provenance only.
 
 A backend platform skeleton exists in `backend/` (app factory, settings, lazy sync DB

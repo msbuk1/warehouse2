@@ -114,6 +114,8 @@ docs/
 | `adr/0006-shared-order-status-codes.md` | Shared PO/SO status codes; `30` means confirmation sent; approval separate | P2P, O2C, UI | **Accepted** |
 | `adr/0007-commit-event-documents-on-entry.md` | GRNs, stock documents, journals, invoices and payments commit on entry; reversal is the correction | All | **Accepted** |
 | `adr/0008-keep-planned-pos-separate.md` | Planned POs are separate P2I records; release creates a PO at `20 Entered` | P2I, P2P | **Accepted** |
+| `adr/0009-query-builder-policy.md` | Permissioned read-only query builder for the reporting role | Reporting | **Accepted** |
+| `adr/0010-gl-account-determination.md` | Central account-determination rules, visible accounts, control/VAT/GRNI placement, non-stock lines | R2R, P2P, O2C, P2I | **Accepted** |
 
 ## Rule IDs
 

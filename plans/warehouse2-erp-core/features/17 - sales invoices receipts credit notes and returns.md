@@ -1,0 +1,135 @@
+# Feature 17 — Sales Invoices, Receipts, Credit Notes and Returns
+
+**Depends on:** 06A, 12, 16
+**Goal:** Invoice dispatched sales orders, collect receipts, and handle credit notes and returns without posting COGS twice.
+
+**Rules:** O2C-29…O2C-36; R2R-10…R2R-20, R2R-29…R2R-34 (AR side), R2R-49
+**Gates:** DEC-14, DEC-15, DEC-24, DEC-28.
+
+## Requirements
+
+- **Invoice source.** A sales invoice is created from a **dispatched** shipment. It cannot be created
+  from an order that has not shipped (`20 Entered`, `30 Acknowledged` or `40 Allocated`). A closed
+  order may receive a corrective invoice.
+- **Non-stock exception.** A `SERVICE` or `CHARGE` line is invoiceable when the order is acknowledged
+  or the service is completed, without a shipment. This is the recorded exception to R2R-10 from
+  ADR-0010. Stock and non-stock lines may share one invoice.
+- **Invoice content.** Lines copy shipped quantities (or completed service quantities), unit price,
+  discount, VAT code and rate, and the currency snapshot from the sales order. The invoice
+  references the shipment(s) that caused it.
+- **No over-invoicing.** The sales-order line stores `quantity_invoiced`; total invoiced quantity
+  cannot exceed shipped quantity, or the completed service quantity for non-stock lines. Partial
+  shipments may be invoiced separately or cumulatively.
+- **Dates and status.** Invoice date is the tax point unless a separate tax date is supported. Due
+  date = invoice date + customer payment terms. Status is
+  `ISSUED → PARTIALLY_PAID → PAID`, with `VOID` from `ISSUED` or `PARTIALLY_PAID`. Issuing is part
+  of entry and issued invoices are frozen.
+- **Posting.** Issuing posts **Dr Accounts Receivable (gross)**, **Cr Sales Revenue (net)** and
+  **Cr VAT Output (VAT)**. The AR control account comes from the customer (group or company
+  default), revenue resolves through feature 06A, and VAT accounts come from the VAT code. The
+  invoice snapshots the control account it posted to.
+- **COGS.** Invoicing never posts COGS again. COGS was recognised at shipment by feature 16.
+- **Void.** Voiding an issued invoice creates a linked reversal journal and excludes the invoice
+  from VAT and aging. The original document remains visible for audit.
+- **Credit notes.** A sales credit note uses the same invoice aggregate with type `CREDIT_NOTE`,
+  links to the original invoice, and supports full or partial quantities. On issue it posts
+  **Dr Sales Revenue (net)**, **Dr VAT Output (VAT)** and **Cr Accounts Receivable (gross)**.
+  It cannot exceed the original invoice's remaining creditable amount; cumulative credits are
+  tracked.
+- **Credit application.** A credit note reduces the original invoice balance first. Any excess
+  becomes an unapplied customer credit and is not revenue until applied or written off. VAT impact
+  falls in the credit-note issue period.
+- **Returns.** A sales return requires an RMA/return document linked to the original order or
+  invoice, a reason code and a disposition: restock, quarantine or damage/scrap. Return receipt
+  creates a Stock IN against the chosen location and lot; the financial side creates the credit
+  note. Stock and credit are separate but linked; neither alone completes the return.
+- **Restock valuation.** A restocked return increases Inventory at the original COGS/WAC.
+  A non-restockable return writes the cost off to the appropriate expense with a reason code.
+  A return of a lot or serial records the exact lot/serial; if the item is not traceable, the user
+  chooses a reason code and the action is audited.
+- **Receipts.** Customer receipts reuse the feature-12 `Payment` aggregate with type `RECEIPT`.
+  One receipt may allocate to multiple invoices; allocations cannot exceed the receipt amount or
+  the open invoice balance, unless the excess is explicitly an unapplied credit. A receipt posts
+  **Dr Bank**, **Cr Accounts Receivable**; the bank account supplies the GL account.
+- **Invoice status derivation.** `PAID` when balance ≤ 0; `PARTIALLY_PAID` when paid > 0 and balance
+  > 0. Reversing a receipt reopens the invoice.
+- **Credit exposure port.** Implement `CreditExposurePort` for feature 15 using paid and unpaid
+  invoice balances, unapplied credits and acknowledged order value not yet invoiced. There is one
+  credit calculation, not one per caller.
+- **Aging.** Aged receivables group by the snapshotted AR control account.
+- **UI:** invoice-from-shipment form, invoice view with posting journal, receipt entry and
+  allocation, credit-note form, RMA with disposition, customer credit balance, AR aging.
+
+## Technical Implementation Steps
+
+1. Add models: `SalesInvoice` (type `INVOICE`/`CREDIT_NOTE`, customer, currency, dates, status,
+   shipment links, original-invoice link, control-account snapshot, totals) and
+   `SalesInvoiceLine` (sales-order line, shipment line, quantities, price, discount, VAT snapshot,
+   revenue account). Extend the shared payment aggregate from feature 12 for `RECEIPT` if not
+   already general. Add `SalesReturn`/RMA with reason, disposition and stock-document link.
+2. Add one Alembic revision; keep it reversible. Add constraints for `quantity_invoiced ≤
+   quantity_shipped` and credit notes not exceeding the remaining creditable amount.
+3. Implement `SalesInvoiceService.issue()` as the only write path: validate dispatched quantity or
+   completed service, copy snapshots, prevent over-invoice, resolve AR/revenue/VAT accounts through
+   feature 06A, post the journal, update `quantity_invoiced`, and audit in one transaction.
+   `void()` posts a linked reversal and excludes the document from reports.
+4. Implement `CreditNoteService.issue()`: validate remaining creditable amount, post the credit
+   journal, apply to the original invoice balance first, then create an unapplied customer credit.
+5. Implement receipts by extending `PaymentService` from feature 12: accept `RECEIPT`, allocate to
+   invoices, derive invoice status, support reversal, and expose unapplied credits.
+6. Implement returns: RMA validation, Stock IN through feature 07, valuation at original COGS/WAC
+   or expense write-off, and a linked credit note. Restock and credit are separate commands that
+   must both be recorded for the return to complete.
+7. Implement `CreditExposurePort` and wire feature 15's credit check to it. Remove any stub.
+8. Add permission scopes such as `sales:invoice:view/issue/void`, `sales:creditnote:issue`,
+   `sales:return:view/process` and `finance:receipt:view/post/reverse`. Bank details remain masked.
+9. Build the frontend screens on the transactional-document, entered-order and list patterns in
+   `DESIGN.md`. Show the AR control account and posting journal on the invoice.
+10. Add tests:
+    - `test_O2C_29_invoice_requires_dispatched_quantity`
+    - `test_O2C_29_quantity_invoiced_prevents_over_invoice`
+    - `test_O2C_29_invoice_references_source_shipment`
+    - `test_O2C_30_close_requires_fully_shipped_and_fully_invoiced`
+    - `test_O2C_31_shipped_order_cannot_be_cancelled`
+    - `test_O2C_33_return_requires_rma_reason_and_disposition`
+    - `test_O2C_34_return_creates_stock_in_and_credit_note`
+    - `test_O2C_35_credit_note_cannot_exceed_remaining_creditable`
+    - `test_O2C_36_traceable_return_records_lot_or_serial`
+    - `test_R2R_10_invoice_cannot_be_created_from_unshipped_order`
+    - `test_R2R_10_non_stock_line_invoiceable_at_acknowledgment`
+    - `test_R2R_11_invoice_copies_order_snapshots`
+    - `test_R2R_12_due_date_uses_customer_payment_terms`
+    - `test_R2R_13_invoice_status_is_derived_from_allocations`
+    - `test_R2R_14_invoice_posting_debits_ar_and_credits_revenue_and_vat`
+    - `test_R2R_16_void_posts_reversal_and_excludes_from_vat_and_aging`
+    - `test_R2R_17_credit_note_posting_reverses_revenue_vat_and_ar`
+    - `test_R2R_18_credit_note_applies_to_invoice_then_customer_credit`
+    - `test_R2R_19_credit_note_hits_vat_in_issue_period`
+    - `test_R2R_20_return_requires_both_stock_and_credit`
+    - `test_R2R_32_receipt_allocation_updates_invoice_status`
+    - `test_R2R_33_receipt_reversal_reopens_invoice`
+    - `test_R2R_34_unapplied_receipt_is_customer_credit`
+    - `test_R2R_49_restocked_return_uses_original_cogs_or_writes_off`
+    - `test_GLD_05_ar_control_comes_from_customer_and_is_snapshotted`
+    - `test_GLD_05_aging_groups_by_control_account`
+    - `test_R2R_15_invoicing_does_not_post_cogs_again`
+11. Add a browser check of invoice, receipt, credit-note and RMA screens.
+
+## Acceptance Criteria
+
+- [ ] Stock invoices are created only from dispatched quantities; non-stock lines follow the
+      documented exception.
+- [ ] `quantity_invoiced` prevents over-invoicing; invoice lines copy order snapshots.
+- [ ] Issuing posts Dr AR / Cr Revenue / Cr VAT with AR, revenue and VAT accounts resolved through
+      06A; COGS is not posted again.
+- [ ] Invoice status is derived from receipt allocations; voiding posts a reversal and removes the
+      document from VAT and aging.
+- [ ] Credit notes link the original, cannot exceed the creditable amount and apply to the balance
+      before creating customer credit.
+- [ ] Returns record RMA, reason and disposition, and pair the Stock IN with the credit note;
+      restock uses original COGS/WAC or writes off with a reason.
+- [ ] Receipts reuse the shared payment aggregate, allocate across invoices and support reversal.
+- [ ] `CreditExposurePort` is the single credit calculation used by feature 15.
+- [ ] AR aging groups by the snapshotted control account.
+- [ ] UI matches `DESIGN.md`; backend and frontend quality gates pass, including the migration
+      round trip.
