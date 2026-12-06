@@ -119,6 +119,7 @@ Capture financial consequences of O2C, P2P and inventory in a double-entry ledge
 | `Payment` / `PaymentAllocation` | Money in/out and allocation to invoices | bank account, invoice, journal |
 | `BankAccount` / `BankTransaction` | Company bank account and statement lines | GL account, payment, reconciliation |
 | `PartyCredit` (proposed) | Unapplied customer/supplier credit | payment or credit note origin |
+| `CutoverState` / `OpeningBatch` | Go-live cutover state and one import batch (trial balance, AR, AP or stock) | opening journal; opening invoices; opening stock movements |
 
 ### 3.3 Process
 
@@ -320,9 +321,20 @@ ap_balance = invoice_gross − Σ applied_payments
 
 ### 3.12 Events
 
-`SalesInvoiceIssued`, `SalesInvoiceVoided`, `CreditNoteIssued`, `PurchaseInvoiceRecorded`, `PurchaseInvoiceVoided`, `DebitNoteIssued`, `PaymentPosted`, `PaymentReversed`, `JournalPosted`, `JournalReversed`, `RecurringJournalSuggested`, `RecurringJournalPosted`, `ScheduledReversalPosted`, `ScheduledReversalException`, `FiscalYearClosed`, `YearEndRolloverPosted`, `PeriodClosed`, `BankReconciled`.
+`SalesInvoiceIssued`, `SalesInvoiceVoided`, `CreditNoteIssued`, `PurchaseInvoiceRecorded`, `PurchaseInvoiceVoided`, `DebitNoteIssued`, `PaymentPosted`, `PaymentReversed`, `JournalPosted`, `JournalReversed`, `RecurringJournalSuggested`, `RecurringJournalPosted`, `ScheduledReversalPosted`, `ScheduledReversalException`, `FiscalYearClosed`, `YearEndRolloverPosted`, `PeriodClosed`, `BankReconciled`, `OpeningBatchPosted`, `CutoverSignedOff`.
 
-### 3.13 Current implementation status (reference repo)
+### 3.13 Opening balances and go-live cutover
+
+| ID | Rule | Tag |
+|---|---|---|
+| R2R-60 | Opening balances are loaded once through a privileged, audited cutover path that is separate from normal postings. The path stays open until go-live sign-off and is locked afterwards; reopening requires a privileged permission, a reason and audit. The first live accounting period cannot close while cutover is open. | `PROC` |
+| R2R-61 | The opening trial balance posts as one balanced journal with an `OPENING` flag and the cutover accounting date, the first day of the first live period. It excludes the AR control, AP control and inventory control accounts, which are posted from their detail uploads. A file that does not balance, or that contains a control account, is rejected. | `INV` |
+| R2R-62 | Opening AR and AP items carry the customer or supplier, the old document reference, document date, due date, net, VAT and gross outstanding. Only the gross outstanding posts: `Dr AR / Cr Opening Balance` for receivables and `Dr Opening Balance / Cr AP` for payables. No VAT is posted. Opening items are excluded from VAT returns and AR/AP cutoffs; their document date is retained for ageing and statements only. A part-paid item is loaded at its outstanding gross. Once live, opening items are allocated, paid and aged like any other item. | `INV` |
+| R2R-63 | Cutover sign-off is blocked unless the AR detail equals the AR control line removed from the trial balance, the AP detail equals the AP control line, the stock detail value equals the inventory control line, and the Opening Balance account is zero after all detail postings. Differences are reported per account and block sign-off; the VAT cross-check is reported but does not block. | `INV` |
+| R2R-64 | Opening stock is loaded per product, warehouse, location and lot/serial where tracked, with quantity and unit cost. It posts an `IN` stock movement sourced from the opening batch and establishes the opening WAC; it is not a receipt and creates no GRNI. | `INV` |
+| R2R-65 | CSV journal import is a general capability. A file of account, debit, credit, description and optional dimension must balance and validate against the chart and an open period. A successful import creates one posted journal, never a draft; errors are returned per row and nothing posts until the file is valid. | `PROC` |
+
+### 3.14 Current implementation status (reference repo)
 
 - Chart of accounts and manual journals exist; VAT codes/rates and partner accounting fields exist.
 - No sales/purchase invoices, payments, bank accounts, credit notes, periods, VAT return, trial balance, P&L or aged reports.

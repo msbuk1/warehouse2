@@ -3,7 +3,7 @@
 **Depends on:** 06, 06A, 07, 11, 12, 13, 17, 18, 19, 20
 **Goal:** Provide read-only financial and operational reports, a KPI dashboard and asynchronous exports from posted records only.
 
-**Rules:** R2R-38…R2R-44, R2R-59; X-23; P2P-24; P2I-15; X-19
+**Rules:** R2R-38…R2R-44, R2R-59, R2R-62; X-23; P2P-24; P2I-15; X-19
 **Gates:** DEC-15, DEC-28.
 
 ## Requirements
@@ -26,7 +26,8 @@
   valuation is called out separately.
 - **VAT return.** UK boxes: Box 1 output VAT on sales, Box 4 input VAT on purchases, Box 5 net
   payable, Box 6 net sales and Box 7 net purchases. Credit notes reduce the relevant boxes in their
-  issue period, not the original invoice period. Voided invoices are excluded. Line VAT is rounded
+  issue period, not the original invoice period. Voided invoices are excluded. Opening-balance items
+  are excluded: their VAT was declared before cutover (R2R-62). Line VAT is rounded
   per line to 2 decimals; invoice totals are the sum of line VAT.
 - **Operational reports.** Stock on hand, allocated, available, on order and projected shown
   separately (P2I-15). Purchase-order status and open quantities. Sales-order fulfilment and
@@ -65,6 +66,7 @@
    - `test_R2R_38_vat_rates_are_effective_dated_and_snapshotted`
    - `test_R2R_39_vat_return_boxes_are_correct`
    - `test_R2R_39_credit_note_reduces_vat_in_issue_period`
+   - `test_R2R_62_vat_return_excludes_opening_items`
    - `test_R2R_40_vat_is_rounded_per_line`
    - `test_R2R_41_reports_use_posted_records_only`
    - `test_R2R_41_reversed_source_is_excluded_and_reversal_is_included`
@@ -90,7 +92,7 @@
 - [ ] A post-closing trial balance includes closing entries and is visibly distinct.
 - [ ] Aged AR/AP use the defined buckets and group by control account, reconciling to the ledger.
 - [ ] Inventory valuation is on-hand × WAC with negative quantities called out.
-- [ ] VAT boxes 1/4/5/6/7 are correct, with credit notes in their issue period and voids excluded.
+- [ ] VAT boxes 1/4/5/6/7 are correct, with credit notes in their issue period, voids and opening items excluded.
 - [ ] Operational reports show on-hand, allocated, available, on-order and projected separately.
 - [ ] Supplier performance is derived and read-only.
 - [ ] The dashboard uses the Classic KPI hues and AS/400 ink levels from `DESIGN.md`.
