@@ -8,7 +8,7 @@
 
 ## Requirements
 
-- **Payment aggregate.** Build the shared `Payment` and `PaymentAllocation` aggregate used by AP now and by AR receipts in feature 17. Payment type is `PAYMENT` for supplier money out (the AR side later adds `RECEIPT`). Status `POSTED → REVERSED`; corrections are reversals, not edits. The payment’s GL account comes from the selected bank account.
+- **Payment aggregate.** Build the shared `Payment` and `PaymentAllocation` aggregate used by AP now and by AR receipts in feature 17. Payment type is `PAYMENT` for supplier money out (the AR side later adds `RECEIPT`). Status `POSTED → REVERSED`; corrections are reversals, not edits. The payment’s GL account comes from the selected bank account. Feature 24's payment runs call this service once per supplier; they never add a second payment path.
 - **Posting.** A supplier payment posts **Dr Accounts Payable**, **Cr Bank**, with both accounts resolved by feature 06A (the bank account supplies the bank GL account). One payment can be allocated to multiple invoices; one invoice can receive multiple payments. `PaymentAllocation` rows must not exceed the payment amount or the open invoice balance, unless the excess is explicitly held as supplier credit.
 - **Invoice status.** Derived from allocations: `PAID` when balance ≤ 0; `PARTIALLY_PAID` when paid > 0 and balance > 0. Reversing a payment reopens the invoice and reverses its allocations and journal.
 - **Credits.** Unapplied payments are held as supplier credits and can be applied later. Credits are not expense or income until applied or written off. A payment cannot exceed the open AP balance plus existing credit unless explicitly recorded as a prepayment/credit.

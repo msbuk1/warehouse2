@@ -122,6 +122,7 @@ docs/
 | `adr/0014-document-charges.md` | Charge definitions with flat/weight/volume basis; purchase charges expensed, sales charges income; no landed cost in v1 | P2P, O2C, R2R | **Accepted** |
 | `adr/0015-opening-balances-and-go-live-cutover.md` | Opening balances load through one cutover path; AR/AP items post gross with no VAT; reconciliations gate sign-off | R2R, P2P, O2C | **Accepted** |
 | `adr/0016-bulk-master-data-import.md` | One CSV import engine: whole-file validation, dry run, atomic commit, checksum idempotency; create by default, update by immutable code | All | **Accepted** |
+| `adr/0017-payment-runs.md` | Payment runs propose, review and confirm supplier payments through the feature-12 aggregate; bank file and remittances; no approval | R2R, P2P | **Accepted** |
 
 ## Rule IDs
 
@@ -130,11 +131,11 @@ The canonical model uses stable IDs in the form `PREFIX-NN`:
 | Prefix | Scope | Count |
 |---|---|---|
 | `X` | Cross-cutting rules | 30 |
-| `R2R` | Record to Report | 65 |
+| `R2R` | Record to Report | 70 |
 | `O2C` | Order to Cash | 37 |
 | `P2P` | Procure to Pay | 25 |
 | `P2I` | Plan to Inventory | 35 |
-| `DEC` | Canonical decisions and open sign-off items | 31 |
+| `DEC` | Canonical decisions and open sign-off items | 32 |
 
 Use the IDs directly in tests, tickets, ADRs and commit messages, for example
 `test_O2C_18_credit_limit_blocks_confirmation`. Each rule carries a tag: `INV` (invariant),
@@ -164,7 +165,7 @@ pre-consolidation layout; `99-archive/README.md` maps every old path to its new 
 
 ## Open decisions
 
-Sixteen items require business sign-off before the affected slice is built. They are listed
+Seventeen items require business sign-off before the affected slice is built. They are listed
 in model §11; the largest are valuation and revenue timing (DEC-02/03/15/25/29), lot policy
 (DEC-04/05/06), pricing and credit (DEC-07/31), security and segregation (DEC-20/26/27) and
 approval thresholds (DEC-30).
