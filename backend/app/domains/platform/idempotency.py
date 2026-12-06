@@ -5,12 +5,15 @@ response status and the response body in the same transaction as the domain
 change, and returns the stored result on replay. The fingerprint covers the
 method, path, canonical query string and raw body, so a dry run cannot replay
 as a real import and a different definition cannot reuse the same key. A
-different payload for the same key is a conflict.
+different payload for the same key is a conflict. Every key is owned by the
+authenticated actor that reserved it: a different actor presenting the same key
+is a conflict, and the lookup is scoped to the actor.
 """
 
 from __future__ import annotations
 
 import hashlib
+import uuid
 from dataclasses import dataclass
 from typing import Any
 from urllib.parse import parse_qsl, urlencode
@@ -89,17 +92,25 @@ class IdempotencyService:
     def __init__(self, session: Session) -> None:
         self._session = session
 
-    def _find(self, key: str) -> IdempotencyKey | None:
-        return self._session.execute(
-            select(IdempotencyKey).where(IdempotencyKey.key == key)
-        ).scalar_one_or_none()
+    def _find(
+        self,
+        key: str,
+        actor_id: uuid.UUID | None = None,
+    ) -> IdempotencyKey | None:
+        query = select(IdempotencyKey).where(IdempotencyKey.key == key)
+        if actor_id is not None:
+            query = query.where(IdempotencyKey.actor_id == actor_id)
+        return self._session.execute(query).scalar_one_or_none()
 
     def _check_existing(
         self,
         existing: IdempotencyKey,
         *,
         fingerprint: str,
+        actor_id: uuid.UUID,
     ) -> IdempotencyReservation:
+        if existing.actor_id != actor_id:
+            raise IdempotencyConflict("This Idempotency-Key was already used by a different actor.")
         if existing.request_fingerprint != fingerprint:
             raise IdempotencyConflict(
                 "This Idempotency-Key was already used with a different payload."
@@ -120,11 +131,14 @@ class IdempotencyService:
         path: str,
         body: bytes,
         query: str = "",
+        actor_id: uuid.UUID,
     ) -> IdempotencyReservation:
-        """Reserve a key or raise a replay/conflict.
+        """Reserve a key owned by ``actor_id`` or raise a replay/conflict.
 
         The inserted row is flushed but not committed; it shares the caller's
-        transaction with the domain change.
+        transaction with the domain change. The key is globally unique, so a
+        second actor presenting it conflicts even though the lookup is scoped
+        to the actor.
         """
 
         key = key.strip()
@@ -132,12 +146,13 @@ class IdempotencyService:
             raise IdempotencyConflict("Idempotency-Key must not be blank.")
         fingerprint = fingerprint_request(method, path, body, query)
 
-        existing = self._find(key)
+        existing = self._find(key, actor_id)
         if existing is not None:
-            return self._check_existing(existing, fingerprint=fingerprint)
+            return self._check_existing(existing, fingerprint=fingerprint, actor_id=actor_id)
 
         record = IdempotencyKey(
             key=key,
+            actor_id=actor_id,
             request_fingerprint=fingerprint,
             method=method.upper(),
             path=path,
@@ -152,7 +167,7 @@ class IdempotencyService:
             existing = self._find(key)
             if existing is None:
                 raise
-            return self._check_existing(existing, fingerprint=fingerprint)
+            return self._check_existing(existing, fingerprint=fingerprint, actor_id=actor_id)
         return IdempotencyReservation(record=record)
 
     def complete(

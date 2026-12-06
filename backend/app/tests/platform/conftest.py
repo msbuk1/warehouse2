@@ -51,6 +51,31 @@ def truncate_platform_tables(engine: Engine) -> None:
         connection.execute(text("ALTER TABLE audit_event ENABLE TRIGGER audit_event_no_truncate"))
 
 
+def ensure_platform_actor(engine: Engine) -> None:
+    """Insert the synthetic platform actor so idempotency keys can reference it.
+
+    ``idempotency_key.actor_id`` is a foreign key to ``app_user``. Platform
+    tests use :data:`PLATFORM_ACTOR` instead of a seeded login, so the parent
+    row must exist before a request reserves a key.
+    """
+
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                """
+                INSERT INTO app_user (id, login, display_name, password_hash)
+                VALUES (:id, :login, :display_name, 'not-used-by-platform-tests')
+                ON CONFLICT (id) DO NOTHING
+                """
+            ),
+            {
+                "id": PLATFORM_ACTOR.user_id,
+                "login": PLATFORM_ACTOR.login,
+                "display_name": PLATFORM_ACTOR.display_name,
+            },
+        )
+
+
 @pytest.fixture()
 def clean_platform_tables(platform_engine: Engine) -> Iterator[None]:
     truncate_platform_tables(platform_engine)
@@ -130,6 +155,7 @@ def db_client(
     """API client whose request sessions use the dedicated test database."""
 
     truncate_platform_tables(platform_engine)
+    ensure_platform_actor(platform_engine)
     factory = sessionmaker(bind=platform_engine, expire_on_commit=False)
 
     def override_get_db() -> Iterator[Session]:

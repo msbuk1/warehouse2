@@ -331,6 +331,24 @@ class ImportBatchService:
         batch.errors = [error.as_dict() for error in errors]
         batch.finished_at = datetime.now(UTC)
         batch.summary = {"dry_run": True, "imported_rows": 0}
+        AuditService(self._session).record(
+            actor=self._actor,
+            action="import.batch.failed" if errors else "import.batch.validated",
+            entity_type="IMPORT_BATCH",
+            entity_id=str(batch.id),
+            source_document_type="IMPORT_BATCH",
+            source_document_id=str(batch.id),
+            before={"status": "VALIDATING"},
+            after={
+                "status": batch.status,
+                "error_count": len(errors),
+                "dry_run": True,
+            },
+            reason="Dry run validation failed." if errors else None,
+            request_id=self._request_id,
+        )
+        # A dry run changes no domain rows, so it deliberately writes no outbox
+        # event; the audit record above is the required completion record.
         self._session.flush()
         return ImportOutcome(
             batch=batch,

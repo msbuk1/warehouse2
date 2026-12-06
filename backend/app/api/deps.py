@@ -132,8 +132,13 @@ class IdempotencyContext:
 async def require_idempotency(
     request: Request,
     session: Annotated[Session, Depends(get_db)],
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
 ) -> IdempotencyContext:
-    """Reserve the request's ``Idempotency-Key`` or replay the stored result."""
+    """Reserve the request's ``Idempotency-Key`` or replay the stored result.
+
+    Authentication runs first and owns the key: an unauthenticated request is
+    rejected before the lookup, and a key reserved by another actor conflicts.
+    """
 
     key = request.headers.get("Idempotency-Key")
     if key is None or not key.strip():
@@ -149,6 +154,7 @@ async def require_idempotency(
             path=request.url.path,
             query=request.url.query,
             body=body,
+            actor_id=actor.user_id,
         )
     except IdempotencyReplay:
         raise

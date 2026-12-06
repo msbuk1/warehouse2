@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, timedelta, tzinfo
 from typing import Any
 
 import pytest
@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, func, select
 from sqlalchemy.orm import Session, sessionmaker
 
+from app import worker as worker_module
 from app.domains.platform.imports.batch_service import ImportBatchService
 from app.domains.platform.imports.definition import (
     ImportColumn,
@@ -24,7 +25,13 @@ from app.domains.platform.imports.definition import (
 from app.domains.platform.imports.errors import ImportCommandError
 from app.domains.platform.models import AuditEvent, ImportBatch, Job, OutboxMessage
 from app.domains.platform.outbox import OutboxService
-from app.worker import process_once
+from app.worker import (
+    JobClaim,
+    _claim_import_job,
+    _process_import_job,
+    _record_job_failure,
+    process_once,
+)
 
 
 def _register_definition(
@@ -470,3 +477,283 @@ def test_idempotent_retry_of_queued_import_returns_the_same_location(
     assert retry.status_code == 202
     assert retry.json()["id"] == body["id"]
     assert retry.headers["Location"] == f"/api/v1/jobs/{body['id']}"
+
+
+def test_worker_claim_uses_the_database_clock(
+    app: FastAPI,
+    db_client: TestClient,
+    platform_engine: Engine,
+    import_registry: ImportDefinitionRegistry,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A skewed worker clock must not move the lease start."""
+
+    _register_definition(import_registry, [])
+    body = _queue_import(app, db_client, key="db-clock-key")
+
+    class SkewedClock:
+        @classmethod
+        def now(cls, tz: tzinfo | None = None) -> datetime:
+            return datetime.now(tz) + timedelta(days=30)
+
+    monkeypatch.setattr(worker_module, "datetime", SkewedClock)
+
+    claim = _claim_import_job(
+        _factory(platform_engine),
+        lease_minutes=app.state.settings.worker_lease_minutes,
+    )
+
+    assert claim is not None
+    with Session(platform_engine) as session:
+        job = _job(session, body["id"])
+        db_now = session.execute(select(func.now())).scalar_one()
+        assert job.started_at is not None
+        assert abs((db_now - job.started_at).total_seconds()) < 60
+        assert job.claim_token == claim.token
+
+
+def test_worker_rejects_a_stale_claim_token(
+    app: FastAPI,
+    db_client: TestClient,
+    platform_engine: Engine,
+    import_registry: ImportDefinitionRegistry,
+) -> None:
+    calls: list[str] = []
+    _register_definition(import_registry, calls)
+    body = _queue_import(app, db_client, key="stale-token-key")
+    factory = _factory(platform_engine)
+    claim = _claim_import_job(factory, lease_minutes=app.state.settings.worker_lease_minutes)
+    assert claim is not None
+    assert claim.job_id == uuid.UUID(body["id"])
+
+    rotated = uuid.uuid4()
+    with Session(platform_engine) as session:
+        job = _job(session, body["id"])
+        job.status = "RUNNING"
+        job.claim_token = rotated
+        job.started_at = datetime.now(UTC)
+        job.progress = 5
+        session.commit()
+
+    # The first worker still holds the old token and must roll back its work.
+    _process_import_job(factory, claim, registry=import_registry)
+
+    assert calls == ["A", "B"]
+    with Session(platform_engine) as session:
+        job = _job(session, body["id"])
+        batch = _batch_for(session, job.id)
+        assert job.status == "RUNNING"
+        assert job.claim_token == rotated
+        assert job.progress == 5
+        assert batch.status == "QUEUED"
+        assert batch.content == b"code\nA\nB\n"
+        handler_writes = session.execute(
+            select(func.count()).select_from(Job).where(Job.job_type == "import:A")
+        ).scalar_one()
+        assert handler_writes == 0
+        # The losing worker's batch audit and event must roll back with its
+        # domain rows.
+        assert session.execute(select(func.count()).select_from(AuditEvent)).scalar_one() == 0
+        assert session.execute(select(func.count()).select_from(OutboxMessage)).scalar_one() == 0
+
+    # The reclaiming worker holds the current token and completes the job.
+    with Session(platform_engine) as session:
+        job = _job(session, body["id"])
+        job.started_at = datetime.now(UTC) - timedelta(minutes=30)
+        session.commit()
+
+    run = process_once(
+        session_factory=factory,
+        publish=lambda _message: None,
+        settings=app.state.settings,
+        registry=import_registry,
+    )
+
+    assert run.jobs_processed == 1
+    assert calls == ["A", "B", "A", "B"]
+    with Session(platform_engine) as session:
+        job = _job(session, body["id"])
+        batch = _batch_for(session, job.id)
+        assert job.status == "SUCCEEDED"
+        assert batch.status == "COMMITTED"
+
+
+@pytest.mark.parametrize(
+    ("terminal_status", "expected_job_status"),
+    [("COMMITTED", "SUCCEEDED"), ("FAILED", "FAILED")],
+)
+def test_worker_treats_a_terminal_batch_as_a_replay(
+    app: FastAPI,
+    db_client: TestClient,
+    platform_engine: Engine,
+    import_registry: ImportDefinitionRegistry,
+    terminal_status: str,
+    expected_job_status: str,
+) -> None:
+    calls: list[str] = []
+    _register_definition(import_registry, calls)
+    body = _queue_import(app, db_client, key=f"terminal-batch-{terminal_status.lower()}-key")
+    stored_errors = []
+    if terminal_status == "FAILED":
+        stored_errors = [{"row": 2, "column": "code", "message": "is required", "value": None}]
+    with Session(platform_engine) as session:
+        job = _job(session, body["id"])
+        batch = _batch_for(session, job.id)
+        batch.status = terminal_status
+        batch.error_count = len(stored_errors)
+        batch.errors = stored_errors
+        session.commit()
+
+    run = process_once(
+        session_factory=_factory(platform_engine),
+        publish=lambda _message: None,
+        settings=app.state.settings,
+        registry=import_registry,
+    )
+
+    assert run.jobs_processed == 1
+    assert calls == []
+    with Session(platform_engine) as session:
+        job = _job(session, body["id"])
+        batch = _batch_for(session, job.id)
+        assert job.status == expected_job_status
+        assert job.result is not None
+        assert job.result["import_batch_id"] == str(batch.id)
+        assert job.result["errors"] == stored_errors
+        assert batch.status == terminal_status
+        assert batch.errors == stored_errors
+        assert session.execute(select(func.count()).select_from(AuditEvent)).scalar_one() == 0
+        assert session.execute(select(func.count()).select_from(OutboxMessage)).scalar_one() == 0
+
+
+def test_worker_failure_does_not_rewrite_a_terminal_batch(
+    app: FastAPI,
+    db_client: TestClient,
+    platform_engine: Engine,
+    import_registry: ImportDefinitionRegistry,
+) -> None:
+    calls: list[str] = []
+    _register_definition(import_registry, calls, fail_on="B")
+    body = _queue_import(app, db_client, key="terminal-failure-key")
+    factory = _factory(platform_engine)
+
+    process_once(
+        session_factory=factory,
+        publish=lambda _message: None,
+        settings=app.state.settings,
+        registry=import_registry,
+    )
+
+    with Session(platform_engine) as session:
+        job = _job(session, body["id"])
+        batch = _batch_for(session, job.id)
+        assert job.claim_token is not None
+        claim = JobClaim(job_id=job.id, token=job.claim_token)
+        batch_id = batch.id
+        original_errors = list(batch.errors)
+        assert job.status == "FAILED"
+        assert batch.status == "FAILED"
+
+    # A terminal job is returned immediately.
+    _record_job_failure(factory, claim, RuntimeError("second worker"))
+
+    # Even with the same live claim, a terminal batch is replayed, not rewritten.
+    with Session(platform_engine) as session:
+        job = _job(session, body["id"])
+        job.status = "RUNNING"
+        session.commit()
+    _record_job_failure(factory, claim, RuntimeError("late replay"))
+
+    with Session(platform_engine) as session:
+        job = _job(session, body["id"])
+        batch = _batch_for(session, job.id)
+        assert job.status == "FAILED"
+        assert job.error == "Import failed with 1 error(s)."
+        assert job.result is not None
+        assert job.result["import_batch_id"] == str(batch_id)
+        assert job.result["errors"] == original_errors
+        assert batch.errors == original_errors
+        assert batch.error_count == 1
+        audits = session.execute(
+            select(func.count())
+            .select_from(AuditEvent)
+            .where(AuditEvent.action == "import.batch.failed")
+        ).scalar_one()
+        assert audits == 1
+        outbox = session.execute(
+            select(func.count())
+            .select_from(OutboxMessage)
+            .where(OutboxMessage.event_type == "import.batch.failed")
+        ).scalar_one()
+        assert outbox == 1
+
+
+def test_queued_dry_run_is_audited_without_an_outbox_event(
+    app: FastAPI,
+    db_client: TestClient,
+    platform_engine: Engine,
+    import_registry: ImportDefinitionRegistry,
+) -> None:
+    calls: list[str] = []
+    _register_definition(import_registry, calls)
+    body = _queue_import(app, db_client, key="dry-audit-key", dry_run=True)
+
+    process_once(
+        session_factory=_factory(platform_engine),
+        publish=lambda _message: None,
+        settings=app.state.settings,
+        registry=import_registry,
+    )
+
+    with Session(platform_engine) as session:
+        job = _job(session, body["id"])
+        batch = _batch_for(session, job.id)
+        assert job.status == "SUCCEEDED"
+        assert batch.status == "VALIDATED"
+        audit = session.execute(
+            select(AuditEvent).where(AuditEvent.action == "import.batch.validated")
+        ).scalar_one()
+        assert audit.actor == batch.actor
+        assert audit.entity_id == str(batch.id)
+        assert audit.after_values == {
+            "status": "VALIDATED",
+            "error_count": 0,
+            "dry_run": True,
+        }
+        assert session.execute(select(func.count()).select_from(OutboxMessage)).scalar_one() == 0
+
+
+def test_queued_dry_run_failure_is_audited_without_an_outbox_event(
+    app: FastAPI,
+    db_client: TestClient,
+    platform_engine: Engine,
+    import_registry: ImportDefinitionRegistry,
+) -> None:
+    calls: list[str] = []
+    _register_definition(import_registry, calls, fail_on="B")
+    body = _queue_import(app, db_client, key="dry-failure-audit-key", dry_run=True)
+
+    process_once(
+        session_factory=_factory(platform_engine),
+        publish=lambda _message: None,
+        settings=app.state.settings,
+        registry=import_registry,
+    )
+
+    with Session(platform_engine) as session:
+        job = _job(session, body["id"])
+        batch = _batch_for(session, job.id)
+        assert job.status == "FAILED"
+        assert batch.status == "FAILED"
+        audit = session.execute(
+            select(AuditEvent).where(AuditEvent.action == "import.batch.failed")
+        ).scalar_one()
+        assert audit.actor == batch.actor
+        assert audit.entity_id == str(batch.id)
+        assert audit.after_values == {
+            "status": "FAILED",
+            "error_count": 1,
+            "dry_run": True,
+        }
+        assert audit.reason == "Dry run validation failed."
+        assert session.execute(select(func.count()).select_from(OutboxMessage)).scalar_one() == 0

@@ -78,6 +78,15 @@ class IdempotencyKey(Base):
         PgUUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
     key: Mapped[str] = mapped_column(String(128), nullable=False, unique=True)
+    # Rows written before actor scoping have no owner and can never be replayed;
+    # a client must use a new key. New rows always store the authenticated user.
+    # SET NULL keeps the key record if a user is ever removed, but the row then
+    # has no owner and cannot be replayed either.
+    actor_id: Mapped[uuid.UUID | None] = mapped_column(
+        PgUUID(as_uuid=True),
+        ForeignKey("app_user.id", ondelete="SET NULL"),
+        nullable=True,
+    )
     request_fingerprint: Mapped[str] = mapped_column(String(64), nullable=False)
     method: Mapped[str] = mapped_column(String(10), nullable=False)
     path: Mapped[str] = mapped_column(String(255), nullable=False)
@@ -104,6 +113,7 @@ class IdempotencyKey(Base):
             "status_code IS NULL OR (status_code BETWEEN 100 AND 599)",
             name="status_code_range",
         ),
+        Index("ix_idempotency_key_actor_id", "actor_id"),
     )
 
 
@@ -201,6 +211,8 @@ class Job(Base):
     )
     result: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
     error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Rotated on every claim so a worker that lost the lease cannot finalize.
+    claim_token: Mapped[uuid.UUID | None] = mapped_column(PgUUID(as_uuid=True), nullable=True)
     requested_by: Mapped[str | None] = mapped_column(String(100), nullable=True)
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

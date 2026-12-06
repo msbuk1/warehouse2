@@ -2,10 +2,16 @@
 
 from __future__ import annotations
 
+import uuid
+
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, func, select
 from sqlalchemy.orm import Session
 
+from app.domains.identity.context import ActorContext
+from app.domains.identity.dependencies import require_authenticated
+from app.domains.identity.policy import PERMISSION_CATALOGUE
 from app.domains.platform.idempotency import (
     canonical_query_string,
     fingerprint_request,
@@ -17,7 +23,8 @@ from app.domains.platform.imports.definition import (
     ImportDefinitionRegistry,
     ImportRow,
 )
-from app.domains.platform.models import Job
+from app.domains.platform.models import IdempotencyKey, Job
+from app.tests.platform.conftest import PLATFORM_ACTOR
 
 
 def _register_definition(registry: ImportDefinitionRegistry, calls: list[str]) -> ImportDefinition:
@@ -150,3 +157,66 @@ def test_X_10_idempotent_retry_returns_original_result(
     with Session(platform_engine) as session:
         job_count = session.execute(select(func.count()).select_from(Job)).scalar_one()
     assert job_count == 2
+
+
+def test_X_10_replay_requires_authentication(
+    app: FastAPI,
+    db_client: TestClient,
+    import_registry: ImportDefinitionRegistry,
+) -> None:
+    calls: list[str] = []
+    _register_definition(import_registry, calls)
+    url = "/api/v1/imports?definition=test_entity&file_name=auth.csv"
+    headers = {"Idempotency-Key": "auth-replay-key"}
+
+    first = db_client.post(url, content=b"code\nA\n", headers=headers)
+    assert first.status_code == 201
+
+    override = app.dependency_overrides.pop(require_authenticated)
+    try:
+        replay = db_client.post(url, content=b"code\nA\n", headers=headers)
+    finally:
+        app.dependency_overrides[require_authenticated] = override
+
+    assert replay.status_code == 401
+    assert replay.json()["error"]["code"] == "authentication_required"
+    assert calls == ["A"]
+
+
+def test_X_10_key_is_scoped_to_the_authenticated_actor(
+    app: FastAPI,
+    db_client: TestClient,
+    platform_engine: Engine,
+    import_registry: ImportDefinitionRegistry,
+) -> None:
+    calls: list[str] = []
+    _register_definition(import_registry, calls)
+    url = "/api/v1/imports?definition=test_entity&file_name=actor.csv"
+    headers = {"Idempotency-Key": "actor-scoped-key"}
+    content = b"code\nA\n"
+
+    first = db_client.post(url, content=content, headers=headers)
+    assert first.status_code == 201
+
+    other_actor = ActorContext(
+        user_id=uuid.uuid4(),
+        login="other-actor",
+        display_name="Other actor",
+        permissions=frozenset(item.code for item in PERMISSION_CATALOGUE),
+    )
+    app.dependency_overrides[require_authenticated] = lambda: other_actor
+    conflict = db_client.post(url, content=content, headers=headers)
+    assert conflict.status_code == 409
+    assert "different actor" in conflict.json()["error"]["message"]
+    assert calls == ["A"]
+
+    # The original owner can still replay the stored result.
+    app.dependency_overrides[require_authenticated] = lambda: PLATFORM_ACTOR
+    replay = db_client.post(url, content=content, headers=headers)
+    assert replay.status_code == 201
+    assert replay.json()["batch"]["id"] == first.json()["batch"]["id"]
+    assert calls == ["A"]
+
+    with Session(platform_engine) as session:
+        record = session.execute(select(IdempotencyKey)).scalar_one()
+        assert record.actor_id == PLATFORM_ACTOR.user_id

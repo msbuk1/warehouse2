@@ -20,14 +20,17 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import Settings, get_settings
 from app.core.db import get_session_factory
 from app.core.logging import configure_logging
 from app.domains.platform.audit import AuditService
-from app.domains.platform.imports.batch_service import ImportBatchService
+from app.domains.platform.imports.batch_service import (
+    ImportBatchInProgress,
+    ImportBatchService,
+)
 from app.domains.platform.imports.definition import (
     DEFAULT_IMPORT_REGISTRY,
     ImportDefinitionRegistry,
@@ -50,6 +53,17 @@ class WorkerRun:
     outbox_dispatched: int
 
 
+@dataclass(frozen=True)
+class JobClaim:
+    """A claimed job and the token that must still match at finalization."""
+
+    job_id: uuid.UUID
+    token: uuid.UUID
+
+
+_TERMINAL_BATCH_STATUSES = frozenset({"COMMITTED", "VALIDATED", "FAILED"})
+
+
 def log_publisher(message: OutboxMessage) -> None:
     """Default publisher: record the event without an external integration."""
 
@@ -66,16 +80,17 @@ def _claim_import_job(
     factory: sessionmaker[Session],
     *,
     lease_minutes: int,
-) -> uuid.UUID | None:
-    """Claim one queued or stale running import job and return its id.
+) -> JobClaim | None:
+    """Claim one queued or stale running import job.
 
-    A job is committed as ``RUNNING`` before it is processed, so a process that
-    dies mid-flight would otherwise leave it ``RUNNING`` forever. A running job
-    older than the lease is reclaimed and its progress is reset.
+    A job is committed as ``RUNNING`` with a fresh ``claim_token`` before it is
+    processed, so a process that dies mid-flight would otherwise leave it
+    ``RUNNING`` forever. A running job older than the lease, as measured by the
+    database clock, is reclaimed with a rotated token; a worker still holding
+    the old token cannot finalize its work.
     """
 
-    now = datetime.now(UTC)
-    stale_before = now - timedelta(minutes=lease_minutes)
+    stale_before = func.now() - timedelta(minutes=lease_minutes)
     with factory() as session, session.begin():
         job = session.execute(
             select(Job)
@@ -98,13 +113,18 @@ def _claim_import_job(
         ).scalar_one_or_none()
         if job is None:
             return None
+        token = uuid.uuid4()
+        # Take the lease start from the database clock too, so a skewed worker
+        # clock cannot shorten or extend the lease it is about to hold.
+        lease_started_at = session.execute(select(func.now())).scalar_one()
         job.status = "RUNNING"
         job.progress = 1
-        job.started_at = now
+        job.started_at = lease_started_at
         job.finished_at = None
         job.error = None
         job.result = None
-        return job.id
+        job.claim_token = token
+        return JobClaim(job_id=job.id, token=token)
 
 
 def _job_result(batch: ImportBatch, outcome_errors: list[dict[str, Any]]) -> dict[str, Any]:
@@ -118,24 +138,76 @@ def _job_result(batch: ImportBatch, outcome_errors: list[dict[str, Any]]) -> dic
     }
 
 
+def _lock_claimed_job(session: Session, claim: JobClaim) -> Job | None:
+    """Lock the job and return it only while this claim is still current."""
+
+    job = session.execute(
+        select(Job)
+        .where(Job.id == claim.job_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    ).scalar_one_or_none()
+    if job is None or job.status != "RUNNING" or job.claim_token != claim.token:
+        return None
+    return job
+
+
+def _finish_job_from_batch(session: Session, job: Job, batch: ImportBatch) -> None:
+    """Set a job result from an already terminal batch without rewriting it."""
+
+    errors = list(batch.errors)
+    if batch.status == "FAILED":
+        JobService(session).fail(
+            job,
+            f"Import failed with {batch.error_count} error(s).",
+            result=_job_result(batch, errors),
+        )
+    else:
+        JobService(session).succeed(job, result=_job_result(batch, errors))
+
+
+def _complete_from_terminal_batch(
+    factory: sessionmaker[Session],
+    claim: JobClaim,
+) -> None:
+    """Finalize a claimed job from a batch another worker already completed."""
+
+    with factory() as session, session.begin():
+        job = _lock_claimed_job(session, claim)
+        if job is None:
+            return
+        batch = session.execute(
+            select(ImportBatch).where(ImportBatch.job_id == claim.job_id)
+        ).scalar_one_or_none()
+        if batch is None or batch.status not in _TERMINAL_BATCH_STATUSES:
+            # Another worker is still validating; let this claim's lease expire.
+            return
+        _finish_job_from_batch(session, job, batch)
+
+
 def _process_import_job(
     factory: sessionmaker[Session],
-    identifier: uuid.UUID,
+    claim: JobClaim,
     *,
     registry: ImportDefinitionRegistry,
 ) -> None:
-    """Process one claimed import job in its own transaction."""
+    """Process one claimed import job in its own transaction.
+
+    The job row is locked and its claim token re-checked in the same transaction
+    that commits the batch and domain rows. A worker that lost its lease rolls
+    back instead of committing a second copy.
+    """
 
     with factory() as session:
-        job = session.get(Job, identifier)
-        if job is None:  # pragma: no cover - the job was deleted mid-flight
-            return
         batch = session.execute(
-            select(ImportBatch).where(ImportBatch.job_id == identifier)
+            select(ImportBatch).where(ImportBatch.job_id == claim.job_id)
         ).scalar_one_or_none()
         if batch is None:  # pragma: no cover - defensive
-            JobService(session).fail(job, "The queued import batch is missing.")
-            session.commit()
+            _record_job_failure(
+                factory,
+                claim,
+                RuntimeError("The queued import batch is missing."),
+            )
             return
 
         service = ImportBatchService(
@@ -147,6 +219,11 @@ def _process_import_job(
         try:
             outcome = service.process_queued(batch)
             errors = [error.as_dict() for error in outcome.errors]
+            job = _lock_claimed_job(session, claim)
+            if job is None:
+                session.rollback()
+                logger.info("import_job_claim_lost id=%s", claim.job_id)
+                return
             if outcome.success:
                 JobService(session).succeed(job, result=_job_result(batch, errors))
             else:
@@ -156,10 +233,15 @@ def _process_import_job(
                     result=_job_result(batch, errors),
                 )
             session.commit()
+        except ImportBatchInProgress:
+            # Another worker already finished (or still holds) the batch. A
+            # terminal batch is a replay; only real crashes are failures.
+            session.rollback()
+            _complete_from_terminal_batch(factory, claim)
         except Exception as exc:
             session.rollback()
-            logger.exception("import_job_failed id=%s", identifier)
-            _record_job_failure(factory, identifier, exc)
+            logger.exception("import_job_failed id=%s", claim.job_id)
+            _record_job_failure(factory, claim, exc)
 
 
 def _job_failure_errors(exc: Exception) -> list[dict[str, Any]]:
@@ -179,31 +261,29 @@ def _job_failure_errors(exc: Exception) -> list[dict[str, Any]]:
 
 def _record_job_failure(
     factory: sessionmaker[Session],
-    identifier: uuid.UUID,
+    claim: JobClaim,
     exc: Exception,
 ) -> None:
-    """Record a crashed import job, its error report, audit and event."""
+    """Record a crashed import job, its error report, audit and event.
+
+    A terminal job is returned immediately. If the batch is already terminal,
+    the job result is rebuilt from the stored batch as a replay; its errors,
+    audit trail and outbox event are never rewritten.
+    """
 
     errors = _job_failure_errors(exc)
     with factory() as failure_session, failure_session.begin():
-        failed_job = failure_session.get(Job, identifier)
-        if failed_job is None:  # pragma: no cover - the job was deleted mid-flight
-            return
-        if failed_job.status == "SUCCEEDED":
+        failed_job = _lock_claimed_job(failure_session, claim)
+        if failed_job is None:
             return
         failed_batch = failure_session.execute(
-            select(ImportBatch).where(ImportBatch.job_id == identifier)
+            select(ImportBatch).where(ImportBatch.job_id == claim.job_id)
         ).scalar_one_or_none()
         if failed_batch is None:  # pragma: no cover - defensive
             JobService(failure_session).fail(failed_job, str(exc))
             return
-        if failed_batch.status in {"COMMITTED", "VALIDATED"}:
-            # The domain transaction committed but the job update was lost;
-            # never rewrite a completed import as failed.
-            JobService(failure_session).succeed(
-                failed_job,
-                result=_job_result(failed_batch, []),
-            )
+        if failed_batch.status in _TERMINAL_BATCH_STATUSES:
+            _finish_job_from_batch(failure_session, failed_job, failed_batch)
             return
 
         before_status = failed_batch.status
@@ -224,18 +304,21 @@ def _record_job_failure(
             after={"status": "FAILED", "error_count": len(errors)},
             reason=str(exc),
         )
-        OutboxService(failure_session).add(
-            event_type="import.batch.failed",
-            aggregate_type="IMPORT_BATCH",
-            aggregate_id=str(failed_batch.id),
-            payload={
-                "batch_id": str(failed_batch.id),
-                "definition_key": failed_batch.definition_key,
-                "checksum": failed_batch.checksum,
-                "error_count": len(errors),
-                "error": str(exc),
-            },
-        )
+        if not failed_batch.dry_run:
+            # A dry run changes no domain rows, so it must not emit an event
+            # that downstream integrations could mistake for a real failure.
+            OutboxService(failure_session).add(
+                event_type="import.batch.failed",
+                aggregate_type="IMPORT_BATCH",
+                aggregate_id=str(failed_batch.id),
+                payload={
+                    "batch_id": str(failed_batch.id),
+                    "definition_key": failed_batch.definition_key,
+                    "checksum": failed_batch.checksum,
+                    "error_count": len(errors),
+                    "error": str(exc),
+                },
+            )
         JobService(failure_session).fail(
             failed_job,
             str(exc),
@@ -260,14 +343,14 @@ def process_once(
         batch_size=resolved.outbox_batch_size,
     ).dispatch_once()
 
-    job_id = _claim_import_job(
+    claim = _claim_import_job(
         factory,
         lease_minutes=resolved.worker_lease_minutes,
     )
-    if job_id is None:
+    if claim is None:
         return WorkerRun(jobs_processed=0, outbox_dispatched=outbox_dispatched)
 
-    _process_import_job(factory, job_id, registry=registry or DEFAULT_IMPORT_REGISTRY)
+    _process_import_job(factory, claim, registry=registry or DEFAULT_IMPORT_REGISTRY)
     return WorkerRun(jobs_processed=1, outbox_dispatched=outbox_dispatched)
 
 
