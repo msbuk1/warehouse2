@@ -2,12 +2,12 @@
 
 - **Initiative:** `warehouse2-erp-core`
 - **Status:** Planning only. Nothing in this folder is implemented.
-- **Sources of truth:** [`CONTEXT.md`](../../CONTEXT.md), [`docs/00-domain/ERP_DOMAIN_MODEL.md`](../../docs/00-domain/ERP_DOMAIN_MODEL.md), [`docs/01-requirements/README.md`](../../docs/01-requirements/README.md), ADRs 0001–0017 in [`docs/adr/`](../../docs/adr/).
+- **Sources of truth:** [`CONTEXT.md`](../../CONTEXT.md), [`docs/00-domain/ERP_DOMAIN_MODEL.md`](../../docs/00-domain/ERP_DOMAIN_MODEL.md), [`docs/01-requirements/README.md`](../../docs/01-requirements/README.md), ADRs 0001–0018 in [`docs/adr/`](../../docs/adr/).
 - **When this plan and the model disagree:** the model wins. When the model and an ADR disagree, the later ADR wins.
 
 ## Overview
 
-This plan turns the canonical ERP rules into 28 dependency-ordered vertical slices. Each slice has one owning aggregate, a write path through a use case, its own API, the screens it needs, and tests named after the rule IDs it implements. The slices follow the real business checkpoints — master data, ledger, stock, buying, selling, planning and reporting — rather than technical layers.
+This plan turns the canonical ERP rules into 29 dependency-ordered vertical slices. Each slice has one owning aggregate, a write path through a use case, its own API, the screens it needs, and tests named after the rule IDs it implements. The slices follow the real business checkpoints — master data, ledger, stock, buying, selling, planning and reporting — rather than technical layers.
 
 The ordering is deliberate. Nothing that posts to the ledger starts before the ledger and its account determination exist. Nothing that moves stock starts before the stock engine exists. Nothing that invoices starts before receipts or shipments exist. The dependency table shows what can run in parallel and what must wait.
 
@@ -31,6 +31,7 @@ These are settled and are not reopened by this plan:
 | Opening balances load through one privileged, audited cutover path. The trial balance posts as one journal excluding the AR, AP and inventory control accounts; opening AR/AP items post their gross outstanding with no VAT posting and are excluded from VAT returns and cutoffs; opening stock posts an `IN` movement. Sign-off requires the detail to equal the control lines and the Opening Balance account to be zero. | ADR-0015 |
 | Bulk master data import uses one shared CSV engine: whole-file validation, per-row errors, dry run, atomic commit, checksum idempotency and audit. Create is the default; update matches on the immutable code and reports changes; import never deletes. | ADR-0016 |
 | A payment run proposes due supplier invoices, nets off credits and debit notes, is reviewed and confirmed (no approval), posts one payment per supplier through the feature-12 aggregate, and produces one bank file and remittances. The file format is DEC-32. | ADR-0017 |
+| Statements are built from posted records only, stored per version and delivered as PDFs. Reminder policies produce suggestions that a user releases; the scheduler never sends. Paid, disputed, held and promised accounts are excluded, and credit holds block new acknowledgments. | ADR-0018 |
 | WAC is calculated at goods receipt at PO cost. The purchase invoice clears GRNI and posts price variance; it does not re-blend WAC. | DEC-02, `CONTEXT.md` |
 | COGS posts at shipment; revenue posts at invoice issue. | DEC-03, `CONTEXT.md` |
 | FEFO where expiry is tracked, FIFO otherwise, configurable per product. Sellable stock excludes virtual locations. | DEC-04, DEC-21, `CONTEXT.md` |
@@ -80,7 +81,7 @@ Open decisions must be signed off before the affected feature starts. A gate is 
 | DEC-31 | Open | Credit limit blocks by default; permissioned override with reason | 15 |
 | DEC-32 | Recorded | Payment-run output: BACS Standard 18 | — |
 
-ADR-0009, ADR-0010, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016 and ADR-0017 are recorded policies, not open gates.
+ADR-0009, ADR-0010, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017 and ADR-0018 are recorded policies, not open gates.
 
 ## Stack
 
@@ -167,6 +168,12 @@ Existing settings are read with the `WAREHOUSE2_` prefix (see `backend/app/core/
 | `WAREHOUSE2_QUERY_DEFAULT_LIMIT` | Default query row cap | 22 |
 | `WAREHOUSE2_QUERY_MAX_LIMIT` | Hard query row cap | 22 |
 | `WAREHOUSE2_QUERY_TIMEOUT_MS` | Statement timeout for query-builder SQL | 22 |
+| `WAREHOUSE2_SMTP_HOST` | SMTP host for statements and reminders | 25 |
+| `WAREHOUSE2_SMTP_PORT` | SMTP port | 25 |
+| `WAREHOUSE2_SMTP_USERNAME` | SMTP username | 25 |
+| `WAREHOUSE2_SMTP_PASSWORD` | SMTP password | 25 |
+| `WAREHOUSE2_SMTP_FROM` | From address for statements and reminders | 25 |
+| `WAREHOUSE2_SMTP_USE_TLS` | Use STARTTLS for SMTP | 25 |
 | `VITE_API_BASE_URL` | SPA API base URL | 02 |
 
 Secrets live only in the git-ignored `.env`; `.env.example` carries placeholders. Never print or commit secret values.
@@ -228,6 +235,7 @@ Also required when the OpenAPI contract changes: regenerate the client, typechec
 | 22 | Query report writer | 01, 03, 21 | — | Dedicated reporting role; visual + raw SQL; read-only; timeout, row cap, audit |
 | 23 | Bulk master data import | 01, 04, 05, 06C, 14 | — | Templates, dry run, per-row errors, create/update, import centre; master data only |
 | 24 | Payment runs | 12, 13 | DEC-16, DEC-32 | Proposal, review, confirm, bank file and remittances; reuses the payment aggregate |
+| 25 | Customer statements and credit control | 17, 21 | — | Statements, reminder policies and suggestions, disputes, promises, credit holds, customer history |
 
 Feature 02 is the UI prerequisite for every feature that ships screens. Backend work can start before the shell is finished, but a feature is not done until its screens use the shell and the generated client.
 
@@ -246,6 +254,7 @@ Feature 02 is the UI prerequisite for every feature that ships screens. Backend 
 | 7 | 11, 12, 17 | 11 needs 10+06A+06C; 12 needs 11+06A; 17 needs 12+16+06A+06C |
 | 8 | 13, 21 | 13 needs 12; 21 needs all posting slices |
 | 8a | 24 | 12+13; after DEC-32 |
+| 8b | 25 | 17+21 |
 | 9 | 22 | Needs the reporting views from 21 and the permissions from 03 |
 | 10 | 00 | Every slice it posts through, plus 21 for the reconciliation reports; built last |
 
@@ -280,6 +289,7 @@ Safe parallel groups once stage 3a is complete: P2P (09–13) and O2C pricing/or
 | R2R-63…R2R-64 | 00 |
 | R2R-65 | 00, 06 |
 | R2R-66…R2R-70 | 24 |
+| R2R-71…R2R-75 | 25 |
 | O2C-01…O2C-06 | 15 |
 | O2C-07…O2C-15 | 14 |
 | O2C-16…O2C-24 | 15, 16 |

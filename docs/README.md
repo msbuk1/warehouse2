@@ -123,6 +123,7 @@ docs/
 | `adr/0015-opening-balances-and-go-live-cutover.md` | Opening balances load through one cutover path; AR/AP items post gross with no VAT; reconciliations gate sign-off | R2R, P2P, O2C | **Accepted** |
 | `adr/0016-bulk-master-data-import.md` | One CSV import engine: whole-file validation, dry run, atomic commit, checksum idempotency; create by default, update by immutable code | All | **Accepted** |
 | `adr/0017-payment-runs.md` | Payment runs propose, review and confirm supplier payments through the feature-12 aggregate; bank file and remittances; no approval | R2R, P2P | **Accepted** |
+| `adr/0018-customer-statements-and-credit-control.md` | Statements built from posted records and stored per version; reviewed reminder suggestions, disputes, promises and credit holds | R2R, O2C | **Accepted** |
 
 ## Rule IDs
 
@@ -131,7 +132,7 @@ The canonical model uses stable IDs in the form `PREFIX-NN`:
 | Prefix | Scope | Count |
 |---|---|---|
 | `X` | Cross-cutting rules | 30 |
-| `R2R` | Record to Report | 70 |
+| `R2R` | Record to Report | 75 |
 | `O2C` | Order to Cash | 37 |
 | `P2P` | Procure to Pay | 25 |
 | `P2I` | Plan to Inventory | 35 |

@@ -120,6 +120,9 @@ Capture financial consequences of O2C, P2P and inventory in a double-entry ledge
 | `PurchaseInvoice` / `PurchaseInvoiceLine` | Supplier payable document | PO, receipt, debit note, journal |
 | `Payment` / `PaymentAllocation` | Money in/out and allocation to invoices | bank account, invoice, journal |
 | `PaymentRun` / `PaymentRunLine` | Supplier payment batch: proposal, review, confirmation and output | bank account; payments; purchase invoices and credits |
+| `StatementRun` / `Statement` | Customer statement batch and one stored, versioned statement per customer | customer; posted invoices, credit notes and receipts |
+| `ReminderPolicy` / `Reminder` / `ReminderInvoice` | Ordered dunning steps, suggested or released reminders, and the invoices they cover | customer; policy step; invoices; template |
+| `PromiseToPay` / `InvoiceDispute` | Credit-control holds on chasing: a promised payment date or a disputed invoice | customer; invoice |
 | `BankAccount` / `BankTransaction` | Company bank account and statement lines | GL account, payment, reconciliation |
 | `PartyCredit` (proposed) | Unapplied customer/supplier credit | payment or credit note origin |
 | `CutoverState` / `OpeningBatch` | Go-live cutover state and one import batch (trial balance, AR, AP or stock) | opening journal; opening invoices; opening stock movements |
@@ -172,6 +175,11 @@ flowchart LR
 | R2R-18 | Credit notes reduce the original invoice balance first. Any excess becomes an unapplied customer credit (see R2R-34). VAT impact is in the credit-note issue period. | `PROC` |
 | R2R-19 | Voided invoices are excluded from VAT returns and aged receivables. Credit notes reduce the relevant boxes in their issue period, not the original invoice period. | `INV` |
 | R2R-20 | A sales return is executed as a stock receipt plus a credit note. The credit note alone does not move stock; the stock receipt alone does not reduce the receivable. | `PROC` |
+| R2R-71 | A statement run produces one statement per selected customer for a date range: opening balance, posted invoices, credit notes, receipts and adjustments in the period, closing balance and ageing as at the statement end date. Only posted records appear. Re-issuing a statement creates a new version and never deletes the previous one. | `CALC` |
+| R2R-72 | A reminder policy defines ordered steps by days overdue, each with a template and an active flag. A daily run creates suggestions for customers with invoices past due; nothing is sent until a user releases the suggestion. The scheduler never sends by itself. | `PROC` |
+| R2R-73 | A reminder covers only invoices that are past due, unpaid, not disputed, and belong to a customer who is not on credit hold or under an active promise to pay. An invoice never appears twice at the same step, and one reminder per customer covers all eligible invoices. The next step requires the configured interval. | `INV` |
+| R2R-74 | A customer credit hold, an invoice dispute and a promise to pay each require a reason, permission and audit. A hold blocks new acknowledgments (O2C-02) and reminder sends; a dispute excludes the invoice from reminders but not from statements or ageing; a promise suppresses reminders until its date, and a broken promise resumes them. | `PROC` |
+| R2R-75 | Statements and reminders are rendered as PDFs, stored against the customer account and delivered by the configured mail adapter or downloaded for printing. Each issue records the documents, step, contact and delivery outcome; failures are reported and retried, and history is never deleted. | `PROC` |
 
 ### 3.6 Purchase invoicing and payables
 
@@ -329,7 +337,7 @@ ap_balance = invoice_gross − Σ applied_payments
 
 ### 3.12 Events
 
-`SalesInvoiceIssued`, `SalesInvoiceVoided`, `CreditNoteIssued`, `PurchaseInvoiceRecorded`, `PurchaseInvoiceVoided`, `DebitNoteIssued`, `PaymentPosted`, `PaymentReversed`, `JournalPosted`, `JournalReversed`, `RecurringJournalSuggested`, `RecurringJournalPosted`, `ScheduledReversalPosted`, `ScheduledReversalException`, `FiscalYearClosed`, `YearEndRolloverPosted`, `PeriodClosed`, `BankReconciled`, `OpeningBatchPosted`, `CutoverSignedOff`, `PaymentRunConfirmed`.
+`SalesInvoiceIssued`, `SalesInvoiceVoided`, `CreditNoteIssued`, `PurchaseInvoiceRecorded`, `PurchaseInvoiceVoided`, `DebitNoteIssued`, `PaymentPosted`, `PaymentReversed`, `JournalPosted`, `JournalReversed`, `RecurringJournalSuggested`, `RecurringJournalPosted`, `ScheduledReversalPosted`, `ScheduledReversalException`, `FiscalYearClosed`, `YearEndRolloverPosted`, `PeriodClosed`, `BankReconciled`, `OpeningBatchPosted`, `CutoverSignedOff`, `PaymentRunConfirmed`, `StatementIssued`, `ReminderIssued`, `CreditHoldChanged`, `PromiseToPayRecorded`.
 
 ### 3.13 Opening balances and go-live cutover
 
