@@ -226,13 +226,16 @@ def test_X_17_password_change_revokes_sessions(
         sign_in(first, platform_engine, "password-user", PASSWORD)
         sign_in(second, platform_engine, "password-user", PASSWORD)
 
-        changed = second.post(
-            "/api/v1/auth/password",
-            json={
-                "current_password": PASSWORD,
-                "new_password": "new-password-123456",
-            },
-        )
+        payload = {
+            "current_password": PASSWORD,
+            "new_password": "new-password-123456",
+        }
+        denied = second.post("/api/v1/auth/password", json=payload)
+        assert denied.status_code == 403
+        assert denied.json()["error"]["code"] == "reauthentication_required"
+
+        reauthenticate(second, platform_engine, "password-user", PASSWORD)
+        changed = second.post("/api/v1/auth/password", json=payload)
         assert changed.status_code == 204, changed.text
 
         assert first.get("/api/v1/auth/session").json()["status"] == "expired"

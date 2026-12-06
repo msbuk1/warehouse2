@@ -21,6 +21,7 @@ from app.domains.identity.dependencies import (
     current_actor,
     require_any_permission,
     require_authenticated,
+    require_identity_administration,
     require_permission,
     require_reauthentication,
 )
@@ -161,6 +162,7 @@ __all__ = [
     "require_any_permission",
     "require_authenticated",
     "require_idempotency",
+    "require_identity_administration",
     "require_if_match",
     "require_permission",
     "require_reauthentication",

@@ -10,6 +10,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from app.core.errors import PermissionDeniedError
+from app.domains.identity.context import ActorContext
 from app.domains.identity.models import APPROVAL_DOCUMENT_TYPES
 
 
@@ -254,6 +256,48 @@ PERMISSION_CATALOGUE: tuple[PermissionDefinition, ...] = (
     ),
 )
 
+# Scopes that may change access, money configuration or bank details. A session
+# exercising any of them must hold a verified MFA factor (X-17), regardless of
+# how the permission was obtained (direct grant, edited role bundle or role
+# flag). Matching is exact for the manage scopes and by prefix for families.
+SENSITIVE_PERMISSION_PREFIXES: tuple[str, ...] = (
+    "identity:users:manage",
+    "identity:roles:manage",
+    "identity:grants:",
+    "identity:mfa:",
+    "identity:sessions:",
+    "identity:break_glass:",
+    "approvals:thresholds:",
+    "accounting:period:",
+    "partners:banking:",
+    "system:admin",
+)
+
+SENSITIVE_PERMISSIONS: frozenset[str] = frozenset(
+    definition.code
+    for definition in PERMISSION_CATALOGUE
+    if any(
+        definition.code == prefix or definition.code.startswith(prefix)
+        for prefix in SENSITIVE_PERMISSION_PREFIXES
+    )
+)
+
+
+# Permissions the break-glass bundle must never carry: they would let a
+# time-bound emergency session mint permanent access (X-18). The identity
+# routes also reject these mutations while break-glass is active.
+BREAK_GLASS_WITHHELD_PERMISSIONS: frozenset[str] = frozenset(
+    {
+        "identity:users:manage",
+        "identity:roles:manage",
+        "identity:grants:manage",
+        "identity:mfa:reset",
+        "identity:sessions:manage",
+        "identity:break_glass:request",
+        "system:admin",
+    }
+)
+
 ADMINISTRATOR_CODE = "ADMINISTRATOR"
 FINANCE_CODE = "FINANCE"
 OPERATIONS_CODE = "OPERATIONS"
@@ -321,7 +365,8 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "reports:view",
         }
     ),
-    BREAK_GLASS_CODE: frozenset(item.code for item in PERMISSION_CATALOGUE),
+    BREAK_GLASS_CODE: frozenset(item.code for item in PERMISSION_CATALOGUE)
+    - BREAK_GLASS_WITHHELD_PERMISSIONS,
 }
 
 ROLE_DEFINITIONS: tuple[dict[str, object], ...] = (
@@ -369,7 +414,28 @@ ROLE_DEFINITIONS: tuple[dict[str, object], ...] = (
 
 ROLE_PERMISSION_BUNDLES: dict[str, frozenset[str]] = _ROLE_PERMISSIONS
 
-PERMISSION_CATALOGUE_VERSION = "2026-12-06.2"
+PERMISSION_CATALOGUE_VERSION = "2026-12-06.3"
+
+assert {definition.code for definition in PERMISSION_CATALOGUE} >= BREAK_GLASS_WITHHELD_PERMISSIONS
+
+
+def is_sensitive_permission(scope: str) -> bool:
+    """Return whether exercising ``scope`` requires a verified MFA factor."""
+
+    return scope in SENSITIVE_PERMISSIONS
+
+
+def ensure_not_break_glass(actor: ActorContext, action: str) -> None:
+    """Reject permanent access changes made under time-bound break-glass (X-18)."""
+
+    if actor.is_break_glass:
+        raise PermissionDeniedError(
+            "Break-glass access cannot change users, roles or grants.",
+            details={
+                "policy": "no_break_glass_identity_mutation",
+                "action": action,
+            },
+        )
 
 
 @dataclass(frozen=True)

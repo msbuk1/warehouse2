@@ -126,19 +126,33 @@ outbox in `WAREHOUSE2_OUTBOX_BATCH_SIZE` batches:
 drive it without the polling loop.
 
 The API refuses to start in `staging` or `production` while
-`WAREHOUSE2_SECRET_KEY` still holds the local development default, while
-`WAREHOUSE2_SESSION_COOKIE_SECURE` is false, while
+`WAREHOUSE2_SECRET_KEY` is a development/example placeholder (including the
+built-in default and any `replace-with`/`change-me` value) or is shorter than 32
+characters, while `WAREHOUSE2_SESSION_COOKIE_SECURE` is false, while
 `WAREHOUSE2_FIELD_ENCRYPTION_KEY` is missing, or while `WAREHOUSE2_SCRYPT_N` is
 below `131072`. Set all four before deploying. Local development and tests may
 keep the defaults; local and test derive the field key from
 `WAREHOUSE2_SECRET_KEY` with HMAC-SHA256 over the fixed context
 `warehouse2:field-encryption:v1`.
 
-MFA secrets are stored encrypted. Self-service enrolment and replacement
-require a fresh re-authentication (and therefore the current TOTP when a
-factor is already confirmed), administrator resets require
-`identity:mfa:reset` plus re-authentication and are audited, accepted TOTP time
-steps cannot be replayed, and a password or MFA change revokes other sessions.
+MFA secrets are stored encrypted. A verified factor is required not only by
+the administrator and finance role flags but by any session holding a sensitive
+scope: identity administration (`identity:users:manage`, `identity:roles:manage`,
+`identity:grants:*`, `identity:mfa:*`, `identity:sessions:*`,
+`identity:break_glass:*`, `system:admin`), approval-threshold management, period
+close or bank details (`partners:banking:*`). The set lives in
+`app/domains/identity/policy.py`. Self-service enrolment and replacement require
+a fresh re-authentication (and therefore the current TOTP when a factor is
+already confirmed); a replacement is staged in `pending_secret` and the old
+factor stays valid until the new one is verified. Administrator resets require
+`identity:mfa:reset` plus re-authentication and are audited. Accepted TOTP time
+steps cannot be replayed, failed-factor counters increment atomically, and a
+password, grant, role-bundle or MFA change revokes affected sessions.
+
+Break-glass access is time-bound and audited. Its bundle deliberately excludes
+user, role, grant, MFA-reset, session and system administration scopes, and the
+identity routes and services reject those mutations while break-glass is active,
+so an emergency session cannot mint permanent access.
 
 ## Endpoints
 

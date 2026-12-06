@@ -18,6 +18,7 @@ from app.core.config import Settings
 from app.core.db import get_db
 from app.core.errors import AuthenticationRequiredError, ReauthenticationRequiredError
 from app.domains.identity.context import ActorContext, PermissionScope
+from app.domains.identity.policy import ensure_not_break_glass
 from app.domains.identity.service import SessionService
 
 
@@ -98,12 +99,7 @@ def require_any_permission(*scopes: str) -> Callable[..., PermissionScope]:
     return dependency
 
 
-def require_reauthentication(
-    request: Request,
-    actor: Annotated[ActorContext, Depends(require_authenticated)],
-) -> ActorContext:
-    """Require a recent password (+ TOTP) confirmation for a privileged action."""
-
+def _ensure_reauthenticated(request: Request, actor: ActorContext) -> None:
     settings: Settings = request.app.state.settings
     if actor.reauthenticated_at is None:
         raise ReauthenticationRequiredError()
@@ -111,6 +107,31 @@ def require_reauthentication(
     expires = actor.reauthenticated_at + timedelta(minutes=settings.reauthentication_minutes)
     if moment > expires:
         raise ReauthenticationRequiredError()
+
+
+def require_reauthentication(
+    request: Request,
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
+) -> ActorContext:
+    """Require a recent password (+ TOTP) confirmation for a privileged action."""
+
+    _ensure_reauthenticated(request, actor)
+    return actor
+
+
+def require_identity_administration(
+    request: Request,
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
+) -> ActorContext:
+    """Re-authenticated actor that is not acting under break-glass (X-18).
+
+    Break-glass is time-bound emergency access. It may operate the business but
+    it may never change users, roles or grants, because that would turn the
+    temporary grant into permanent access.
+    """
+
+    ensure_not_break_glass(actor, request.url.path)
+    _ensure_reauthenticated(request, actor)
     return actor
 
 
@@ -120,6 +141,7 @@ __all__ = [
     "current_actor",
     "require_any_permission",
     "require_authenticated",
+    "require_identity_administration",
     "require_permission",
     "require_reauthentication",
     "session_token",

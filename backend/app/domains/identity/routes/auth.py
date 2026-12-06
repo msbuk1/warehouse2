@@ -341,7 +341,7 @@ def verify_enrolment(
     actor: Annotated[ActorContext, Depends(require_reauthentication)],
     _permission: Annotated[PermissionScope, Depends(require_permission("identity:self"))],
 ) -> AuthenticatedSessionOut:
-    """Verify a code against the current user's own credential."""
+    """Verify a code against the pending or unconfirmed own credential."""
 
     settings = _settings(request)
     if actor.session_id is None:  # pragma: no cover - authenticated actors have a session
@@ -350,7 +350,7 @@ def verify_enrolment(
     mfa = MfaService(session, settings)
     credential = mfa.credential_for(user.id)
     was_confirmed = credential is not None and credential.confirmed_at is not None
-    if not mfa.verify(user, payload.code, request_id=_request_id(request)):
+    if not mfa.verify_pending(user, payload.code, request_id=_request_id(request)):
         AuditService(session).record(
             actor=user.login,
             action="identity.mfa_failed",
@@ -487,10 +487,10 @@ def change_password(
     payload: ChangePasswordRequest,
     request: Request,
     session: Annotated[Session, Depends(get_db)],
-    actor: Annotated[ActorContext, Depends(require_authenticated)],
+    actor: Annotated[ActorContext, Depends(require_reauthentication)],
     _permission: Annotated[PermissionScope, Depends(require_permission("identity:self"))],
 ) -> Response:
-    """Change the current user's password after checking the old one."""
+    """Change the current user's password after fresh re-authentication."""
 
     settings = _settings(request)
     user = UserService(session, settings).get_user(actor.user_id)

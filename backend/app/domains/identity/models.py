@@ -301,6 +301,7 @@ class MfaCredential(Base):
         unique=True,
     )
     secret: Mapped[str] = mapped_column(String(255), nullable=False)
+    pending_secret: Mapped[str | None] = mapped_column(String(255), nullable=True)
     confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     last_used_counter: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
@@ -316,7 +317,13 @@ class MfaCredential(Base):
 
     user: Mapped[AppUser] = relationship(back_populates="mfa_credential")
 
-    __table_args__ = (CheckConstraint("length(secret) BETWEEN 16 AND 255", name="secret_length"),)
+    __table_args__ = (
+        CheckConstraint("length(secret) BETWEEN 16 AND 255", name="secret_length"),
+        CheckConstraint(
+            "pending_secret IS NULL OR length(pending_secret) BETWEEN 16 AND 255",
+            name="pending_secret_length",
+        ),
+    )
 
 
 class ApprovalThreshold(Base, TimestampMixin):

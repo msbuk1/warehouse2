@@ -16,6 +16,19 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 _LOG_LEVELS = frozenset({"CRITICAL", "ERROR", "WARNING", "INFO", "DEBUG", "NOTSET"})
 _LOG_LEVEL_ALIASES = {"WARN": "WARNING", "FATAL": "CRITICAL"}
 _DEFAULT_SECRET_KEY = "local-development-session-key-change-me"
+_KNOWN_PLACEHOLDER_SECRET_KEYS = frozenset(
+    {
+        _DEFAULT_SECRET_KEY,
+        "local-development-session-key",
+        "replace-with-a-long-random-string",
+        "replace-with-a-long-random-secret",
+        "replace-with-a-strong-secret",
+        "change-me",
+        "changeme",
+    }
+)
+_PLACEHOLDER_SECRET_MARKERS = ("replace-with", "change-me", "changeme", "placeholder")
+_MIN_PRODUCTION_SECRET_LENGTH = 32
 _FIELD_KEY_CONTEXT = b"warehouse2:field-encryption:v1"
 _PRODUCTION_ENVIRONMENTS = frozenset({"staging", "production"})
 
@@ -133,10 +146,20 @@ class Settings(BaseSettings):
     def _reject_insecure_production_defaults(self) -> Settings:
         if self.environment not in _PRODUCTION_ENVIRONMENTS:
             return self
-        if self.secret_key.get_secret_value() == _DEFAULT_SECRET_KEY:
+        secret = self.secret_key.get_secret_value()
+        lowered = secret.lower()
+        if secret in _KNOWN_PLACEHOLDER_SECRET_KEYS or any(
+            marker in lowered for marker in _PLACEHOLDER_SECRET_MARKERS
+        ):
             raise ValueError(
-                "secret_key still uses the local development default; set "
-                "WAREHOUSE2_SECRET_KEY before running in staging or production."
+                "secret_key still uses a development or example placeholder; set "
+                "WAREHOUSE2_SECRET_KEY to a long random value before running in "
+                "staging or production."
+            )
+        if len(secret) < _MIN_PRODUCTION_SECRET_LENGTH:
+            raise ValueError(
+                f"secret_key must be at least {_MIN_PRODUCTION_SECRET_LENGTH} characters "
+                "in staging and production."
             )
         if not self.session_cookie_secure:
             raise ValueError("session_cookie_secure must be true in staging and production.")

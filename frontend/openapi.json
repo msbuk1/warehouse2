@@ -260,7 +260,7 @@
           "auth"
         ],
         "summary": "Confirm own MFA enrolment",
-        "description": "Verify a code against the current user's own credential.",
+        "description": "Verify a code against the pending or unconfirmed own credential.",
         "operationId": "verify_enrolment_api_v1_auth_mfa_enrol_verify_post",
         "requestBody": {
           "content": {
@@ -386,7 +386,7 @@
           "auth"
         ],
         "summary": "Change own password",
-        "description": "Change the current user's password after checking the old one.",
+        "description": "Change the current user's password after fresh re-authentication.",
         "operationId": "change_password_api_v1_auth_password_post",
         "requestBody": {
           "content": {

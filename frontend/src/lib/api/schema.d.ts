@@ -155,7 +155,7 @@ export interface paths {
         put?: never;
         /**
          * Confirm own MFA enrolment
-         * @description Verify a code against the current user's own credential.
+         * @description Verify a code against the pending or unconfirmed own credential.
          */
         post: operations["verify_enrolment_api_v1_auth_mfa_enrol_verify_post"];
         delete?: never;
@@ -215,7 +215,7 @@ export interface paths {
         put?: never;
         /**
          * Change own password
-         * @description Change the current user's password after checking the old one.
+         * @description Change the current user's password after fresh re-authentication.
          */
         post: operations["change_password_api_v1_auth_password_post"];
         delete?: never;

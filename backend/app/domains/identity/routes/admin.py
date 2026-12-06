@@ -18,6 +18,7 @@ from app.api.deps import (
     pagination,
     require_authenticated,
     require_idempotency,
+    require_identity_administration,
     require_permission,
     require_reauthentication,
 )
@@ -143,7 +144,7 @@ def create_user(
     payload: UserCreateRequest,
     request: Request,
     session: Annotated[Session, Depends(get_db)],
-    actor: Annotated[ActorContext, Depends(require_reauthentication)],
+    actor: Annotated[ActorContext, Depends(require_identity_administration)],
     _permission: Annotated[PermissionScope, Depends(require_permission("identity:users:manage"))],
     idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
 ) -> UserOut:
@@ -194,7 +195,7 @@ def update_user(
     payload: UserUpdateRequest,
     request: Request,
     session: Annotated[Session, Depends(get_db)],
-    actor: Annotated[ActorContext, Depends(require_reauthentication)],
+    actor: Annotated[ActorContext, Depends(require_identity_administration)],
     _permission: Annotated[PermissionScope, Depends(require_permission("identity:users:manage"))],
     idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
 ) -> UserOut:
@@ -225,7 +226,7 @@ def set_user_roles(
     payload: UserRolesRequest,
     request: Request,
     session: Annotated[Session, Depends(get_db)],
-    actor: Annotated[ActorContext, Depends(require_reauthentication)],
+    actor: Annotated[ActorContext, Depends(require_identity_administration)],
     _permission: Annotated[PermissionScope, Depends(require_permission("identity:users:manage"))],
     idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
 ) -> UserOut:
@@ -253,7 +254,7 @@ def set_user_permissions(
     payload: UserPermissionsRequest,
     request: Request,
     session: Annotated[Session, Depends(get_db)],
-    actor: Annotated[ActorContext, Depends(require_reauthentication)],
+    actor: Annotated[ActorContext, Depends(require_identity_administration)],
     _permission: Annotated[PermissionScope, Depends(require_permission("identity:grants:manage"))],
     idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
 ) -> UserOut:
@@ -280,7 +281,7 @@ def reset_user_mfa(
     user_id: uuid.UUID,
     request: Request,
     session: Annotated[Session, Depends(get_db)],
-    actor: Annotated[ActorContext, Depends(require_reauthentication)],
+    actor: Annotated[ActorContext, Depends(require_identity_administration)],
     _permission: Annotated[PermissionScope, Depends(require_permission("identity:mfa:reset"))],
     idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
 ) -> Response:
@@ -301,7 +302,7 @@ def revoke_user_sessions(
     user_id: uuid.UUID,
     request: Request,
     session: Annotated[Session, Depends(get_db)],
-    actor: Annotated[ActorContext, Depends(require_reauthentication)],
+    actor: Annotated[ActorContext, Depends(require_identity_administration)],
     _permission: Annotated[
         PermissionScope, Depends(require_permission("identity:sessions:manage"))
     ],
@@ -347,7 +348,7 @@ def create_role(
     payload: RoleCreateRequest,
     request: Request,
     session: Annotated[Session, Depends(get_db)],
-    actor: Annotated[ActorContext, Depends(require_reauthentication)],
+    actor: Annotated[ActorContext, Depends(require_identity_administration)],
     _permission: Annotated[PermissionScope, Depends(require_permission("identity:roles:manage"))],
     idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
 ) -> RoleOut:
@@ -394,7 +395,7 @@ def update_role(
     payload: RoleUpdateRequest,
     request: Request,
     session: Annotated[Session, Depends(get_db)],
-    actor: Annotated[ActorContext, Depends(require_reauthentication)],
+    actor: Annotated[ActorContext, Depends(require_identity_administration)],
     _permission: Annotated[PermissionScope, Depends(require_permission("identity:roles:manage"))],
     idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
 ) -> RoleOut:
@@ -424,7 +425,7 @@ def set_role_permissions(
     payload: RolePermissionsRequest,
     request: Request,
     session: Annotated[Session, Depends(get_db)],
-    actor: Annotated[ActorContext, Depends(require_reauthentication)],
+    actor: Annotated[ActorContext, Depends(require_identity_administration)],
     _permission: Annotated[PermissionScope, Depends(require_permission("identity:roles:manage"))],
     idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
 ) -> RoleOut:
@@ -687,7 +688,7 @@ def grant_break_glass(
     payload: BreakGlassRequest,
     request: Request,
     session: Annotated[Session, Depends(get_db)],
-    actor: Annotated[ActorContext, Depends(require_reauthentication)],
+    actor: Annotated[ActorContext, Depends(require_identity_administration)],
     _permission: Annotated[
         PermissionScope, Depends(require_permission("identity:break_glass:request"))
     ],
@@ -717,7 +718,7 @@ def revoke_break_glass(
     assignment_id: uuid.UUID,
     request: Request,
     session: Annotated[Session, Depends(get_db)],
-    actor: Annotated[ActorContext, Depends(require_reauthentication)],
+    actor: Annotated[ActorContext, Depends(require_identity_administration)],
     _permission: Annotated[
         PermissionScope, Depends(require_permission("identity:break_glass:request"))
     ],

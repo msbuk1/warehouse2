@@ -61,3 +61,40 @@ def test_custom_session_secret_is_accepted_in_production() -> None:
     )
 
     assert settings.environment == "production"
+
+
+@pytest.mark.parametrize("environment", ["staging", "production"])
+@pytest.mark.parametrize(
+    "secret",
+    [
+        "local-development-session-key-change-me",
+        "local-development-session-key",
+        "replace-with-a-long-random-string",
+        "replace-with-a-strong-secret-value",
+        "change-me-before-deploying-this-secret",
+        "my-placeholder-secret-value-here",
+    ],
+)
+def test_placeholder_session_secret_is_rejected_in_production(
+    environment: str, secret: str
+) -> None:
+    with pytest.raises(ValidationError):
+        Settings(
+            environment=environment,
+            secret_key=SecretStr(secret),
+            session_cookie_secure=True,
+            field_encryption_key=SecretStr(Fernet.generate_key().decode()),
+            scrypt_n=2**17,
+        )
+
+
+@pytest.mark.parametrize("environment", ["staging", "production"])
+def test_short_session_secret_is_rejected_in_production(environment: str) -> None:
+    with pytest.raises(ValidationError):
+        Settings(
+            environment=environment,
+            secret_key=SecretStr("a" * 31),
+            session_cookie_secure=True,
+            field_encryption_key=SecretStr(Fernet.generate_key().decode()),
+            scrypt_n=2**17,
+        )
