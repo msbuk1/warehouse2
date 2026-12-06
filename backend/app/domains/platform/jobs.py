@@ -56,8 +56,15 @@ class JobService:
         job.finished_at = datetime.now(UTC)
         self._session.flush()
 
-    def fail(self, job: Job, error: str) -> None:
+    def fail(
+        self,
+        job: Job,
+        error: str,
+        *,
+        result: dict[str, Any] | None = None,
+    ) -> None:
         job.status = "FAILED"
         job.error = error
+        job.result = json_safe(result) if result is not None else None
         job.finished_at = datetime.now(UTC)
         self._session.flush()

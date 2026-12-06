@@ -17,23 +17,25 @@ import logging
 import time
 import uuid
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import Settings, get_settings
 from app.core.db import get_session_factory
 from app.core.logging import configure_logging
+from app.domains.platform.audit import AuditService
 from app.domains.platform.imports.batch_service import ImportBatchService
 from app.domains.platform.imports.definition import (
     DEFAULT_IMPORT_REGISTRY,
     ImportDefinitionRegistry,
 )
+from app.domains.platform.imports.errors import ImportValidationError
 from app.domains.platform.jobs import JobService
 from app.domains.platform.models import ImportBatch, Job, OutboxMessage
-from app.domains.platform.outbox import OutboxDispatcher, Publisher
+from app.domains.platform.outbox import OutboxDispatcher, OutboxService, Publisher
 
 logger = logging.getLogger(__name__)
 
@@ -60,13 +62,36 @@ def log_publisher(message: OutboxMessage) -> None:
     )
 
 
-def _claim_import_job(factory: sessionmaker[Session]) -> uuid.UUID | None:
-    """Mark one queued import job ``RUNNING`` and return its id, or ``None``."""
+def _claim_import_job(
+    factory: sessionmaker[Session],
+    *,
+    lease_minutes: int,
+) -> uuid.UUID | None:
+    """Claim one queued or stale running import job and return its id.
 
+    A job is committed as ``RUNNING`` before it is processed, so a process that
+    dies mid-flight would otherwise leave it ``RUNNING`` forever. A running job
+    older than the lease is reclaimed and its progress is reset.
+    """
+
+    now = datetime.now(UTC)
+    stale_before = now - timedelta(minutes=lease_minutes)
     with factory() as session, session.begin():
         job = session.execute(
             select(Job)
-            .where(Job.status == "QUEUED", Job.job_type == IMPORT_JOB_TYPE)
+            .where(
+                Job.job_type == IMPORT_JOB_TYPE,
+                or_(
+                    Job.status == "QUEUED",
+                    and_(
+                        Job.status == "RUNNING",
+                        or_(
+                            Job.started_at.is_(None),
+                            Job.started_at < stale_before,
+                        ),
+                    ),
+                ),
+            )
             .order_by(Job.created_at, Job.id)
             .with_for_update(skip_locked=True)
             .limit(1)
@@ -75,7 +100,10 @@ def _claim_import_job(factory: sessionmaker[Session]) -> uuid.UUID | None:
             return None
         job.status = "RUNNING"
         job.progress = 1
-        job.started_at = datetime.now(UTC)
+        job.started_at = now
+        job.finished_at = None
+        job.error = None
+        job.result = None
         return job.id
 
 
@@ -125,22 +153,94 @@ def _process_import_job(
                 JobService(session).fail(
                     job,
                     f"Import failed with {outcome.error_count} error(s).",
+                    result=_job_result(batch, errors),
                 )
             session.commit()
         except Exception as exc:
             session.rollback()
             logger.exception("import_job_failed id=%s", identifier)
-            with factory() as failure_session, failure_session.begin():
-                failed_job = failure_session.get(Job, identifier)
-                if failed_job is not None:
-                    JobService(failure_session).fail(failed_job, str(exc))
-                failed_batch = failure_session.execute(
-                    select(ImportBatch).where(ImportBatch.job_id == identifier)
-                ).scalar_one_or_none()
-                if failed_batch is not None:
-                    failed_batch.status = "FAILED"
-                    failed_batch.finished_at = datetime.now(UTC)
-                    failed_batch.content = None
+            _record_job_failure(factory, identifier, exc)
+
+
+def _job_failure_errors(exc: Exception) -> list[dict[str, Any]]:
+    """Turn an unexpected worker failure into reportable row-style errors."""
+
+    if isinstance(exc, ImportValidationError):
+        return [error.as_dict() for error in exc.errors]
+    return [
+        {
+            "row": 0,
+            "column": "",
+            "message": f"{type(exc).__name__}: {exc}",
+            "value": None,
+        }
+    ]
+
+
+def _record_job_failure(
+    factory: sessionmaker[Session],
+    identifier: uuid.UUID,
+    exc: Exception,
+) -> None:
+    """Record a crashed import job, its error report, audit and event."""
+
+    errors = _job_failure_errors(exc)
+    with factory() as failure_session, failure_session.begin():
+        failed_job = failure_session.get(Job, identifier)
+        if failed_job is None:  # pragma: no cover - the job was deleted mid-flight
+            return
+        if failed_job.status == "SUCCEEDED":
+            return
+        failed_batch = failure_session.execute(
+            select(ImportBatch).where(ImportBatch.job_id == identifier)
+        ).scalar_one_or_none()
+        if failed_batch is None:  # pragma: no cover - defensive
+            JobService(failure_session).fail(failed_job, str(exc))
+            return
+        if failed_batch.status in {"COMMITTED", "VALIDATED"}:
+            # The domain transaction committed but the job update was lost;
+            # never rewrite a completed import as failed.
+            JobService(failure_session).succeed(
+                failed_job,
+                result=_job_result(failed_batch, []),
+            )
+            return
+
+        before_status = failed_batch.status
+        failed_batch.status = "FAILED"
+        failed_batch.finished_at = datetime.now(UTC)
+        failed_batch.content = None
+        failed_batch.error_count = len(errors)
+        failed_batch.errors = errors
+        failed_batch.summary = {"failed": True}
+        AuditService(failure_session).record(
+            actor=failed_batch.actor,
+            action="import.batch.failed",
+            entity_type="IMPORT_BATCH",
+            entity_id=str(failed_batch.id),
+            source_document_type="IMPORT_BATCH",
+            source_document_id=str(failed_batch.id),
+            before={"status": before_status},
+            after={"status": "FAILED", "error_count": len(errors)},
+            reason=str(exc),
+        )
+        OutboxService(failure_session).add(
+            event_type="import.batch.failed",
+            aggregate_type="IMPORT_BATCH",
+            aggregate_id=str(failed_batch.id),
+            payload={
+                "batch_id": str(failed_batch.id),
+                "definition_key": failed_batch.definition_key,
+                "checksum": failed_batch.checksum,
+                "error_count": len(errors),
+                "error": str(exc),
+            },
+        )
+        JobService(failure_session).fail(
+            failed_job,
+            str(exc),
+            result=_job_result(failed_batch, errors),
+        )
 
 
 def process_once(
@@ -160,7 +260,10 @@ def process_once(
         batch_size=resolved.outbox_batch_size,
     ).dispatch_once()
 
-    job_id = _claim_import_job(factory)
+    job_id = _claim_import_job(
+        factory,
+        lease_minutes=resolved.worker_lease_minutes,
+    )
     if job_id is None:
         return WorkerRun(jobs_processed=0, outbox_dispatched=outbox_dispatched)
 

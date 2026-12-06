@@ -1903,6 +1903,23 @@
             }
           },
           {
+            "name": "job_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Job Id"
+            }
+          },
+          {
             "name": "page",
             "in": "query",
             "required": false,
@@ -3012,6 +3029,10 @@
             ],
             "title": "Status"
           },
+          "dry_run": {
+            "type": "boolean",
+            "title": "Dry Run"
+          },
           "row_count": {
             "type": "integer",
             "title": "Row Count"
@@ -3077,6 +3098,7 @@
           "file_name",
           "checksum",
           "status",
+          "dry_run",
           "row_count",
           "valid_row_count",
           "error_count",

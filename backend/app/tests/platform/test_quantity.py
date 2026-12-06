@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 from decimal import Decimal
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from sqlalchemy import Numeric
+from sqlalchemy.engine import Dialect
 
 from app.domains.platform.quantity import (
     MAX_UOM_PRECISION,
@@ -57,3 +58,13 @@ def test_X_04_uom_precision_cannot_exceed_the_stored_scale() -> None:
         quantize_quantity(Decimal("1.23456"), 5)
     with pytest.raises(QuantityError):
         quantize_quantity(Decimal("1.23456"), MAX_UOM_PRECISION + 1)
+
+
+def test_quantity_bind_rejects_values_beyond_the_stored_scale() -> None:
+    quantity_type = Quantity()
+    dialect = cast(Dialect, None)
+
+    assert quantity_type.process_bind_param(Decimal("1.2345"), dialect) == Decimal("1.2345")
+    assert quantity_type.process_bind_param(Decimal("1.23000"), dialect) == Decimal("1.2300")
+    with pytest.raises(QuantityError):
+        quantity_type.process_bind_param(Decimal("1.23456"), dialect)

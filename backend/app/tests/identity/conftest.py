@@ -44,13 +44,21 @@ IDENTITY_TABLES = (
 
 
 def truncate_identity_tables(engine: Engine) -> None:
+    """Reset identity and shared platform rows for a test.
+
+    ``audit_event`` rejects ``TRUNCATE`` at the database boundary, so the reset
+    disables the statement trigger for its own transaction and enables it again.
+    """
+
     with engine.begin() as connection:
+        connection.execute(text("ALTER TABLE audit_event DISABLE TRIGGER audit_event_no_truncate"))
         connection.execute(
             text(
                 f"TRUNCATE TABLE {', '.join(IDENTITY_TABLES)}, audit_event, "
                 "idempotency_key RESTART IDENTITY CASCADE"
             )
         )
+        connection.execute(text("ALTER TABLE audit_event ENABLE TRIGGER audit_event_no_truncate"))
 
 
 @pytest.fixture()

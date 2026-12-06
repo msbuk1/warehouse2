@@ -37,21 +37,29 @@ class IdempotencyInProgress(IdempotencyError):
 class IdempotencyReplay(IdempotencyError):
     """Raised to return the stored response for a completed key."""
 
-    def __init__(self, status_code: int, body: Any) -> None:
+    def __init__(
+        self,
+        status_code: int,
+        body: Any,
+        headers: dict[str, str] | None = None,
+    ) -> None:
         super().__init__("Idempotent replay.")
         self.status_code = status_code
         self.body = body
+        self.headers = headers
 
 
 def canonical_query_string(query: str) -> str:
-    """Return the query string with sorted name/value pairs.
+    """Return the query string sorted by parameter name only.
 
-    Sorting makes ``a=1&b=2`` and ``b=2&a=1`` the same request while keeping
-    repeated names (for example ``tag=a&tag=b``) intact.
+    Sorting by name makes ``a=1&b=2`` and ``b=2&a=1`` the same request. The
+    stable sort preserves the original order of repeated names, so
+    ``x=1&x=2`` and ``x=2&x=1`` stay distinct: FastAPI resolves a scalar query
+    parameter to the last value, so their meaning differs.
     """
 
     pairs = parse_qsl(query, keep_blank_values=True)
-    return urlencode(sorted(pairs), doseq=True)
+    return urlencode(sorted(pairs, key=lambda pair: pair[0]), doseq=True)
 
 
 def fingerprint_request(method: str, path: str, body: bytes, query: str = "") -> str:
@@ -98,7 +106,11 @@ class IdempotencyService:
             )
         if existing.status_code is None:
             raise IdempotencyInProgress("This Idempotency-Key is still being processed.")
-        raise IdempotencyReplay(existing.status_code, existing.response_body)
+        raise IdempotencyReplay(
+            existing.status_code,
+            existing.response_body,
+            existing.response_headers,
+        )
 
     def reserve(
         self,
@@ -149,9 +161,11 @@ class IdempotencyService:
         *,
         status_code: int,
         body: Any,
+        headers: dict[str, str] | None = None,
     ) -> None:
         """Store the response for a reserved key; caller commits the transaction."""
 
         record.status_code = status_code
         record.response_body = body
+        record.response_headers = dict(headers) if headers else None
         self._session.flush()

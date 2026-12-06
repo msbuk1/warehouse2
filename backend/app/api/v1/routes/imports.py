@@ -75,6 +75,7 @@ class ImportBatchResponse(BaseModel):
     file_name: str
     checksum: str
     status: ImportBatchStatus
+    dry_run: bool
     row_count: int
     valid_row_count: int
     error_count: int
@@ -231,12 +232,15 @@ def list_import_batches(
     _actor: Annotated[str, Depends(current_actor)],
     _permission: Annotated[PermissionScope, Depends(require_permission("imports:view"))],
     status: Annotated[ImportBatchStatus | None, Query()] = None,
+    job_id: Annotated[uuid.UUID | None, Query()] = None,
 ) -> Page[ImportBatchResponse]:
     """List import batches newest first with pagination metadata."""
 
     filters = _parse_filters(paging.filter)
     if status is not None:
         filters.append(ImportBatch.status == status)
+    if job_id is not None:
+        filters.append(ImportBatch.job_id == job_id)
     total = session.execute(
         select(func.count()).select_from(ImportBatch).where(*filters)
     ).scalar_one()
@@ -325,20 +329,20 @@ async def create_import_batch(
         max_rows=settings.import_sync_row_limit,
     )
     try:
-        if not dry_run:
-            replay = service.find_replay(
-                definition_key=definition,
-                mode=mode,
-                content=content,
+        replay = service.find_replay(
+            definition_key=definition,
+            mode=mode,
+            content=content,
+            dry_run=dry_run,
+        )
+        if replay is not None:
+            return _finish_outcome(
+                replay,
+                idempotency=idempotency,
+                session=session,
+                location_prefix=settings.api_v1_prefix,
+                request_id=getattr(request.state, "request_id", None),
             )
-            if replay is not None:
-                return _finish_outcome(
-                    replay,
-                    idempotency=idempotency,
-                    session=session,
-                    location_prefix=settings.api_v1_prefix,
-                    request_id=getattr(request.state, "request_id", None),
-                )
 
         if service.is_over_sync_limit(content):
             job = JobService(session).create(
@@ -354,12 +358,13 @@ async def create_import_batch(
                 dry_run=dry_run,
             )
             payload = JobResponse.model_validate(job).model_dump(mode="json")
-            idempotency.complete(status_code=202, body=payload)
+            headers = {"Location": f"{settings.api_v1_prefix}/jobs/{job.id}"}
+            idempotency.complete(status_code=202, body=payload, headers=headers)
             session.commit()
             return JSONResponse(
                 status_code=202,
                 content=payload,
-                headers={"Location": f"{settings.api_v1_prefix}/jobs/{job.id}"},
+                headers=headers,
             )
 
         outcome = service.execute(
@@ -402,12 +407,13 @@ def _finish_outcome(
     if outcome.batch is None:  # pragma: no cover - defensive
         raise UnprocessableError("The import produced no batch.")
     if outcome.success:
-        idempotency.complete(status_code=201, body=payload)
+        headers = {"Location": f"{location_prefix}/imports/{outcome.batch.id}"}
+        idempotency.complete(status_code=201, body=payload, headers=headers)
         session.commit()
         return JSONResponse(
             status_code=201,
             content=payload,
-            headers={"Location": f"{location_prefix}/imports/{outcome.batch.id}"},
+            headers=headers,
         )
 
     error_payload = ErrorResponse(

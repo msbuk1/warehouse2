@@ -4,13 +4,14 @@ Quantities are exact decimals, never floats. ``Uom.precision`` determines the
 number of decimal places: EA is 0, KG is 3. The same precision applies to
 stock, allocations, counts and conversions. The database stores quantities as
 ``NUMERIC(18,4)``; the UoM precision is applied by the domain primitive before
-anything is persisted, and it may not exceed the stored scale (4) or a value
-would be silently rounded on the way into PostgreSQL.
+anything is persisted, and it may not exceed the stored scale (4). A value with
+more than four decimal places is rejected when bound rather than silently
+rounded by PostgreSQL.
 """
 
 from __future__ import annotations
 
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any
 
 from sqlalchemy import Numeric
@@ -21,6 +22,7 @@ from app.domains.platform.money import MoneyError, as_decimal
 
 QUANTITY_PRECISION = 18
 QUANTITY_SCALE = 4
+QUANTITY_QUANTUM = Decimal(1).scaleb(-QUANTITY_SCALE)
 DEFAULT_UOM_PRECISION: dict[str, int] = {"EA": 0, "KG": 3}
 MAX_UOM_PRECISION = QUANTITY_SCALE
 
@@ -102,7 +104,17 @@ class Quantity(TypeDecorator[Decimal]):
     def process_bind_param(self, value: Any, dialect: Dialect) -> Decimal | None:
         if value is None:
             return None
-        return as_decimal(value)
+        try:
+            decimal_value = as_decimal(value)
+            quantized = decimal_value.quantize(QUANTITY_QUANTUM)
+        except (MoneyError, InvalidOperation) as exc:
+            raise QuantityError(str(exc)) from exc
+        if quantized != decimal_value:
+            raise QuantityError(
+                f"Quantity {decimal_value} has more than {QUANTITY_SCALE} decimal "
+                "places and would be rounded by the database."
+            )
+        return quantized
 
     def process_result_value(self, value: Any, dialect: Dialect) -> Decimal | None:
         if value is None:

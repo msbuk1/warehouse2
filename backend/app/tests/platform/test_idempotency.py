@@ -65,6 +65,19 @@ def test_X_10_fingerprint_includes_canonical_query() -> None:
     assert with_query != base
 
 
+def test_X_10_repeated_parameter_order_is_preserved() -> None:
+    first = canonical_query_string("x=1&x=2")
+    second = canonical_query_string("x=2&x=1")
+
+    assert first == "x=1&x=2"
+    assert second == "x=2&x=1"
+    assert first != second
+    assert fingerprint_request("GET", "/api/v1/items", b"", "x=1&x=2") != fingerprint_request(
+        "GET", "/api/v1/items", b"", "x=2&x=1"
+    )
+    assert canonical_query_string("a=1&b=2") == canonical_query_string("b=2&a=1")
+
+
 def test_X_10_same_key_different_query_conflicts(
     db_client: TestClient,
     import_registry: ImportDefinitionRegistry,

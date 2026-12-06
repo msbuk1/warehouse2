@@ -112,10 +112,21 @@ class IdempotencyContext:
     service: IdempotencyService
     record: IdempotencyKey
 
-    def complete(self, *, status_code: int, body: dict[str, Any]) -> None:
+    def complete(
+        self,
+        *,
+        status_code: int,
+        body: dict[str, Any],
+        headers: dict[str, str] | None = None,
+    ) -> None:
         """Store the response and let the caller commit the transaction."""
 
-        self.service.complete(self.record, status_code=status_code, body=body)
+        self.service.complete(
+            self.record,
+            status_code=status_code,
+            body=body,
+            headers=headers,
+        )
 
 
 async def require_idempotency(

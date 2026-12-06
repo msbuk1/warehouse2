@@ -60,6 +60,7 @@ class Settings(BaseSettings):
     request_id_header: str = "X-Request-ID"
     outbox_batch_size: int = Field(default=100, ge=1, le=1000)
     import_sync_row_limit: int = Field(default=20_000, ge=1)
+    worker_lease_minutes: int = Field(default=15, ge=1, le=1440)
     test_database_url: SecretStr | None = None
     secret_key: SecretStr = SecretStr(_DEFAULT_SECRET_KEY)
     field_encryption_key: SecretStr | None = None

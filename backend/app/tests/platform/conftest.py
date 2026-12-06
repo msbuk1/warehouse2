@@ -36,12 +36,19 @@ PLATFORM_ACTOR = ActorContext(
 
 
 def truncate_platform_tables(engine: Engine) -> None:
-    """Remove all platform rows; views and schema stay in place."""
+    """Remove all platform rows; views and schema stay in place.
+
+    ``audit_event`` rejects ``TRUNCATE`` at the database boundary, so the reset
+    disables the statement trigger for its own transaction and enables it again
+    before returning.
+    """
 
     with engine.begin() as connection:
+        connection.execute(text("ALTER TABLE audit_event DISABLE TRIGGER audit_event_no_truncate"))
         connection.execute(
             text(f"TRUNCATE TABLE {', '.join(PLATFORM_TABLES)} RESTART IDENTITY CASCADE")
         )
+        connection.execute(text("ALTER TABLE audit_event ENABLE TRIGGER audit_event_no_truncate"))
 
 
 @pytest.fixture()

@@ -109,6 +109,29 @@ def test_X_19_audit_is_append_only_in_the_database(
         assert stored.actor == "alice"
 
 
+def test_X_19_audit_append_only_rejects_truncate(
+    platform_engine: Engine,
+    clean_platform_tables: None,
+) -> None:
+    with Session(platform_engine) as session:
+        event = AuditService(session).record(
+            actor="alice",
+            action="document.confirmed",
+            entity_type="SALES_ORDER",
+            entity_id="42",
+        )
+        session.commit()
+        event_id = event.id
+
+    with platform_engine.connect() as connection:
+        with pytest.raises(DBAPIError):
+            connection.execute(text("TRUNCATE TABLE audit_event"))
+        connection.rollback()
+
+    with Session(platform_engine) as session:
+        assert session.get(AuditEvent, event_id) is not None
+
+
 def _outbox_row(session: Session) -> OutboxMessage:
     return session.execute(select(OutboxMessage)).scalar_one()
 

@@ -983,6 +983,8 @@ export interface components {
              * @enum {string}
              */
             status: "QUEUED" | "VALIDATING" | "VALIDATED" | "COMMITTED" | "FAILED";
+            /** Dry Run */
+            dry_run: boolean;
             /** Row Count */
             row_count: number;
             /** Valid Row Count */
@@ -2655,6 +2657,7 @@ export interface operations {
         parameters: {
             query?: {
                 status?: ("QUEUED" | "VALIDATING" | "VALIDATED" | "COMMITTED" | "FAILED") | null;
+                job_id?: string | null;
                 page?: number;
                 page_size?: number;
                 sort?: string | null;

@@ -101,7 +101,7 @@ class ImportBatchService:
 
         checksum = hashlib.sha256(content).hexdigest()
         if not dry_run:
-            existing = self._find_batch(definition_key, mode, checksum)
+            existing = self._find_batch(definition_key, mode, checksum, dry_run=False)
             if existing is not None:
                 return self._replay(existing)
 
@@ -119,17 +119,27 @@ class ImportBatchService:
         definition_key: str,
         mode: ImportMode,
         content: bytes,
+        dry_run: bool = False,
     ) -> ImportOutcome | None:
-        """Return the stored outcome for the same definition/mode/checksum.
+        """Return the stored outcome for the same definition/mode/checksum/dry run.
+
+        Dry runs and real imports keep separate rows, so a queued dry run does
+        not block the real import of the same file. A ``VALIDATED`` dry-run
+        batch is a successful replay.
 
         Raises :class:`ImportBatchInProgress` when a queued or validating batch
-        already owns the checksum.
+        already owns the key.
         """
 
         definition = self._registry.get(definition_key)
         if definition is None:
             raise ImportDefinitionError(f"Unknown import definition {definition_key!r}.")
-        existing = self._find_batch(definition_key, mode, hashlib.sha256(content).hexdigest())
+        existing = self._find_batch(
+            definition_key,
+            mode,
+            hashlib.sha256(content).hexdigest(),
+            dry_run=dry_run,
+        )
         if existing is None:
             return None
         return self._replay(existing)
@@ -200,13 +210,19 @@ class ImportBatchService:
             self._session.flush()
 
     def _find_batch(
-        self, definition_key: str, mode: ImportMode, checksum: str
+        self,
+        definition_key: str,
+        mode: ImportMode,
+        checksum: str,
+        *,
+        dry_run: bool,
     ) -> ImportBatch | None:
         return self._session.execute(
             select(ImportBatch).where(
                 ImportBatch.definition_key == definition_key,
                 ImportBatch.mode == mode.value,
                 ImportBatch.checksum == checksum,
+                ImportBatch.dry_run.is_(dry_run),
             )
         ).scalar_one_or_none()
 
@@ -216,10 +232,11 @@ class ImportBatchService:
         errors = [ImportRowError(**error) for error in batch.errors]
         return ImportOutcome(
             batch=batch,
-            success=batch.status == "COMMITTED",
+            success=batch.status in {"COMMITTED", "VALIDATED"},
             row_count=batch.row_count,
             error_count=batch.error_count,
             errors=errors,
+            dry_run=batch.dry_run,
             replay=True,
         )
 
@@ -243,7 +260,7 @@ class ImportBatchService:
                 self._session.add(batch)
                 self._session.flush()
         except IntegrityError:
-            existing = self._find_batch(definition.key, mode, checksum)
+            existing = self._find_batch(definition.key, mode, checksum, dry_run=False)
             if existing is None:
                 raise ImportBatchInProgress(
                     "The same import file is already being processed."

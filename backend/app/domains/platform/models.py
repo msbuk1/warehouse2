@@ -83,6 +83,7 @@ class IdempotencyKey(Base):
     path: Mapped[str] = mapped_column(String(255), nullable=False)
     status_code: Mapped[int | None] = mapped_column(Integer, nullable=True)
     response_body: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+    response_headers: Mapped[dict[str, str] | None] = mapped_column(JSONB, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
@@ -288,7 +289,8 @@ class ImportBatch(Base):
             "definition_key",
             "mode",
             "checksum",
-            name="uq_import_batch_definition_key_mode_checksum",
+            "dry_run",
+            name="uq_import_batch_definition_key_mode_checksum_dry_run",
         ),
         CheckConstraint("mode IN ('CREATE', 'UPDATE')", name="mode_allowed"),
         CheckConstraint(

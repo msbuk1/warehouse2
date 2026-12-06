@@ -104,6 +104,8 @@ def _handle_validation_error(request: Request, exc: Exception) -> JSONResponse:
 def _handle_idempotent_replay(request: Request, exc: Exception) -> JSONResponse:
     replay = cast(IdempotencyReplay, exc)
     response = JSONResponse(status_code=replay.status_code, content=replay.body)
+    if replay.headers:
+        response.headers.update(replay.headers)
     request_id = _get_request_id(request)
     if request_id is not None:
         response.headers[_request_id_header(request)] = request_id

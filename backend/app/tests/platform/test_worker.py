@@ -3,22 +3,26 @@
 from __future__ import annotations
 
 import uuid
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, func, select
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.domains.platform.imports.batch_service import ImportBatchService
 from app.domains.platform.imports.definition import (
     ImportColumn,
     ImportContext,
     ImportDefinition,
     ImportDefinitionRegistry,
+    ImportMode,
     ImportRow,
 )
 from app.domains.platform.imports.errors import ImportCommandError
-from app.domains.platform.models import ImportBatch, Job, OutboxMessage
+from app.domains.platform.models import AuditEvent, ImportBatch, Job, OutboxMessage
 from app.domains.platform.outbox import OutboxService
 from app.worker import process_once
 
@@ -172,6 +176,10 @@ def test_worker_records_a_failed_import_job(
         batch = _batch_for(session, job.id)
         assert job.status == "FAILED"
         assert job.error is not None and "1 error" in job.error
+        assert job.result is not None
+        assert job.result["import_batch_id"] == str(batch.id)
+        assert job.result["success"] is False
+        assert job.result["errors"][0]["row"] == 3
         assert batch.status == "FAILED"
         assert batch.error_count == 1
 
@@ -246,3 +254,219 @@ def test_worker_uses_the_configured_outbox_batch_size(
     assert first.outbox_dispatched == 1
     assert second.outbox_dispatched == 1
     assert len(published) == 2
+
+
+def test_worker_reclaims_a_stale_running_import_job(
+    app: FastAPI,
+    db_client: TestClient,
+    platform_engine: Engine,
+    import_registry: ImportDefinitionRegistry,
+) -> None:
+    calls: list[str] = []
+    _register_definition(import_registry, calls)
+    body = _queue_import(app, db_client, key="stale-key")
+    with Session(platform_engine) as session:
+        job = _job(session, body["id"])
+        job.status = "RUNNING"
+        job.progress = 40
+        job.started_at = datetime.now(UTC) - timedelta(minutes=30)
+        session.commit()
+
+    run = process_once(
+        session_factory=_factory(platform_engine),
+        publish=lambda _message: None,
+        settings=app.state.settings,
+        registry=import_registry,
+    )
+
+    assert run.jobs_processed == 1
+    assert calls == ["A", "B"]
+    with Session(platform_engine) as session:
+        job = _job(session, body["id"])
+        batch = _batch_for(session, job.id)
+        assert job.status == "SUCCEEDED"
+        assert job.progress == 100
+        assert batch.status == "COMMITTED"
+
+
+def test_worker_leaves_a_fresh_running_import_job_alone(
+    app: FastAPI,
+    db_client: TestClient,
+    platform_engine: Engine,
+    import_registry: ImportDefinitionRegistry,
+) -> None:
+    calls: list[str] = []
+    _register_definition(import_registry, calls)
+    body = _queue_import(app, db_client, key="fresh-running-key")
+    with Session(platform_engine) as session:
+        job = _job(session, body["id"])
+        job.status = "RUNNING"
+        job.progress = 20
+        job.started_at = datetime.now(UTC)
+        session.commit()
+
+    run = process_once(
+        session_factory=_factory(platform_engine),
+        publish=lambda _message: None,
+        settings=app.state.settings,
+        registry=import_registry,
+    )
+
+    assert run.jobs_processed == 0
+    assert calls == []
+    with Session(platform_engine) as session:
+        job = _job(session, body["id"])
+        batch = _batch_for(session, job.id)
+        assert job.status == "RUNNING"
+        assert batch.status == "QUEUED"
+        assert batch.content == b"code\nA\nB\n"
+
+
+def test_worker_records_failure_diagnostics(
+    app: FastAPI,
+    db_client: TestClient,
+    platform_engine: Engine,
+    import_registry: ImportDefinitionRegistry,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls: list[str] = []
+    _register_definition(import_registry, calls)
+    body = _queue_import(app, db_client, key="crash-key")
+
+    def explode(_self: ImportBatchService, _batch: ImportBatch) -> None:
+        raise RuntimeError("worker exploded")
+
+    monkeypatch.setattr(ImportBatchService, "process_queued", explode)
+
+    run = process_once(
+        session_factory=_factory(platform_engine),
+        publish=lambda _message: None,
+        settings=app.state.settings,
+        registry=import_registry,
+    )
+
+    assert run.jobs_processed == 1
+    job_id = uuid.UUID(body["id"])
+    with Session(platform_engine) as session:
+        job = _job(session, body["id"])
+        batch = _batch_for(session, job_id)
+        batch_id = batch.id
+        assert job.status == "FAILED"
+        assert job.error == "worker exploded"
+        assert job.result is not None
+        assert job.result["import_batch_id"] == str(batch_id)
+        assert job.result["success"] is False
+        assert job.result["errors"][0]["message"] == "RuntimeError: worker exploded"
+        assert batch.status == "FAILED"
+        assert batch.error_count == 1
+        assert batch.errors[0]["message"] == "RuntimeError: worker exploded"
+        assert batch.content is None
+        audit = session.execute(
+            select(AuditEvent).where(AuditEvent.action == "import.batch.failed")
+        ).scalar_one()
+        assert audit.reason == "worker exploded"
+        outbox = session.execute(
+            select(OutboxMessage).where(OutboxMessage.event_type == "import.batch.failed")
+        ).scalar_one()
+        assert outbox.aggregate_id == str(batch_id)
+
+    response = db_client.get(f"/api/v1/imports?job_id={job_id}")
+    assert response.status_code == 200
+    assert [item["id"] for item in response.json()["data"]] == [str(batch_id)]
+
+
+def test_queued_dry_run_and_real_import_both_succeed(
+    app: FastAPI,
+    db_client: TestClient,
+    platform_engine: Engine,
+    import_registry: ImportDefinitionRegistry,
+) -> None:
+    calls: list[str] = []
+    _register_definition(import_registry, calls)
+    content = b"code\nA\nB\n"
+    dry = _queue_import(app, db_client, key="dry-coexist-key", dry_run=True)
+    factory = _factory(platform_engine)
+
+    first = process_once(
+        session_factory=factory,
+        publish=lambda _message: None,
+        settings=app.state.settings,
+        registry=import_registry,
+    )
+    assert first.jobs_processed == 1
+
+    real = db_client.post(
+        "/api/v1/imports?definition=test_entity&file_name=large.csv",
+        content=content,
+        headers={"Idempotency-Key": "real-coexist-key"},
+    )
+    assert real.status_code == 202, real.text
+    real_job_id = uuid.UUID(real.json()["id"])
+
+    second = process_once(
+        session_factory=factory,
+        publish=lambda _message: None,
+        settings=app.state.settings,
+        registry=import_registry,
+    )
+    assert second.jobs_processed == 1
+    assert calls == ["A", "B", "A", "B"]
+
+    with Session(platform_engine) as session:
+        batches = (
+            session.execute(select(ImportBatch).where(ImportBatch.definition_key == "test_entity"))
+            .scalars()
+            .all()
+        )
+        assert len(batches) == 2
+        assert {batch.dry_run for batch in batches} == {False, True}
+        real_batch = session.execute(
+            select(ImportBatch).where(ImportBatch.job_id == real_job_id)
+        ).scalar_one()
+        dry_batch = session.execute(
+            select(ImportBatch).where(ImportBatch.job_id == uuid.UUID(dry["id"]))
+        ).scalar_one()
+        assert real_batch.status == "COMMITTED"
+        assert dry_batch.status == "VALIDATED"
+
+        service = ImportBatchService(session, registry=import_registry, actor="tester")
+        real_replay = service.find_replay(
+            definition_key="test_entity",
+            mode=ImportMode.CREATE,
+            content=content,
+            dry_run=False,
+        )
+        dry_replay = service.find_replay(
+            definition_key="test_entity",
+            mode=ImportMode.CREATE,
+            content=content,
+            dry_run=True,
+        )
+        assert real_replay is not None
+        assert real_replay.replay is True
+        assert real_replay.success is True
+        assert real_replay.dry_run is False
+        assert dry_replay is not None
+        assert dry_replay.replay is True
+        assert dry_replay.success is True
+        assert dry_replay.dry_run is True
+
+
+def test_idempotent_retry_of_queued_import_returns_the_same_location(
+    app: FastAPI,
+    db_client: TestClient,
+    import_registry: ImportDefinitionRegistry,
+) -> None:
+    calls: list[str] = []
+    _register_definition(import_registry, calls)
+    body = _queue_import(app, db_client, key="location-key")
+
+    retry = db_client.post(
+        "/api/v1/imports?definition=test_entity&file_name=large.csv",
+        content=b"code\nA\nB\n",
+        headers={"Idempotency-Key": "location-key"},
+    )
+
+    assert retry.status_code == 202
+    assert retry.json()["id"] == body["id"]
+    assert retry.headers["Location"] == f"/api/v1/jobs/{body['id']}"
