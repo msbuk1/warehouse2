@@ -38,6 +38,7 @@ interface EditorState {
   description: string;
   requiresMfa: boolean;
   permissionCodes: string[];
+  sodOverrideReason: string;
 }
 
 const EMPTY_EDITOR: EditorState = {
@@ -46,6 +47,7 @@ const EMPTY_EDITOR: EditorState = {
   description: "",
   requiresMfa: false,
   permissionCodes: [],
+  sodOverrideReason: "",
 };
 
 function groupPermissions(permissions: PermissionRecord[]) {
@@ -83,6 +85,7 @@ export function RolesPage({ canManage }: RolesPageProps) {
       description: role.description,
       requiresMfa: role.requires_mfa,
       permissionCodes: role.permissions,
+      sodOverrideReason: "",
     });
   };
 
@@ -110,7 +113,12 @@ export function RolesPage({ canManage }: RolesPageProps) {
         description: editor.description,
         requires_mfa: editor.requiresMfa,
       });
-      return setRolePermissions(selectedId, editor.permissionCodes);
+      const sodOverrideReason = editor.sodOverrideReason.trim();
+      return setRolePermissions(
+        selectedId,
+        editor.permissionCodes,
+        sodOverrideReason.length >= 3 ? sodOverrideReason : undefined,
+      );
     },
     onSuccess: (role) => {
       setError(null);
@@ -289,6 +297,26 @@ export function RolesPage({ canManage }: RolesPageProps) {
                     <span>REQUIRE MFA</span>
                   </label>
                 </div>
+                {!creating ? (
+                  <Field
+                    label="SOD OVERRIDE REASON"
+                    htmlFor="role-sod-override-reason"
+                    hint="REQUIRED WHEN THE BUNDLE GIVES A HOLDER BOTH CREATE AND APPROVE DUTIES"
+                    className="field--full"
+                  >
+                    <Input
+                      id="role-sod-override-reason"
+                      disabled={!canManage}
+                      value={editor.sodOverrideReason}
+                      onChange={(event) =>
+                        setEditor((current) => ({
+                          ...current,
+                          sodOverrideReason: event.target.value,
+                        }))
+                      }
+                    />
+                  </Field>
+                ) : null}
                 <div className="permission-grid">
                   {permissionGroups.map(([domain, permissions]) => (
                     <div key={domain}>

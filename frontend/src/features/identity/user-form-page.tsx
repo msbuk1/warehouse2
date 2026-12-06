@@ -117,6 +117,10 @@ export function UserFormPage({
     }
   }
   const sodConflict = hasSodConflict(effectivePermissionCodes);
+  // A manager may hold grant rights without the roles view scope, so the role
+  // bundles are hidden from this form. Keep the reason field available: the
+  // server still computes the effective conflict and may reject the change.
+  const showSodOverride = canGrant || sodConflict;
 
   useEffect(() => {
     const user = userQuery.data;
@@ -199,9 +203,7 @@ export function UserFormPage({
           mfa_required: values.mfaRequired,
         });
         const sodOverrideForRequest =
-          sodConflict && sodOverrideReason.length >= 3
-            ? sodOverrideReason
-            : undefined;
+          sodOverrideReason.length >= 3 ? sodOverrideReason : undefined;
         await setUserRoles(
           userId,
           values.roleCodes,
@@ -239,7 +241,7 @@ export function UserFormPage({
           grant_reason:
             canGrant && values.permissionCodes.length > 0 ? grantReason : null,
           sod_override_reason:
-            sodConflict && values.sodOverrideReason.trim().length >= 3
+            values.sodOverrideReason.trim().length >= 3
               ? values.sodOverrideReason.trim()
               : null,
           location_scope: locationScope.length ? locationScope : null,
@@ -387,11 +389,15 @@ export function UserFormPage({
                     <span>REQUIRE MFA REGARDLESS OF ROLE</span>
                   </label>
                 </div>
-                {sodConflict ? (
+                {showSodOverride ? (
                   <Field
                     label="SOD OVERRIDE REASON"
                     htmlFor="user-sod-override-reason"
-                    hint="THE EFFECTIVE PERMISSIONS INCLUDE CREATE AND APPROVE DUTIES. RECORD WHY THIS IS SAFE."
+                    hint={
+                      sodConflict
+                        ? "THE EFFECTIVE PERMISSIONS INCLUDE CREATE AND APPROVE DUTIES. RECORD WHY THIS IS SAFE."
+                        : "REQUIRED IF THE SERVER FINDS A CREATE AND APPROVE CONFLICT IN A HIDDEN ROLE BUNDLE."
+                    }
                     className="field--full"
                   >
                     <Input

@@ -25,6 +25,7 @@ from app.core.errors import (
 from app.domains.identity.context import ActorContext
 from app.domains.identity.models import Approval, ApprovalThreshold, AppUser, UserPermission
 from app.domains.identity.policy import (
+    ADMINISTRATOR_CODE,
     APPROVAL_DOCUMENT_POLICIES,
     EVENT_DOCUMENT_TYPES,
     ApprovalDocumentPolicy,
@@ -161,6 +162,11 @@ class ApprovalService:
         """
 
         policy = self._policy.policy_for(document_type)
+        if not actor.has_permission("approvals:request"):
+            raise PermissionDeniedError(
+                "You do not have permission to request approvals.",
+                details={"required_scope": "approvals:request"},
+            )
         if not actor.has_permission(policy.create_permission):
             raise PermissionDeniedError(
                 "You do not have permission to request approval for this document.",
@@ -194,6 +200,7 @@ class ApprovalService:
                         "requires_approval": threshold.requires_approval,
                     },
                 )
+            self._ensure_fresh_reauthentication(actor)
             threshold_override = True
         existing = self._session.execute(
             select(Approval).where(
@@ -238,6 +245,69 @@ class ApprovalService:
         )
         self._session.commit()
         return approval
+
+    def set_threshold(
+        self,
+        *,
+        actor: ActorContext,
+        document_type: str,
+        threshold: Decimal,
+        currency: str,
+        requires_approval: bool,
+        request_id: str | None = None,
+    ) -> ApprovalThreshold:
+        """Change the per-document threshold; only an administrator may do so."""
+
+        if ADMINISTRATOR_CODE not in actor.roles:
+            raise PermissionDeniedError(
+                "Only an administrator may change approval thresholds.",
+                details={"required_role": ADMINISTRATOR_CODE},
+            )
+        self._policy.policy_for(document_type)
+        existing = self._policy.threshold_for(document_type)
+        before = (
+            {
+                "threshold": str(existing.threshold),
+                "currency": existing.currency,
+                "requires_approval": existing.requires_approval,
+                "updated_by": existing.updated_by,
+            }
+            if existing is not None
+            else None
+        )
+        if existing is None:
+            existing = ApprovalThreshold(
+                document_type=document_type,
+                threshold=threshold,
+                currency=currency,
+                requires_approval=requires_approval,
+                updated_by=actor.login,
+            )
+            self._session.add(existing)
+        else:
+            existing.threshold = threshold
+            existing.currency = currency
+            existing.requires_approval = requires_approval
+            existing.updated_by = actor.login
+        self._session.flush()
+        self._audit.record(
+            actor=actor.login,
+            action="approval.threshold_changed",
+            entity_type="approval_threshold",
+            entity_id=document_type,
+            before=before,
+            after={
+                "threshold": str(threshold),
+                "currency": currency,
+                "requires_approval": requires_approval,
+                "updated_by": actor.login,
+            },
+            reason="Approval threshold configuration changed.",
+            request_id=request_id,
+            privileged=True,
+        )
+        self._session.commit()
+        return existing
 
     def decide(
         self,

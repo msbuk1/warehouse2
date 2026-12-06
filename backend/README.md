@@ -61,6 +61,7 @@ New platform settings:
 | `WAREHOUSE2_SESSION_COOKIE_SECURE` | `false` | Must be `true` in staging and production. |
 | `WAREHOUSE2_REAUTHENTICATION_MINUTES` | `5` | Window for privileged actions after re-authentication. |
 | `WAREHOUSE2_MFA_CHALLENGE_MINUTES` | `5` | A pending MFA sign-in must verify within this window. |
+| `WAREHOUSE2_MFA_PENDING_MINUTES` | `15` | A staged TOTP rotation must be verified within this window. |
 | `WAREHOUSE2_BREAK_GLASS_MAX_MINUTES` | `120` | Longest permitted break-glass grant. |
 | `WAREHOUSE2_MFA_ISSUER` | `Warehouse 2` | Label shown in authenticator apps. |
 | `WAREHOUSE2_PASSWORD_MIN_LENGTH` | `12` | Minimum password length. |
@@ -144,7 +145,8 @@ close or bank details (`partners:banking:*`). The set lives in
 `app/domains/identity/policy.py`. Self-service enrolment and replacement require
 a fresh re-authentication (and therefore the current TOTP when a factor is
 already confirmed); a replacement is staged in `pending_secret` and the old
-factor stays valid until the new one is verified. Administrator resets require
+factor stays valid until the new one is verified. A staged rotation expires
+from `pending_expires_at` and must be restarted. Administrator resets require
 `identity:mfa:reset` plus re-authentication and are audited. Accepted TOTP time
 steps cannot be replayed, failed-factor counters increment atomically, and a
 password, grant, role-bundle or MFA change revokes affected sessions.
@@ -170,8 +172,9 @@ so an emergency session cannot mint permanent access.
 - `GET/POST/PATCH /api/v1/admin/roles`, `PUT /roles/{id}/permissions`,
   `GET /api/v1/admin/permissions` - roles and the permission catalogue.
 - `GET/PUT /api/v1/admin/approval-thresholds` - per-document approval configuration.
-- `GET/POST /api/v1/admin/approvals`, `POST /api/v1/admin/approvals/{id}/decide` -
-  the approval aggregate and inbox (also `?inbox=true`).
+- `GET /api/v1/admin/approvals`, `POST /api/v1/admin/approvals/{id}/decide` -
+  the approval aggregate and inbox (also `?inbox=true`). Approvals are created
+  by the owning document use case through the approval service, not by a route.
 - `GET/POST/DELETE /api/v1/admin/break-glass` - explicit, time-bound emergency access.
 - `GET /api/v1/audit` - gated, paginated audit trail.
 - `GET /api/v1/jobs/{id}` - progress and result of a long-running job (`202 + /jobs`).

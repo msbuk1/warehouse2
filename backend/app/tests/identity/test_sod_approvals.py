@@ -99,9 +99,10 @@ def _request_approval(
     reason: str = "High value commitment.",
     document_type: str = "PURCHASE_ORDER",
     document_id: str = "PO-20261206-001",
+    reauthenticated_at: datetime | None = None,
 ) -> Approval:
     return ApprovalService(session, get_settings()).request(
-        actor=_actor_for(session, requester),
+        actor=_actor_for(session, requester, reauthenticated_at=reauthenticated_at),
         document_type=document_type,
         document_id=document_id,
         document_created_by_user_id=requester.id,
@@ -357,7 +358,12 @@ def test_X_26_below_threshold_requires_explicit_override(
         user_id=requester.id,
         permission_code="approvals:override:threshold",
     )
-    allowed = _request_approval(identity_session, requester=requester, value="500.00")
+    allowed = _request_approval(
+        identity_session,
+        requester=requester,
+        value="500.00",
+        reauthenticated_at=datetime.now(UTC),
+    )
     assert allowed.status == "PENDING"
 
     audit = identity_session.execute(
@@ -413,6 +419,7 @@ def test_X_26_disabled_approval_policy_requires_explicit_override(
         document_id="COUNT-1",
         value="5000.00",
         reason="Count variance needs a second pair of eyes.",
+        reauthenticated_at=datetime.now(UTC),
     )
     assert allowed.status == "PENDING"
 
@@ -711,6 +718,7 @@ def test_X_15_operations_bundle_separates_count_creation_and_approval(
     operations = permissions_for(OPERATIONS_CODE)
     assert "inventory:count:create" in operations
     assert "inventory:count:approve" not in operations
+    assert "approvals:request" in operations
 
     supervisor = permissions_for(SUPERVISOR_CODE)
     assert {"inventory:count:approve", "approvals:decide"} <= supervisor
@@ -868,6 +876,7 @@ def test_threshold_scope_cannot_be_granted_outside_the_administrator(
         user_id=admin.id,
         permission_codes=[THRESHOLDS_MANAGE_PERMISSION],
         reason="Administrator keeps the threshold scope.",
+        sod_override_reason="Administrators hold every duty by definition.",
     )
 
     with pytest.raises(UnprocessableError):

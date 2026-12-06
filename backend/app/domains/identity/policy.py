@@ -283,9 +283,10 @@ SENSITIVE_PERMISSIONS: frozenset[str] = frozenset(
 )
 
 
-# Permissions the break-glass bundle must never carry: they would let a
-# time-bound emergency session mint permanent access (X-18). The identity
-# routes also reject these mutations while break-glass is active.
+# Permissions the break-glass bundle must never carry. The identity scopes
+# would let a time-bound emergency session mint permanent access (X-18). The
+# approval scopes are one side of every create/approve pair, so a break-glass
+# session cannot satisfy segregation of duties by itself (X-15, X-18).
 BREAK_GLASS_WITHHELD_PERMISSIONS: frozenset[str] = frozenset(
     {
         "identity:users:manage",
@@ -295,6 +296,10 @@ BREAK_GLASS_WITHHELD_PERMISSIONS: frozenset[str] = frozenset(
         "identity:sessions:manage",
         "identity:break_glass:request",
         "approvals:thresholds:manage",
+        "purchasing:order:approve",
+        "sales:order:approve",
+        "purchasing:planned_po:release",
+        "inventory:count:approve",
         "system:admin",
     }
 )
@@ -346,6 +351,7 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "stock:adjust",
             "stock:transfer",
             "purchasing:view",
+            "approvals:request",
             "purchasing:order:create",
             "purchasing:order:confirm",
             "purchasing:planned_po:create",
@@ -450,9 +456,15 @@ assert {definition.code for definition in PERMISSION_CATALOGUE} >= BREAK_GLASS_W
 
 
 def is_sensitive_permission(scope: str) -> bool:
-    """Return whether exercising ``scope`` requires a verified MFA factor."""
+    """Return whether exercising ``scope`` requires a verified MFA factor.
 
-    return scope in SENSITIVE_PERMISSIONS
+    Matching the prefixes rather than the seeded catalogue means a custom or
+    stale permission row in a sensitive family still requires MFA.
+    """
+
+    return any(
+        scope == prefix or scope.startswith(prefix) for prefix in SENSITIVE_PERMISSION_PREFIXES
+    )
 
 
 def ensure_not_break_glass(actor: ActorContext, action: str) -> None:

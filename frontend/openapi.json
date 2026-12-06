@@ -3854,6 +3854,19 @@
             },
             "type": "array",
             "title": "Permission Codes"
+          },
+          "sod_override_reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sod Override Reason"
           }
         },
         "type": "object",

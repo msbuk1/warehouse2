@@ -213,10 +213,14 @@ export function updateRole(
 export function setRolePermissions(
   roleId: string,
   permissionCodes: string[],
+  sodOverrideReason?: string,
 ): Promise<RoleRecord> {
   return apiMutation<RoleRecord>(`${BASE}/admin/roles/${roleId}/permissions`, {
     method: "PUT",
-    body: { permission_codes: permissionCodes },
+    body: {
+      permission_codes: permissionCodes,
+      sod_override_reason: sodOverrideReason,
+    },
   });
 }
 

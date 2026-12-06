@@ -72,6 +72,7 @@ class Settings(BaseSettings):
     break_glass_max_minutes: int = Field(default=120, ge=5, le=1440)
     mfa_issuer: str = "Warehouse 2"
     mfa_challenge_minutes: int = Field(default=5, ge=1, le=60)
+    mfa_pending_minutes: int = Field(default=15, ge=1, le=1440)
     password_min_length: int = Field(default=12, ge=8, le=128)
     auth_max_attempts: int = Field(default=5, ge=1, le=20)
     auth_lock_minutes: int = Field(default=15, ge=1, le=1440)

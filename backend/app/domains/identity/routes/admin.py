@@ -24,7 +24,7 @@ from app.api.deps import (
 )
 from app.core.config import Settings
 from app.core.db import get_db
-from app.domains.identity.approvals import ApprovalPolicyService, ApprovalService
+from app.domains.identity.approvals import ApprovalService
 from app.domains.identity.context import ActorContext
 from app.domains.identity.models import ApprovalThreshold
 from app.domains.identity.presenters import role_out, user_out
@@ -54,7 +54,6 @@ from app.domains.identity.service import (
     SessionService,
     UserService,
 )
-from app.domains.platform.audit import AuditService
 
 router = APIRouter(prefix="/admin", tags=["identity-admin"])
 
@@ -311,8 +310,8 @@ def revoke_user_sessions(
 ) -> Response:
     settings = _settings(request)
     UserService(session, settings).get_user(user_id)
-    SessionService(session, settings).revoke_all_for_user(
-        user_id, actor=actor.login, request_id=_request_id(request)
+    SessionService(session, settings).revoke_all_for_user_checked(
+        actor=actor, user_id=user_id, request_id=_request_id(request)
     )
     idempotency.complete(status_code=204, body={})
     session.commit()
@@ -436,6 +435,7 @@ def set_role_permissions(
         actor=actor,
         role_id=role_id,
         permission_codes=payload.permission_codes,
+        sod_override_reason=payload.sod_override_reason,
         request_id=_request_id(request),
     )
     result = role_out(role, roles.permissions_for_role(role.id))
@@ -506,50 +506,14 @@ def set_threshold(
     ],
     idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
 ) -> ApprovalThresholdOut:
-    policy = ApprovalPolicyService(session)
-    policy.policy_for(document_type)
-    threshold = policy.threshold_for(document_type)
-    before = (
-        {
-            "threshold": str(threshold.threshold),
-            "currency": threshold.currency,
-            "requires_approval": threshold.requires_approval,
-            "updated_by": threshold.updated_by,
-        }
-        if threshold is not None
-        else None
-    )
-    if threshold is None:
-        threshold = ApprovalThreshold(
-            document_type=document_type,
-            threshold=payload.threshold,
-            currency=payload.currency,
-            requires_approval=payload.requires_approval,
-            updated_by=actor.login,
-        )
-        session.add(threshold)
-    else:
-        threshold.threshold = payload.threshold
-        threshold.currency = payload.currency
-        threshold.requires_approval = payload.requires_approval
-        threshold.updated_by = actor.login
-    AuditService(session).record(
-        actor=actor.login,
-        action="approval.threshold_changed",
-        entity_type="approval_threshold",
-        entity_id=document_type,
-        before=before,
-        after={
-            "threshold": str(payload.threshold),
-            "currency": payload.currency,
-            "requires_approval": payload.requires_approval,
-            "updated_by": actor.login,
-        },
-        reason="Approval threshold configuration changed.",
+    threshold = ApprovalService(session, _settings(request)).set_threshold(
+        actor=actor,
+        document_type=document_type,
+        threshold=payload.threshold,
+        currency=payload.currency,
+        requires_approval=payload.requires_approval,
         request_id=_request_id(request),
-        privileged=True,
     )
-    session.flush()
     result = _threshold_out(threshold)
     idempotency.complete(status_code=200, body=result.model_dump(mode="json"))
     session.commit()

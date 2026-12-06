@@ -47,6 +47,7 @@ from app.domains.identity.policy import (
     ADMINISTRATOR_CODE,
     APPROVAL_DOCUMENT_POLICIES,
     BREAK_GLASS_CODE,
+    BREAK_GLASS_WITHHELD_PERMISSIONS,
     THRESHOLDS_MANAGE_PERMISSION,
     ensure_not_break_glass,
     is_sensitive_permission,
@@ -400,19 +401,21 @@ class UserService:
         before = [role.code for role in self.role_summaries(user.id)]
         new_roles = self._roles_for_assignment(role_codes)
         self._ensure_threshold_scope_survives_roles(user, new_roles)
-        before_conflicts = set(self._sod_conflicts(self.effective_access(user.id).permissions))
+        # Replacing normal roles preserves any active break-glass assignment.
+        # Include its bundle so its permissions still count in the conflict set.
+        break_glass_roles = [role for role in self.role_summaries(user.id) if role.is_break_glass]
         after_conflicts = self._sod_conflicts(
-            self._permissions_for_roles(new_roles) | self._explicit_permission_codes(user.id)
+            self._permissions_for_roles([*new_roles, *break_glass_roles])
+            | self._explicit_permission_codes(user.id)
         )
-        new_conflicts = sorted(set(after_conflicts) - before_conflicts)
         sod_reason = (sod_override_reason or "").strip()
-        if new_conflicts and len(sod_reason) < 3:
+        if after_conflicts and len(sod_reason) < 3:
             raise UnprocessableError(
-                "A segregation-of-duties override reason is required when the new roles "
-                "give the user both create and approve duties.",
+                "A segregation-of-duties override reason is required when the resulting "
+                "roles give the user both create and approve duties.",
                 details={
                     "required_field": "sod_override_reason",
-                    "document_types": new_conflicts,
+                    "document_types": after_conflicts,
                 },
             )
         changed = self._replace_roles(actor=actor, user=user, role_codes=role_codes)
@@ -460,20 +463,21 @@ class UserService:
             .scalars()
             .all()
         )
-        before_conflicts = set(self._sod_conflicts(self.effective_access(user.id).permissions))
+        # Resolve the holder's active roles by id. Passing role codes through
+        # the assignment validator would reject an active break-glass bundle and
+        # then omit its permissions from the conflict calculation (X-15, X-18).
         after_conflicts = self._sod_conflicts(
-            self._permissions_for_role_codes([role.code for role in self.role_summaries(user.id)])
+            self._permissions_for_roles(self.role_summaries(user.id))
             | {code.strip() for code in permission_codes if code.strip()}
         )
-        new_conflicts = sorted(set(after_conflicts) - before_conflicts)
         sod_reason = (sod_override_reason or "").strip()
-        if new_conflicts and len(sod_reason) < 3:
+        if after_conflicts and len(sod_reason) < 3:
             raise UnprocessableError(
-                "A segregation-of-duties override reason is required when the new grants "
-                "give the user both create and approve duties.",
+                "A segregation-of-duties override reason is required when the resulting "
+                "grants give the user both create and approve duties.",
                 details={
                     "required_field": "sod_override_reason",
-                    "document_types": new_conflicts,
+                    "document_types": after_conflicts,
                 },
             )
         self._replace_permissions(
@@ -588,9 +592,18 @@ class UserService:
                 request_id=request_id,
                 privileged=True,
             )
-        user.failed_password_attempts = 0
-        if user.locked_until is not None and user.locked_until <= moment:
-            user.locked_until = None
+        # A success must not clear a lock a concurrent failure has just set. The
+        # reset is conditional on the lock being absent or already expired.
+        self._session.execute(
+            update(AppUser)
+            .where(
+                AppUser.id == user.id,
+                or_(AppUser.locked_until.is_(None), AppUser.locked_until <= moment),
+            )
+            .values(failed_password_attempts=0, locked_until=None)
+            .execution_options(synchronize_session=False)
+        )
+        self._session.expire(user, ["failed_password_attempts", "locked_until"])
         self._session.flush()
 
     def record_failed_attempt(
@@ -696,8 +709,17 @@ class UserService:
             r=self._settings.scrypt_r,
             p=self._settings.scrypt_p,
         )
-        user.failed_password_attempts = 0
-        user.locked_until = None
+        moment = now_utc()
+        self._session.execute(
+            update(AppUser)
+            .where(
+                AppUser.id == user.id,
+                or_(AppUser.locked_until.is_(None), AppUser.locked_until <= moment),
+            )
+            .values(failed_password_attempts=0, locked_until=None)
+            .execution_options(synchronize_session=False)
+        )
+        self._session.expire(user, ["failed_password_attempts", "locked_until"])
         sessions = SessionService(self._session, self._settings)
         if keep_session_id is not None:
             sessions.revoke_other_sessions(
@@ -764,9 +786,6 @@ class UserService:
             .scalars()
             .all()
         )
-
-    def _permissions_for_role_codes(self, role_codes: list[str]) -> set[str]:
-        return self._permissions_for_roles(self._roles_for_assignment(role_codes))
 
     def _explicit_permission_codes(self, user_id: uuid.UUID) -> set[str]:
         return set(
@@ -1001,6 +1020,19 @@ class SessionService:
 
     def actor_for(self, row: UserSession, user: AppUser) -> ActorContext:
         access = UserService(self._session, self._settings).effective_access(user.id)
+        reauthenticated_at = row.reauthenticated_at
+        if reauthenticated_at is not None:
+            credential = self._session.execute(
+                select(MfaCredential).where(MfaCredential.user_id == user.id)
+            ).scalar_one_or_none()
+            # A password-only confirmation obtained before MFA enrolment must
+            # not satisfy privileged actions after the factor is confirmed.
+            if (
+                credential is not None
+                and credential.confirmed_at is not None
+                and reauthenticated_at < credential.confirmed_at
+            ):
+                reauthenticated_at = None
         return ActorContext(
             user_id=user.id,
             login=user.login,
@@ -1012,7 +1044,7 @@ class SessionService:
                 frozenset(user.location_scope) if user.location_scope is not None else None
             ),
             session_id=row.id,
-            reauthenticated_at=row.reauthenticated_at,
+            reauthenticated_at=reauthenticated_at,
             break_glass_grants=access.break_glass_grants,
         )
 
@@ -1129,6 +1161,41 @@ class SessionService:
         self._session.flush()
         return len(rows)
 
+    def revoke_all_for_user_checked(
+        self,
+        *,
+        actor: ActorContext,
+        user_id: uuid.UUID,
+        request_id: str | None,
+        reason: str | None = None,
+    ) -> int:
+        """Actor-aware session revocation that rejects break-glass (X-18)."""
+
+        ensure_not_break_glass(actor, "revoke_sessions")
+        return self.revoke_all_for_user(
+            user_id, actor=actor.login, request_id=request_id, reason=reason
+        )
+
+    def revoke_other_sessions_checked(
+        self,
+        *,
+        actor: ActorContext,
+        user_id: uuid.UUID,
+        keep_session_id: uuid.UUID,
+        request_id: str | None,
+        reason: str | None = None,
+    ) -> int:
+        """Actor-aware sibling-session revocation that rejects break-glass (X-18)."""
+
+        ensure_not_break_glass(actor, "revoke_sessions")
+        return self.revoke_other_sessions(
+            user_id,
+            keep_session_id=keep_session_id,
+            actor=actor.login,
+            request_id=request_id,
+            reason=reason,
+        )
+
 
 @dataclass(frozen=True)
 class MfaEnrolment:
@@ -1178,11 +1245,15 @@ class MfaService:
             secret = generate_totp_secret()
             credential.secret = self._cipher.encrypt(secret)
             credential.pending_secret = None
+            credential.pending_expires_at = None
             credential.last_used_at = None
             credential.last_used_counter = None
         elif rotate:
             secret = generate_totp_secret()
             credential.pending_secret = self._cipher.encrypt(secret)
+            credential.pending_expires_at = now_utc() + timedelta(
+                minutes=self._settings.mfa_pending_minutes
+            )
         else:
             secret, _ = self._plaintext_secret(credential.secret)
         self._session.flush()
@@ -1242,6 +1313,7 @@ class MfaService:
             update(MfaCredential)
             .where(
                 MfaCredential.user_id == user.id,
+                MfaCredential.secret == credential.secret,
                 or_(
                     MfaCredential.last_used_counter.is_(None),
                     MfaCredential.last_used_counter < counter,
@@ -1261,7 +1333,10 @@ class MfaService:
         if legacy_plaintext:
             self._session.execute(
                 update(MfaCredential)
-                .where(MfaCredential.id == credential.id)
+                .where(
+                    MfaCredential.id == credential.id,
+                    MfaCredential.secret == credential.secret,
+                )
                 .values(secret=self._cipher.encrypt(secret))
                 .execution_options(synchronize_session=False)
             )
@@ -1289,6 +1364,19 @@ class MfaService:
             if credential.confirmed_at is not None:
                 return False
             return self.verify(user, code, at=at, request_id=request_id)
+        if credential.pending_expires_at is None or credential.pending_expires_at <= moment:
+            credential.pending_secret = None
+            credential.pending_expires_at = None
+            self._session.flush()
+            self._audit.record(
+                actor=user.login,
+                action="identity.mfa_rotation_expired",
+                entity_type="app_user",
+                entity_id=str(user.id),
+                request_id=request_id,
+                privileged=True,
+            )
+            return False
         try:
             secret, _ = self._plaintext_secret(credential.pending_secret)
         except FieldCipherError:
@@ -1301,11 +1389,12 @@ class MfaService:
             update(MfaCredential)
             .where(
                 MfaCredential.user_id == user.id,
-                MfaCredential.pending_secret.is_not(None),
+                MfaCredential.pending_secret == credential.pending_secret,
             )
             .values(
                 secret=MfaCredential.pending_secret,
                 pending_secret=None,
+                pending_expires_at=None,
                 last_used_counter=counter,
                 last_used_at=moment,
                 confirmed_at=moment,
@@ -1334,9 +1423,13 @@ class MfaService:
         )
 
     def _clear_totp_failures(self, user: AppUser) -> None:
+        moment = now_utc()
         self._session.execute(
             update(AppUser)
-            .where(AppUser.id == user.id)
+            .where(
+                AppUser.id == user.id,
+                or_(AppUser.locked_until.is_(None), AppUser.locked_until <= moment),
+            )
             .values(failed_totp_attempts=0, locked_until=None)
             .execution_options(synchronize_session=False)
         )
@@ -1748,13 +1841,34 @@ class RoleService:
         actor: ActorContext,
         role_id: uuid.UUID,
         permission_codes: list[str],
+        sod_override_reason: str | None = None,
         request_id: str | None = None,
     ) -> Role:
         role = self.get_role(role_id)
         ensure_not_break_glass(actor, "set_role_permissions")
+        codes = {code.strip() for code in permission_codes if code.strip()}
+        self._ensure_break_glass_bundle_allowed(role, codes)
         before = self.permissions_for_role(role.id)
+        bundle_conflicts = self._sod_conflicts(codes)
+        holder_conflicts = self._holder_conflicts(role, codes)
+        conflicts = sorted(
+            set(bundle_conflicts)
+            | {document_type for found in holder_conflicts.values() for document_type in found}
+        )
+        sod_reason = (sod_override_reason or "").strip()
+        needs_reason = bool(holder_conflicts) or (role.is_system and bool(bundle_conflicts))
+        if needs_reason and len(sod_reason) < 3:
+            raise UnprocessableError(
+                "A segregation-of-duties override reason is required when the role edit "
+                "would give a holder both create and approve duties.",
+                details={
+                    "required_field": "sod_override_reason",
+                    "document_types": conflicts or bundle_conflicts,
+                    "holders": len(holder_conflicts),
+                },
+            )
         self._set_permissions(role, permission_codes)
-        if set(before) != {code.strip() for code in permission_codes if code.strip()}:
+        if set(before) != codes:
             self._revoke_holder_sessions(
                 role.id,
                 actor=actor.login,
@@ -1767,15 +1881,102 @@ class RoleService:
             entity_type="role",
             entity_id=str(role.id),
             before={"permissions": before},
-            after={"permissions": sorted(set(permission_codes))},
+            after={
+                "permissions": sorted(codes),
+                "sod_conflicts": conflicts,
+                "sod_override_reason": sod_reason or None,
+            },
             request_id=request_id,
             privileged=True,
         )
         self._session.commit()
         return role
 
+    @staticmethod
+    def _sod_conflicts(permissions: set[str] | frozenset[str]) -> list[str]:
+        return [
+            policy.document_type
+            for policy in APPROVAL_DOCUMENT_POLICIES.values()
+            if {policy.create_permission, policy.approve_permission}.issubset(permissions)
+        ]
+
+    def _explicit_permission_codes(self, user_id: uuid.UUID) -> set[str]:
+        return set(
+            self._session.execute(
+                select(UserPermission.permission_code).where(UserPermission.user_id == user_id)
+            )
+            .scalars()
+            .all()
+        )
+
+    def _holder_conflicts(self, role: Role, codes: set[str]) -> dict[str, list[str]]:
+        """SOD conflicts the edited bundle would give each active holder."""
+
+        moment = now_utc()
+        user_ids = sorted(
+            set(
+                self._session.execute(
+                    select(UserRole.user_id).where(
+                        UserRole.role_id == role.id,
+                        UserRole.revoked_at.is_(None),
+                        or_(UserRole.expires_at.is_(None), UserRole.expires_at > moment),
+                    )
+                )
+                .scalars()
+                .all()
+            )
+        )
+        conflicts: dict[str, list[str]] = {}
+        for user_id in user_ids:
+            other_role_ids = list(
+                self._session.execute(
+                    select(UserRole.role_id).where(
+                        UserRole.user_id == user_id,
+                        UserRole.role_id != role.id,
+                        UserRole.revoked_at.is_(None),
+                        or_(UserRole.expires_at.is_(None), UserRole.expires_at > moment),
+                    )
+                )
+                .scalars()
+                .all()
+            )
+            permissions = (
+                codes
+                | self._permissions_for_role_ids(other_role_ids)
+                | self._explicit_permission_codes(user_id)
+            )
+            found = self._sod_conflicts(permissions)
+            if found:
+                conflicts[str(user_id)] = found
+        return conflicts
+
+    def _permissions_for_role_ids(self, role_ids: list[uuid.UUID]) -> set[str]:
+        if not role_ids:
+            return set()
+        return set(
+            self._session.execute(
+                select(RolePermission.permission_code).where(RolePermission.role_id.in_(role_ids))
+            )
+            .scalars()
+            .all()
+        )
+
+    def _ensure_break_glass_bundle_allowed(self, role: Role, codes: set[str]) -> None:
+        if not role.is_break_glass:
+            return
+        withheld = sorted(codes & BREAK_GLASS_WITHHELD_PERMISSIONS)
+        if withheld:
+            raise UnprocessableError(
+                "The break-glass bundle cannot include permanent or approval duties.",
+                details={
+                    "policy": "break_glass_bundle_withheld",
+                    "withheld_permissions": withheld,
+                },
+            )
+
     def _set_permissions(self, role: Role, permission_codes: list[str]) -> None:
         codes = {code.strip() for code in permission_codes if code.strip()}
+        self._ensure_break_glass_bundle_allowed(role, codes)
         if codes:
             found = set(
                 self._session.execute(select(Permission.code).where(Permission.code.in_(codes)))

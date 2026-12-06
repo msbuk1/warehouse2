@@ -569,6 +569,44 @@ test("the user detail loads roles only with the roles view scope", async ({ page
   expect(errors).toEqual([]);
 });
 
+test("the SOD reason field is available to a grant manager without the roles view scope", async ({
+  page,
+}) => {
+  const errors = watchConsole(page);
+  const manager: AuthUser = {
+    ...ADMIN_USER,
+    login: "GRANTONLY",
+    displayName: "GRANTONLY",
+    role: "USER ADMIN",
+    roles: ["USER_ADMIN"],
+    permissions: [
+      "identity:self",
+      "identity:users:view",
+      "identity:users:manage",
+      "identity:grants:manage",
+    ],
+  };
+  await mockAuthenticated(page, manager);
+  let rolesRequested = false;
+  await page.route("**/api/v1/admin/roles", (route) => {
+    rolesRequested = true;
+    return route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
+  });
+  await page.route("**/api/v1/admin/permissions", (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: "[]" }),
+  );
+  await mockUserDetail(page, manager, ["HIDDEN_CONFLICTING_ROLE"]);
+
+  await page.goto(`/admin/users/${manager.id}`);
+
+  await expect(page.getByRole("heading", { name: "EDIT USER" })).toBeVisible();
+  await expect(page.locator("#user-sod-override-reason")).toBeVisible();
+  await expect(page.getByTestId("roles-scope-missing")).toBeVisible();
+  expect(rolesRequested).toBe(false);
+
+  expect(errors).toEqual([]);
+});
+
 test("guards redirect signed-out users and show no permission for a missing scope", async ({
   page,
 }) => {

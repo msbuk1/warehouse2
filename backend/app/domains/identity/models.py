@@ -302,6 +302,9 @@ class MfaCredential(Base):
     )
     secret: Mapped[str] = mapped_column(String(255), nullable=False)
     pending_secret: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    pending_expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     last_used_counter: Mapped[int | None] = mapped_column(BigInteger, nullable=True)

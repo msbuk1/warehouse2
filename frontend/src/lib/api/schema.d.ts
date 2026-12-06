@@ -1342,6 +1342,8 @@ export interface components {
         RolePermissionsRequest: {
             /** Permission Codes */
             permission_codes: string[];
+            /** Sod Override Reason */
+            sod_override_reason?: string | null;
         };
         /** RoleSummaryOut */
         RoleSummaryOut: {
