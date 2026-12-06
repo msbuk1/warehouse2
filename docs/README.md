@@ -121,6 +121,7 @@ docs/
 | `adr/0013-document-lineage.md` | Every generated line references its source line; derived `document_chain` view | All | **Accepted** |
 | `adr/0014-document-charges.md` | Charge definitions with flat/weight/volume basis; purchase charges expensed, sales charges income; no landed cost in v1 | P2P, O2C, R2R | **Accepted** |
 | `adr/0015-opening-balances-and-go-live-cutover.md` | Opening balances load through one cutover path; AR/AP items post gross with no VAT; reconciliations gate sign-off | R2R, P2P, O2C | **Accepted** |
+| `adr/0016-bulk-master-data-import.md` | One CSV import engine: whole-file validation, dry run, atomic commit, checksum idempotency; create by default, update by immutable code | All | **Accepted** |
 
 ## Rule IDs
 
@@ -128,7 +129,7 @@ The canonical model uses stable IDs in the form `PREFIX-NN`:
 
 | Prefix | Scope | Count |
 |---|---|---|
-| `X` | Cross-cutting rules | 28 |
+| `X` | Cross-cutting rules | 30 |
 | `R2R` | Record to Report | 65 |
 | `O2C` | Order to Cash | 37 |
 | `P2P` | Procure to Pay | 25 |

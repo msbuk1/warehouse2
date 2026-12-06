@@ -28,7 +28,7 @@ The existing trial balance holds AR and AP control at **gross**, VAT included, b
 ## Consequences
 
 - New slice **00 — opening balances and go-live cutover** owns the cutover state, the imports, the reconciliations and the sign-off. It is numbered for priority, not build order: it is built after the slices it writes through.
-- Feature 06 gains the CSV journal import endpoint and the shared import parser. Feature 00 reuses both.
+- Feature 01 provides the CSV reader, the `ImportBatch` record and the shared import contract. Features 00, 06 and 23 use them and do not add their own parser.
 - Features 11 and 17 carry `is_opening` and the opening batch link on invoices, exclude flagged items from VAT returns and cutoffs, and allow them to be paid and allocated normally afterwards.
 - Feature 21 excludes opening items from VAT reporting and provides the opening summary and reconciliation reports.
 - The Opening Balance account is a company-level system account, resolved through 06A; it is not selectable on ordinary journals.

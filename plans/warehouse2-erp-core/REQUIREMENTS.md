@@ -2,12 +2,12 @@
 
 - **Initiative:** `warehouse2-erp-core`
 - **Status:** Planning only. Nothing in this folder is implemented.
-- **Sources of truth:** [`CONTEXT.md`](../../CONTEXT.md), [`docs/00-domain/ERP_DOMAIN_MODEL.md`](../../docs/00-domain/ERP_DOMAIN_MODEL.md), [`docs/01-requirements/README.md`](../../docs/01-requirements/README.md), ADRs 0001–0015 in [`docs/adr/`](../../docs/adr/).
+- **Sources of truth:** [`CONTEXT.md`](../../CONTEXT.md), [`docs/00-domain/ERP_DOMAIN_MODEL.md`](../../docs/00-domain/ERP_DOMAIN_MODEL.md), [`docs/01-requirements/README.md`](../../docs/01-requirements/README.md), ADRs 0001–0016 in [`docs/adr/`](../../docs/adr/).
 - **When this plan and the model disagree:** the model wins. When the model and an ADR disagree, the later ADR wins.
 
 ## Overview
 
-This plan turns the canonical ERP rules into 26 dependency-ordered vertical slices. Each slice has one owning aggregate, a write path through a use case, its own API, the screens it needs, and tests named after the rule IDs it implements. The slices follow the real business checkpoints — master data, ledger, stock, buying, selling, planning and reporting — rather than technical layers.
+This plan turns the canonical ERP rules into 27 dependency-ordered vertical slices. Each slice has one owning aggregate, a write path through a use case, its own API, the screens it needs, and tests named after the rule IDs it implements. The slices follow the real business checkpoints — master data, ledger, stock, buying, selling, planning and reporting — rather than technical layers.
 
 The ordering is deliberate. Nothing that posts to the ledger starts before the ledger and its account determination exist. Nothing that moves stock starts before the stock engine exists. Nothing that invoices starts before receipts or shipments exist. The dependency table shows what can run in parallel and what must wait.
 
@@ -29,6 +29,7 @@ These are settled and are not reopened by this plan:
 | Every generated document line references its source document line, not just the source header. Links are immutable, parent counters are rollups, and a derived `document_chain` view drives related documents and traceability. | ADR-0013 |
 | SO and PO headers support flat, weight and volume charges. Each charge resolves its own account through 06A; purchase charges are expensed and sales charges are income. Landed cost and freight-forwarder amortisation are out of scope for v1. | ADR-0014 |
 | Opening balances load through one privileged, audited cutover path. The trial balance posts as one journal excluding the AR, AP and inventory control accounts; opening AR/AP items post their gross outstanding with no VAT posting and are excluded from VAT returns and cutoffs; opening stock posts an `IN` movement. Sign-off requires the detail to equal the control lines and the Opening Balance account to be zero. | ADR-0015 |
+| Bulk master data import uses one shared CSV engine: whole-file validation, per-row errors, dry run, atomic commit, checksum idempotency and audit. Create is the default; update matches on the immutable code and reports changes; import never deletes. | ADR-0016 |
 | WAC is calculated at goods receipt at PO cost. The purchase invoice clears GRNI and posts price variance; it does not re-blend WAC. | DEC-02, `CONTEXT.md` |
 | COGS posts at shipment; revenue posts at invoice issue. | DEC-03, `CONTEXT.md` |
 | FEFO where expiry is tracked, FIFO otherwise, configurable per product. Sellable stock excludes virtual locations. | DEC-04, DEC-21, `CONTEXT.md` |
@@ -77,7 +78,7 @@ Open decisions must be signed off before the affected feature starts. A gate is 
 | DEC-30 | Partial | Approval applies only to commitments, planned POs and counts; thresholds still open | 09, 15, 19, 20 |
 | DEC-31 | Open | Credit limit blocks by default; permissioned override with reason | 15 |
 
-ADR-0009, ADR-0010, ADR-0011, ADR-0012, ADR-0013, ADR-0014 and ADR-0015 are recorded policies, not open gates.
+ADR-0009, ADR-0010, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015 and ADR-0016 are recorded policies, not open gates.
 
 ## Stack
 
@@ -198,7 +199,7 @@ Also required when the OpenAPI contract changes: regenerate the client, typechec
 | # | Feature | Depends on | Gates | Notes |
 |---|---|---|---|---|
 | 00 | Opening balances and go-live cutover | 03, 04, 05, 06, 06A, 07, 11, 17, 21 | — | Cutover state, CSV imports for trial balance, AR, AP and stock, reconciliations, sign-off; built last despite its number |
-| 01 | Domain foundation and API conventions | — | DEC-19 | Money, UoM precision, document base, document lineage, audit, numbering, idempotency, outbox, jobs |
+| 01 | Domain foundation and API conventions | — | DEC-19 | Money, UoM precision, document base, document lineage, audit, numbering, idempotency, outbox, jobs, shared CSV import engine |
 | 02 | Frontend shell and generated client | 01 | — | App frame, accordion nav, themes, typed client, auth shell |
 | 03 | Identity, permissions and approvals | 01, 02 | DEC-20 | RBAC, sessions, MFA, re-authentication, break-glass, approval records |
 | 04 | Product, UoM and warehouse master | 01, 02, 03 | DEC-19 | Parallel with 05; unit weight/volume for charges |
@@ -223,6 +224,7 @@ Also required when the OpenAPI contract changes: regenerate the client, typechec
 | 20 | Stock counts | 03, 06A, 07 | DEC-13, DEC-30 | Count session, approval, adjustment posting |
 | 21 | Reporting and dashboard | 06, 06A, 07, 11, 12, 13, 17, 18, 19, 20 | DEC-15, DEC-28 | Read-only; posted records only; async exports |
 | 22 | Query report writer | 01, 03, 21 | — | Dedicated reporting role; visual + raw SQL; read-only; timeout, row cap, audit |
+| 23 | Bulk master data import | 01, 04, 05, 06C, 14 | — | Templates, dry run, per-row errors, create/update, import centre; master data only |
 
 Feature 02 is the UI prerequisite for every feature that ships screens. Backend work can start before the shell is finished, but a feature is not done until its screens use the shell and the generated client.
 
@@ -236,6 +238,7 @@ Feature 02 is the UI prerequisite for every feature that ships screens. Backend 
 | 3a | 06A, 06B, 06C | 06A needs 04+05+06; 06B needs 06; 06C needs 04+06A |
 | 4 | 07, 09, 14 | 07 needs 06A; 09 needs 06C; 14 needs 04+05 |
 | 5 | 08, 15, 18 | 08 needs 07; 15 needs 14+06C; 18 needs 07+09 |
+| 5a | 23 | 04+05+06C+14; independent of the order slices |
 | 6 | 10, 16, 19, 20 | 10 needs 08+09+06A+06C; 16 needs 15+06A+06C; 19 needs 18; 20 needs 07+06A |
 | 7 | 11, 12, 17 | 11 needs 10+06A+06C; 12 needs 11+06A; 17 needs 12+16+06A+06C |
 | 8 | 13, 21 | 13 needs 12; 21 needs all posting slices |
@@ -251,11 +254,13 @@ Safe parallel groups once stage 3a is complete: P2P (09–13) and O2C pricing/or
 | X-01…X-06 | 01, 04, 06, 06A, 07 |
 | X-07…X-12 | 01 |
 | X-13…X-18 | 03 |
-| X-19…X-24 | 01, 03, 04, 05, 21, 22 |
+| X-19…X-24 | 01, 03, 04, 05, 21, 22, 23 |
 | X-25 | 01, 03, 09, 15, 19, 20 |
 | X-26 | 03, 09, 15, 19, 20 |
 | X-27 | 01, 10, 11, 12, 16, 17, 19 |
 | X-28 | 06A, 06C, 09, 10, 11, 15, 16, 17 |
+| X-29 | 01, 06, 23 |
+| X-30 | 23 |
 | R2R-01…R2R-09 | 06, 06A, 06B |
 | R2R-10…R2R-20 | 17 (COGS posting in 16) |
 | R2R-21…R2R-25 | 11 |

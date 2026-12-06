@@ -28,7 +28,7 @@
 
 ## Technical Implementation Steps
 
-1. Create `backend/app/domains/cutover/` with models, schemas, services and routes. Add a shared CSV reader at `backend/app/platform/imports/` returning rows plus typed errors; feature 06 uses the same reader for journal import.
+1. Create `backend/app/domains/cutover/` with models, schemas, services and routes. Use the shared CSV reader and import-batch primitives from feature 01; do not add a second parser.
 2. Add models: `CutoverState` (singleton per company; date, status, sign-off fields), `OpeningBatch` (type, file name, checksum, row count, status, uploader, timestamps, error JSON), and `OpeningBatchRow` only if row-level audit is needed; otherwise store errors as JSON on the batch. Add `is_opening` and `opening_batch_id` to sales and purchase invoices, with indexes that keep VAT and cutoff queries fast.
 3. Add one Alembic revision; keep it reversible. Seed the Opening Balance system account through 06A rather than hard-coding a code.
 4. Implement the use cases: `UploadOpeningBatch`, `ValidateOpeningBatch`, `PostOpeningBatch`, `DiscardOpeningBatch`, `GetCutoverReconciliation`, `SignOffCutover`, `ReopenCutover`. Each batch type has one validator and one posting service; no route writes tables.

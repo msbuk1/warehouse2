@@ -3,7 +3,7 @@
 **Depends on:** none
 **Goal:** Provide the shared primitives every domain slice uses: decimal money and UoM precision, document state and numbering, idempotency and ETags, audit, outbox and job handling, and one API convention.
 
-**Rules:** X-01…X-12, X-19…X-25, X-27
+**Rules:** X-01…X-12, X-19…X-25, X-27, X-29, X-30
 **Gates:** DEC-19 (decimal quantities with UoM precision). DEC-02/03 are recorded in `CONTEXT.md`; this feature reconciles the stale model §11 wording.
 
 ## Requirements
@@ -19,19 +19,21 @@
 - **Audit.** Append-only `AuditEvent` records actor, timestamp, action, source document and before/after values for non-financial fields. Privileged actions are audited separately.
 - **Master-data lifecycle.** Deactivate, never hard-delete, once referenced. Codes are immutable after use. Effective-dated records carry `valid_from`/`valid_to` and are read against the document date.
 - **Outbox and jobs.** Domain events are written to `OutboxMessage` in the same transaction as the state change. A dispatcher publishes them idempotently. Long-running work returns `202 Accepted` and a `Job` that reports progress and result.
+- **Import engine.** A CSV reader and `ImportBatch` shared by every import: UTF-8 with a header row, decimal strings without currency symbols, dates as `YYYY-MM-DD`. The whole file is validated before anything is written; errors carry row number, column and message; a dry run writes nothing; a valid batch commits atomically; replaying the same checksum is idempotent; batches are audited. Domain features register an `ImportDefinition` (columns, lookups, validator, create/update callables); the engine calls their commands and never writes tables. Feature 23 builds the master-data definitions and the import centre; features 00 and 06 reuse the engine.
 - **API conventions.** Implement the conventions in `REQUIREMENTS.md`: `/api/v1`, error envelope, pagination, `ETag`/`If-Match`, `Idempotency-Key`, explicit command endpoints, permission placeholders, generated OpenAPI client compatibility.
 - **Decision record.** Update model §11 and `docs/01-requirements/README.md` so DEC-02/03/04/26/27 are recorded as decided (with their ADR/CONTEXT references) and the remaining gates are listed once. Do not change behaviour in this step.
 
 ## Technical Implementation Steps
 
-1. Create `backend/app/domains/platform/` with `money.py`, `quantity.py`, `documents.py`, `audit.py`, `outbox.py`, `idempotency.py`, `jobs.py`.
-2. Add models in `backend/app/domains/platform/models.py`: `DocumentSequence`, `IdempotencyKey`, `AuditEvent`, `OutboxMessage`, `Job`, plus the shared document columns or mixin. Export them from `app/models/__init__.py` so Alembic sees them.
+1. Create `backend/app/domains/platform/` with `money.py`, `quantity.py`, `documents.py`, `audit.py`, `outbox.py`, `idempotency.py`, `jobs.py` and `imports/` (`reader.py`, `definition.py`, `batch_service.py`, `errors.py`).
+2. Add models in `backend/app/domains/platform/models.py`: `DocumentSequence`, `IdempotencyKey`, `AuditEvent`, `OutboxMessage`, `Job`, `ImportBatch`, plus the shared document columns or mixin. Export them from `app/models/__init__.py` so Alembic sees them.
 3. Add one Alembic revision after the `20261205_0001` baseline. Include unique indexes and check constraints for status, money precision and sequence keys. Keep the downgrade reversible.
 4. Add shared FastAPI dependencies in `backend/app/api/deps.py`: idempotency handling, ETag check, pagination, permission placeholder. Add `GET /api/v1/jobs/{id}`.
 5. Define `DocumentChainService` and the `document_chain` read-model contract in `backend/app/domains/platform/documents.py`. The view returns upstream and downstream links with document type, header ID, line ID, relationship and quantity. Create the initial view scaffold; each document slice adds its branch in its own migration. Never write the view directly. Add the related-documents endpoint contract that features 10, 11, 12, 16, 17 and 19 will populate.
-6. Add `backend/app/tests/platform/` with tests named for the rules, including `test_X_02_money_is_decimal_not_float`, `test_X_04_uom_precision_applies_to_stock`, `test_X_09_document_number_is_unique_and_not_reused`, `test_X_10_idempotent_retry_returns_original_result`, `test_X_11_concurrent_edit_returns_409`, `test_X_19_state_change_is_audited`, `test_X_22_outbox_written_in_same_transaction`, `test_X_27_generated_line_references_source_line`, `test_X_27_child_line_must_belong_to_source_header`, `test_X_27_posted_link_is_immutable`, `test_X_27_parent_counter_matches_child_lines`, `test_X_27_document_chain_traverses_upstream_and_downstream`, `test_X_27_chain_view_is_derived_not_written`.
-7. Add property tests for rounding and totals; add a concurrency test for the number sequence.
-8. Update the model and requirements README decision text as described above.
+6. Implement the import engine: `CsvReader` returning rows plus typed errors, the `ImportDefinition` registry, `ImportBatchService` with validate, dry run, commit, replay by checksum and dependency order. Add `GET/POST` batch endpoints under `/api/v1/imports` and the error CSV. Feature 23 supplies the entity definitions.
+7. Add `backend/app/tests/platform/` with tests named for the rules, including `test_X_02_money_is_decimal_not_float`, `test_X_04_uom_precision_applies_to_stock`, `test_X_09_document_number_is_unique_and_not_reused`, `test_X_10_idempotent_retry_returns_original_result`, `test_X_11_concurrent_edit_returns_409`, `test_X_19_state_change_is_audited`, `test_X_22_outbox_written_in_same_transaction`, `test_X_27_generated_line_references_source_line`, `test_X_27_child_line_must_belong_to_source_header`, `test_X_27_posted_link_is_immutable`, `test_X_27_parent_counter_matches_child_lines`, `test_X_27_document_chain_traverses_upstream_and_downstream`, `test_X_27_chain_view_is_derived_not_written`, `test_X_29_import_validates_whole_file_before_writing`, `test_X_29_import_dry_run_writes_nothing`, `test_X_29_import_is_idempotent_by_checksum`, `test_X_29_import_returns_row_and_field_errors`, `test_X_29_import_batch_is_audited`.
+8. Add property tests for rounding and totals; add a concurrency test for the number sequence.
+9. Update the model and requirements README decision text as described above.
 
 ## Acceptance Criteria
 
@@ -43,6 +45,7 @@
 - [ ] State changes produce an audit record; stock and journal tables are append-only by construction.
 - [ ] A generated line cannot reference a line from a different header; the chain view walks order → delivery → invoice → credit/return and purchase order → receipt → invoice → debit/return.
 - [ ] The outbox row and the domain change commit or roll back together.
+- [ ] The import engine validates whole files, supports dry run, commits atomically, is idempotent by checksum and audits every batch.
 - [ ] `202 + /api/v1/jobs/{id}` works for a sample long-running job.
 - [ ] DEC-02/03/04/26/27 are recorded once as decided; open gates remain listed.
 - [ ] Quality gates pass: `ruff check`, `ruff format --check`, `mypy app`, `pytest`, and the Alembic upgrade/downgrade/upgrade round trip from an empty database.
