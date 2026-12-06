@@ -119,6 +119,7 @@ Capture financial consequences of O2C, P2P and inventory in a double-entry ledge
 | `AccountingPeriod` | Monthly period with AR/AP cutoffs and open/closed status | fiscal year; close/reopen audit |
 | `VatCode` / `VatRate` | VAT category and effective-dated rate | snapshot on lines |
 | `SalesInvoice` / `SalesInvoiceLine` | Customer receivable document | SO, shipment, credit note, journal |
+| `WriteOffAllocation` | Journal-to-invoice link that clears an uncollectable balance | write-off journal; invoice; customer |
 | `PurchaseInvoice` / `PurchaseInvoiceLine` | Supplier payable document | PO, receipt, debit note, journal |
 | `Payment` / `PaymentAllocation` | Money in/out and allocation to invoices | bank account, invoice, journal |
 | `PaymentRun` / `PaymentRunLine` | Supplier payment batch: proposal, review, confirmation and output | bank account; payments; purchase invoices and credits |
@@ -191,6 +192,8 @@ flowchart LR
 | R2R-18 | Credit notes reduce the original invoice balance first. Any excess becomes an unapplied customer credit (see R2R-34). VAT impact is in the credit-note issue period. | `PROC` |
 | R2R-19 | Voided invoices are excluded from VAT returns and aged receivables. Credit notes reduce the relevant boxes in their issue period, not the original invoice period. | `INV` |
 | R2R-20 | A sales return is executed as a stock receipt plus a credit note. The credit note alone does not move stock; the stock receipt alone does not reduce the receivable. | `PROC` |
+| R2R-82 | A write-off is a posted journal with a fixed two-line structure: `Dr Write-Off Expense (gross)`, `Cr AR control (gross)`, with the AR control from the customer and the write-off account resolved company-wide through 06A role `WRITE_OFF`. A `WriteOffAllocation` reconciles the journal to one invoice and reduces its open balance. A reason and the `sales:invoice:writeoff` permission are required; there is no approval. The journal and allocation are immutable and corrected by reversal. | `PROC` |
+| R2R-83 | A full write-off sets the invoice to `WRITTEN_OFF`; a partial write-off reduces the open balance and leaves the derived status. Write-offs are not cash: receipt reporting counts only cash allocations. Written-off balances leave aged debt and appear on the customer statement as a write-off line. Reversing the journal removes the allocation and reopens the invoice. | `INV` |
 | R2R-71 | A statement run produces one statement per selected customer for a date range: opening balance, posted invoices, credit notes, receipts and adjustments in the period, closing balance and ageing as at the statement end date. Only posted records appear. Re-issuing a statement creates a new version and never deletes the previous one. | `CALC` |
 | R2R-72 | A reminder policy defines ordered steps by days overdue, each with a template and an active flag. A daily run creates suggestions for customers with invoices past due; nothing is sent until a user releases the suggestion. The scheduler never sends by itself. | `PROC` |
 | R2R-73 | A reminder covers only invoices that are past due, unpaid, not disputed, and belong to a customer who is not on credit hold or under an active promise to pay. An invoice never appears twice at the same step, and one reminder per customer covers all eligible invoices. The next step requires the configured interval. | `INV` |
@@ -281,6 +284,9 @@ Created and issued in one command; no draft state.
 | ISSUED | payment allocated | PARTIALLY_PAID | amount > 0 < balance |
 | ISSUED / PARTIALLY_PAID | payment covers balance | PAID | balance ≤ 0 |
 | ISSUED / PARTIALLY_PAID | void | VOID | reversal journal created |
+| ISSUED / PARTIALLY_PAID | write off full balance | WRITTEN_OFF | reason, permission, journal posted |
+| ISSUED / PARTIALLY_PAID | write off part | ISSUED / PARTIALLY_PAID | amount ≤ open balance, reason, permission |
+| WRITTEN_OFF | reverse write-off journal | ISSUED / PARTIALLY_PAID | linked reversal, allocation removed |
 | PAID | credit note | PAID / PARTIALLY_PAID | credit applied to balance |
 
 **Purchase invoice**
@@ -353,7 +359,7 @@ ap_balance = invoice_gross − Σ applied_payments
 
 ### 3.12 Events
 
-`SalesInvoiceIssued`, `SalesInvoiceVoided`, `CreditNoteIssued`, `PurchaseInvoiceRecorded`, `PurchaseInvoiceVoided`, `DebitNoteIssued`, `PaymentPosted`, `PaymentReversed`, `JournalPosted`, `JournalReversed`, `RecurringJournalSuggested`, `RecurringJournalPosted`, `ScheduledReversalPosted`, `ScheduledReversalException`, `FiscalYearClosed`, `YearEndRolloverPosted`, `PeriodClosed`, `BankReconciled`, `OpeningBatchPosted`, `CutoverSignedOff`, `PaymentRunConfirmed`, `StatementIssued`, `ReminderIssued`, `CreditHoldChanged`, `PromiseToPayRecorded`, `BudgetActivated`.
+`SalesInvoiceIssued`, `SalesInvoiceVoided`, `CreditNoteIssued`, `PurchaseInvoiceRecorded`, `PurchaseInvoiceVoided`, `DebitNoteIssued`, `PaymentPosted`, `PaymentReversed`, `JournalPosted`, `JournalReversed`, `RecurringJournalSuggested`, `RecurringJournalPosted`, `ScheduledReversalPosted`, `ScheduledReversalException`, `FiscalYearClosed`, `YearEndRolloverPosted`, `PeriodClosed`, `BankReconciled`, `OpeningBatchPosted`, `CutoverSignedOff`, `PaymentRunConfirmed`, `StatementIssued`, `ReminderIssued`, `CreditHoldChanged`, `PromiseToPayRecorded`, `BudgetActivated`, `SalesInvoiceWrittenOff`.
 
 ### 3.13 Opening balances and go-live cutover
 

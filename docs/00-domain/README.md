@@ -12,7 +12,7 @@ source of truth.
 | Domain | Section | Rules | Owns |
 |---|---|---|---|
 | **Cross-cutting** | [§2](#2-cross-cutting-rules) | 30 (`X-01`…`X-30`) | Identity, permissions, audit, numbering, idempotency, document lineage, document charges, bulk import, events, retention |
-| **Record to Report (R2R)** | [§3](#3-record-to-report-r2r) | 81 (`R2R-01`…`R2R-81`) | Ledger, fiscal calendar and cutoffs, VAT and return export, periods, AR/AP, statements and credit control, payments and payment runs, recurring journals, year-end close, opening balances and cutover, accounting dimensions, budgets, bank reconciliation, valuation, reports |
+| **Record to Report (R2R)** | [§3](#3-record-to-report-r2r) | 83 (`R2R-01`…`R2R-83`) | Ledger, fiscal calendar and cutoffs, VAT and return export, periods, AR/AP, write-offs, statements and credit control, payments and payment runs, recurring journals, year-end close, opening balances and cutover, accounting dimensions, budgets, bank reconciliation, valuation, reports |
 | **Order to Cash (O2C)** | [§4](#4-order-to-cash-o2c) | 37 (`O2C-01`…`O2C-37`) | Customers, pricing, orders, charges, allocation, fulfilment, invoices, returns |
 | **Procure to Pay (P2P)** | [§5](#5-procure-to-pay-p2p) | 25 (`P2P-01`…`P2P-25`) | Suppliers, purchase orders, charges, receipts, discrepancies, invoice matching, purchase returns |
 | **Plan to Inventory (P2I)** | [§6](#6-plan-to-inventory-p2i) | 35 (`P2I-01`…`P2I-35`) | Forecast, reorder points, safety stock, planned POs, stock, product weight/volume, lots/serials, counts, transfers |

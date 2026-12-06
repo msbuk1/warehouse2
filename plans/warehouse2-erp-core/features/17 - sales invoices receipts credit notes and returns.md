@@ -3,7 +3,7 @@
 **Depends on:** 06A, 06C, 12, 16
 **Goal:** Invoice dispatched sales orders, collect receipts, and handle credit notes and returns without posting COGS twice.
 
-**Rules:** O2C-29…O2C-36, O2C-37; R2R-10…R2R-20, R2R-29…R2R-34 (AR side), R2R-49, R2R-51, R2R-53, R2R-54; X-27, X-28
+**Rules:** O2C-29…O2C-36, O2C-37; R2R-10…R2R-20, R2R-29…R2R-34 (AR side), R2R-49, R2R-51, R2R-53, R2R-54, R2R-82, R2R-83; X-27, X-28
 **Gates:** DEC-14, DEC-15, DEC-24, DEC-28.
 
 ## Requirements
@@ -39,6 +39,16 @@
 - **Credit application.** A credit note reduces the original invoice balance first. Any excess
   becomes an unapplied customer credit and is not revenue until applied or written off. VAT impact
   falls in the credit-note issue period.
+- **Write-offs.** An invoice, or its unpaid portion, is written off by a posted journal with a fixed
+  two-line structure: **Dr Write-Off Expense (gross)** / **Cr Accounts Receivable (gross)**, with
+  the AR control from the customer and the write-off account from the company-wide `WRITE_OFF` role
+  in 06A. A `WriteOffAllocation` reconciles the journal to the invoice and reduces its open balance
+  exactly as a payment allocation does. A reason is mandatory; the permission is
+  `sales:invoice:writeoff`; there is no approval step. A full write-off sets the invoice to
+  `WRITTEN_OFF`; a partial write-off keeps the derived status. The journal and allocation are
+  immutable; reversing the journal removes the allocation and reopens the invoice. Write-offs are
+  not cash and are reported separately. VAT bad-debt relief is out of scope and stays with the
+  accountant.
 - **Returns.** A sales return requires an RMA/return document linked to the original order or
   invoice, a reason code and a disposition: restock, quarantine or damage/scrap. Return receipt
   creates a Stock IN against the chosen location and lot; the financial side creates the credit
@@ -59,9 +69,11 @@
 - **Credit exposure port.** Implement `CreditExposurePort` for feature 15 using paid and unpaid
   invoice balances, unapplied credits and acknowledged order value not yet invoiced. There is one
   credit calculation, not one per caller.
-- **Aging.** Aged receivables group by the snapshotted AR control account.
+- **Aging.** Aged receivables group by the snapshotted AR control account and exclude written-off
+  balances.
 - **UI:** invoice-from-shipment form, invoice view with posting journal, receipt entry and
-  allocation, credit-note form, RMA with disposition, customer credit balance, AR aging.
+  allocation, credit-note form, RMA with disposition, write-off action and listing, customer
+  credit balance, AR aging.
 
 ## Technical Implementation Steps
 
@@ -71,7 +83,9 @@
    revenue account). Add `SalesInvoiceCharge` with the source order or shipment charge. Extend the
    shared payment aggregate from feature 12 for `RECEIPT` if not already general. Add
    `SalesReturn`/RMA with reason, disposition, stock-document link and `SalesReturnLine` pointing
-   at the original order/invoice/shipment line.
+   at the original order/invoice/shipment line. Add `WriteOffAllocation` (journal, invoice, amount,
+   reason code and text) with a check that the amount does not exceed the open balance and that a
+   reason is present. There is no separate write-off document table.
 2. Add one Alembic revision; keep it reversible. Add constraints for `quantity_invoiced ≤
    quantity_shipped` and credit notes not exceeding the remaining creditable amount.
 3. Implement `SalesInvoiceService.issue()` as the only write path: validate dispatched quantity or
@@ -88,12 +102,17 @@
 6. Implement returns: RMA validation, Stock IN through feature 07, valuation at original COGS/WAC
    or expense write-off, and a linked credit note. Restock and credit are separate commands that
    must both be recorded for the return to complete.
-7. Implement `CreditExposurePort` and wire feature 15's credit check to it. Remove any stub.
-8. Add permission scopes such as `sales:invoice:view/issue/void`, `sales:creditnote:issue`,
+7. Implement `WriteOffService.post()` and `reverse()`: validate the open balance and the reason,
+   resolve the AR control from the customer and the company-wide `WRITE_OFF` account through 06A,
+   call the journal posting service with the fixed `Dr Write-Off Expense / Cr AR` lines, create the
+   `WriteOffAllocation`, set `WRITTEN_OFF` on a full write-off and audit in one transaction.
+   Reversal posts a linked reversal, removes the allocation and reopens the invoice.
+8. Implement `CreditExposurePort` and wire feature 15's credit check to it. Remove any stub.
+9. Add permission scopes such as `sales:invoice:view/issue/void/writeoff`, `sales:creditnote:issue`,
    `sales:return:view/process` and `finance:receipt:view/post/reverse`. Bank details remain masked.
-9. Build the frontend screens on the transactional-document, entered-order and list patterns in
+10. Build the frontend screens on the transactional-document, entered-order and list patterns in
    `DESIGN.md`. Show the AR control account and posting journal on the invoice.
-10. Add tests:
+11. Add tests:
     - `test_O2C_29_invoice_requires_dispatched_quantity`
     - `test_O2C_29_quantity_invoiced_prevents_over_invoice`
     - `test_O2C_29_invoice_references_source_shipment`
@@ -125,12 +144,20 @@
     - `test_R2R_32_receipt_allocation_updates_invoice_status`
     - `test_R2R_33_receipt_reversal_reopens_invoice`
     - `test_R2R_34_unapplied_receipt_is_customer_credit`
+    - `test_R2R_82_write_off_posts_journal_from_ar_to_company_account`
+    - `test_R2R_82_write_off_requires_reason_and_permission`
+    - `test_R2R_82_write_off_cannot_exceed_open_balance`
+    - `test_R2R_82_write_off_reversal_unallocates_and_reopens`
+    - `test_R2R_82_write_off_does_not_reclaim_vat`
+    - `test_R2R_83_full_write_off_sets_written_off`
+    - `test_R2R_83_partial_write_off_keeps_invoice_open`
+    - `test_R2R_83_written_off_balance_leaves_aged_debt`
     - `test_R2R_49_restocked_return_uses_original_cogs_or_writes_off`
     - `test_GLD_05_ar_control_comes_from_customer_and_is_snapshotted`
     - `test_GLD_05_aging_groups_by_control_account`
     - `test_R2R_15_invoicing_does_not_post_cogs_again`
     - `test_X_27_credit_note_and_return_lines_reference_original_lines`
-11. Add a browser check of invoice, receipt, credit-note and RMA screens.
+11. Add a browser check of invoice, receipt, credit-note, RMA and write-off screens.
 
 ## Acceptance Criteria
 
@@ -146,10 +173,15 @@
       document from VAT and aging.
 - [ ] Credit notes link the original, cannot exceed the creditable amount and apply to the balance
       before creating customer credit.
+- [ ] A write-off posts a journal from the AR control to the company write-off account and an
+      allocation that reconciles it to the invoice, with a mandatory reason, a dedicated
+      permission, no automatic VAT relief and a reversible journal.
 - [ ] Returns record RMA, reason and disposition, and pair the Stock IN with the credit note;
       restock uses original COGS/WAC or writes off with a reason.
 - [ ] Receipts reuse the shared payment aggregate, allocate across invoices and support reversal.
 - [ ] `CreditExposurePort` is the single credit calculation used by feature 15.
 - [ ] AR aging groups by the snapshotted control account.
+- [ ] A full write-off sets `WRITTEN_OFF`; a partial write-off keeps the invoice open; written-off
+      balances leave aged debt and appear on the customer statement.
 - [ ] UI matches `DESIGN.md`; backend and frontend quality gates pass, including the migration
       round trip.

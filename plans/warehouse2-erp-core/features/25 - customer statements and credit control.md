@@ -3,13 +3,13 @@
 **Depends on:** 17, 21
 **Goal:** Send customers a statement that reconciles to the ledger, and chase overdue invoices through reviewed reminders, disputes, promises and credit holds.
 
-**Rules:** R2R-71…R2R-75; O2C-02
+**Rules:** R2R-71…R2R-75, R2R-83; O2C-02
 **Gates:** none. ADR-0018 records the policy.
 
 ## Requirements
 
 - **Statement run.** Select customers (all with a balance or activity, a customer group, or a list) and a date range. One statement per customer. Opening balance is the closing balance at the day before the range; the run adds posted invoices, credit notes, receipts and adjustments in the range to reach the closing balance. Only posted records appear; voided documents are excluded.
-- **Statement content.** Company and customer header, statement period, opening balance, transaction lines (date, type, reference, due date, debit, credit, running balance), closing balance, ageing buckets (current, 1–30, 31–60, 61–90, 90+ days), and an optional remittance slip. Ageing is as at the statement end date and uses the same definition as feature 21.
+- **Statement content.** Company and customer header, statement period, opening balance, transaction lines (date, type, reference, due date, debit, credit, running balance), closing balance, ageing buckets (current, 1–30, 31–60, 61–90, 90+ days), and an optional remittance slip. Write-offs appear as their own transaction line so the closing balance is explained (R2R-83). Ageing is as at the statement end date and uses the same definition as feature 21.
 - **Statement storage.** Each statement is rendered to PDF and stored against the customer account with its period, totals and version. Re-issuing the same period creates a new version; the previous version is retained and never overwritten.
 - **Statement delivery.** Email the stored PDF through the configured SMTP adapter, or download it for printing. A run over many customers runs as a job and reports per-customer success or failure; failures are retried.
 - **Reminder policies.** Ordered steps with `days_overdue`, a message template, an active flag and an interval before the next step. Steps cannot overlap or run out of order; a policy can be deactivated but not deleted once used.
