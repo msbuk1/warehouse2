@@ -78,7 +78,7 @@ Open decisions must be signed off before the affected feature starts. A gate is 
 | DEC-29 | Open | Global product WAC in v1 | 07 |
 | DEC-30 | Partial | Approval applies only to commitments, planned POs and counts; thresholds still open | 09, 15, 19, 20 |
 | DEC-31 | Open | Credit limit blocks by default; permissioned override with reason | 15 |
-| DEC-32 | Open | Payment-run output: BACS Standard 18 or bank CSV template | 24 |
+| DEC-32 | Recorded | Payment-run output: BACS Standard 18 | — |
 
 ADR-0009, ADR-0010, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016 and ADR-0017 are recorded policies, not open gates.
 

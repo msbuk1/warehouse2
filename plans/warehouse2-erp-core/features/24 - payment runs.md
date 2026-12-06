@@ -4,7 +4,7 @@
 **Goal:** Turn due supplier invoices into a reviewed, confirmed payment batch with a bank file and remittances, without a second payment write path.
 
 **Rules:** R2R-66…R2R-70
-**Gates:** DEC-16 (unapplied payment/credit model, already blocks 12), DEC-32 (payment file format).
+**Gates:** DEC-16 (unapplied payment/credit model, already blocks 12). DEC-32 is recorded: BACS Standard 18.
 
 ## Requirements
 
@@ -15,7 +15,7 @@
 - **Confirmation.** Confirming posts one payment per supplier through the feature-12 payment service, allocated to the selected invoices, and lets feature 12 update invoice status and supplier credits. Confirmation is idempotent per run: a retry returns the same result, and a confirmed run cannot be edited or confirmed again.
 - **Reversal.** Corrections use the payment reversal path in feature 12. Reversing a payment reopens its invoices. A run is never "unconfirmed"; it is cancelled only before confirmation.
 - **No approval.** Payments commit on entry (ADR-0007); the confirmation is the control, consistent with recurring journals (ADR-0012).
-- **Output.** A confirmed run produces one payment file for its bank account in the DEC-32 format and one remittance advice per supplier. The file, its checksum and the remittances are stored with the run and audited. Large runs generate output as a job.
+- **Output.** A confirmed run produces one **BACS Standard 18** file for its bank account and one remittance advice per supplier. The file uses fixed-width 80-character records with CRLF line endings: volume and header records, one payment record per supplier, and trailer records. Amounts are in pence; payee name and payment reference are limited to 18 characters; the company's Service User Number, originating sort code and account number are settings. Control totals (record count, amount and hash) are recalculated and must match the detail before the file can be downloaded. The file, its checksum and the remittances are stored with the run and audited.
 - **Bank reconciliation.** Payments appear as unreconciled bank transactions in feature 13. The run does not mark anything reconciled.
 - **Permissions.** `purchasing:paymentrun:view/create/confirm/cancel` plus the payment reversal permission where applicable. Confirmation requires re-authentication.
 - **UI:** run setup (bank account, run date, optional supplier filter), proposal review with supplier totals, invoice and credit detail, exceptions panel and adjustment action, confirmation, output downloads, run history. Use the transactional-document and data-table patterns in `DESIGN.md`.
@@ -31,7 +31,7 @@
    - `adjust(line, included, amount, reason)`: validate against the source balance, require a reason, audit.
    - `confirm(run)`: lock the source invoices and credits, call the feature-12 payment service once per supplier with its allocations in one transaction, link the resulting payments, set `CONFIRMED`, emit the event and enqueue output generation. Idempotent on retry.
    - `cancel(run)`: only while `PROPOSED`.
-5. Implement the DEC-32 file writer behind one interface (`PaymentFileWriter`) so the format can change without touching the run service. Generate remittances from the same snapshot.
+5. Implement the `PaymentFileWriter` interface and the BACS Standard 18 writer: fixed-width 80-character records with CRLF, amounts in pence, 18-character payee name and reference, SUN and originating account from company settings, and control totals recalculated and matched before download. Generate remittances from the same snapshot.
 6. Add endpoints: `GET/POST /api/v1/payment-runs`, `GET /api/v1/payment-runs/{id}`, `PATCH /api/v1/payment-runs/{id}/lines/{lineId}`, `POST /api/v1/payment-runs/{id}/confirm`, `POST /api/v1/payment-runs/{id}/cancel`, `GET /api/v1/payment-runs/{id}/file`, `GET /api/v1/payment-runs/{id}/remittances/{supplierId}`. Use `Idempotency-Key` on create, adjust and confirm.
 7. Add permission scopes and re-authentication on confirm. Add the frontend screens and wire the generated client.
 8. Add tests:
@@ -46,6 +46,9 @@
    - `test_R2R_68_confirm_is_idempotent`
    - `test_R2R_68_confirmed_run_cannot_be_edited`
    - `test_R2R_69_run_produces_file_and_remittances`
+   - `test_R2R_69_bacs_file_has_80_character_records_and_valid_totals`
+   - `test_R2R_69_bacs_amounts_are_in_pence`
+   - `test_R2R_69_bacs_payee_name_and_reference_are_18_characters`
    - `test_R2R_69_file_checksum_is_stored`
    - `test_R2R_70_payment_uses_run_bank_account`
    - `test_R2R_70_payments_appear_unreconciled_in_bank_rec`
@@ -59,7 +62,8 @@
 - [ ] Adjustments require a reason and are audited; the run never edits an invoice or a payment.
 - [ ] Confirmation posts one payment per supplier through feature 12, allocates to the selected invoices and is idempotent.
 - [ ] A confirmed run cannot be edited or confirmed again; reversal uses the payment reversal path.
-- [ ] A confirmed run produces one bank file and one remittance per supplier, with the checksum stored.
+- [ ] A confirmed run produces one BACS Standard 18 file and one remittance per supplier, with the checksum stored.
+- [ ] The BACS file has 80-character records, amounts in pence, 18-character payee name and reference, and control totals that match the detail.
 - [ ] Payments appear as unreconciled bank transactions; the run does not reconcile them.
 - [ ] Missing bank details block a supplier and are reported, never silently paid elsewhere.
 - [ ] UI matches `DESIGN.md`; backend and frontend quality gates pass, including the migration round trip.

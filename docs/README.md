@@ -165,7 +165,7 @@ pre-consolidation layout; `99-archive/README.md` maps every old path to its new 
 
 ## Open decisions
 
-Seventeen items require business sign-off before the affected slice is built. They are listed
+Sixteen items require business sign-off before the affected slice is built. They are listed
 in model §11; the largest are valuation and revenue timing (DEC-02/03/15/25/29), lot policy
 (DEC-04/05/06), pricing and credit (DEC-07/31), security and segregation (DEC-20/26/27) and
 approval thresholds (DEC-30).

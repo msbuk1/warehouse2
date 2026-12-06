@@ -202,7 +202,7 @@ flowchart LR
 | R2R-66 | A payment run is a proposal, not a payment. It belongs to one bank account and one run date and selects open purchase invoices due on or before that date for active suppliers. Suppliers without bank details and every excluded invoice are reported as exceptions, never silently dropped. There is no approval step; confirmation is the control. | `PROC` |
 | R2R-67 | The proposed amount per supplier is the sum of selected invoice balances less unapplied supplier credits and debit notes, rounded to 2 dp and never negative. A net credit remains a supplier credit and is not paid. A user may reduce a line for a partial payment with a reason and audit. | `CALC` |
 | R2R-68 | Confirming a run posts one payment per supplier through the payment aggregate, allocates it to the selected invoices and is idempotent per run. A confirmed run cannot be edited or confirmed again; corrections use the payment reversal path. | `PROC` |
-| R2R-69 | A confirmed run produces one payment file for its bank account and one remittance advice per supplier. The file, its checksum and the remittances are stored with the run and audited. The file format is set by DEC-32. | `PROC` |
+| R2R-69 | A confirmed run produces one payment file for its bank account and one remittance advice per supplier. The file, its checksum and the remittances are stored with the run and audited. The file is BACS Standard 18 (DEC-32). | `PROC` |
 | R2R-70 | Every run payment posts `Dr Accounts Payable / Cr Bank` using the run's bank account and the accounts resolved by 06A. The resulting payments appear as unreconciled bank transactions; the run never marks them reconciled. | `INV` |
 
 ### 3.8 VAT and reports
@@ -828,7 +828,7 @@ sequenceDiagram
 | DEC-29 | Inventory valuation global product WAC vs per warehouse | Accounting plan global WAC vs multi-warehouse operations | Global product WAC in v1; per-warehouse WAC is a future policy toggle. | Valuation |
 | DEC-30 | Approval thresholds for order confirmation, planned PO release and stock counts | Requirements vs no central policy | Configure per document type with defaults; approvals are permissioned, reason-required and audited. Event documents post on entry and are corrected by reversal; no approval gate (ADR-0007). | Controls |
 | DEC-31 | Credit-limit enforcement policy | Requirements vs current unimplemented field | Block by default at confirmation; allow a permissioned override with reason; optionally warn-only per customer. | Credit |
-| DEC-32 | Payment-run output format | BACS Standard 18 file vs a configurable bank CSV template | Open; decide before slice 24. The run service uses one writer interface so the format can change. | Banking |
+| DEC-32 | Payment-run output format | BACS Standard 18 file vs a configurable bank CSV template | BACS Standard 18 in v1: fixed-width 80-character records, amounts in pence, control totals validated before download. The run service uses one writer interface so a bank CSV template can be added later. | Banking |
 
 ## 9. Traceability matrix
 
@@ -885,7 +885,6 @@ sequenceDiagram
 14. **DEC-29 inventory valuation scope:** global product WAC vs per-warehouse WAC.
 15. **DEC-30 approval thresholds:** order confirmation value, planned PO release and stock count variance.
 16. **DEC-31 credit-limit enforcement:** block vs warn vs override.
-17. **DEC-32 payment-run output:** BACS Standard 18 vs a bank CSV template.
 
 ---
 

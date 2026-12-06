@@ -20,14 +20,14 @@ The payment aggregate in feature 12 is already the single write path for money o
 - **Review.** Before confirmation the user can exclude a supplier or invoice, or reduce a line to make a partial payment. Adjustments require a reason and are audited. A run never edits an invoice.
 - **Confirmation.** Confirming posts one payment per supplier through the feature-12 payment service, allocated to the selected invoices, and updates invoice status. It is idempotent per run; a confirmed run cannot be edited or confirmed again, and corrections use the normal payment reversal path.
 - **No approval.** Payments commit on entry (ADR-0007). The user's confirmation is the control, matching recurring journals (ADR-0012).
-- **Output.** A confirmed run produces one payment file for its bank account and one remittance advice per supplier. The file, its checksum and the remittance records are stored with the run and audited. The file format is DEC-32: BACS Standard 18 or a configurable bank CSV template. It is the only open choice in this slice.
+- **Output.** A confirmed run produces one payment file for its bank account and one remittance advice per supplier. The file, its checksum and the remittance records are stored with the run and audited. The file is **BACS Standard 18** (DEC-32). The writer sits behind one interface so a bank-specific CSV template can be added later without touching the run service.
 - **Bank reconciliation.** Payments created by a run appear as unreconciled bank transactions in feature 13. The run never marks anything reconciled.
 - **Scope.** Supplier payments only in v1. Customer collections, direct debits, advances, foreign currency and settlement discounts are out of scope.
 
 ## Consequences
 
 - New rules R2R-66…R2R-70 are added to the canonical model.
-- New gate DEC-32 selects the payment file format and blocks slice 24.
+- DEC-32 records BACS Standard 18 as the v1 output format. The writer interface keeps a bank-specific CSV template possible later.
 - Feature 12 exposes `PaymentService.post()` unchanged; slice 24 calls it once per supplier. Feature 24 must not write `Payment`, `PaymentAllocation` or invoice status directly.
 - Feature 13 links each payment to a statement line during reconciliation.
 - Feature 21 adds the run history and exception report.
@@ -40,4 +40,4 @@ The payment aggregate in feature 12 is already the single write path for money o
 - **Post the batch automatically from the proposal** — rejected: the user must see and control who gets paid.
 - **A separate payment table for runs** — rejected: it duplicates posting, allocation and reversal, and drifts from feature 12.
 - **An approval gate before confirmation** — rejected: it contradicts ADR-0007; confirmation is the control.
-- **Write the bank-specific format into the core** — rejected: the format varies by bank; it belongs behind the DEC-32 choice.
+- **Write the bank-specific format into the core** — rejected: the format varies by bank; the BACS writer sits behind an interface so a template can be added later.

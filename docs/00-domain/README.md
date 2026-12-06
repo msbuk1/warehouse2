@@ -78,7 +78,7 @@ integration points and should have explicit tests.
 
 ## Decisions before build
 
-§11 lists seventeen sign-off items. They cluster as follows:
+§11 lists sixteen sign-off items. They cluster as follows:
 
 - **Valuation and revenue timing:** DEC-02, DEC-03, DEC-15, DEC-25, DEC-29.
 - **Lots and traceability:** DEC-04, DEC-05, DEC-06.
