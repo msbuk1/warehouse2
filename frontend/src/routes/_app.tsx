@@ -1,20 +1,16 @@
 import { createFileRoute, Outlet, redirect, useRouter } from "@tanstack/react-router";
 
 import { AppShell } from "@/components/layout/app-shell";
+import { isAuthenticated } from "@/features/auth";
 
 export const Route = createFileRoute("/_app")({
-  beforeLoad: async ({ context }) => {
-    const session = await context.auth.getSession();
-    if (!session) {
+  beforeLoad: ({ context }) => {
+    // The root route denies every non-public path already. This narrows the
+    // context for the shell and keeps the layout safe if that guard changes.
+    if (!isAuthenticated(context.session)) {
       throw redirect({ to: "/login" });
     }
-    if (session.status === "mfa_required") {
-      throw redirect({ to: "/mfa" });
-    }
-    if (session.status === "expired") {
-      throw redirect({ to: "/session-expired" });
-    }
-    return { session };
+    return { session: context.session };
   },
   component: AppLayout,
 });

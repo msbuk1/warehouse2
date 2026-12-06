@@ -4,6 +4,7 @@ import { ThemeContext, type ThemeContextValue } from "@/lib/theme-context";
 import {
   applyTheme,
   isTheme,
+  isThemeMode,
   readAppliedTheme,
   type Theme,
   type ThemeMode,
@@ -32,10 +33,14 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const hydrate = useCallback((theme?: Theme | null, mode?: ThemeMode | null) => {
-    setState({
-      theme: isTheme(theme) ? theme : "as400",
-      mode: mode === "light" || mode === "dark" ? mode : "dark",
-    });
+    // A null user preference is the documented NULL fallback: as400 / dark.
+    // Only an omitted value keeps whatever the cookies already applied.
+    setState((current) => ({
+      theme:
+        theme === undefined ? current.theme : isTheme(theme) ? theme : "as400",
+      mode:
+        mode === undefined ? current.mode : isThemeMode(mode) ? mode : "dark",
+    }));
   }, []);
 
   const value = useMemo<ThemeContextValue>(

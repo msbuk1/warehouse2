@@ -4,8 +4,8 @@ import { AuthFrame } from "@/features/auth/auth-frame";
 import { SignInForm } from "@/features/auth/sign-in-form";
 
 export const Route = createFileRoute("/login")({
-  beforeLoad: async ({ context }) => {
-    const session = await context.auth.getSession();
+  beforeLoad: ({ context }) => {
+    const session = context.session;
     if (session?.status === "authenticated") {
       throw redirect({ to: "/" });
     }

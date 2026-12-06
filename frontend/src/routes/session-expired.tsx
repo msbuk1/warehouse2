@@ -4,8 +4,8 @@ import { Button } from "@/components/ui/button";
 import { AuthFrame } from "@/features/auth/auth-frame";
 
 export const Route = createFileRoute("/session-expired")({
-  beforeLoad: async ({ context }) => {
-    const session = await context.auth.getSession();
+  beforeLoad: ({ context }) => {
+    const session = context.session;
     if (session?.status === "authenticated") {
       throw redirect({ to: "/" });
     }

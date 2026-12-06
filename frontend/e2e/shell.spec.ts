@@ -50,6 +50,61 @@ const ADMIN_USER: AuthUser = {
   reauthenticatedUntil: null,
 };
 
+interface ThemeTokens {
+  screen: string;
+  ink: string;
+  primary: string;
+}
+
+interface ThemeCase {
+  theme: string;
+  label: string;
+  light: ThemeTokens;
+  dark: ThemeTokens;
+}
+
+// Expected values are copied from the token blocks in `src/styles/globals.css`.
+const THEME_CASES: ThemeCase[] = [
+  {
+    theme: "as400",
+    label: "AS/400",
+    light: {
+      screen: "oklch(0.926 0.129 149.7)",
+      ink: "oklch(0.228 0.060 151.7)",
+      primary: "oklch(0.228 0.060 151.7)",
+    },
+    dark: {
+      screen: "oklch(0.131 0.024 153.1)",
+      ink: "oklch(0.903 0.176 150.1)",
+      primary: "oklch(0.903 0.176 150.1)",
+    },
+  },
+  {
+    theme: "classic",
+    label: "CLASSIC",
+    light: { screen: "#edf3fa", ink: "#1b2733", primary: "#0b5ed7" },
+    dark: { screen: "#212529", ink: "#e9ecef", primary: "#0b5ed7" },
+  },
+  {
+    theme: "nord",
+    label: "NORD",
+    light: { screen: "#e5e9f0", ink: "#2e3440", primary: "#4c6a92" },
+    dark: { screen: "#2e3440", ink: "#e5e9f0", primary: "#8fbcbb" },
+  },
+  {
+    theme: "gruvbox",
+    label: "GRUVBOX",
+    light: { screen: "#fbf1c7", ink: "#3c3836", primary: "#af3a03" },
+    dark: { screen: "#282828", ink: "#ebdbb2", primary: "#fe8019" },
+  },
+  {
+    theme: "solarized",
+    label: "SOLARIZED",
+    light: { screen: "#fdf6e3", ink: "#586e75", primary: "#1b6b99" },
+    dark: { screen: "#002b36", ink: "#93a1a1", primary: "#6fb3e0" },
+  },
+];
+
 const LIMITED_USER: AuthUser = {
   ...ADMIN_USER,
   id: "00000000-0000-0000-0000-000000000002",
@@ -60,6 +115,19 @@ const LIMITED_USER: AuthUser = {
   permissions: ["reports:view"],
   theme: "nord",
   themeMode: "light",
+};
+
+const NULL_PREFERENCE_USER: AuthUser = {
+  ...ADMIN_USER,
+  id: "00000000-0000-0000-0000-000000000003",
+  login: "NULLPREF",
+  displayName: "NULLPREF",
+  role: "DASHBOARD",
+  roles: [],
+  permissions: ["dashboard:view"],
+  explicitPermissions: [],
+  theme: null,
+  themeMode: null,
 };
 
 function wireUser(user: AuthUser) {
@@ -124,6 +192,61 @@ async function mockAuthenticated(page: Page, user: AuthUser = ADMIN_USER) {
   await page.route("**/api/v1/auth/sign-out", (route) =>
     route.fulfill({ status: 204, body: "" }),
   );
+}
+
+function normalizeToken(value: string): string {
+  return value.trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+async function readThemeSnapshot(page: Page) {
+  return page.evaluate(() => {
+    const root = document.documentElement;
+    const styles = getComputedStyle(root);
+    return {
+      theme: root.getAttribute("data-theme"),
+      dark: root.classList.contains("dark"),
+      screen: styles.getPropertyValue("--screen"),
+      ink: styles.getPropertyValue("--ink"),
+      primary: styles.getPropertyValue("--primary"),
+    };
+  });
+}
+
+async function expectDocumentedTheme(
+  page: Page,
+  palette: ThemeCase,
+  mode: "light" | "dark",
+) {
+  const expected = palette[mode];
+  await expect(page.locator("html")).toHaveAttribute("data-theme", palette.theme);
+  await expect.poll(async () => (await readThemeSnapshot(page)).dark).toBe(mode === "dark");
+
+  const snapshot = await readThemeSnapshot(page);
+  expect(normalizeToken(snapshot.screen)).toBe(normalizeToken(expected.screen));
+  expect(normalizeToken(snapshot.ink)).toBe(normalizeToken(expected.ink));
+  expect(normalizeToken(snapshot.primary)).toBe(normalizeToken(expected.primary));
+}
+
+async function kpiValueColors(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const cells = Array.from(document.querySelectorAll<HTMLElement>(".kpi .kpi-value"));
+    return cells.map((cell) => getComputedStyle(cell).color);
+  });
+}
+
+async function as400InkScale(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const probe = document.createElement("span");
+    document.body.appendChild(probe);
+    const scale = ["--ink", "--ink-bright", "--ink-dim", "--ink-faint", "--line-strong"].map(
+      (token) => {
+        probe.style.color = `var(${token})`;
+        return getComputedStyle(probe).color;
+      },
+    );
+    probe.remove();
+    return scale;
+  });
 }
 
 async function openDrawerIfNeeded(page: Page) {
@@ -218,6 +341,48 @@ test("navigation is a single-open accordion and starts closed", async ({ page })
   expect(errors).toEqual([]);
 });
 
+test("each palette and mode resolves the documented tokens and KPI hues", async ({
+  page,
+}) => {
+  const errors = watchConsole(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: /AS\/400/ }).click();
+  await expect(page.getByRole("heading", { name: "THEME" })).toBeVisible();
+
+  for (const palette of THEME_CASES) {
+    await page.getByRole("button", { name: palette.label, exact: true }).click();
+
+    for (const mode of ["light", "dark"] as const) {
+      await page.getByRole("button", { name: mode.toUpperCase(), exact: true }).click();
+      await expectDocumentedTheme(page, palette, mode);
+
+      if (palette.theme === "classic") {
+        const colors = await kpiValueColors(page);
+        expect(colors, `Classic ${mode} KPI cells`).toHaveLength(4);
+        expect(
+          new Set(colors).size,
+          `Classic ${mode} KPI cells must render four distinct hues`,
+        ).toBe(4);
+      }
+
+      if (palette.theme === "as400") {
+        const colors = await kpiValueColors(page);
+        const inkScale = await as400InkScale(page);
+        expect(colors, `AS/400 ${mode} KPI cells`).toHaveLength(4);
+        expect(
+          new Set(colors).size,
+          `AS/400 ${mode} KPI cells must stay on the mono ink scale`,
+        ).toBeLessThan(4);
+        for (const color of colors) {
+          expect(inkScale, `AS/400 ${mode} KPI colour ${color}`).toContain(color);
+        }
+      }
+    }
+  }
+
+  expect(errors).toEqual([]);
+});
+
 test("theme switch applies all palettes and persists across reload", async ({ page }) => {
   const errors = watchConsole(page);
   await page.goto("/");
@@ -274,6 +439,39 @@ test("generated client renders a mocked API response with loading and success st
   expect(errors).toEqual([]);
 });
 
+test("deny by default: signed-out deep links to a non-public route redirect to login", async ({
+  page,
+}) => {
+  const errors = watchConsole(page);
+  await page.route("**/api/v1/auth/session", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ status: "anonymous" }),
+    }),
+  );
+
+  await page.goto("/admin/users");
+  await page.waitForURL("**/login");
+  expect(new URL(page.url()).pathname).toBe("/login");
+  await expect(page.getByRole("heading", { name: "SIGN IN" })).toBeVisible();
+
+  expect(errors).toEqual([]);
+});
+
+test("signed-in users without the route scope see the denied screen", async ({ page }) => {
+  const errors = watchConsole(page);
+  await mockAuthenticated(page, LIMITED_USER);
+
+  await page.goto("/admin/users");
+  await page.waitForURL(/\/denied/);
+  await expect(page.getByRole("heading", { name: "ACCESS DENIED" })).toBeVisible();
+  await expect(page.getByText("identity:users:view", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "NO PERMISSION" })).toBeVisible();
+
+  expect(errors).toEqual([]);
+});
+
 test("guards redirect signed-out users and show no permission for a missing scope", async ({
   page,
 }) => {
@@ -307,6 +505,62 @@ test("guards redirect signed-out users and show no permission for a missing scop
   await expect(page.getByRole("heading", { name: "ACCESS DENIED" })).toBeVisible();
   await expect(page.getByText("dashboard:view", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "NO PERMISSION" })).toBeVisible();
+  // Sign-in hydrates the theme from the user record.
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "nord");
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.classList.contains("dark")))
+    .toBe(false);
+
+  expect(errors).toEqual([]);
+});
+
+test("sign-in null theme preferences fall back to as400 dark", async ({ page }) => {
+  const errors = watchConsole(page);
+  let session: unknown = { status: "anonymous" };
+  await page.route("**/api/v1/auth/session", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(session),
+    }),
+  );
+  await page.route("**/api/v1/auth/sign-in", (route) => {
+    session = authenticated(NULL_PREFERENCE_USER);
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(session),
+    });
+  });
+
+  // Start on a non-default cookie state so the reset is observable.
+  await page.context().addCookies([
+    { name: "theme", value: "nord", url: "http://127.0.0.1:5173" },
+    { name: "theme-mode", value: "light", url: "http://127.0.0.1:5173" },
+  ]);
+
+  await page.goto("/login");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "nord");
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.classList.contains("dark")))
+    .toBe(false);
+
+  await page.getByLabel("LOGIN").fill("NULLPREF");
+  await page.getByLabel("PASSWORD").fill("demo");
+  await page.getByRole("button", { name: "[ SIGN IN ]" }).click();
+
+  await page.waitForURL((url) => url.pathname === "/");
+  await expect(page.getByRole("heading", { name: "DASHBOARD" })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "as400");
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.classList.contains("dark")))
+    .toBe(true);
+  await expect
+    .poll(() => page.evaluate(() => document.cookie))
+    .toContain("theme=as400");
+  await expect
+    .poll(() => page.evaluate(() => document.cookie))
+    .toContain("theme-mode=dark");
 
   expect(errors).toEqual([]);
 });
@@ -425,11 +679,29 @@ test("approval inbox renders empty and error states", async ({ page }) => {
   ).toEqual([]);
 });
 
-test("drawer traps focus, makes main inert and closes with Escape", async ({ page }) => {
-  test.skip(
-    (page.viewportSize()?.width ?? 0) > 980,
-    "The drawer only exists at 980px and below.",
-  );
+test("drawer traps focus, makes main inert and closes with Escape", async (
+  { page },
+  testInfo,
+) => {
+  const viewport = page.viewportSize() ?? { width: 0, height: 0 };
+  const isMobile = viewport.width <= 980;
+
+  if (!isMobile) {
+    // Check the desktop side of the contract before skipping, so a regression
+    // that exposes the drawer on desktop cannot hide behind a skip.
+    const errors = watchConsole(page);
+    await page.goto("/");
+    await expect(page.getByRole("button", { name: "Open navigation" })).toBeHidden();
+    await expect(page.locator("#sidebar")).toBeVisible();
+    await expect(page.locator("#main")).toHaveJSProperty("inert", false);
+    expect(errors).toEqual([]);
+    test.skip(
+      true,
+      `Drawer only exists at 980px and below; ${testInfo.project.name} runs at ${viewport.width}px.`,
+    );
+    return;
+  }
+
   const errors = watchConsole(page);
   await page.goto("/");
 

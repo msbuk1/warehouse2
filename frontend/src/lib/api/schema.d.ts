@@ -621,7 +621,9 @@ export interface paths {
          *
          *     The raw request body is the CSV file (``Content-Type: text/csv``). A dry
          *     run reports the same validation outcome and executes entity commands in a
-         *     savepoint, but stores no batch and no domain rows.
+         *     savepoint, but commits no domain rows. A file over the synchronous row
+         *     limit is stored as a queued batch and processed by the worker; the response
+         *     is ``202`` with a ``Location`` header pointing at its job.
          */
         post: operations["create_import_batch_api_v1_imports_post"];
         delete?: never;
@@ -990,7 +992,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "VALIDATING" | "VALIDATED" | "COMMITTED" | "FAILED";
+            status: "QUEUED" | "VALIDATING" | "VALIDATED" | "COMMITTED" | "FAILED";
             /** Row Count */
             row_count: number;
             /** Valid Row Count */
@@ -1051,6 +1053,45 @@ export interface components {
          * @enum {string}
          */
         ImportMode: "CREATE" | "UPDATE";
+        /**
+         * ImportOutcomeResponse
+         * @description Dry-run or validation outcome with no stored batch for a dry run.
+         */
+        ImportOutcomeResponse: {
+            batch?: components["schemas"]["ImportBatchResponse"] | null;
+            /** Success */
+            success: boolean;
+            /** Row Count */
+            row_count: number;
+            /** Error Count */
+            error_count: number;
+            /** Errors */
+            errors: components["schemas"]["ImportRowErrorResponse"][];
+            /**
+             * Dry Run
+             * @default false
+             */
+            dry_run: boolean;
+            /**
+             * Replay
+             * @default false
+             */
+            replay: boolean;
+        };
+        /**
+         * ImportRowErrorResponse
+         * @description One row/field error in a batch report.
+         */
+        ImportRowErrorResponse: {
+            /** Row */
+            row: number;
+            /** Column */
+            column: string;
+            /** Message */
+            message: string;
+            /** Value */
+            value?: string | null;
+        };
         /**
          * JobResponse
          * @description Public job record.
@@ -2648,7 +2689,7 @@ export interface operations {
     list_import_batches_api_v1_imports_get: {
         parameters: {
             query?: {
-                status?: ("VALIDATING" | "VALIDATED" | "COMMITTED" | "FAILED") | null;
+                status?: ("QUEUED" | "VALIDATING" | "VALIDATED" | "COMMITTED" | "FAILED") | null;
                 page?: number;
                 page_size?: number;
                 sort?: string | null;
@@ -2698,13 +2739,33 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Batch committed. */
+            /** @description Dry-run outcome; no batch or domain rows are stored. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportOutcomeResponse"];
+                };
+            };
+            /** @description Batch committed, or replayed by checksum. */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ImportBatchResponse"];
+                    "application/json": components["schemas"]["ImportOutcomeResponse"];
+                };
+            };
+            /** @description File is over the synchronous row limit and was queued as a job. */
+            202: {
+                headers: {
+                    /** @description The job resource to poll. */
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobResponse"];
                 };
             };
             /** @description Key or checksum conflict. */
@@ -2716,7 +2777,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Whole-file validation failed. */
+            /** @description Whole-file or request validation failed. */
             422: {
                 headers: {
                     [name: string]: unknown;

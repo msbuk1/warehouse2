@@ -1926,6 +1926,7 @@
               "anyOf": [
                 {
                   "enum": [
+                    "QUEUED",
                     "VALIDATING",
                     "VALIDATED",
                     "COMMITTED",
@@ -2024,7 +2025,7 @@
           "imports"
         ],
         "summary": "Validate and import a CSV file",
-        "description": "Validate the whole file and commit a valid batch atomically.\n\nThe raw request body is the CSV file (``Content-Type: text/csv``). A dry\nrun reports the same validation outcome and executes entity commands in a\nsavepoint, but stores no batch and no domain rows.",
+        "description": "Validate the whole file and commit a valid batch atomically.\n\nThe raw request body is the CSV file (``Content-Type: text/csv``). A dry\nrun reports the same validation outcome and executes entity commands in a\nsavepoint, but commits no domain rows. A file over the synchronous row\nlimit is stored as a queued batch and processed by the worker; the response\nis ``202`` with a ``Location`` header pointing at its job.",
         "operationId": "create_import_batch_api_v1_imports_post",
         "parameters": [
           {
@@ -2072,11 +2073,39 @@
         ],
         "responses": {
           "201": {
-            "description": "Batch committed.",
+            "description": "Batch committed, or replayed by checksum.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ImportBatchResponse"
+                  "$ref": "#/components/schemas/ImportOutcomeResponse"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Dry-run outcome; no batch or domain rows are stored.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportOutcomeResponse"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "File is over the synchronous row limit and was queued as a job.",
+            "headers": {
+              "Location": {
+                "description": "The job resource to poll.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobResponse"
                 }
               }
             }
@@ -2092,7 +2121,7 @@
             }
           },
           "422": {
-            "description": "Whole-file validation failed.",
+            "description": "Whole-file or request validation failed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3045,6 +3074,7 @@
           "status": {
             "type": "string",
             "enum": [
+              "QUEUED",
               "VALIDATING",
               "VALIDATED",
               "COMMITTED",
@@ -3195,6 +3225,93 @@
         ],
         "title": "ImportMode",
         "description": "Create is the default; update matches on the immutable code."
+      },
+      "ImportOutcomeResponse": {
+        "properties": {
+          "batch": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ImportBatchResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "success": {
+            "type": "boolean",
+            "title": "Success"
+          },
+          "row_count": {
+            "type": "integer",
+            "title": "Row Count"
+          },
+          "error_count": {
+            "type": "integer",
+            "title": "Error Count"
+          },
+          "errors": {
+            "items": {
+              "$ref": "#/components/schemas/ImportRowErrorResponse"
+            },
+            "type": "array",
+            "title": "Errors"
+          },
+          "dry_run": {
+            "type": "boolean",
+            "title": "Dry Run",
+            "default": false
+          },
+          "replay": {
+            "type": "boolean",
+            "title": "Replay",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "success",
+          "row_count",
+          "error_count",
+          "errors"
+        ],
+        "title": "ImportOutcomeResponse",
+        "description": "Dry-run or validation outcome with no stored batch for a dry run."
+      },
+      "ImportRowErrorResponse": {
+        "properties": {
+          "row": {
+            "type": "integer",
+            "title": "Row"
+          },
+          "column": {
+            "type": "string",
+            "title": "Column"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "row",
+          "column",
+          "message"
+        ],
+        "title": "ImportRowErrorResponse",
+        "description": "One row/field error in a batch report."
       },
       "JobResponse": {
         "properties": {
