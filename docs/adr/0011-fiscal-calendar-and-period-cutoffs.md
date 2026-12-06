@@ -45,4 +45,5 @@ The product owner wants sales invoicing to stop at month end, supplier invoices 
 - **Strict month-end for everything** — rejected: supplier invoices routinely arrive after month end and would post into the wrong period or be held outside the system.
 - **A single grace window for all document types** — rejected: sales would be backdated, which the product owner explicitly does not want.
 - **Per-period cutoff overrides** — deferred: more administrative surface than v1 needs. The company setting can be changed, and year-end close can be delayed.
+- **Period-close checklist and sign-off workflow** — deferred: the close guards (AP cutoff passed, all journals posted, periods in order) plus the standard reports are the control. Deciding what to review before closing is accounting judgment; a task list with owners and sign-off adds administration without new enforcement.
 - **Treat the AP cutoff as advisory** — rejected: then the month-end control does not exist.

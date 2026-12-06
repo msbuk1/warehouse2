@@ -327,6 +327,7 @@ Safe parallel groups once stage 3a is complete: P2P (09–13) and O2C pricing/or
 - Mobile apps, offline mode and warehouse automation.
 - RPA ingestion (ADR-0002 is deferred; it can consume the API later).
 - Landed-cost allocation, inventory capitalisation of freight, freight-forwarder amortisation, duty and customs allocation.
+- A period-close checklist or sign-off workflow. The close guards and the standard reports are the control; the sequence of checks is accounting judgment, not system state.
 - Write access through the query builder, scheduled/emailed reports and dashboard dashlets; the query builder is read-only in v1.
 - Performance, availability and retention targets; they must be agreed before the first production slice and are not inferred from the legacy application.
 
