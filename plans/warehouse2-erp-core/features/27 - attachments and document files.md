@@ -8,7 +8,7 @@
 
 ## Requirements
 
-- **One store.** Files live under `WAREHOUSE2_ATTACHMENT_ROOT`, addressed by SHA-256 (`ab/cd/<hash>`). PostgreSQL stores metadata: hash, original filename, MIME type, byte size, record type, record ID, uploader, timestamps, status (`ACTIVE`/`SUPERSEDED`), supersedes link and reason. The same file uploaded twice is stored once and linked twice.
+- **One store.** Files live under `WAREHOUSE2_ATTACHMENT_ROOT`, addressed by SHA-256 (`ab/cd/<hash>`). The root may be a local volume or a mounted UNC share; the default is local. PostgreSQL stores metadata: hash, original filename, MIME type, byte size, record type, record ID, uploader, timestamps, status (`ACTIVE`/`SUPERSEDED`), supersedes link and reason. The same file uploaded twice is stored once and linked twice. Files are not segregated by document type, customer or supplier; the database is the index and any human-readable grouping is a query or export.
 - **Link types.** Header level only, from an allowlist: purchase order, goods receipt, purchase invoice, supplier, sales order, shipment, sales invoice, credit note, receipt/payment, journal, stock count, customer. Line-level attachments and product images are out of scope.
 - **Append-only.** Attachments are never deleted. A wrong or outdated file is superseded by a replacement with a mandatory reason and audit; the superseded row and file remain retrievable.
 - **Limits.** Maximum 20 MB per file by default (`WAREHOUSE2_ATTACHMENT_MAX_BYTES`), maximum 20 attachments per record (`WAREHOUSE2_ATTACHMENT_MAX_PER_RECORD`), and an allowlist of types: PDF, PNG, JPEG, TIFF, CSV, XLSX, DOCX. Executable and archive types are rejected. Filenames are sanitised; the original name is kept for display and download.
@@ -48,6 +48,7 @@
 ## Acceptance Criteria
 
 - [ ] Files are content-addressed, stored once per hash and linked to allowlisted records at header level.
+- [ ] Files are not segregated by customer, supplier or document type; the database is the index.
 - [ ] Size, type and count limits are enforced; executable and archive types are rejected.
 - [ ] Downloads require the owning record permission plus the attachment permission and stream through the API.
 - [ ] Superseding requires a reason and audit; nothing is ever hard-deleted.
