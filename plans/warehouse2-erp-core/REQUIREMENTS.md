@@ -36,7 +36,7 @@ These are settled and are not reopened by this plan:
 | Budgets are versioned per fiscal year, by account, period and dimension, with one active budget per year. Active budgets are read-only; variance is actual minus budget and reconciles to the P&L. Budgets never post. | ADR-0020 |
 | The VAT return is exported as a CSV with the period, due date and boxes 1–9 for the accountant or bridging software. v1 does not submit to HMRC and stores no HMRC credentials. | ADR-0021 |
 | A write-off is a journal from the AR control to the company write-off account, reconciled to the invoice by an allocation. It is not a payment and not a separate document; a full write-off sets `WRITTEN_OFF`, VAT relief is left to the accountant. | ADR-0022 |
-| Document files are stored once, content-addressed, under a configured root with metadata in PostgreSQL. Attachments are append-only, permissioned and superseded with a reason; nothing is hard-deleted. | ADR-0023 |
+| Document files are stored once, content-addressed, under a configured root with metadata in PostgreSQL. Attachments are append-only, permissioned and superseded with a reason; nothing is hard-deleted. A metadata search returns only files on records the user may view. | ADR-0023 |
 | WAC is calculated at goods receipt at PO cost. The purchase invoice clears GRNI and posts price variance; it does not re-blend WAC. | DEC-02, `CONTEXT.md` |
 | COGS posts at shipment; revenue posts at invoice issue. | DEC-03, `CONTEXT.md` |
 | FEFO where expiry is tracked, FIFO otherwise, configurable per product. Sellable stock excludes virtual locations. | DEC-04, DEC-21, `CONTEXT.md` |
@@ -246,7 +246,7 @@ Also required when the OpenAPI contract changes: regenerate the client, typechec
 | 24 | Payment runs | 12, 13 | DEC-16, DEC-32 | Proposal, review, confirm, bank file and remittances; reuses the payment aggregate |
 | 25 | Customer statements and credit control | 17, 21 | — | Statements, reminder policies and suggestions, disputes, promises, credit holds, customer history |
 | 26 | Budgets and budget-vs-actual | 06, 06D, 21 | — | Versioned budgets by account, period and dimension; spread, copy, import and variance |
-| 27 | Attachments and document files | 01, 02, 03 | — | Content-addressed store, allowlisted links, shared panel, supersede, cleanup |
+| 27 | Attachments and document files | 01, 02, 03 | — | Content-addressed store, allowlisted links, shared panel, supersede, cleanup, metadata search |
 
 Feature 02 is the UI prerequisite for every feature that ships screens. Backend work can start before the shell is finished, but a feature is not done until its screens use the shell and the generated client.
 
