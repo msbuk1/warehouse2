@@ -14,6 +14,18 @@
   - API: API-first `/api/v1`, generated client from the OpenAPI contract.
 - Record architectural decisions as ADRs in `docs/adr/`. Supersede documents; do not delete them.
 
+## SKILLS
+
+- Skills are mandatory, not optional. Before planning, coding or reviewing, load every skill that matches the work with the `skill` tool and follow it. If a matching skill does not exist, say so; never silently skip.
+- Backend and API work: `fastapi`.
+- SQLAlchemy models, queries and Alembic migrations: `sqlalchemy-alembic-expert-best-practices-code-review`.
+- PostgreSQL schema, indexes, constraints, triggers and migrations: `postgresql-table-design`.
+- Testing: `pytest-coverage` for pytest; `playwright-best-practices` for Playwright.
+- Frontend: `shadcn`, `tanstack-router`, `tanstack-query`, `vercel-react-best-practices`; UI review: `web-design-guidelines`.
+- Whole-app review or QA: `audit-app`.
+- Planning breakdown: `plan-to-features`.
+- When delegating, name the matching skills in the sub-agent prompt. The sub-agent must load them before starting and report which skills it used.
+
 ## PLANNING MODE
 
 - Always ask clarifying questions
