@@ -3,7 +3,7 @@
 **Depends on:** 06, 06A, 07, 11, 12, 13, 17, 18, 19, 20
 **Goal:** Provide read-only financial and operational reports, a KPI dashboard and asynchronous exports from posted records only.
 
-**Rules:** R2R-38…R2R-44, R2R-59, R2R-62; X-23; P2P-24; P2I-15; X-19
+**Rules:** R2R-38…R2R-44, R2R-59, R2R-62, DIM-07; X-23; P2P-24; P2I-15; X-19
 **Gates:** DEC-15, DEC-28.
 
 ## Requirements
@@ -13,6 +13,9 @@
   included. Reports never write business tables.
 - **Filters.** Financial reports support an as-of date and a posted-journal-only filter, and are
   paginated. Long exports run as asynchronous jobs.
+- **Dimensions.** Every financial report filters and groups by any accounting dimension from feature
+  06D. Unassigned lines form their own bucket, and the dimensioned totals must reconcile to the
+  undimensioned report (DIM-07).
 - **Trial balance and P&L.** Both derive from posted journals. The trial balance must balance and
   show debit/credit totals per account. The P&L groups by account type and supports the period and
   as-of date. The P&L and the standard trial balance exclude closing entries by default. A separate
@@ -67,6 +70,7 @@
    - `test_R2R_39_vat_return_boxes_are_correct`
    - `test_R2R_39_credit_note_reduces_vat_in_issue_period`
    - `test_R2R_62_vat_return_excludes_opening_items`
+   - `test_DIM_07_pnl_groups_by_dimension`
    - `test_R2R_40_vat_is_rounded_per_line`
    - `test_R2R_41_reports_use_posted_records_only`
    - `test_R2R_41_reversed_source_is_excluded_and_reversal_is_included`
@@ -93,6 +97,7 @@
 - [ ] Aged AR/AP use the defined buckets and group by control account, reconciling to the ledger.
 - [ ] Inventory valuation is on-hand × WAC with negative quantities called out.
 - [ ] VAT boxes 1/4/5/6/7 are correct, with credit notes in their issue period, voids and opening items excluded.
+- [ ] Financial reports filter and group by dimension; dimensioned totals reconcile to the undimensioned report.
 - [ ] Operational reports show on-hand, allocated, available, on-order and projected separately.
 - [ ] Supplier performance is derived and read-only.
 - [ ] The dashboard uses the Classic KPI hues and AS/400 ink levels from `DESIGN.md`.

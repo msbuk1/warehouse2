@@ -1,6 +1,6 @@
 # Feature 15 — Sales Orders, Credit, Acknowledgment and Non-Stock Lines
 
-**Depends on:** 03, 05, 06C, 14
+**Depends on:** 03, 05, 06C, 06D, 14
 **Goal:** Capture customer orders with resolved pricing, check credit exposure, record approval where required, acknowledge the order, and support non-stock lines on the same order as stock lines.
 
 **Rules:** O2C-01…O2C-06, O2C-16, O2C-17, O2C-24; X-25, X-26, X-28; GLD-08
@@ -10,6 +10,7 @@
 
 - **Create.** A sales order requires an active customer, a warehouse, at least one line, positive quantities, a resolved price and a valid VAT code. Inactive or blocked customers cannot receive new orders. Number generated at creation; never reused.
 - **Line types.** Each line references a product whose type is `STOCK`, `SERVICE` or `CHARGE`. Stock lines follow allocation, shipment and COGS. Non-stock lines skip those steps and are invoiceable when the order is acknowledged or the service is completed. A mixed order is allowed.
+- **Dimensions.** Each line carries the accounting-dimension map from feature 06D, defaulted from the customer, product and warehouse and overridable with a reason. Shipments and invoices copy the map.
 - **Terms and dates.** Customer payment terms set the due date. Required date is explicit or defaults to today + the configured sales lead time. An acknowledged order must have a required date.
 - **Lines.** Each line snapshots product SKU, description, UoM, unit price, discount, VAT rate, warehouse and warehouse code at entry. Snapshot values are not changed by master-data edits. Header totals are derived from stored line totals; the client never supplies authoritative totals. Each line carries its own fulfilment state (`unfulfilled`, `allocated`, `shipped`, `service-completed`, `invoiced`).
 - **Status.** `10 Planned → 20 Entered → 30 Acknowledged → 40 Allocated → 60 Shipped → 70 Invoiced → 90 Closed`; `99 Cancelled` from 10/20/30 before shipment. `50` is reserved for packing. For a mixed order, the header status follows the stock fulfilment; non-stock lines are tracked at line level. The order can close when every line is shipped or service-completed and invoiced.

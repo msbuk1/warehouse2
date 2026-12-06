@@ -124,6 +124,7 @@ docs/
 | `adr/0016-bulk-master-data-import.md` | One CSV import engine: whole-file validation, dry run, atomic commit, checksum idempotency; create by default, update by immutable code | All | **Accepted** |
 | `adr/0017-payment-runs.md` | Payment runs propose, review and confirm supplier payments through the feature-12 aggregate; bank file and remittances; no approval | R2R, P2P | **Accepted** |
 | `adr/0018-customer-statements-and-credit-control.md` | Statements built from posted records and stored per version; reviewed reminder suggestions, disputes, promises and credit holds | R2R, O2C | **Accepted** |
+| `adr/0019-accounting-dimensions.md` | Generic dimension registry captured on journal and document lines; fixed resolution order and required-dimension rules | All | **Accepted** |
 
 ## Rule IDs
 

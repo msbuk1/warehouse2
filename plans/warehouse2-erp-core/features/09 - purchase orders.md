@@ -1,6 +1,6 @@
 # Feature 09 — Purchase Orders
 
-**Depends on:** 03, 04, 05, 06C
+**Depends on:** 03, 04, 05, 06C, 06D
 **Goal:** Let buyers create, edit and confirm purchase orders with snapshotted lines, a shared status code, a separate approval record and an outbound confirmation action.
 
 **Rules:** P2P-02…P2P-08, X-25, X-26, X-28
@@ -9,7 +9,7 @@
 ## Requirements
 
 - **Create.** A purchase order requires an active supplier, a warehouse, at least one line, positive quantity, a unit cost, and a valid UoM and VAT code. The number is generated at creation and never reused. `20 Entered` is editable; after `30 Confirmed`, changes require a revision or cancellation/reissue.
-- **Lines.** Each line snapshots product SKU, description, UoM, unit cost, discount, VAT rate and expected date. Receipts compare against the PO line, not the current product master. Header totals are recomputed from stored line totals; the client never supplies authoritative totals.
+- **Dimensions.** Each line carries the accounting-dimension map from feature 06D, defaulted from the product and warehouse and overridable with a reason. Receipts and invoices copy the map.
 - **Status.** `10 Planned → 20 Entered → 30 Confirmed → 40 Partially Received → 50 Received → 90 Closed`; `99 Cancelled` from 10/20/30 when there are no receipts. Invoice matching and payment are not PO statuses.
 - **Confirmation.** `20 → 30` is the confirm command. It validates the supplier, lines and any approval requirement, records actor/time, sends or prints the confirmation to the supplier and sets `30 Confirmed`. Approval is a separate record (feature 03); it does not change the status by itself.
 - **Planned POs are separate.** A purchase order in `10 Planned` is an order created before entry, not a P2I planned PO. It cannot be released; feature 19 owns release. There is no `25 Released`.

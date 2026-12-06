@@ -110,6 +110,7 @@ Capture financial consequences of O2C, P2P and inventory in a double-entry ledge
 | Entity | Purpose | Key relationships |
 |---|---|---|
 | `Account` | Chart-of-accounts node | self-referencing parent; system flag; type; active |
+| `Dimension` / `DimensionValue` / `JournalLineDimension` | Generic accounting dimensions, their flat values and the values captured on posted journal lines | journal line; default on customer, supplier, product and warehouse |
 | `JournalEntry` / `JournalLine` | Double-entry journal; closing entries carry an immutable flag | source invoice/payment/order; reversal links; period; closing fiscal year |
 | `JournalTemplate` / `JournalTemplateLine` | Reusable journal lines with no posting | prefill journals; recurring schedule |
 | `RecurringJournal` / `RecurringJournalRun` | Schedule producing journal suggestions and scheduled reversals | template; journal; reversal; period |
@@ -159,6 +160,14 @@ flowchart LR
 | R2R-07 | Auto-generated journals are idempotent per source event and carry a foreign key to the source document. Re-posting the same event never creates a duplicate journal. | `INV` |
 | R2R-08 | Every journal posting is checked against an open accounting period. Posting to a closed period is rejected, except the system-generated, flagged year-end closing entry posted by the close command. | `PROC` |
 | R2R-09 | Manual journals require the `accounting:journal:create` permission; posting requires `accounting:journal:post`; reversal requires `accounting:journal:reverse`. | `POL` |
+| DIM-01 | Dimensions and values are master data. A dimension has a unique code and name; a value has a unique code within its dimension, a name and an active flag. Values are flat in v1. A used value is deactivated, not deleted, and its code is immutable. | `INV` |
+| DIM-02 | A posted journal line stores at most one value per dimension in `JournalLineDimension`, with the dimension and value codes and the resolution source. The rows are immutable after posting; corrections reverse. | `INV` |
+| DIM-03 | A dimension may be required for all postings or for P&L accounts only. Posting rejects a line missing a required dimension and names the dimension and the line. Control and balance-sheet accounts are not forced by default. | `PROC` |
+| DIM-04 | The value resolves in a fixed order: explicit line value, source document line, source document header, master-record default (customer or supplier for AR/AP; product or warehouse for stock), then the dimension default. First match wins; the resolved value and source are stored. A default never overwrites an explicit value. | `CALC` |
+| DIM-05 | Sales order, purchase order, receipt, shipment, invoice, credit note and stock adjustment lines carry a dimension map validated against the active registry. Downstream documents copy it and the journal snapshots it. Manual journals capture dimensions directly. | `PROC` |
+| DIM-06 | Changing a resolved value on a document line requires `accounting:dimension:override`, a reason and audit. The override is sticky. | `POL` |
+| DIM-07 | Trial balance, P&L and account analysis filter and group by any dimension. Unassigned lines appear as a separate bucket, and dimensioned totals reconcile to the undimensioned report. | `CALC` |
+| DIM-08 | A dimension value used by a posted journal cannot be deleted or have its code changed; deactivate it. A new value starts with no history. | `INV` |
 
 ### 3.5 Sales invoicing and revenue
 
