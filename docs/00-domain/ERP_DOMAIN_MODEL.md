@@ -111,6 +111,7 @@ Capture financial consequences of O2C, P2P and inventory in a double-entry ledge
 |---|---|---|
 | `Account` | Chart-of-accounts node | self-referencing parent; system flag; type; active |
 | `Dimension` / `DimensionValue` / `JournalLineDimension` | Generic accounting dimensions, their flat values and the values captured on posted journal lines | journal line; default on customer, supplier, product and warehouse |
+| `Budget` / `BudgetLine` | Versioned fiscal-year plan by account, period and dimension; one active budget per year | account; period; dimension values; P&L actuals |
 | `JournalEntry` / `JournalLine` | Double-entry journal; closing entries carry an immutable flag | source invoice/payment/order; reversal links; period; closing fiscal year |
 | `JournalTemplate` / `JournalTemplateLine` | Reusable journal lines with no posting | prefill journals; recurring schedule |
 | `RecurringJournal` / `RecurringJournalRun` | Schedule producing journal suggestions and scheduled reversals | template; journal; reversal; period |
@@ -168,6 +169,11 @@ flowchart LR
 | DIM-06 | Changing a resolved value on a document line requires `accounting:dimension:override`, a reason and audit. The override is sticky. | `POL` |
 | DIM-07 | Trial balance, P&L and account analysis filter and group by any dimension. Unassigned lines appear as a separate bucket, and dimensioned totals reconcile to the undimensioned report. | `CALC` |
 | DIM-08 | A dimension value used by a posted journal cannot be deleted or have its code changed; deactivate it. A new value starts with no history. | `INV` |
+| R2R-76 | A budget belongs to one fiscal year and has a name and version. Exactly one budget per fiscal year is `ACTIVE`; activating another archives the previous. A draft is editable; an active budget is read-only and changes create a new version. There is no approval step. | `PROC` |
+| R2R-77 | A budget line is account, period, optional dimension values and an amount, unique per account, period and dimension combination. Amounts are `Decimal` at 2 dp, entered debit-positive and displayed by the account's normal balance. Header and control accounts cannot be budgeted. | `INV` |
+| R2R-78 | An annual amount spreads evenly across the 12 periods with the rounding residual in the final period so the total is exact. Copying a budget keeps the account, period and dimension structure and applies an optional percentage uplift, re-rounded per line. | `CALC` |
+| R2R-79 | Variance is actual minus budget, where actual is posted journals excluding closing entries. The report labels variance favourable or adverse using the account's normal balance and shows the percentage only when the budget is non-zero. | `CALC` |
+| R2R-80 | A budget never posts, never changes an account balance and never appears in the trial balance. Budget-vs-actual reconciles to the P&L for the same period and dimension filter; an account with actuals but no budget line shows actual with a blank budget. | `INV` |
 
 ### 3.5 Sales invoicing and revenue
 
@@ -346,7 +352,7 @@ ap_balance = invoice_gross − Σ applied_payments
 
 ### 3.12 Events
 
-`SalesInvoiceIssued`, `SalesInvoiceVoided`, `CreditNoteIssued`, `PurchaseInvoiceRecorded`, `PurchaseInvoiceVoided`, `DebitNoteIssued`, `PaymentPosted`, `PaymentReversed`, `JournalPosted`, `JournalReversed`, `RecurringJournalSuggested`, `RecurringJournalPosted`, `ScheduledReversalPosted`, `ScheduledReversalException`, `FiscalYearClosed`, `YearEndRolloverPosted`, `PeriodClosed`, `BankReconciled`, `OpeningBatchPosted`, `CutoverSignedOff`, `PaymentRunConfirmed`, `StatementIssued`, `ReminderIssued`, `CreditHoldChanged`, `PromiseToPayRecorded`.
+`SalesInvoiceIssued`, `SalesInvoiceVoided`, `CreditNoteIssued`, `PurchaseInvoiceRecorded`, `PurchaseInvoiceVoided`, `DebitNoteIssued`, `PaymentPosted`, `PaymentReversed`, `JournalPosted`, `JournalReversed`, `RecurringJournalSuggested`, `RecurringJournalPosted`, `ScheduledReversalPosted`, `ScheduledReversalException`, `FiscalYearClosed`, `YearEndRolloverPosted`, `PeriodClosed`, `BankReconciled`, `OpeningBatchPosted`, `CutoverSignedOff`, `PaymentRunConfirmed`, `StatementIssued`, `ReminderIssued`, `CreditHoldChanged`, `PromiseToPayRecorded`, `BudgetActivated`.
 
 ### 3.13 Opening balances and go-live cutover
 

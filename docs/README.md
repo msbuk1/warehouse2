@@ -125,6 +125,7 @@ docs/
 | `adr/0017-payment-runs.md` | Payment runs propose, review and confirm supplier payments through the feature-12 aggregate; bank file and remittances; no approval | R2R, P2P | **Accepted** |
 | `adr/0018-customer-statements-and-credit-control.md` | Statements built from posted records and stored per version; reviewed reminder suggestions, disputes, promises and credit holds | R2R, O2C | **Accepted** |
 | `adr/0019-accounting-dimensions.md` | Generic dimension registry captured on journal and document lines; fixed resolution order and required-dimension rules | All | **Accepted** |
+| `adr/0020-budgets-and-budget-vs-actual.md` | Versioned fiscal-year budgets by account, period and dimension; active budgets read-only; variance reconciles to the P&L | R2R | **Accepted** |
 
 ## Rule IDs
 
@@ -133,7 +134,7 @@ The canonical model uses stable IDs in the form `PREFIX-NN`:
 | Prefix | Scope | Count |
 |---|---|---|
 | `X` | Cross-cutting rules | 30 |
-| `R2R` | Record to Report | 75 |
+| `R2R` | Record to Report | 80 |
 | `O2C` | Order to Cash | 37 |
 | `P2P` | Procure to Pay | 25 |
 | `P2I` | Plan to Inventory | 35 |
