@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useNavigate, useRouter } from "@tanstack/react-router";
+import { QRCodeSVG } from "qrcode.react";
 import { z } from "zod";
 
 import { Button } from "@/components/ui/button";
@@ -84,9 +85,29 @@ export function MfaForm({
         </div>
         {enrollmentRequired ? (
           <div className="auth-hint" role="status">
-            <strong>[ ENROLMENT REQUIRED ]</strong> ADD THIS URI TO YOUR AUTHENTICATOR APP, THEN
-            ENTER THE SIX-DIGIT CODE.
-            {otpauthUri ? <code className="mfa-uri">{otpauthUri}</code> : null}
+            <strong>[ ENROLMENT REQUIRED ]</strong> SCAN THE QR CODE WITH YOUR AUTHENTICATOR APP,
+            OR ADD THE URI MANUALLY, THEN ENTER THE SIX-DIGIT CODE.
+            {otpauthUri ? (
+              <figure className="mfa-qr">
+                {/* Fixed black on white: scanner contrast must not follow the theme. */}
+                <QRCodeSVG
+                  value={otpauthUri}
+                  size={184}
+                  marginSize={4}
+                  level="M"
+                  bgColor="#ffffff"
+                  fgColor="#000000"
+                  role="img"
+                  aria-label="QR code for authenticator enrolment"
+                />
+                <figcaption>SCAN WITH YOUR AUTHENTICATOR APP</figcaption>
+              </figure>
+            ) : null}
+            {otpauthUri ? (
+              <code className="mfa-uri" translate="no">
+                {otpauthUri}
+              </code>
+            ) : null}
           </div>
         ) : null}
         <Field

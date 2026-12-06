@@ -3352,6 +3352,33 @@ button.list-row:hover .list-row-value {
   text-transform: uppercase;
 }
 
+/* Deliberate contrast exception: the QR panel keeps black modules on white in
+   every theme so camera scanners retain the contrast they need. */
+.mfa-qr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 10px;
+  border: 1px solid var(--line);
+  background: #ffffff;
+}
+
+.mfa-qr svg {
+  display: block;
+}
+
+.mfa-qr figcaption {
+  color: #000000;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.4;
+  text-align: center;
+  text-transform: uppercase;
+}
+
 .mfa-uri {
   display: block;
   margin-top: 6px;

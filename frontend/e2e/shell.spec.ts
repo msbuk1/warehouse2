@@ -742,6 +742,9 @@ test("sign-in with MFA reaches the dashboard", async ({ page }) => {
 
   await page.waitForURL("**/mfa");
   await expect(page.getByRole("heading", { name: "VERIFY" })).toBeVisible();
+  await expect(
+    page.getByRole("img", { name: "QR code for authenticator enrolment" }),
+  ).toHaveCount(0);
   await page.getByLabel("AUTHENTICATOR CODE").fill("123456");
   await page.getByRole("button", { name: "[ VERIFY ]" }).click();
 
@@ -749,6 +752,67 @@ test("sign-in with MFA reaches the dashboard", async ({ page }) => {
   if ((page.viewportSize()?.width ?? 0) > 1180) {
     await expect(page.getByRole("button", { name: /MSBUK1/ })).toBeVisible();
   }
+
+  expect(errors).toEqual([]);
+});
+
+test("MFA enrolment renders a scannable QR code and URI fallback", async ({ page }) => {
+  const errors = watchConsole(page);
+  const otpauthUri =
+    "otpauth://totp/Warehouse%202:MSBUK1?secret=JBSWY3DPEHPK3PXP&issuer=Warehouse%202";
+  const challenge = {
+    status: "mfa_required",
+    challenge_id: "00000000-0000-0000-0000-00000000c0de",
+    login: "MSBUK1",
+    enrollment_required: true,
+    otpauth_uri: otpauthUri,
+  };
+  let session: unknown = { status: "anonymous" };
+  await page.route("**/api/v1/auth/session", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(session),
+    }),
+  );
+  await page.route("**/api/v1/auth/sign-in", (route) => {
+    session = challenge;
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(challenge),
+    });
+  });
+
+  // Enrolment runs in dark mode: the QR must not inherit theme colours.
+  await page.context().addCookies([
+    { name: "theme", value: "as400", url: "http://127.0.0.1:5173" },
+    { name: "theme-mode", value: "dark", url: "http://127.0.0.1:5173" },
+  ]);
+
+  await page.goto("/");
+  await page.waitForURL("**/login");
+  await page.getByLabel("LOGIN").fill("MSBUK1");
+  await page.getByLabel("PASSWORD").fill("demo");
+  await page.getByRole("button", { name: "[ SIGN IN ]" }).click();
+
+  await page.waitForURL("**/mfa");
+  await expect(page.getByRole("heading", { name: "VERIFY" })).toBeVisible();
+
+  const qr = page.getByRole("img", { name: "QR code for authenticator enrolment" });
+  await expect(qr).toBeVisible();
+  await expect(qr).toHaveAttribute("width", "184");
+  await expect(qr).toHaveAttribute("height", "184");
+  await expect(page.getByText("SCAN WITH YOUR AUTHENTICATOR APP")).toBeVisible();
+  await expect(page.getByText(otpauthUri)).toBeVisible();
+
+  const paths = qr.locator("path");
+  await expect(paths.nth(0)).toHaveAttribute("fill", "#ffffff");
+  await expect(paths.nth(1)).toHaveAttribute("fill", "#000000");
+  await expect(page.locator(".mfa-qr")).toHaveCSS(
+    "background-color",
+    "rgb(255, 255, 255)",
+  );
 
   expect(errors).toEqual([]);
 });
