@@ -1,0 +1,69 @@
+import { useId, type ReactNode } from "react";
+import { X } from "lucide-react";
+
+import { Button } from "./button";
+import { Dialog } from "./dialog";
+import { IconButton } from "./icon-button";
+
+export interface ConfirmDialogProps {
+  open: boolean;
+  title: string;
+  description?: ReactNode;
+  confirmLabel: string;
+  busyLabel?: string;
+  busy?: boolean;
+  error?: string | null;
+  onConfirm: () => void;
+  onClose: () => void;
+}
+
+export function ConfirmDialog({
+  open,
+  title,
+  description,
+  confirmLabel,
+  busyLabel = "[ WORKING ... ]",
+  busy = false,
+  error,
+  onConfirm,
+  onClose,
+}: ConfirmDialogProps) {
+  const titleId = useId();
+
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      aria-labelledby={titleId}
+      className="confirm-dialog"
+    >
+      <div className="dialog-head">
+        <div className="dialog-head-main">
+          <span className="dialog-eyebrow">CONFIRM</span>
+          <h2 id={titleId} className="dialog-title">
+            {title}
+          </h2>
+          {description ? <p className="dialog-sub">{description}</p> : null}
+        </div>
+        <IconButton label="Close confirmation" size="sm" onClick={onClose}>
+          <X aria-hidden="true" />
+        </IconButton>
+      </div>
+      {error ? (
+        <div className="dialog-body">
+          <div className="error-state" role="alert">
+            [!] {error}
+          </div>
+        </div>
+      ) : null}
+      <div className="dialog-foot">
+        <Button onClick={onClose} disabled={busy}>
+          [ CANCEL ]
+        </Button>
+        <Button variant="danger" onClick={onConfirm} disabled={busy}>
+          {busy ? busyLabel : confirmLabel}
+        </Button>
+      </div>
+    </Dialog>
+  );
+}

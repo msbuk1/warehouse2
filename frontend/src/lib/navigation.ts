@@ -1,5 +1,9 @@
 export type NavPath =
   | "/"
+  | "/inventory/products"
+  | "/master-data/uoms"
+  | "/master-data/warehouses"
+  | "/master-data/locations"
   | "/admin/users"
   | "/admin/roles"
   | "/admin/approvals"
@@ -33,11 +37,20 @@ export const NAV_GROUPS: NavGroup[] = [
     key: "inventory",
     label: "Inventory",
     items: [
-      { label: "Products", count: "12", stub: true },
+      { label: "Products", to: "/inventory/products" },
       { label: "Stock", stub: true },
       { label: "Movements", stub: true },
       { label: "Counts", stub: true },
       { label: "Transfers", stub: true },
+    ],
+  },
+  {
+    key: "master-data",
+    label: "Master Data",
+    items: [
+      { label: "Units of Measure", to: "/master-data/uoms" },
+      { label: "Warehouses", to: "/master-data/warehouses" },
+      { label: "Locations", to: "/master-data/locations" },
     ],
   },
   {

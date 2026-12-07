@@ -94,10 +94,15 @@ async function parseError(response: Response): Promise<ApiError> {
   );
 }
 
-export async function apiRequest<T>(
+export interface ApiResult<T> {
+  data: T;
+  etag: string | null;
+}
+
+async function performRequest<T>(
   path: string,
   options: ApiRequestOptions = {},
-): Promise<T> {
+): Promise<ApiResult<T>> {
   const { body, idempotencyKey, headers: inputHeaders, ...init } = options;
   const headers = new Headers(inputHeaders);
   headers.set("Accept", "application/json");
@@ -123,11 +128,29 @@ export async function apiRequest<T>(
     throw error;
   }
 
+  const etag = response.headers.get("ETag");
   if (response.status === 204) {
-    return undefined as T;
+    return { data: undefined as T, etag };
   }
 
-  return (await response.json()) as T;
+  return { data: (await response.json()) as T, etag };
+}
+
+export async function apiRequest<T>(
+  path: string,
+  options: ApiRequestOptions = {},
+): Promise<T> {
+  return (await performRequest<T>(path, options)).data;
+}
+
+/**
+ * Reads a record together with its ETag so an edit can send ``If-Match``.
+ */
+export function apiRequestWithMeta<T>(
+  path: string,
+  options: ApiRequestOptions = {},
+): Promise<ApiResult<T>> {
+  return performRequest<T>(path, options);
 }
 
 export interface MutationOptions extends Omit<ApiRequestOptions, "method"> {
@@ -145,6 +168,22 @@ export function apiMutation<T>(
 ): Promise<T> {
   const key = options.idempotencyKey ?? crypto.randomUUID();
   return apiRequest<T>(path, { ...options, method: options.method ?? "POST", idempotencyKey: key });
+}
+
+/**
+ * Mutation variant that also returns the new ETag, used by edit forms to keep
+ * the optimistic-concurrency token current after a successful save.
+ */
+export function apiMutationWithMeta<T>(
+  path: string,
+  options: MutationOptions = {},
+): Promise<ApiResult<T>> {
+  const key = options.idempotencyKey ?? crypto.randomUUID();
+  return apiRequestWithMeta<T>(path, {
+    ...options,
+    method: options.method ?? "POST",
+    idempotencyKey: key,
+  });
 }
 
 export function getHealth(signal?: AbortSignal): Promise<HealthResponse> {

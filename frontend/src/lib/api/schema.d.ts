@@ -668,6 +668,185 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/uoms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List units of measure */
+        get: operations["list_uoms_api_v1_uoms_get"];
+        put?: never;
+        /** Create a unit of measure */
+        post: operations["create_uom_api_v1_uoms_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/uoms/{uom_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one unit of measure */
+        get: operations["get_uom_api_v1_uoms__uom_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update a unit of measure */
+        patch: operations["update_uom_api_v1_uoms__uom_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/uoms/{uom_id}/validate-quantity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Validate a quantity against the UoM precision */
+        post: operations["validate_uom_quantity_api_v1_uoms__uom_id__validate_quantity_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List products */
+        get: operations["list_products_api_v1_products_get"];
+        put?: never;
+        /** Create a product */
+        post: operations["create_product_api_v1_products_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/{product_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one product */
+        get: operations["get_product_api_v1_products__product_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update a product */
+        patch: operations["update_product_api_v1_products__product_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/warehouses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List warehouses */
+        get: operations["list_warehouses_api_v1_warehouses_get"];
+        put?: never;
+        /** Create a warehouse */
+        post: operations["create_warehouse_api_v1_warehouses_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/warehouses/{warehouse_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one warehouse */
+        get: operations["get_warehouse_api_v1_warehouses__warehouse_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update a warehouse */
+        patch: operations["update_warehouse_api_v1_warehouses__warehouse_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/locations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List locations */
+        get: operations["list_locations_api_v1_locations_get"];
+        put?: never;
+        /** Create a location */
+        post: operations["create_location_api_v1_locations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/locations/{location_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one location */
+        get: operations["get_location_api_v1_locations__location_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update a location */
+        patch: operations["update_location_api_v1_locations__location_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/product-warehouses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List product/warehouse links */
+        get: operations["list_product_warehouses_api_v1_product_warehouses_get"];
+        put?: never;
+        /** Link a product to a warehouse */
+        post: operations["create_product_warehouse_api_v1_product_warehouses_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1126,6 +1305,118 @@ export interface components {
              */
             updated_at: string;
         };
+        /**
+         * LocationCreateRequest
+         * @description Create a location inside a warehouse.
+         */
+        LocationCreateRequest: {
+            /**
+             * Warehouse Id
+             * Format: uuid
+             */
+            warehouse_id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name?: string | null;
+            /** Zone */
+            zone?: string | null;
+            /** Rack */
+            rack?: string | null;
+            /** Shelf */
+            shelf?: string | null;
+            /** Capacity Weight Kg */
+            capacity_weight_kg?: number | string | null;
+            /** Capacity Volume M3 */
+            capacity_volume_m3?: number | string | null;
+            /**
+             * Is Virtual
+             * @default false
+             */
+            is_virtual: boolean;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+        };
+        /**
+         * LocationOut
+         * @description A location as returned by the API.
+         */
+        LocationOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Warehouse Id
+             * Format: uuid
+             */
+            warehouse_id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string | null;
+            /** Zone */
+            zone: string | null;
+            /** Rack */
+            rack: string | null;
+            /** Shelf */
+            shelf: string | null;
+            /** Capacity Weight Kg */
+            capacity_weight_kg: string | null;
+            /** Capacity Volume M3 */
+            capacity_volume_m3: string | null;
+            /** Is Virtual */
+            is_virtual: boolean;
+            /** Is Active */
+            is_active: boolean;
+            /** Version */
+            version: number;
+            /** Created By */
+            created_by: string;
+            /** Updated By */
+            updated_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * LocationUpdateRequest
+         * @description Change an editable location field; omitted fields are unchanged.
+         *
+         *     ``code`` may be sent unchanged, but a different code is rejected with 409
+         *     because location codes are immutable after creation.
+         */
+        LocationUpdateRequest: {
+            /** Code */
+            code?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Zone */
+            zone?: string | null;
+            /** Rack */
+            rack?: string | null;
+            /** Shelf */
+            shelf?: string | null;
+            /** Capacity Weight Kg */
+            capacity_weight_kg?: number | string | null;
+            /** Capacity Volume M3 */
+            capacity_volume_m3?: number | string | null;
+            /** Is Virtual */
+            is_virtual?: boolean | null;
+            /** Is Active */
+            is_active?: boolean | null;
+        };
         /** MfaCodeRequest */
         MfaCodeRequest: {
             /** Code */
@@ -1199,10 +1490,40 @@ export interface components {
             data: components["schemas"]["ImportBatchResponse"][];
             pagination: components["schemas"]["PageMeta"];
         };
+        /** Page[LocationOut] */
+        Page_LocationOut_: {
+            /** Data */
+            data: components["schemas"]["LocationOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
+        /** Page[ProductOut] */
+        Page_ProductOut_: {
+            /** Data */
+            data: components["schemas"]["ProductOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
+        /** Page[ProductWarehouseOut] */
+        Page_ProductWarehouseOut_: {
+            /** Data */
+            data: components["schemas"]["ProductWarehouseOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
+        /** Page[UomOut] */
+        Page_UomOut_: {
+            /** Data */
+            data: components["schemas"]["UomOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
         /** Page[UserOut] */
         Page_UserOut_: {
             /** Data */
             data: components["schemas"]["UserOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
+        /** Page[WarehouseOut] */
+        Page_WarehouseOut_: {
+            /** Data */
+            data: components["schemas"]["WarehouseOut"][];
             pagination: components["schemas"]["PageMeta"];
         };
         /** PermissionOut */
@@ -1215,6 +1536,217 @@ export interface components {
             name: string;
             /** Description */
             description: string;
+        };
+        /**
+         * ProductCreateRequest
+         * @description Create a product.
+         */
+        ProductCreateRequest: {
+            /** Sku */
+            sku: string;
+            /** Description */
+            description: string;
+            /** Category */
+            category?: string | null;
+            /**
+             * Uom Id
+             * Format: uuid
+             */
+            uom_id: string;
+            /**
+             * Retail Price
+             * @default 0
+             */
+            retail_price: number | string;
+            /**
+             * Lead Time Days
+             * @default 1
+             */
+            lead_time_days: number;
+            /**
+             * Unit Weight Kg
+             * @default 0
+             */
+            unit_weight_kg: number | string;
+            /**
+             * Unit Volume M3
+             * @default 0
+             */
+            unit_volume_m3: number | string;
+            /**
+             * Lot Tracked
+             * @default false
+             */
+            lot_tracked: boolean;
+            /** Lot Policy */
+            lot_policy?: ("FEFO" | "FIFO") | null;
+            /**
+             * Serial Tracked
+             * @default false
+             */
+            serial_tracked: boolean;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+        };
+        /**
+         * ProductOut
+         * @description A product as returned by the API.
+         */
+        ProductOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Sku */
+            sku: string;
+            /** Description */
+            description: string;
+            /** Category */
+            category: string | null;
+            /**
+             * Uom Id
+             * Format: uuid
+             */
+            uom_id: string;
+            /** Retail Price */
+            retail_price: string;
+            /** Wac */
+            wac: string;
+            /** Lead Time Days */
+            lead_time_days: number;
+            /** Unit Weight Kg */
+            unit_weight_kg: string;
+            /** Unit Volume M3 */
+            unit_volume_m3: string;
+            /** Lot Tracked */
+            lot_tracked: boolean;
+            /** Lot Policy */
+            lot_policy: ("FEFO" | "FIFO") | null;
+            /** Serial Tracked */
+            serial_tracked: boolean;
+            /** Is Active */
+            is_active: boolean;
+            /** Version */
+            version: number;
+            /** Created By */
+            created_by: string;
+            /** Updated By */
+            updated_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * ProductUpdateRequest
+         * @description Change an editable product field; omitted fields are unchanged.
+         */
+        ProductUpdateRequest: {
+            /** Sku */
+            sku?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Category */
+            category?: string | null;
+            /** Uom Id */
+            uom_id?: string | null;
+            /** Retail Price */
+            retail_price?: number | string | null;
+            /** Lead Time Days */
+            lead_time_days?: number | null;
+            /** Unit Weight Kg */
+            unit_weight_kg?: number | string | null;
+            /** Unit Volume M3 */
+            unit_volume_m3?: number | string | null;
+            /** Lot Tracked */
+            lot_tracked?: boolean | null;
+            /** Lot Policy */
+            lot_policy?: ("FEFO" | "FIFO") | null;
+            /** Serial Tracked */
+            serial_tracked?: boolean | null;
+            /** Is Active */
+            is_active?: boolean | null;
+        };
+        /**
+         * ProductWarehouseCreateRequest
+         * @description Link a product to a warehouse.
+         */
+        ProductWarehouseCreateRequest: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /**
+             * Warehouse Id
+             * Format: uuid
+             */
+            warehouse_id: string;
+        };
+        /**
+         * ProductWarehouseOut
+         * @description A product/warehouse link.
+         */
+        ProductWarehouseOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /**
+             * Warehouse Id
+             * Format: uuid
+             */
+            warehouse_id: string;
+            /** Created By */
+            created_by: string;
+            /** Updated By */
+            updated_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * QuantityValidationOut
+         * @description The canonical quantity and the precision it was checked against.
+         */
+        QuantityValidationOut: {
+            /** Value */
+            value: string;
+            /** Precision */
+            precision: number;
+            /** Uom */
+            uom: string;
+        };
+        /**
+         * QuantityValidationRequest
+         * @description Validate a quantity against the UoM precision (X-04).
+         */
+        QuantityValidationRequest: {
+            /** Value */
+            value: number | string;
         };
         /**
          * ReadyResponse
@@ -1384,6 +1916,77 @@ export interface components {
             /** Theme Mode */
             theme_mode?: ("light" | "dark") | null;
         };
+        /**
+         * UomCreateRequest
+         * @description Create a unit of measure.
+         */
+        UomCreateRequest: {
+            /** Code */
+            code: string;
+            /** Description */
+            description: string;
+            /** Precision */
+            precision: number;
+            /** Base Uom Id */
+            base_uom_id?: string | null;
+            /** Conversion Factor */
+            conversion_factor?: number | string | null;
+        };
+        /**
+         * UomOut
+         * @description A unit of measure as returned by the API.
+         */
+        UomOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Code */
+            code: string;
+            /** Description */
+            description: string;
+            /** Precision */
+            precision: number;
+            /** Base Uom Id */
+            base_uom_id: string | null;
+            /** Conversion Factor */
+            conversion_factor: string | null;
+            /** Is Active */
+            is_active: boolean;
+            /** Version */
+            version: number;
+            /** Created By */
+            created_by: string;
+            /** Updated By */
+            updated_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * UomUpdateRequest
+         * @description Change an editable unit-of-measure field.
+         */
+        UomUpdateRequest: {
+            /** Description */
+            description?: string | null;
+            /** Precision */
+            precision?: number | null;
+            /** Base Uom Id */
+            base_uom_id?: string | null;
+            /** Conversion Factor */
+            conversion_factor?: number | string | null;
+            /** Is Active */
+            is_active?: boolean | null;
+        };
         /** UserCreateRequest */
         UserCreateRequest: {
             /** Login */
@@ -1498,6 +2101,66 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /**
+         * WarehouseCreateRequest
+         * @description Create a warehouse.
+         */
+        WarehouseCreateRequest: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+        };
+        /**
+         * WarehouseOut
+         * @description A warehouse as returned by the API.
+         */
+        WarehouseOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Version */
+            version: number;
+            /** Created By */
+            created_by: string;
+            /** Updated By */
+            updated_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * WarehouseUpdateRequest
+         * @description Change an editable warehouse field; omitted fields are unchanged.
+         */
+        WarehouseUpdateRequest: {
+            /** Code */
+            code?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Is Active */
+            is_active?: boolean | null;
         };
     };
     responses: never;
@@ -2823,6 +3486,710 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_uoms_api_v1_uoms_get: {
+        parameters: {
+            query?: {
+                search?: string | null;
+                is_active?: boolean | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_UomOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_uom_api_v1_uoms_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UomCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UomOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_uom_api_v1_uoms__uom_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uom_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UomOut"];
+                };
+            };
+            /** @description Unit of measure not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_uom_api_v1_uoms__uom_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uom_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UomUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UomOut"];
+                };
+            };
+            /** @description Unit of measure not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    validate_uom_quantity_api_v1_uoms__uom_id__validate_quantity_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uom_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuantityValidationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuantityValidationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_products_api_v1_products_get: {
+        parameters: {
+            query?: {
+                search?: string | null;
+                is_active?: boolean | null;
+                category?: string | null;
+                uom_id?: string | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ProductOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_product_api_v1_products_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_product_api_v1_products__product_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductOut"];
+                };
+            };
+            /** @description Product not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_product_api_v1_products__product_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductOut"];
+                };
+            };
+            /** @description Product not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_warehouses_api_v1_warehouses_get: {
+        parameters: {
+            query?: {
+                search?: string | null;
+                is_active?: boolean | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_WarehouseOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_warehouse_api_v1_warehouses_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WarehouseCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WarehouseOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_warehouse_api_v1_warehouses__warehouse_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                warehouse_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WarehouseOut"];
+                };
+            };
+            /** @description Warehouse not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_warehouse_api_v1_warehouses__warehouse_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                warehouse_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WarehouseUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WarehouseOut"];
+                };
+            };
+            /** @description Warehouse not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_locations_api_v1_locations_get: {
+        parameters: {
+            query?: {
+                search?: string | null;
+                warehouse_id?: string | null;
+                is_active?: boolean | null;
+                sellable_only?: boolean;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_LocationOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_location_api_v1_locations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocationCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_location_api_v1_locations__location_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                location_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocationOut"];
+                };
+            };
+            /** @description Location not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_location_api_v1_locations__location_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                location_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocationUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocationOut"];
+                };
+            };
+            /** @description Location not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_product_warehouses_api_v1_product_warehouses_get: {
+        parameters: {
+            query?: {
+                product_id?: string | null;
+                warehouse_id?: string | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ProductWarehouseOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_product_warehouse_api_v1_product_warehouses_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductWarehouseCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductWarehouseOut"];
                 };
             };
             /** @description Validation Error */

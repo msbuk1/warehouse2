@@ -2077,6 +2077,25 @@ input[type="checkbox"]:focus-visible {
   text-transform: uppercase;
 }
 
+.lookup-control {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.lookup-control .input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.lookup-control .input:read-only:not(:disabled) {
+  cursor: pointer;
+}
+
+.lookup-control .btn {
+  flex: none;
+}
+
 .form-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

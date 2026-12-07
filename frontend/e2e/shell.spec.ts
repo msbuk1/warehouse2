@@ -313,8 +313,8 @@ test("navigation is a single-open accordion and starts closed", async ({ page })
   await openDrawerIfNeeded(page);
 
   const parents = page.locator(".nav-parent");
-  await expect(parents).toHaveCount(6);
-  for (let index = 0; index < 6; index += 1) {
+  await expect(parents).toHaveCount(7);
+  for (let index = 0; index < 7; index += 1) {
     await expect(parents.nth(index)).toHaveAttribute("aria-expanded", "false");
   }
 
@@ -333,6 +333,23 @@ test("navigation is a single-open accordion and starts closed", async ({ page })
   await inventory.click();
   await expect(inventory).toHaveAttribute("aria-expanded", "true");
   await expect(system).toHaveAttribute("aria-expanded", "false");
+  await expect(
+    page.locator("#nav-panel-inventory .nav-link").filter({ hasText: "Products" }),
+  ).toHaveAttribute("href", "/inventory/products");
+
+  const masterData = page.getByRole("button", { name: "MASTER DATA" });
+  await masterData.click();
+  await expect(masterData).toHaveAttribute("aria-expanded", "true");
+  await expect(inventory).toHaveAttribute("aria-expanded", "false");
+  await expect(page.locator("#nav-panel-master-data")).toContainText(
+    "Units of Measure",
+  );
+  await expect(page.locator("#nav-panel-master-data")).toContainText(
+    "Warehouses",
+  );
+  await expect(page.locator("#nav-panel-master-data")).toContainText(
+    "Locations",
+  );
 
   const stub = page.locator("#nav-panel-inventory .nav-link.is-stub").first();
   await expect(stub).toHaveAttribute("aria-disabled", "true");

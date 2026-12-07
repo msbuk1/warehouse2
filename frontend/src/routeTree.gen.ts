@@ -20,9 +20,25 @@ import { Route as AppAdminApprovalsRouteImport } from './routes/_app/admin/appro
 import { Route as AppAdminBreakGlassRouteImport } from './routes/_app/admin/break-glass'
 import { Route as AppAdminRolesRouteImport } from './routes/_app/admin/roles'
 import { Route as AppAdminUsersRouteImport } from './routes/_app/admin/users'
+import { Route as AppInventoryProductsRouteImport } from './routes/_app/inventory/products'
+import { Route as AppMasterDataLocationsRouteImport } from './routes/_app/master-data/locations'
+import { Route as AppMasterDataUomsRouteImport } from './routes/_app/master-data/uoms'
+import { Route as AppMasterDataWarehousesRouteImport } from './routes/_app/master-data/warehouses'
 import { Route as AppAdminUsersIndexRouteImport } from './routes/_app/admin/users.index'
 import { Route as AppAdminUsersUserIdRouteImport } from './routes/_app/admin/users.$userId'
 import { Route as AppAdminUsersNewRouteImport } from './routes/_app/admin/users.new'
+import { Route as AppInventoryProductsIndexRouteImport } from './routes/_app/inventory/products.index'
+import { Route as AppInventoryProductsProductIdRouteImport } from './routes/_app/inventory/products.$productId'
+import { Route as AppInventoryProductsNewRouteImport } from './routes/_app/inventory/products.new'
+import { Route as AppMasterDataLocationsIndexRouteImport } from './routes/_app/master-data/locations.index'
+import { Route as AppMasterDataLocationsLocationIdRouteImport } from './routes/_app/master-data/locations.$locationId'
+import { Route as AppMasterDataLocationsNewRouteImport } from './routes/_app/master-data/locations.new'
+import { Route as AppMasterDataUomsIndexRouteImport } from './routes/_app/master-data/uoms.index'
+import { Route as AppMasterDataUomsUomIdRouteImport } from './routes/_app/master-data/uoms.$uomId'
+import { Route as AppMasterDataUomsNewRouteImport } from './routes/_app/master-data/uoms.new'
+import { Route as AppMasterDataWarehousesIndexRouteImport } from './routes/_app/master-data/warehouses.index'
+import { Route as AppMasterDataWarehousesWarehouseIdRouteImport } from './routes/_app/master-data/warehouses.$warehouseId'
+import { Route as AppMasterDataWarehousesNewRouteImport } from './routes/_app/master-data/warehouses.new'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -78,6 +94,26 @@ const AppAdminUsersRoute = AppAdminUsersRouteImport.update({
   path: '/admin/users',
   getParentRoute: () => AppRoute,
 } as any)
+const AppInventoryProductsRoute = AppInventoryProductsRouteImport.update({
+  id: '/inventory/products',
+  path: '/inventory/products',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMasterDataLocationsRoute = AppMasterDataLocationsRouteImport.update({
+  id: '/master-data/locations',
+  path: '/master-data/locations',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMasterDataUomsRoute = AppMasterDataUomsRouteImport.update({
+  id: '/master-data/uoms',
+  path: '/master-data/uoms',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMasterDataWarehousesRoute = AppMasterDataWarehousesRouteImport.update({
+  id: '/master-data/warehouses',
+  path: '/master-data/warehouses',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppAdminUsersIndexRoute = AppAdminUsersIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -93,6 +129,74 @@ const AppAdminUsersNewRoute = AppAdminUsersNewRouteImport.update({
   path: '/new',
   getParentRoute: () => AppAdminUsersRoute,
 } as any)
+const AppInventoryProductsIndexRoute =
+  AppInventoryProductsIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AppInventoryProductsRoute,
+  } as any)
+const AppInventoryProductsProductIdRoute =
+  AppInventoryProductsProductIdRouteImport.update({
+    id: '/$productId',
+    path: '/$productId',
+    getParentRoute: () => AppInventoryProductsRoute,
+  } as any)
+const AppInventoryProductsNewRoute = AppInventoryProductsNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => AppInventoryProductsRoute,
+} as any)
+const AppMasterDataLocationsIndexRoute =
+  AppMasterDataLocationsIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AppMasterDataLocationsRoute,
+  } as any)
+const AppMasterDataLocationsLocationIdRoute =
+  AppMasterDataLocationsLocationIdRouteImport.update({
+    id: '/$locationId',
+    path: '/$locationId',
+    getParentRoute: () => AppMasterDataLocationsRoute,
+  } as any)
+const AppMasterDataLocationsNewRoute =
+  AppMasterDataLocationsNewRouteImport.update({
+    id: '/new',
+    path: '/new',
+    getParentRoute: () => AppMasterDataLocationsRoute,
+  } as any)
+const AppMasterDataUomsIndexRoute = AppMasterDataUomsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppMasterDataUomsRoute,
+} as any)
+const AppMasterDataUomsUomIdRoute = AppMasterDataUomsUomIdRouteImport.update({
+  id: '/$uomId',
+  path: '/$uomId',
+  getParentRoute: () => AppMasterDataUomsRoute,
+} as any)
+const AppMasterDataUomsNewRoute = AppMasterDataUomsNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => AppMasterDataUomsRoute,
+} as any)
+const AppMasterDataWarehousesIndexRoute =
+  AppMasterDataWarehousesIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AppMasterDataWarehousesRoute,
+  } as any)
+const AppMasterDataWarehousesWarehouseIdRoute =
+  AppMasterDataWarehousesWarehouseIdRouteImport.update({
+    id: '/$warehouseId',
+    path: '/$warehouseId',
+    getParentRoute: () => AppMasterDataWarehousesRoute,
+  } as any)
+const AppMasterDataWarehousesNewRoute =
+  AppMasterDataWarehousesNewRouteImport.update({
+    id: '/new',
+    path: '/new',
+    getParentRoute: () => AppMasterDataWarehousesRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
@@ -105,9 +209,25 @@ export interface FileRoutesByFullPath {
   '/admin/break-glass': typeof AppAdminBreakGlassRoute
   '/admin/roles': typeof AppAdminRolesRoute
   '/admin/users': typeof AppAdminUsersRouteWithChildren
+  '/inventory/products': typeof AppInventoryProductsRouteWithChildren
+  '/master-data/locations': typeof AppMasterDataLocationsRouteWithChildren
+  '/master-data/uoms': typeof AppMasterDataUomsRouteWithChildren
+  '/master-data/warehouses': typeof AppMasterDataWarehousesRouteWithChildren
   '/admin/users/$userId': typeof AppAdminUsersUserIdRoute
   '/admin/users/new': typeof AppAdminUsersNewRoute
+  '/inventory/products/$productId': typeof AppInventoryProductsProductIdRoute
+  '/inventory/products/new': typeof AppInventoryProductsNewRoute
+  '/master-data/locations/$locationId': typeof AppMasterDataLocationsLocationIdRoute
+  '/master-data/locations/new': typeof AppMasterDataLocationsNewRoute
+  '/master-data/uoms/$uomId': typeof AppMasterDataUomsUomIdRoute
+  '/master-data/uoms/new': typeof AppMasterDataUomsNewRoute
+  '/master-data/warehouses/$warehouseId': typeof AppMasterDataWarehousesWarehouseIdRoute
+  '/master-data/warehouses/new': typeof AppMasterDataWarehousesNewRoute
   '/admin/users/': typeof AppAdminUsersIndexRoute
+  '/inventory/products/': typeof AppInventoryProductsIndexRoute
+  '/master-data/locations/': typeof AppMasterDataLocationsIndexRoute
+  '/master-data/uoms/': typeof AppMasterDataUomsIndexRoute
+  '/master-data/warehouses/': typeof AppMasterDataWarehousesIndexRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
@@ -121,7 +241,19 @@ export interface FileRoutesByTo {
   '/admin/roles': typeof AppAdminRolesRoute
   '/admin/users/$userId': typeof AppAdminUsersUserIdRoute
   '/admin/users/new': typeof AppAdminUsersNewRoute
+  '/inventory/products/$productId': typeof AppInventoryProductsProductIdRoute
+  '/inventory/products/new': typeof AppInventoryProductsNewRoute
+  '/master-data/locations/$locationId': typeof AppMasterDataLocationsLocationIdRoute
+  '/master-data/locations/new': typeof AppMasterDataLocationsNewRoute
+  '/master-data/uoms/$uomId': typeof AppMasterDataUomsUomIdRoute
+  '/master-data/uoms/new': typeof AppMasterDataUomsNewRoute
+  '/master-data/warehouses/$warehouseId': typeof AppMasterDataWarehousesWarehouseIdRoute
+  '/master-data/warehouses/new': typeof AppMasterDataWarehousesNewRoute
   '/admin/users': typeof AppAdminUsersIndexRoute
+  '/inventory/products': typeof AppInventoryProductsIndexRoute
+  '/master-data/locations': typeof AppMasterDataLocationsIndexRoute
+  '/master-data/uoms': typeof AppMasterDataUomsIndexRoute
+  '/master-data/warehouses': typeof AppMasterDataWarehousesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -136,9 +268,25 @@ export interface FileRoutesById {
   '/_app/admin/break-glass': typeof AppAdminBreakGlassRoute
   '/_app/admin/roles': typeof AppAdminRolesRoute
   '/_app/admin/users': typeof AppAdminUsersRouteWithChildren
+  '/_app/inventory/products': typeof AppInventoryProductsRouteWithChildren
+  '/_app/master-data/locations': typeof AppMasterDataLocationsRouteWithChildren
+  '/_app/master-data/uoms': typeof AppMasterDataUomsRouteWithChildren
+  '/_app/master-data/warehouses': typeof AppMasterDataWarehousesRouteWithChildren
   '/_app/admin/users/$userId': typeof AppAdminUsersUserIdRoute
   '/_app/admin/users/new': typeof AppAdminUsersNewRoute
+  '/_app/inventory/products/$productId': typeof AppInventoryProductsProductIdRoute
+  '/_app/inventory/products/new': typeof AppInventoryProductsNewRoute
+  '/_app/master-data/locations/$locationId': typeof AppMasterDataLocationsLocationIdRoute
+  '/_app/master-data/locations/new': typeof AppMasterDataLocationsNewRoute
+  '/_app/master-data/uoms/$uomId': typeof AppMasterDataUomsUomIdRoute
+  '/_app/master-data/uoms/new': typeof AppMasterDataUomsNewRoute
+  '/_app/master-data/warehouses/$warehouseId': typeof AppMasterDataWarehousesWarehouseIdRoute
+  '/_app/master-data/warehouses/new': typeof AppMasterDataWarehousesNewRoute
   '/_app/admin/users/': typeof AppAdminUsersIndexRoute
+  '/_app/inventory/products/': typeof AppInventoryProductsIndexRoute
+  '/_app/master-data/locations/': typeof AppMasterDataLocationsIndexRoute
+  '/_app/master-data/uoms/': typeof AppMasterDataUomsIndexRoute
+  '/_app/master-data/warehouses/': typeof AppMasterDataWarehousesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -153,9 +301,25 @@ export interface FileRouteTypes {
     | '/admin/break-glass'
     | '/admin/roles'
     | '/admin/users'
+    | '/inventory/products'
+    | '/master-data/locations'
+    | '/master-data/uoms'
+    | '/master-data/warehouses'
     | '/admin/users/$userId'
     | '/admin/users/new'
+    | '/inventory/products/$productId'
+    | '/inventory/products/new'
+    | '/master-data/locations/$locationId'
+    | '/master-data/locations/new'
+    | '/master-data/uoms/$uomId'
+    | '/master-data/uoms/new'
+    | '/master-data/warehouses/$warehouseId'
+    | '/master-data/warehouses/new'
     | '/admin/users/'
+    | '/inventory/products/'
+    | '/master-data/locations/'
+    | '/master-data/uoms/'
+    | '/master-data/warehouses/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
@@ -169,7 +333,19 @@ export interface FileRouteTypes {
     | '/admin/roles'
     | '/admin/users/$userId'
     | '/admin/users/new'
+    | '/inventory/products/$productId'
+    | '/inventory/products/new'
+    | '/master-data/locations/$locationId'
+    | '/master-data/locations/new'
+    | '/master-data/uoms/$uomId'
+    | '/master-data/uoms/new'
+    | '/master-data/warehouses/$warehouseId'
+    | '/master-data/warehouses/new'
     | '/admin/users'
+    | '/inventory/products'
+    | '/master-data/locations'
+    | '/master-data/uoms'
+    | '/master-data/warehouses'
   id:
     | '__root__'
     | '/_app'
@@ -183,9 +359,25 @@ export interface FileRouteTypes {
     | '/_app/admin/break-glass'
     | '/_app/admin/roles'
     | '/_app/admin/users'
+    | '/_app/inventory/products'
+    | '/_app/master-data/locations'
+    | '/_app/master-data/uoms'
+    | '/_app/master-data/warehouses'
     | '/_app/admin/users/$userId'
     | '/_app/admin/users/new'
+    | '/_app/inventory/products/$productId'
+    | '/_app/inventory/products/new'
+    | '/_app/master-data/locations/$locationId'
+    | '/_app/master-data/locations/new'
+    | '/_app/master-data/uoms/$uomId'
+    | '/_app/master-data/uoms/new'
+    | '/_app/master-data/warehouses/$warehouseId'
+    | '/_app/master-data/warehouses/new'
     | '/_app/admin/users/'
+    | '/_app/inventory/products/'
+    | '/_app/master-data/locations/'
+    | '/_app/master-data/uoms/'
+    | '/_app/master-data/warehouses/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -274,6 +466,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminUsersRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/inventory/products': {
+      id: '/_app/inventory/products'
+      path: '/inventory/products'
+      fullPath: '/inventory/products'
+      preLoaderRoute: typeof AppInventoryProductsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/master-data/locations': {
+      id: '/_app/master-data/locations'
+      path: '/master-data/locations'
+      fullPath: '/master-data/locations'
+      preLoaderRoute: typeof AppMasterDataLocationsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/master-data/uoms': {
+      id: '/_app/master-data/uoms'
+      path: '/master-data/uoms'
+      fullPath: '/master-data/uoms'
+      preLoaderRoute: typeof AppMasterDataUomsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/master-data/warehouses': {
+      id: '/_app/master-data/warehouses'
+      path: '/master-data/warehouses'
+      fullPath: '/master-data/warehouses'
+      preLoaderRoute: typeof AppMasterDataWarehousesRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/admin/users/': {
       id: '/_app/admin/users/'
       path: '/'
@@ -295,6 +515,90 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminUsersNewRouteImport
       parentRoute: typeof AppAdminUsersRoute
     }
+    '/_app/inventory/products/': {
+      id: '/_app/inventory/products/'
+      path: '/'
+      fullPath: '/inventory/products/'
+      preLoaderRoute: typeof AppInventoryProductsIndexRouteImport
+      parentRoute: typeof AppInventoryProductsRoute
+    }
+    '/_app/inventory/products/$productId': {
+      id: '/_app/inventory/products/$productId'
+      path: '/$productId'
+      fullPath: '/inventory/products/$productId'
+      preLoaderRoute: typeof AppInventoryProductsProductIdRouteImport
+      parentRoute: typeof AppInventoryProductsRoute
+    }
+    '/_app/inventory/products/new': {
+      id: '/_app/inventory/products/new'
+      path: '/new'
+      fullPath: '/inventory/products/new'
+      preLoaderRoute: typeof AppInventoryProductsNewRouteImport
+      parentRoute: typeof AppInventoryProductsRoute
+    }
+    '/_app/master-data/locations/': {
+      id: '/_app/master-data/locations/'
+      path: '/'
+      fullPath: '/master-data/locations/'
+      preLoaderRoute: typeof AppMasterDataLocationsIndexRouteImport
+      parentRoute: typeof AppMasterDataLocationsRoute
+    }
+    '/_app/master-data/locations/$locationId': {
+      id: '/_app/master-data/locations/$locationId'
+      path: '/$locationId'
+      fullPath: '/master-data/locations/$locationId'
+      preLoaderRoute: typeof AppMasterDataLocationsLocationIdRouteImport
+      parentRoute: typeof AppMasterDataLocationsRoute
+    }
+    '/_app/master-data/locations/new': {
+      id: '/_app/master-data/locations/new'
+      path: '/new'
+      fullPath: '/master-data/locations/new'
+      preLoaderRoute: typeof AppMasterDataLocationsNewRouteImport
+      parentRoute: typeof AppMasterDataLocationsRoute
+    }
+    '/_app/master-data/uoms/': {
+      id: '/_app/master-data/uoms/'
+      path: '/'
+      fullPath: '/master-data/uoms/'
+      preLoaderRoute: typeof AppMasterDataUomsIndexRouteImport
+      parentRoute: typeof AppMasterDataUomsRoute
+    }
+    '/_app/master-data/uoms/$uomId': {
+      id: '/_app/master-data/uoms/$uomId'
+      path: '/$uomId'
+      fullPath: '/master-data/uoms/$uomId'
+      preLoaderRoute: typeof AppMasterDataUomsUomIdRouteImport
+      parentRoute: typeof AppMasterDataUomsRoute
+    }
+    '/_app/master-data/uoms/new': {
+      id: '/_app/master-data/uoms/new'
+      path: '/new'
+      fullPath: '/master-data/uoms/new'
+      preLoaderRoute: typeof AppMasterDataUomsNewRouteImport
+      parentRoute: typeof AppMasterDataUomsRoute
+    }
+    '/_app/master-data/warehouses/': {
+      id: '/_app/master-data/warehouses/'
+      path: '/'
+      fullPath: '/master-data/warehouses/'
+      preLoaderRoute: typeof AppMasterDataWarehousesIndexRouteImport
+      parentRoute: typeof AppMasterDataWarehousesRoute
+    }
+    '/_app/master-data/warehouses/$warehouseId': {
+      id: '/_app/master-data/warehouses/$warehouseId'
+      path: '/$warehouseId'
+      fullPath: '/master-data/warehouses/$warehouseId'
+      preLoaderRoute: typeof AppMasterDataWarehousesWarehouseIdRouteImport
+      parentRoute: typeof AppMasterDataWarehousesRoute
+    }
+    '/_app/master-data/warehouses/new': {
+      id: '/_app/master-data/warehouses/new'
+      path: '/new'
+      fullPath: '/master-data/warehouses/new'
+      preLoaderRoute: typeof AppMasterDataWarehousesNewRouteImport
+      parentRoute: typeof AppMasterDataWarehousesRoute
+    }
   }
 }
 
@@ -314,6 +618,74 @@ const AppAdminUsersRouteWithChildren = AppAdminUsersRoute._addFileChildren(
   AppAdminUsersRouteChildren,
 )
 
+interface AppInventoryProductsRouteChildren {
+  AppInventoryProductsProductIdRoute: typeof AppInventoryProductsProductIdRoute
+  AppInventoryProductsNewRoute: typeof AppInventoryProductsNewRoute
+  AppInventoryProductsIndexRoute: typeof AppInventoryProductsIndexRoute
+}
+
+const AppInventoryProductsRouteChildren: AppInventoryProductsRouteChildren = {
+  AppInventoryProductsProductIdRoute: AppInventoryProductsProductIdRoute,
+  AppInventoryProductsNewRoute: AppInventoryProductsNewRoute,
+  AppInventoryProductsIndexRoute: AppInventoryProductsIndexRoute,
+}
+
+const AppInventoryProductsRouteWithChildren =
+  AppInventoryProductsRoute._addFileChildren(AppInventoryProductsRouteChildren)
+
+interface AppMasterDataLocationsRouteChildren {
+  AppMasterDataLocationsLocationIdRoute: typeof AppMasterDataLocationsLocationIdRoute
+  AppMasterDataLocationsNewRoute: typeof AppMasterDataLocationsNewRoute
+  AppMasterDataLocationsIndexRoute: typeof AppMasterDataLocationsIndexRoute
+}
+
+const AppMasterDataLocationsRouteChildren: AppMasterDataLocationsRouteChildren =
+  {
+    AppMasterDataLocationsLocationIdRoute:
+      AppMasterDataLocationsLocationIdRoute,
+    AppMasterDataLocationsNewRoute: AppMasterDataLocationsNewRoute,
+    AppMasterDataLocationsIndexRoute: AppMasterDataLocationsIndexRoute,
+  }
+
+const AppMasterDataLocationsRouteWithChildren =
+  AppMasterDataLocationsRoute._addFileChildren(
+    AppMasterDataLocationsRouteChildren,
+  )
+
+interface AppMasterDataUomsRouteChildren {
+  AppMasterDataUomsUomIdRoute: typeof AppMasterDataUomsUomIdRoute
+  AppMasterDataUomsNewRoute: typeof AppMasterDataUomsNewRoute
+  AppMasterDataUomsIndexRoute: typeof AppMasterDataUomsIndexRoute
+}
+
+const AppMasterDataUomsRouteChildren: AppMasterDataUomsRouteChildren = {
+  AppMasterDataUomsUomIdRoute: AppMasterDataUomsUomIdRoute,
+  AppMasterDataUomsNewRoute: AppMasterDataUomsNewRoute,
+  AppMasterDataUomsIndexRoute: AppMasterDataUomsIndexRoute,
+}
+
+const AppMasterDataUomsRouteWithChildren =
+  AppMasterDataUomsRoute._addFileChildren(AppMasterDataUomsRouteChildren)
+
+interface AppMasterDataWarehousesRouteChildren {
+  AppMasterDataWarehousesWarehouseIdRoute: typeof AppMasterDataWarehousesWarehouseIdRoute
+  AppMasterDataWarehousesNewRoute: typeof AppMasterDataWarehousesNewRoute
+  AppMasterDataWarehousesIndexRoute: typeof AppMasterDataWarehousesIndexRoute
+}
+
+const AppMasterDataWarehousesRouteChildren: AppMasterDataWarehousesRouteChildren =
+  {
+    AppMasterDataWarehousesWarehouseIdRoute:
+      AppMasterDataWarehousesWarehouseIdRoute,
+    AppMasterDataWarehousesNewRoute: AppMasterDataWarehousesNewRoute,
+    AppMasterDataWarehousesIndexRoute: AppMasterDataWarehousesIndexRoute,
+  }
+
+const AppMasterDataWarehousesRouteWithChildren =
+  AppMasterDataWarehousesRoute._addFileChildren(
+    AppMasterDataWarehousesRouteChildren,
+  )
+
 interface AppRouteChildren {
   AppAuditRoute: typeof AppAuditRoute
   AppDeniedRoute: typeof AppDeniedRoute
@@ -322,6 +694,10 @@ interface AppRouteChildren {
   AppAdminBreakGlassRoute: typeof AppAdminBreakGlassRoute
   AppAdminRolesRoute: typeof AppAdminRolesRoute
   AppAdminUsersRoute: typeof AppAdminUsersRouteWithChildren
+  AppInventoryProductsRoute: typeof AppInventoryProductsRouteWithChildren
+  AppMasterDataLocationsRoute: typeof AppMasterDataLocationsRouteWithChildren
+  AppMasterDataUomsRoute: typeof AppMasterDataUomsRouteWithChildren
+  AppMasterDataWarehousesRoute: typeof AppMasterDataWarehousesRouteWithChildren
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -332,6 +708,10 @@ const AppRouteChildren: AppRouteChildren = {
   AppAdminBreakGlassRoute: AppAdminBreakGlassRoute,
   AppAdminRolesRoute: AppAdminRolesRoute,
   AppAdminUsersRoute: AppAdminUsersRouteWithChildren,
+  AppInventoryProductsRoute: AppInventoryProductsRouteWithChildren,
+  AppMasterDataLocationsRoute: AppMasterDataLocationsRouteWithChildren,
+  AppMasterDataUomsRoute: AppMasterDataUomsRouteWithChildren,
+  AppMasterDataWarehousesRoute: AppMasterDataWarehousesRouteWithChildren,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
