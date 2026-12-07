@@ -15,10 +15,9 @@ import { useToast } from "@/components/ui/toast";
 import { deactivateProduct, type ProductRecord } from "@/lib/api/catalog";
 import { formatGBP } from "@/lib/sample-data";
 import {
-  productListCategories,
-} from "@/features/master-data/constants";
-import {
+  productCategoriesQueryOptions,
   productsQueryOptions,
+  productTypesQueryOptions,
   uomsQueryOptions,
 } from "@/features/master-data/queries";
 import {
@@ -60,12 +59,14 @@ export function ProductListPage({ canEdit, canViewUoms }: ProductListPageProps) 
   const { showToast } = useToast();
   const [searchInput, setSearchInput] = useState("");
   const [categoryInput, setCategoryInput] = useState("");
+  const [typeInput, setTypeInput] = useState("");
   const [statusInput, setStatusInput] = useState<StatusFilter>("all");
   const [applied, setApplied] = useState<{
     search: string;
-    category: string;
+    categoryId: string;
+    typeId: string;
     isActive: boolean | undefined;
-  }>({ search: "", category: "", isActive: undefined });
+  }>({ search: "", categoryId: "", typeId: "", isActive: undefined });
   const [page, setPage] = useState(1);
   const [pendingDeactivate, setPendingDeactivate] =
     useState<ProductRecord | null>(null);
@@ -76,10 +77,14 @@ export function ProductListPage({ canEdit, canViewUoms }: ProductListPageProps) 
       page,
       pageSize: PAGE_SIZE,
       search: applied.search || undefined,
-      category: applied.category || undefined,
+      categoryId: applied.categoryId || undefined,
+      typeId: applied.typeId || undefined,
       isActive: applied.isActive,
     }),
   );
+
+  const categoriesQuery = useQuery(productCategoriesQueryOptions({ pageSize: 100 }));
+  const productTypesQuery = useQuery(productTypesQueryOptions({ pageSize: 100 }));
 
   const uomsQuery = useQuery({
     ...uomsQueryOptions({ pageSize: 100 }),
@@ -132,7 +137,20 @@ export function ProductListPage({ canEdit, canViewUoms }: ProductListPageProps) 
     {
       key: "category",
       header: "CATEGORY",
-      render: (row) => row.category ?? "—",
+      render: (row) => (
+        <>
+          <span className="sku">{row.category_code}</span> · {row.category_name}
+        </>
+      ),
+    },
+    {
+      key: "type",
+      header: "TYPE",
+      render: (row) => (
+        <>
+          <span className="sku">{row.type_code}</span> · {row.type_name}
+        </>
+      ),
     },
     {
       key: "uom",
@@ -202,7 +220,8 @@ export function ProductListPage({ canEdit, canViewUoms }: ProductListPageProps) 
 
   const filterActive =
     applied.search !== "" ||
-    applied.category !== "" ||
+    applied.categoryId !== "" ||
+    applied.typeId !== "" ||
     applied.isActive !== undefined;
 
   return (
@@ -237,7 +256,8 @@ export function ProductListPage({ canEdit, canViewUoms }: ProductListPageProps) 
             setPage(1);
             setApplied({
               search: searchInput.trim(),
-              category: categoryInput,
+              categoryId: categoryInput,
+              typeId: typeInput,
               isActive: statusValue(statusInput),
             });
           }}
@@ -260,9 +280,24 @@ export function ProductListPage({ canEdit, canViewUoms }: ProductListPageProps) 
               onChange={(event) => setCategoryInput(event.target.value)}
             >
               <option value="">ALL</option>
-              {productListCategories.map((category) => (
-                <option key={category} value={category}>
-                  {category.toUpperCase()}
+              {(categoriesQuery.data?.data ?? []).map((category) => (
+                <option key={category.id} value={category.id}>
+                  {category.code} · {category.name}
+                </option>
+              ))}
+            </Select>
+          </div>
+          <div className="filter-field">
+            <label htmlFor="product-type">TYPE</label>
+            <Select
+              id="product-type"
+              value={typeInput}
+              onChange={(event) => setTypeInput(event.target.value)}
+            >
+              <option value="">ALL</option>
+              {(productTypesQuery.data?.data ?? []).map((productType) => (
+                <option key={productType.id} value={productType.id}>
+                  {productType.code} · {productType.name}
                 </option>
               ))}
             </Select>
@@ -287,8 +322,14 @@ export function ProductListPage({ canEdit, canViewUoms }: ProductListPageProps) 
               onClick={() => {
                 setSearchInput("");
                 setCategoryInput("");
+                setTypeInput("");
                 setStatusInput("all");
-                setApplied({ search: "", category: "", isActive: undefined });
+                setApplied({
+                  search: "",
+                  categoryId: "",
+                  typeId: "",
+                  isActive: undefined,
+                });
                 setPage(1);
               }}
             >
@@ -324,7 +365,7 @@ export function ProductListPage({ canEdit, canViewUoms }: ProductListPageProps) 
             columns={columns}
             rows={query.data.data}
             getRowKey={(row) => row.id}
-            caption="Products with SKU, description, category, unit of measure, retail price, weighted average cost, lead time, tracking and active status."
+            caption="Products with SKU, description, category, type, unit of measure, retail price, weighted average cost, lead time, tracking and active status."
             emptyTitle={filterActive ? "NO MATCHING PRODUCTS" : "NO PRODUCTS"}
             emptyMessage={
               filterActive

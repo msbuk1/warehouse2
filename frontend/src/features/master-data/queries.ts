@@ -1,12 +1,18 @@
 import { queryOptions } from "@tanstack/react-query";
 
 import {
+  getProductCategoryRecord,
   getProductRecord,
+  getProductTypeRecord,
   getUomRecord,
+  listProductCategories,
+  listProductTypes,
   listProductWarehouses,
   listProducts,
   listUoms,
+  type ProductCategoryListParams,
   type ProductListParams,
+  type ProductTypeListParams,
   type ProductWarehouseListParams,
   type UomListParams,
 } from "@/lib/api/catalog";
@@ -24,6 +30,14 @@ export const masterDataKeys = {
     ["master-data", "products", params] as const,
   product: (productId: string) =>
     ["master-data", "product", productId] as const,
+  productCategories: (params: ProductCategoryListParams) =>
+    ["master-data", "product-categories", params] as const,
+  productCategory: (categoryId: string) =>
+    ["master-data", "product-category", categoryId] as const,
+  productTypes: (params: ProductTypeListParams) =>
+    ["master-data", "product-types", params] as const,
+  productType: (typeId: string) =>
+    ["master-data", "product-type", typeId] as const,
   productWarehouses: (params: ProductWarehouseListParams) =>
     ["master-data", "product-warehouses", params] as const,
   uoms: (params: UomListParams) => ["master-data", "uoms", params] as const,
@@ -50,6 +64,38 @@ export function productQueryOptions(productId: string) {
     queryKey: masterDataKeys.product(productId),
     queryFn: ({ signal }) => getProductRecord(productId, signal),
     enabled: Boolean(productId),
+  });
+}
+
+export function productCategoriesQueryOptions(
+  params: ProductCategoryListParams = {},
+) {
+  return queryOptions({
+    queryKey: masterDataKeys.productCategories(params),
+    queryFn: ({ signal }) => listProductCategories(params, signal),
+  });
+}
+
+export function productCategoryQueryOptions(categoryId: string) {
+  return queryOptions({
+    queryKey: masterDataKeys.productCategory(categoryId),
+    queryFn: ({ signal }) => getProductCategoryRecord(categoryId, signal),
+    enabled: Boolean(categoryId),
+  });
+}
+
+export function productTypesQueryOptions(params: ProductTypeListParams = {}) {
+  return queryOptions({
+    queryKey: masterDataKeys.productTypes(params),
+    queryFn: ({ signal }) => listProductTypes(params, signal),
+  });
+}
+
+export function productTypeQueryOptions(typeId: string) {
+  return queryOptions({
+    queryKey: masterDataKeys.productType(typeId),
+    queryFn: ({ signal }) => getProductTypeRecord(typeId, signal),
+    enabled: Boolean(typeId),
   });
 }
 

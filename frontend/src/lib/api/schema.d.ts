@@ -721,6 +721,78 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/product-categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List product categories */
+        get: operations["list_product_categories_api_v1_product_categories_get"];
+        put?: never;
+        /** Create a product category */
+        post: operations["create_product_category_api_v1_product_categories_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/product-categories/{category_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one product category */
+        get: operations["get_product_category_api_v1_product_categories__category_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update a product category */
+        patch: operations["update_product_category_api_v1_product_categories__category_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/product-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List product types */
+        get: operations["list_product_types_api_v1_product_types_get"];
+        put?: never;
+        /** Create a product type */
+        post: operations["create_product_type_api_v1_product_types_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/product-types/{type_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one product type */
+        get: operations["get_product_type_api_v1_product_types__type_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update a product type */
+        patch: operations["update_product_type_api_v1_product_types__type_id__patch"];
+        trace?: never;
+    };
     "/api/v1/products": {
         parameters: {
             query?: never;
@@ -1496,10 +1568,22 @@ export interface components {
             data: components["schemas"]["LocationOut"][];
             pagination: components["schemas"]["PageMeta"];
         };
+        /** Page[ProductCategoryOut] */
+        Page_ProductCategoryOut_: {
+            /** Data */
+            data: components["schemas"]["ProductCategoryOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
         /** Page[ProductOut] */
         Page_ProductOut_: {
             /** Data */
             data: components["schemas"]["ProductOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
+        /** Page[ProductTypeOut] */
+        Page_ProductTypeOut_: {
+            /** Data */
+            data: components["schemas"]["ProductTypeOut"][];
             pagination: components["schemas"]["PageMeta"];
         };
         /** Page[ProductWarehouseOut] */
@@ -1538,6 +1622,72 @@ export interface components {
             description: string;
         };
         /**
+         * ProductCategoryCreateRequest
+         * @description Create a product category.
+         */
+        ProductCategoryCreateRequest: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description?: string | null;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+        };
+        /**
+         * ProductCategoryOut
+         * @description A product category as returned by the API.
+         */
+        ProductCategoryOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string | null;
+            /** Is Active */
+            is_active: boolean;
+            /** Version */
+            version: number;
+            /** Created By */
+            created_by: string;
+            /** Updated By */
+            updated_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * ProductCategoryUpdateRequest
+         * @description Change an editable product-category field; omitted fields are unchanged.
+         */
+        ProductCategoryUpdateRequest: {
+            /** Code */
+            code?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Is Active */
+            is_active?: boolean | null;
+        };
+        /**
          * ProductCreateRequest
          * @description Create a product.
          */
@@ -1546,8 +1696,16 @@ export interface components {
             sku: string;
             /** Description */
             description: string;
-            /** Category */
-            category?: string | null;
+            /**
+             * Category Id
+             * Format: uuid
+             */
+            category_id: string;
+            /**
+             * Type Id
+             * Format: uuid
+             */
+            type_id: string;
             /**
              * Uom Id
              * Format: uuid
@@ -1564,10 +1722,15 @@ export interface components {
              */
             lead_time_days: number;
             /**
-             * Unit Weight Kg
+             * Net Weight Kg
              * @default 0
              */
-            unit_weight_kg: number | string;
+            net_weight_kg: number | string;
+            /**
+             * Gross Weight Kg
+             * @default 0
+             */
+            gross_weight_kg: number | string;
             /**
              * Unit Volume M3
              * @default 0
@@ -1605,8 +1768,24 @@ export interface components {
             sku: string;
             /** Description */
             description: string;
-            /** Category */
-            category: string | null;
+            /**
+             * Category Id
+             * Format: uuid
+             */
+            category_id: string;
+            /** Category Code */
+            category_code: string;
+            /** Category Name */
+            category_name: string;
+            /**
+             * Type Id
+             * Format: uuid
+             */
+            type_id: string;
+            /** Type Code */
+            type_code: string;
+            /** Type Name */
+            type_name: string;
             /**
              * Uom Id
              * Format: uuid
@@ -1618,8 +1797,10 @@ export interface components {
             wac: string;
             /** Lead Time Days */
             lead_time_days: number;
-            /** Unit Weight Kg */
-            unit_weight_kg: string;
+            /** Net Weight Kg */
+            net_weight_kg: string;
+            /** Gross Weight Kg */
+            gross_weight_kg: string;
             /** Unit Volume M3 */
             unit_volume_m3: string;
             /** Lot Tracked */
@@ -1648,6 +1829,75 @@ export interface components {
             updated_at: string;
         };
         /**
+         * ProductTypeCreateRequest
+         * @description Create a product type.
+         */
+        ProductTypeCreateRequest: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /**
+             * Requires Refrigeration
+             * @default false
+             */
+            requires_refrigeration: boolean;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+        };
+        /**
+         * ProductTypeOut
+         * @description A product type as returned by the API.
+         */
+        ProductTypeOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Requires Refrigeration */
+            requires_refrigeration: boolean;
+            /** Is Active */
+            is_active: boolean;
+            /** Version */
+            version: number;
+            /** Created By */
+            created_by: string;
+            /** Updated By */
+            updated_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * ProductTypeUpdateRequest
+         * @description Change an editable product-type field; omitted fields are unchanged.
+         */
+        ProductTypeUpdateRequest: {
+            /** Code */
+            code?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Requires Refrigeration */
+            requires_refrigeration?: boolean | null;
+            /** Is Active */
+            is_active?: boolean | null;
+        };
+        /**
          * ProductUpdateRequest
          * @description Change an editable product field; omitted fields are unchanged.
          */
@@ -1656,16 +1906,20 @@ export interface components {
             sku?: string | null;
             /** Description */
             description?: string | null;
-            /** Category */
-            category?: string | null;
+            /** Category Id */
+            category_id?: string | null;
+            /** Type Id */
+            type_id?: string | null;
             /** Uom Id */
             uom_id?: string | null;
             /** Retail Price */
             retail_price?: number | string | null;
             /** Lead Time Days */
             lead_time_days?: number | null;
-            /** Unit Weight Kg */
-            unit_weight_kg?: number | string | null;
+            /** Net Weight Kg */
+            net_weight_kg?: number | string | null;
+            /** Gross Weight Kg */
+            gross_weight_kg?: number | string | null;
             /** Unit Volume M3 */
             unit_volume_m3?: number | string | null;
             /** Lot Tracked */
@@ -3683,12 +3937,313 @@ export interface operations {
             };
         };
     };
+    list_product_categories_api_v1_product_categories_get: {
+        parameters: {
+            query?: {
+                search?: string | null;
+                is_active?: boolean | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ProductCategoryOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_product_category_api_v1_product_categories_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductCategoryCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductCategoryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_product_category_api_v1_product_categories__category_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                category_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductCategoryOut"];
+                };
+            };
+            /** @description Product category not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_product_category_api_v1_product_categories__category_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                category_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductCategoryUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductCategoryOut"];
+                };
+            };
+            /** @description Product category not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_product_types_api_v1_product_types_get: {
+        parameters: {
+            query?: {
+                search?: string | null;
+                is_active?: boolean | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ProductTypeOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_product_type_api_v1_product_types_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductTypeCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductTypeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_product_type_api_v1_product_types__type_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                type_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductTypeOut"];
+                };
+            };
+            /** @description Product type not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_product_type_api_v1_product_types__type_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                type_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductTypeUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductTypeOut"];
+                };
+            };
+            /** @description Product type not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_products_api_v1_products_get: {
         parameters: {
             query?: {
                 search?: string | null;
                 is_active?: boolean | null;
                 category?: string | null;
+                type?: string | null;
+                category_id?: string | null;
+                type_id?: string | null;
                 uom_id?: string | null;
                 page?: number;
                 page_size?: number;

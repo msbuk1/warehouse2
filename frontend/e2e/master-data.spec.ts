@@ -9,6 +9,13 @@ const PRODUCT_ID = "00000000-0000-0000-0000-000000000301";
 const NEW_PRODUCT_ID = "00000000-0000-0000-0000-000000000302";
 const LOCATION_SELLABLE_ID = "00000000-0000-0000-0000-000000000401";
 const LOCATION_VIRTUAL_ID = "00000000-0000-0000-0000-000000000402";
+const CATEGORY_BEARINGS_ID = "00000000-0000-0000-0000-000000000501";
+const CATEGORY_PACKAGING_ID = "00000000-0000-0000-0000-000000000502";
+const TYPE_FINISHED_ID = "00000000-0000-0000-0000-000000000601";
+const TYPE_CONSUMABLE_ID = "00000000-0000-0000-0000-000000000602";
+const TYPE_CHILLED_ID = "00000000-0000-0000-0000-000000000603";
+const NEW_CATEGORY_ID = "00000000-0000-0000-0000-000000000503";
+const NEW_TYPE_ID = "00000000-0000-0000-0000-000000000604";
 
 const VIEW_PERMISSIONS = [
   "dashboard:view",
@@ -71,16 +78,88 @@ const UOMS = [
   },
 ];
 
+const CATEGORIES = [
+  {
+    id: CATEGORY_BEARINGS_ID,
+    code: "BEA",
+    name: "Bearings",
+    description: "Rolling and plain bearings",
+    is_active: true,
+    version: 2,
+    created_by: "MSBUK1",
+    updated_by: "MSBUK1",
+    created_at: "2026-01-01T00:00:00Z",
+    updated_at: "2026-01-02T00:00:00Z",
+  },
+  {
+    id: CATEGORY_PACKAGING_ID,
+    code: "PKG",
+    name: "Packaging",
+    description: "Cartons, wrap and pallets",
+    is_active: true,
+    version: 1,
+    created_by: "MSBUK1",
+    updated_by: "MSBUK1",
+    created_at: "2026-01-01T00:00:00Z",
+    updated_at: "2026-01-01T00:00:00Z",
+  },
+];
+
+const PRODUCT_TYPES = [
+  {
+    id: TYPE_FINISHED_ID,
+    code: "FIN",
+    name: "Finished",
+    requires_refrigeration: false,
+    is_active: true,
+    version: 1,
+    created_by: "MSBUK1",
+    updated_by: "MSBUK1",
+    created_at: "2026-01-01T00:00:00Z",
+    updated_at: "2026-01-01T00:00:00Z",
+  },
+  {
+    id: TYPE_CONSUMABLE_ID,
+    code: "CON",
+    name: "Consumable",
+    requires_refrigeration: false,
+    is_active: true,
+    version: 1,
+    created_by: "MSBUK1",
+    updated_by: "MSBUK1",
+    created_at: "2026-01-01T00:00:00Z",
+    updated_at: "2026-01-01T00:00:00Z",
+  },
+  {
+    id: TYPE_CHILLED_ID,
+    code: "COLD",
+    name: "Chilled",
+    requires_refrigeration: true,
+    is_active: true,
+    version: 1,
+    created_by: "MSBUK1",
+    updated_by: "MSBUK1",
+    created_at: "2026-01-01T00:00:00Z",
+    updated_at: "2026-01-01T00:00:00Z",
+  },
+];
+
 const PRODUCT = {
   id: PRODUCT_ID,
   sku: "FG-001-01",
   description: "Industrial Bearing 6204",
-  category: "Bearings",
+  category_id: CATEGORY_BEARINGS_ID,
+  category_code: "BEA",
+  category_name: "Bearings",
+  type_id: TYPE_FINISHED_ID,
+  type_code: "FIN",
+  type_name: "Finished",
   uom_id: UOM_EA_ID,
   retail_price: "6.95",
   wac: "4.8200",
   lead_time_days: 7,
-  unit_weight_kg: "0.120",
+  net_weight_kg: "0.120",
+  gross_weight_kg: "0.150",
   unit_volume_m3: "0.001",
   lot_tracked: false,
   lot_policy: null,
@@ -197,6 +276,136 @@ function json(route: Route, body: unknown, status = 200, etag?: string) {
   });
 }
 
+interface CatalogMockOptions<T> {
+  records?: T[];
+  onPost?: (route: Route) => void;
+  onPatch?: (route: Route) => boolean | Promise<boolean>;
+}
+
+async function mockProductCategories(
+  page: Page,
+  options: CatalogMockOptions<(typeof CATEGORIES)[number]> = {},
+) {
+  const records = options.records ?? CATEGORIES;
+  await page.route("**/api/v1/product-categories**", async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (
+      request.method() === "GET" &&
+      url.pathname === "/api/v1/product-categories"
+    ) {
+      return json(route, JSON.parse(pagePayload(records)));
+    }
+    if (
+      request.method() === "POST" &&
+      url.pathname === "/api/v1/product-categories"
+    ) {
+      options.onPost?.(route);
+      const body = request.postDataJSON() as Record<string, unknown>;
+      return json(
+        route,
+        {
+          ...CATEGORIES[0],
+          id: NEW_CATEGORY_ID,
+          code: body.code,
+          name: body.name,
+          description: body.description,
+          is_active: body.is_active,
+          version: 1,
+        },
+        201,
+        '"1"',
+      );
+    }
+    if (
+      request.method() === "GET" &&
+      /^\/api\/v1\/product-categories\/[^/]+$/.test(url.pathname)
+    ) {
+      const id = url.pathname.split("/").pop();
+      const record = records.find((row) => row.id === id) ?? records[0];
+      return json(route, record, 200, `"${record.version}"`);
+    }
+    if (request.method() === "PATCH") {
+      const handled = await options.onPatch?.(route);
+      if (handled) {
+        return;
+      }
+      const id = url.pathname.split("/").pop();
+      const record = records.find((row) => row.id === id) ?? records[0];
+      const body = request.postDataJSON() as Record<string, unknown>;
+      return json(
+        route,
+        { ...record, ...body },
+        200,
+        `"${record.version + 1}"`,
+      );
+    }
+    return route.fallback();
+  });
+}
+
+async function mockProductTypes(
+  page: Page,
+  options: CatalogMockOptions<(typeof PRODUCT_TYPES)[number]> = {},
+) {
+  const records = options.records ?? PRODUCT_TYPES;
+  await page.route("**/api/v1/product-types**", async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (
+      request.method() === "GET" &&
+      url.pathname === "/api/v1/product-types"
+    ) {
+      return json(route, JSON.parse(pagePayload(records)));
+    }
+    if (
+      request.method() === "POST" &&
+      url.pathname === "/api/v1/product-types"
+    ) {
+      options.onPost?.(route);
+      const body = request.postDataJSON() as Record<string, unknown>;
+      return json(
+        route,
+        {
+          ...PRODUCT_TYPES[0],
+          id: NEW_TYPE_ID,
+          code: body.code,
+          name: body.name,
+          requires_refrigeration: body.requires_refrigeration,
+          is_active: body.is_active,
+          version: 1,
+        },
+        201,
+        '"1"',
+      );
+    }
+    if (
+      request.method() === "GET" &&
+      /^\/api\/v1\/product-types\/[^/]+$/.test(url.pathname)
+    ) {
+      const id = url.pathname.split("/").pop();
+      const record = records.find((row) => row.id === id) ?? records[0];
+      return json(route, record, 200, `"${record.version}"`);
+    }
+    if (request.method() === "PATCH") {
+      const handled = await options.onPatch?.(route);
+      if (handled) {
+        return;
+      }
+      const id = url.pathname.split("/").pop();
+      const record = records.find((row) => row.id === id) ?? records[0];
+      const body = request.postDataJSON() as Record<string, unknown>;
+      return json(
+        route,
+        { ...record, ...body },
+        200,
+        `"${record.version + 1}"`,
+      );
+    }
+    return route.fallback();
+  });
+}
+
 async function mockProducts(
   page: Page,
   records: Array<typeof PRODUCT>,
@@ -211,17 +420,35 @@ async function mockProducts(
     if (request.method() === "POST" && url.pathname === "/api/v1/products") {
       onCreate?.(route);
       const body = request.postDataJSON() as Record<string, unknown>;
-      return json(route, {
-        ...PRODUCT,
-        id: NEW_PRODUCT_ID,
-        sku: body.sku,
-        description: body.description,
-        uom_id: body.uom_id,
-        lot_tracked: body.lot_tracked,
-        lot_policy: body.lot_policy,
-        serial_tracked: body.serial_tracked,
-        version: 1,
-      }, 201, '"1"');
+      const category =
+        CATEGORIES.find((row) => row.id === body.category_id) ?? CATEGORIES[0];
+      const productType =
+        PRODUCT_TYPES.find((row) => row.id === body.type_id) ?? PRODUCT_TYPES[0];
+      return json(
+        route,
+        {
+          ...PRODUCT,
+          id: NEW_PRODUCT_ID,
+          sku: body.sku,
+          description: body.description,
+          category_id: body.category_id,
+          category_code: category.code,
+          category_name: category.name,
+          type_id: body.type_id,
+          type_code: productType.code,
+          type_name: productType.name,
+          uom_id: body.uom_id,
+          net_weight_kg: body.net_weight_kg,
+          gross_weight_kg: body.gross_weight_kg,
+          unit_volume_m3: body.unit_volume_m3,
+          lot_tracked: body.lot_tracked,
+          lot_policy: body.lot_policy,
+          serial_tracked: body.serial_tracked,
+          version: 1,
+        },
+        201,
+        '"1"',
+      );
     }
     if (
       request.method() === "GET" &&
@@ -280,8 +507,68 @@ async function mockProductWarehouses(page: Page) {
   });
 }
 
+async function fillProductIdentity(page: Page, sku: string) {
+  await page.locator("#product-sku").fill(sku);
+  await page.locator("#product-description").fill("Spec test product");
+}
+
+async function selectProductCategory(
+  page: Page,
+  code: string,
+  name: string,
+) {
+  await page
+    .getByRole("button", { name: "Browse product categories" })
+    .click();
+  const dialog = page.getByRole("dialog");
+  await expect(
+    dialog.getByRole("heading", { name: "SELECT PRODUCT CATEGORY" }),
+  ).toBeVisible();
+  await dialog
+    .getByPlaceholder("SEARCH CODE, NAME OR DESCRIPTION")
+    .fill(code);
+  await dialog.getByRole("row").filter({ hasText: name }).click();
+  await expect(page.getByTestId("product-category-display")).toHaveValue(
+    `${code} · ${name}`,
+  );
+}
+
+async function selectProductType(page: Page, code: string, name: string) {
+  await page.getByRole("button", { name: "Browse product types" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(
+    dialog.getByRole("heading", { name: "SELECT PRODUCT TYPE" }),
+  ).toBeVisible();
+  await dialog.getByPlaceholder("SEARCH CODE OR NAME").fill(code);
+  await dialog.getByRole("row").filter({ hasText: name }).click();
+  await expect(page.getByTestId("product-type-display")).toHaveValue(
+    `${code} · ${name}`,
+  );
+}
+
+async function selectUom(page: Page, code: string, description: string) {
+  await page.getByRole("button", { name: "Browse units of measure" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(
+    dialog.getByRole("heading", { name: "SELECT UNIT OF MEASURE" }),
+  ).toBeVisible();
+  await dialog.getByPlaceholder("SEARCH CODE OR DESCRIPTION").fill(code);
+  await dialog.getByRole("row").filter({ hasText: description }).click();
+  await expect(page.getByTestId("product-uom-display")).toHaveValue(
+    `${code} · ${description}`,
+  );
+}
+
+async function selectRequiredProductReferences(page: Page) {
+  await selectProductCategory(page, "BEA", "Bearings");
+  await selectProductType(page, "FIN", "Finished");
+  await selectUom(page, "KG", "Kilogram");
+}
+
 test("product list renders its empty state", async ({ page }) => {
   await mockSession(page, VIEW_PERMISSIONS);
+  await mockProductCategories(page);
+  await mockProductTypes(page);
   await mockProducts(page, []);
   await mockUoms(page);
 
@@ -293,8 +580,12 @@ test("product list renders its empty state", async ({ page }) => {
   await expect(page.getByText(/SHOWING 00–00 OF 00 PRODUCTS/)).toBeVisible();
 });
 
-test("product list renders populated rows", async ({ page }) => {
+test("product list renders populated rows with category and type", async ({
+  page,
+}) => {
   await mockSession(page, EDIT_PERMISSIONS);
+  await mockProductCategories(page);
+  await mockProductTypes(page);
   await mockProducts(page, [PRODUCT]);
   await mockUoms(page);
 
@@ -305,6 +596,10 @@ test("product list renders populated rows", async ({ page }) => {
   await expect(
     table.getByRole("link", { name: "Industrial Bearing 6204" }),
   ).toBeVisible();
+  await expect(table.getByText("BEA", { exact: true })).toBeVisible();
+  await expect(table.getByText(/BEA · Bearings/)).toBeVisible();
+  await expect(table.getByText("FIN", { exact: true })).toBeVisible();
+  await expect(table.getByText(/FIN · Finished/)).toBeVisible();
   await expect(table.getByText("EA", { exact: true })).toBeVisible();
   await expect(table.getByText(/£6\.95/)).toBeVisible();
   await expect(table.getByText("[ ACTIVE ]")).toBeVisible();
@@ -314,6 +609,8 @@ test("product list renders populated rows", async ({ page }) => {
 test("product create rejects the empty form without posting", async ({ page }) => {
   let postCount = 0;
   await mockSession(page, EDIT_PERMISSIONS);
+  await mockProductCategories(page);
+  await mockProductTypes(page);
   await mockUoms(page);
   await mockProducts(page, [], () => {
     postCount += 1;
@@ -324,7 +621,119 @@ test("product create rejects the empty form without posting", async ({ page }) =
 
   await expect(page.getByText(/SKU IS REQUIRED/)).toBeVisible();
   await expect(page.getByText(/DESCRIPTION IS REQUIRED/)).toBeVisible();
+  await expect(page.getByText(/CATEGORY IS REQUIRED/)).toBeVisible();
+  await expect(page.getByText(/TYPE IS REQUIRED/)).toBeVisible();
   await expect(page.getByText(/BASE UOM IS REQUIRED/)).toBeVisible();
+  expect(postCount).toBe(0);
+});
+
+test("product weight and volume reject four decimal places without posting", async ({
+  page,
+}) => {
+  let postCount = 0;
+  await mockSession(page, EDIT_PERMISSIONS);
+  await mockProductCategories(page);
+  await mockProductTypes(page);
+  await mockUoms(page);
+  await mockProducts(page, [], () => {
+    postCount += 1;
+  });
+
+  await page.goto("/inventory/products/new");
+  await fillProductIdentity(page, "FG-200");
+  await selectRequiredProductReferences(page);
+
+  await page.locator("#product-net-weight").fill("1.2345");
+  await page.locator("#product-gross-weight").fill("1.300");
+  await page.locator("#product-volume").fill("0.500");
+  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await expect(
+    page.getByText(/NET WEIGHT MUST HAVE AT MOST 3 DECIMAL PLACES/),
+  ).toBeVisible();
+  expect(postCount).toBe(0);
+
+  await page.locator("#product-net-weight").fill("1.234");
+  await page.locator("#product-volume").fill("0.5005");
+  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await expect(
+    page.getByText(/UNIT VOLUME MUST HAVE AT MOST 3 DECIMAL PLACES/),
+  ).toBeVisible();
+  expect(postCount).toBe(0);
+});
+
+test("gross weight below net weight shows a field error without posting", async ({
+  page,
+}) => {
+  let postCount = 0;
+  await mockSession(page, EDIT_PERMISSIONS);
+  await mockProductCategories(page);
+  await mockProductTypes(page);
+  await mockUoms(page);
+  await mockProducts(page, [], () => {
+    postCount += 1;
+  });
+
+  await page.goto("/inventory/products/new");
+  await fillProductIdentity(page, "FG-201");
+  await selectRequiredProductReferences(page);
+
+  await page.locator("#product-net-weight").fill("2.000");
+  await page.locator("#product-gross-weight").fill("1.999");
+  await page.locator("#product-volume").fill("0.100");
+  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+
+  await expect(
+    page.getByText(/GROSS WEIGHT MUST BE GREATER THAN OR EQUAL TO NET WEIGHT/),
+  ).toBeVisible();
+  expect(postCount).toBe(0);
+});
+
+test("category and type pickers filter and select without free text", async ({
+  page,
+}) => {
+  let postCount = 0;
+  await mockSession(page, EDIT_PERMISSIONS);
+  await mockProductCategories(page);
+  await mockProductTypes(page);
+  await mockUoms(page);
+  await mockProducts(page, [], () => {
+    postCount += 1;
+  });
+
+  await page.goto("/inventory/products/new");
+
+  await page
+    .getByRole("button", { name: "Browse product categories" })
+    .click();
+  const categoryDialog = page.getByRole("dialog");
+  await categoryDialog
+    .getByPlaceholder("SEARCH CODE, NAME OR DESCRIPTION")
+    .fill("PKG");
+  await expect(
+    categoryDialog.getByRole("row").filter({ hasText: "Packaging" }),
+  ).toBeVisible();
+  await expect(
+    categoryDialog.getByRole("row").filter({ hasText: "Bearings" }),
+  ).toHaveCount(0);
+  await categoryDialog.getByRole("row").filter({ hasText: "Packaging" }).click();
+  await expect(page.getByTestId("product-category-display")).toHaveValue(
+    "PKG · Packaging",
+  );
+
+  await page.getByRole("button", { name: "Browse product types" }).click();
+  const typeDialog = page.getByRole("dialog");
+  await typeDialog.getByPlaceholder("SEARCH CODE OR NAME").fill("CHILLED");
+  await expect(
+    typeDialog.getByRole("row").filter({ hasText: "Chilled" }),
+  ).toBeVisible();
+  await expect(
+    typeDialog.getByRole("row").filter({ hasText: "Finished" }),
+  ).toHaveCount(0);
+  await typeDialog.getByRole("row").filter({ hasText: "Chilled" }).click();
+  await expect(page.getByTestId("product-type-display")).toHaveValue(
+    "COLD · Chilled",
+  );
+
   expect(postCount).toBe(0);
 });
 
@@ -334,6 +743,8 @@ test("UoM picker selects a unit and lot/serial tracking cannot coexist", async (
   let postBody: Record<string, unknown> | null = null;
   let idempotencyKey: string | undefined;
   await mockSession(page, EDIT_PERMISSIONS);
+  await mockProductCategories(page);
+  await mockProductTypes(page);
   await mockUoms(page);
   await mockWarehouses(page);
   await mockProductWarehouses(page);
@@ -343,22 +754,8 @@ test("UoM picker selects a unit and lot/serial tracking cannot coexist", async (
   });
 
   await page.goto("/inventory/products/new");
-  await page.locator("#product-sku").fill("FG-100");
-  await page.locator("#product-description").fill("Picker test product");
-
-  await page.getByRole("button", { name: "Browse units of measure" }).click();
-  await expect(
-    page.getByRole("dialog").getByRole("heading", {
-      name: "SELECT UNIT OF MEASURE",
-    }),
-  ).toBeVisible();
-  await page.getByPlaceholder("SEARCH CODE OR DESCRIPTION").fill("KG");
-  await page.getByRole("row").filter({ hasText: "Kilogram" }).click();
-
-  await expect(page.getByTestId("product-uom-display")).toHaveValue(
-    "KG · Kilogram",
-  );
-  await expect(page.locator("#product-precision")).toHaveValue("3 DP");
+  await fillProductIdentity(page, "FG-100");
+  await selectRequiredProductReferences(page);
 
   await page.locator("#product-lot").check();
   await page.locator("#product-lot-policy").selectOption("FEFO");
@@ -377,12 +774,131 @@ test("UoM picker selects a unit and lot/serial tracking cannot coexist", async (
   expect(postBody).not.toBeNull();
   expect(postBody).toMatchObject({
     sku: "FG-100",
+    category_id: CATEGORY_BEARINGS_ID,
+    type_id: TYPE_FINISHED_ID,
     uom_id: UOM_KG_ID,
+    net_weight_kg: "0.000",
+    gross_weight_kg: "0.000",
+    unit_volume_m3: "0.000",
     lot_tracked: true,
     lot_policy: "FEFO",
     serial_tracked: false,
   });
   expect(idempotencyKey).toBeTruthy();
+});
+
+test("product category list renders and create screen posts", async ({ page }) => {
+  let postBody: Record<string, unknown> | null = null;
+  await mockSession(page, EDIT_PERMISSIONS);
+  await mockProductCategories(page, {
+    onPost: (route) => {
+      postBody = route.request().postDataJSON() as Record<string, unknown>;
+    },
+  });
+
+  await page.goto("/master-data/product-categories");
+  await expect(
+    page.getByRole("heading", { name: "PRODUCT CATEGORIES", exact: true }),
+  ).toBeVisible();
+  const table = page.locator(".data-table");
+  await expect(table.getByText("BEA", { exact: true })).toBeVisible();
+  await expect(table.getByText("Bearings", { exact: true })).toBeVisible();
+  await expect(table.getByText("Rolling and plain bearings")).toBeVisible();
+
+  await page.getByRole("link", { name: "[ NEW CATEGORY ]" }).click();
+  await page.locator("#product-category-code").fill("newcat");
+  await page.locator("#product-category-name").fill("New Category");
+  await page
+    .locator("#product-category-description")
+    .fill("Created from the Playwright suite");
+  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+
+  await expect
+    .poll(() => postBody)
+    .not.toBeNull();
+  expect(postBody).toMatchObject({
+    code: "newcat",
+    name: "New Category",
+    description: "Created from the Playwright suite",
+    is_active: true,
+  });
+  await expect(page).toHaveURL(/\/master-data\/product-categories$/);
+});
+
+test("product type list renders and create screen posts refrigeration flag", async ({
+  page,
+}) => {
+  let postBody: Record<string, unknown> | null = null;
+  await mockSession(page, EDIT_PERMISSIONS);
+  await mockProductTypes(page, {
+    onPost: (route) => {
+      postBody = route.request().postDataJSON() as Record<string, unknown>;
+    },
+  });
+
+  await page.goto("/master-data/product-types");
+  await expect(
+    page.getByRole("heading", { name: "PRODUCT TYPES", exact: true }),
+  ).toBeVisible();
+  const table = page.locator(".data-table");
+  await expect(table.getByText("FIN", { exact: true })).toBeVisible();
+  await expect(table.getByText("Finished", { exact: true })).toBeVisible();
+  await expect(table.getByText("COLD", { exact: true })).toBeVisible();
+  await expect(table.getByText("[ YES ]", { exact: true })).toBeVisible();
+  await expect(table.getByText("[ NO ]", { exact: true }).first()).toBeVisible();
+
+  await page.getByRole("link", { name: "[ NEW TYPE ]" }).click();
+  await page.locator("#product-type-code").fill("newtype");
+  await page.locator("#product-type-name").fill("New Type");
+  await page.locator("#product-type-refrigeration").check();
+  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+
+  await expect
+    .poll(() => postBody)
+    .not.toBeNull();
+  expect(postBody).toMatchObject({
+    code: "newtype",
+    name: "New Type",
+    requires_refrigeration: true,
+    is_active: true,
+  });
+  await expect(page).toHaveURL(/\/master-data\/product-types$/);
+});
+
+test("immutable category code conflict is surfaced without losing the form", async ({
+  page,
+}) => {
+  await mockSession(page, EDIT_PERMISSIONS);
+  await mockProductCategories(page, {
+    onPatch: async (route) => {
+      await route.fulfill({
+        status: 409,
+        contentType: "application/json",
+        body: JSON.stringify({
+          error: {
+            code: "conflict",
+            message: "Product category code is immutable after use.",
+            details: { field: "code" },
+          },
+        }),
+      });
+      return true;
+    },
+  });
+
+  await page.goto(
+    `/master-data/product-categories/${CATEGORY_BEARINGS_ID}`,
+  );
+  await page.locator("#product-category-code").fill("BEAR");
+  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+
+  await expect(page.getByTestId("product-category-form-error")).toContainText(
+    /IMMUTABLE AFTER USE/i,
+  );
+  await expect(page.locator("#product-category-code")).toHaveValue("BEAR");
+  await expect(page).toHaveURL(
+    new RegExp(`/master-data/product-categories/${CATEGORY_BEARINGS_ID}$`),
+  );
 });
 
 test("warehouse and location lists render, including virtual labels", async ({
@@ -407,10 +923,12 @@ test("warehouse and location lists render, including virtual labels", async ({
   await expect(table.getByText("[ VIRTUAL ]")).toBeVisible();
 });
 
-test("view-only sessions get the no-permission state and a read-only form", async ({
+test("view-only sessions get the no-permission state and read-only screens", async ({
   page,
 }) => {
   await mockSession(page, VIEW_PERMISSIONS);
+  await mockProductCategories(page);
+  await mockProductTypes(page);
   await mockUoms(page);
   await mockWarehouses(page);
   await mockProductWarehouses(page);
@@ -427,5 +945,27 @@ test("view-only sessions get the no-permission state and a read-only form", asyn
   await page.goto(`/inventory/products/${PRODUCT_ID}`);
   await expect(page.getByTestId("product-read-only")).toBeVisible();
   await expect(page.locator("#product-sku")).toBeDisabled();
+  await expect(page.getByRole("button", { name: "[ SAVE ]" })).toHaveCount(0);
+
+  await page.goto("/master-data/product-categories");
+  await expect(
+    page.getByTestId("product-category-list-read-only"),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "[ NEW CATEGORY ]" }),
+  ).toHaveCount(0);
+
+  await page.goto(`/master-data/product-categories/${CATEGORY_BEARINGS_ID}`);
+  await expect(page.getByTestId("product-category-read-only")).toBeVisible();
+  await expect(page.locator("#product-category-code")).toBeDisabled();
+  await expect(page.getByRole("button", { name: "[ SAVE ]" })).toHaveCount(0);
+
+  await page.goto("/master-data/product-types");
+  await expect(page.getByTestId("product-type-list-read-only")).toBeVisible();
+  await expect(page.getByRole("link", { name: "[ NEW TYPE ]" })).toHaveCount(0);
+
+  await page.goto(`/master-data/product-types/${TYPE_FINISHED_ID}`);
+  await expect(page.getByTestId("product-type-read-only")).toBeVisible();
+  await expect(page.locator("#product-type-code")).toBeDisabled();
   await expect(page.getByRole("button", { name: "[ SAVE ]" })).toHaveCount(0);
 });

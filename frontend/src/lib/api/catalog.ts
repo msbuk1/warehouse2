@@ -9,15 +9,27 @@ import type { components, operations } from "./schema";
 
 type UomPage = components["schemas"]["Page_UomOut_"];
 type ProductPage = components["schemas"]["Page_ProductOut_"];
+type ProductCategoryPage = components["schemas"]["Page_ProductCategoryOut_"];
+type ProductTypePage = components["schemas"]["Page_ProductTypeOut_"];
 type ProductWarehousePage = components["schemas"]["Page_ProductWarehouseOut_"];
 
 export type UomRecord = components["schemas"]["UomOut"];
 export type ProductRecord = components["schemas"]["ProductOut"];
+export type ProductCategoryRecord = components["schemas"]["ProductCategoryOut"];
+export type ProductTypeRecord = components["schemas"]["ProductTypeOut"];
 export type ProductWarehouseRecord = components["schemas"]["ProductWarehouseOut"];
 export type UomCreateInput = components["schemas"]["UomCreateRequest"];
 export type UomUpdateInput = components["schemas"]["UomUpdateRequest"];
 export type ProductCreateInput = components["schemas"]["ProductCreateRequest"];
 export type ProductUpdateInput = components["schemas"]["ProductUpdateRequest"];
+export type ProductCategoryCreateInput =
+  components["schemas"]["ProductCategoryCreateRequest"];
+export type ProductCategoryUpdateInput =
+  components["schemas"]["ProductCategoryUpdateRequest"];
+export type ProductTypeCreateInput =
+  components["schemas"]["ProductTypeCreateRequest"];
+export type ProductTypeUpdateInput =
+  components["schemas"]["ProductTypeUpdateRequest"];
 export type ProductWarehouseCreateInput =
   components["schemas"]["ProductWarehouseCreateRequest"];
 
@@ -26,6 +38,12 @@ type ProductListQuery = NonNullable<
 >;
 type UomListQuery = NonNullable<
   operations["list_uoms_api_v1_uoms_get"]["parameters"]["query"]
+>;
+type ProductCategoryListQuery = NonNullable<
+  operations["list_product_categories_api_v1_product_categories_get"]["parameters"]["query"]
+>;
+type ProductTypeListQuery = NonNullable<
+  operations["list_product_types_api_v1_product_types_get"]["parameters"]["query"]
 >;
 type ProductWarehouseListQuery = NonNullable<
   operations["list_product_warehouses_api_v1_product_warehouses_get"]["parameters"]["query"]
@@ -41,10 +59,19 @@ export interface PageParams {
 
 export interface ProductListParams extends PageParams {
   isActive?: boolean;
-  category?: string;
+  categoryId?: string;
+  typeId?: string;
 }
 
 export interface UomListParams extends PageParams {
+  isActive?: boolean;
+}
+
+export interface ProductCategoryListParams extends PageParams {
+  isActive?: boolean;
+}
+
+export interface ProductTypeListParams extends PageParams {
   isActive?: boolean;
 }
 
@@ -74,11 +101,32 @@ function productListQuery(params: ProductListParams): ProductListQuery {
     page_size: params.pageSize,
     search: params.search,
     is_active: params.isActive,
-    category: params.category,
+    category_id: params.categoryId,
+    type_id: params.typeId,
   };
 }
 
 function uomListQuery(params: UomListParams): UomListQuery {
+  return {
+    page: params.page,
+    page_size: params.pageSize,
+    search: params.search,
+    is_active: params.isActive,
+  };
+}
+
+function productCategoryListQuery(
+  params: ProductCategoryListParams,
+): ProductCategoryListQuery {
+  return {
+    page: params.page,
+    page_size: params.pageSize,
+    search: params.search,
+    is_active: params.isActive,
+  };
+}
+
+function productTypeListQuery(params: ProductTypeListParams): ProductTypeListQuery {
   return {
     page: params.page,
     page_size: params.pageSize,
@@ -141,6 +189,111 @@ export async function deactivateUom(uomId: string): Promise<void> {
     throw new Error("The unit of measure did not return an ETag.");
   }
   await updateUom(uomId, { is_active: false }, current.etag);
+}
+
+// ---------------------------------------------------------------------------
+// Product categories
+// ---------------------------------------------------------------------------
+
+export function listProductCategories(
+  params: ProductCategoryListParams = {},
+  signal?: AbortSignal,
+): Promise<ProductCategoryPage> {
+  return apiRequest<ProductCategoryPage>(
+    `${BASE}/product-categories${query(productCategoryListQuery(params))}`,
+    { signal },
+  );
+}
+
+export function getProductCategoryRecord(
+  categoryId: string,
+  signal?: AbortSignal,
+): Promise<ApiResult<ProductCategoryRecord>> {
+  return apiRequestWithMeta<ProductCategoryRecord>(
+    `${BASE}/product-categories/${categoryId}`,
+    { signal },
+  );
+}
+
+export function createProductCategory(
+  input: ProductCategoryCreateInput,
+): Promise<ProductCategoryRecord> {
+  return apiMutation<ProductCategoryRecord>(`${BASE}/product-categories`, {
+    body: input,
+  });
+}
+
+export function updateProductCategory(
+  categoryId: string,
+  input: ProductCategoryUpdateInput,
+  etag: string,
+): Promise<ApiResult<ProductCategoryRecord>> {
+  return apiMutationWithMeta<ProductCategoryRecord>(
+    `${BASE}/product-categories/${categoryId}`,
+    { method: "PATCH", body: input, headers: { "If-Match": etag } },
+  );
+}
+
+export async function deactivateProductCategory(
+  categoryId: string,
+): Promise<void> {
+  const current = await getProductCategoryRecord(categoryId);
+  if (!current.etag) {
+    throw new Error("The product category did not return an ETag.");
+  }
+  await updateProductCategory(categoryId, { is_active: false }, current.etag);
+}
+
+// ---------------------------------------------------------------------------
+// Product types
+// ---------------------------------------------------------------------------
+
+export function listProductTypes(
+  params: ProductTypeListParams = {},
+  signal?: AbortSignal,
+): Promise<ProductTypePage> {
+  return apiRequest<ProductTypePage>(
+    `${BASE}/product-types${query(productTypeListQuery(params))}`,
+    { signal },
+  );
+}
+
+export function getProductTypeRecord(
+  typeId: string,
+  signal?: AbortSignal,
+): Promise<ApiResult<ProductTypeRecord>> {
+  return apiRequestWithMeta<ProductTypeRecord>(
+    `${BASE}/product-types/${typeId}`,
+    { signal },
+  );
+}
+
+export function createProductType(
+  input: ProductTypeCreateInput,
+): Promise<ProductTypeRecord> {
+  return apiMutation<ProductTypeRecord>(`${BASE}/product-types`, {
+    body: input,
+  });
+}
+
+export function updateProductType(
+  typeId: string,
+  input: ProductTypeUpdateInput,
+  etag: string,
+): Promise<ApiResult<ProductTypeRecord>> {
+  return apiMutationWithMeta<ProductTypeRecord>(`${BASE}/product-types/${typeId}`, {
+    method: "PATCH",
+    body: input,
+    headers: { "If-Match": etag },
+  });
+}
+
+export async function deactivateProductType(typeId: string): Promise<void> {
+  const current = await getProductTypeRecord(typeId);
+  if (!current.etag) {
+    throw new Error("The product type did not return an ETag.");
+  }
+  await updateProductType(typeId, { is_active: false }, current.etag);
 }
 
 // ---------------------------------------------------------------------------

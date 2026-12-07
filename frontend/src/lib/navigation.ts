@@ -4,6 +4,8 @@ export type NavPath =
   | "/master-data/uoms"
   | "/master-data/warehouses"
   | "/master-data/locations"
+  | "/master-data/product-categories"
+  | "/master-data/product-types"
   | "/admin/users"
   | "/admin/roles"
   | "/admin/approvals"
@@ -51,6 +53,8 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: "Units of Measure", to: "/master-data/uoms" },
       { label: "Warehouses", to: "/master-data/warehouses" },
       { label: "Locations", to: "/master-data/locations" },
+      { label: "Product Categories", to: "/master-data/product-categories" },
+      { label: "Product Types", to: "/master-data/product-types" },
     ],
   },
   {

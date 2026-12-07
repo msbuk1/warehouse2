@@ -8,7 +8,10 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
-import { EntityPicker } from "@/components/ui/entity-picker";
+import {
+  EntityPicker,
+  type EntityPickerColumn,
+} from "@/components/ui/entity-picker";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { LookupField } from "@/components/ui/lookup-field";
@@ -17,7 +20,9 @@ import { Select } from "@/components/ui/select";
 import { StatusPill } from "@/components/ui/status-pill";
 import { useToast } from "@/components/ui/toast";
 import type {
+  ProductCategoryRecord,
   ProductRecord,
+  ProductTypeRecord,
   UomRecord,
   ProductWarehouseRecord,
 } from "@/lib/api/catalog";
@@ -30,7 +35,6 @@ import {
 import type { WarehouseRecord } from "@/lib/api/warehouse";
 import {
   lotPolicies,
-  productListCategories,
 } from "@/features/master-data/constants";
 import {
   apiErrorMessage,
@@ -39,7 +43,9 @@ import {
 } from "@/features/master-data/errors";
 import {
   masterDataKeys,
+  productCategoriesQueryOptions,
   productQueryOptions,
+  productTypesQueryOptions,
   productWarehousesQueryOptions,
   uomsQueryOptions,
   warehousesQueryOptions,
@@ -56,16 +62,23 @@ export interface ProductFormPageProps {
   canViewWarehouses: boolean;
 }
 
+function toThreeDp(value: string): string {
+  const numeric = Number(value);
+  return Number.isFinite(numeric) ? numeric.toFixed(3) : value;
+}
+
 function toFormValues(product: ProductRecord): ProductFormValues {
   return {
     sku: product.sku,
     description: product.description,
-    category: product.category ?? "",
+    categoryId: product.category_id,
+    typeId: product.type_id,
     uomId: product.uom_id,
     retailPrice: product.retail_price,
     leadTimeDays: String(product.lead_time_days),
-    unitWeightKg: product.unit_weight_kg,
-    unitVolumeM3: product.unit_volume_m3,
+    netWeightKg: toThreeDp(product.net_weight_kg),
+    grossWeightKg: toThreeDp(product.gross_weight_kg),
+    unitVolumeM3: toThreeDp(product.unit_volume_m3),
     lotTracked: product.lot_tracked,
     lotPolicy: product.lot_policy ?? "",
     serialTracked: product.serial_tracked,
@@ -76,12 +89,14 @@ function toFormValues(product: ProductRecord): ProductFormValues {
 const EMPTY_VALUES: ProductFormValues = {
   sku: "",
   description: "",
-  category: "",
+  categoryId: "",
+  typeId: "",
   uomId: "",
   retailPrice: "0.00",
   leadTimeDays: "1",
-  unitWeightKg: "0",
-  unitVolumeM3: "0",
+  netWeightKg: "0.000",
+  grossWeightKg: "0.000",
+  unitVolumeM3: "0.000",
   lotTracked: false,
   lotPolicy: "",
   serialTracked: false,
@@ -112,6 +127,8 @@ export function ProductFormPage({
   const [formError, setFormError] = useState<string | null>(null);
   const [conflictError, setConflictError] = useState<string | null>(null);
   const [uomPickerOpen, setUomPickerOpen] = useState(false);
+  const [categoryPickerOpen, setCategoryPickerOpen] = useState(false);
+  const [typePickerOpen, setTypePickerOpen] = useState(false);
   const [warehousePickerOpen, setWarehousePickerOpen] = useState(false);
   const [deactivateOpen, setDeactivateOpen] = useState(false);
   const [deactivateError, setDeactivateError] = useState<string | null>(null);
@@ -124,6 +141,12 @@ export function ProductFormPage({
     ...uomsQueryOptions({ pageSize: 100 }),
     enabled: canViewUoms,
   });
+  const categoriesQuery = useQuery(
+    productCategoriesQueryOptions({ pageSize: 100 }),
+  );
+  const productTypesQuery = useQuery(
+    productTypesQueryOptions({ pageSize: 100 }),
+  );
   const warehousesQuery = useQuery({
     ...warehousesQueryOptions({ pageSize: 100 }),
     enabled: editing && canViewWarehouses,
@@ -153,17 +176,36 @@ export function ProductFormPage({
   const serialTracked = useWatch({ control, name: "serialTracked" });
   const lotPolicy = useWatch({ control, name: "lotPolicy" });
   const selectedUomId = useWatch({ control, name: "uomId" });
-  const category = useWatch({ control, name: "category" });
+  const selectedCategoryId = useWatch({ control, name: "categoryId" });
+  const selectedTypeId = useWatch({ control, name: "typeId" });
   const isActive = useWatch({ control, name: "isActive" });
 
   const product = productQuery.data?.data;
   const selectedUom: UomRecord | undefined = uomsQuery.data?.data.find(
     (uom) => uom.id === selectedUomId,
   );
-  const categoryOptions =
-    category && !productListCategories.some((option) => option === category)
-      ? [...productListCategories, category]
-      : productListCategories;
+  const selectedCategory: ProductCategoryRecord | undefined =
+    categoriesQuery.data?.data.find(
+      (category) => category.id === selectedCategoryId,
+    );
+  const selectedType: ProductTypeRecord | undefined =
+    productTypesQuery.data?.data.find(
+      (productType) => productType.id === selectedTypeId,
+    );
+  const categoryDisplay = selectedCategory
+    ? `${selectedCategory.code} · ${selectedCategory.name}`
+    : product && product.category_id === selectedCategoryId
+      ? `${product.category_code} · ${product.category_name}`
+      : categoriesQuery.isPending
+        ? "LOADING ..."
+        : "";
+  const typeDisplay = selectedType
+    ? `${selectedType.code} · ${selectedType.name}`
+    : product && product.type_id === selectedTypeId
+      ? `${product.type_code} · ${product.type_name}`
+      : productTypesQuery.isPending
+        ? "LOADING ..."
+        : "";
 
   useEffect(() => {
     if (!product) {
@@ -196,15 +238,14 @@ export function ProductFormPage({
     mutationFn: async (values: ProductFormValues) => {
       const base = {
         description: values.description,
-        category:
-          editing && !values.category.trim()
-            ? ""
-            : values.category.trim() || null,
+        category_id: values.categoryId,
+        type_id: values.typeId,
         uom_id: values.uomId,
         retail_price: values.retailPrice,
         lead_time_days: Number(values.leadTimeDays),
-        unit_weight_kg: values.unitWeightKg,
-        unit_volume_m3: values.unitVolumeM3,
+        net_weight_kg: toThreeDp(values.netWeightKg),
+        gross_weight_kg: toThreeDp(values.grossWeightKg),
+        unit_volume_m3: toThreeDp(values.unitVolumeM3),
         lot_tracked: values.lotTracked,
         lot_policy: values.lotTracked
           ? (values.lotPolicy as "FEFO" | "FIFO")
@@ -410,6 +451,53 @@ export function ProductFormPage({
     },
   ];
 
+  const categoryPickerColumns: EntityPickerColumn<ProductCategoryRecord>[] = [
+    {
+      key: "code",
+      header: "CODE",
+      render: (category) => <span className="sku">{category.code}</span>,
+    },
+    {
+      key: "name",
+      header: "CATEGORY",
+      render: (category) => category.name,
+    },
+    {
+      key: "description",
+      header: "DESCRIPTION",
+      render: (category) => category.description ?? "—",
+    },
+    {
+      key: "status",
+      header: "STATUS",
+      render: (category) => (category.is_active ? "ACTIVE" : "INACTIVE"),
+    },
+  ];
+
+  const typePickerColumns: EntityPickerColumn<ProductTypeRecord>[] = [
+    {
+      key: "code",
+      header: "CODE",
+      render: (productType) => <span className="sku">{productType.code}</span>,
+    },
+    {
+      key: "name",
+      header: "TYPE",
+      render: (productType) => productType.name,
+    },
+    {
+      key: "refrigeration",
+      header: "REFRIGERATION",
+      render: (productType) =>
+        productType.requires_refrigeration ? "[ YES ]" : "[ NO ]",
+    },
+    {
+      key: "status",
+      header: "STATUS",
+      render: (productType) => (productType.is_active ? "ACTIVE" : "INACTIVE"),
+    },
+  ];
+
   const warehousePickerColumns = [
     {
       key: "code",
@@ -577,25 +665,42 @@ export function ProductFormPage({
                     {...register("description")}
                   />
                 </Field>
-                <Field
+                <LookupField
+                  id="product-category"
                   label="CATEGORY"
-                  htmlFor="product-category"
-                  hint="USED BY DISCOUNT RESOLUTION"
-                  error={errors.category?.message}
-                >
-                  <Select
-                    id="product-category"
-                    disabled={!canEdit}
-                    {...register("category")}
-                  >
-                    <option value="">UNCATEGORISED</option>
-                    {categoryOptions.map((option) => (
-                      <option key={option} value={option}>
-                        {option.toUpperCase()}
-                      </option>
-                    ))}
-                  </Select>
-                </Field>
+                  required
+                  value={categoryDisplay}
+                  placeholder="OPEN THE RECORD PICKER"
+                  disabled={!canEdit}
+                  hint="REQUIRED · USED BY DISCOUNT RESOLUTION · CODES ARE IMMUTABLE ONCE A PRODUCT USES THEM."
+                  error={
+                    errors.categoryId?.message ??
+                    (categoriesQuery.isError
+                      ? "THE CATEGORY CATALOGUE COULD NOT BE LOADED."
+                      : undefined)
+                  }
+                  onBrowse={() => setCategoryPickerOpen(true)}
+                  browseLabel="Browse product categories"
+                  testId="product-category-display"
+                />
+                <LookupField
+                  id="product-type"
+                  label="TYPE"
+                  required
+                  value={typeDisplay}
+                  placeholder="OPEN THE RECORD PICKER"
+                  disabled={!canEdit}
+                  hint="REQUIRED · USED BY DISCOUNT RESOLUTION · REFRIGERATION COMES FROM THE TYPE."
+                  error={
+                    errors.typeId?.message ??
+                    (productTypesQuery.isError
+                      ? "THE PRODUCT TYPE CATALOGUE COULD NOT BE LOADED."
+                      : undefined)
+                  }
+                  onBrowse={() => setTypePickerOpen(true)}
+                  browseLabel="Browse product types"
+                  testId="product-type-display"
+                />
                 <Field
                   label="ACTIVE"
                   htmlFor="product-active"
@@ -705,29 +810,52 @@ export function ProductFormPage({
                   />
                 </Field>
                 <Field
-                  label="UNIT WEIGHT (KG)"
-                  htmlFor="product-weight"
+                  label="NET WEIGHT (KG)"
+                  htmlFor="product-net-weight"
                   required
-                  hint="PER STOCKING UOM · NON-NEGATIVE"
-                  error={errors.unitWeightKg?.message}
+                  hint="PER STOCKING UOM · UP TO 3 DECIMAL PLACES"
+                  error={errors.netWeightKg?.message}
                 >
                   <Input
-                    id="product-weight"
+                    id="product-net-weight"
+                    type="number"
                     inputMode="decimal"
+                    min="0"
+                    step="0.001"
                     disabled={!canEdit}
-                    {...register("unitWeightKg")}
+                    {...register("netWeightKg")}
+                  />
+                </Field>
+                <Field
+                  label="GROSS WEIGHT (KG)"
+                  htmlFor="product-gross-weight"
+                  required
+                  hint="PER STOCKING UOM · GREATER THAN OR EQUAL TO NET"
+                  error={errors.grossWeightKg?.message}
+                >
+                  <Input
+                    id="product-gross-weight"
+                    type="number"
+                    inputMode="decimal"
+                    min="0"
+                    step="0.001"
+                    disabled={!canEdit}
+                    {...register("grossWeightKg")}
                   />
                 </Field>
                 <Field
                   label="UNIT VOLUME (M³)"
                   htmlFor="product-volume"
                   required
-                  hint="PER STOCKING UOM · NON-NEGATIVE"
+                  hint="PER STOCKING UOM · UP TO 3 DECIMAL PLACES"
                   error={errors.unitVolumeM3?.message}
                 >
                   <Input
                     id="product-volume"
+                    type="number"
                     inputMode="decimal"
+                    min="0"
+                    step="0.001"
                     disabled={!canEdit}
                     {...register("unitVolumeM3")}
                   />
@@ -889,6 +1017,14 @@ export function ProductFormPage({
                     <dd>{selectedUom?.code ?? "—"}</dd>
                   </div>
                   <div className="kv">
+                    <dt>CATEGORY</dt>
+                    <dd>{categoryDisplay || "—"}</dd>
+                  </div>
+                  <div className="kv">
+                    <dt>TYPE</dt>
+                    <dd>{typeDisplay || "—"}</dd>
+                  </div>
+                  <div className="kv">
                     <dt>CREATED</dt>
                     <dd>{formatStamp(product?.created_at)}</dd>
                   </div>
@@ -981,6 +1117,58 @@ export function ProductFormPage({
           setUomPickerOpen(false);
         }}
         onClose={() => setUomPickerOpen(false)}
+      />
+
+      <EntityPicker
+        open={categoryPickerOpen}
+        title="SELECT PRODUCT CATEGORY"
+        searchLabel="Search product categories"
+        searchPlaceholder="SEARCH CODE, NAME OR DESCRIPTION"
+        caption="Product categories with code, name, description and status."
+        records={categoriesQuery.data?.data ?? []}
+        getKey={(category) => category.id}
+        getSearchText={(category) =>
+          `${category.code} ${category.name} ${category.description ?? ""}`
+        }
+        columns={categoryPickerColumns}
+        loading={categoriesQuery.isPending}
+        error={
+          categoriesQuery.isError
+            ? "THE CATEGORY CATALOGUE COULD NOT BE LOADED."
+            : undefined
+        }
+        addedKeys={selectedCategoryId ? [selectedCategoryId] : []}
+        onSelect={(category) => {
+          setValue("categoryId", category.id, { shouldValidate: true });
+          setCategoryPickerOpen(false);
+        }}
+        onClose={() => setCategoryPickerOpen(false)}
+      />
+
+      <EntityPicker
+        open={typePickerOpen}
+        title="SELECT PRODUCT TYPE"
+        searchLabel="Search product types"
+        searchPlaceholder="SEARCH CODE OR NAME"
+        caption="Product types with code, name, refrigeration requirement and status."
+        records={productTypesQuery.data?.data ?? []}
+        getKey={(productType) => productType.id}
+        getSearchText={(productType) =>
+          `${productType.code} ${productType.name}`
+        }
+        columns={typePickerColumns}
+        loading={productTypesQuery.isPending}
+        error={
+          productTypesQuery.isError
+            ? "THE PRODUCT TYPE CATALOGUE COULD NOT BE LOADED."
+            : undefined
+        }
+        addedKeys={selectedTypeId ? [selectedTypeId] : []}
+        onSelect={(productType) => {
+          setValue("typeId", productType.id, { shouldValidate: true });
+          setTypePickerOpen(false);
+        }}
+        onClose={() => setTypePickerOpen(false)}
       />
 
       <EntityPicker

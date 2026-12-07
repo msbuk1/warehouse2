@@ -3,7 +3,10 @@ import { z } from "zod";
 const DECIMAL_PATTERN = /^-?\d+(\.\d+)?$/;
 const INTEGER_PATTERN = /^-?\d+$/;
 
-function requiredDecimal(label: string, options: { min?: number; gt?: number } = {}) {
+function requiredDecimal(
+  label: string,
+  options: { min?: number; gt?: number; maxDecimals?: number } = {},
+) {
   return z.string().superRefine((value, ctx) => {
     const text = value.trim();
     if (!text) {
@@ -12,6 +15,16 @@ function requiredDecimal(label: string, options: { min?: number; gt?: number } =
     }
     if (!DECIMAL_PATTERN.test(text)) {
       ctx.addIssue({ code: "custom", message: `${label} MUST BE A NUMBER.` });
+      return;
+    }
+    if (
+      options.maxDecimals !== undefined &&
+      decimalPlaces(text) > options.maxDecimals
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        message: `${label} MUST HAVE AT MOST ${options.maxDecimals} DECIMAL PLACES.`,
+      });
       return;
     }
     const numeric = Number(text);
@@ -28,6 +41,19 @@ function requiredDecimal(label: string, options: { min?: number; gt?: number } =
       });
     }
   });
+}
+
+function decimalPlaces(text: string): number {
+  const point = text.indexOf(".");
+  return point === -1 ? 0 : text.length - point - 1;
+}
+
+function parsedDecimal(text: string, maxDecimals: number): number | null {
+  const trimmed = text.trim();
+  if (!DECIMAL_PATTERN.test(trimmed) || decimalPlaces(trimmed) > maxDecimals) {
+    return null;
+  }
+  return Number(trimmed);
 }
 
 function optionalDecimal(label: string) {
@@ -91,21 +117,29 @@ export const productSchema = z
       .trim()
       .min(1, "DESCRIPTION IS REQUIRED.")
       .max(200, "DESCRIPTION MUST BE 200 CHARACTERS OR FEWER."),
-    category: z
-      .string()
-      .trim()
-      .max(50, "CATEGORY MUST BE 50 CHARACTERS OR FEWER."),
+    categoryId: z.string().min(1, "CATEGORY IS REQUIRED."),
+    typeId: z.string().min(1, "TYPE IS REQUIRED."),
     uomId: z.string().min(1, "BASE UOM IS REQUIRED."),
     retailPrice: requiredDecimal("RETAIL PRICE", { min: 0 }),
     leadTimeDays: positiveInteger("LEAD TIME"),
-    unitWeightKg: requiredDecimal("UNIT WEIGHT", { min: 0 }),
-    unitVolumeM3: requiredDecimal("UNIT VOLUME", { min: 0 }),
+    netWeightKg: requiredDecimal("NET WEIGHT", { min: 0, maxDecimals: 3 }),
+    grossWeightKg: requiredDecimal("GROSS WEIGHT", { min: 0, maxDecimals: 3 }),
+    unitVolumeM3: requiredDecimal("UNIT VOLUME", { min: 0, maxDecimals: 3 }),
     lotTracked: z.boolean(),
     lotPolicy: z.enum(["", "FEFO", "FIFO"]),
     serialTracked: z.boolean(),
     isActive: z.boolean(),
   })
   .superRefine((values, ctx) => {
+    const net = parsedDecimal(values.netWeightKg, 3);
+    const gross = parsedDecimal(values.grossWeightKg, 3);
+    if (net !== null && gross !== null && gross < net) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["grossWeightKg"],
+        message: "GROSS WEIGHT MUST BE GREATER THAN OR EQUAL TO NET WEIGHT.",
+      });
+    }
     if (values.lotTracked && !values.lotPolicy) {
       ctx.addIssue({
         code: "custom",
@@ -191,6 +225,43 @@ export const warehouseSchema = z.object({
 });
 
 export type WarehouseFormValues = z.infer<typeof warehouseSchema>;
+
+export const productCategorySchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .min(1, "CODE IS REQUIRED.")
+    .max(10, "CODE MUST BE 10 CHARACTERS OR FEWER."),
+  name: z
+    .string()
+    .trim()
+    .min(1, "NAME IS REQUIRED.")
+    .max(100, "NAME MUST BE 100 CHARACTERS OR FEWER."),
+  description: z
+    .string()
+    .trim()
+    .max(200, "DESCRIPTION MUST BE 200 CHARACTERS OR FEWER."),
+  isActive: z.boolean(),
+});
+
+export type ProductCategoryFormValues = z.infer<typeof productCategorySchema>;
+
+export const productTypeSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .min(1, "CODE IS REQUIRED.")
+    .max(20, "CODE MUST BE 20 CHARACTERS OR FEWER."),
+  name: z
+    .string()
+    .trim()
+    .min(1, "NAME IS REQUIRED.")
+    .max(100, "NAME MUST BE 100 CHARACTERS OR FEWER."),
+  requiresRefrigeration: z.boolean(),
+  isActive: z.boolean(),
+});
+
+export type ProductTypeFormValues = z.infer<typeof productTypeSchema>;
 
 export const locationSchema = z.object({
   warehouseId: z.string().min(1, "WAREHOUSE IS REQUIRED."),
