@@ -1,0 +1,118 @@
+"""Shared helpers for the catalog and warehouse database-backed tests."""
+
+from __future__ import annotations
+
+import uuid
+from typing import Any
+
+from fastapi.testclient import TestClient
+from sqlalchemy import Engine, text
+
+MASTER_DATA_TABLES = (
+    "product_warehouse",
+    "location",
+    "warehouse",
+    "product",
+    "uom",
+    "approval",
+    "approval_threshold",
+    "mfa_credential",
+    "user_session",
+    "user_permission",
+    "user_role",
+    "role_permission",
+    "permission",
+    "role",
+    "app_user",
+    "audit_event",
+    "idempotency_key",
+)
+
+
+def truncate_master_data(engine: Engine) -> None:
+    """Reset the master-data, identity and shared audit/idempotency rows.
+
+    ``audit_event`` rejects ``TRUNCATE`` at the database boundary, so the reset
+    disables the statement trigger for its own transaction and enables it again.
+    """
+
+    with engine.begin() as connection:
+        connection.execute(text("ALTER TABLE audit_event DISABLE TRIGGER audit_event_no_truncate"))
+        connection.execute(
+            text(f"TRUNCATE TABLE {', '.join(MASTER_DATA_TABLES)} RESTART IDENTITY CASCADE")
+        )
+        connection.execute(text("ALTER TABLE audit_event ENABLE TRIGGER audit_event_no_truncate"))
+
+
+def idempotency_headers(key: str | None = None) -> dict[str, str]:
+    return {"Idempotency-Key": key or str(uuid.uuid4())}
+
+
+def create_uom(
+    client: TestClient,
+    *,
+    code: str = "EA",
+    description: str | None = None,
+    precision: int = 0,
+    **overrides: Any,
+) -> dict[str, Any]:
+    payload: dict[str, Any] = {
+        "code": code,
+        "description": description or f"Unit {code}",
+        "precision": precision,
+    }
+    payload.update(overrides)
+    response = client.post("/api/v1/uoms", json=payload, headers=idempotency_headers())
+    assert response.status_code == 201, response.text
+    body: dict[str, Any] = response.json()
+    return body
+
+
+def create_product(
+    client: TestClient,
+    *,
+    uom_id: str,
+    sku: str = "SKU-001",
+    **overrides: Any,
+) -> dict[str, Any]:
+    payload: dict[str, Any] = {
+        "sku": sku,
+        "description": f"Product {sku}",
+        "uom_id": uom_id,
+        "lead_time_days": 3,
+    }
+    payload.update(overrides)
+    response = client.post("/api/v1/products", json=payload, headers=idempotency_headers())
+    assert response.status_code == 201, response.text
+    body: dict[str, Any] = response.json()
+    return body
+
+
+def create_warehouse(
+    client: TestClient,
+    *,
+    code: str = "WH-1",
+    name: str | None = None,
+    **overrides: Any,
+) -> dict[str, Any]:
+    payload: dict[str, Any] = {"code": code, "name": name or f"Warehouse {code}"}
+    payload.update(overrides)
+    response = client.post("/api/v1/warehouses", json=payload, headers=idempotency_headers())
+    assert response.status_code == 201, response.text
+    body: dict[str, Any] = response.json()
+    return body
+
+
+def create_location(
+    client: TestClient,
+    *,
+    warehouse_id: str,
+    code: str = "A-01",
+    **overrides: Any,
+) -> dict[str, Any]:
+    payload: dict[str, Any] = {"warehouse_id": warehouse_id, "code": code}
+    payload.update(overrides)
+    response = client.post("/api/v1/locations", json=payload, headers=idempotency_headers())
+    assert response.status_code == 201, response.text
+    body: dict[str, Any] = response.json()
+    return body

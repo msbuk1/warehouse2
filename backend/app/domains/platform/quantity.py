@@ -54,6 +54,13 @@ def precision_for_uom(uom_code: str) -> int:
         raise QuantityError(f"Unknown unit of measure: {uom_code!r}.") from exc
 
 
+def validate_precision(precision: int) -> int:
+    """Return ``precision`` after checking it is between 0 and the stored scale."""
+
+    _precision_quantum(precision)
+    return precision
+
+
 def quantize_quantity(value: Decimal | int | str, precision: int) -> Decimal:
     """Quantise ``value`` to the UoM precision with ``ROUND_HALF_UP``."""
 
@@ -61,6 +68,37 @@ def quantize_quantity(value: Decimal | int | str, precision: int) -> Decimal:
         return as_decimal(value).quantize(_precision_quantum(precision), rounding=ROUND_HALF_UP)
     except MoneyError as exc:
         raise QuantityError(str(exc)) from exc
+
+
+def validate_quantity_precision(
+    value: Decimal | int | str,
+    precision: int,
+    *,
+    allow_zero: bool = True,
+    allow_negative: bool = True,
+) -> Decimal:
+    """Validate a quantity against a UoM precision without rounding it.
+
+    A value with more decimal places than the UoM allows is rejected, not
+    silently rounded (X-04). The same function is used by the service and the
+    API validator endpoint, so both apply the identical rule.
+    """
+
+    quantum = _precision_quantum(precision)
+    try:
+        quantity = as_decimal(value)
+    except MoneyError as exc:
+        raise QuantityError(str(exc)) from exc
+    if quantity != quantity.quantize(quantum):
+        raise QuantityError(
+            f"Quantity {quantity} has more than {precision} decimal places "
+            "for this unit of measure."
+        )
+    if not allow_negative and quantity < 0:
+        raise QuantityError("Quantity must not be negative.")
+    if not allow_zero and quantity == 0:
+        raise QuantityError("Quantity must be greater than zero.")
+    return quantity.quantize(quantum)
 
 
 def to_quantity(value: Decimal | int | str, uom_code: str) -> Decimal:

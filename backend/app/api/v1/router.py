@@ -5,7 +5,13 @@ from __future__ import annotations
 from fastapi import APIRouter
 
 from app.api.v1.routes import documents, health, imports, jobs
+from app.domains.catalog.routes import products_router, uoms_router
 from app.domains.identity.routes import router as identity_router
+from app.domains.warehouse.routes import (
+    locations_router,
+    product_warehouses_router,
+    warehouses_router,
+)
 
 router = APIRouter()
 router.include_router(health.router)
@@ -13,3 +19,8 @@ router.include_router(identity_router)
 router.include_router(jobs.router)
 router.include_router(documents.router)
 router.include_router(imports.router)
+router.include_router(uoms_router)
+router.include_router(products_router)
+router.include_router(warehouses_router)
+router.include_router(locations_router)
+router.include_router(product_warehouses_router)

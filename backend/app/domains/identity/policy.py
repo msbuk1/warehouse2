@@ -117,6 +117,42 @@ PERMISSION_CATALOGUE: tuple[PermissionDefinition, ...] = (
     PermissionDefinition(
         "documents:view", "documents", "View documents", "Read document lineage and relationships."
     ),
+    PermissionDefinition(
+        "catalog:uom:view", "catalog", "View units of measure", "Read units of measure."
+    ),
+    PermissionDefinition(
+        "catalog:uom:edit",
+        "catalog",
+        "Manage units of measure",
+        "Create and update units of measure and their precision.",
+    ),
+    PermissionDefinition(
+        "catalog:product:view", "catalog", "View products", "Read products and their pricing."
+    ),
+    PermissionDefinition(
+        "catalog:product:edit",
+        "catalog",
+        "Manage products",
+        "Create and update products, pricing and tracking policy.",
+    ),
+    PermissionDefinition(
+        "warehouse:warehouse:view", "warehouse", "View warehouses", "Read warehouses."
+    ),
+    PermissionDefinition(
+        "warehouse:warehouse:edit",
+        "warehouse",
+        "Manage warehouses",
+        "Create and update warehouses.",
+    ),
+    PermissionDefinition(
+        "warehouse:location:view", "warehouse", "View locations", "Read warehouse locations."
+    ),
+    PermissionDefinition(
+        "warehouse:location:edit",
+        "warehouse",
+        "Manage locations",
+        "Create and update warehouse locations.",
+    ),
     PermissionDefinition("jobs:view", "system", "View jobs", "Read long-running job status."),
     PermissionDefinition("imports:view", "system", "View imports", "Read CSV import batches."),
     PermissionDefinition(
@@ -326,6 +362,10 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "approvals:view",
             "approvals:decide",
             "documents:view",
+            "catalog:uom:view",
+            "catalog:product:view",
+            "warehouse:warehouse:view",
+            "warehouse:location:view",
             "partners:view",
             "partners:banking:view",
             "partners:banking:edit",
@@ -345,6 +385,14 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "dashboard:view",
             "identity:self",
             "documents:view",
+            "catalog:uom:view",
+            "catalog:uom:edit",
+            "catalog:product:view",
+            "catalog:product:edit",
+            "warehouse:warehouse:view",
+            "warehouse:warehouse:edit",
+            "warehouse:location:view",
+            "warehouse:location:edit",
             "inventory:view",
             "inventory:count:create",
             "stock:post",
@@ -369,6 +417,10 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "dashboard:view",
             "identity:self",
             "documents:view",
+            "catalog:uom:view",
+            "catalog:product:view",
+            "warehouse:warehouse:view",
+            "warehouse:location:view",
             "inventory:view",
             "inventory:count:approve",
             "approvals:view",
@@ -385,6 +437,10 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "dashboard:view",
             "identity:self",
             "documents:view",
+            "catalog:uom:view",
+            "catalog:product:view",
+            "warehouse:warehouse:view",
+            "warehouse:location:view",
             "inventory:view",
             "purchasing:view",
             "sales:view",
@@ -450,7 +506,7 @@ ROLE_DEFINITIONS: tuple[dict[str, object], ...] = (
 
 ROLE_PERMISSION_BUNDLES: dict[str, frozenset[str]] = _ROLE_PERMISSIONS
 
-PERMISSION_CATALOGUE_VERSION = "2026-12-06.4"
+PERMISSION_CATALOGUE_VERSION = "2026-12-07.1"
 
 assert {definition.code for definition in PERMISSION_CATALOGUE} >= BREAK_GLASS_WITHHELD_PERMISSIONS
 

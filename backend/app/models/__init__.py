@@ -13,6 +13,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
+    from app.domains.catalog.models import Product, Uom
     from app.domains.identity.models import (
         Approval,
         ApprovalThreshold,
@@ -35,7 +36,8 @@ if TYPE_CHECKING:
         OutboxMessage,
         document_table_args,
     )
-    from app.models.base import Base, TimestampMixin
+    from app.domains.warehouse.models import Location, ProductWarehouse, Warehouse
+    from app.models.base import Base, MasterDataMixin, TimestampMixin
 
 __all__ = [
     "AppUser",
@@ -48,15 +50,21 @@ __all__ = [
     "IdempotencyKey",
     "ImportBatch",
     "Job",
+    "Location",
+    "MasterDataMixin",
     "MfaCredential",
     "OutboxMessage",
     "Permission",
+    "Product",
+    "ProductWarehouse",
     "Role",
     "RolePermission",
     "TimestampMixin",
+    "Uom",
     "UserPermission",
     "UserRole",
     "UserSession",
+    "Warehouse",
     "document_table_args",
 ]
 
@@ -75,6 +83,10 @@ _IDENTITY_EXPORTS = frozenset(
     }
 )
 
+_CATALOG_EXPORTS = frozenset({"Product", "Uom"})
+
+_WAREHOUSE_EXPORTS = frozenset({"Location", "ProductWarehouse", "Warehouse"})
+
 _PLATFORM_EXPORTS = frozenset(
     {
         "AuditEvent",
@@ -90,7 +102,7 @@ _PLATFORM_EXPORTS = frozenset(
 
 
 def __getattr__(name: str) -> Any:
-    if name in {"Base", "TimestampMixin"}:
+    if name in {"Base", "MasterDataMixin", "TimestampMixin"}:
         from app.models import base
 
         return getattr(base, name)
@@ -102,4 +114,12 @@ def __getattr__(name: str) -> Any:
         from app.domains.identity import models as identity_models
 
         return getattr(identity_models, name)
+    if name in _CATALOG_EXPORTS:
+        from app.domains.catalog import models as catalog_models
+
+        return getattr(catalog_models, name)
+    if name in _WAREHOUSE_EXPORTS:
+        from app.domains.warehouse import models as warehouse_models
+
+        return getattr(warehouse_models, name)
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

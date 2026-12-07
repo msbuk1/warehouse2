@@ -29,14 +29,19 @@ def test_metadata_contains_the_platform_tables() -> None:
         "idempotency_key",
         "import_batch",
         "job",
+        "location",
         "mfa_credential",
         "outbox_message",
         "permission",
+        "product",
+        "product_warehouse",
         "role",
         "role_permission",
+        "uom",
         "user_permission",
         "user_role",
         "user_session",
+        "warehouse",
     }
     assert "document_chain" not in Base.metadata.tables
 
