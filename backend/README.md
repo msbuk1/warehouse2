@@ -208,7 +208,10 @@ Run all of these from this `backend` directory before committing:
 .venv\Scripts\alembic upgrade head
 ```
 
-The migration round trip (`upgrade`, `downgrade base`, `upgrade`) must pass
-against an empty `warehouse2` database. The platform test suite also needs
-`WAREHOUSE2_TEST_DATABASE_URL` (or a `warehouse2_test` database derived from
-the development URL) and runs Alembic against that database only.
+The migration round trip (`upgrade`, `downgrade base`, `upgrade`) must run
+against the dedicated `warehouse2_test` database, **never the development
+`warehouse2` database** — downgrading to base drops every table and the seeded
+administrator. The test suite uses `WAREHOUSE2_TEST_DATABASE_URL` (or a
+`warehouse2_test` database derived from the development URL) and runs Alembic
+against that database only. To run the manual round trip, point
+`WAREHOUSE2_DATABASE_URL` at the test database for the command.
