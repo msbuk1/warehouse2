@@ -7,6 +7,10 @@ stock, allocations, counts and conversions. The database stores quantities as
 anything is persisted, and it may not exceed the stored scale (4). A value with
 more than four decimal places is rejected when bound rather than silently
 rounded by PostgreSQL.
+
+Product weights and volume are measurements rather than UoM-governed
+quantities: they are stored as ``NUMERIC(18,3)`` and rejected when a caller
+supplies more than three decimal places (P2I-35).
 """
 
 from __future__ import annotations
@@ -25,6 +29,10 @@ QUANTITY_SCALE = 4
 QUANTITY_QUANTUM = Decimal(1).scaleb(-QUANTITY_SCALE)
 DEFAULT_UOM_PRECISION: dict[str, int] = {"EA": 0, "KG": 3}
 MAX_UOM_PRECISION = QUANTITY_SCALE
+
+MEASUREMENT_PRECISION = 18
+MEASUREMENT_SCALE = 3
+MEASUREMENT_QUANTUM = Decimal(1).scaleb(-MEASUREMENT_SCALE)
 
 
 class QuantityError(ValueError):
@@ -101,6 +109,26 @@ def validate_quantity_precision(
     return quantity.quantize(quantum)
 
 
+def validate_measurement_precision(
+    value: Decimal | int | str,
+    *,
+    allow_zero: bool = True,
+    allow_negative: bool = True,
+) -> Decimal:
+    """Validate a weight or volume against the stored three-decimal scale.
+
+    Like quantities, a value with more decimal places is rejected rather than
+    rounded, so the API and the service apply the same rule (P2I-35).
+    """
+
+    return validate_quantity_precision(
+        value,
+        MEASUREMENT_SCALE,
+        allow_zero=allow_zero,
+        allow_negative=allow_negative,
+    )
+
+
 def to_quantity(value: Decimal | int | str, uom_code: str) -> Decimal:
     """Return a quantity quantised to the UoM's precision."""
 
@@ -131,6 +159,33 @@ def sum_quantities(values: list[Decimal], uom_code: str) -> Decimal:
     for value in values:
         total += to_quantity(value, uom_code)
     return to_quantity(total, uom_code)
+
+
+class Measurement(TypeDecorator[Decimal]):
+    """SQLAlchemy type for weights and volumes stored as ``NUMERIC(18,3)``."""
+
+    impl = Numeric(MEASUREMENT_PRECISION, MEASUREMENT_SCALE)
+    cache_ok = True
+
+    def process_bind_param(self, value: Any, dialect: Dialect) -> Decimal | None:
+        if value is None:
+            return None
+        try:
+            decimal_value = as_decimal(value)
+            quantized = decimal_value.quantize(MEASUREMENT_QUANTUM)
+        except (MoneyError, InvalidOperation) as exc:
+            raise QuantityError(str(exc)) from exc
+        if quantized != decimal_value:
+            raise QuantityError(
+                f"Measurement {decimal_value} has more than {MEASUREMENT_SCALE} decimal "
+                "places and would be rounded by the database."
+            )
+        return quantized
+
+    def process_result_value(self, value: Any, dialect: Dialect) -> Decimal | None:
+        if value is None:
+            return None
+        return as_decimal(value)
 
 
 class Quantity(TypeDecorator[Decimal]):

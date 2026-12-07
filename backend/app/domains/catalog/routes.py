@@ -1,4 +1,9 @@
-"""Catalog API routes for units of measure and products."""
+"""Catalog API routes for units of measure, products, categories and types.
+
+Product categories and types reuse the ``catalog:product:view`` and
+``catalog:product:edit`` scopes because they exist only to describe a product;
+ADR 0024 records the decision.
+"""
 
 from __future__ import annotations
 
@@ -25,8 +30,14 @@ from app.api.deps import (
 )
 from app.core.db import get_db
 from app.domains.catalog.schemas import (
+    ProductCategoryCreateRequest,
+    ProductCategoryOut,
+    ProductCategoryUpdateRequest,
     ProductCreateRequest,
     ProductOut,
+    ProductTypeCreateRequest,
+    ProductTypeOut,
+    ProductTypeUpdateRequest,
     ProductUpdateRequest,
     QuantityValidationOut,
     QuantityValidationRequest,
@@ -34,9 +45,16 @@ from app.domains.catalog.schemas import (
     UomOut,
     UomUpdateRequest,
 )
-from app.domains.catalog.service import ProductService, UomService
+from app.domains.catalog.service import (
+    ProductCategoryService,
+    ProductService,
+    ProductTypeService,
+    UomService,
+)
 
 uoms_router = APIRouter(prefix="/uoms", tags=["catalog"])
+product_categories_router = APIRouter(prefix="/product-categories", tags=["catalog"])
+product_types_router = APIRouter(prefix="/product-types", tags=["catalog"])
 products_router = APIRouter(prefix="/products", tags=["catalog"])
 
 
@@ -170,6 +188,227 @@ def validate_uom_quantity(
 
 
 # --------------------------------------------------------------------------
+# Product categories
+# --------------------------------------------------------------------------
+
+
+@product_categories_router.get(
+    "", response_model=Page[ProductCategoryOut], summary="List product categories"
+)
+def list_product_categories(
+    session: Annotated[Session, Depends(get_db)],
+    paging: Annotated[PaginationParams, Depends(pagination)],
+    _permission: Annotated[PermissionScope, Depends(require_permission("catalog:product:view"))],
+    search: Annotated[str | None, Query(max_length=100)] = None,
+    is_active: Annotated[bool | None, Query()] = None,
+) -> Page[ProductCategoryOut]:
+    categories, total = ProductCategoryService(session).list(
+        offset=paging.offset,
+        limit=paging.limit,
+        search=search,
+        is_active=is_active,
+        sort=paging.sort,
+        filter=paging.filter,
+    )
+    return _page(
+        [ProductCategoryOut.model_validate(category) for category in categories], paging, total
+    )
+
+
+@product_categories_router.post(
+    "",
+    response_model=ProductCategoryOut,
+    status_code=201,
+    summary="Create a product category",
+)
+def create_product_category(
+    payload: ProductCategoryCreateRequest,
+    response: Response,
+    request: Request,
+    session: Annotated[Session, Depends(get_db)],
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
+    _permission: Annotated[PermissionScope, Depends(require_permission("catalog:product:edit"))],
+    idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
+) -> ProductCategoryOut:
+    category = ProductCategoryService(session).create(
+        actor=actor.login,
+        code=payload.code,
+        name=payload.name,
+        description=payload.description,
+        is_active=payload.is_active,
+        request_id=request_id(request),
+    )
+    result = ProductCategoryOut.model_validate(category)
+    headers = etag_headers(category.version)
+    idempotency.complete(status_code=201, body=result.model_dump(mode="json"), headers=headers)
+    session.commit()
+    response.headers.update(headers)
+    return result
+
+
+@product_categories_router.get(
+    "/{category_id}",
+    response_model=ProductCategoryOut,
+    summary="Get one product category",
+    responses={404: {"description": "Product category not found."}},
+)
+def get_product_category(
+    category_id: uuid.UUID,
+    response: Response,
+    session: Annotated[Session, Depends(get_db)],
+    _permission: Annotated[PermissionScope, Depends(require_permission("catalog:product:view"))],
+) -> ProductCategoryOut:
+    category = ProductCategoryService(session).get(category_id)
+    response.headers.update(etag_headers(category.version))
+    return ProductCategoryOut.model_validate(category)
+
+
+@product_categories_router.patch(
+    "/{category_id}",
+    response_model=ProductCategoryOut,
+    summary="Update a product category",
+    responses={404: {"description": "Product category not found."}},
+)
+def update_product_category(
+    category_id: uuid.UUID,
+    payload: ProductCategoryUpdateRequest,
+    response: Response,
+    request: Request,
+    session: Annotated[Session, Depends(get_db)],
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
+    _permission: Annotated[PermissionScope, Depends(require_permission("catalog:product:edit"))],
+    idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
+) -> ProductCategoryOut:
+    service = ProductCategoryService(session)
+    category = service.get(category_id)
+    require_if_match(request, category.version)
+    category = service.update(
+        actor=actor.login,
+        category_id=category_id,
+        code=payload.code,
+        name=payload.name,
+        description=payload.description,
+        is_active=payload.is_active,
+        request_id=request_id(request),
+    )
+    result = ProductCategoryOut.model_validate(category)
+    headers = etag_headers(category.version)
+    idempotency.complete(status_code=200, body=result.model_dump(mode="json"), headers=headers)
+    session.commit()
+    response.headers.update(headers)
+    return result
+
+
+# --------------------------------------------------------------------------
+# Product types
+# --------------------------------------------------------------------------
+
+
+@product_types_router.get("", response_model=Page[ProductTypeOut], summary="List product types")
+def list_product_types(
+    session: Annotated[Session, Depends(get_db)],
+    paging: Annotated[PaginationParams, Depends(pagination)],
+    _permission: Annotated[PermissionScope, Depends(require_permission("catalog:product:view"))],
+    search: Annotated[str | None, Query(max_length=100)] = None,
+    is_active: Annotated[bool | None, Query()] = None,
+) -> Page[ProductTypeOut]:
+    product_types, total = ProductTypeService(session).list(
+        offset=paging.offset,
+        limit=paging.limit,
+        search=search,
+        is_active=is_active,
+        sort=paging.sort,
+        filter=paging.filter,
+    )
+    return _page(
+        [ProductTypeOut.model_validate(product_type) for product_type in product_types],
+        paging,
+        total,
+    )
+
+
+@product_types_router.post(
+    "", response_model=ProductTypeOut, status_code=201, summary="Create a product type"
+)
+def create_product_type(
+    payload: ProductTypeCreateRequest,
+    response: Response,
+    request: Request,
+    session: Annotated[Session, Depends(get_db)],
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
+    _permission: Annotated[PermissionScope, Depends(require_permission("catalog:product:edit"))],
+    idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
+) -> ProductTypeOut:
+    product_type = ProductTypeService(session).create(
+        actor=actor.login,
+        code=payload.code,
+        name=payload.name,
+        requires_refrigeration=payload.requires_refrigeration,
+        is_active=payload.is_active,
+        request_id=request_id(request),
+    )
+    result = ProductTypeOut.model_validate(product_type)
+    headers = etag_headers(product_type.version)
+    idempotency.complete(status_code=201, body=result.model_dump(mode="json"), headers=headers)
+    session.commit()
+    response.headers.update(headers)
+    return result
+
+
+@product_types_router.get(
+    "/{type_id}",
+    response_model=ProductTypeOut,
+    summary="Get one product type",
+    responses={404: {"description": "Product type not found."}},
+)
+def get_product_type(
+    type_id: uuid.UUID,
+    response: Response,
+    session: Annotated[Session, Depends(get_db)],
+    _permission: Annotated[PermissionScope, Depends(require_permission("catalog:product:view"))],
+) -> ProductTypeOut:
+    product_type = ProductTypeService(session).get(type_id)
+    response.headers.update(etag_headers(product_type.version))
+    return ProductTypeOut.model_validate(product_type)
+
+
+@product_types_router.patch(
+    "/{type_id}",
+    response_model=ProductTypeOut,
+    summary="Update a product type",
+    responses={404: {"description": "Product type not found."}},
+)
+def update_product_type(
+    type_id: uuid.UUID,
+    payload: ProductTypeUpdateRequest,
+    response: Response,
+    request: Request,
+    session: Annotated[Session, Depends(get_db)],
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
+    _permission: Annotated[PermissionScope, Depends(require_permission("catalog:product:edit"))],
+    idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
+) -> ProductTypeOut:
+    service = ProductTypeService(session)
+    product_type = service.get(type_id)
+    require_if_match(request, product_type.version)
+    product_type = service.update(
+        actor=actor.login,
+        type_id=type_id,
+        code=payload.code,
+        name=payload.name,
+        requires_refrigeration=payload.requires_refrigeration,
+        is_active=payload.is_active,
+        request_id=request_id(request),
+    )
+    result = ProductTypeOut.model_validate(product_type)
+    headers = etag_headers(product_type.version)
+    idempotency.complete(status_code=200, body=result.model_dump(mode="json"), headers=headers)
+    session.commit()
+    response.headers.update(headers)
+    return result
+
+
+# --------------------------------------------------------------------------
 # Products
 # --------------------------------------------------------------------------
 
@@ -181,7 +420,10 @@ def list_products(
     _permission: Annotated[PermissionScope, Depends(require_permission("catalog:product:view"))],
     search: Annotated[str | None, Query(max_length=100)] = None,
     is_active: Annotated[bool | None, Query()] = None,
-    category: Annotated[str | None, Query(max_length=50)] = None,
+    category: Annotated[str | None, Query(max_length=10)] = None,
+    type: Annotated[str | None, Query(max_length=20)] = None,
+    category_id: Annotated[uuid.UUID | None, Query()] = None,
+    type_id: Annotated[uuid.UUID | None, Query()] = None,
     uom_id: Annotated[uuid.UUID | None, Query()] = None,
 ) -> Page[ProductOut]:
     products, total = ProductService(session).list(
@@ -190,6 +432,9 @@ def list_products(
         search=search,
         is_active=is_active,
         category=category,
+        type_code=type,
+        category_id=category_id,
+        type_id=type_id,
         uom_id=uom_id,
         sort=paging.sort,
         filter=paging.filter,
@@ -211,11 +456,13 @@ def create_product(
         actor=actor.login,
         sku=payload.sku,
         description=payload.description,
-        category=payload.category,
+        category_id=payload.category_id,
+        type_id=payload.type_id,
         uom_id=payload.uom_id,
         retail_price=payload.retail_price,
         lead_time_days=payload.lead_time_days,
-        unit_weight_kg=payload.unit_weight_kg,
+        net_weight_kg=payload.net_weight_kg,
+        gross_weight_kg=payload.gross_weight_kg,
         unit_volume_m3=payload.unit_volume_m3,
         lot_tracked=payload.lot_tracked,
         lot_policy=payload.lot_policy,
@@ -272,11 +519,13 @@ def update_product(
         product_id=product_id,
         sku=payload.sku,
         description=payload.description,
-        category=payload.category,
+        category_id=payload.category_id,
+        type_id=payload.type_id,
         uom_id=payload.uom_id,
         retail_price=payload.retail_price,
         lead_time_days=payload.lead_time_days,
-        unit_weight_kg=payload.unit_weight_kg,
+        net_weight_kg=payload.net_weight_kg,
+        gross_weight_kg=payload.gross_weight_kg,
         unit_volume_m3=payload.unit_volume_m3,
         lot_tracked=payload.lot_tracked,
         lot_policy=payload.lot_policy,

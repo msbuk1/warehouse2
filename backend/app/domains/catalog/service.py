@@ -1,9 +1,10 @@
-"""Use cases for units of measure and products.
+"""Use cases for units of measure, products, categories and types.
 
 Routes call these services; nothing else writes the catalog tables. The services
 own duplicate-code checks, code immutability after use, tracking-policy
 validation and the audit record, and they flush without committing so the route
-can complete the idempotency record in the same transaction.
+can complete the idempotency record in the same transaction. Product categories
+and types share the product permission scopes (ADR 0024).
 """
 
 from __future__ import annotations
@@ -17,13 +18,14 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, NotFoundError, UnprocessableError
-from app.domains.catalog.models import Product, Uom
+from app.domains.catalog.models import Product, ProductCategory, ProductType, Uom
 from app.domains.platform.audit import AuditService
 from app.domains.platform.listing import parse_bool, parse_filter_terms, parse_sort, parse_uuid
 from app.domains.platform.money import MoneyError, to_money
 from app.domains.platform.quantity import (
     QUANTITY_SCALE,
     QuantityError,
+    validate_measurement_precision,
     validate_precision,
     validate_quantity_precision,
 )
@@ -39,23 +41,51 @@ _UOM_SORT_COLUMNS: dict[str, Any] = {
 }
 _UOM_FILTER_FIELDS = frozenset({"code", "description", "is_active", "precision"})
 
+_PRODUCT_CATEGORY_SORT_COLUMNS: dict[str, Any] = {
+    "code": ProductCategory.code,
+    "name": ProductCategory.name,
+    "created_at": ProductCategory.created_at,
+}
+_PRODUCT_CATEGORY_FILTER_FIELDS = frozenset({"code", "name", "is_active"})
+
+_PRODUCT_TYPE_SORT_COLUMNS: dict[str, Any] = {
+    "code": ProductType.code,
+    "name": ProductType.name,
+    "created_at": ProductType.created_at,
+}
+_PRODUCT_TYPE_FILTER_FIELDS = frozenset({"code", "name", "requires_refrigeration", "is_active"})
+
 _PRODUCT_SORT_COLUMNS: dict[str, Any] = {
     "sku": Product.sku,
     "description": Product.description,
-    "category": Product.category,
     "retail_price": Product.retail_price,
     "lead_time_days": Product.lead_time_days,
     "created_at": Product.created_at,
 }
 _PRODUCT_FILTER_FIELDS = frozenset(
-    {"sku", "description", "category", "is_active", "uom_id", "lot_tracked", "serial_tracked"}
+    {
+        "sku",
+        "description",
+        "is_active",
+        "uom_id",
+        "category_id",
+        "type_id",
+        "category_code",
+        "type_code",
+        "lot_tracked",
+        "serial_tracked",
+    }
 )
 
 
-def _normalise_code(value: str, *, field: str) -> str:
+def _normalise_code(value: str, *, field: str, max_length: int | None = None) -> str:
     code = value.strip().upper()
     if not code:
         raise UnprocessableError(f"{field} must not be blank.")
+    if max_length is not None and len(code) > max_length:
+        raise UnprocessableError(
+            f"{field} must be at most {max_length} characters.", details={"field": field}
+        )
     return code
 
 
@@ -75,11 +105,22 @@ def _quantity(value: Decimal | int | str, *, field: str) -> Decimal:
         raise UnprocessableError(f"{field}: {exc}") from exc
 
 
-def _non_negative(value: Decimal | int | str, *, field: str) -> Decimal:
-    quantity = _quantity(value, field=field)
-    if quantity < 0:
-        raise UnprocessableError(f"{field} must not be negative.")
-    return quantity
+def _measurement(value: Decimal | int | str, *, field: str) -> Decimal:
+    try:
+        return validate_measurement_precision(value, allow_zero=True, allow_negative=False)
+    except QuantityError as exc:
+        raise UnprocessableError(f"{field}: {exc}", details={"field": field}) from exc
+
+
+def _text(value: str, *, field: str, max_length: int) -> str:
+    text = value.strip()
+    if not text:
+        raise UnprocessableError(f"{field} must not be blank.", details={"field": field})
+    if len(text) > max_length:
+        raise UnprocessableError(
+            f"{field} must be at most {max_length} characters.", details={"field": field}
+        )
+    return text
 
 
 class UomService:
@@ -313,8 +354,405 @@ class UomService:
         }
 
 
+class ProductCategoryService:
+    """Product categories; the legacy prefix is the immutable-in-use code."""
+
+    def __init__(self, session: Session) -> None:
+        self._session = session
+        self._audit = AuditService(session)
+
+    def get(self, category_id: uuid.UUID) -> ProductCategory:
+        category = self._session.get(ProductCategory, category_id)
+        if category is None:
+            raise NotFoundError("Product category not found.")
+        return category
+
+    def get_by_code(self, code: str) -> ProductCategory | None:
+        return self._session.execute(
+            select(ProductCategory).where(ProductCategory.code == code.strip().upper())
+        ).scalar_one_or_none()
+
+    def get_by_name(self, name: str) -> ProductCategory | None:
+        return self._session.execute(
+            select(ProductCategory).where(ProductCategory.name == name.strip())
+        ).scalar_one_or_none()
+
+    def is_referenced(self, category_id: uuid.UUID) -> bool:
+        return (
+            self._session.execute(
+                select(Product.id).where(Product.category_id == category_id).limit(1)
+            ).scalar_one_or_none()
+            is not None
+        )
+
+    def list(
+        self,
+        *,
+        offset: int,
+        limit: int,
+        search: str | None = None,
+        is_active: bool | None = None,
+        sort: str | None = None,
+        filter: str | None = None,
+    ) -> tuple[list[ProductCategory], int]:
+        filters: list[Any] = []
+        if search:
+            pattern = f"%{search.strip()}%"
+            filters.append(
+                or_(
+                    ProductCategory.code.ilike(pattern),
+                    ProductCategory.name.ilike(pattern),
+                    ProductCategory.description.ilike(pattern),
+                )
+            )
+        if is_active is not None:
+            filters.append(ProductCategory.is_active.is_(is_active))
+        for field, value in parse_filter_terms(filter, _PRODUCT_CATEGORY_FILTER_FIELDS):
+            if field == "code":
+                filters.append(
+                    ProductCategory.code == _normalise_code(value, field="code", max_length=10)
+                )
+            elif field == "name":
+                filters.append(ProductCategory.name == value.strip())
+            elif field == "is_active":
+                filters.append(ProductCategory.is_active.is_(parse_bool(value, field="is_active")))
+        total = self._session.execute(
+            select(func.count()).select_from(ProductCategory).where(*filters)
+        ).scalar_one()
+        ordering = parse_sort(
+            sort, _PRODUCT_CATEGORY_SORT_COLUMNS, default=[ProductCategory.code.asc()]
+        )
+        categories = (
+            self._session.execute(
+                select(ProductCategory)
+                .where(*filters)
+                .order_by(*ordering, ProductCategory.id)
+                .offset(offset)
+                .limit(limit)
+            )
+            .scalars()
+            .all()
+        )
+        return list(categories), int(total)
+
+    def create(
+        self,
+        *,
+        actor: str,
+        code: str,
+        name: str,
+        description: str | None = None,
+        is_active: bool = True,
+        request_id: str | None = None,
+    ) -> ProductCategory:
+        normalised = _normalise_code(code, field="code", max_length=10)
+        clean_name = _text(name, field="name", max_length=100)
+        clean_description = (
+            _text(description, field="description", max_length=200)
+            if description is not None
+            else None
+        )
+        if self.get_by_code(normalised) is not None:
+            raise ConflictError(
+                f"Product category code {normalised!r} already exists.",
+                details={"field": "code"},
+            )
+        if self.get_by_name(clean_name) is not None:
+            raise ConflictError(
+                f"Product category name {clean_name!r} already exists.",
+                details={"field": "name"},
+            )
+        category = ProductCategory(
+            code=normalised,
+            name=clean_name,
+            description=clean_description,
+            is_active=is_active,
+            created_by=actor,
+            updated_by=actor,
+        )
+        self._session.add(category)
+        self._flush("Product category code or name already exists.")
+        self._audit.record(
+            actor=actor,
+            action="catalog.product_category_created",
+            entity_type="product_category",
+            entity_id=str(category.id),
+            after=self._snapshot(category),
+            request_id=request_id,
+        )
+        self._session.flush()
+        return category
+
+    def update(
+        self,
+        *,
+        actor: str,
+        category_id: uuid.UUID,
+        code: str | None = None,
+        name: str | None = None,
+        description: str | None = None,
+        is_active: bool | None = None,
+        request_id: str | None = None,
+    ) -> ProductCategory:
+        category = self.get(category_id)
+        before = self._snapshot(category)
+        if code is not None:
+            normalised = _normalise_code(code, field="code", max_length=10)
+            if normalised != category.code:
+                if self.is_referenced(category.id):
+                    raise ConflictError(
+                        "Product category code is immutable after use.",
+                        details={"field": "code"},
+                    )
+                duplicate = self.get_by_code(normalised)
+                if duplicate is not None and duplicate.id != category.id:
+                    raise ConflictError(
+                        f"Product category code {normalised!r} already exists.",
+                        details={"field": "code"},
+                    )
+                category.code = normalised
+        if name is not None:
+            clean_name = _text(name, field="name", max_length=100)
+            duplicate_name = self.get_by_name(clean_name)
+            if duplicate_name is not None and duplicate_name.id != category.id:
+                raise ConflictError(
+                    f"Product category name {clean_name!r} already exists.",
+                    details={"field": "name"},
+                )
+            category.name = clean_name
+        if description is not None:
+            category.description = _text(description, field="description", max_length=200)
+        if is_active is not None:
+            category.is_active = is_active
+        category.version += 1
+        category.updated_by = actor
+        self._audit.record(
+            actor=actor,
+            action="catalog.product_category_updated",
+            entity_type="product_category",
+            entity_id=str(category.id),
+            before=before,
+            after=self._snapshot(category),
+            request_id=request_id,
+        )
+        self._session.flush()
+        return category
+
+    def _flush(self, message: str) -> None:
+        try:
+            self._session.flush()
+        except IntegrityError as exc:
+            self._session.rollback()
+            raise ConflictError(message, details={"field": "code"}) from exc
+
+    @staticmethod
+    def _snapshot(category: ProductCategory) -> dict[str, object]:
+        return {
+            "code": category.code,
+            "name": category.name,
+            "description": category.description,
+            "is_active": category.is_active,
+            "version": category.version,
+        }
+
+
+class ProductTypeService:
+    """Product types, including the refrigeration requirement."""
+
+    def __init__(self, session: Session) -> None:
+        self._session = session
+        self._audit = AuditService(session)
+
+    def get(self, type_id: uuid.UUID) -> ProductType:
+        product_type = self._session.get(ProductType, type_id)
+        if product_type is None:
+            raise NotFoundError("Product type not found.")
+        return product_type
+
+    def get_by_code(self, code: str) -> ProductType | None:
+        return self._session.execute(
+            select(ProductType).where(ProductType.code == code.strip().upper())
+        ).scalar_one_or_none()
+
+    def get_by_name(self, name: str) -> ProductType | None:
+        return self._session.execute(
+            select(ProductType).where(ProductType.name == name.strip())
+        ).scalar_one_or_none()
+
+    def is_referenced(self, type_id: uuid.UUID) -> bool:
+        return (
+            self._session.execute(
+                select(Product.id).where(Product.type_id == type_id).limit(1)
+            ).scalar_one_or_none()
+            is not None
+        )
+
+    def list(
+        self,
+        *,
+        offset: int,
+        limit: int,
+        search: str | None = None,
+        is_active: bool | None = None,
+        sort: str | None = None,
+        filter: str | None = None,
+    ) -> tuple[list[ProductType], int]:
+        filters: list[Any] = []
+        if search:
+            pattern = f"%{search.strip()}%"
+            filters.append(or_(ProductType.code.ilike(pattern), ProductType.name.ilike(pattern)))
+        if is_active is not None:
+            filters.append(ProductType.is_active.is_(is_active))
+        for field, value in parse_filter_terms(filter, _PRODUCT_TYPE_FILTER_FIELDS):
+            if field == "code":
+                filters.append(
+                    ProductType.code == _normalise_code(value, field="code", max_length=20)
+                )
+            elif field == "name":
+                filters.append(ProductType.name == value.strip())
+            elif field == "requires_refrigeration":
+                filters.append(
+                    ProductType.requires_refrigeration.is_(
+                        parse_bool(value, field="requires_refrigeration")
+                    )
+                )
+            elif field == "is_active":
+                filters.append(ProductType.is_active.is_(parse_bool(value, field="is_active")))
+        total = self._session.execute(
+            select(func.count()).select_from(ProductType).where(*filters)
+        ).scalar_one()
+        ordering = parse_sort(sort, _PRODUCT_TYPE_SORT_COLUMNS, default=[ProductType.code.asc()])
+        product_types = (
+            self._session.execute(
+                select(ProductType)
+                .where(*filters)
+                .order_by(*ordering, ProductType.id)
+                .offset(offset)
+                .limit(limit)
+            )
+            .scalars()
+            .all()
+        )
+        return list(product_types), int(total)
+
+    def create(
+        self,
+        *,
+        actor: str,
+        code: str,
+        name: str,
+        requires_refrigeration: bool = False,
+        is_active: bool = True,
+        request_id: str | None = None,
+    ) -> ProductType:
+        normalised = _normalise_code(code, field="code", max_length=20)
+        clean_name = _text(name, field="name", max_length=100)
+        if self.get_by_code(normalised) is not None:
+            raise ConflictError(
+                f"Product type code {normalised!r} already exists.",
+                details={"field": "code"},
+            )
+        if self.get_by_name(clean_name) is not None:
+            raise ConflictError(
+                f"Product type name {clean_name!r} already exists.",
+                details={"field": "name"},
+            )
+        product_type = ProductType(
+            code=normalised,
+            name=clean_name,
+            requires_refrigeration=requires_refrigeration,
+            is_active=is_active,
+            created_by=actor,
+            updated_by=actor,
+        )
+        self._session.add(product_type)
+        self._flush("Product type code or name already exists.")
+        self._audit.record(
+            actor=actor,
+            action="catalog.product_type_created",
+            entity_type="product_type",
+            entity_id=str(product_type.id),
+            after=self._snapshot(product_type),
+            request_id=request_id,
+        )
+        self._session.flush()
+        return product_type
+
+    def update(
+        self,
+        *,
+        actor: str,
+        type_id: uuid.UUID,
+        code: str | None = None,
+        name: str | None = None,
+        requires_refrigeration: bool | None = None,
+        is_active: bool | None = None,
+        request_id: str | None = None,
+    ) -> ProductType:
+        product_type = self.get(type_id)
+        before = self._snapshot(product_type)
+        if code is not None:
+            normalised = _normalise_code(code, field="code", max_length=20)
+            if normalised != product_type.code:
+                if self.is_referenced(product_type.id):
+                    raise ConflictError(
+                        "Product type code is immutable after use.",
+                        details={"field": "code"},
+                    )
+                duplicate = self.get_by_code(normalised)
+                if duplicate is not None and duplicate.id != product_type.id:
+                    raise ConflictError(
+                        f"Product type code {normalised!r} already exists.",
+                        details={"field": "code"},
+                    )
+                product_type.code = normalised
+        if name is not None:
+            clean_name = _text(name, field="name", max_length=100)
+            duplicate_name = self.get_by_name(clean_name)
+            if duplicate_name is not None and duplicate_name.id != product_type.id:
+                raise ConflictError(
+                    f"Product type name {clean_name!r} already exists.",
+                    details={"field": "name"},
+                )
+            product_type.name = clean_name
+        if requires_refrigeration is not None:
+            product_type.requires_refrigeration = requires_refrigeration
+        if is_active is not None:
+            product_type.is_active = is_active
+        product_type.version += 1
+        product_type.updated_by = actor
+        self._audit.record(
+            actor=actor,
+            action="catalog.product_type_updated",
+            entity_type="product_type",
+            entity_id=str(product_type.id),
+            before=before,
+            after=self._snapshot(product_type),
+            request_id=request_id,
+        )
+        self._session.flush()
+        return product_type
+
+    def _flush(self, message: str) -> None:
+        try:
+            self._session.flush()
+        except IntegrityError as exc:
+            self._session.rollback()
+            raise ConflictError(message, details={"field": "code"}) from exc
+
+    @staticmethod
+    def _snapshot(product_type: ProductType) -> dict[str, object]:
+        return {
+            "code": product_type.code,
+            "name": product_type.name,
+            "requires_refrigeration": product_type.requires_refrigeration,
+            "is_active": product_type.is_active,
+            "version": product_type.version,
+        }
+
+
 class ProductService:
-    """Products, their pricing and tracking policy."""
+    """Products, their pricing, category, type and tracking policy."""
 
     def __init__(self, session: Session) -> None:
         self._session = session
@@ -347,6 +785,9 @@ class ProductService:
         search: str | None = None,
         is_active: bool | None = None,
         category: str | None = None,
+        type_code: str | None = None,
+        category_id: uuid.UUID | None = None,
+        type_id: uuid.UUID | None = None,
         uom_id: uuid.UUID | None = None,
         sort: str | None = None,
         filter: str | None = None,
@@ -358,16 +799,48 @@ class ProductService:
         if is_active is not None:
             filters.append(Product.is_active.is_(is_active))
         if category is not None:
-            filters.append(Product.category == category.strip())
+            filters.append(
+                Product.category.has(
+                    ProductCategory.code
+                    == _normalise_code(category, field="category", max_length=10)
+                )
+            )
+        if type_code is not None:
+            filters.append(
+                Product.product_type.has(
+                    ProductType.code == _normalise_code(type_code, field="type", max_length=20)
+                )
+            )
+        if category_id is not None:
+            filters.append(Product.category_id == category_id)
+        if type_id is not None:
+            filters.append(Product.type_id == type_id)
         if uom_id is not None:
             filters.append(Product.uom_id == uom_id)
         for field, value in parse_filter_terms(filter, _PRODUCT_FILTER_FIELDS):
-            if field in {"sku", "description", "category"}:
+            if field in {"sku", "description"}:
                 filters.append(getattr(Product, field) == value)
             elif field in {"is_active", "lot_tracked", "serial_tracked"}:
                 filters.append(getattr(Product, field).is_(parse_bool(value, field=field)))
             elif field == "uom_id":
                 filters.append(Product.uom_id == parse_uuid(value, field="uom_id"))
+            elif field == "category_id":
+                filters.append(Product.category_id == parse_uuid(value, field="category_id"))
+            elif field == "type_id":
+                filters.append(Product.type_id == parse_uuid(value, field="type_id"))
+            elif field == "category_code":
+                filters.append(
+                    Product.category.has(
+                        ProductCategory.code
+                        == _normalise_code(value, field="category_code", max_length=10)
+                    )
+                )
+            elif field == "type_code":
+                filters.append(
+                    Product.product_type.has(
+                        ProductType.code == _normalise_code(value, field="type_code", max_length=20)
+                    )
+                )
         total = self._session.execute(
             select(func.count()).select_from(Product).where(*filters)
         ).scalar_one()
@@ -381,6 +854,7 @@ class ProductService:
                 .limit(limit)
             )
             .scalars()
+            .unique()
             .all()
         )
         return list(products), int(total)
@@ -391,11 +865,13 @@ class ProductService:
         actor: str,
         sku: str,
         description: str,
+        category_id: uuid.UUID,
+        type_id: uuid.UUID,
         uom_id: uuid.UUID,
-        category: str | None = None,
         retail_price: Decimal | int | str = Decimal("0"),
         lead_time_days: int = 1,
-        unit_weight_kg: Decimal | int | str = Decimal("0"),
+        net_weight_kg: Decimal | int | str = Decimal("0"),
+        gross_weight_kg: Decimal | int | str = Decimal("0"),
         unit_volume_m3: Decimal | int | str = Decimal("0"),
         lot_tracked: bool = False,
         lot_policy: str | None = None,
@@ -403,7 +879,10 @@ class ProductService:
         is_active: bool = True,
         request_id: str | None = None,
     ) -> Product:
-        normalised_sku = _normalise_code(sku, field="sku")
+        normalised_sku = _normalise_code(sku, field="sku", max_length=40)
+        clean_description = _text(description, field="description", max_length=200)
+        category = self._require_category(category_id, require_active=True)
+        product_type = self._require_type(type_id, require_active=True)
         self._require_uom(uom_id)
         self._validate_tracking(lot_tracked, lot_policy, serial_tracked)
         if lead_time_days <= 0:
@@ -416,16 +895,22 @@ class ProductService:
                 f"Product SKU {normalised_sku!r} already exists.",
                 details={"field": "sku"},
             )
+        net = _measurement(net_weight_kg, field="net_weight_kg")
+        gross = _measurement(gross_weight_kg, field="gross_weight_kg")
+        volume = _measurement(unit_volume_m3, field="unit_volume_m3")
+        self._validate_weights(net, gross)
         product = Product(
             sku=normalised_sku,
-            description=description.strip(),
-            category=category.strip() if category is not None else None,
+            description=clean_description,
+            category=category,
+            product_type=product_type,
             uom_id=uom_id,
             retail_price=_money(retail_price, field="retail_price"),
             wac=Decimal("0"),
             lead_time_days=lead_time_days,
-            unit_weight_kg=_non_negative(unit_weight_kg, field="unit_weight_kg"),
-            unit_volume_m3=_non_negative(unit_volume_m3, field="unit_volume_m3"),
+            net_weight_kg=net,
+            gross_weight_kg=gross,
+            unit_volume_m3=volume,
             lot_tracked=lot_tracked,
             lot_policy=lot_policy if lot_tracked else None,
             serial_tracked=serial_tracked,
@@ -453,11 +938,13 @@ class ProductService:
         product_id: uuid.UUID,
         sku: str | None = None,
         description: str | None = None,
-        category: str | None = None,
+        category_id: uuid.UUID | None = None,
+        type_id: uuid.UUID | None = None,
         uom_id: uuid.UUID | None = None,
         retail_price: Decimal | int | str | None = None,
         lead_time_days: int | None = None,
-        unit_weight_kg: Decimal | int | str | None = None,
+        net_weight_kg: Decimal | int | str | None = None,
+        gross_weight_kg: Decimal | int | str | None = None,
         unit_volume_m3: Decimal | int | str | None = None,
         lot_tracked: bool | None = None,
         lot_policy: str | None = None,
@@ -468,7 +955,7 @@ class ProductService:
         product = self.get(product_id)
         before = self._snapshot(product)
         if sku is not None:
-            normalised_sku = _normalise_code(sku, field="sku")
+            normalised_sku = _normalise_code(sku, field="sku", max_length=40)
             if normalised_sku != product.sku:
                 if self.is_referenced(product.id):
                     raise ConflictError(
@@ -483,9 +970,11 @@ class ProductService:
                     )
                 product.sku = normalised_sku
         if description is not None:
-            product.description = description.strip()
-        if category is not None:
-            product.category = category.strip() or None
+            product.description = _text(description, field="description", max_length=200)
+        if category_id is not None and category_id != product.category_id:
+            product.category = self._require_category(category_id, require_active=True)
+        if type_id is not None and type_id != product.type_id:
+            product.product_type = self._require_type(type_id, require_active=True)
         if uom_id is not None:
             self._require_uom(uom_id)
             product.uom_id = uom_id
@@ -498,10 +987,25 @@ class ProductService:
                     details={"field": "lead_time_days"},
                 )
             product.lead_time_days = lead_time_days
-        if unit_weight_kg is not None:
-            product.unit_weight_kg = _non_negative(unit_weight_kg, field="unit_weight_kg")
-        if unit_volume_m3 is not None:
-            product.unit_volume_m3 = _non_negative(unit_volume_m3, field="unit_volume_m3")
+        result_net = (
+            _measurement(net_weight_kg, field="net_weight_kg")
+            if net_weight_kg is not None
+            else product.net_weight_kg
+        )
+        result_gross = (
+            _measurement(gross_weight_kg, field="gross_weight_kg")
+            if gross_weight_kg is not None
+            else product.gross_weight_kg
+        )
+        result_volume = (
+            _measurement(unit_volume_m3, field="unit_volume_m3")
+            if unit_volume_m3 is not None
+            else product.unit_volume_m3
+        )
+        self._validate_weights(result_net, result_gross)
+        product.net_weight_kg = result_net
+        product.gross_weight_kg = result_gross
+        product.unit_volume_m3 = result_volume
         result_lot_tracked = lot_tracked if lot_tracked is not None else product.lot_tracked
         result_serial_tracked = (
             serial_tracked if serial_tracked is not None else product.serial_tracked
@@ -532,6 +1036,34 @@ class ProductService:
     def _require_uom(self, uom_id: uuid.UUID) -> None:
         if self._session.get(Uom, uom_id) is None:
             raise UnprocessableError("Base UoM does not exist.", details={"field": "uom_id"})
+
+    def _require_category(self, category_id: uuid.UUID, *, require_active: bool) -> ProductCategory:
+        category = self._session.get(ProductCategory, category_id)
+        if category is None:
+            raise UnprocessableError(
+                "Product category does not exist.", details={"field": "category_id"}
+            )
+        if require_active and not category.is_active:
+            raise UnprocessableError(
+                "Product category is inactive.", details={"field": "category_id"}
+            )
+        return category
+
+    def _require_type(self, type_id: uuid.UUID, *, require_active: bool) -> ProductType:
+        product_type = self._session.get(ProductType, type_id)
+        if product_type is None:
+            raise UnprocessableError("Product type does not exist.", details={"field": "type_id"})
+        if require_active and not product_type.is_active:
+            raise UnprocessableError("Product type is inactive.", details={"field": "type_id"})
+        return product_type
+
+    @staticmethod
+    def _validate_weights(net: Decimal, gross: Decimal) -> None:
+        if gross < net:
+            raise UnprocessableError(
+                "gross_weight_kg must be greater than or equal to net_weight_kg.",
+                details={"field": "gross_weight_kg"},
+            )
 
     @staticmethod
     def _validate_tracking(lot_tracked: bool, lot_policy: str | None, serial_tracked: bool) -> None:
@@ -564,12 +1096,14 @@ class ProductService:
         return {
             "sku": product.sku,
             "description": product.description,
-            "category": product.category,
+            "category_id": product.category_id,
+            "type_id": product.type_id,
             "uom_id": product.uom_id,
             "retail_price": product.retail_price,
             "wac": product.wac,
             "lead_time_days": product.lead_time_days,
-            "unit_weight_kg": product.unit_weight_kg,
+            "net_weight_kg": product.net_weight_kg,
+            "gross_weight_kg": product.gross_weight_kg,
             "unit_volume_m3": product.unit_volume_m3,
             "lot_tracked": product.lot_tracked,
             "lot_policy": product.lot_policy,

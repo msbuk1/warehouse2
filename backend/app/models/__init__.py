@@ -13,7 +13,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from app.domains.catalog.models import Product, Uom
+    from app.domains.catalog.models import Product, ProductCategory, ProductType, Uom
     from app.domains.identity.models import (
         Approval,
         ApprovalThreshold,
@@ -56,6 +56,8 @@ __all__ = [
     "OutboxMessage",
     "Permission",
     "Product",
+    "ProductCategory",
+    "ProductType",
     "ProductWarehouse",
     "Role",
     "RolePermission",
@@ -83,7 +85,7 @@ _IDENTITY_EXPORTS = frozenset(
     }
 )
 
-_CATALOG_EXPORTS = frozenset({"Product", "Uom"})
+_CATALOG_EXPORTS = frozenset({"Product", "ProductCategory", "ProductType", "Uom"})
 
 _WAREHOUSE_EXPORTS = frozenset({"Location", "ProductWarehouse", "Warehouse"})
 

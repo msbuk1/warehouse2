@@ -15,8 +15,11 @@ from app.domains.warehouse.service import ProductWarehouseService
 from app.tests.masterdata_helpers import (
     create_location,
     create_product,
+    create_product_category,
     create_uom,
     create_warehouse,
+    ensure_product_category,
+    ensure_product_type,
     idempotency_headers,
 )
 
@@ -24,12 +27,16 @@ from app.tests.masterdata_helpers import (
 def test_unique_product_sku_is_rejected(admin_client: TestClient) -> None:
     uom = create_uom(admin_client)
     create_product(admin_client, uom_id=uom["id"], sku="SKU-001")
+    category = ensure_product_category(admin_client)
+    product_type = ensure_product_type(admin_client)
 
     duplicate = admin_client.post(
         "/api/v1/products",
         json={
             "sku": "sku-001",
             "description": "Duplicate",
+            "category_id": category["id"],
+            "type_id": product_type["id"],
             "uom_id": uom["id"],
             "lead_time_days": 1,
         },
@@ -45,40 +52,59 @@ def test_P2I_35_product_weight_and_volume_are_non_negative(
     masterdata_session: Session,
 ) -> None:
     uom = create_uom(admin_client)
+    category = ensure_product_category(admin_client)
+    product_type = ensure_product_type(admin_client)
+    base = {
+        "category_id": category["id"],
+        "type_id": product_type["id"],
+        "uom_id": uom["id"],
+        "lead_time_days": 1,
+    }
 
-    negative_weight = admin_client.post(
+    negative_net = admin_client.post(
         "/api/v1/products",
         json={
+            **base,
             "sku": "SKU-NEG-W",
-            "description": "Negative weight",
-            "uom_id": uom["id"],
-            "lead_time_days": 1,
-            "unit_weight_kg": "-0.001",
+            "description": "Negative net weight",
+            "net_weight_kg": "-0.001",
+        },
+        headers=idempotency_headers(),
+    )
+    negative_gross = admin_client.post(
+        "/api/v1/products",
+        json={
+            **base,
+            "sku": "SKU-NEG-G",
+            "description": "Negative gross weight",
+            "gross_weight_kg": "-0.001",
         },
         headers=idempotency_headers(),
     )
     negative_volume = admin_client.post(
         "/api/v1/products",
         json={
+            **base,
             "sku": "SKU-NEG-V",
             "description": "Negative volume",
-            "uom_id": uom["id"],
-            "lead_time_days": 1,
             "unit_volume_m3": "-0.001",
         },
         headers=idempotency_headers(),
     )
-    assert negative_weight.status_code == 422
+    assert negative_net.status_code == 422
+    assert negative_gross.status_code == 422
     assert negative_volume.status_code == 422
 
     zero = create_product(
         admin_client,
         uom_id=uom["id"],
         sku="SKU-ZERO",
-        unit_weight_kg="0",
+        net_weight_kg="0",
+        gross_weight_kg="0",
         unit_volume_m3="0",
     )
-    assert Decimal(zero["unit_weight_kg"]) == 0
+    assert Decimal(zero["net_weight_kg"]) == 0
+    assert Decimal(zero["gross_weight_kg"]) == 0
     assert Decimal(zero["unit_volume_m3"]) == 0
 
     service = ProductService(masterdata_session)
@@ -87,14 +113,18 @@ def test_P2I_35_product_weight_and_volume_are_non_negative(
             actor="test",
             sku="SKU-SERVICE-NEG",
             description="Negative weight",
+            category_id=uuid.UUID(category["id"]),
+            type_id=uuid.UUID(product_type["id"]),
             uom_id=uuid.UUID(uom["id"]),
-            unit_weight_kg=Decimal("-1"),
+            net_weight_kg=Decimal("-1"),
         )
     with pytest.raises(UnprocessableError):
         service.create(
             actor="test",
             sku="SKU-SERVICE-ZERO-LEAD",
             description="Zero lead time",
+            category_id=uuid.UUID(category["id"]),
+            type_id=uuid.UUID(product_type["id"]),
             uom_id=uuid.UUID(uom["id"]),
             lead_time_days=0,
         )
@@ -166,8 +196,12 @@ def test_product_sku_is_immutable_after_use(
 
 def test_product_tracking_policy_is_validated(admin_client: TestClient) -> None:
     uom = create_uom(admin_client)
+    category = ensure_product_category(admin_client)
+    product_type = ensure_product_type(admin_client)
     base = {
         "description": "Tracked",
+        "category_id": category["id"],
+        "type_id": product_type["id"],
         "uom_id": uom["id"],
         "lead_time_days": 1,
     }
@@ -215,11 +249,15 @@ def test_product_tracking_policy_is_validated(admin_client: TestClient) -> None:
 
 
 def test_product_requires_an_existing_uom(admin_client: TestClient) -> None:
+    category = ensure_product_category(admin_client)
+    product_type = ensure_product_type(admin_client)
     response = admin_client.post(
         "/api/v1/products",
         json={
             "sku": "SKU-NO-UOM",
             "description": "No UoM",
+            "category_id": category["id"],
+            "type_id": product_type["id"],
             "uom_id": str(uuid.uuid4()),
             "lead_time_days": 1,
         },
@@ -263,12 +301,36 @@ def test_product_etag_and_idempotent_update(admin_client: TestClient) -> None:
 
 def test_product_list_filters(admin_client: TestClient) -> None:
     uom = create_uom(admin_client)
-    create_product(admin_client, uom_id=uom["id"], sku="SKU-FAST", category="FAST")
-    create_product(admin_client, uom_id=uom["id"], sku="SKU-SLOW", category="SLOW")
+    fast = create_product_category(admin_client, code="FAST", name="Fasteners")
+    slow = create_product_category(admin_client, code="SLOW", name="Slow moving")
+    product_type = ensure_product_type(admin_client)
+    create_product(
+        admin_client,
+        uom_id=uom["id"],
+        sku="SKU-FAST",
+        category_id=fast["id"],
+        type_id=product_type["id"],
+    )
+    create_product(
+        admin_client,
+        uom_id=uom["id"],
+        sku="SKU-SLOW",
+        category_id=slow["id"],
+        type_id=product_type["id"],
+    )
 
-    filtered = admin_client.get("/api/v1/products", params={"filter": "category:FAST"})
+    filtered = admin_client.get("/api/v1/products", params={"filter": "category_code:FAST"})
     assert filtered.status_code == 200
     assert [item["sku"] for item in filtered.json()["data"]] == ["SKU-FAST"]
+
+    by_code = admin_client.get("/api/v1/products", params={"category": "FAST"})
+    assert [item["sku"] for item in by_code.json()["data"]] == ["SKU-FAST"]
+
+    by_id = admin_client.get("/api/v1/products", params={"category_id": slow["id"]})
+    assert [item["sku"] for item in by_id.json()["data"]] == ["SKU-SLOW"]
+
+    by_type = admin_client.get("/api/v1/products", params={"type": "STANDARD"})
+    assert len(by_type.json()["data"]) == 2
 
     searched = admin_client.get("/api/v1/products", params={"search": "SLOW"})
     assert [item["sku"] for item in searched.json()["data"]] == ["SKU-SLOW"]

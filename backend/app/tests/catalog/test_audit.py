@@ -10,6 +10,8 @@ from app.domains.platform.models import AuditEvent
 from app.tests.masterdata_helpers import (
     create_location,
     create_product,
+    create_product_category,
+    create_product_type,
     create_uom,
     create_warehouse,
     idempotency_headers,
@@ -24,6 +26,8 @@ def test_master_data_writes_are_audited(
     product = create_product(admin_client, uom_id=uom["id"], sku="SKU-AUDIT")
     warehouse = create_warehouse(admin_client, code="WH-AUDIT")
     create_location(admin_client, warehouse_id=warehouse["id"], code="A-01")
+    category = create_product_category(admin_client, code="AUD", name="Audit category")
+    product_type = create_product_type(admin_client, code="AUDTYPE", name="Audit type")
 
     updated = admin_client.patch(
         f"/api/v1/products/{product['id']}",
@@ -31,6 +35,20 @@ def test_master_data_writes_are_audited(
         headers={**idempotency_headers(), "If-Match": '"1"'},
     )
     assert updated.status_code == 200, updated.text
+
+    category_updated = admin_client.patch(
+        f"/api/v1/product-categories/{category['id']}",
+        json={"name": "Audited category"},
+        headers={**idempotency_headers(), "If-Match": '"1"'},
+    )
+    assert category_updated.status_code == 200, category_updated.text
+
+    type_updated = admin_client.patch(
+        f"/api/v1/product-types/{product_type['id']}",
+        json={"requires_refrigeration": True},
+        headers={**idempotency_headers(), "If-Match": '"1"'},
+    )
+    assert type_updated.status_code == 200, type_updated.text
 
     linked = admin_client.post(
         "/api/v1/product-warehouses",
@@ -43,6 +61,10 @@ def test_master_data_writes_are_audited(
     assert {
         "catalog.uom_created",
         "catalog.product_created",
+        "catalog.product_category_created",
+        "catalog.product_category_updated",
+        "catalog.product_type_created",
+        "catalog.product_type_updated",
         "warehouse.warehouse_created",
         "warehouse.location_created",
         "catalog.product_updated",

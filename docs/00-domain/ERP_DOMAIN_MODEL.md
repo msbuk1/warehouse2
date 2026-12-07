@@ -731,7 +731,7 @@ flowchart LR
 | P2I-24 | Count variance posts one ADJUST document per location/warehouse, linked to the count session. Variances cannot be posted without approval. | `PROC` |
 | P2I-25 | Location capacity limits (weight/volume) are validated on receipt/putaway if configured; exceeding a limit requires override and audit. | `POL` |
 | P2I-26 | Warehouse and location codes are unique and immutable after use; locations can be deactivated but not deleted while they hold stock or history. | `INV` |
-| P2I-35 | Products store unit weight in kilograms and unit volume in cubic metres per stocking UoM. Both are non-negative; a product used in a weight or volume charge must have the relevant value greater than zero. | `INV` |
+| P2I-35 | Products store net and gross weight in kilograms and unit volume in cubic metres per stocking UoM. Both weights and volume are recorded to three decimal places and are non-negative; gross weight is never less than net weight. A product used in a weight or volume charge must have the relevant value greater than zero. | `INV` |
 
 ### 6.6 Lot, batch and serial rules
 

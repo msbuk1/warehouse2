@@ -21,6 +21,10 @@ SCOPED_ROUTES = (
     ("catalog:uom:edit", "post", "/api/v1/uoms"),
     ("catalog:product:view", "get", "/api/v1/products"),
     ("catalog:product:edit", "post", "/api/v1/products"),
+    ("catalog:product:view", "get", "/api/v1/product-categories"),
+    ("catalog:product:edit", "post", "/api/v1/product-categories"),
+    ("catalog:product:view", "get", "/api/v1/product-types"),
+    ("catalog:product:edit", "post", "/api/v1/product-types"),
     ("catalog:product:view", "get", "/api/v1/product-warehouses"),
     ("catalog:product:edit", "post", "/api/v1/product-warehouses"),
     ("warehouse:warehouse:view", "get", "/api/v1/warehouses"),
@@ -33,6 +37,14 @@ SCOPED_ROUTES = (
 def _payload(scope: str, suffix: str, path: str) -> dict[str, Any]:
     if scope == "catalog:uom:edit":
         return {"code": f"U{suffix}", "description": "Scoped", "precision": 0}
+    if path.endswith("product-categories"):
+        return {"code": f"C{suffix}", "name": f"Category {suffix}"}
+    if path.endswith("product-types"):
+        return {
+            "code": f"T{suffix}",
+            "name": f"Type {suffix}",
+            "requires_refrigeration": False,
+        }
     if scope == "catalog:product:edit":
         if path.endswith("product-warehouses"):
             return {
@@ -42,6 +54,8 @@ def _payload(scope: str, suffix: str, path: str) -> dict[str, Any]:
         return {
             "sku": f"P{suffix}",
             "description": "Scoped",
+            "category_id": str(uuid.uuid4()),
+            "type_id": str(uuid.uuid4()),
             "uom_id": str(uuid.uuid4()),
             "lead_time_days": 1,
         }

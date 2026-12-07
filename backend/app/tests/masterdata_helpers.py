@@ -13,6 +13,8 @@ MASTER_DATA_TABLES = (
     "location",
     "warehouse",
     "product",
+    "product_category",
+    "product_type",
     "uom",
     "approval",
     "approval_threshold",
@@ -68,6 +70,77 @@ def create_uom(
     return body
 
 
+def create_product_category(
+    client: TestClient,
+    *,
+    code: str = "GEN",
+    name: str | None = None,
+    description: str | None = None,
+    **overrides: Any,
+) -> dict[str, Any]:
+    payload: dict[str, Any] = {
+        "code": code,
+        "name": name or f"Category {code}",
+    }
+    if description is not None:
+        payload["description"] = description
+    payload.update(overrides)
+    response = client.post(
+        "/api/v1/product-categories", json=payload, headers=idempotency_headers()
+    )
+    assert response.status_code == 201, response.text
+    body: dict[str, Any] = response.json()
+    return body
+
+
+def ensure_product_category(
+    client: TestClient,
+    *,
+    code: str = "GEN",
+    name: str | None = None,
+) -> dict[str, Any]:
+    response = client.get("/api/v1/product-categories", params={"filter": f"code:{code}"})
+    assert response.status_code == 200, response.text
+    rows: list[dict[str, Any]] = response.json()["data"]
+    if rows:
+        return rows[0]
+    return create_product_category(client, code=code, name=name)
+
+
+def create_product_type(
+    client: TestClient,
+    *,
+    code: str = "STANDARD",
+    name: str | None = None,
+    requires_refrigeration: bool = False,
+    **overrides: Any,
+) -> dict[str, Any]:
+    payload: dict[str, Any] = {
+        "code": code,
+        "name": name or f"Type {code}",
+        "requires_refrigeration": requires_refrigeration,
+    }
+    payload.update(overrides)
+    response = client.post("/api/v1/product-types", json=payload, headers=idempotency_headers())
+    assert response.status_code == 201, response.text
+    body: dict[str, Any] = response.json()
+    return body
+
+
+def ensure_product_type(
+    client: TestClient,
+    *,
+    code: str = "STANDARD",
+    name: str | None = None,
+) -> dict[str, Any]:
+    response = client.get("/api/v1/product-types", params={"filter": f"code:{code}"})
+    assert response.status_code == 200, response.text
+    rows: list[dict[str, Any]] = response.json()["data"]
+    if rows:
+        return rows[0]
+    return create_product_type(client, code=code, name=name)
+
+
 def create_product(
     client: TestClient,
     *,
@@ -75,9 +148,17 @@ def create_product(
     sku: str = "SKU-001",
     **overrides: Any,
 ) -> dict[str, Any]:
+    category_id = overrides.pop("category_id", None)
+    type_id = overrides.pop("type_id", None)
+    if category_id is None:
+        category_id = ensure_product_category(client)["id"]
+    if type_id is None:
+        type_id = ensure_product_type(client)["id"]
     payload: dict[str, Any] = {
         "sku": sku,
         "description": f"Product {sku}",
+        "category_id": category_id,
+        "type_id": type_id,
         "uom_id": uom_id,
         "lead_time_days": 3,
     }

@@ -11,12 +11,14 @@ from sqlalchemy.engine import Dialect
 
 from app.domains.platform.quantity import (
     MAX_UOM_PRECISION,
+    Measurement,
     Quantity,
     QuantityError,
     precision_for_uom,
     quantize_quantity,
     sum_quantities,
     to_quantity,
+    validate_measurement_precision,
     validate_quantity,
 )
 
@@ -68,3 +70,22 @@ def test_quantity_bind_rejects_values_beyond_the_stored_scale() -> None:
     assert quantity_type.process_bind_param(Decimal("1.23000"), dialect) == Decimal("1.2300")
     with pytest.raises(QuantityError):
         quantity_type.process_bind_param(Decimal("1.23456"), dialect)
+
+
+def test_P2I_35_measurement_uses_three_decimal_places() -> None:
+    measurement_type = Measurement()
+    dialect = cast(Dialect, None)
+
+    assert isinstance(measurement_type.impl, Numeric)
+    assert measurement_type.impl.precision == 18
+    assert measurement_type.impl.scale == 3
+    assert measurement_type.process_bind_param(Decimal("1.234"), dialect) == Decimal("1.234")
+    assert measurement_type.process_bind_param(Decimal("1.23000"), dialect) == Decimal("1.230")
+    with pytest.raises(QuantityError):
+        measurement_type.process_bind_param(Decimal("1.2345"), dialect)
+
+    assert validate_measurement_precision("1.234") == Decimal("1.234")
+    with pytest.raises(QuantityError):
+        validate_measurement_precision("1.2345")
+    with pytest.raises(QuantityError):
+        validate_measurement_precision("-0.001", allow_negative=False)

@@ -34,6 +34,8 @@ def test_metadata_contains_the_platform_tables() -> None:
         "outbox_message",
         "permission",
         "product",
+        "product_category",
+        "product_type",
         "product_warehouse",
         "role",
         "role_permission",

@@ -15,7 +15,10 @@ from app.domains.catalog.models import Uom
 from app.domains.catalog.service import ProductService, UomService
 from app.tests.masterdata_helpers import (
     create_product,
+    create_product_category,
     create_uom,
+    ensure_product_category,
+    ensure_product_type,
     idempotency_headers,
 )
 
@@ -175,6 +178,8 @@ def test_catalog_service_validation_branches(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     each = create_uom(admin_client, code="EA")
+    category = ensure_product_category(admin_client)
+    product_type = ensure_product_type(admin_client)
     uom_service = UomService(masterdata_session)
     product_service = ProductService(masterdata_session)
 
@@ -187,6 +192,8 @@ def test_catalog_service_validation_branches(
             actor="test",
             sku="SKU-FLOAT",
             description="Float price",
+            category_id=uuid.UUID(category["id"]),
+            type_id=uuid.UUID(product_type["id"]),
             uom_id=uuid.UUID(each["id"]),
             retail_price=cast(Any, 1.5),
         )
@@ -220,23 +227,28 @@ def test_product_update_fields_and_branches(
 ) -> None:
     each = create_uom(admin_client)
     kilogram = create_uom(admin_client, code="KG", precision=3)
+    old_category = create_product_category(admin_client, code="OLD", name="Old category")
+    new_category = create_product_category(admin_client, code="FAST", name="Fast category")
+    product_type = ensure_product_type(admin_client)
     product = create_product(
         admin_client,
         uom_id=each["id"],
         sku="SKU-FIELDS",
-        category="OLD",
+        category_id=old_category["id"],
+        type_id=product_type["id"],
     )
 
     updated = admin_client.patch(
         f"/api/v1/products/{product['id']}",
         json={
             "description": "Updated",
-            "category": "FAST",
+            "category_id": new_category["id"],
             "uom_id": kilogram["id"],
             "retail_price": "19.9500",
             "lead_time_days": 7,
-            "unit_weight_kg": "1.2500",
-            "unit_volume_m3": "0.0100",
+            "net_weight_kg": "1.250",
+            "gross_weight_kg": "1.500",
+            "unit_volume_m3": "0.010",
             "lot_tracked": True,
             "lot_policy": "FIFO",
         },
@@ -245,10 +257,14 @@ def test_product_update_fields_and_branches(
     assert updated.status_code == 200, updated.text
     body = updated.json()
     assert body["description"] == "Updated"
-    assert body["category"] == "FAST"
+    assert body["category_id"] == new_category["id"]
+    assert body["category_code"] == "FAST"
+    assert body["category_name"] == "Fast category"
+    assert body["type_code"] == "STANDARD"
     assert body["uom_id"] == kilogram["id"]
     assert body["lead_time_days"] == 7
-    assert Decimal(body["unit_weight_kg"]) == Decimal("1.25")
+    assert Decimal(body["net_weight_kg"]) == Decimal("1.250")
+    assert Decimal(body["gross_weight_kg"]) == Decimal("1.500")
     assert body["lot_policy"] == "FIFO"
 
     untracked = admin_client.patch(
@@ -286,6 +302,8 @@ def test_product_unused_duplicate_sku_and_precision(
     uom = create_uom(admin_client)
     first = create_product(admin_client, uom_id=uom["id"], sku="SKU-FIRST")
     second = create_product(admin_client, uom_id=uom["id"], sku="SKU-SECOND")
+    category = ensure_product_category(admin_client)
+    product_type = ensure_product_type(admin_client)
 
     duplicate = admin_client.patch(
         f"/api/v1/products/{second['id']}",
@@ -299,9 +317,11 @@ def test_product_unused_duplicate_sku_and_precision(
         json={
             "sku": "SKU-PRECISE",
             "description": "Too precise",
+            "category_id": category["id"],
+            "type_id": product_type["id"],
             "uom_id": uom["id"],
             "lead_time_days": 1,
-            "unit_weight_kg": "1.23456",
+            "net_weight_kg": "1.2345",
         },
         headers=idempotency_headers(),
     )
@@ -315,14 +335,31 @@ def test_product_unused_duplicate_sku_and_precision(
             actor="test",
             sku=duplicate_sku,
             description="Duplicate",
+            category_id=uuid.UUID(category["id"]),
+            type_id=uuid.UUID(product_type["id"]),
             uom_id=uuid.UUID(uom["id"]),
         )
 
 
 def test_product_list_filter_branches(admin_client: TestClient) -> None:
     uom = create_uom(admin_client)
-    create_product(admin_client, uom_id=uom["id"], sku="SKU-ACTIVE", category="A")
-    inactive = create_product(admin_client, uom_id=uom["id"], sku="SKU-INACTIVE", category="B")
+    category_a = create_product_category(admin_client, code="A", name="Category A")
+    category_b = create_product_category(admin_client, code="B", name="Category B")
+    product_type = ensure_product_type(admin_client)
+    create_product(
+        admin_client,
+        uom_id=uom["id"],
+        sku="SKU-ACTIVE",
+        category_id=category_a["id"],
+        type_id=product_type["id"],
+    )
+    inactive = create_product(
+        admin_client,
+        uom_id=uom["id"],
+        sku="SKU-INACTIVE",
+        category_id=category_b["id"],
+        type_id=product_type["id"],
+    )
     deactivated = admin_client.patch(
         f"/api/v1/products/{inactive['id']}",
         json={"is_active": False},
@@ -335,6 +372,12 @@ def test_product_list_filter_branches(admin_client: TestClient) -> None:
 
     by_category = admin_client.get("/api/v1/products", params={"category": "B"})
     assert [item["sku"] for item in by_category.json()["data"]] == ["SKU-INACTIVE"]
+
+    by_category_id = admin_client.get("/api/v1/products", params={"category_id": category_b["id"]})
+    assert [item["sku"] for item in by_category_id.json()["data"]] == ["SKU-INACTIVE"]
+
+    by_type_id = admin_client.get("/api/v1/products", params={"type_id": product_type["id"]})
+    assert len(by_type_id.json()["data"]) == 2
 
     by_uom = admin_client.get("/api/v1/products", params={"uom_id": uom["id"]})
     assert len(by_uom.json()["data"]) == 2

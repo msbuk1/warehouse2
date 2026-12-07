@@ -1,1 +1,1 @@
-"""Catalog domain: units of measure and products."""
+"""Catalog domain: units of measure, products, categories and types."""

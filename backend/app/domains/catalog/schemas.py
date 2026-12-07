@@ -65,6 +65,76 @@ class QuantityValidationOut(BaseModel):
     uom: str
 
 
+class ProductCategoryOut(BaseModel):
+    """A product category as returned by the API."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    code: str
+    name: str
+    description: str | None
+    is_active: bool
+    version: int
+    created_by: str
+    updated_by: str
+    created_at: datetime
+    updated_at: datetime
+
+
+class ProductCategoryCreateRequest(BaseModel):
+    """Create a product category."""
+
+    code: str = Field(min_length=1, max_length=10)
+    name: str = Field(min_length=1, max_length=100)
+    description: str | None = Field(default=None, max_length=200)
+    is_active: bool = True
+
+
+class ProductCategoryUpdateRequest(BaseModel):
+    """Change an editable product-category field; omitted fields are unchanged."""
+
+    code: str | None = Field(default=None, min_length=1, max_length=10)
+    name: str | None = Field(default=None, min_length=1, max_length=100)
+    description: str | None = Field(default=None, max_length=200)
+    is_active: bool | None = None
+
+
+class ProductTypeOut(BaseModel):
+    """A product type as returned by the API."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    code: str
+    name: str
+    requires_refrigeration: bool
+    is_active: bool
+    version: int
+    created_by: str
+    updated_by: str
+    created_at: datetime
+    updated_at: datetime
+
+
+class ProductTypeCreateRequest(BaseModel):
+    """Create a product type."""
+
+    code: str = Field(min_length=1, max_length=20)
+    name: str = Field(min_length=1, max_length=100)
+    requires_refrigeration: bool = False
+    is_active: bool = True
+
+
+class ProductTypeUpdateRequest(BaseModel):
+    """Change an editable product-type field; omitted fields are unchanged."""
+
+    code: str | None = Field(default=None, min_length=1, max_length=20)
+    name: str | None = Field(default=None, min_length=1, max_length=100)
+    requires_refrigeration: bool | None = None
+    is_active: bool | None = None
+
+
 class ProductOut(BaseModel):
     """A product as returned by the API."""
 
@@ -73,12 +143,18 @@ class ProductOut(BaseModel):
     id: uuid.UUID
     sku: str
     description: str
-    category: str | None
+    category_id: uuid.UUID
+    category_code: str
+    category_name: str
+    type_id: uuid.UUID
+    type_code: str
+    type_name: str
     uom_id: uuid.UUID
     retail_price: Decimal
     wac: Decimal
     lead_time_days: int
-    unit_weight_kg: Decimal
+    net_weight_kg: Decimal
+    gross_weight_kg: Decimal
     unit_volume_m3: Decimal
     lot_tracked: bool
     lot_policy: LotPolicy | None
@@ -96,12 +172,14 @@ class ProductCreateRequest(BaseModel):
 
     sku: str = Field(min_length=1, max_length=40)
     description: str = Field(min_length=1, max_length=200)
-    category: str | None = Field(default=None, max_length=50)
+    category_id: uuid.UUID
+    type_id: uuid.UUID
     uom_id: uuid.UUID
     retail_price: Decimal = Field(default=Decimal("0"), ge=0)
     lead_time_days: int = Field(default=1, gt=0)
-    unit_weight_kg: Decimal = Field(default=Decimal("0"), ge=0)
-    unit_volume_m3: Decimal = Field(default=Decimal("0"), ge=0)
+    net_weight_kg: Decimal = Field(default=Decimal("0"), ge=0, max_digits=18, decimal_places=3)
+    gross_weight_kg: Decimal = Field(default=Decimal("0"), ge=0, max_digits=18, decimal_places=3)
+    unit_volume_m3: Decimal = Field(default=Decimal("0"), ge=0, max_digits=18, decimal_places=3)
     lot_tracked: bool = False
     lot_policy: LotPolicy | None = None
     serial_tracked: bool = False
@@ -113,12 +191,14 @@ class ProductUpdateRequest(BaseModel):
 
     sku: str | None = Field(default=None, min_length=1, max_length=40)
     description: str | None = Field(default=None, min_length=1, max_length=200)
-    category: str | None = Field(default=None, max_length=50)
+    category_id: uuid.UUID | None = None
+    type_id: uuid.UUID | None = None
     uom_id: uuid.UUID | None = None
     retail_price: Decimal | None = Field(default=None, ge=0)
     lead_time_days: int | None = Field(default=None, gt=0)
-    unit_weight_kg: Decimal | None = Field(default=None, ge=0)
-    unit_volume_m3: Decimal | None = Field(default=None, ge=0)
+    net_weight_kg: Decimal | None = Field(default=None, ge=0, max_digits=18, decimal_places=3)
+    gross_weight_kg: Decimal | None = Field(default=None, ge=0, max_digits=18, decimal_places=3)
+    unit_volume_m3: Decimal | None = Field(default=None, ge=0, max_digits=18, decimal_places=3)
     lot_tracked: bool | None = None
     lot_policy: LotPolicy | None = None
     serial_tracked: bool | None = None
