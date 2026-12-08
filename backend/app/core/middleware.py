@@ -1,10 +1,11 @@
-"""HTTP middleware for request correlation and access logging."""
+"""HTTP middleware for request correlation, access logging and security headers."""
 
 from __future__ import annotations
 
 import logging
 import re
 import time
+from typing import Literal
 from uuid import uuid4
 
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
@@ -68,3 +69,38 @@ class RequestIdMiddleware(BaseHTTPMiddleware):
             return response
         finally:
             reset_request_id(token)
+
+
+class SecurityHeadersMiddleware(BaseHTTPMiddleware):
+    """Stamp baseline security headers on every response.
+
+    The Content-Security-Policy is omitted in the ``local`` environment
+    because the docs/OpenAPI UI served there relies on inline scripts.
+    HSTS is intentionally not set: no TLS termination is configured here,
+    so that decision belongs to the deployment layer.
+    """
+
+    def __init__(
+        self,
+        app: ASGIApp,
+        environment: Literal["local", "test", "staging", "production"] = "production",
+    ) -> None:
+        super().__init__(app)
+        self.headers: dict[str, str] = {
+            "X-Content-Type-Options": "nosniff",
+            "X-Frame-Options": "DENY",
+            "Referrer-Policy": "no-referrer",
+        }
+        if environment != "local":
+            self.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
+
+    async def dispatch(
+        self,
+        request: Request,
+        call_next: RequestResponseEndpoint,
+    ) -> Response:
+        response = await call_next(request)
+        for name, value in self.headers.items():
+            if name not in response.headers:
+                response.headers[name] = value
+        return response
