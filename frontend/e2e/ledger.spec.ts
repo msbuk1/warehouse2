@@ -291,12 +291,30 @@ function json(route: Route, body: unknown, status = 200, etag?: string) {
   });
 }
 
-async function mockAccounts(page: Page) {
+interface AccountMockState {
+  patchBody: Record<string, unknown> | null;
+  patchId: string | null;
+}
+
+async function mockAccounts(page: Page, state?: AccountMockState) {
   await page.route("**/api/v1/accounts**", async (route) => {
     const request = route.request();
     const url = new URL(request.url());
     if (request.method() === "GET" && url.pathname === "/api/v1/accounts") {
       return json(route, JSON.parse(pagePayload(ACCOUNTS)));
+    }
+    if (
+      request.method() === "PATCH" &&
+      /^\/api\/v1\/accounts\/[^/]+$/.test(url.pathname)
+    ) {
+      const id = url.pathname.split("/").pop() ?? "";
+      const body = request.postDataJSON() as Record<string, unknown>;
+      if (state) {
+        state.patchBody = body;
+        state.patchId = id;
+      }
+      const record = ACCOUNTS.find((row) => row.id === id) ?? ACCOUNTS[0];
+      return json(route, { ...record, ...body }, 200, '"2"');
     }
     if (
       request.method() === "GET" &&
@@ -571,6 +589,96 @@ test("periods page renders cutoffs and disables out-of-order closes", async ({
   await expect(page.getByText(/CLOSE ALL 12 PERIODS/)).toBeVisible();
   await expect(page.locator("#settings-ap-days")).toHaveValue("5");
   await expect(page.locator("#settings-start-month")).toHaveValue("4");
+});
+
+test("system account parent can be reassigned under a header", async ({
+  page,
+}) => {
+  const state: AccountMockState = { patchBody: null, patchId: null };
+  await mockSession(page, FULL_PERMISSIONS);
+  await mockAccounts(page, state);
+
+  await page.goto(`/finance/accounts/${ACCOUNT_REVENUE_ID}`);
+
+  await expect(page.locator("#account-parent")).toBeVisible();
+  // System locks stay on type and flags; only the parent picker unlocks.
+  await expect(page.locator("#account-type-input")).toBeDisabled();
+  await expect(page.locator("#account-header")).toBeDisabled();
+  await expect(page.locator("#account-active")).toBeDisabled();
+
+  const browse = page.getByRole("button", { name: "Browse parent accounts" });
+  await expect(browse).toBeEnabled();
+  await browse.click();
+
+  const dialog = page.getByRole("dialog");
+  await expect(
+    dialog.getByRole("heading", { name: "SELECT PARENT ACCOUNT" }),
+  ).toBeVisible();
+  await dialog.getByPlaceholder("SEARCH CODE OR NAME").fill("1000");
+  await dialog.getByRole("row").filter({ hasText: "Assets" }).click();
+
+  await expect(page.locator("#account-parent")).toHaveValue("1000 · Assets");
+  await expect(
+    page.getByRole("button", { name: "Clear parent account" }),
+  ).toBeEnabled();
+
+  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+
+  await expect.poll(() => state.patchBody).not.toBeNull();
+  expect(state.patchId).toBe(ACCOUNT_REVENUE_ID);
+  expect(state.patchBody).toMatchObject({ parent_id: ACCOUNT_ASSETS_ID });
+  await expect(page).toHaveURL(/\/finance\/accounts$/);
+});
+
+test("journal line description defaults to the picked account name", async ({
+  page,
+}) => {
+  await mockSession(page, FULL_PERMISSIONS);
+  await mockAccounts(page);
+
+  await page.goto("/finance/journals/new");
+  await expect(
+    page.getByRole("heading", { name: "NEW JOURNAL" }),
+  ).toBeVisible();
+
+  await selectLineAccount(page, 1, "1100", "Cash at Bank");
+  const description = page.locator("#journal-line-0-description");
+  await expect(description).toHaveValue("Cash at Bank");
+
+  // A still-default description follows a re-pick.
+  await selectLineAccount(page, 1, "4100", "Sales Revenue");
+  await expect(description).toHaveValue("Sales Revenue");
+
+  // Text typed by the user is never overwritten by a re-pick.
+  await description.fill("Custom note");
+  await selectLineAccount(page, 1, "1100", "Cash at Bank");
+  await expect(description).toHaveValue("Custom note");
+});
+
+test("journal account column gives the lookup input a usable width", async (
+  { page },
+  testInfo,
+) => {
+  const viewport = page.viewportSize() ?? { width: 0, height: 0 };
+  if (viewport.width <= 980) {
+    test.skip(
+      true,
+      `Account column width is a desktop layout check; ${testInfo.project.name} runs at ${viewport.width}px.`,
+    );
+    return;
+  }
+
+  await mockSession(page, FULL_PERMISSIONS);
+  await mockAccounts(page);
+
+  await page.goto("/finance/journals/new");
+  await expect(
+    page.getByRole("heading", { name: "NEW JOURNAL" }),
+  ).toBeVisible();
+
+  const box = await page.locator("#journal-line-0-account").boundingBox();
+  expect(box).not.toBeNull();
+  expect(box?.width ?? 0).toBeGreaterThanOrEqual(190);
 });
 
 test("accounts route denies a session without the view scope", async ({

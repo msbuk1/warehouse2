@@ -384,8 +384,12 @@ export function AccountFormPage({ accountId, canEdit }: AccountFormPageProps) {
                         : ""
                   }
                   placeholder="NO PARENT"
-                  disabled={fieldsDisabled}
-                  hint="HEADER THE ACCOUNT ROLLS UP INTO"
+                  disabled={!canEdit}
+                  hint={
+                    isSystem
+                      ? "PARENT CAN CHANGE ON SYSTEM ACCOUNTS"
+                      : "HEADER THE ACCOUNT ROLLS UP INTO"
+                  }
                   onBrowse={() => setPickerOpen(true)}
                   onClear={() =>
                     setValue("parentId", "", { shouldValidate: true })

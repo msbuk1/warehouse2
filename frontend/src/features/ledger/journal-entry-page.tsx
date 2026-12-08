@@ -505,7 +505,21 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
         emptyMessage="NO POSTABLE ACCOUNTS"
         onSelect={(row) => {
           if (pickerLineIndex !== null) {
-            updateLine(pickerLineIndex, { accountId: row.id });
+            const line = lines[pickerLineIndex];
+            if (line) {
+              const previousName = line.accountId
+                ? (accountById.get(line.accountId)?.name ?? "")
+                : "";
+              // Default the description to the picked account's name while
+              // it is empty or still shows the previous account's default;
+              // never overwrite text the user typed themselves.
+              const usesDefault =
+                line.description === "" || line.description === previousName;
+              updateLine(pickerLineIndex, {
+                accountId: row.id,
+                ...(usesDefault ? { description: row.name } : {}),
+              });
+            }
           }
           setPickerLineIndex(null);
         }}
