@@ -1,7 +1,7 @@
 # Warehouse 2 ERP Core — Domain Slice Plan
 
 - **Initiative:** `warehouse2-erp-core`
-- **Status:** Features 01–04 are implemented. The remaining features (00, 05–27) are planned, not started.
+- **Status:** Features 01–04 and 27 are implemented. The remaining features (00, 05–26) are planned, not started.
 - **Sources of truth:** [`CONTEXT.md`](../../CONTEXT.md), [`docs/00-domain/ERP_DOMAIN_MODEL.md`](../../docs/00-domain/ERP_DOMAIN_MODEL.md), [`docs/01-requirements/README.md`](../../docs/01-requirements/README.md), ADRs 0001–0025 in [`docs/adr/`](../../docs/adr/).
 - **When this plan and the model disagree:** the model wins. When the model and an ADR disagree, the later ADR wins.
 
@@ -246,7 +246,7 @@ Also required when the OpenAPI contract changes: regenerate the client, typechec
 | 24 | Payment runs | 12, 13 | DEC-16, DEC-32 | Not started | Proposal, review, confirm, bank file and remittances; reuses the payment aggregate |
 | 25 | Customer statements and credit control | 17, 21 | — | Not started | Statements, reminder policies and suggestions, disputes, promises, credit holds, customer history |
 | 26 | Budgets and budget-vs-actual | 06, 06D, 21 | — | Not started | Versioned budgets by account, period and dimension; spread, copy, import and variance |
-| 27 | Attachments and document files | 01, 02, 03 | — | Not started | Content-addressed store, allowlisted links, shared panel, supersede, cleanup, metadata search |
+| 27 | Attachments and document files | 01, 02, 03 | — | Done | Content-addressed store, allowlisted links, shared panel, supersede, cleanup, metadata search |
 
 Feature 02 is the UI prerequisite for every feature that ships screens. Backend work can start before the shell is finished, but a feature is not done until its screens use the shell and the generated client.
 

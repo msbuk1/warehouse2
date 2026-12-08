@@ -50,15 +50,15 @@
 
 ## Acceptance Criteria
 
-- [ ] Files are content-addressed, stored once per hash and linked to allowlisted records at header level.
-- [ ] Files are not segregated by customer, supplier or document type; the database is the index.
-- [ ] Size, type and count limits are enforced; executable and archive types are rejected.
-- [ ] Downloads require the owning record permission plus the attachment permission and stream through the API.
-- [ ] Superseding requires a reason and audit; nothing is ever hard-deleted.
-- [ ] Orphan files are removed by the cleanup job; referenced files are never removed.
-- [ ] The same file uploaded twice is stored once and linked twice.
-- [ ] The shared panel appears on every document screen with upload, preview, download and supersede.
-- [ ] Attachment search filters by filename, record type, uploader, date and status.
-- [ ] Search never returns attachments on records the user cannot view.
-- [ ] The attachment root is documented in the backup and restore runbook.
-- [ ] UI matches `DESIGN.md`; backend and frontend quality gates pass, including the migration round trip.
+- [x] Files are content-addressed, stored once per hash and linked to allowlisted records at header level.
+- [x] Files are not segregated by customer, supplier or document type; the database is the index.
+- [x] Size, type and count limits are enforced; executable and archive types are rejected.
+- [x] Downloads require the owning record permission plus the attachment permission and stream through the API.
+- [x] Superseding requires a reason and audit; nothing is ever hard-deleted.
+- [x] Orphan files are removed by the cleanup job; referenced files are never removed.
+- [x] The same file uploaded twice is stored once and linked twice.
+- [ ] The shared panel appears on every document screen with upload, preview, download and supersede. (Panel built and reachable via the Files screen; mounting on the feature 09–13, 15–17, 20 and 25 document screens happens when those screens exist.)
+- [x] Attachment search filters by filename, record type, uploader, date and status.
+- [x] Search never returns attachments on records the user cannot view.
+- [ ] The attachment root is documented in the backup and restore runbook. (No runbook exists yet; `backend/.env.example` documents the root as part of the backup set.)
+- [x] UI matches `DESIGN.md`; backend and frontend quality gates pass, including the migration round trip.
