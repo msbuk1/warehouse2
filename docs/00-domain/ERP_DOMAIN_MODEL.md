@@ -911,6 +911,19 @@ The following decisions are recorded as decided and are no longer open gates.
   invoice issue (`CONTEXT.md`; §8 DEC-03).
 - **DEC-04 lot consumption:** FEFO where expiry is tracked, FIFO otherwise,
   configurable per product (`CONTEXT.md`; §8 DEC-04).
+- **DEC-19 quantity precision:** quantities are exact decimals governed by UoM
+  precision (EA = 0, KG = 3), applied by the platform quantity primitive and
+  stored as `NUMERIC(18,4)`; implemented in feature 01
+  (`backend/app/domains/platform/quantity.py`; tests
+  `backend/app/tests/platform/test_quantity.py`, X-04) and enforced by the
+  feature 04 UoM service. Recorded in ADR-0025.
+- **DEC-20 role model and segregation of duties:** a user may hold multiple
+  roles and explicit permission grants; effective permissions are the union,
+  and creating, approving, posting and paying are separate permissions that
+  one user holds together only by an explicit, audited grant. Implemented in
+  feature 03 (`backend/app/domains/identity/`; tests
+  `backend/app/tests/identity/test_sod_approvals.py`, X-15/X-26).
+  Recorded in ADR-0025.
 - **DEC-26/27 security model:** no implicit god mode; privileged access is
   explicit, time-bound and audited. MFA applies to administrators and finance
   users, with session timeout and re-authentication for critical actions
@@ -925,15 +938,13 @@ The remaining open gates are listed once:
 4. **DEC-15 operational close:** close after shipped and invoiced vs paid.
 5. **DEC-17/23 credit/overpayment handling and invoice status names.**
 6. **DEC-18 multi-currency timing and scope.**
-7. **DEC-19 quantity precision/UoM scope.**
-8. **DEC-20 role model and segregation of duties.**
-9. **DEC-22 negative stock policy.**
-10. **DEC-24 returns disposition.**
-11. **DEC-28 tax point policy:** invoice date vs dispatch date for VAT.
-12. **DEC-29 inventory valuation scope:** global product WAC vs per-warehouse WAC.
-13. **DEC-30 approval thresholds:** order confirmation value, planned PO release
+7. **DEC-22 negative stock policy.**
+8. **DEC-24 returns disposition.**
+9. **DEC-28 tax point policy:** invoice date vs dispatch date for VAT.
+10. **DEC-29 inventory valuation scope:** global product WAC vs per-warehouse WAC.
+11. **DEC-30 approval thresholds:** order confirmation value, planned PO release
     and stock count variance.
-14. **DEC-31 credit-limit enforcement:** block vs warn vs override.
+12. **DEC-31 credit-limit enforcement:** block vs warn vs override.
 
 ---
 

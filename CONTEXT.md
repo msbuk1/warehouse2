@@ -7,18 +7,37 @@ Do not port its code or copy its documentation as authority.
 
 ## Current status
 
-- **Phase:** backend platform scaffold; no domain slices yet.
+Features 01–04 are implemented; the rest of the plan (features 05–27, plus 00 go-live) is not
+started. Status per feature is tracked in
+[`plans/warehouse2-erp-core/REQUIREMENTS.md`](plans/warehouse2-erp-core/REQUIREMENTS.md).
+
+- **Done:**
+  - **01 Platform foundation** — money/quantity primitives, document numbering, idempotency,
+    ETags, audit, outbox, jobs and the shared CSV import engine
+    (`backend/app/domains/platform/`).
+  - **02 Frontend shell and generated client** — React SPA shell, themes, navigation and the
+    typed client generated from the OpenAPI contract (`frontend/`).
+  - **03 Identity, permissions and approvals** — users, roles and explicit grants, sessions,
+    MFA, re-authentication, break-glass and approval records
+    (`backend/app/domains/identity/`; screens under `frontend/src/features/auth/` and
+    `frontend/src/features/identity/`).
+  - **04 Product, UoM and warehouse master** — products with category/type masters, units of
+    measure, warehouses and locations (`backend/app/domains/catalog/` and
+    `backend/app/domains/warehouse/`; screens under `frontend/src/features/master-data/`).
+  - 14 Alembic revisions (`backend/alembic/versions/`). The backend and Playwright suites
+    pass (261 pytest tests and 88 Playwright tests at the last verified run).
+- **Next:** feature 05 (supplier and customer master) and feature 06 (ledger core) can run in
+  parallel; feature 27 (attachments) is independent of the ledger and master-data chain.
+  Part of the frontend navigation (purchase, sales and finance sections) is still stubs.
 - **Canonical requirements:** [`docs/00-domain/ERP_DOMAIN_MODEL.md`](docs/00-domain/ERP_DOMAIN_MODEL.md).
 - **Entry point:** [`docs/README.md`](docs/README.md).
-- **Backend:** [`backend/`](backend/) — FastAPI platform skeleton; no domain tables or business routes yet.
+- **Backend:** [`backend/`](backend/) — FastAPI app with the platform, identity, catalog and
+  warehouse domains above.
 - **Reviews and rationale:** [`docs/02-reviews/`](docs/02-reviews/).
-- **Architecture decisions:** [`docs/adr/`](docs/adr/) — GL built in-house (ADR-0004); new database from the canonical model, existing `warehouse` DB reference only (ADR-0005); shared order status codes and confirmation semantics (ADR-0006); event documents commit on entry (ADR-0007); planned POs stay separate from purchase orders (ADR-0008); permissioned read-only query builder for the reporting role (ADR-0009); central GL account determination with visible accounts (ADR-0010); fiscal calendar and AR/AP/cash cutoffs (ADR-0011); journal templates and recurring journals with scheduled reversal (ADR-0012); document lineage with line-level source references and a derived chain view (ADR-0013); document charges with flat/weight/volume basis and no landed cost in v1 (ADR-0014); opening balances through one cutover path with control-account reconciliation (ADR-0015); bulk master data import through one shared CSV engine with whole-file validation and audited batches (ADR-0016); payment runs that propose, review and confirm supplier payments through the shared payment aggregate (ADR-0017); customer statements and credit control with reviewed reminders, disputes, promises and holds (ADR-0018); a generic accounting-dimension registry captured on journal and document lines (ADR-0019); versioned budgets by account, period and dimension with budget-vs-actual (ADR-0020); VAT return export for the accountant or bridging software, with no direct HMRC submission in v1 (ADR-0021); sales invoice write-offs as a journal from AR to the company write-off account, reconciled to the invoice by an allocation (ADR-0022); attachment files in one content-addressed store linked to allowlisted documents (ADR-0023).
+- **Architecture decisions:** [`docs/adr/`](docs/adr/) — GL built in-house (ADR-0004); new database from the canonical model, existing `warehouse` DB reference only (ADR-0005); shared order status codes and confirmation semantics (ADR-0006); event documents commit on entry (ADR-0007); planned POs stay separate from purchase orders (ADR-0008); permissioned read-only query builder for the reporting role (ADR-0009); central GL account determination with visible accounts (ADR-0010); fiscal calendar and AR/AP/cash cutoffs (ADR-0011); journal templates and recurring journals with scheduled reversal (ADR-0012); document lineage with line-level source references and a derived chain view (ADR-0013); document charges with flat/weight/volume basis and no landed cost in v1 (ADR-0014); opening balances through one cutover path with control-account reconciliation (ADR-0015); bulk master data import through one shared CSV engine with whole-file validation and audited batches (ADR-0016); payment runs that propose, review and confirm supplier payments through the shared payment aggregate (ADR-0017); customer statements and credit control with reviewed reminders, disputes, promises and holds (ADR-0018); a generic accounting-dimension registry captured on journal and document lines (ADR-0019); versioned budgets by account, period and dimension with budget-vs-actual (ADR-0020); VAT return export for the accountant or bridging software, with no direct HMRC submission in v1 (ADR-0021); sales invoice write-offs as a journal from AR to the company write-off account, reconciled to the invoice by an allocation (ADR-0022); attachment files in one content-addressed store linked to allowlisted documents (ADR-0023); product master legacy parity, with category/type masters and three-decimal weights (ADR-0024); decimal quantities governed by UoM precision and the multiple-role segregation-of-duties model (ADR-0025).
 - **Superseded material:** [`docs/99-archive/`](docs/99-archive/) — provenance only.
 
-A backend platform skeleton exists in `backend/` (app factory, settings, lazy sync DB
-sessions, health/readiness, error envelope and Alembic baseline). It has no domain tables or
-business routes. Do not scaffold a domain slice until its rules and any dependent `DECISION`
-items are agreed.
+Do not scaffold a domain slice until its rules and any dependent `DECISION` items are agreed.
 
 ## Decided technology
 

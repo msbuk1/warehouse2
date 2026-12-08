@@ -79,7 +79,10 @@ copy a requirement from either file without checking the model first.
 DEC-02 (receipt-driven WAC), DEC-03 (COGS at shipment, revenue at invoice issue),
 DEC-04 (FEFO/FIFO per product), DEC-26 (no implicit god mode) and DEC-27
 (session timeout, MFA and re-authentication) are recorded as decided in
-[`CONTEXT.md`](../../CONTEXT.md) and in model §8 and §11. They are no longer open
+[`CONTEXT.md`](../../CONTEXT.md) and in model §8 and §11. DEC-19 (decimal
+quantities with UoM precision) and DEC-20 (multiple roles, explicit permission
+grants and segregation of duties) are likewise recorded as decided in ADR-0025,
+implemented in features 01/04 and 03 respectively. They are no longer open
 gates.
 
 The remaining sign-off items are listed once in model §11. Architectural decisions
@@ -91,6 +94,4 @@ slices are:
 
 - **DEC-05/06** — lot master, per-location balances and paired decrements (blocks P2I stock).
 - **DEC-15** — operational close after shipped and invoiced (blocks O2C and R2R).
-- **DEC-19** — quantity precision by UoM (blocks the schema).
-- **DEC-20** — role model and segregation of duties (blocks auth).
 - **DEC-30/31** — order/count approval thresholds and credit-limit enforcement (blocks order acknowledgment and confirmation).

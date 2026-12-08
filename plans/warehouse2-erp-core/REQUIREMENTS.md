@@ -1,8 +1,8 @@
 # Warehouse 2 ERP Core — Domain Slice Plan
 
 - **Initiative:** `warehouse2-erp-core`
-- **Status:** Planning only. Nothing in this folder is implemented.
-- **Sources of truth:** [`CONTEXT.md`](../../CONTEXT.md), [`docs/00-domain/ERP_DOMAIN_MODEL.md`](../../docs/00-domain/ERP_DOMAIN_MODEL.md), [`docs/01-requirements/README.md`](../../docs/01-requirements/README.md), ADRs 0001–0023 in [`docs/adr/`](../../docs/adr/).
+- **Status:** Features 01–04 are implemented. The remaining features (00, 05–27) are planned, not started.
+- **Sources of truth:** [`CONTEXT.md`](../../CONTEXT.md), [`docs/00-domain/ERP_DOMAIN_MODEL.md`](../../docs/00-domain/ERP_DOMAIN_MODEL.md), [`docs/01-requirements/README.md`](../../docs/01-requirements/README.md), ADRs 0001–0025 in [`docs/adr/`](../../docs/adr/).
 - **When this plan and the model disagree:** the model wins. When the model and an ADR disagree, the later ADR wins.
 
 ## Overview
@@ -45,7 +45,7 @@ These are settled and are not reopened by this plan:
 | Money and quantities use `Decimal`, never floats; money is `NUMERIC(18,4)`, UoM precision governs quantities. | X-02, X-04, DEC-19 |
 | Close-short (`40 → 90`) requires a reason and audit; it is not an approval. | ADR-0007 |
 
-`docs/00-domain/ERP_DOMAIN_MODEL.md` §11 and `docs/01-requirements/README.md` still list DEC-02/03/04/26/27 as open. `CONTEXT.md` records them as decided. Feature 01 reconciles the two records and removes the stale wording; no behaviour is changed by that edit.
+DEC-02/03/04/26/27 are recorded as decided in `CONTEXT.md`, model §11 and `docs/01-requirements/README.md`; feature 01 reconciled the two records and removed the stale wording. DEC-19 and DEC-20 were likewise listed as open in model §11 and the requirements README until ADR-0025 recorded them as decided (implemented in features 01/04 and 03); those documents no longer list them as open, and their open-gate lists now match the Decision gates table below. No behaviour was changed by those edits.
 
 ## Decision gates
 
@@ -71,8 +71,8 @@ Open decisions must be signed off before the affected feature starts. A gate is 
 | DEC-16 | Open | Unapplied payment/credit model | 12 |
 | DEC-17 | Open | Credit note auto-applies to original invoice, excess becomes credit | 17 |
 | DEC-18 | Scope | GBP only; currency fields reserved | — |
-| DEC-19 | Open | Decimal quantities with UoM precision | 01, 04, 07 |
-| DEC-20 | Open | Multiple roles/permission grants; segregation of duties | 03 |
+| DEC-19 | Recorded | Decimal quantities with UoM precision | — |
+| DEC-20 | Recorded | Multiple roles/permission grants; segregation of duties | — |
 | DEC-21 | Recorded | Sellable stock excludes virtual locations | — |
 | DEC-22 | Open | Negative stock default and override | 07, 16 |
 | DEC-23 | Recorded | Purchase invoice `RECORDED`, sales invoice `ISSUED` | — |
@@ -86,7 +86,7 @@ Open decisions must be signed off before the affected feature starts. A gate is 
 | DEC-31 | Open | Credit limit blocks by default; permissioned override with reason | 15 |
 | DEC-32 | Recorded | Payment-run output: BACS Standard 18 | — |
 
-ADR-0009, ADR-0010, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017, ADR-0018, ADR-0019, ADR-0020, ADR-0021, ADR-0022 and ADR-0023 are recorded policies, not open gates.
+ADR-0009, ADR-0010, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017, ADR-0018, ADR-0019, ADR-0020, ADR-0021, ADR-0022, ADR-0023, ADR-0024 and ADR-0025 are recorded policies, not open gates.
 
 ## Stack
 
@@ -213,40 +213,40 @@ Also required when the OpenAPI contract changes: regenerate the client, typechec
 
 ## Features
 
-| # | Feature | Depends on | Gates | Notes |
-|---|---|---|---|---|
-| 00 | Opening balances and go-live cutover | 03, 04, 05, 06, 06A, 07, 11, 17, 21 | — | Cutover state, CSV imports for trial balance, AR, AP and stock, reconciliations, sign-off; built last despite its number |
-| 01 | Domain foundation and API conventions | — | DEC-19 | Money, UoM precision, document base, document lineage, audit, numbering, idempotency, outbox, jobs, shared CSV import engine |
-| 02 | Frontend shell and generated client | 01 | — | App frame, accordion nav, themes, typed client, auth shell |
-| 03 | Identity, permissions and approvals | 01, 02 | DEC-20 | RBAC, sessions, MFA, re-authentication, break-glass, approval records |
-| 04 | Product, UoM and warehouse master | 01, 02, 03 | DEC-19 | Parallel with 05; unit weight/volume for charges |
-| 05 | Supplier and customer master | 01, 02, 03 | — | Parallel with 04; bank details encrypted and permissioned |
-| 06 | Ledger core | 01, 03 | — | CoA, fiscal calendar and cutoffs, journals, VAT setup |
-| 06A | GL account determination | 01, 03, 04, 05, 06 | — | Rule table, visible accounts, control accounts, VAT-code accounts, non-stock roles |
-| 06B | Journal templates and recurring journals | 01, 03, 06 | — | Templates, calendar suggestions, scheduled automatic reversal |
-| 06C | Document charges | 04, 06A | — | Charge definitions, flat/weight/volume calculation, shared charges panel |
-| 06D | Accounting dimensions | 04, 05, 06, 06A | — | Generic registry, defaults, journal capture, document map; built before 07, 09 and 15 |
-| 07 | Stock engine | 04, 06A, 06D | DEC-19, DEC-22, DEC-29 | Balances, movements, WAC, valuation |
-| 08 | Lots and serials | 07 | DEC-05, DEC-06 | Lot master, per-location balances, FEFO/FIFO, traceability |
-| 09 | Purchase orders | 03, 04, 05, 06C, 06D | DEC-30 | Parallel with 14; header charges |
-| 10 | Goods receipt and discrepancies | 06A, 06C, 07, 08, 09 | DEC-09 | GRN, stock IN, GRNI, over/under receipt, receipt charges |
-| 11 | Purchase invoices and three-way match | 06A, 06C, 09, 10 | DEC-25 | Invoice recording, match, PPV, expensed charges |
-| 12 | Supplier payments, purchase returns and performance | 06A, 11 | DEC-16, DEC-17 | Builds the shared payment/credit aggregate; feature 24 consumes it |
-| 13 | Bank accounts and reconciliation | 06, 12 | — | Statement import, matching, reconciliation |
-| 14 | Customer pricing | 04, 05 | DEC-07 | Parallel with 09 |
-| 15 | Sales orders, credit and acknowledgment | 03, 05, 06C, 06D, 14 | DEC-30, DEC-31 | SO lifecycle, credit check, confirmation, header charges |
-| 16 | Allocation, picking, packing and shipping | 06A, 06C, 07, 08, 15 | — | Reservations, pick/pack/ship, COGS at shipment, shipment charges |
-| 17 | Sales invoices, receipts, credit notes and returns | 06A, 06C, 12, 16 | DEC-14, DEC-15, DEC-24, DEC-28 | Reuses the payment aggregate from 12; charge income |
-| 18 | Forecasting and reorder suggestions | 04, 07, 09 | DEC-08, DEC-12 | Forecast, ROP, safety stock, suggestions |
-| 19 | Planned POs and release | 09, 18 | DEC-30 | Separate aggregate; release creates a PO |
-| 20 | Stock counts | 03, 06A, 07 | DEC-13, DEC-30 | Count session, approval, adjustment posting |
-| 21 | Reporting and dashboard | 06, 06A, 07, 11, 12, 13, 17, 18, 19, 20 | DEC-15, DEC-28 | Read-only; posted records only; async exports |
-| 22 | Query report writer | 01, 03, 21 | — | Dedicated reporting role; visual + raw SQL; read-only; timeout, row cap, audit |
-| 23 | Bulk master data import | 01, 04, 05, 06C, 14 | — | Templates, dry run, per-row errors, create/update, import centre; master data only |
-| 24 | Payment runs | 12, 13 | DEC-16, DEC-32 | Proposal, review, confirm, bank file and remittances; reuses the payment aggregate |
-| 25 | Customer statements and credit control | 17, 21 | — | Statements, reminder policies and suggestions, disputes, promises, credit holds, customer history |
-| 26 | Budgets and budget-vs-actual | 06, 06D, 21 | — | Versioned budgets by account, period and dimension; spread, copy, import and variance |
-| 27 | Attachments and document files | 01, 02, 03 | — | Content-addressed store, allowlisted links, shared panel, supersede, cleanup, metadata search |
+| # | Feature | Depends on | Gates | Status | Notes |
+|---|---|---|---|---|---|
+| 00 | Opening balances and go-live cutover | 03, 04, 05, 06, 06A, 07, 11, 17, 21 | — | Not started | Cutover state, CSV imports for trial balance, AR, AP and stock, reconciliations, sign-off; built last despite its number |
+| 01 | Domain foundation and API conventions | — | DEC-19 Recorded | Done | Money, UoM precision, document base, document lineage, audit, numbering, idempotency, outbox, jobs, shared CSV import engine |
+| 02 | Frontend shell and generated client | 01 | — | Done | App frame, accordion nav, themes, typed client, auth shell |
+| 03 | Identity, permissions and approvals | 01, 02 | DEC-20 Recorded | Done | RBAC, sessions, MFA, re-authentication, break-glass, approval records |
+| 04 | Product, UoM and warehouse master | 01, 02, 03 | DEC-19 Recorded | Done | Parallel with 05; unit weight/volume for charges |
+| 05 | Supplier and customer master | 01, 02, 03 | — | Not started | Parallel with 04; bank details encrypted and permissioned |
+| 06 | Ledger core | 01, 03 | — | Not started | CoA, fiscal calendar and cutoffs, journals, VAT setup |
+| 06A | GL account determination | 01, 03, 04, 05, 06 | — | Not started | Rule table, visible accounts, control accounts, VAT-code accounts, non-stock roles |
+| 06B | Journal templates and recurring journals | 01, 03, 06 | — | Not started | Templates, calendar suggestions, scheduled automatic reversal |
+| 06C | Document charges | 04, 06A | — | Not started | Charge definitions, flat/weight/volume calculation, shared charges panel |
+| 06D | Accounting dimensions | 04, 05, 06, 06A | — | Not started | Generic registry, defaults, journal capture, document map; built before 07, 09 and 15 |
+| 07 | Stock engine | 04, 06A, 06D | DEC-22, DEC-29 | Not started | Balances, movements, WAC, valuation |
+| 08 | Lots and serials | 07 | DEC-05, DEC-06 | Not started | Lot master, per-location balances, FEFO/FIFO, traceability |
+| 09 | Purchase orders | 03, 04, 05, 06C, 06D | DEC-30 | Not started | Parallel with 14; header charges |
+| 10 | Goods receipt and discrepancies | 06A, 06C, 07, 08, 09 | DEC-09 | Not started | GRN, stock IN, GRNI, over/under receipt, receipt charges |
+| 11 | Purchase invoices and three-way match | 06A, 06C, 09, 10 | DEC-25 | Not started | Invoice recording, match, PPV, expensed charges |
+| 12 | Supplier payments, purchase returns and performance | 06A, 11 | DEC-16, DEC-17 | Not started | Builds the shared payment/credit aggregate; feature 24 consumes it |
+| 13 | Bank accounts and reconciliation | 06, 12 | — | Not started | Statement import, matching, reconciliation |
+| 14 | Customer pricing | 04, 05 | DEC-07 | Not started | Parallel with 09 |
+| 15 | Sales orders, credit and acknowledgment | 03, 05, 06C, 06D, 14 | DEC-30, DEC-31 | Not started | SO lifecycle, credit check, confirmation, header charges |
+| 16 | Allocation, picking, packing and shipping | 06A, 06C, 07, 08, 15 | — | Not started | Reservations, pick/pack/ship, COGS at shipment, shipment charges |
+| 17 | Sales invoices, receipts, credit notes and returns | 06A, 06C, 12, 16 | DEC-14, DEC-15, DEC-24, DEC-28 | Not started | Reuses the payment aggregate from 12; charge income |
+| 18 | Forecasting and reorder suggestions | 04, 07, 09 | DEC-08, DEC-12 | Not started | Forecast, ROP, safety stock, suggestions |
+| 19 | Planned POs and release | 09, 18 | DEC-30 | Not started | Separate aggregate; release creates a PO |
+| 20 | Stock counts | 03, 06A, 07 | DEC-13, DEC-30 | Not started | Count session, approval, adjustment posting |
+| 21 | Reporting and dashboard | 06, 06A, 07, 11, 12, 13, 17, 18, 19, 20 | DEC-15, DEC-28 | Not started | Read-only; posted records only; async exports |
+| 22 | Query report writer | 01, 03, 21 | — | Not started | Dedicated reporting role; visual + raw SQL; read-only; timeout, row cap, audit |
+| 23 | Bulk master data import | 01, 04, 05, 06C, 14 | — | Not started | Templates, dry run, per-row errors, create/update, import centre; master data only |
+| 24 | Payment runs | 12, 13 | DEC-16, DEC-32 | Not started | Proposal, review, confirm, bank file and remittances; reuses the payment aggregate |
+| 25 | Customer statements and credit control | 17, 21 | — | Not started | Statements, reminder policies and suggestions, disputes, promises, credit holds, customer history |
+| 26 | Budgets and budget-vs-actual | 06, 06D, 21 | — | Not started | Versioned budgets by account, period and dimension; spread, copy, import and variance |
+| 27 | Attachments and document files | 01, 02, 03 | — | Not started | Content-addressed store, allowlisted links, shared panel, supersede, cleanup, metadata search |
 
 Feature 02 is the UI prerequisite for every feature that ships screens. Backend work can start before the shell is finished, but a feature is not done until its screens use the shell and the generated client.
 

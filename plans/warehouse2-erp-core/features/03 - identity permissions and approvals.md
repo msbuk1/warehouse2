@@ -30,13 +30,13 @@
 
 ## Acceptance Criteria
 
-- [ ] A route without a declared scope fails a test; public routes are allow-listed.
-- [ ] An unauthenticated request returns `401`; an authenticated request without the scope returns `403`.
-- [ ] A user with conflicting create/approve duties is blocked unless both permissions are granted explicitly and the action is audited.
-- [ ] Idle and absolute session timeouts are enforced; privileged actions require re-authentication.
-- [ ] Admin and finance users cannot sign in without MFA.
-- [ ] Break-glass access requires a reason, expires, and appears in the audit view.
-- [ ] An approval records actor, timestamp, threshold, reason and value; document status is unchanged by approval.
+- [x] A route without a declared scope fails a test; public routes are allow-listed.
+- [x] An unauthenticated request returns `401`; an authenticated request without the scope returns `403`.
+- [x] A user with conflicting create/approve duties is blocked unless both permissions are granted explicitly and the action is audited.
+- [x] Idle and absolute session timeouts are enforced; privileged actions require re-authentication.
+- [x] Admin and finance users cannot sign in without MFA.
+- [x] Break-glass access requires a reason, expires, and appears in the audit view.
+- [x] An approval records actor, timestamp, threshold, reason and value; document status is unchanged by approval.
 - [ ] Bank-detail reads and writes are permission-gated and audited.
-- [ ] UI screens work at 1440×900 and 1024×768; the approval inbox has loading, empty and error states.
-- [ ] Quality gates pass for backend and frontend, including the migration round trip.
+- [x] UI screens work at 1440×900 and 1024×768; the approval inbox has loading, empty and error states.
+- [x] Quality gates pass for backend and frontend, including the migration round trip.

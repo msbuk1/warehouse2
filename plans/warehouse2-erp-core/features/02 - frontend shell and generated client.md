@@ -30,11 +30,11 @@
 
 ## Acceptance Criteria
 
-- [ ] `npm run lint`, `npx tsc --noEmit`, `npm run build` and `npx playwright test` pass.
-- [ ] The shell matches the `DESIGN.md` frame and component contracts at 1440×900 and 1024×768; the drawer works at 390×844.
-- [ ] The accordion is closed on first paint, opens one group at a time and exposes the correct ARIA attributes.
-- [ ] All five themes and both modes render without contrast regressions; Classic KPI cells use four distinct hues and AS/400 uses ink levels.
-- [ ] The generated client matches the current `/openapi.json`; regenerating produces no uncommitted diff.
-- [ ] Route guards redirect unauthenticated users and show the no-permission screen for a missing scope.
-- [ ] The Playwright smoke test passes with no console errors.
-- [ ] `frontend/README.md` records the package manager, client generator and run commands.
+- [x] `npm run lint`, `npx tsc --noEmit`, `npm run build` and `npx playwright test` pass.
+- [x] The shell matches the `DESIGN.md` frame and component contracts at 1440×900 and 1024×768; the drawer works at 390×844.
+- [x] The accordion is closed on first paint, opens one group at a time and exposes the correct ARIA attributes.
+- [x] All five themes and both modes render without contrast regressions; Classic KPI cells use four distinct hues and AS/400 uses ink levels.
+- [x] The generated client matches the current `/openapi.json`; regenerating produces no uncommitted diff.
+- [x] Route guards redirect unauthenticated users and show the no-permission screen for a missing scope.
+- [x] The Playwright smoke test passes with no console errors.
+- [x] `frontend/README.md` records the package manager, client generator and run commands.

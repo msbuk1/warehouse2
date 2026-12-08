@@ -37,15 +37,15 @@
 
 ## Acceptance Criteria
 
-- [ ] Money and quantity columns are `NUMERIC(18,4)`; no float column or float conversion exists on the API boundary.
-- [ ] `Uom.precision` is enforced in the quantity primitive and covered by a test.
-- [ ] Document numbers are unique per type/day and survive a concurrent create test.
-- [ ] A replayed write with the same `Idempotency-Key` returns the stored result; a different payload returns `409`.
-- [ ] An `If-Match` mismatch returns `409` and writes nothing.
+- [x] Money and quantity columns are `NUMERIC(18,4)`; no float column or float conversion exists on the API boundary.
+- [x] `Uom.precision` is enforced in the quantity primitive and covered by a test.
+- [x] Document numbers are unique per type/day and survive a concurrent create test.
+- [x] A replayed write with the same `Idempotency-Key` returns the stored result; a different payload returns `409`.
+- [x] An `If-Match` mismatch returns `409` and writes nothing.
 - [ ] State changes produce an audit record; stock and journal tables are append-only by construction.
-- [ ] A generated line cannot reference a line from a different header; the chain view walks order → delivery → invoice → credit/return and purchase order → receipt → invoice → debit/return.
-- [ ] The outbox row and the domain change commit or roll back together.
-- [ ] The import engine validates whole files, supports dry run, commits atomically, is idempotent by checksum and audits every batch.
-- [ ] `202 + /api/v1/jobs/{id}` works for a sample long-running job.
-- [ ] DEC-02/03/04/26/27 are recorded once as decided; open gates remain listed.
-- [ ] Quality gates pass: `ruff check`, `ruff format --check`, `mypy app`, `pytest`, and the Alembic upgrade/downgrade/upgrade round trip from an empty database.
+- [x] A generated line cannot reference a line from a different header; the chain view walks order → delivery → invoice → credit/return and purchase order → receipt → invoice → debit/return.
+- [x] The outbox row and the domain change commit or roll back together.
+- [x] The import engine validates whole files, supports dry run, commits atomically, is idempotent by checksum and audits every batch.
+- [x] `202 + /api/v1/jobs/{id}` works for a sample long-running job.
+- [x] DEC-02/03/04/26/27 are recorded once as decided; open gates remain listed.
+- [x] Quality gates pass: `ruff check`, `ruff format --check`, `mypy app`, `pytest`, and the Alembic upgrade/downgrade/upgrade round trip from an empty database.

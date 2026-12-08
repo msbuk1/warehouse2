@@ -28,12 +28,12 @@
 
 ## Acceptance Criteria
 
-- [ ] A quantity that exceeds the UoM precision is rejected by the API and the service.
-- [ ] Product, warehouse and location codes are unique and immutable after use.
-- [ ] A referenced product, warehouse or location can be deactivated but not deleted.
-- [ ] Products store non-negative unit weight and volume; the values are available to the charge calculation.
-- [ ] Virtual locations are identified and excluded from sellable-stock queries.
-- [ ] The product/warehouse link is unique and ready for the planning fields.
-- [ ] The product list and form match `DESIGN.md`; the product form uses the record picker for UoM and warehouse, not free text.
-- [ ] Every endpoint declares a permission scope; writes are idempotent and audited.
-- [ ] Quality gates pass for backend and frontend, including the migration round trip.
+- [x] A quantity that exceeds the UoM precision is rejected by the API and the service.
+- [x] Product, warehouse and location codes are unique and immutable after use.
+- [x] A referenced product, warehouse or location can be deactivated but not deleted.
+- [x] Products store non-negative unit weight and volume; the values are available to the charge calculation.
+- [x] Virtual locations are identified and excluded from sellable-stock queries.
+- [x] The product/warehouse link is unique and ready for the planning fields.
+- [x] The product list and form match `DESIGN.md`; the product form uses the record picker for UoM and warehouse, not free text.
+- [x] Every endpoint declares a permission scope; writes are idempotent and audited.
+- [x] Quality gates pass for backend and frontend, including the migration round trip.
