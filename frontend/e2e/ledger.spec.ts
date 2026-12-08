@@ -1,0 +1,586 @@
+import { expect, test, type Page, type Route } from "@playwright/test";
+
+import type { AuthUser } from "../src/features/auth/auth-adapter";
+
+const ACCOUNT_ASSETS_ID = "00000000-0000-0000-0000-000000001001";
+const ACCOUNT_CASH_ID = "00000000-0000-0000-0000-000000001002";
+const ACCOUNT_AR_ID = "00000000-0000-0000-0000-000000001003";
+const ACCOUNT_REVENUE_ID = "00000000-0000-0000-0000-000000001004";
+const ACCOUNT_COGS_ID = "00000000-0000-0000-0000-000000001005";
+const JOURNAL_1_ID = "00000000-0000-0000-0000-000000002001";
+const JOURNAL_2_ID = "00000000-0000-0000-0000-000000002002";
+const JOURNAL_3_ID = "00000000-0000-0000-0000-000000002003";
+const JOURNAL_4_ID = "00000000-0000-0000-0000-000000002004";
+const NEW_JOURNAL_ID = "00000000-0000-0000-0000-000000002099";
+const IMPORTED_JOURNAL_ID = "00000000-0000-0000-0000-000000002100";
+const FISCAL_YEAR_ID = "00000000-0000-0000-0000-000000003001";
+
+const FULL_PERMISSIONS = [
+  "dashboard:view",
+  "accounting:account:view",
+  "accounting:account:edit",
+  "accounting:journal:view",
+  "accounting:journal:create",
+  "accounting:journal:post",
+  "accounting:journal:reverse",
+  "accounting:period:close",
+  "accounting:period:reopen",
+  "accounting:fiscalyear:close",
+  "accounting:settings:view",
+  "accounting:settings:edit",
+  "accounting:vat:view",
+  "accounting:vat:edit",
+];
+
+const BASE_USER = {
+  id: "00000000-0000-0000-0000-000000000001",
+  login: "MSBUK1",
+  displayName: "MSBUK1",
+  role: "ADMINISTRATOR",
+  roles: ["ADMINISTRATOR"],
+  explicitPermissions: [],
+  locationScope: null,
+  theme: "as400" as const,
+  themeMode: "dark" as const,
+  breakGlass: [],
+  reauthenticatedUntil: null,
+};
+
+const ACCOUNTS = [
+  {
+    id: ACCOUNT_ASSETS_ID,
+    code: "1000",
+    name: "Assets",
+    account_type: "ASSET",
+    parent_id: null,
+    is_header: true,
+    is_control: false,
+    is_system: false,
+    is_active: true,
+  },
+  {
+    id: ACCOUNT_CASH_ID,
+    code: "1100",
+    name: "Cash at Bank",
+    account_type: "ASSET",
+    parent_id: ACCOUNT_ASSETS_ID,
+    is_header: false,
+    is_control: false,
+    is_system: true,
+    is_active: true,
+  },
+  {
+    id: ACCOUNT_AR_ID,
+    code: "1200",
+    name: "Accounts Receivable",
+    account_type: "ASSET",
+    parent_id: ACCOUNT_ASSETS_ID,
+    is_header: false,
+    is_control: true,
+    is_system: true,
+    is_active: true,
+  },
+  {
+    id: ACCOUNT_REVENUE_ID,
+    code: "4100",
+    name: "Sales Revenue",
+    account_type: "REVENUE",
+    parent_id: null,
+    is_header: false,
+    is_control: false,
+    is_system: true,
+    is_active: true,
+  },
+  {
+    id: ACCOUNT_COGS_ID,
+    code: "5100",
+    name: "Cost of Sales",
+    account_type: "EXPENSE",
+    parent_id: null,
+    is_header: false,
+    is_control: false,
+    is_system: true,
+    is_active: true,
+  },
+];
+
+function journalLines() {
+  return [
+    {
+      id: "00000000-0000-0000-0000-000000002101",
+      line_number: 1,
+      account_id: ACCOUNT_CASH_ID,
+      account_code: "1100",
+      account_name: "Cash at Bank",
+      debit: "100.00",
+      credit: "0.00",
+      description: "Receipt",
+    },
+    {
+      id: "00000000-0000-0000-0000-000000002102",
+      line_number: 2,
+      account_id: ACCOUNT_REVENUE_ID,
+      account_code: "4100",
+      account_name: "Sales Revenue",
+      debit: "0.00",
+      credit: "100.00",
+      description: "Sale",
+    },
+  ];
+}
+
+const JOURNALS = [
+  {
+    id: JOURNAL_1_ID,
+    journal_number: "JE-2026-001",
+    document_date: "2026-04-01",
+    accounting_date: "2026-04-01",
+    description: "Opening accrual",
+    status: "POSTED",
+    is_closing: false,
+    closing_fiscal_year_id: null,
+    reverses_id: null,
+    reversed_by_id: null,
+    total_debit: "100.00",
+    total_credit: "100.00",
+    source_type: null,
+    source_id: null,
+    created_at: "2026-04-01T09:00:00Z",
+    lines: journalLines(),
+  },
+  {
+    id: JOURNAL_2_ID,
+    journal_number: "JE-2026-002",
+    document_date: "2026-03-31",
+    accounting_date: "2026-03-31",
+    description: "Year-end close",
+    status: "POSTED",
+    is_closing: true,
+    closing_fiscal_year_id: FISCAL_YEAR_ID,
+    reverses_id: null,
+    reversed_by_id: null,
+    total_debit: "250.00",
+    total_credit: "250.00",
+    source_type: null,
+    source_id: null,
+    created_at: "2026-04-01T10:00:00Z",
+    lines: journalLines(),
+  },
+  {
+    id: JOURNAL_3_ID,
+    journal_number: "JE-2026-003",
+    document_date: "2026-04-02",
+    accounting_date: "2026-04-02",
+    description: "Duplicate posting",
+    status: "REVERSED",
+    is_closing: false,
+    closing_fiscal_year_id: null,
+    reverses_id: null,
+    reversed_by_id: JOURNAL_4_ID,
+    total_debit: "100.00",
+    total_credit: "100.00",
+    source_type: null,
+    source_id: null,
+    created_at: "2026-04-02T09:00:00Z",
+    lines: journalLines(),
+  },
+  {
+    id: JOURNAL_4_ID,
+    journal_number: "JE-2026-004",
+    document_date: "2026-04-03",
+    accounting_date: "2026-04-03",
+    description: "Reversal of JE-2026-003",
+    status: "POSTED",
+    is_closing: false,
+    closing_fiscal_year_id: null,
+    reverses_id: JOURNAL_3_ID,
+    reversed_by_id: null,
+    total_debit: "100.00",
+    total_credit: "100.00",
+    source_type: null,
+    source_id: null,
+    created_at: "2026-04-03T09:00:00Z",
+    lines: journalLines(),
+  },
+];
+
+function period(number: number, status: string) {
+  const startMonth = 3 + number; // April 2026 is period 01.
+  const year = startMonth > 12 ? 2027 : 2026;
+  const month = startMonth > 12 ? startMonth - 12 : startMonth;
+  const pad = (value: number) => String(value).padStart(2, "0");
+  const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const apCutoff = new Date(Date.UTC(year, month - 1, lastDay) + 5 * 86400000);
+  const apText = `${apCutoff.getUTCFullYear()}-${pad(apCutoff.getUTCMonth() + 1)}-${pad(apCutoff.getUTCDate())}`;
+  return {
+    id: `00000000-0000-0000-0000-0000000031${String(number).padStart(2, "0")}`,
+    fiscal_year_id: FISCAL_YEAR_ID,
+    period_number: number,
+    start_date: `${year}-${pad(month)}-01`,
+    end_date: `${year}-${pad(month)}-${pad(lastDay)}`,
+    status,
+    ar_cutoff_date: `${year}-${pad(month)}-${pad(lastDay)}`,
+    ap_cutoff_date: apText,
+  };
+}
+
+const FISCAL_YEAR = {
+  id: FISCAL_YEAR_ID,
+  name: "FY 2026/27",
+  start_month: 4,
+  start_date: "2026-04-01",
+  end_date: "2027-03-31",
+  status: "OPEN",
+  periods: [
+    period(1, "OPEN"),
+    period(2, "OPEN"),
+    ...Array.from({ length: 10 }, (_, i) => period(i + 3, "CLOSED")),
+  ],
+};
+
+function authUser(permissions: string[]): AuthUser {
+  return { ...BASE_USER, permissions };
+}
+
+function wireUser(user: AuthUser) {
+  return {
+    id: user.id,
+    login: user.login,
+    display_name: user.displayName,
+    role: user.role,
+    roles: user.roles,
+    permissions: user.permissions,
+    explicit_permissions: user.explicitPermissions,
+    location_scope: user.locationScope,
+    theme: user.theme,
+    theme_mode: user.themeMode,
+    break_glass: [],
+    reauthenticated_until: null,
+  };
+}
+
+async function mockSession(page: Page, permissions: string[]) {
+  const body = JSON.stringify({
+    status: "authenticated",
+    user: wireUser(authUser(permissions)),
+  });
+  await page.route("**/api/v1/auth/session", (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body }),
+  );
+  await page.route("**/api/v1/auth/preferences", (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body }),
+  );
+  await page.route("**/api/v1/auth/sign-out", (route) =>
+    route.fulfill({ status: 204, body: "" }),
+  );
+}
+
+function pagePayload<T>(data: T[]) {
+  return JSON.stringify({
+    data,
+    pagination: { page: 1, page_size: 20, total: data.length, pages: 1 },
+  });
+}
+
+function json(route: Route, body: unknown, status = 200, etag?: string) {
+  return route.fulfill({
+    status,
+    contentType: "application/json",
+    headers: etag ? { ETag: etag } : undefined,
+    body: JSON.stringify(body),
+  });
+}
+
+async function mockAccounts(page: Page) {
+  await page.route("**/api/v1/accounts**", async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (request.method() === "GET" && url.pathname === "/api/v1/accounts") {
+      return json(route, JSON.parse(pagePayload(ACCOUNTS)));
+    }
+    if (
+      request.method() === "GET" &&
+      /^\/api\/v1\/accounts\/[^/]+$/.test(url.pathname)
+    ) {
+      const id = url.pathname.split("/").pop();
+      const record = ACCOUNTS.find((row) => row.id === id) ?? ACCOUNTS[0];
+      return json(route, record, 200, '"1"');
+    }
+    return route.fallback();
+  });
+}
+
+interface JournalMockState {
+  postBody: Record<string, unknown> | null;
+  reverseId: string | null;
+}
+
+async function mockJournals(page: Page, state: JournalMockState) {
+  const created = {
+    ...JOURNALS[0],
+    id: NEW_JOURNAL_ID,
+    journal_number: "JE-2026-099",
+    lines: journalLines(),
+  };
+  const imported = {
+    ...JOURNALS[0],
+    id: IMPORTED_JOURNAL_ID,
+    journal_number: "JE-2026-100",
+    description: "CSV import",
+    lines: journalLines(),
+  };
+  const byId = new Map([
+    ...JOURNALS.map((row) => [row.id, row] as const),
+    [NEW_JOURNAL_ID, created] as const,
+    [IMPORTED_JOURNAL_ID, imported] as const,
+  ]);
+
+  await page.route("**/api/v1/journals**", async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (
+      request.method() === "POST" &&
+      url.pathname === "/api/v1/journals/import"
+    ) {
+      return json(route, imported, 201);
+    }
+    if (request.method() === "GET" && url.pathname === "/api/v1/journals") {
+      return json(route, JSON.parse(pagePayload(JOURNALS.slice(0, 3))));
+    }
+    if (request.method() === "POST" && url.pathname === "/api/v1/journals") {
+      state.postBody = request.postDataJSON() as Record<string, unknown>;
+      return json(route, created, 201);
+    }
+    const reverseMatch = url.pathname.match(
+      /^\/api\/v1\/journals\/([^/]+)\/reverse$/,
+    );
+    if (request.method() === "POST" && reverseMatch) {
+      state.reverseId = reverseMatch[1] ?? "";
+      return json(route, JOURNALS[3], 201);
+    }
+    if (
+      request.method() === "GET" &&
+      /^\/api\/v1\/journals\/[^/]+$/.test(url.pathname)
+    ) {
+      const id = url.pathname.split("/").pop() ?? "";
+      const record = byId.get(id) ?? JOURNALS[0];
+      return json(route, record);
+    }
+    return route.fallback();
+  });
+}
+
+async function mockFiscalCalendar(page: Page) {
+  await page.route("**/api/v1/fiscal-years**", async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (request.method() === "GET" && url.pathname === "/api/v1/fiscal-years") {
+      return json(route, [FISCAL_YEAR]);
+    }
+    return route.fallback();
+  });
+  await page.route("**/api/v1/accounting-settings**", async (route) => {
+    const request = route.request();
+    if (request.method() === "GET") {
+      return json(route, { fiscal_year_start_month: 4, ap_cutoff_days: 5 });
+    }
+    if (request.method() === "PATCH") {
+      const body = request.postDataJSON() as Record<string, unknown>;
+      return json(route, body);
+    }
+    return route.fallback();
+  });
+}
+
+async function selectLineAccount(
+  page: Page,
+  lineNumber: number,
+  code: string,
+  name: string,
+) {
+  await page
+    .getByRole("button", { name: `Browse account for line ${lineNumber}` })
+    .click();
+  const dialog = page.getByRole("dialog");
+  await expect(
+    dialog.getByRole("heading", { name: "SELECT ACCOUNT" }),
+  ).toBeVisible();
+  await dialog.getByPlaceholder("SEARCH CODE OR NAME").fill(code);
+  await dialog.getByRole("row").filter({ hasText: name }).click();
+  await expect(page.locator(`#journal-line-${lineNumber - 1}-account`)).toHaveValue(
+    `${code} · ${name}`,
+  );
+}
+
+test("accounts list renders system accounts with flags", async ({ page }) => {
+  await mockSession(page, FULL_PERMISSIONS);
+  await mockAccounts(page);
+
+  await page.goto("/finance/accounts");
+
+  await expect(
+    page.getByRole("heading", { name: "ACCOUNTS", exact: true }),
+  ).toBeVisible();
+  const table = page.locator(".data-table");
+  await expect(table.getByText("1100", { exact: true })).toBeVisible();
+  await expect(table.getByText("Cash at Bank")).toBeVisible();
+  await expect(table.getByText("[ SYSTEM ]").first()).toBeVisible();
+  await expect(table.getByText("[ HEADER ]")).toBeVisible();
+  await expect(table.getByText("[ CONTROL ]")).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "[ NEW ACCOUNT ]" }),
+  ).toBeVisible();
+});
+
+test("journal entry disables posting until balanced and posts decimal strings", async ({
+  page,
+}) => {
+  const state: JournalMockState = { postBody: null, reverseId: null };
+  await mockSession(page, FULL_PERMISSIONS);
+  await mockAccounts(page);
+  await mockJournals(page, state);
+
+  await page.goto("/finance/journals/new");
+  await expect(
+    page.getByRole("heading", { name: "NEW JOURNAL" }),
+  ).toBeVisible();
+
+  await selectLineAccount(page, 1, "1100", "Cash at Bank");
+  await selectLineAccount(page, 2, "4100", "Sales Revenue");
+
+  await page.locator("#journal-line-0-debit").fill("100.00");
+  await page.locator("#journal-line-1-credit").fill("50.00");
+
+  await expect(page.getByText(/OUT OF BALANCE/)).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "[ POST ]" }),
+  ).toBeDisabled();
+
+  await page.getByRole("button", { name: "[ ADD LINE ]" }).click();
+  await expect(page.locator("#journal-line-2-account")).toBeVisible();
+  await page.getByRole("button", { name: "Remove line 3" }).click();
+  await expect(page.locator("#journal-line-2-account")).toHaveCount(0);
+
+  await page.locator("#journal-line-1-credit").fill("100.00");
+  await expect(page.getByText("[ BALANCED ]")).toBeVisible();
+  await expect(page.getByRole("button", { name: "[ POST ]" })).toBeEnabled();
+
+  await page.getByRole("button", { name: "[ POST ]" }).click();
+
+  await expect
+    .poll(() => state.postBody)
+    .not.toBeNull();
+  const body = state.postBody as {
+    document_date: string;
+    lines: { account_id: string; debit: string; credit: string }[];
+  };
+  expect(body.document_date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  expect(body.lines).toHaveLength(2);
+  expect(body.lines[0]).toMatchObject({
+    account_id: ACCOUNT_CASH_ID,
+    debit: "100.00",
+    credit: "0.00",
+  });
+  expect(body.lines[1]).toMatchObject({
+    account_id: ACCOUNT_REVENUE_ID,
+    debit: "0.00",
+    credit: "100.00",
+  });
+  await expect(page).toHaveURL(
+    new RegExp(`/finance/journals/${NEW_JOURNAL_ID}$`),
+  );
+});
+
+test("journal list shows closing marker, reverse action and reversed-by link", async ({
+  page,
+}) => {
+  const state: JournalMockState = { postBody: null, reverseId: null };
+  await mockSession(page, FULL_PERMISSIONS);
+  await mockJournals(page, state);
+
+  await page.goto("/finance/journals");
+
+  const table = page.locator(".data-table");
+  await expect(table.getByText("JE-2026-002")).toBeVisible();
+  await expect(table.getByText("[ CLOSING ]")).toBeVisible();
+  await expect(table.getByText(/REVERSED BY/)).toBeVisible();
+  await expect(
+    table.getByRole("button", { name: "[ REVERSE ]" }).first(),
+  ).toBeVisible();
+
+  await table.getByRole("button", { name: "[ REVERSE ]" }).first().click();
+  const dialog = page.getByRole("dialog");
+  await expect(
+    dialog.getByRole("heading", { name: "REVERSE JOURNAL" }),
+  ).toBeVisible();
+  await dialog.getByPlaceholder("E.G. POSTED IN ERROR").fill("POSTED IN ERROR");
+  await dialog.getByRole("button", { name: "[ REVERSE ]" }).click();
+
+  await expect.poll(() => state.reverseId).toBe(JOURNAL_1_ID);
+});
+
+test("CSV import posts and opens the created journal", async ({ page }) => {
+  const state: JournalMockState = { postBody: null, reverseId: null };
+  await mockSession(page, FULL_PERMISSIONS);
+  await mockJournals(page, state);
+
+  await page.goto("/finance/journals");
+
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "journal.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("account,debit,credit,description\n1100,100.00,0,Receipt\n4100,0,100.00,Sale\n"),
+  });
+
+  await expect(page).toHaveURL(
+    new RegExp(`/finance/journals/${IMPORTED_JOURNAL_ID}$`),
+  );
+  await expect(
+    page.getByRole("heading", { name: "JE-2026-100" }),
+  ).toBeVisible();
+});
+
+test("periods page renders cutoffs and disables out-of-order closes", async ({
+  page,
+}) => {
+  await mockSession(page, FULL_PERMISSIONS);
+  await mockFiscalCalendar(page);
+
+  await page.goto("/finance/periods");
+
+  await expect(
+    page.getByRole("heading", { name: "PERIODS", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "FY 2026/27", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText(/2026-05-05/)).toBeVisible();
+
+  const aprilRow = page
+    .locator(".data-table tbody tr")
+    .filter({ hasText: "2026-04-01 TO 2026-04-30" });
+  const mayRow = page
+    .locator(".data-table tbody tr")
+    .filter({ hasText: "2026-05-01 TO 2026-05-31" });
+  await expect(aprilRow.getByRole("button", { name: "[ CLOSE ]" })).toBeEnabled();
+  await expect(mayRow.getByRole("button", { name: "[ CLOSE ]" })).toBeDisabled();
+
+  await expect(
+    page.getByRole("button", { name: "[ CLOSE FISCAL YEAR ]" }),
+  ).toBeDisabled();
+  await expect(page.getByText(/CLOSE ALL 12 PERIODS/)).toBeVisible();
+  await expect(page.locator("#settings-ap-days")).toHaveValue("5");
+  await expect(page.locator("#settings-start-month")).toHaveValue("4");
+});
+
+test("accounts route denies a session without the view scope", async ({
+  page,
+}) => {
+  await mockSession(page, ["dashboard:view"]);
+  await mockAccounts(page);
+
+  await page.goto("/finance/accounts");
+
+  await expect(page.getByText("NO PERMISSION")).toBeVisible();
+  await expect(page.getByText("accounting:account:view")).toBeVisible();
+});

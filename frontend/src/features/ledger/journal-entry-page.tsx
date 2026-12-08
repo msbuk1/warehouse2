@@ -1,0 +1,516 @@
+import { useMemo, useState } from "react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+import { PageHeader } from "@/components/layout/page-header";
+import { Button } from "@/components/ui/button";
+import { EntityPicker } from "@/components/ui/entity-picker";
+import { Input } from "@/components/ui/input";
+import { Panel, PanelBody, PanelFoot, PanelHead } from "@/components/ui/panel";
+import { StatusDot } from "@/components/ui/status-dot";
+import { useToast } from "@/components/ui/toast";
+import {
+  createJournal,
+  type AccountOut,
+} from "./api";
+import { apiErrorMessage } from "./errors";
+import {
+  absDifferenceDecimal,
+  decimalEquals,
+  formatMoneyGBP,
+  isPositiveDecimal,
+  isValidUnsignedDecimal,
+  normalizeDecimal,
+  sumDecimalStrings,
+  todayISODate,
+} from "./format";
+import { accountsQueryOptions } from "./queries";
+
+export interface JournalEntryPageProps {
+  canPost: boolean;
+}
+
+interface DraftLine {
+  key: string;
+  accountId: string;
+  debit: string;
+  credit: string;
+  description: string;
+}
+
+let lineCounter = 0;
+
+function blankLine(): DraftLine {
+  lineCounter += 1;
+  return {
+    key: `line-${lineCounter}`,
+    accountId: "",
+    debit: "",
+    credit: "",
+    description: "",
+  };
+}
+
+interface JournalCheck {
+  label: string;
+  value: string;
+  ok: boolean;
+}
+
+export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { showToast } = useToast();
+  const [documentDate, setDocumentDate] = useState(todayISODate());
+  const [description, setDescription] = useState("");
+  const [lines, setLines] = useState<DraftLine[]>([blankLine(), blankLine()]);
+  const [pickerLineIndex, setPickerLineIndex] = useState<number | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const accountsQuery = useQuery(accountsQueryOptions({ pageSize: 100 }));
+  const allAccounts = useMemo(
+    () => accountsQuery.data?.data ?? [],
+    [accountsQuery.data?.data],
+  );
+  const postableAccounts = useMemo(
+    () => allAccounts.filter((row) => row.is_active && !row.is_header),
+    [allAccounts],
+  );
+  const accountById = useMemo(
+    () => new Map(allAccounts.map((row) => [row.id, row])),
+    [allAccounts],
+  );
+
+  const validAmount = (value: string) =>
+    value.trim() === "" || isValidUnsignedDecimal(value.trim());
+  const amountsValid = lines.every(
+    (line) => validAmount(line.debit) && validAmount(line.credit),
+  );
+  const everyLineOneSided = lines.every((line) => {
+    const debit = line.debit.trim();
+    const credit = line.credit.trim();
+    return (
+      (isPositiveDecimal(debit) && (credit === "" || decimalEquals(credit, "0"))) ||
+      (isPositiveDecimal(credit) && (debit === "" || decimalEquals(debit, "0")))
+    );
+  });
+  const accountsPostable = lines.every((line) => {
+    if (!line.accountId) {
+      return false;
+    }
+    const account = accountById.get(line.accountId);
+    return Boolean(account && account.is_active && !account.is_header);
+  });
+
+  const totalDebit = sumDecimalStrings(
+    lines.map((line) =>
+      validAmount(line.debit) && line.debit.trim() !== "" ? line.debit.trim() : "0",
+    ),
+  );
+  const totalCredit = sumDecimalStrings(
+    lines.map((line) =>
+      validAmount(line.credit) && line.credit.trim() !== "" ? line.credit.trim() : "0",
+    ),
+  );
+  const isBalanced =
+    lines.length >= 2 &&
+    decimalEquals(totalDebit, totalCredit) &&
+    isPositiveDecimal(normalizeDecimal(totalDebit));
+
+  const checks: JournalCheck[] = [
+    {
+      label: "BALANCED",
+      value: isBalanced
+        ? "BALANCED"
+        : `DIFF ${formatMoneyGBP(absDifferenceDecimal(totalDebit, totalCredit))}`,
+      ok: isBalanced,
+    },
+    {
+      label: "TWO OR MORE LINES",
+      value: String(lines.length).padStart(2, "0"),
+      ok: lines.length >= 2,
+    },
+    {
+      label: "ONE-SIDED LINES",
+      value: everyLineOneSided ? "YES" : "NO",
+      ok: everyLineOneSided,
+    },
+    {
+      label: "ACCOUNTS POSTABLE",
+      value: accountsPostable ? "YES" : "NO",
+      ok: accountsPostable,
+    },
+    {
+      label: "AMOUNTS VALID",
+      value: amountsValid ? "YES" : "NO",
+      ok: amountsValid,
+    },
+  ];
+  const canSubmit = checks.every((check) => check.ok) && canPost;
+
+  const updateLine = (index: number, patch: Partial<DraftLine>) => {
+    setLines((current) =>
+      current.map((line, i) => (i === index ? { ...line, ...patch } : line)),
+    );
+  };
+
+  const save = useMutation({
+    mutationFn: () =>
+      createJournal({
+        document_date: documentDate,
+        description: description.trim() || null,
+        lines: lines.map((line) => ({
+          account_id: line.accountId,
+          debit: normalizeDecimal(
+            line.debit.trim() === "" ? "0" : line.debit.trim(),
+          ),
+          credit: normalizeDecimal(
+            line.credit.trim() === "" ? "0" : line.credit.trim(),
+          ),
+          description: line.description.trim() || null,
+        })),
+      }),
+    onSuccess: (created) => {
+      void queryClient.invalidateQueries({ queryKey: ["ledger", "journals"] });
+      void queryClient.invalidateQueries({ queryKey: ["ledger", "journal"] });
+      showToast("JOURNAL POSTED.");
+      void navigate({
+        to: "/finance/journals/$journalId",
+        params: { journalId: created.id },
+      });
+    },
+    onError: (error) => {
+      setFormError(
+        apiErrorMessage(error, "THE JOURNAL COULD NOT BE POSTED."),
+      );
+    },
+  });
+
+  const pickerColumns = [
+    {
+      key: "code",
+      header: "CODE",
+      render: (row: AccountOut) => <span className="sku">{row.code}</span>,
+    },
+    {
+      key: "name",
+      header: "NAME",
+      render: (row: AccountOut) => row.name,
+    },
+    {
+      key: "type",
+      header: "TYPE",
+      render: (row: AccountOut) => row.account_type,
+    },
+  ];
+
+  const isDirty =
+    description.trim() !== "" ||
+    lines.some(
+      (line) =>
+        line.accountId !== "" ||
+        line.debit.trim() !== "" ||
+        line.credit.trim() !== "" ||
+        line.description.trim() !== "",
+    );
+
+  return (
+    <>
+      <PageHeader
+        title="NEW JOURNAL"
+        subtitle="POSTS ON ENTRY · THERE IS NO DRAFT STATE"
+        breadcrumbs={[
+          { label: "FINANCE" },
+          { label: "JOURNALS", to: "/finance/journals" },
+          { label: "NEW JOURNAL" },
+        ]}
+        unsaved={isDirty}
+        actions={
+          <Link className="btn" to="/finance/journals">
+            [ CANCEL ]
+          </Link>
+        }
+      />
+      {formError ? (
+        <div className="error-state" role="alert">
+          [!] {formError}
+        </div>
+      ) : null}
+      {!canPost ? (
+        <div className="error-state" role="alert">
+          [!] accounting:journal:post IS REQUIRED TO POST A JOURNAL.
+        </div>
+      ) : null}
+      <div className="document-layout">
+        <div className="stack">
+          <Panel aria-labelledby="journal-entry-meta-title">
+            <PanelHead title="JOURNAL" id="journal-entry-meta-title" meta="ENTRY" />
+            <div className="doc-meta-grid">
+              <div className="doc-meta-cell">
+                <span className="doc-meta-label">DOCUMENT DATE</span>
+                <Input
+                  id="journal-document-date"
+                  type="date"
+                  aria-label="Document date"
+                  value={documentDate}
+                  onChange={(event) => setDocumentDate(event.target.value)}
+                />
+              </div>
+              <div className="doc-meta-cell">
+                <span className="doc-meta-label">ACCOUNTING DATE</span>
+                <span className="doc-meta-value is-dim">
+                  RESOLVED BY THE SERVER
+                </span>
+              </div>
+              <div className="doc-meta-cell">
+                <span className="doc-meta-label">DESCRIPTION</span>
+                <Input
+                  id="journal-description"
+                  aria-label="Journal description"
+                  value={description}
+                  autoComplete="off"
+                  placeholder="E.G. MONTH END ACCRUAL"
+                  onChange={(event) => setDescription(event.target.value)}
+                />
+              </div>
+            </div>
+          </Panel>
+
+          <Panel aria-labelledby="journal-entry-lines-title">
+            <PanelHead
+              title="LINES"
+              id="journal-entry-lines-title"
+              meta={`${String(lines.length).padStart(2, "0")} LINES`}
+            />
+            <div className="table-scroll">
+              <table className="data-table doc-table">
+                <caption className="sr-only">
+                  Journal lines with account, description, debit and credit.
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col" className="col-account">
+                      ACCOUNT
+                    </th>
+                    <th scope="col">DESCRIPTION</th>
+                    <th scope="col" className="num col-debit">
+                      DEBIT
+                    </th>
+                    <th scope="col" className="num col-credit">
+                      CREDIT
+                    </th>
+                    <th scope="col">LINE</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {lines.map((line, index) => {
+                    const account = line.accountId
+                      ? accountById.get(line.accountId)
+                      : undefined;
+                    return (
+                      <tr key={line.key}>
+                        <td className="col-account">
+                          <div className="lookup-control">
+                            <Input
+                              id={`journal-line-${index}-account`}
+                              aria-label={`Account for line ${index + 1}`}
+                              readOnly
+                              value={
+                                account
+                                  ? `${account.code} · ${account.name}`
+                                  : accountsQuery.isPending
+                                    ? "LOADING ..."
+                                    : ""
+                              }
+                              placeholder="SELECT ACCOUNT"
+                              onClick={() => setPickerLineIndex(index)}
+                            />
+                            <Button
+                              type="button"
+                              size="sm"
+                              aria-label={`Browse account for line ${index + 1}`}
+                              onClick={() => setPickerLineIndex(index)}
+                            >
+                              [ ... ]
+                            </Button>
+                          </div>
+                        </td>
+                        <td>
+                          <Input
+                            id={`journal-line-${index}-description`}
+                            aria-label={`Description for line ${index + 1}`}
+                            value={line.description}
+                            autoComplete="off"
+                            onChange={(event) =>
+                              updateLine(index, {
+                                description: event.target.value,
+                              })
+                            }
+                          />
+                        </td>
+                        <td className="num">
+                          <Input
+                            id={`journal-line-${index}-debit`}
+                            aria-label={`Debit for line ${index + 1}`}
+                            inputMode="decimal"
+                            style={{ textAlign: "right" }}
+                            value={line.debit}
+                            autoComplete="off"
+                            placeholder="0.00"
+                            aria-invalid={
+                              !validAmount(line.debit) ? true : undefined
+                            }
+                            onChange={(event) =>
+                              updateLine(index, { debit: event.target.value })
+                            }
+                          />
+                        </td>
+                        <td className="num">
+                          <Input
+                            id={`journal-line-${index}-credit`}
+                            aria-label={`Credit for line ${index + 1}`}
+                            inputMode="decimal"
+                            style={{ textAlign: "right" }}
+                            value={line.credit}
+                            autoComplete="off"
+                            placeholder="0.00"
+                            aria-invalid={
+                              !validAmount(line.credit) ? true : undefined
+                            }
+                            onChange={(event) =>
+                              updateLine(index, { credit: event.target.value })
+                            }
+                          />
+                        </td>
+                        <td>
+                          <Button
+                            type="button"
+                            size="sm"
+                            aria-label={`Remove line ${index + 1}`}
+                            disabled={lines.length <= 1}
+                            onClick={() =>
+                              setLines((current) =>
+                                current.filter((_, i) => i !== index),
+                              )
+                            }
+                          >
+                            [ X ]
+                          </Button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <div className="doc-summary">
+              <div className="doc-summary-left">
+                <Button
+                  type="button"
+                  onClick={() => setLines((current) => [...current, blankLine()])}
+                >
+                  [ ADD LINE ]
+                </Button>
+              </div>
+              <div className="doc-totals">
+                <dl className="totals-list">
+                  <div className="totals-row">
+                    <dt>TOTAL DEBIT</dt>
+                    <dd>{formatMoneyGBP(totalDebit)}</dd>
+                  </div>
+                  <div className="totals-row">
+                    <dt>TOTAL CREDIT</dt>
+                    <dd>{formatMoneyGBP(totalCredit)}</dd>
+                  </div>
+                  <div className="totals-row is-total">
+                    <dt>DIFFERENCE</dt>
+                    <dd
+                      className={
+                        isBalanced ? "journal-balanced" : "journal-unbalanced"
+                      }
+                    >
+                      {isBalanced
+                        ? "[ BALANCED ]"
+                        : `OUT OF BALANCE [ ${formatMoneyGBP(absDifferenceDecimal(totalDebit, totalCredit))} ]`}
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+            </div>
+          </Panel>
+        </div>
+
+        <aside className="rail" aria-label="Journal checks">
+          <Panel aria-labelledby="journal-entry-checks-title">
+            <PanelHead
+              title="CHECKS"
+              id="journal-entry-checks-title"
+              meta="BEFORE POSTING"
+            />
+            <PanelBody>
+              <ul className="checks-list">
+                {checks.map((check) => (
+                  <li
+                    key={check.label}
+                    className={check.ok ? "check-ok" : "check-warn"}
+                  >
+                    <StatusDot tone={check.ok ? "bright" : "faint"} />
+                    <span className="check-label">{check.label}</span>
+                    <span className="check-value">{check.value}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="checks-note">
+                A JOURNAL POSTS ON ENTRY. THERE IS NO DRAFT STATE.
+              </p>
+            </PanelBody>
+            <PanelFoot>
+              <Button
+                variant="primary"
+                className="btn-block"
+                disabled={!canSubmit || save.isPending}
+                onClick={() => {
+                  setFormError(null);
+                  save.mutate();
+                }}
+              >
+                {save.isPending ? "[ POSTING ... ]" : "[ POST ]"}
+              </Button>
+            </PanelFoot>
+          </Panel>
+        </aside>
+      </div>
+
+      <EntityPicker
+        open={pickerLineIndex !== null}
+        title="SELECT ACCOUNT"
+        searchLabel="Search accounts"
+        searchPlaceholder="SEARCH CODE OR NAME"
+        caption="Active accounts that can be posted to."
+        records={postableAccounts}
+        getKey={(row) => row.id}
+        getSearchText={(row) => `${row.code} ${row.name}`}
+        columns={pickerColumns}
+        loading={accountsQuery.isPending}
+        error={
+          accountsQuery.isError
+            ? "THE CHART OF ACCOUNTS COULD NOT BE LOADED."
+            : undefined
+        }
+        addedKeys={
+          pickerLineIndex !== null && lines[pickerLineIndex]?.accountId
+            ? [lines[pickerLineIndex].accountId]
+            : []
+        }
+        emptyMessage="NO POSTABLE ACCOUNTS"
+        onSelect={(row) => {
+          if (pickerLineIndex !== null) {
+            updateLine(pickerLineIndex, { accountId: row.id });
+          }
+          setPickerLineIndex(null);
+        }}
+        onClose={() => setPickerLineIndex(null)}
+      />
+    </>
+  );
+}

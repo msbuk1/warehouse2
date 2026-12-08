@@ -21,27 +21,56 @@ import { Route as AppAdminApprovalsRouteImport } from './routes/_app/admin/appro
 import { Route as AppAdminBreakGlassRouteImport } from './routes/_app/admin/break-glass'
 import { Route as AppAdminRolesRouteImport } from './routes/_app/admin/roles'
 import { Route as AppAdminUsersRouteImport } from './routes/_app/admin/users'
+import { Route as AppFinanceAccountsRouteImport } from './routes/_app/finance/accounts'
+import { Route as AppFinanceJournalsRouteImport } from './routes/_app/finance/journals'
+import { Route as AppFinancePeriodsRouteImport } from './routes/_app/finance/periods'
+import { Route as AppFinanceVatCodesRouteImport } from './routes/_app/finance/vat-codes'
 import { Route as AppInventoryProductsRouteImport } from './routes/_app/inventory/products'
+import { Route as AppMasterDataCustomerGroupsRouteImport } from './routes/_app/master-data/customer-groups'
+import { Route as AppMasterDataCustomersRouteImport } from './routes/_app/master-data/customers'
 import { Route as AppMasterDataLocationsRouteImport } from './routes/_app/master-data/locations'
+import { Route as AppMasterDataPaymentTermsRouteImport } from './routes/_app/master-data/payment-terms'
 import { Route as AppMasterDataProductCategoriesRouteImport } from './routes/_app/master-data/product-categories'
 import { Route as AppMasterDataProductTypesRouteImport } from './routes/_app/master-data/product-types'
+import { Route as AppMasterDataSuppliersRouteImport } from './routes/_app/master-data/suppliers'
 import { Route as AppMasterDataUomsRouteImport } from './routes/_app/master-data/uoms'
 import { Route as AppMasterDataWarehousesRouteImport } from './routes/_app/master-data/warehouses'
 import { Route as AppAdminUsersIndexRouteImport } from './routes/_app/admin/users.index'
 import { Route as AppAdminUsersUserIdRouteImport } from './routes/_app/admin/users.$userId'
 import { Route as AppAdminUsersNewRouteImport } from './routes/_app/admin/users.new'
+import { Route as AppFinanceAccountsIndexRouteImport } from './routes/_app/finance/accounts.index'
+import { Route as AppFinanceAccountsAccountIdRouteImport } from './routes/_app/finance/accounts.$accountId'
+import { Route as AppFinanceAccountsNewRouteImport } from './routes/_app/finance/accounts.new'
+import { Route as AppFinanceJournalsIndexRouteImport } from './routes/_app/finance/journals.index'
+import { Route as AppFinanceJournalsJournalIdRouteImport } from './routes/_app/finance/journals.$journalId'
+import { Route as AppFinanceJournalsNewRouteImport } from './routes/_app/finance/journals.new'
+import { Route as AppFinanceVatCodesIndexRouteImport } from './routes/_app/finance/vat-codes.index'
+import { Route as AppFinanceVatCodesVatCodeIdRouteImport } from './routes/_app/finance/vat-codes.$vatCodeId'
+import { Route as AppFinanceVatCodesNewRouteImport } from './routes/_app/finance/vat-codes.new'
 import { Route as AppInventoryProductsIndexRouteImport } from './routes/_app/inventory/products.index'
 import { Route as AppInventoryProductsProductIdRouteImport } from './routes/_app/inventory/products.$productId'
 import { Route as AppInventoryProductsNewRouteImport } from './routes/_app/inventory/products.new'
+import { Route as AppMasterDataCustomerGroupsIndexRouteImport } from './routes/_app/master-data/customer-groups.index'
+import { Route as AppMasterDataCustomerGroupsCustomerGroupIdRouteImport } from './routes/_app/master-data/customer-groups.$customerGroupId'
+import { Route as AppMasterDataCustomerGroupsNewRouteImport } from './routes/_app/master-data/customer-groups.new'
+import { Route as AppMasterDataCustomersIndexRouteImport } from './routes/_app/master-data/customers.index'
+import { Route as AppMasterDataCustomersCustomerIdRouteImport } from './routes/_app/master-data/customers.$customerId'
+import { Route as AppMasterDataCustomersNewRouteImport } from './routes/_app/master-data/customers.new'
 import { Route as AppMasterDataLocationsIndexRouteImport } from './routes/_app/master-data/locations.index'
 import { Route as AppMasterDataLocationsLocationIdRouteImport } from './routes/_app/master-data/locations.$locationId'
 import { Route as AppMasterDataLocationsNewRouteImport } from './routes/_app/master-data/locations.new'
+import { Route as AppMasterDataPaymentTermsIndexRouteImport } from './routes/_app/master-data/payment-terms.index'
+import { Route as AppMasterDataPaymentTermsPaymentTermIdRouteImport } from './routes/_app/master-data/payment-terms.$paymentTermId'
+import { Route as AppMasterDataPaymentTermsNewRouteImport } from './routes/_app/master-data/payment-terms.new'
 import { Route as AppMasterDataProductCategoriesIndexRouteImport } from './routes/_app/master-data/product-categories.index'
 import { Route as AppMasterDataProductCategoriesCategoryIdRouteImport } from './routes/_app/master-data/product-categories.$categoryId'
 import { Route as AppMasterDataProductCategoriesNewRouteImport } from './routes/_app/master-data/product-categories.new'
 import { Route as AppMasterDataProductTypesIndexRouteImport } from './routes/_app/master-data/product-types.index'
 import { Route as AppMasterDataProductTypesTypeIdRouteImport } from './routes/_app/master-data/product-types.$typeId'
 import { Route as AppMasterDataProductTypesNewRouteImport } from './routes/_app/master-data/product-types.new'
+import { Route as AppMasterDataSuppliersIndexRouteImport } from './routes/_app/master-data/suppliers.index'
+import { Route as AppMasterDataSuppliersSupplierIdRouteImport } from './routes/_app/master-data/suppliers.$supplierId'
+import { Route as AppMasterDataSuppliersNewRouteImport } from './routes/_app/master-data/suppliers.new'
 import { Route as AppMasterDataUomsIndexRouteImport } from './routes/_app/master-data/uoms.index'
 import { Route as AppMasterDataUomsUomIdRouteImport } from './routes/_app/master-data/uoms.$uomId'
 import { Route as AppMasterDataUomsNewRouteImport } from './routes/_app/master-data/uoms.new'
@@ -108,9 +137,40 @@ const AppAdminUsersRoute = AppAdminUsersRouteImport.update({
   path: '/admin/users',
   getParentRoute: () => AppRoute,
 } as any)
+const AppFinanceAccountsRoute = AppFinanceAccountsRouteImport.update({
+  id: '/finance/accounts',
+  path: '/finance/accounts',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppFinanceJournalsRoute = AppFinanceJournalsRouteImport.update({
+  id: '/finance/journals',
+  path: '/finance/journals',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppFinancePeriodsRoute = AppFinancePeriodsRouteImport.update({
+  id: '/finance/periods',
+  path: '/finance/periods',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppFinanceVatCodesRoute = AppFinanceVatCodesRouteImport.update({
+  id: '/finance/vat-codes',
+  path: '/finance/vat-codes',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppInventoryProductsRoute = AppInventoryProductsRouteImport.update({
   id: '/inventory/products',
   path: '/inventory/products',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMasterDataCustomerGroupsRoute =
+  AppMasterDataCustomerGroupsRouteImport.update({
+    id: '/master-data/customer-groups',
+    path: '/master-data/customer-groups',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppMasterDataCustomersRoute = AppMasterDataCustomersRouteImport.update({
+  id: '/master-data/customers',
+  path: '/master-data/customers',
   getParentRoute: () => AppRoute,
 } as any)
 const AppMasterDataLocationsRoute = AppMasterDataLocationsRouteImport.update({
@@ -118,6 +178,12 @@ const AppMasterDataLocationsRoute = AppMasterDataLocationsRouteImport.update({
   path: '/master-data/locations',
   getParentRoute: () => AppRoute,
 } as any)
+const AppMasterDataPaymentTermsRoute =
+  AppMasterDataPaymentTermsRouteImport.update({
+    id: '/master-data/payment-terms',
+    path: '/master-data/payment-terms',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppMasterDataProductCategoriesRoute =
   AppMasterDataProductCategoriesRouteImport.update({
     id: '/master-data/product-categories',
@@ -130,6 +196,11 @@ const AppMasterDataProductTypesRoute =
     path: '/master-data/product-types',
     getParentRoute: () => AppRoute,
   } as any)
+const AppMasterDataSuppliersRoute = AppMasterDataSuppliersRouteImport.update({
+  id: '/master-data/suppliers',
+  path: '/master-data/suppliers',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppMasterDataUomsRoute = AppMasterDataUomsRouteImport.update({
   id: '/master-data/uoms',
   path: '/master-data/uoms',
@@ -155,6 +226,54 @@ const AppAdminUsersNewRoute = AppAdminUsersNewRouteImport.update({
   path: '/new',
   getParentRoute: () => AppAdminUsersRoute,
 } as any)
+const AppFinanceAccountsIndexRoute = AppFinanceAccountsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppFinanceAccountsRoute,
+} as any)
+const AppFinanceAccountsAccountIdRoute =
+  AppFinanceAccountsAccountIdRouteImport.update({
+    id: '/$accountId',
+    path: '/$accountId',
+    getParentRoute: () => AppFinanceAccountsRoute,
+  } as any)
+const AppFinanceAccountsNewRoute = AppFinanceAccountsNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => AppFinanceAccountsRoute,
+} as any)
+const AppFinanceJournalsIndexRoute = AppFinanceJournalsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppFinanceJournalsRoute,
+} as any)
+const AppFinanceJournalsJournalIdRoute =
+  AppFinanceJournalsJournalIdRouteImport.update({
+    id: '/$journalId',
+    path: '/$journalId',
+    getParentRoute: () => AppFinanceJournalsRoute,
+  } as any)
+const AppFinanceJournalsNewRoute = AppFinanceJournalsNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => AppFinanceJournalsRoute,
+} as any)
+const AppFinanceVatCodesIndexRoute = AppFinanceVatCodesIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppFinanceVatCodesRoute,
+} as any)
+const AppFinanceVatCodesVatCodeIdRoute =
+  AppFinanceVatCodesVatCodeIdRouteImport.update({
+    id: '/$vatCodeId',
+    path: '/$vatCodeId',
+    getParentRoute: () => AppFinanceVatCodesRoute,
+  } as any)
+const AppFinanceVatCodesNewRoute = AppFinanceVatCodesNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => AppFinanceVatCodesRoute,
+} as any)
 const AppInventoryProductsIndexRoute =
   AppInventoryProductsIndexRouteImport.update({
     id: '/',
@@ -172,6 +291,42 @@ const AppInventoryProductsNewRoute = AppInventoryProductsNewRouteImport.update({
   path: '/new',
   getParentRoute: () => AppInventoryProductsRoute,
 } as any)
+const AppMasterDataCustomerGroupsIndexRoute =
+  AppMasterDataCustomerGroupsIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AppMasterDataCustomerGroupsRoute,
+  } as any)
+const AppMasterDataCustomerGroupsCustomerGroupIdRoute =
+  AppMasterDataCustomerGroupsCustomerGroupIdRouteImport.update({
+    id: '/$customerGroupId',
+    path: '/$customerGroupId',
+    getParentRoute: () => AppMasterDataCustomerGroupsRoute,
+  } as any)
+const AppMasterDataCustomerGroupsNewRoute =
+  AppMasterDataCustomerGroupsNewRouteImport.update({
+    id: '/new',
+    path: '/new',
+    getParentRoute: () => AppMasterDataCustomerGroupsRoute,
+  } as any)
+const AppMasterDataCustomersIndexRoute =
+  AppMasterDataCustomersIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AppMasterDataCustomersRoute,
+  } as any)
+const AppMasterDataCustomersCustomerIdRoute =
+  AppMasterDataCustomersCustomerIdRouteImport.update({
+    id: '/$customerId',
+    path: '/$customerId',
+    getParentRoute: () => AppMasterDataCustomersRoute,
+  } as any)
+const AppMasterDataCustomersNewRoute =
+  AppMasterDataCustomersNewRouteImport.update({
+    id: '/new',
+    path: '/new',
+    getParentRoute: () => AppMasterDataCustomersRoute,
+  } as any)
 const AppMasterDataLocationsIndexRoute =
   AppMasterDataLocationsIndexRouteImport.update({
     id: '/',
@@ -189,6 +344,24 @@ const AppMasterDataLocationsNewRoute =
     id: '/new',
     path: '/new',
     getParentRoute: () => AppMasterDataLocationsRoute,
+  } as any)
+const AppMasterDataPaymentTermsIndexRoute =
+  AppMasterDataPaymentTermsIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AppMasterDataPaymentTermsRoute,
+  } as any)
+const AppMasterDataPaymentTermsPaymentTermIdRoute =
+  AppMasterDataPaymentTermsPaymentTermIdRouteImport.update({
+    id: '/$paymentTermId',
+    path: '/$paymentTermId',
+    getParentRoute: () => AppMasterDataPaymentTermsRoute,
+  } as any)
+const AppMasterDataPaymentTermsNewRoute =
+  AppMasterDataPaymentTermsNewRouteImport.update({
+    id: '/new',
+    path: '/new',
+    getParentRoute: () => AppMasterDataPaymentTermsRoute,
   } as any)
 const AppMasterDataProductCategoriesIndexRoute =
   AppMasterDataProductCategoriesIndexRouteImport.update({
@@ -225,6 +398,24 @@ const AppMasterDataProductTypesNewRoute =
     id: '/new',
     path: '/new',
     getParentRoute: () => AppMasterDataProductTypesRoute,
+  } as any)
+const AppMasterDataSuppliersIndexRoute =
+  AppMasterDataSuppliersIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AppMasterDataSuppliersRoute,
+  } as any)
+const AppMasterDataSuppliersSupplierIdRoute =
+  AppMasterDataSuppliersSupplierIdRouteImport.update({
+    id: '/$supplierId',
+    path: '/$supplierId',
+    getParentRoute: () => AppMasterDataSuppliersRoute,
+  } as any)
+const AppMasterDataSuppliersNewRoute =
+  AppMasterDataSuppliersNewRouteImport.update({
+    id: '/new',
+    path: '/new',
+    getParentRoute: () => AppMasterDataSuppliersRoute,
   } as any)
 const AppMasterDataUomsIndexRoute = AppMasterDataUomsIndexRouteImport.update({
   id: '/',
@@ -272,31 +463,60 @@ export interface FileRoutesByFullPath {
   '/admin/break-glass': typeof AppAdminBreakGlassRoute
   '/admin/roles': typeof AppAdminRolesRoute
   '/admin/users': typeof AppAdminUsersRouteWithChildren
+  '/finance/accounts': typeof AppFinanceAccountsRouteWithChildren
+  '/finance/journals': typeof AppFinanceJournalsRouteWithChildren
+  '/finance/periods': typeof AppFinancePeriodsRoute
+  '/finance/vat-codes': typeof AppFinanceVatCodesRouteWithChildren
   '/inventory/products': typeof AppInventoryProductsRouteWithChildren
+  '/master-data/customer-groups': typeof AppMasterDataCustomerGroupsRouteWithChildren
+  '/master-data/customers': typeof AppMasterDataCustomersRouteWithChildren
   '/master-data/locations': typeof AppMasterDataLocationsRouteWithChildren
+  '/master-data/payment-terms': typeof AppMasterDataPaymentTermsRouteWithChildren
   '/master-data/product-categories': typeof AppMasterDataProductCategoriesRouteWithChildren
   '/master-data/product-types': typeof AppMasterDataProductTypesRouteWithChildren
+  '/master-data/suppliers': typeof AppMasterDataSuppliersRouteWithChildren
   '/master-data/uoms': typeof AppMasterDataUomsRouteWithChildren
   '/master-data/warehouses': typeof AppMasterDataWarehousesRouteWithChildren
   '/admin/users/$userId': typeof AppAdminUsersUserIdRoute
   '/admin/users/new': typeof AppAdminUsersNewRoute
+  '/finance/accounts/$accountId': typeof AppFinanceAccountsAccountIdRoute
+  '/finance/accounts/new': typeof AppFinanceAccountsNewRoute
+  '/finance/journals/$journalId': typeof AppFinanceJournalsJournalIdRoute
+  '/finance/journals/new': typeof AppFinanceJournalsNewRoute
+  '/finance/vat-codes/$vatCodeId': typeof AppFinanceVatCodesVatCodeIdRoute
+  '/finance/vat-codes/new': typeof AppFinanceVatCodesNewRoute
   '/inventory/products/$productId': typeof AppInventoryProductsProductIdRoute
   '/inventory/products/new': typeof AppInventoryProductsNewRoute
+  '/master-data/customer-groups/$customerGroupId': typeof AppMasterDataCustomerGroupsCustomerGroupIdRoute
+  '/master-data/customer-groups/new': typeof AppMasterDataCustomerGroupsNewRoute
+  '/master-data/customers/$customerId': typeof AppMasterDataCustomersCustomerIdRoute
+  '/master-data/customers/new': typeof AppMasterDataCustomersNewRoute
   '/master-data/locations/$locationId': typeof AppMasterDataLocationsLocationIdRoute
   '/master-data/locations/new': typeof AppMasterDataLocationsNewRoute
+  '/master-data/payment-terms/$paymentTermId': typeof AppMasterDataPaymentTermsPaymentTermIdRoute
+  '/master-data/payment-terms/new': typeof AppMasterDataPaymentTermsNewRoute
   '/master-data/product-categories/$categoryId': typeof AppMasterDataProductCategoriesCategoryIdRoute
   '/master-data/product-categories/new': typeof AppMasterDataProductCategoriesNewRoute
   '/master-data/product-types/$typeId': typeof AppMasterDataProductTypesTypeIdRoute
   '/master-data/product-types/new': typeof AppMasterDataProductTypesNewRoute
+  '/master-data/suppliers/$supplierId': typeof AppMasterDataSuppliersSupplierIdRoute
+  '/master-data/suppliers/new': typeof AppMasterDataSuppliersNewRoute
   '/master-data/uoms/$uomId': typeof AppMasterDataUomsUomIdRoute
   '/master-data/uoms/new': typeof AppMasterDataUomsNewRoute
   '/master-data/warehouses/$warehouseId': typeof AppMasterDataWarehousesWarehouseIdRoute
   '/master-data/warehouses/new': typeof AppMasterDataWarehousesNewRoute
   '/admin/users/': typeof AppAdminUsersIndexRoute
+  '/finance/accounts/': typeof AppFinanceAccountsIndexRoute
+  '/finance/journals/': typeof AppFinanceJournalsIndexRoute
+  '/finance/vat-codes/': typeof AppFinanceVatCodesIndexRoute
   '/inventory/products/': typeof AppInventoryProductsIndexRoute
+  '/master-data/customer-groups/': typeof AppMasterDataCustomerGroupsIndexRoute
+  '/master-data/customers/': typeof AppMasterDataCustomersIndexRoute
   '/master-data/locations/': typeof AppMasterDataLocationsIndexRoute
+  '/master-data/payment-terms/': typeof AppMasterDataPaymentTermsIndexRoute
   '/master-data/product-categories/': typeof AppMasterDataProductCategoriesIndexRoute
   '/master-data/product-types/': typeof AppMasterDataProductTypesIndexRoute
+  '/master-data/suppliers/': typeof AppMasterDataSuppliersIndexRoute
   '/master-data/uoms/': typeof AppMasterDataUomsIndexRoute
   '/master-data/warehouses/': typeof AppMasterDataWarehousesIndexRoute
 }
@@ -311,25 +531,47 @@ export interface FileRoutesByTo {
   '/admin/approvals': typeof AppAdminApprovalsRoute
   '/admin/break-glass': typeof AppAdminBreakGlassRoute
   '/admin/roles': typeof AppAdminRolesRoute
+  '/finance/periods': typeof AppFinancePeriodsRoute
   '/admin/users/$userId': typeof AppAdminUsersUserIdRoute
   '/admin/users/new': typeof AppAdminUsersNewRoute
+  '/finance/accounts/$accountId': typeof AppFinanceAccountsAccountIdRoute
+  '/finance/accounts/new': typeof AppFinanceAccountsNewRoute
+  '/finance/journals/$journalId': typeof AppFinanceJournalsJournalIdRoute
+  '/finance/journals/new': typeof AppFinanceJournalsNewRoute
+  '/finance/vat-codes/$vatCodeId': typeof AppFinanceVatCodesVatCodeIdRoute
+  '/finance/vat-codes/new': typeof AppFinanceVatCodesNewRoute
   '/inventory/products/$productId': typeof AppInventoryProductsProductIdRoute
   '/inventory/products/new': typeof AppInventoryProductsNewRoute
+  '/master-data/customer-groups/$customerGroupId': typeof AppMasterDataCustomerGroupsCustomerGroupIdRoute
+  '/master-data/customer-groups/new': typeof AppMasterDataCustomerGroupsNewRoute
+  '/master-data/customers/$customerId': typeof AppMasterDataCustomersCustomerIdRoute
+  '/master-data/customers/new': typeof AppMasterDataCustomersNewRoute
   '/master-data/locations/$locationId': typeof AppMasterDataLocationsLocationIdRoute
   '/master-data/locations/new': typeof AppMasterDataLocationsNewRoute
+  '/master-data/payment-terms/$paymentTermId': typeof AppMasterDataPaymentTermsPaymentTermIdRoute
+  '/master-data/payment-terms/new': typeof AppMasterDataPaymentTermsNewRoute
   '/master-data/product-categories/$categoryId': typeof AppMasterDataProductCategoriesCategoryIdRoute
   '/master-data/product-categories/new': typeof AppMasterDataProductCategoriesNewRoute
   '/master-data/product-types/$typeId': typeof AppMasterDataProductTypesTypeIdRoute
   '/master-data/product-types/new': typeof AppMasterDataProductTypesNewRoute
+  '/master-data/suppliers/$supplierId': typeof AppMasterDataSuppliersSupplierIdRoute
+  '/master-data/suppliers/new': typeof AppMasterDataSuppliersNewRoute
   '/master-data/uoms/$uomId': typeof AppMasterDataUomsUomIdRoute
   '/master-data/uoms/new': typeof AppMasterDataUomsNewRoute
   '/master-data/warehouses/$warehouseId': typeof AppMasterDataWarehousesWarehouseIdRoute
   '/master-data/warehouses/new': typeof AppMasterDataWarehousesNewRoute
   '/admin/users': typeof AppAdminUsersIndexRoute
+  '/finance/accounts': typeof AppFinanceAccountsIndexRoute
+  '/finance/journals': typeof AppFinanceJournalsIndexRoute
+  '/finance/vat-codes': typeof AppFinanceVatCodesIndexRoute
   '/inventory/products': typeof AppInventoryProductsIndexRoute
+  '/master-data/customer-groups': typeof AppMasterDataCustomerGroupsIndexRoute
+  '/master-data/customers': typeof AppMasterDataCustomersIndexRoute
   '/master-data/locations': typeof AppMasterDataLocationsIndexRoute
+  '/master-data/payment-terms': typeof AppMasterDataPaymentTermsIndexRoute
   '/master-data/product-categories': typeof AppMasterDataProductCategoriesIndexRoute
   '/master-data/product-types': typeof AppMasterDataProductTypesIndexRoute
+  '/master-data/suppliers': typeof AppMasterDataSuppliersIndexRoute
   '/master-data/uoms': typeof AppMasterDataUomsIndexRoute
   '/master-data/warehouses': typeof AppMasterDataWarehousesIndexRoute
 }
@@ -347,31 +589,60 @@ export interface FileRoutesById {
   '/_app/admin/break-glass': typeof AppAdminBreakGlassRoute
   '/_app/admin/roles': typeof AppAdminRolesRoute
   '/_app/admin/users': typeof AppAdminUsersRouteWithChildren
+  '/_app/finance/accounts': typeof AppFinanceAccountsRouteWithChildren
+  '/_app/finance/journals': typeof AppFinanceJournalsRouteWithChildren
+  '/_app/finance/periods': typeof AppFinancePeriodsRoute
+  '/_app/finance/vat-codes': typeof AppFinanceVatCodesRouteWithChildren
   '/_app/inventory/products': typeof AppInventoryProductsRouteWithChildren
+  '/_app/master-data/customer-groups': typeof AppMasterDataCustomerGroupsRouteWithChildren
+  '/_app/master-data/customers': typeof AppMasterDataCustomersRouteWithChildren
   '/_app/master-data/locations': typeof AppMasterDataLocationsRouteWithChildren
+  '/_app/master-data/payment-terms': typeof AppMasterDataPaymentTermsRouteWithChildren
   '/_app/master-data/product-categories': typeof AppMasterDataProductCategoriesRouteWithChildren
   '/_app/master-data/product-types': typeof AppMasterDataProductTypesRouteWithChildren
+  '/_app/master-data/suppliers': typeof AppMasterDataSuppliersRouteWithChildren
   '/_app/master-data/uoms': typeof AppMasterDataUomsRouteWithChildren
   '/_app/master-data/warehouses': typeof AppMasterDataWarehousesRouteWithChildren
   '/_app/admin/users/$userId': typeof AppAdminUsersUserIdRoute
   '/_app/admin/users/new': typeof AppAdminUsersNewRoute
+  '/_app/finance/accounts/$accountId': typeof AppFinanceAccountsAccountIdRoute
+  '/_app/finance/accounts/new': typeof AppFinanceAccountsNewRoute
+  '/_app/finance/journals/$journalId': typeof AppFinanceJournalsJournalIdRoute
+  '/_app/finance/journals/new': typeof AppFinanceJournalsNewRoute
+  '/_app/finance/vat-codes/$vatCodeId': typeof AppFinanceVatCodesVatCodeIdRoute
+  '/_app/finance/vat-codes/new': typeof AppFinanceVatCodesNewRoute
   '/_app/inventory/products/$productId': typeof AppInventoryProductsProductIdRoute
   '/_app/inventory/products/new': typeof AppInventoryProductsNewRoute
+  '/_app/master-data/customer-groups/$customerGroupId': typeof AppMasterDataCustomerGroupsCustomerGroupIdRoute
+  '/_app/master-data/customer-groups/new': typeof AppMasterDataCustomerGroupsNewRoute
+  '/_app/master-data/customers/$customerId': typeof AppMasterDataCustomersCustomerIdRoute
+  '/_app/master-data/customers/new': typeof AppMasterDataCustomersNewRoute
   '/_app/master-data/locations/$locationId': typeof AppMasterDataLocationsLocationIdRoute
   '/_app/master-data/locations/new': typeof AppMasterDataLocationsNewRoute
+  '/_app/master-data/payment-terms/$paymentTermId': typeof AppMasterDataPaymentTermsPaymentTermIdRoute
+  '/_app/master-data/payment-terms/new': typeof AppMasterDataPaymentTermsNewRoute
   '/_app/master-data/product-categories/$categoryId': typeof AppMasterDataProductCategoriesCategoryIdRoute
   '/_app/master-data/product-categories/new': typeof AppMasterDataProductCategoriesNewRoute
   '/_app/master-data/product-types/$typeId': typeof AppMasterDataProductTypesTypeIdRoute
   '/_app/master-data/product-types/new': typeof AppMasterDataProductTypesNewRoute
+  '/_app/master-data/suppliers/$supplierId': typeof AppMasterDataSuppliersSupplierIdRoute
+  '/_app/master-data/suppliers/new': typeof AppMasterDataSuppliersNewRoute
   '/_app/master-data/uoms/$uomId': typeof AppMasterDataUomsUomIdRoute
   '/_app/master-data/uoms/new': typeof AppMasterDataUomsNewRoute
   '/_app/master-data/warehouses/$warehouseId': typeof AppMasterDataWarehousesWarehouseIdRoute
   '/_app/master-data/warehouses/new': typeof AppMasterDataWarehousesNewRoute
   '/_app/admin/users/': typeof AppAdminUsersIndexRoute
+  '/_app/finance/accounts/': typeof AppFinanceAccountsIndexRoute
+  '/_app/finance/journals/': typeof AppFinanceJournalsIndexRoute
+  '/_app/finance/vat-codes/': typeof AppFinanceVatCodesIndexRoute
   '/_app/inventory/products/': typeof AppInventoryProductsIndexRoute
+  '/_app/master-data/customer-groups/': typeof AppMasterDataCustomerGroupsIndexRoute
+  '/_app/master-data/customers/': typeof AppMasterDataCustomersIndexRoute
   '/_app/master-data/locations/': typeof AppMasterDataLocationsIndexRoute
+  '/_app/master-data/payment-terms/': typeof AppMasterDataPaymentTermsIndexRoute
   '/_app/master-data/product-categories/': typeof AppMasterDataProductCategoriesIndexRoute
   '/_app/master-data/product-types/': typeof AppMasterDataProductTypesIndexRoute
+  '/_app/master-data/suppliers/': typeof AppMasterDataSuppliersIndexRoute
   '/_app/master-data/uoms/': typeof AppMasterDataUomsIndexRoute
   '/_app/master-data/warehouses/': typeof AppMasterDataWarehousesIndexRoute
 }
@@ -389,31 +660,60 @@ export interface FileRouteTypes {
     | '/admin/break-glass'
     | '/admin/roles'
     | '/admin/users'
+    | '/finance/accounts'
+    | '/finance/journals'
+    | '/finance/periods'
+    | '/finance/vat-codes'
     | '/inventory/products'
+    | '/master-data/customer-groups'
+    | '/master-data/customers'
     | '/master-data/locations'
+    | '/master-data/payment-terms'
     | '/master-data/product-categories'
     | '/master-data/product-types'
+    | '/master-data/suppliers'
     | '/master-data/uoms'
     | '/master-data/warehouses'
     | '/admin/users/$userId'
     | '/admin/users/new'
+    | '/finance/accounts/$accountId'
+    | '/finance/accounts/new'
+    | '/finance/journals/$journalId'
+    | '/finance/journals/new'
+    | '/finance/vat-codes/$vatCodeId'
+    | '/finance/vat-codes/new'
     | '/inventory/products/$productId'
     | '/inventory/products/new'
+    | '/master-data/customer-groups/$customerGroupId'
+    | '/master-data/customer-groups/new'
+    | '/master-data/customers/$customerId'
+    | '/master-data/customers/new'
     | '/master-data/locations/$locationId'
     | '/master-data/locations/new'
+    | '/master-data/payment-terms/$paymentTermId'
+    | '/master-data/payment-terms/new'
     | '/master-data/product-categories/$categoryId'
     | '/master-data/product-categories/new'
     | '/master-data/product-types/$typeId'
     | '/master-data/product-types/new'
+    | '/master-data/suppliers/$supplierId'
+    | '/master-data/suppliers/new'
     | '/master-data/uoms/$uomId'
     | '/master-data/uoms/new'
     | '/master-data/warehouses/$warehouseId'
     | '/master-data/warehouses/new'
     | '/admin/users/'
+    | '/finance/accounts/'
+    | '/finance/journals/'
+    | '/finance/vat-codes/'
     | '/inventory/products/'
+    | '/master-data/customer-groups/'
+    | '/master-data/customers/'
     | '/master-data/locations/'
+    | '/master-data/payment-terms/'
     | '/master-data/product-categories/'
     | '/master-data/product-types/'
+    | '/master-data/suppliers/'
     | '/master-data/uoms/'
     | '/master-data/warehouses/'
   fileRoutesByTo: FileRoutesByTo
@@ -428,25 +728,47 @@ export interface FileRouteTypes {
     | '/admin/approvals'
     | '/admin/break-glass'
     | '/admin/roles'
+    | '/finance/periods'
     | '/admin/users/$userId'
     | '/admin/users/new'
+    | '/finance/accounts/$accountId'
+    | '/finance/accounts/new'
+    | '/finance/journals/$journalId'
+    | '/finance/journals/new'
+    | '/finance/vat-codes/$vatCodeId'
+    | '/finance/vat-codes/new'
     | '/inventory/products/$productId'
     | '/inventory/products/new'
+    | '/master-data/customer-groups/$customerGroupId'
+    | '/master-data/customer-groups/new'
+    | '/master-data/customers/$customerId'
+    | '/master-data/customers/new'
     | '/master-data/locations/$locationId'
     | '/master-data/locations/new'
+    | '/master-data/payment-terms/$paymentTermId'
+    | '/master-data/payment-terms/new'
     | '/master-data/product-categories/$categoryId'
     | '/master-data/product-categories/new'
     | '/master-data/product-types/$typeId'
     | '/master-data/product-types/new'
+    | '/master-data/suppliers/$supplierId'
+    | '/master-data/suppliers/new'
     | '/master-data/uoms/$uomId'
     | '/master-data/uoms/new'
     | '/master-data/warehouses/$warehouseId'
     | '/master-data/warehouses/new'
     | '/admin/users'
+    | '/finance/accounts'
+    | '/finance/journals'
+    | '/finance/vat-codes'
     | '/inventory/products'
+    | '/master-data/customer-groups'
+    | '/master-data/customers'
     | '/master-data/locations'
+    | '/master-data/payment-terms'
     | '/master-data/product-categories'
     | '/master-data/product-types'
+    | '/master-data/suppliers'
     | '/master-data/uoms'
     | '/master-data/warehouses'
   id:
@@ -463,31 +785,60 @@ export interface FileRouteTypes {
     | '/_app/admin/break-glass'
     | '/_app/admin/roles'
     | '/_app/admin/users'
+    | '/_app/finance/accounts'
+    | '/_app/finance/journals'
+    | '/_app/finance/periods'
+    | '/_app/finance/vat-codes'
     | '/_app/inventory/products'
+    | '/_app/master-data/customer-groups'
+    | '/_app/master-data/customers'
     | '/_app/master-data/locations'
+    | '/_app/master-data/payment-terms'
     | '/_app/master-data/product-categories'
     | '/_app/master-data/product-types'
+    | '/_app/master-data/suppliers'
     | '/_app/master-data/uoms'
     | '/_app/master-data/warehouses'
     | '/_app/admin/users/$userId'
     | '/_app/admin/users/new'
+    | '/_app/finance/accounts/$accountId'
+    | '/_app/finance/accounts/new'
+    | '/_app/finance/journals/$journalId'
+    | '/_app/finance/journals/new'
+    | '/_app/finance/vat-codes/$vatCodeId'
+    | '/_app/finance/vat-codes/new'
     | '/_app/inventory/products/$productId'
     | '/_app/inventory/products/new'
+    | '/_app/master-data/customer-groups/$customerGroupId'
+    | '/_app/master-data/customer-groups/new'
+    | '/_app/master-data/customers/$customerId'
+    | '/_app/master-data/customers/new'
     | '/_app/master-data/locations/$locationId'
     | '/_app/master-data/locations/new'
+    | '/_app/master-data/payment-terms/$paymentTermId'
+    | '/_app/master-data/payment-terms/new'
     | '/_app/master-data/product-categories/$categoryId'
     | '/_app/master-data/product-categories/new'
     | '/_app/master-data/product-types/$typeId'
     | '/_app/master-data/product-types/new'
+    | '/_app/master-data/suppliers/$supplierId'
+    | '/_app/master-data/suppliers/new'
     | '/_app/master-data/uoms/$uomId'
     | '/_app/master-data/uoms/new'
     | '/_app/master-data/warehouses/$warehouseId'
     | '/_app/master-data/warehouses/new'
     | '/_app/admin/users/'
+    | '/_app/finance/accounts/'
+    | '/_app/finance/journals/'
+    | '/_app/finance/vat-codes/'
     | '/_app/inventory/products/'
+    | '/_app/master-data/customer-groups/'
+    | '/_app/master-data/customers/'
     | '/_app/master-data/locations/'
+    | '/_app/master-data/payment-terms/'
     | '/_app/master-data/product-categories/'
     | '/_app/master-data/product-types/'
+    | '/_app/master-data/suppliers/'
     | '/_app/master-data/uoms/'
     | '/_app/master-data/warehouses/'
   fileRoutesById: FileRoutesById
@@ -585,6 +936,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminUsersRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/finance/accounts': {
+      id: '/_app/finance/accounts'
+      path: '/finance/accounts'
+      fullPath: '/finance/accounts'
+      preLoaderRoute: typeof AppFinanceAccountsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/finance/journals': {
+      id: '/_app/finance/journals'
+      path: '/finance/journals'
+      fullPath: '/finance/journals'
+      preLoaderRoute: typeof AppFinanceJournalsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/finance/periods': {
+      id: '/_app/finance/periods'
+      path: '/finance/periods'
+      fullPath: '/finance/periods'
+      preLoaderRoute: typeof AppFinancePeriodsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/finance/vat-codes': {
+      id: '/_app/finance/vat-codes'
+      path: '/finance/vat-codes'
+      fullPath: '/finance/vat-codes'
+      preLoaderRoute: typeof AppFinanceVatCodesRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/inventory/products': {
       id: '/_app/inventory/products'
       path: '/inventory/products'
@@ -592,11 +971,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppInventoryProductsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/master-data/customer-groups': {
+      id: '/_app/master-data/customer-groups'
+      path: '/master-data/customer-groups'
+      fullPath: '/master-data/customer-groups'
+      preLoaderRoute: typeof AppMasterDataCustomerGroupsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/master-data/customers': {
+      id: '/_app/master-data/customers'
+      path: '/master-data/customers'
+      fullPath: '/master-data/customers'
+      preLoaderRoute: typeof AppMasterDataCustomersRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/master-data/locations': {
       id: '/_app/master-data/locations'
       path: '/master-data/locations'
       fullPath: '/master-data/locations'
       preLoaderRoute: typeof AppMasterDataLocationsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/master-data/payment-terms': {
+      id: '/_app/master-data/payment-terms'
+      path: '/master-data/payment-terms'
+      fullPath: '/master-data/payment-terms'
+      preLoaderRoute: typeof AppMasterDataPaymentTermsRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/master-data/product-categories': {
@@ -611,6 +1011,13 @@ declare module '@tanstack/react-router' {
       path: '/master-data/product-types'
       fullPath: '/master-data/product-types'
       preLoaderRoute: typeof AppMasterDataProductTypesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/master-data/suppliers': {
+      id: '/_app/master-data/suppliers'
+      path: '/master-data/suppliers'
+      fullPath: '/master-data/suppliers'
+      preLoaderRoute: typeof AppMasterDataSuppliersRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/master-data/uoms': {
@@ -648,6 +1055,69 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminUsersNewRouteImport
       parentRoute: typeof AppAdminUsersRoute
     }
+    '/_app/finance/accounts/': {
+      id: '/_app/finance/accounts/'
+      path: '/'
+      fullPath: '/finance/accounts/'
+      preLoaderRoute: typeof AppFinanceAccountsIndexRouteImport
+      parentRoute: typeof AppFinanceAccountsRoute
+    }
+    '/_app/finance/accounts/$accountId': {
+      id: '/_app/finance/accounts/$accountId'
+      path: '/$accountId'
+      fullPath: '/finance/accounts/$accountId'
+      preLoaderRoute: typeof AppFinanceAccountsAccountIdRouteImport
+      parentRoute: typeof AppFinanceAccountsRoute
+    }
+    '/_app/finance/accounts/new': {
+      id: '/_app/finance/accounts/new'
+      path: '/new'
+      fullPath: '/finance/accounts/new'
+      preLoaderRoute: typeof AppFinanceAccountsNewRouteImport
+      parentRoute: typeof AppFinanceAccountsRoute
+    }
+    '/_app/finance/journals/': {
+      id: '/_app/finance/journals/'
+      path: '/'
+      fullPath: '/finance/journals/'
+      preLoaderRoute: typeof AppFinanceJournalsIndexRouteImport
+      parentRoute: typeof AppFinanceJournalsRoute
+    }
+    '/_app/finance/journals/$journalId': {
+      id: '/_app/finance/journals/$journalId'
+      path: '/$journalId'
+      fullPath: '/finance/journals/$journalId'
+      preLoaderRoute: typeof AppFinanceJournalsJournalIdRouteImport
+      parentRoute: typeof AppFinanceJournalsRoute
+    }
+    '/_app/finance/journals/new': {
+      id: '/_app/finance/journals/new'
+      path: '/new'
+      fullPath: '/finance/journals/new'
+      preLoaderRoute: typeof AppFinanceJournalsNewRouteImport
+      parentRoute: typeof AppFinanceJournalsRoute
+    }
+    '/_app/finance/vat-codes/': {
+      id: '/_app/finance/vat-codes/'
+      path: '/'
+      fullPath: '/finance/vat-codes/'
+      preLoaderRoute: typeof AppFinanceVatCodesIndexRouteImport
+      parentRoute: typeof AppFinanceVatCodesRoute
+    }
+    '/_app/finance/vat-codes/$vatCodeId': {
+      id: '/_app/finance/vat-codes/$vatCodeId'
+      path: '/$vatCodeId'
+      fullPath: '/finance/vat-codes/$vatCodeId'
+      preLoaderRoute: typeof AppFinanceVatCodesVatCodeIdRouteImport
+      parentRoute: typeof AppFinanceVatCodesRoute
+    }
+    '/_app/finance/vat-codes/new': {
+      id: '/_app/finance/vat-codes/new'
+      path: '/new'
+      fullPath: '/finance/vat-codes/new'
+      preLoaderRoute: typeof AppFinanceVatCodesNewRouteImport
+      parentRoute: typeof AppFinanceVatCodesRoute
+    }
     '/_app/inventory/products/': {
       id: '/_app/inventory/products/'
       path: '/'
@@ -669,6 +1139,48 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppInventoryProductsNewRouteImport
       parentRoute: typeof AppInventoryProductsRoute
     }
+    '/_app/master-data/customer-groups/': {
+      id: '/_app/master-data/customer-groups/'
+      path: '/'
+      fullPath: '/master-data/customer-groups/'
+      preLoaderRoute: typeof AppMasterDataCustomerGroupsIndexRouteImport
+      parentRoute: typeof AppMasterDataCustomerGroupsRoute
+    }
+    '/_app/master-data/customer-groups/$customerGroupId': {
+      id: '/_app/master-data/customer-groups/$customerGroupId'
+      path: '/$customerGroupId'
+      fullPath: '/master-data/customer-groups/$customerGroupId'
+      preLoaderRoute: typeof AppMasterDataCustomerGroupsCustomerGroupIdRouteImport
+      parentRoute: typeof AppMasterDataCustomerGroupsRoute
+    }
+    '/_app/master-data/customer-groups/new': {
+      id: '/_app/master-data/customer-groups/new'
+      path: '/new'
+      fullPath: '/master-data/customer-groups/new'
+      preLoaderRoute: typeof AppMasterDataCustomerGroupsNewRouteImport
+      parentRoute: typeof AppMasterDataCustomerGroupsRoute
+    }
+    '/_app/master-data/customers/': {
+      id: '/_app/master-data/customers/'
+      path: '/'
+      fullPath: '/master-data/customers/'
+      preLoaderRoute: typeof AppMasterDataCustomersIndexRouteImport
+      parentRoute: typeof AppMasterDataCustomersRoute
+    }
+    '/_app/master-data/customers/$customerId': {
+      id: '/_app/master-data/customers/$customerId'
+      path: '/$customerId'
+      fullPath: '/master-data/customers/$customerId'
+      preLoaderRoute: typeof AppMasterDataCustomersCustomerIdRouteImport
+      parentRoute: typeof AppMasterDataCustomersRoute
+    }
+    '/_app/master-data/customers/new': {
+      id: '/_app/master-data/customers/new'
+      path: '/new'
+      fullPath: '/master-data/customers/new'
+      preLoaderRoute: typeof AppMasterDataCustomersNewRouteImport
+      parentRoute: typeof AppMasterDataCustomersRoute
+    }
     '/_app/master-data/locations/': {
       id: '/_app/master-data/locations/'
       path: '/'
@@ -689,6 +1201,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/master-data/locations/new'
       preLoaderRoute: typeof AppMasterDataLocationsNewRouteImport
       parentRoute: typeof AppMasterDataLocationsRoute
+    }
+    '/_app/master-data/payment-terms/': {
+      id: '/_app/master-data/payment-terms/'
+      path: '/'
+      fullPath: '/master-data/payment-terms/'
+      preLoaderRoute: typeof AppMasterDataPaymentTermsIndexRouteImport
+      parentRoute: typeof AppMasterDataPaymentTermsRoute
+    }
+    '/_app/master-data/payment-terms/$paymentTermId': {
+      id: '/_app/master-data/payment-terms/$paymentTermId'
+      path: '/$paymentTermId'
+      fullPath: '/master-data/payment-terms/$paymentTermId'
+      preLoaderRoute: typeof AppMasterDataPaymentTermsPaymentTermIdRouteImport
+      parentRoute: typeof AppMasterDataPaymentTermsRoute
+    }
+    '/_app/master-data/payment-terms/new': {
+      id: '/_app/master-data/payment-terms/new'
+      path: '/new'
+      fullPath: '/master-data/payment-terms/new'
+      preLoaderRoute: typeof AppMasterDataPaymentTermsNewRouteImport
+      parentRoute: typeof AppMasterDataPaymentTermsRoute
     }
     '/_app/master-data/product-categories/': {
       id: '/_app/master-data/product-categories/'
@@ -731,6 +1264,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/master-data/product-types/new'
       preLoaderRoute: typeof AppMasterDataProductTypesNewRouteImport
       parentRoute: typeof AppMasterDataProductTypesRoute
+    }
+    '/_app/master-data/suppliers/': {
+      id: '/_app/master-data/suppliers/'
+      path: '/'
+      fullPath: '/master-data/suppliers/'
+      preLoaderRoute: typeof AppMasterDataSuppliersIndexRouteImport
+      parentRoute: typeof AppMasterDataSuppliersRoute
+    }
+    '/_app/master-data/suppliers/$supplierId': {
+      id: '/_app/master-data/suppliers/$supplierId'
+      path: '/$supplierId'
+      fullPath: '/master-data/suppliers/$supplierId'
+      preLoaderRoute: typeof AppMasterDataSuppliersSupplierIdRouteImport
+      parentRoute: typeof AppMasterDataSuppliersRoute
+    }
+    '/_app/master-data/suppliers/new': {
+      id: '/_app/master-data/suppliers/new'
+      path: '/new'
+      fullPath: '/master-data/suppliers/new'
+      preLoaderRoute: typeof AppMasterDataSuppliersNewRouteImport
+      parentRoute: typeof AppMasterDataSuppliersRoute
     }
     '/_app/master-data/uoms/': {
       id: '/_app/master-data/uoms/'
@@ -793,6 +1347,51 @@ const AppAdminUsersRouteWithChildren = AppAdminUsersRoute._addFileChildren(
   AppAdminUsersRouteChildren,
 )
 
+interface AppFinanceAccountsRouteChildren {
+  AppFinanceAccountsAccountIdRoute: typeof AppFinanceAccountsAccountIdRoute
+  AppFinanceAccountsNewRoute: typeof AppFinanceAccountsNewRoute
+  AppFinanceAccountsIndexRoute: typeof AppFinanceAccountsIndexRoute
+}
+
+const AppFinanceAccountsRouteChildren: AppFinanceAccountsRouteChildren = {
+  AppFinanceAccountsAccountIdRoute: AppFinanceAccountsAccountIdRoute,
+  AppFinanceAccountsNewRoute: AppFinanceAccountsNewRoute,
+  AppFinanceAccountsIndexRoute: AppFinanceAccountsIndexRoute,
+}
+
+const AppFinanceAccountsRouteWithChildren =
+  AppFinanceAccountsRoute._addFileChildren(AppFinanceAccountsRouteChildren)
+
+interface AppFinanceJournalsRouteChildren {
+  AppFinanceJournalsJournalIdRoute: typeof AppFinanceJournalsJournalIdRoute
+  AppFinanceJournalsNewRoute: typeof AppFinanceJournalsNewRoute
+  AppFinanceJournalsIndexRoute: typeof AppFinanceJournalsIndexRoute
+}
+
+const AppFinanceJournalsRouteChildren: AppFinanceJournalsRouteChildren = {
+  AppFinanceJournalsJournalIdRoute: AppFinanceJournalsJournalIdRoute,
+  AppFinanceJournalsNewRoute: AppFinanceJournalsNewRoute,
+  AppFinanceJournalsIndexRoute: AppFinanceJournalsIndexRoute,
+}
+
+const AppFinanceJournalsRouteWithChildren =
+  AppFinanceJournalsRoute._addFileChildren(AppFinanceJournalsRouteChildren)
+
+interface AppFinanceVatCodesRouteChildren {
+  AppFinanceVatCodesVatCodeIdRoute: typeof AppFinanceVatCodesVatCodeIdRoute
+  AppFinanceVatCodesNewRoute: typeof AppFinanceVatCodesNewRoute
+  AppFinanceVatCodesIndexRoute: typeof AppFinanceVatCodesIndexRoute
+}
+
+const AppFinanceVatCodesRouteChildren: AppFinanceVatCodesRouteChildren = {
+  AppFinanceVatCodesVatCodeIdRoute: AppFinanceVatCodesVatCodeIdRoute,
+  AppFinanceVatCodesNewRoute: AppFinanceVatCodesNewRoute,
+  AppFinanceVatCodesIndexRoute: AppFinanceVatCodesIndexRoute,
+}
+
+const AppFinanceVatCodesRouteWithChildren =
+  AppFinanceVatCodesRoute._addFileChildren(AppFinanceVatCodesRouteChildren)
+
 interface AppInventoryProductsRouteChildren {
   AppInventoryProductsProductIdRoute: typeof AppInventoryProductsProductIdRoute
   AppInventoryProductsNewRoute: typeof AppInventoryProductsNewRoute
@@ -807,6 +1406,45 @@ const AppInventoryProductsRouteChildren: AppInventoryProductsRouteChildren = {
 
 const AppInventoryProductsRouteWithChildren =
   AppInventoryProductsRoute._addFileChildren(AppInventoryProductsRouteChildren)
+
+interface AppMasterDataCustomerGroupsRouteChildren {
+  AppMasterDataCustomerGroupsCustomerGroupIdRoute: typeof AppMasterDataCustomerGroupsCustomerGroupIdRoute
+  AppMasterDataCustomerGroupsNewRoute: typeof AppMasterDataCustomerGroupsNewRoute
+  AppMasterDataCustomerGroupsIndexRoute: typeof AppMasterDataCustomerGroupsIndexRoute
+}
+
+const AppMasterDataCustomerGroupsRouteChildren: AppMasterDataCustomerGroupsRouteChildren =
+  {
+    AppMasterDataCustomerGroupsCustomerGroupIdRoute:
+      AppMasterDataCustomerGroupsCustomerGroupIdRoute,
+    AppMasterDataCustomerGroupsNewRoute: AppMasterDataCustomerGroupsNewRoute,
+    AppMasterDataCustomerGroupsIndexRoute:
+      AppMasterDataCustomerGroupsIndexRoute,
+  }
+
+const AppMasterDataCustomerGroupsRouteWithChildren =
+  AppMasterDataCustomerGroupsRoute._addFileChildren(
+    AppMasterDataCustomerGroupsRouteChildren,
+  )
+
+interface AppMasterDataCustomersRouteChildren {
+  AppMasterDataCustomersCustomerIdRoute: typeof AppMasterDataCustomersCustomerIdRoute
+  AppMasterDataCustomersNewRoute: typeof AppMasterDataCustomersNewRoute
+  AppMasterDataCustomersIndexRoute: typeof AppMasterDataCustomersIndexRoute
+}
+
+const AppMasterDataCustomersRouteChildren: AppMasterDataCustomersRouteChildren =
+  {
+    AppMasterDataCustomersCustomerIdRoute:
+      AppMasterDataCustomersCustomerIdRoute,
+    AppMasterDataCustomersNewRoute: AppMasterDataCustomersNewRoute,
+    AppMasterDataCustomersIndexRoute: AppMasterDataCustomersIndexRoute,
+  }
+
+const AppMasterDataCustomersRouteWithChildren =
+  AppMasterDataCustomersRoute._addFileChildren(
+    AppMasterDataCustomersRouteChildren,
+  )
 
 interface AppMasterDataLocationsRouteChildren {
   AppMasterDataLocationsLocationIdRoute: typeof AppMasterDataLocationsLocationIdRoute
@@ -825,6 +1463,25 @@ const AppMasterDataLocationsRouteChildren: AppMasterDataLocationsRouteChildren =
 const AppMasterDataLocationsRouteWithChildren =
   AppMasterDataLocationsRoute._addFileChildren(
     AppMasterDataLocationsRouteChildren,
+  )
+
+interface AppMasterDataPaymentTermsRouteChildren {
+  AppMasterDataPaymentTermsPaymentTermIdRoute: typeof AppMasterDataPaymentTermsPaymentTermIdRoute
+  AppMasterDataPaymentTermsNewRoute: typeof AppMasterDataPaymentTermsNewRoute
+  AppMasterDataPaymentTermsIndexRoute: typeof AppMasterDataPaymentTermsIndexRoute
+}
+
+const AppMasterDataPaymentTermsRouteChildren: AppMasterDataPaymentTermsRouteChildren =
+  {
+    AppMasterDataPaymentTermsPaymentTermIdRoute:
+      AppMasterDataPaymentTermsPaymentTermIdRoute,
+    AppMasterDataPaymentTermsNewRoute: AppMasterDataPaymentTermsNewRoute,
+    AppMasterDataPaymentTermsIndexRoute: AppMasterDataPaymentTermsIndexRoute,
+  }
+
+const AppMasterDataPaymentTermsRouteWithChildren =
+  AppMasterDataPaymentTermsRoute._addFileChildren(
+    AppMasterDataPaymentTermsRouteChildren,
   )
 
 interface AppMasterDataProductCategoriesRouteChildren {
@@ -864,6 +1521,25 @@ const AppMasterDataProductTypesRouteChildren: AppMasterDataProductTypesRouteChil
 const AppMasterDataProductTypesRouteWithChildren =
   AppMasterDataProductTypesRoute._addFileChildren(
     AppMasterDataProductTypesRouteChildren,
+  )
+
+interface AppMasterDataSuppliersRouteChildren {
+  AppMasterDataSuppliersSupplierIdRoute: typeof AppMasterDataSuppliersSupplierIdRoute
+  AppMasterDataSuppliersNewRoute: typeof AppMasterDataSuppliersNewRoute
+  AppMasterDataSuppliersIndexRoute: typeof AppMasterDataSuppliersIndexRoute
+}
+
+const AppMasterDataSuppliersRouteChildren: AppMasterDataSuppliersRouteChildren =
+  {
+    AppMasterDataSuppliersSupplierIdRoute:
+      AppMasterDataSuppliersSupplierIdRoute,
+    AppMasterDataSuppliersNewRoute: AppMasterDataSuppliersNewRoute,
+    AppMasterDataSuppliersIndexRoute: AppMasterDataSuppliersIndexRoute,
+  }
+
+const AppMasterDataSuppliersRouteWithChildren =
+  AppMasterDataSuppliersRoute._addFileChildren(
+    AppMasterDataSuppliersRouteChildren,
   )
 
 interface AppMasterDataUomsRouteChildren {
@@ -909,10 +1585,18 @@ interface AppRouteChildren {
   AppAdminBreakGlassRoute: typeof AppAdminBreakGlassRoute
   AppAdminRolesRoute: typeof AppAdminRolesRoute
   AppAdminUsersRoute: typeof AppAdminUsersRouteWithChildren
+  AppFinanceAccountsRoute: typeof AppFinanceAccountsRouteWithChildren
+  AppFinanceJournalsRoute: typeof AppFinanceJournalsRouteWithChildren
+  AppFinancePeriodsRoute: typeof AppFinancePeriodsRoute
+  AppFinanceVatCodesRoute: typeof AppFinanceVatCodesRouteWithChildren
   AppInventoryProductsRoute: typeof AppInventoryProductsRouteWithChildren
+  AppMasterDataCustomerGroupsRoute: typeof AppMasterDataCustomerGroupsRouteWithChildren
+  AppMasterDataCustomersRoute: typeof AppMasterDataCustomersRouteWithChildren
   AppMasterDataLocationsRoute: typeof AppMasterDataLocationsRouteWithChildren
+  AppMasterDataPaymentTermsRoute: typeof AppMasterDataPaymentTermsRouteWithChildren
   AppMasterDataProductCategoriesRoute: typeof AppMasterDataProductCategoriesRouteWithChildren
   AppMasterDataProductTypesRoute: typeof AppMasterDataProductTypesRouteWithChildren
+  AppMasterDataSuppliersRoute: typeof AppMasterDataSuppliersRouteWithChildren
   AppMasterDataUomsRoute: typeof AppMasterDataUomsRouteWithChildren
   AppMasterDataWarehousesRoute: typeof AppMasterDataWarehousesRouteWithChildren
 }
@@ -926,11 +1610,20 @@ const AppRouteChildren: AppRouteChildren = {
   AppAdminBreakGlassRoute: AppAdminBreakGlassRoute,
   AppAdminRolesRoute: AppAdminRolesRoute,
   AppAdminUsersRoute: AppAdminUsersRouteWithChildren,
+  AppFinanceAccountsRoute: AppFinanceAccountsRouteWithChildren,
+  AppFinanceJournalsRoute: AppFinanceJournalsRouteWithChildren,
+  AppFinancePeriodsRoute: AppFinancePeriodsRoute,
+  AppFinanceVatCodesRoute: AppFinanceVatCodesRouteWithChildren,
   AppInventoryProductsRoute: AppInventoryProductsRouteWithChildren,
+  AppMasterDataCustomerGroupsRoute:
+    AppMasterDataCustomerGroupsRouteWithChildren,
+  AppMasterDataCustomersRoute: AppMasterDataCustomersRouteWithChildren,
   AppMasterDataLocationsRoute: AppMasterDataLocationsRouteWithChildren,
+  AppMasterDataPaymentTermsRoute: AppMasterDataPaymentTermsRouteWithChildren,
   AppMasterDataProductCategoriesRoute:
     AppMasterDataProductCategoriesRouteWithChildren,
   AppMasterDataProductTypesRoute: AppMasterDataProductTypesRouteWithChildren,
+  AppMasterDataSuppliersRoute: AppMasterDataSuppliersRouteWithChildren,
   AppMasterDataUomsRoute: AppMasterDataUomsRouteWithChildren,
   AppMasterDataWarehousesRoute: AppMasterDataWarehousesRouteWithChildren,
 }

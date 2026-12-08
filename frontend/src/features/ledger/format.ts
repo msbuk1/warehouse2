@@ -1,0 +1,176 @@
+/**
+ * Decimal-string helpers for ledger amounts. Money crosses the API boundary
+ * as decimal strings; these helpers add, compare and format them using only
+ * string manipulation and BigInt scaled integers — never binary floats.
+ */
+
+interface DecimalParts {
+  negative: boolean;
+  integer: string;
+  fraction: string;
+}
+
+const DECIMAL_TEXT = /^(-?)(\d*)(?:\.(\d*))?$/;
+
+function splitDecimal(value: string): DecimalParts | null {
+  const match = DECIMAL_TEXT.exec(value.trim());
+  if (!match) {
+    return null;
+  }
+  const [, sign, integerRaw, fractionRaw] = match;
+  const fraction = fractionRaw ?? "";
+  if (integerRaw === "" && fraction === "") {
+    return null;
+  }
+  return {
+    negative: sign === "-",
+    integer: integerRaw === "" ? "0" : integerRaw,
+    fraction,
+  };
+}
+
+function toScaledBigInt(value: string, scale: number): bigint | null {
+  const parts = splitDecimal(value);
+  if (!parts || parts.fraction.length > scale) {
+    return null;
+  }
+  const digits = (parts.integer + parts.fraction.padEnd(scale, "0")).replace(
+    /^0+(?=\d)/,
+    "",
+  );
+  const scaled = BigInt(digits === "" ? "0" : digits);
+  return parts.negative ? -scaled : scaled;
+}
+
+function fromScaledBigInt(value: bigint, scale: number): string {
+  const negative = value < 0n;
+  let digits = (negative ? -value : value).toString();
+  if (scale === 0) {
+    return `${negative ? "-" : ""}${digits}`;
+  }
+  digits = digits.padStart(scale + 1, "0");
+  const integer = digits.slice(0, -scale) || "0";
+  const fraction = digits.slice(-scale);
+  return `${negative ? "-" : ""}${integer}.${fraction}`;
+}
+
+function scaleOf(values: readonly string[]): number {
+  let scale = 0;
+  for (const value of values) {
+    const parts = splitDecimal(value);
+    if (parts && parts.fraction.length > scale) {
+      scale = parts.fraction.length;
+    }
+  }
+  return scale;
+}
+
+export function decimalPlaces(value: string): number {
+  const parts = splitDecimal(value);
+  return parts ? parts.fraction.length : 0;
+}
+
+/** True when the text is a plain unsigned decimal with at most N places. */
+export function isValidUnsignedDecimal(
+  value: string,
+  maxDecimals = 2,
+): boolean {
+  const parts = splitDecimal(value);
+  return (
+    parts !== null &&
+    !parts.negative &&
+    parts.fraction.length <= maxDecimals
+  );
+}
+
+/** Pads (or truncates, without rounding) to exactly `places` decimals. */
+export function normalizeDecimal(value: string, places = 2): string {
+  const parts = splitDecimal(value);
+  if (!parts) {
+    return places === 0 ? "0" : `0.${"0".repeat(places)}`;
+  }
+  const fraction = parts.fraction.slice(0, places).padEnd(places, "0");
+  const sign = parts.negative ? "-" : "";
+  return places === 0
+    ? `${sign}${parts.integer.replace(/^0+(?=\d)/, "")}`
+    : `${sign}${parts.integer.replace(/^0+(?=\d)/, "")}.${fraction}`;
+}
+
+export function addDecimalStrings(a: string, b: string): string {
+  const scale = scaleOf([a, b]);
+  const left = toScaledBigInt(a, scale) ?? 0n;
+  const right = toScaledBigInt(b, scale) ?? 0n;
+  return fromScaledBigInt(left + right, scale);
+}
+
+export function sumDecimalStrings(values: readonly string[]): string {
+  let total = "0";
+  for (const value of values) {
+    if (value.trim() !== "") {
+      total = addDecimalStrings(total, value);
+    }
+  }
+  return total;
+}
+
+export function compareDecimalStrings(a: string, b: string): number {
+  const scale = scaleOf([a, b]);
+  const left = toScaledBigInt(a, scale) ?? 0n;
+  const right = toScaledBigInt(b, scale) ?? 0n;
+  if (left < right) {
+    return -1;
+  }
+  if (left > right) {
+    return 1;
+  }
+  return 0;
+}
+
+export function decimalEquals(a: string, b: string): boolean {
+  return compareDecimalStrings(a, b) === 0;
+}
+
+export function isZeroDecimal(value: string): boolean {
+  const text = value.trim();
+  if (text === "") {
+    return true;
+  }
+  return decimalEquals(text, "0");
+}
+
+export function isPositiveDecimal(value: string): boolean {
+  const text = value.trim();
+  return isValidUnsignedDecimal(text) && compareDecimalStrings(text, "0") > 0;
+}
+
+export function absDifferenceDecimal(a: string, b: string): string {
+  const scale = Math.max(2, scaleOf([a, b]));
+  const left = toScaledBigInt(a, scale) ?? 0n;
+  const right = toScaledBigInt(b, scale) ?? 0n;
+  const difference = left >= right ? left - right : right - left;
+  return fromScaledBigInt(difference, scale);
+}
+
+/** Formats a decimal string as GBP without converting through a float. */
+export function formatMoneyGBP(value: string | null | undefined): string {
+  if (value === null || value === undefined || value.trim() === "") {
+    return "—";
+  }
+  const normalized = normalizeDecimal(value, 2);
+  const negative = normalized.startsWith("-");
+  const unsigned = negative ? normalized.slice(1) : normalized;
+  const [integerRaw, fractionRaw] = unsigned.split(".");
+  const integer = (integerRaw ?? "0").replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  return `${negative ? "-" : ""}£${integer}.${fractionRaw ?? "00"}`;
+}
+
+export function formatDate(value: string | null | undefined): string {
+  if (!value) {
+    return "—";
+  }
+  return value.slice(0, 10);
+}
+
+export function todayISODate(): string {
+  return new Date().toISOString().slice(0, 10);
+}

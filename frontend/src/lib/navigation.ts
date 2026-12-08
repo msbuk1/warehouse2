@@ -6,12 +6,20 @@ export type NavPath =
   | "/master-data/locations"
   | "/master-data/product-categories"
   | "/master-data/product-types"
+  | "/master-data/suppliers"
+  | "/master-data/customers"
+  | "/master-data/customer-groups"
+  | "/master-data/payment-terms"
   | "/admin/users"
   | "/admin/roles"
   | "/admin/approvals"
   | "/admin/break-glass"
   | "/audit"
-  | "/files";
+  | "/files"
+  | "/finance/accounts"
+  | "/finance/journals"
+  | "/finance/periods"
+  | "/finance/vat-codes";
 
 export interface NavItem {
   label: string;
@@ -56,6 +64,10 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: "Locations", to: "/master-data/locations" },
       { label: "Product Categories", to: "/master-data/product-categories" },
       { label: "Product Types", to: "/master-data/product-types" },
+      { label: "Suppliers", to: "/master-data/suppliers" },
+      { label: "Customers", to: "/master-data/customers" },
+      { label: "Customer Groups", to: "/master-data/customer-groups" },
+      { label: "Payment Terms", to: "/master-data/payment-terms" },
     ],
   },
   {
@@ -64,7 +76,6 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { label: "Purchase Orders", count: "10", stub: true },
       { label: "Receipts", stub: true },
-      { label: "Suppliers", stub: true },
       { label: "Invoices", stub: true },
     ],
   },
@@ -73,7 +84,6 @@ export const NAV_GROUPS: NavGroup[] = [
     label: "Sales",
     items: [
       { label: "Sales Orders", stub: true },
-      { label: "Customers", stub: true },
       { label: "Shipments", stub: true },
       { label: "Invoices", stub: true },
     ],
@@ -82,8 +92,10 @@ export const NAV_GROUPS: NavGroup[] = [
     key: "finance",
     label: "Finance",
     items: [
-      { label: "Journals", stub: true },
-      { label: "Periods", stub: true },
+      { label: "Accounts", to: "/finance/accounts" },
+      { label: "Journals", to: "/finance/journals" },
+      { label: "Periods", to: "/finance/periods" },
+      { label: "VAT Codes", to: "/finance/vat-codes" },
       { label: "Reports", count: "4", stub: true },
     ],
   },
