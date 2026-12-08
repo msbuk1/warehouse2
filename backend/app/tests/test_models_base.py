@@ -22,6 +22,7 @@ def test_metadata_contains_the_platform_tables() -> None:
     assert isinstance(Base.metadata, MetaData)
     assert set(Base.metadata.tables) == {
         "app_user",
+        "attachment",
         "approval",
         "approval_threshold",
         "audit_event",

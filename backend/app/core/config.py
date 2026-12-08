@@ -60,6 +60,12 @@ class Settings(BaseSettings):
     request_id_header: str = "X-Request-ID"
     outbox_batch_size: int = Field(default=100, ge=1, le=1000)
     import_sync_row_limit: int = Field(default=20_000, ge=1)
+    # Attachment store (feature 27, X-31): content-addressed files on disk,
+    # metadata in PostgreSQL. ``attachment_root`` may be a local folder or a
+    # mounted share; a relative path is relative to the backend working dir.
+    attachment_root: str = "data/attachments"
+    attachment_max_bytes: int = Field(default=20 * 1024 * 1024, ge=1)
+    attachment_max_per_record: int = Field(default=20, ge=1)
     worker_lease_minutes: int = Field(default=15, ge=1, le=1440)
     test_database_url: SecretStr | None = None
     secret_key: SecretStr = SecretStr(_DEFAULT_SECRET_KEY)

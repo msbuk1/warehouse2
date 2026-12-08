@@ -286,6 +286,80 @@ PERMISSION_CATALOGUE: tuple[PermissionDefinition, ...] = (
     PermissionDefinition(
         "accounting:payment:pay", "accounting", "Pay suppliers", "Confirm and pay a payment run."
     ),
+    # Attachment record-type permissions (feature 27, X-32). Each type maps to
+    # a view/edit pair following the catalog pattern; credit_note shares the
+    # sales invoice pair (same aggregate) and a journal's edit is its create
+    # scope. ``accounting:journal:create`` is listed here, not near the other
+    # journal scopes, so this block stays the single attachment registry
+    # companion. Attachment access also needs the documents scopes below.
+    PermissionDefinition(
+        "purchasing:order:view", "purchasing", "View purchase orders", "Read purchase orders."
+    ),
+    PermissionDefinition(
+        "purchasing:order:edit", "purchasing", "Edit purchase orders", "Edit purchase orders."
+    ),
+    PermissionDefinition(
+        "purchasing:receipt:view", "purchasing", "View goods receipts", "Read goods receipts."
+    ),
+    PermissionDefinition(
+        "purchasing:receipt:edit", "purchasing", "Edit goods receipts", "Edit goods receipts."
+    ),
+    PermissionDefinition(
+        "purchasing:invoice:view",
+        "purchasing",
+        "View purchase invoices",
+        "Read purchase invoices.",
+    ),
+    PermissionDefinition(
+        "purchasing:invoice:edit",
+        "purchasing",
+        "Edit purchase invoices",
+        "Edit purchase invoices.",
+    ),
+    PermissionDefinition("partners:supplier:view", "partners", "View suppliers", "Read suppliers."),
+    PermissionDefinition("partners:supplier:edit", "partners", "Edit suppliers", "Edit suppliers."),
+    PermissionDefinition("sales:order:view", "sales", "View sales orders", "Read sales orders."),
+    PermissionDefinition("sales:order:edit", "sales", "Edit sales orders", "Edit sales orders."),
+    PermissionDefinition("sales:shipment:view", "sales", "View shipments", "Read shipments."),
+    PermissionDefinition("sales:shipment:edit", "sales", "Edit shipments", "Edit shipments."),
+    PermissionDefinition(
+        "sales:invoice:view", "sales", "View sales invoices", "Read sales invoices."
+    ),
+    PermissionDefinition(
+        "sales:invoice:edit", "sales", "Edit sales invoices", "Edit sales invoices."
+    ),
+    PermissionDefinition(
+        "accounting:payment:view", "accounting", "View payments", "Read payments."
+    ),
+    PermissionDefinition(
+        "accounting:payment:edit", "accounting", "Edit payments", "Edit payments."
+    ),
+    PermissionDefinition(
+        "accounting:journal:view", "accounting", "View journals", "Read journal entries."
+    ),
+    PermissionDefinition(
+        "accounting:journal:create", "accounting", "Create journals", "Create journal entries."
+    ),
+    PermissionDefinition(
+        "inventory:count:view", "inventory", "View stock counts", "Read stock counts."
+    ),
+    PermissionDefinition(
+        "inventory:count:edit", "inventory", "Edit stock counts", "Edit stock counts."
+    ),
+    PermissionDefinition("partners:customer:view", "partners", "View customers", "Read customers."),
+    PermissionDefinition("partners:customer:edit", "partners", "Edit customers", "Edit customers."),
+    PermissionDefinition(
+        "documents:attachment:view",
+        "documents",
+        "View attachments",
+        "Read attachment metadata and download files with the record view permission.",
+    ),
+    PermissionDefinition(
+        "documents:attachment:upload",
+        "documents",
+        "Upload attachments",
+        "Upload and supersede attachments with the record edit permission.",
+    ),
     PermissionDefinition("reports:view", "reports", "View reports", "Run read-only reports."),
     PermissionDefinition(
         "system:admin", "system", "System administration", "Administer system configuration."
@@ -506,7 +580,7 @@ ROLE_DEFINITIONS: tuple[dict[str, object], ...] = (
 
 ROLE_PERMISSION_BUNDLES: dict[str, frozenset[str]] = _ROLE_PERMISSIONS
 
-PERMISSION_CATALOGUE_VERSION = "2026-12-07.1"
+PERMISSION_CATALOGUE_VERSION = "2026-12-07.2"
 
 assert {definition.code for definition in PERMISSION_CATALOGUE} >= BREAK_GLASS_WITHHELD_PERMISSIONS
 

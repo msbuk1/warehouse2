@@ -26,6 +26,11 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.core.config import Settings, get_settings
 from app.core.db import get_session_factory
 from app.core.logging import configure_logging
+from app.domains.platform.attachments.service import (
+    ATTACHMENT_CLEANUP_JOB_TYPE,
+    AttachmentService,
+)
+from app.domains.platform.attachments.storage import AttachmentStorage
 from app.domains.platform.audit import AuditService
 from app.domains.platform.imports.batch_service import (
     ImportBatchInProgress,
@@ -76,12 +81,13 @@ def log_publisher(message: OutboxMessage) -> None:
     )
 
 
-def _claim_import_job(
+def _claim_job(
     factory: sessionmaker[Session],
     *,
+    job_type: str,
     lease_minutes: int,
 ) -> JobClaim | None:
-    """Claim one queued or stale running import job.
+    """Claim one queued or stale running job of ``job_type``.
 
     A job is committed as ``RUNNING`` with a fresh ``claim_token`` before it is
     processed, so a process that dies mid-flight would otherwise leave it
@@ -95,7 +101,7 @@ def _claim_import_job(
         job = session.execute(
             select(Job)
             .where(
-                Job.job_type == IMPORT_JOB_TYPE,
+                Job.job_type == job_type,
                 or_(
                     Job.status == "QUEUED",
                     and_(
@@ -125,6 +131,16 @@ def _claim_import_job(
         job.result = None
         job.claim_token = token
         return JobClaim(job_id=job.id, token=token)
+
+
+def _claim_import_job(
+    factory: sessionmaker[Session],
+    *,
+    lease_minutes: int,
+) -> JobClaim | None:
+    """Claim one queued or stale running import job."""
+
+    return _claim_job(factory, job_type=IMPORT_JOB_TYPE, lease_minutes=lease_minutes)
 
 
 def _job_result(batch: ImportBatch, outcome_errors: list[dict[str, Any]]) -> dict[str, Any]:
@@ -326,6 +342,60 @@ def _record_job_failure(
         )
 
 
+def _record_cleanup_failure(
+    factory: sessionmaker[Session],
+    claim: JobClaim,
+    exc: Exception,
+) -> None:
+    """Record a crashed cleanup job while this claim is still current."""
+
+    with factory() as session, session.begin():
+        job = _lock_claimed_job(session, claim)
+        if job is None:
+            return
+        JobService(session).fail(job, str(exc))
+
+
+def _process_cleanup_job(
+    factory: sessionmaker[Session],
+    claim: JobClaim,
+    *,
+    settings: Settings,
+) -> None:
+    """Run one claimed attachment cleanup in its own transaction.
+
+    Deleting orphan files is the filesystem side effect; the job result
+    (orphans removed, missing files) is committed with the job row so the
+    cleanup status endpoint can report the most recent completed run.
+    """
+
+    try:
+        with factory() as session:
+            job = _lock_claimed_job(session, claim)
+            if job is None:
+                session.rollback()
+                logger.info("attachment_cleanup_claim_lost id=%s", claim.job_id)
+                return
+            result = AttachmentService(
+                session,
+                AttachmentStorage(settings.attachment_root),
+                max_bytes=settings.attachment_max_bytes,
+                max_per_record=settings.attachment_max_per_record,
+            ).cleanup()
+            JobService(session).succeed(
+                job,
+                result={
+                    "orphans_removed": result.orphans_removed,
+                    "missing_files": result.missing_files,
+                    "last_run_at": datetime.now(UTC).isoformat(),
+                },
+            )
+            session.commit()
+    except Exception as exc:
+        logger.exception("attachment_cleanup_job_failed id=%s", claim.job_id)
+        _record_cleanup_failure(factory, claim, exc)
+
+
 def process_once(
     *,
     session_factory: sessionmaker[Session] | None = None,
@@ -348,7 +418,15 @@ def process_once(
         lease_minutes=resolved.worker_lease_minutes,
     )
     if claim is None:
-        return WorkerRun(jobs_processed=0, outbox_dispatched=outbox_dispatched)
+        cleanup_claim = _claim_job(
+            factory,
+            job_type=ATTACHMENT_CLEANUP_JOB_TYPE,
+            lease_minutes=resolved.worker_lease_minutes,
+        )
+        if cleanup_claim is None:
+            return WorkerRun(jobs_processed=0, outbox_dispatched=outbox_dispatched)
+        _process_cleanup_job(factory, cleanup_claim, settings=resolved)
+        return WorkerRun(jobs_processed=1, outbox_dispatched=outbox_dispatched)
 
     _process_import_job(factory, claim, registry=registry or DEFAULT_IMPORT_REGISTRY)
     return WorkerRun(jobs_processed=1, outbox_dispatched=outbox_dispatched)

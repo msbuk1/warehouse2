@@ -19,6 +19,7 @@ from app.domains.platform.imports.batch_service import get_import_registry
 from app.domains.platform.imports.definition import ImportDefinitionRegistry
 
 PLATFORM_TABLES = (
+    "attachment",
     "audit_event",
     "outbox_message",
     "idempotency_key",
