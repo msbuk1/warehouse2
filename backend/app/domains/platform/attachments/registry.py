@@ -9,14 +9,13 @@ Existence checkers are wired per ``owner_feature`` when the owning
 feature creates its table (a callable taking the session and the record id
 and returning whether the record exists), so uploads to a missing record
 can be rejected with 404. Supplier and customer checkers are wired by
-feature 05; the remaining types still carry ``None`` and accept record ids
-unchecked until their tables land.
+feature 05 and the journal checker by feature 06; the remaining types
+still carry ``None`` and accept record ids unchecked until their tables land.
 
 TODO: wire the remaining existence checkers per ``owner_feature`` when the
 owning feature's table lands (09 purchase orders, 10 goods receipts, 11
 purchase invoices, 15 sales orders, 16 shipments, 17 sales
-invoices/credit notes/receipts, 12 supplier payments, 06 journals,
-20 stock counts).
+invoices/credit notes/receipts, 12 supplier payments, 20 stock counts).
 """
 
 from __future__ import annotations
@@ -60,6 +59,22 @@ def _supplier_exists(session: Session, record_id: object) -> bool:
         return False
     return (
         session.execute(select(Supplier.id).where(Supplier.id == supplier_id)).scalar_one_or_none()
+        is not None
+    )
+
+
+def _journal_exists(session: Session, record_id: object) -> bool:
+    """Whether a journal entry row exists (feature 06)."""
+
+    from app.domains.finance.ledger.models import JournalEntry
+
+    journal_id = _as_uuid(record_id)
+    if journal_id is None:
+        return False
+    return (
+        session.execute(
+            select(JournalEntry.id).where(JournalEntry.id == journal_id)
+        ).scalar_one_or_none()
         is not None
     )
 
@@ -168,6 +183,7 @@ RECORD_TYPES: dict[str, RecordTypeDefinition] = {
             "accounting:journal:view",
             "accounting:journal:create",
             "06 - ledger core",
+            existence_checker=_journal_exists,
         ),
         RecordTypeDefinition(
             "stock_count",

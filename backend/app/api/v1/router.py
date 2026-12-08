@@ -11,6 +11,14 @@ from app.domains.catalog.routes import (
     products_router,
     uoms_router,
 )
+from app.domains.finance.ledger.routes import (
+    accounting_settings_router,
+    accounts_router,
+    fiscal_years_router,
+    journals_router,
+    periods_router,
+    vat_codes_router,
+)
 from app.domains.identity.routes import router as identity_router
 from app.domains.partners.routes import (
     customer_groups_router,
@@ -43,3 +51,9 @@ router.include_router(suppliers_router)
 router.include_router(customers_router)
 router.include_router(customer_groups_router)
 router.include_router(payment_terms_router)
+router.include_router(accounts_router)
+router.include_router(journals_router)
+router.include_router(fiscal_years_router)
+router.include_router(periods_router)
+router.include_router(accounting_settings_router)
+router.include_router(vat_codes_router)

@@ -14,6 +14,16 @@ from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from app.domains.catalog.models import Product, ProductCategory, ProductType, Uom
+    from app.domains.finance.ledger.models import (
+        Account,
+        AccountingPeriod,
+        CompanyAccountingSetting,
+        FiscalYear,
+        JournalEntry,
+        JournalLine,
+        VatCode,
+        VatRate,
+    )
     from app.domains.identity.models import (
         Approval,
         ApprovalThreshold,
@@ -47,18 +57,24 @@ if TYPE_CHECKING:
     from app.models.base import Base, MasterDataMixin, TimestampMixin
 
 __all__ = [
+    "Account",
+    "AccountingPeriod",
     "AppUser",
     "Approval",
     "ApprovalThreshold",
     "AuditEvent",
     "Base",
+    "CompanyAccountingSetting",
     "Customer",
     "CustomerGroup",
     "DocumentMixin",
     "DocumentSequence",
+    "FiscalYear",
     "IdempotencyKey",
     "ImportBatch",
     "Job",
+    "JournalEntry",
+    "JournalLine",
     "Location",
     "MasterDataMixin",
     "MfaCredential",
@@ -78,6 +94,8 @@ __all__ = [
     "UserPermission",
     "UserRole",
     "UserSession",
+    "VatCode",
+    "VatRate",
     "Warehouse",
     "document_table_args",
 ]
@@ -103,6 +121,19 @@ _WAREHOUSE_EXPORTS = frozenset({"Location", "ProductWarehouse", "Warehouse"})
 
 _PARTNER_EXPORTS = frozenset(
     {"Customer", "CustomerGroup", "PaymentTerm", "Supplier", "SupplierBankDetails"}
+)
+
+_LEDGER_EXPORTS = frozenset(
+    {
+        "Account",
+        "AccountingPeriod",
+        "CompanyAccountingSetting",
+        "FiscalYear",
+        "JournalEntry",
+        "JournalLine",
+        "VatCode",
+        "VatRate",
+    }
 )
 
 _PLATFORM_EXPORTS = frozenset(
@@ -144,4 +175,8 @@ def __getattr__(name: str) -> Any:
         from app.domains.partners import models as partner_models
 
         return getattr(partner_models, name)
+    if name in _LEDGER_EXPORTS:
+        from app.domains.finance.ledger import models as ledger_models
+
+        return getattr(ledger_models, name)
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

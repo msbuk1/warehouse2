@@ -9,6 +9,7 @@ from sqlalchemy import create_engine, pool
 
 from app.core.config import get_settings
 from app.domains.catalog import models as catalog_models
+from app.domains.finance.ledger import models as ledger_models
 from app.domains.identity import models as identity_models
 from app.domains.partners import models as partners_models
 from app.domains.platform import models as platform_models
@@ -24,6 +25,7 @@ _ = catalog_models
 _ = warehouse_models
 _ = partners_models
 _ = attachment_models
+_ = ledger_models
 
 config = context.config
 

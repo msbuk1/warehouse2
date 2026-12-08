@@ -375,6 +375,52 @@ PERMISSION_CATALOGUE: tuple[PermissionDefinition, ...] = (
         "Upload attachments",
         "Upload and supersede attachments with the record edit permission.",
     ),
+    # Ledger core scopes (feature 06). accounting:journal:view/create,
+    # accounting:journal:post/reverse and accounting:period:close already
+    # exist above; the account, settings, fiscal-year and VAT pairs plus
+    # period reopen are added here so every ledger route declares its scope.
+    PermissionDefinition(
+        "accounting:account:view", "accounting", "View accounts", "Read the chart of accounts."
+    ),
+    PermissionDefinition(
+        "accounting:account:edit",
+        "accounting",
+        "Manage accounts",
+        "Create and update accounts in the chart.",
+    ),
+    PermissionDefinition(
+        "accounting:period:reopen",
+        "accounting",
+        "Reopen periods",
+        "Reopen a closed accounting period with a reason.",
+    ),
+    PermissionDefinition(
+        "accounting:settings:view",
+        "accounting",
+        "View accounting settings",
+        "Read fiscal-year and cutoff settings.",
+    ),
+    PermissionDefinition(
+        "accounting:settings:edit",
+        "accounting",
+        "Manage accounting settings",
+        "Change fiscal-year and cutoff settings and generate fiscal years.",
+    ),
+    PermissionDefinition(
+        "accounting:fiscalyear:close",
+        "accounting",
+        "Close fiscal years",
+        "Run the user-initiated year-end close.",
+    ),
+    PermissionDefinition(
+        "accounting:vat:view", "accounting", "View VAT codes", "Read VAT codes and rates."
+    ),
+    PermissionDefinition(
+        "accounting:vat:edit",
+        "accounting",
+        "Manage VAT codes",
+        "Create and update VAT codes and effective-dated rates.",
+    ),
     PermissionDefinition("reports:view", "reports", "View reports", "Run read-only reports."),
     PermissionDefinition(
         "system:admin", "system", "System administration", "Administer system configuration."
@@ -394,6 +440,8 @@ SENSITIVE_PERMISSION_PREFIXES: tuple[str, ...] = (
     "identity:break_glass:",
     "approvals:thresholds:",
     "accounting:period:",
+    "accounting:settings:edit",
+    "accounting:fiscalyear:close",
     "partners:banking:",
     "system:admin",
 )
@@ -463,9 +511,16 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "partners:banking:view",
             "partners:banking:edit",
             "accounting:view",
+            "accounting:account:view",
+            "accounting:journal:view",
+            "accounting:journal:create",
             "accounting:journal:post",
             "accounting:journal:reverse",
             "accounting:period:close",
+            "accounting:settings:view",
+            "accounting:fiscalyear:close",
+            "accounting:vat:view",
+            "accounting:vat:edit",
             "accounting:payment:run",
             "accounting:payment:pay",
             "purchasing:view",
@@ -534,6 +589,13 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "partners:customer:view",
             "partners:customer-group:view",
             "partners:payment-term:view",
+            "accounting:account:view",
+            "accounting:journal:view",
+            "accounting:settings:view",
+            "accounting:settings:edit",
+            "accounting:period:close",
+            "accounting:period:reopen",
+            "accounting:vat:view",
             "reports:view",
         }
     ),
@@ -555,6 +617,10 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "partners:customer-group:view",
             "partners:payment-term:view",
             "accounting:view",
+            "accounting:account:view",
+            "accounting:journal:view",
+            "accounting:settings:view",
+            "accounting:vat:view",
             "reports:view",
         }
     ),
@@ -615,7 +681,7 @@ ROLE_DEFINITIONS: tuple[dict[str, object], ...] = (
 
 ROLE_PERMISSION_BUNDLES: dict[str, frozenset[str]] = _ROLE_PERMISSIONS
 
-PERMISSION_CATALOGUE_VERSION = "2026-12-08.1"
+PERMISSION_CATALOGUE_VERSION = "2026-12-08.2"
 
 assert {definition.code for definition in PERMISSION_CATALOGUE} >= BREAK_GLASS_WITHHELD_PERMISSIONS
 

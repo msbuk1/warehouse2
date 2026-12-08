@@ -9,6 +9,14 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
 
 MASTER_DATA_TABLES = (
+    "journal_line",
+    "journal_entry",
+    "vat_rate",
+    "vat_code",
+    "accounting_period",
+    "fiscal_year",
+    "company_accounting_setting",
+    "account",
     "supplier_bank_details",
     "customer",
     "supplier",
