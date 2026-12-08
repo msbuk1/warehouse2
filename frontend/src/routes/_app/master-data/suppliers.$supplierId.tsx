@@ -1,0 +1,32 @@
+import { createFileRoute } from "@tanstack/react-router";
+
+import { SupplierFormPage } from "@/features/partners/supplier-form-page";
+
+export const Route = createFileRoute(
+  "/_app/master-data/suppliers/$supplierId",
+)({
+  component: EditSupplierRoute,
+});
+
+function EditSupplierRoute() {
+  const { supplierId } = Route.useParams();
+  const { auth, session } = Route.useRouteContext();
+  return (
+    <SupplierFormPage
+      supplierId={supplierId}
+      canEdit={auth.hasPermission(session, "partners:supplier:edit")}
+      canViewPaymentTerms={auth.hasPermission(
+        session,
+        "partners:payment-term:view",
+      )}
+      canViewBankDetails={auth.hasPermission(
+        session,
+        "partners:banking:view",
+      )}
+      canEditBankDetails={auth.hasPermission(
+        session,
+        "partners:banking:edit",
+      )}
+    />
+  );
+}

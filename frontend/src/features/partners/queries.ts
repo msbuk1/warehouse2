@@ -1,0 +1,99 @@
+import { queryOptions } from "@tanstack/react-query";
+
+import {
+  getCustomerGroupRecord,
+  getCustomerRecord,
+  getPaymentTermRecord,
+  getSupplierRecord,
+  listCustomerGroups,
+  listCustomers,
+  listPaymentTerms,
+  listSuppliers,
+  type CustomerGroupListParams,
+  type CustomerListParams,
+  type PaymentTermListParams,
+  type SupplierListParams,
+} from "./api";
+
+export const partnersKeys = {
+  suppliers: (params: SupplierListParams) =>
+    ["partners", "suppliers", params] as const,
+  supplier: (supplierId: string) =>
+    ["partners", "supplier", supplierId] as const,
+  customers: (params: CustomerListParams) =>
+    ["partners", "customers", params] as const,
+  customer: (customerId: string) =>
+    ["partners", "customer", customerId] as const,
+  customerGroups: (params: CustomerGroupListParams) =>
+    ["partners", "customer-groups", params] as const,
+  customerGroup: (groupId: string) =>
+    ["partners", "customer-group", groupId] as const,
+  paymentTerms: (params: PaymentTermListParams) =>
+    ["partners", "payment-terms", params] as const,
+  paymentTerm: (paymentTermId: string) =>
+    ["partners", "payment-term", paymentTermId] as const,
+};
+
+export function suppliersQueryOptions(params: SupplierListParams = {}) {
+  return queryOptions({
+    queryKey: partnersKeys.suppliers(params),
+    queryFn: ({ signal }) => listSuppliers(params, signal),
+  });
+}
+
+export function supplierQueryOptions(supplierId: string) {
+  return queryOptions({
+    queryKey: partnersKeys.supplier(supplierId),
+    queryFn: ({ signal }) => getSupplierRecord(supplierId, signal),
+    enabled: Boolean(supplierId),
+  });
+}
+
+export function customersQueryOptions(params: CustomerListParams = {}) {
+  return queryOptions({
+    queryKey: partnersKeys.customers(params),
+    queryFn: ({ signal }) => listCustomers(params, signal),
+  });
+}
+
+export function customerQueryOptions(customerId: string) {
+  return queryOptions({
+    queryKey: partnersKeys.customer(customerId),
+    queryFn: ({ signal }) => getCustomerRecord(customerId, signal),
+    enabled: Boolean(customerId),
+  });
+}
+
+export function customerGroupsQueryOptions(
+  params: CustomerGroupListParams = {},
+) {
+  return queryOptions({
+    queryKey: partnersKeys.customerGroups(params),
+    queryFn: ({ signal }) => listCustomerGroups(params, signal),
+  });
+}
+
+export function customerGroupQueryOptions(groupId: string) {
+  return queryOptions({
+    queryKey: partnersKeys.customerGroup(groupId),
+    queryFn: ({ signal }) => getCustomerGroupRecord(groupId, signal),
+    enabled: Boolean(groupId),
+  });
+}
+
+export function paymentTermsQueryOptions(
+  params: PaymentTermListParams = {},
+) {
+  return queryOptions({
+    queryKey: partnersKeys.paymentTerms(params),
+    queryFn: ({ signal }) => listPaymentTerms(params, signal),
+  });
+}
+
+export function paymentTermQueryOptions(paymentTermId: string) {
+  return queryOptions({
+    queryKey: partnersKeys.paymentTerm(paymentTermId),
+    queryFn: ({ signal }) => getPaymentTermRecord(paymentTermId, signal),
+    enabled: Boolean(paymentTermId),
+  });
+}

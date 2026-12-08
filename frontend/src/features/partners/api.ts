@@ -1,0 +1,445 @@
+import {
+  apiMutation,
+  apiMutationWithMeta,
+  apiRequest,
+  apiRequestWithMeta,
+  type ApiResult,
+} from "@/lib/api/client";
+
+/**
+ * Hand-written client for feature 05 (supplier and customer master). The
+ * generated schema is stale for these endpoints until the coordinator
+ * regenerates it, so the fixed contract for this feature is modelled here
+ * instead of imported from schema.d.ts, mirroring the approach used by
+ * feature 27 (attachments) and feature 06 (ledger). Money (credit limit)
+ * crosses the API boundary as decimal strings end to end.
+ */
+
+export interface SupplierOut {
+  id: string;
+  code: string;
+  name: string;
+  is_active: boolean;
+  payment_term_id: string | null;
+  vat_registration_number: string | null;
+  tax_status: string | null;
+  currency: string;
+  email: string | null;
+  phone: string | null;
+  lead_time_days: number | null;
+  has_bank_details: boolean;
+  account_number_masked: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export function maskedBankLabel(supplier: SupplierOut): string {
+  if (!supplier.has_bank_details) {
+    return "NO BANK DETAILS ON FILE";
+  }
+  return supplier.account_number_masked ?? "NO BANK DETAILS ON FILE";
+}
+
+export interface SupplierCreateInput {
+  code: string;
+  name: string;
+  is_active?: boolean;
+  payment_term_id?: string | null;
+  vat_registration_number?: string | null;
+  tax_status?: string | null;
+  currency?: string;
+  email?: string | null;
+  phone?: string | null;
+  lead_time_days?: number | null;
+}
+
+export interface SupplierUpdateInput {
+  name?: string;
+  is_active?: boolean;
+  payment_term_id?: string | null;
+  vat_registration_number?: string | null;
+  tax_status?: string | null;
+  currency?: string;
+  email?: string | null;
+  phone?: string | null;
+  lead_time_days?: number | null;
+}
+
+export interface CustomerOut {
+  id: string;
+  code: string;
+  name: string;
+  is_active: boolean;
+  payment_term_id: string | null;
+  credit_limit: string;
+  currency: string;
+  vat_registration_number: string | null;
+  tax_status: string | null;
+  customer_group_id: string | null;
+  credit_hold: boolean;
+  email: string | null;
+  phone: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CustomerCreateInput {
+  code: string;
+  name: string;
+  is_active?: boolean;
+  payment_term_id?: string | null;
+  credit_limit: string;
+  currency?: string;
+  vat_registration_number?: string | null;
+  tax_status?: string | null;
+  customer_group_id?: string | null;
+  credit_hold?: boolean;
+  email?: string | null;
+  phone?: string | null;
+}
+
+export interface CustomerUpdateInput {
+  name?: string;
+  is_active?: boolean;
+  payment_term_id?: string | null;
+  credit_limit?: string;
+  currency?: string;
+  vat_registration_number?: string | null;
+  tax_status?: string | null;
+  customer_group_id?: string | null;
+  credit_hold?: boolean;
+  email?: string | null;
+  phone?: string | null;
+}
+
+export interface CustomerGroupOut {
+  id: string;
+  code: string;
+  name: string;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CustomerGroupCreateInput {
+  code: string;
+  name: string;
+  is_active?: boolean;
+}
+
+export interface CustomerGroupUpdateInput {
+  name?: string;
+  is_active?: boolean;
+}
+
+export interface PaymentTermOut {
+  id: string;
+  code: string;
+  name: string;
+  days: number;
+  valid_from: string | null;
+  valid_to: string | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PaymentTermCreateInput {
+  code: string;
+  name: string;
+  days: number;
+  valid_from?: string | null;
+  valid_to?: string | null;
+  is_active?: boolean;
+}
+
+export interface PaymentTermUpdateInput {
+  name?: string;
+  days?: number;
+  valid_from?: string | null;
+  valid_to?: string | null;
+  is_active?: boolean;
+}
+
+export interface BankDetailsOut {
+  supplier_id: string;
+  account_name: string | null;
+  account_number: string | null;
+  sort_code: string | null;
+  iban: string | null;
+  swift_bic: string | null;
+}
+
+export interface BankDetailsInput {
+  account_name?: string | null;
+  account_number?: string | null;
+  sort_code?: string | null;
+  iban?: string | null;
+  swift_bic?: string | null;
+}
+
+export interface PageEnvelope<T> {
+  data: T[];
+  pagination: {
+    page: number;
+    page_size: number;
+    total: number;
+    pages: number;
+  };
+}
+
+export interface PartnersPageParams {
+  page?: number;
+  pageSize?: number;
+  search?: string;
+  isActive?: boolean;
+}
+
+export type SupplierListParams = PartnersPageParams;
+export type CustomerListParams = PartnersPageParams;
+export type CustomerGroupListParams = PartnersPageParams;
+export type PaymentTermListParams = PartnersPageParams;
+
+const BASE = "/api/v1";
+
+function queryString(
+  params: Record<string, string | number | boolean | undefined | null>,
+): string {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== null && value !== "") {
+      search.set(key, String(value));
+    }
+  }
+  const text = search.toString();
+  return text ? `?${text}` : "";
+}
+
+function listQuery(params: PartnersPageParams): string {
+  return queryString({
+    page: params.page,
+    page_size: params.pageSize,
+    search: params.search,
+    is_active: params.isActive,
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Suppliers
+// ---------------------------------------------------------------------------
+
+export function listSuppliers(
+  params: SupplierListParams = {},
+  signal?: AbortSignal,
+): Promise<PageEnvelope<SupplierOut>> {
+  return apiRequest<PageEnvelope<SupplierOut>>(
+    `${BASE}/suppliers${listQuery(params)}`,
+    { signal },
+  );
+}
+
+export function getSupplierRecord(
+  supplierId: string,
+  signal?: AbortSignal,
+): Promise<ApiResult<SupplierOut>> {
+  return apiRequestWithMeta<SupplierOut>(`${BASE}/suppliers/${supplierId}`, {
+    signal,
+  });
+}
+
+export function createSupplier(
+  input: SupplierCreateInput,
+): Promise<SupplierOut> {
+  return apiMutation<SupplierOut>(`${BASE}/suppliers`, { body: input });
+}
+
+export function updateSupplier(
+  supplierId: string,
+  input: SupplierUpdateInput,
+  etag: string,
+): Promise<ApiResult<SupplierOut>> {
+  return apiMutationWithMeta<SupplierOut>(`${BASE}/suppliers/${supplierId}`, {
+    method: "PATCH",
+    body: input,
+    headers: { "If-Match": etag },
+  });
+}
+
+export function deactivateSupplier(supplierId: string): Promise<SupplierOut> {
+  return apiMutation<SupplierOut>(`${BASE}/suppliers/${supplierId}/deactivate`, {
+    body: {},
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Supplier bank details (permissioned; values are audited server-side)
+// ---------------------------------------------------------------------------
+
+export function getSupplierBankDetails(
+  supplierId: string,
+  signal?: AbortSignal,
+): Promise<BankDetailsOut> {
+  return apiRequest<BankDetailsOut>(
+    `${BASE}/suppliers/${supplierId}/bank-details`,
+    { signal },
+  );
+}
+
+export function updateSupplierBankDetails(
+  supplierId: string,
+  input: BankDetailsInput,
+): Promise<BankDetailsOut> {
+  return apiMutation<BankDetailsOut>(
+    `${BASE}/suppliers/${supplierId}/bank-details`,
+    { method: "PATCH", body: input },
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Customers
+// ---------------------------------------------------------------------------
+
+export function listCustomers(
+  params: CustomerListParams = {},
+  signal?: AbortSignal,
+): Promise<PageEnvelope<CustomerOut>> {
+  return apiRequest<PageEnvelope<CustomerOut>>(
+    `${BASE}/customers${listQuery(params)}`,
+    { signal },
+  );
+}
+
+export function getCustomerRecord(
+  customerId: string,
+  signal?: AbortSignal,
+): Promise<ApiResult<CustomerOut>> {
+  return apiRequestWithMeta<CustomerOut>(`${BASE}/customers/${customerId}`, {
+    signal,
+  });
+}
+
+export function createCustomer(
+  input: CustomerCreateInput,
+): Promise<CustomerOut> {
+  return apiMutation<CustomerOut>(`${BASE}/customers`, { body: input });
+}
+
+export function updateCustomer(
+  customerId: string,
+  input: CustomerUpdateInput,
+  etag: string,
+): Promise<ApiResult<CustomerOut>> {
+  return apiMutationWithMeta<CustomerOut>(`${BASE}/customers/${customerId}`, {
+    method: "PATCH",
+    body: input,
+    headers: { "If-Match": etag },
+  });
+}
+
+export function deactivateCustomer(customerId: string): Promise<CustomerOut> {
+  return apiMutation<CustomerOut>(`${BASE}/customers/${customerId}/deactivate`, {
+    body: {},
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Customer groups
+// ---------------------------------------------------------------------------
+
+export function listCustomerGroups(
+  params: CustomerGroupListParams = {},
+  signal?: AbortSignal,
+): Promise<PageEnvelope<CustomerGroupOut>> {
+  return apiRequest<PageEnvelope<CustomerGroupOut>>(
+    `${BASE}/customer-groups${listQuery(params)}`,
+    { signal },
+  );
+}
+
+export function getCustomerGroupRecord(
+  groupId: string,
+  signal?: AbortSignal,
+): Promise<ApiResult<CustomerGroupOut>> {
+  return apiRequestWithMeta<CustomerGroupOut>(
+    `${BASE}/customer-groups/${groupId}`,
+    { signal },
+  );
+}
+
+export function createCustomerGroup(
+  input: CustomerGroupCreateInput,
+): Promise<CustomerGroupOut> {
+  return apiMutation<CustomerGroupOut>(`${BASE}/customer-groups`, {
+    body: input,
+  });
+}
+
+export function updateCustomerGroup(
+  groupId: string,
+  input: CustomerGroupUpdateInput,
+  etag: string,
+): Promise<ApiResult<CustomerGroupOut>> {
+  return apiMutationWithMeta<CustomerGroupOut>(
+    `${BASE}/customer-groups/${groupId}`,
+    { method: "PATCH", body: input, headers: { "If-Match": etag } },
+  );
+}
+
+export function deactivateCustomerGroup(
+  groupId: string,
+): Promise<CustomerGroupOut> {
+  return apiMutation<CustomerGroupOut>(
+    `${BASE}/customer-groups/${groupId}/deactivate`,
+    { body: {} },
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Payment terms
+// ---------------------------------------------------------------------------
+
+export function listPaymentTerms(
+  params: PaymentTermListParams = {},
+  signal?: AbortSignal,
+): Promise<PageEnvelope<PaymentTermOut>> {
+  return apiRequest<PageEnvelope<PaymentTermOut>>(
+    `${BASE}/payment-terms${listQuery(params)}`,
+    { signal },
+  );
+}
+
+export function getPaymentTermRecord(
+  paymentTermId: string,
+  signal?: AbortSignal,
+): Promise<ApiResult<PaymentTermOut>> {
+  return apiRequestWithMeta<PaymentTermOut>(
+    `${BASE}/payment-terms/${paymentTermId}`,
+    { signal },
+  );
+}
+
+export function createPaymentTerm(
+  input: PaymentTermCreateInput,
+): Promise<PaymentTermOut> {
+  return apiMutation<PaymentTermOut>(`${BASE}/payment-terms`, { body: input });
+}
+
+export function updatePaymentTerm(
+  paymentTermId: string,
+  input: PaymentTermUpdateInput,
+  etag: string,
+): Promise<ApiResult<PaymentTermOut>> {
+  return apiMutationWithMeta<PaymentTermOut>(
+    `${BASE}/payment-terms/${paymentTermId}`,
+    { method: "PATCH", body: input, headers: { "If-Match": etag } },
+  );
+}
+
+export function deactivatePaymentTerm(
+  paymentTermId: string,
+): Promise<PaymentTermOut> {
+  return apiMutation<PaymentTermOut>(
+    `${BASE}/payment-terms/${paymentTermId}/deactivate`,
+    { body: {} },
+  );
+}
