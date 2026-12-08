@@ -5,7 +5,6 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Panel, PanelFoot, PanelHead } from "@/components/ui/panel";
 import { StatusPill, type StatusPillTone } from "@/components/ui/status-pill";
 import { useToast } from "@/components/ui/toast";
-import { NewPoButton } from "@/features/purchasing/new-po-button";
 import {
   PURCHASE_ORDERS,
   REORDER_ROWS,
@@ -139,7 +138,6 @@ export function DashboardPage() {
         breadcrumbs={[{ label: "OVERVIEW", to: "/" }, { label: "DASHBOARD" }]}
         actions={
           <>
-            <NewPoButton variant="primary" />
             <Button
               onClick={() =>
                 showToast("SAMPLE SCREEN · ALL FIGURES ARE STATIC · NO BACKEND READS")

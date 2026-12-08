@@ -1,11 +1,9 @@
 import { useRef, useState } from "react";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { X } from "lucide-react";
 
 import { Dialog } from "@/components/ui/dialog";
-import { useToast } from "@/components/ui/toast";
 import { Button } from "@/components/ui/button";
-import { NewPoButton } from "@/features/purchasing/new-po-button";
 import type { AuthUser } from "@/features/auth/auth-adapter";
 import { ThemeSwitch } from "./theme-switch";
 
@@ -24,21 +22,8 @@ export function Topbar({
   menuButtonRef,
   onSignOut,
 }: TopbarProps) {
-  const navigate = useNavigate();
-  const { showToast } = useToast();
-  const [search, setSearch] = useState("");
   const [userOpen, setUserOpen] = useState(false);
   const userCloseRef = useRef<HTMLButtonElement>(null);
-
-  const onSearchSubmit = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    void navigate({ to: "/" });
-    showToast(
-      search.trim()
-        ? `SEARCH "${search.trim().toUpperCase()}" LANDS WITH THE PRODUCTS SLICE.`
-        : "GLOBAL SEARCH LANDS WITH THE PRODUCTS SLICE.",
-    );
-  };
 
   return (
     <header className="topbar">
@@ -50,35 +35,8 @@ export function Topbar({
           <span className="brand-tagline">STOCK / PURCHASE / SALES / LEDGER</span>
         </Link>
 
-        <form className="global-search" role="search" onSubmit={onSearchSubmit}>
-          <label className="sr-only" htmlFor="global-search">
-            Search products or SKUs
-          </label>
-          <span className="search-lead" aria-hidden="true">
-            ===&gt;
-          </span>
-          <input
-            className="input"
-            id="global-search"
-            name="q"
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="SEARCH PRODUCTS / SKU"
-            autoComplete="off"
-          />
-        </form>
-
         <div className="topbar-actions">
-          <NewPoButton size="sm" />
           <ThemeSwitch />
-          <Button
-            size="sm"
-            aria-label="Notifications, 3 unread"
-            onClick={() => showToast("NOTIFICATIONS · 3 UNREAD · PANEL NOT IN THIS SLICE")}
-          >
-            [ 3 ]
-          </Button>
           <button
             type="button"
             className="topbar-user"
