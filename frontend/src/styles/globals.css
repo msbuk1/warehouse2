@@ -729,15 +729,6 @@ a {
   text-transform: uppercase;
 }
 
-.global-search {
-  flex: 1 1 260px;
-  max-width: 420px;
-  min-width: 180px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
 .search-lead {
   flex: 0 0 auto;
   color: var(--ink-dim);
@@ -745,11 +736,6 @@ a {
   font-weight: 600;
   letter-spacing: 0.08em;
   white-space: nowrap;
-}
-
-.global-search .input {
-  height: 30px;
-  font-size: 12px;
 }
 
 .topbar-actions {
@@ -3697,10 +3683,6 @@ button.list-row:hover .list-row-value {
    ========================================================================= */
 
 @media (max-width: 1180px) {
-  .global-search {
-    max-width: 190px;
-  }
-
   .topbar-user {
     display: none;
   }
@@ -3738,11 +3720,6 @@ button.list-row:hover .list-row-value {
 
   .brand-tagline {
     display: none;
-  }
-
-  .global-search {
-    max-width: none;
-    flex: 1 1 230px;
   }
 
   .shell {
@@ -3852,12 +3829,6 @@ button.list-row:hover .list-row-value {
     height: auto;
     gap: 7px 9px;
     padding: 9px 12px;
-  }
-
-  .global-search {
-    order: 5;
-    flex-basis: 100%;
-    max-width: none;
   }
 
   .topbar-actions {
@@ -4008,12 +3979,6 @@ button.list-row:hover .list-row-value {
   .menu-toggle {
     grid-column: 3;
     grid-row: 1;
-  }
-
-  .global-search {
-    grid-column: 1 / -1;
-    grid-row: 3;
-    order: 0;
   }
 
   .topbar-actions {

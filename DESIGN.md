@@ -234,7 +234,7 @@ statusbar: 37px, screen-deep, border-top line
 
 Order is `topbar → shell(sidebar + main) → statusbar`. The sidebar is a grid column, not a floating panel; it scrolls independently (`height: calc(100vh - 58px - 37px)`) while the topbar and status bar stay put. `html { scroll-padding-top: 76px }` so anchors clear the sticky topbar.
 
-**Topbar.** Wordmark plus tagline, global search (`===>` lead-in, `30px` tall, max `420px`), then right-aligned actions: `[ NEW PO ]`, theme switch, notifications `[ 3 ]`, user block. At ≤1180px the user block hides and the search narrows to `190px`; at ≤980px the hamburger appears and the sidebar becomes a drawer.
+**Topbar.** Wordmark plus tagline on the left, then right-aligned actions: theme switch and user block. At ≤1180px the user block hides; at ≤980px the hamburger appears and the sidebar becomes a drawer. Global search, `[ NEW PO ]`, and notifications are not in the topbar yet — they return when their slices land.
 
 **Main.** Starts with breadcrumbs (`9.5px/600`, uppercase, `/` separators, current page `ink-bright`), then the page header, then the content panels.
 
@@ -297,11 +297,11 @@ Density is the point: if a layout feels airy, it is wrong.
 
 | Width | Behaviour |
 |---|---|
-| ≤1180px | Global search narrows to `190px`; topbar user block hides |
+| ≤1180px | Topbar user block hides |
 | ≤1100px | Editor/document rail drops below the content and becomes a 2-column card grid |
 | ≤980px | Sidebar becomes the drawer and the hamburger appears; KPI strip and document meta grid go to 2 columns; page gutters `14px` |
-| ≤760px | Topbar becomes static and search takes its own row; rail and document summary go single column; dialogs and toast go full width; filter bar stacks |
-| ≤620px | Topbar becomes a 3-row grid; form grid, document meta grid and workflow steps go single column; filter fields go full row |
+| ≤760px | Topbar becomes static; rail and document summary go single column; dialogs and toast go full width; filter bar stacks |
+| ≤620px | Topbar becomes a grid with no search row (brand and hamburger on row 1, actions on row 2); form grid, document meta grid and workflow steps go single column; filter fields go full row |
 | ≤430px | Page gutters `10px`; page and filter actions stack; theme switch stays inline |
 | ≤360px | Minimum paddings (`8px`), status bar tightens |
 
