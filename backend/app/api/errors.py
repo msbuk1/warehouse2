@@ -14,6 +14,7 @@ from starlette.responses import JSONResponse
 
 from app.core.config import Settings
 from app.core.errors import AppError, ErrorBody, ErrorResponse
+from app.core.middleware import security_header_values
 from app.domains.platform.idempotency import IdempotencyReplay
 
 logger = logging.getLogger(__name__)
@@ -38,6 +39,11 @@ def _request_id_header(request: Request) -> str:
     return settings.request_id_header if isinstance(settings, Settings) else "X-Request-ID"
 
 
+def _security_environment(request: Request) -> str:
+    settings = getattr(request.app.state, "settings", None)
+    return settings.environment if isinstance(settings, Settings) else "production"
+
+
 def _render(
     request: Request,
     *,
@@ -55,6 +61,12 @@ def _render(
         )
     )
     response = JSONResponse(status_code=status_code, content=body.model_dump(mode="json"))
+    # Stamp security headers here too: the unhandled-exception response is
+    # rendered by Starlette outside user middleware, so the middleware
+    # never sees it. Set-if-absent mirrors SecurityHeadersMiddleware.
+    for name, value in security_header_values(_security_environment(request)).items():
+        if name not in response.headers:
+            response.headers[name] = value
     request_id = _get_request_id(request)
     if request_id is not None:
         response.headers[_request_id_header(request)] = request_id

@@ -20,6 +20,25 @@ logger = logging.getLogger(__name__)
 _REQUEST_ID_PATTERN = re.compile(r"^[A-Za-z0-9._-]{8,64}$")
 
 
+def security_header_values(environment: str) -> dict[str, str]:
+    """Return the baseline security headers for ``environment``.
+
+    The Content-Security-Policy is omitted in the ``local`` environment
+    because the docs/OpenAPI UI served there relies on inline scripts.
+    HSTS is intentionally not set: no TLS termination is configured here,
+    so that decision belongs to the deployment layer.
+    """
+
+    headers: dict[str, str] = {
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "DENY",
+        "Referrer-Policy": "no-referrer",
+    }
+    if environment != "local":
+        headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
+    return headers
+
+
 class RequestIdMiddleware(BaseHTTPMiddleware):
     """Accept or generate a request id, expose it and log the request."""
 
@@ -72,13 +91,7 @@ class RequestIdMiddleware(BaseHTTPMiddleware):
 
 
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
-    """Stamp baseline security headers on every response.
-
-    The Content-Security-Policy is omitted in the ``local`` environment
-    because the docs/OpenAPI UI served there relies on inline scripts.
-    HSTS is intentionally not set: no TLS termination is configured here,
-    so that decision belongs to the deployment layer.
-    """
+    """Stamp baseline security headers on every response."""
 
     def __init__(
         self,
@@ -86,13 +99,7 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         environment: Literal["local", "test", "staging", "production"] = "production",
     ) -> None:
         super().__init__(app)
-        self.headers: dict[str, str] = {
-            "X-Content-Type-Options": "nosniff",
-            "X-Frame-Options": "DENY",
-            "Referrer-Policy": "no-referrer",
-        }
-        if environment != "local":
-            self.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
+        self.headers: dict[str, str] = security_header_values(environment)
 
     async def dispatch(
         self,
