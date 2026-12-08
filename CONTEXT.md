@@ -7,8 +7,9 @@ Do not port its code or copy its documentation as authority.
 
 ## Current status
 
-Features 01–04 and 27 are implemented; the rest of the plan (features 05–26, plus 00 go-live) is not
-started. Status per feature is tracked in
+Features 01–05 and 27 are implemented; feature 06's frontend is implemented with its backend in
+progress. The rest of the plan (features 07–26, plus 00 go-live) is not started. Status per
+feature is tracked in
 [`plans/warehouse2-erp-core/REQUIREMENTS.md`](plans/warehouse2-erp-core/REQUIREMENTS.md).
 
 - **Done:**
@@ -28,10 +29,13 @@ started. Status per feature is tracked in
     (`backend/app/domains/platform/attachments/`), shared panel and Files search screen
     (`frontend/src/features/attachments/`). Record-existence checks are wired per type as
     each owning feature lands.
-  - 15 Alembic revisions (`backend/alembic/versions/`). The backend and Playwright suites
-    pass (280 pytest tests and 106 Playwright tests at the last verified run).
-- **Next:** feature 05 (supplier and customer master) and feature 06 (ledger core) can run in
-  parallel. Part of the frontend navigation (purchase, sales and finance sections) is still stubs.
+  - **05 Supplier and customer master** — suppliers/customers/groups/payment terms
+    (`backend/app/domains/partners/`), encrypted permissioned bank details, master-data
+    screens for all four.
+  - 16 Alembic revisions (`backend/alembic/versions/`). The backend and Playwright suites
+    pass (302 pytest tests and 151 Playwright tests at the last verified run).
+- **Next:** finish feature 06's backend (ledger core), then 06A (account determination).
+  Part of the frontend navigation (purchase and sales sections) is still stubs.
 - **Canonical requirements:** [`docs/00-domain/ERP_DOMAIN_MODEL.md`](docs/00-domain/ERP_DOMAIN_MODEL.md).
 - **Entry point:** [`docs/README.md`](docs/README.md).
 - **Backend:** [`backend/`](backend/) — FastAPI app with the platform, identity, catalog and

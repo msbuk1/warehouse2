@@ -28,11 +28,11 @@
 
 ## Acceptance Criteria
 
-- [ ] An inactive supplier cannot be selected for a purchase order.
-- [ ] An inactive or blocked customer cannot receive a new order; a hold blocks new acknowledgments.
-- [ ] Bank details are encrypted at rest and masked in every response without `partners:banking:view`.
-- [ ] Bank-detail reads and writes are audited.
-- [ ] Supplier/customer codes are unique and immutable after use; deactivation replaces deletion.
-- [ ] Customer credit limit and hold state are visible on the customer screen.
-- [ ] The forms match `DESIGN.md`, including the permissioned reveal treatment.
-- [ ] Quality gates pass for backend and frontend, including the migration round trip.
+- [ ] An inactive supplier cannot be selected for a purchase order. (Master-data predicate `SupplierService.is_orderable` tested; purchase-order enforcement lands in feature 09.)
+- [ ] An inactive or blocked customer cannot receive a new order; a hold blocks new acknowledgments. (Master-data predicate `CustomerService.is_orderable` tested; order enforcement lands in feature 15.)
+- [x] Bank details are encrypted at rest and masked in every response without `partners:banking:view`.
+- [x] Bank-detail reads and writes are audited.
+- [x] Supplier/customer codes are unique and immutable after use; deactivation replaces deletion.
+- [x] Customer credit limit and hold state are visible on the customer screen.
+- [x] The forms match `DESIGN.md`, including the permissioned reveal treatment.
+- [x] Quality gates pass for backend and frontend, including the migration round trip.
