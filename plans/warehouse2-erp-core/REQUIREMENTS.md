@@ -1,7 +1,7 @@
 # Warehouse 2 ERP Core — Domain Slice Plan
 
 - **Initiative:** `warehouse2-erp-core`
-- **Status:** Features 01–05 and 27 are implemented; feature 06 frontend is implemented with its backend in progress. The remaining features (00, 07–26) are planned, not started.
+- **Status:** Features 01–06 and 27 are implemented. The remaining features (00, 06A–06D, 07–26) are planned, not started.
 - **Sources of truth:** [`CONTEXT.md`](../../CONTEXT.md), [`docs/00-domain/ERP_DOMAIN_MODEL.md`](../../docs/00-domain/ERP_DOMAIN_MODEL.md), [`docs/01-requirements/README.md`](../../docs/01-requirements/README.md), ADRs 0001–0025 in [`docs/adr/`](../../docs/adr/).
 - **When this plan and the model disagree:** the model wins. When the model and an ADR disagree, the later ADR wins.
 
@@ -221,7 +221,7 @@ Also required when the OpenAPI contract changes: regenerate the client, typechec
 | 03 | Identity, permissions and approvals | 01, 02 | DEC-20 Recorded | Done | RBAC, sessions, MFA, re-authentication, break-glass, approval records |
 | 04 | Product, UoM and warehouse master | 01, 02, 03 | DEC-19 Recorded | Done | Parallel with 05; unit weight/volume for charges |
 | 05 | Supplier and customer master | 01, 02, 03 | — | Done | Parallel with 04; bank details encrypted and permissioned |
-| 06 | Ledger core | 01, 03 | — | Not started | CoA, fiscal calendar and cutoffs, journals, VAT setup |
+| 06 | Ledger core | 01, 03 | — | Done | CoA, fiscal calendar and cutoffs, journals, VAT setup |
 | 06A | GL account determination | 01, 03, 04, 05, 06 | — | Not started | Rule table, visible accounts, control accounts, VAT-code accounts, non-stock roles |
 | 06B | Journal templates and recurring journals | 01, 03, 06 | — | Not started | Templates, calendar suggestions, scheduled automatic reversal |
 | 06C | Document charges | 04, 06A | — | Not started | Charge definitions, flat/weight/volume calculation, shared charges panel |

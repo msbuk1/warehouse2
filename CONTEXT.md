@@ -7,9 +7,8 @@ Do not port its code or copy its documentation as authority.
 
 ## Current status
 
-Features 01–05 and 27 are implemented; feature 06's frontend is implemented with its backend in
-progress. The rest of the plan (features 07–26, plus 00 go-live) is not started. Status per
-feature is tracked in
+Features 01–06 and 27 are implemented. The rest of the plan (features 06A–06D, 07–26, plus 00
+go-live) is not started. Status per feature is tracked in
 [`plans/warehouse2-erp-core/REQUIREMENTS.md`](plans/warehouse2-erp-core/REQUIREMENTS.md).
 
 - **Done:**
@@ -32,9 +31,13 @@ feature is tracked in
   - **05 Supplier and customer master** — suppliers/customers/groups/payment terms
     (`backend/app/domains/partners/`), encrypted permissioned bank details, master-data
     screens for all four.
-  - 16 Alembic revisions (`backend/alembic/versions/`). The backend and Playwright suites
-    pass (302 pytest tests and 151 Playwright tests at the last verified run).
-- **Next:** finish feature 06's backend (ledger core), then 06A (account determination).
+  - **06 Ledger core** — chart of accounts with seeded system accounts, posted-and-reversible
+    journals, fiscal calendar with AR/AP cutoffs and year-end close, VAT setup, CSV journal
+    import (`backend/app/domains/finance/ledger/`; screens under `frontend/src/features/ledger/`).
+  - 17 Alembic revisions (`backend/alembic/versions/`). The backend and Playwright suites
+    pass (336 pytest tests and 151 Playwright tests at the last verified run).
+- **Next:** stage 3a — 06A (GL account determination), 06B (journal templates/recurring),
+  06C (document charges) and 06D (accounting dimensions) now that 04, 05 and 06 are done.
   Part of the frontend navigation (purchase and sales sections) is still stubs.
 - **Canonical requirements:** [`docs/00-domain/ERP_DOMAIN_MODEL.md`](docs/00-domain/ERP_DOMAIN_MODEL.md).
 - **Entry point:** [`docs/README.md`](docs/README.md).

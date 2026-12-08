@@ -34,18 +34,18 @@
 
 ## Acceptance Criteria
 
-- [ ] The system accounts exist, cannot be deleted or re-typed, and header/control rules are enforced.
-- [ ] A journal with fewer than two lines, a zero line or an unbalanced total is rejected.
-- [ ] A posted journal cannot be edited; reversal creates a linked entry and cannot run twice.
-- [ ] Re-posting the same source event is idempotent.
-- [ ] A fiscal year has 12 monthly periods and a configurable start month; periods close in order.
-- [ ] AR postings stop at month end; AP postings continue for the configured window; cash and GL post until the period closes.
-- [ ] A period cannot close before its AP cutoff; posting to a closed period is rejected.
-- [ ] Invoices carry a document date and an accounting date; a late purchase invoice posts in the current period, keeps its document date and is flagged.
-- [ ] After all 12 periods close, a user-initiated year-end command posts one flagged closing journal into the final period through the privileged closing path, locks the year and opens the next; ordinary postings stay blocked and the command is idempotent and audited.
-- [ ] Closing entries are excluded from the P&L and standard trial balance; a post-closing trial balance includes them.
-- [ ] VAT rates are effective-dated and lines snapshot the rate used.
-- [ ] CSV journal import validates per row, posts one balanced journal at a time, and never creates a draft.
-- [ ] Journal-entry UI shows balanced/unbalanced state and disables `[ POST ]` when invalid.
-- [ ] Every endpoint declares a permission scope; journal writes are audited and idempotent.
-- [ ] Quality gates pass, including the migration round trip.
+- [x] The system accounts exist, cannot be deleted or re-typed, and header/control rules are enforced.
+- [x] A journal with fewer than two lines, a zero line or an unbalanced total is rejected.
+- [x] A posted journal cannot be edited; reversal creates a linked entry and cannot run twice.
+- [x] Re-posting the same source event is idempotent.
+- [x] A fiscal year has 12 monthly periods and a configurable start month; periods close in order.
+- [x] AR postings stop at month end; AP postings continue for the configured window; cash and GL post until the period closes. (Verified at the fiscal-calendar resolve level; invoice aggregates land in features 11/17.)
+- [x] A period cannot close before its AP cutoff; posting to a closed period is rejected.
+- [x] Invoices carry a document date and an accounting date; a late purchase invoice posts in the current period, keeps its document date and is flagged. (Resolve-level mechanism tested; invoice documents land in features 11/17.)
+- [x] After all 12 periods close, a user-initiated year-end command posts one flagged closing journal into the final period through the privileged closing path, locks the year and opens the next; ordinary postings stay blocked and the command is idempotent and audited.
+- [ ] Closing entries are excluded from the P&L and standard trial balance; a post-closing trial balance includes them. (Reports are feature 21.)
+- [ ] VAT rates are effective-dated and lines snapshot the rate used. (Effective-dated rates built and tested; line snapshotting lands with the invoice aggregates in features 11/17.)
+- [x] CSV journal import validates per row, posts one balanced journal at a time, and never creates a draft.
+- [x] Journal-entry UI shows balanced/unbalanced state and disables `[ POST ]` when invalid.
+- [x] Every endpoint declares a permission scope; journal writes are audited and idempotent.
+- [x] Quality gates pass, including the migration round trip.
