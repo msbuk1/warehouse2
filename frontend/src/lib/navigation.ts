@@ -10,7 +10,8 @@ export type NavPath =
   | "/admin/roles"
   | "/admin/approvals"
   | "/admin/break-glass"
-  | "/audit";
+  | "/audit"
+  | "/files";
 
 export interface NavItem {
   label: string;
@@ -95,6 +96,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: "Approvals", to: "/admin/approvals" },
       { label: "Break Glass", to: "/admin/break-glass" },
       { label: "Audit", to: "/audit" },
+      { label: "Files", to: "/files" },
       { label: "Settings", stub: true },
     ],
   },

@@ -16,6 +16,7 @@ import { Route as SessionExpiredRouteImport } from './routes/session-expired'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppAuditRouteImport } from './routes/_app/audit'
 import { Route as AppDeniedRouteImport } from './routes/_app/denied'
+import { Route as AppFilesRouteImport } from './routes/_app/files'
 import { Route as AppAdminApprovalsRouteImport } from './routes/_app/admin/approvals'
 import { Route as AppAdminBreakGlassRouteImport } from './routes/_app/admin/break-glass'
 import { Route as AppAdminRolesRouteImport } from './routes/_app/admin/roles'
@@ -80,6 +81,11 @@ const AppAuditRoute = AppAuditRouteImport.update({
 const AppDeniedRoute = AppDeniedRouteImport.update({
   id: '/denied',
   path: '/denied',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppFilesRoute = AppFilesRouteImport.update({
+  id: '/files',
+  path: '/files',
   getParentRoute: () => AppRoute,
 } as any)
 const AppAdminApprovalsRoute = AppAdminApprovalsRouteImport.update({
@@ -261,6 +267,7 @@ export interface FileRoutesByFullPath {
   '/session-expired': typeof SessionExpiredRoute
   '/audit': typeof AppAuditRoute
   '/denied': typeof AppDeniedRoute
+  '/files': typeof AppFilesRoute
   '/admin/approvals': typeof AppAdminApprovalsRoute
   '/admin/break-glass': typeof AppAdminBreakGlassRoute
   '/admin/roles': typeof AppAdminRolesRoute
@@ -299,6 +306,7 @@ export interface FileRoutesByTo {
   '/session-expired': typeof SessionExpiredRoute
   '/audit': typeof AppAuditRoute
   '/denied': typeof AppDeniedRoute
+  '/files': typeof AppFilesRoute
   '/': typeof AppIndexRoute
   '/admin/approvals': typeof AppAdminApprovalsRoute
   '/admin/break-glass': typeof AppAdminBreakGlassRoute
@@ -333,6 +341,7 @@ export interface FileRoutesById {
   '/session-expired': typeof SessionExpiredRoute
   '/_app/audit': typeof AppAuditRoute
   '/_app/denied': typeof AppDeniedRoute
+  '/_app/files': typeof AppFilesRoute
   '/_app/': typeof AppIndexRoute
   '/_app/admin/approvals': typeof AppAdminApprovalsRoute
   '/_app/admin/break-glass': typeof AppAdminBreakGlassRoute
@@ -375,6 +384,7 @@ export interface FileRouteTypes {
     | '/session-expired'
     | '/audit'
     | '/denied'
+    | '/files'
     | '/admin/approvals'
     | '/admin/break-glass'
     | '/admin/roles'
@@ -413,6 +423,7 @@ export interface FileRouteTypes {
     | '/session-expired'
     | '/audit'
     | '/denied'
+    | '/files'
     | '/'
     | '/admin/approvals'
     | '/admin/break-glass'
@@ -446,6 +457,7 @@ export interface FileRouteTypes {
     | '/session-expired'
     | '/_app/audit'
     | '/_app/denied'
+    | '/_app/files'
     | '/_app/'
     | '/_app/admin/approvals'
     | '/_app/admin/break-glass'
@@ -536,6 +548,13 @@ declare module '@tanstack/react-router' {
       path: '/denied'
       fullPath: '/denied'
       preLoaderRoute: typeof AppDeniedRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/files': {
+      id: '/_app/files'
+      path: '/files'
+      fullPath: '/files'
+      preLoaderRoute: typeof AppFilesRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/admin/approvals': {
@@ -884,6 +903,7 @@ const AppMasterDataWarehousesRouteWithChildren =
 interface AppRouteChildren {
   AppAuditRoute: typeof AppAuditRoute
   AppDeniedRoute: typeof AppDeniedRoute
+  AppFilesRoute: typeof AppFilesRoute
   AppIndexRoute: typeof AppIndexRoute
   AppAdminApprovalsRoute: typeof AppAdminApprovalsRoute
   AppAdminBreakGlassRoute: typeof AppAdminBreakGlassRoute
@@ -900,6 +920,7 @@ interface AppRouteChildren {
 const AppRouteChildren: AppRouteChildren = {
   AppAuditRoute: AppAuditRoute,
   AppDeniedRoute: AppDeniedRoute,
+  AppFilesRoute: AppFilesRoute,
   AppIndexRoute: AppIndexRoute,
   AppAdminApprovalsRoute: AppAdminApprovalsRoute,
   AppAdminBreakGlassRoute: AppAdminBreakGlassRoute,
