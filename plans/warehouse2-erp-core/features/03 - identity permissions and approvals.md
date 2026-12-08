@@ -17,6 +17,7 @@
 - Every route declares a permission scope. Public routes are an explicit allow-list (`/health`, `/ready`, OpenAPI/docs in local only). Unauthenticated is `401`; missing permission is `403`.
 - Bank details and other sensitive fields are permission-gated; reading requires `partners:banking:view`, changing requires `partners:banking:edit`. Both are audited.
 - UI: sign-in, MFA challenge, session-expired screen, user list/form, role/permission editor, approval inbox and an audit view for privileged actions.
+- **Amendment (post-build).** `AppUser.email`: nullable, unique case-insensitive, format-validated; used for alerts/notifications only (X-34) — login remains the identifier.
 
 ## Technical Implementation Steps
 
@@ -27,6 +28,7 @@
 5. Seed the initial administrator and the permission catalogue through a versioned seed script, not a hard-coded migration insert. Record the seed in the README.
 6. Add tests: every route has a scope; `401` vs `403`; SOD conflict; session idle/absolute timeout; MFA required for admin/finance; re-authentication required; break-glass expiry and audit; approval is a record, not a status.
 7. Add frontend routes and screens from the requirements. Use the generated client.
+8. Amendment (post-build): Alembic migration adds nullable `email` to `app_user` with case-insensitive uniqueness and format validation; add the user-form field.
 
 ## Acceptance Criteria
 
@@ -40,3 +42,4 @@
 - [ ] Bank-detail reads and writes are permission-gated and audited.
 - [x] UI screens work at 1440×900 and 1024×768; the approval inbox has loading, empty and error states.
 - [x] Quality gates pass for backend and frontend, including the migration round trip.
+- [ ] Amendment (post-build): users may set a format-valid email; a duplicate differing only by case is rejected, and login remains the identifier.

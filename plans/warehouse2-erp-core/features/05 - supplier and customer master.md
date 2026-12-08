@@ -14,6 +14,11 @@
 - **Lifecycle.** Deactivate, never hard-delete, once referenced. Codes are immutable after use. Bank details are never returned in plain text to a user without the view permission; mask them in list responses.
 - **Validation.** Credit limit ≥ 0; payment terms > 0; a customer group must exist before it is referenced; a record is active or inactive and, once referenced, has no hard-deleted state.
 - **UI:** supplier list/form and customer list/form using the master-data pattern from `DESIGN.md`. Show bank details masked with a reveal action gated by permission. Show the customer credit limit and hold state on the customer header. Feature 06A adds the AR/AP posting-account panel.
+- **Amendment (post-build).** Supplier + Customer: structured postal address block (`address_line1`/`address_line2`, `city`, `county`, `postcode`, `country_code`) with a form section (X-33).
+- **Amendment (post-build).** Supplier + Customer: `vat_code_id` FK default (nullable; code only — R2R-85) with form picker.
+- **Amendment (post-build).** New encrypted 1:1 `CustomerBankDetails` table mirroring `SupplierBankDetails` (same `partners:banking:view/edit`, masked reads, audited reveal — R2R-28 as amended); dormant master data until a refund path exists (feature 17 open question).
+- **Amendment (post-build).** New `PaymentMethod` master (code/name/active; seed BACS, CHEQUE, CARD, TRANSFER — bank-settled only in v1, CASH deferred per R2R-84) with a screen patterned on PaymentTerm.
+- **Amendment (post-build).** `tax_status` remains informational text; VAT behaviour comes from the default VAT code (R2R-85), not `tax_status`.
 
 ## Technical Implementation Steps
 
@@ -25,6 +30,9 @@
 6. Add permission scopes: `partners:supplier:view/edit`, `partners:customer:view/edit`, `partners:banking:view/edit`.
 7. Add frontend routes and forms; mask bank details and gate the reveal action.
 8. Add tests: `test_P2P_01_inactive_supplier_cannot_receive_po`, `test_O2C_02_blocked_customer_cannot_receive_order`, `test_R2R_28_bank_details_masked_without_permission`, encryption round-trip, unique codes, deactivation and audit.
+9. Amendment (post-build): migration adds the structured address block and nullable `vat_code_id` default to Supplier and Customer, with form section/picker; `tax_status` unchanged (informational only).
+10. Amendment (post-build): new encrypted 1:1 `CustomerBankDetails` mirroring `SupplierBankDetails` (masked reads, audited reveal); dormant until a refund path exists (feature 17).
+11. Amendment (post-build): new `PaymentMethod` master and screen patterned on PaymentTerm; seed BACS, CHEQUE, CARD, TRANSFER (no CASH in v1).
 
 ## Acceptance Criteria
 
@@ -36,3 +44,6 @@
 - [x] Customer credit limit and hold state are visible on the customer screen.
 - [x] The forms match `DESIGN.md`, including the permissioned reveal treatment.
 - [x] Quality gates pass for backend and frontend, including the migration round trip.
+- [ ] Amendment (post-build): supplier/customer forms capture the structured address block and nullable default VAT code; `tax_status` stays informational.
+- [ ] Amendment (post-build): customer bank details are encrypted, masked without permission and audited on reveal; dormant until a refund path exists.
+- [ ] Amendment (post-build): PaymentMethod screen lists the four seeded bank-settled methods and no CASH method.

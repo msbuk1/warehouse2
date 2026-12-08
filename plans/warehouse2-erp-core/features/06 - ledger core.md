@@ -19,6 +19,9 @@
 - **CSV journal import.** A file of account code, debit, credit, description and optional dimension is validated row by row against the chart and an open period and must balance to 2 dp. A valid file creates one posted journal, never a draft, with the importing user as poster. Errors are returned per row and nothing posts until the whole file is valid. Uses the shared CSV reader from feature 01.
 - **Permissions.** Manual journal create, post and reverse are separate permissions (`accounting:journal:create`, `accounting:journal:post`, `accounting:journal:reverse`). Fiscal-year and cutoff settings use `accounting:settings:view/edit`; close and reopen use `accounting:period:close/reopen`; year-end close uses `accounting:fiscalyear:close`.
 - **UI:** chart-of-accounts tree/list and account form; journal entry (use the journal-entry variant in `DESIGN.md`), journal list and reversal action with a `CLOSING` marker on closing entries; fiscal-year and period list with cutoff dates, close/reopen, year-end close and late-posting settings; VAT code and rate maintenance.
+- **Amendment (post-build).** Account: optional `description` text column with a form field (R2R-02 as amended).
+- **Amendment (post-build).** Manual-journal posting path rejects system accounts, in addition to header/control accounts (R2R-86).
+- **Amendment (post-build).** VatCode: `applies_to` ∈ {SALES, PURCHASE, BOTH} default BOTH, validated in VAT resolution (R2R-87), with a form field. Rate-window overlap (dev DB holds imported legacy codes incl. an overlapping-rate V1) is a cutover data concern (feature 00), not a schema constraint here.
 
 ## Technical Implementation Steps
 
@@ -31,6 +34,9 @@
 7. Add endpoints: `GET/POST /api/v1/accounts`, `GET/POST /api/v1/journals`, `POST /api/v1/journals/{id}/reverse`, `POST /api/v1/journals/import`, `GET/POST /api/v1/fiscal-years`, `POST /api/v1/fiscal-years/{id}/close`, `GET /api/v1/periods`, `POST /api/v1/periods/{id}/close`, `POST /api/v1/periods/{id}/reopen`, `GET/PATCH /api/v1/accounting-settings`, `GET/POST /api/v1/vat-codes`, `/vat-rates`.
 8. Add tests: `test_R2R_04_journal_must_balance`, `test_R2R_05_zero_or_two_sided_line_is_rejected`, `test_R2R_06_posted_journal_is_immutable_and_reversal_is_linked`, `test_R2R_07_same_source_event_does_not_duplicate_journal`, `test_R2R_08_posting_to_closed_period_is_rejected`, `test_R2R_38_vat_rate_is_effective_dated`, `test_R2R_45_closing_requires_all_journals_posted`, `test_R2R_45_periods_close_in_order`, `test_R2R_50_fiscal_year_has_12_monthly_periods`, `test_R2R_50_fiscal_year_start_month_is_a_setting`, `test_R2R_51_sales_invoice_after_month_end_is_rejected`, `test_R2R_51_sales_credit_note_after_month_end_is_rejected`, `test_R2R_52_purchase_invoice_within_ap_window_is_accepted`, `test_R2R_52_purchase_invoice_after_ap_window_is_rejected_from_period`, `test_R2R_53_cash_and_gl_post_while_period_is_open`, `test_R2R_53_cash_and_gl_are_blocked_when_period_closes`, `test_R2R_53_period_cannot_close_before_ap_cutoff`, `test_R2R_54_late_purchase_invoice_posts_in_current_period_and_keeps_document_date`, `test_R2R_54_late_purchase_invoice_is_flagged`, `test_R2R_59_year_end_close_is_user_initiated`, `test_R2R_59_year_end_requires_all_periods_closed`, `test_R2R_59_year_end_posts_pl_through_clearing_to_retained_earnings`, `test_R2R_59_year_end_is_idempotent`, `test_R2R_59_closing_entry_is_flagged_and_linked_to_fiscal_year`, `test_R2R_59_closing_entry_posts_to_final_closed_period`, `test_R2R_59_ordinary_postings_stay_blocked_in_closed_year`, `test_R2R_59_closed_fiscal_year_blocks_posting`, `test_R2R_65_journal_import_must_balance`, `test_R2R_65_journal_import_returns_row_errors`, `test_R2R_65_journal_import_posts_no_drafts`.
 9. Add the frontend routes and screens; use the generated client. Show the current period, its cutoff dates, the late flag and a confirmed year-end close action.
+10. Amendment (post-build): migration adds optional `Account.description` and `VatCode.applies_to` (default BOTH); add both form fields.
+11. Amendment (post-build): manual-journal posting path additionally rejects system accounts (service-level, no migration); add a test that posting to a system account is rejected.
+12. Amendment (post-build): VAT resolution validates `applies_to`; overlapping legacy rate windows in the dev DB are a cutover data concern (feature 00), not a new schema constraint.
 
 ## Acceptance Criteria
 
@@ -49,3 +55,5 @@
 - [x] Journal-entry UI shows balanced/unbalanced state and disables `[ POST ]` when invalid.
 - [x] Every endpoint declares a permission scope; journal writes are audited and idempotent.
 - [x] Quality gates pass, including the migration round trip.
+- [ ] Amendment (post-build): account form captures optional `description`; manual journals cannot post to system accounts.
+- [ ] Amendment (post-build): VAT code form captures `applies_to` (default BOTH) and VAT resolution rejects codes that do not apply to the document direction.
