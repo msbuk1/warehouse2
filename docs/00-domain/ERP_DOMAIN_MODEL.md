@@ -94,9 +94,12 @@ flowchart LR
 | X-27 | Every generated document line references the source document line it fulfils, bills or corrects, not just the source header. The link is immutable after posting and the child line must belong to the source header. Parent quantity counters are rollups of the child lines, which are authoritative. Reversals, credit notes and returns link to the document they correct; payments link to invoices through allocations. A read-only `document_chain` view exposes upstream and downstream links; it is derived from the typed links, never written directly. | `INV` |
 | X-28 | Sales and purchase orders support header charges. A charge definition sets the side (`SALES`/`PURCHASE`), basis (`FLAT`/`WEIGHT`/`VOLUME`), `applies_per` (`ORDER` or the side’s fulfilment document: `SHIPMENT`/`RECEIPT`), rate, default VAT code and account role. A document charge snapshots the definition and calculates its basis quantity from stock lines (quantity × product unit weight/volume; flat = 1), applies the rate, rounds to 2 dp and carries its own VAT. Order-level charges are billed once; fulfilment-level charges recalculate on the shipped or received quantity. The effective account is resolved through 06A with the charge definition as a dimension and is visible on the definition; the journal snapshots the account and rule trace. | `CALC` |
 | X-29 | Bulk import accepts CSV only (UTF-8, header row; Excel files are saved as CSV). Each file is a batch: the whole file is validated before anything is written, errors carry the row number and field, a dry run reports the outcome without writing, a valid batch commits atomically, and replaying the same checksum is idempotent. Every batch records actor, file name, checksum, row counts and outcome. Nothing is written by loading the database directly; imported rows go through the owning entity's normal commands. | `PROC` |
-| X-30 | Master data imports run in dependency order: units of measure, product categories, products, warehouses and locations, payment terms, customer groups, suppliers, customers, price lists and price lines, customer prices, charge definitions. A row that references an unknown code fails at validation. Import creates records; it never deletes and never overwrites an existing immutable code unless the batch runs in update mode, matches on that code and reports every changed field. | `PROC` |
+| X-30 | Master data imports run in dependency order: units of measure, product categories, products, `product_barcodes`, warehouses and locations, payment terms, `payment_methods`, customer groups, suppliers, `item_supplier`, customers, price lists and price lines, customer prices, charge definitions. A row that references an unknown code fails at validation. Import creates records; it never deletes and never overwrites an existing immutable code unless the batch runs in update mode, matches on that code and reports every changed field. | `PROC` |
 | X-31 | Document files are stored once, content-addressed by SHA-256, under the configured attachment root; metadata lives in PostgreSQL with original filename, MIME type, byte size, checksum, uploader and timestamp. Limits are enforced: a maximum file size, an allowlist of types and a configurable count per record. Executable and archive types are rejected. The attachment root is part of the backup set. | `INV` |
 | X-32 | Attachments are append-only and permissioned. They link to an allowlisted record type at header level. A wrong or outdated file is superseded with a reason and audit; nothing is hard-deleted. Downloads require the owning record's view permission plus `documents:attachment:view` and stream through the API; no public or unsigned URLs exist. Attachment search is permissioned the same way and never returns a file on a record the user cannot view. | `POL` |
+| X-33 | Partner (customer/supplier) and warehouse master data carry a structured postal address including `country_code`. Document delivery addresses (O2C-27) snapshot from the master at entry and never change retroactively (X-06). | `INV` |
+| X-34 | `app_user.email` is optional, unique case-insensitively, and used for alerts/notifications. Login remains the sign-in identifier; email is not a login credential in this system. | `POL` |
+| X-35 | Company settings are typed fields on singleton settings records owned by their domain, audited (X-19) and permission-gated. There is no generic key-value settings table. | `INV` |
 
 ## 3. Record to Report (R2R)
 
@@ -156,7 +159,7 @@ flowchart LR
 | ID | Rule | Tag |
 |---|---|---|
 | R2R-01 | The chart of accounts is seeded with system accounts at go-live: Cash at Bank (1100), Accounts Receivable (1200), Inventory (1300), Accounts Payable (2100), Goods Received Not Invoiced/GRNI (2150), VAT Output (2200), VAT Input (2300), Retained Earnings (3200), Year-End Clearing (3900), Sales Revenue (4100), COGS (5100), and Purchase Price Variance/PPV (5150). System accounts cannot be deleted or re-typed; their mapping is configuration, not hard-coded IDs. | `INV` |
-| R2R-02 | Account codes are unique and immutable after use. Header accounts (`is_header`) group children and cannot be posted to. Control accounts (`is_control`) are posted only by their subledger. Inactive accounts cannot receive postings. | `INV` |
+| R2R-02 | Account codes are unique and immutable after use. Header accounts (`is_header`) group children and cannot be posted to. Control accounts (`is_control`) are posted only by their subledger. Inactive accounts cannot receive postings. An account carries a name and an optional description. | `INV` |
 | R2R-03 | Normal balance follows account type: ASSET/EXPENSE are debit-normal; LIABILITY/EQUITY/REVENUE are credit-normal. Reports apply the normal side; the ledger stores gross debits and credits. | `CALC` |
 | R2R-04 | Every journal entry has at least two lines. For each line, exactly one of debit or credit is greater than zero. Sum of debits equals sum of credits to 2 decimal places. | `INV` |
 | R2R-05 | Journal amounts are positive; direction is expressed by debit/credit. A zero-value line is rejected. | `INV` |
@@ -164,6 +167,7 @@ flowchart LR
 | R2R-07 | Auto-generated journals are idempotent per source event and carry a foreign key to the source document. Re-posting the same event never creates a duplicate journal. | `INV` |
 | R2R-08 | Every journal posting is checked against an open accounting period. Posting to a closed period is rejected, except the system-generated, flagged year-end closing entry posted by the close command. | `PROC` |
 | R2R-09 | Manual journals require the `accounting:journal:create` permission; posting requires `accounting:journal:post`; reversal requires `accounting:journal:reverse`. | `POL` |
+| R2R-86 | Manual journals and journal templates (06B) reject lines to header, control and system accounts, derived from existing account flags (no new column). Privileged paths (year-end closing R2R-59, opening cutover R2R-61) are exempt. This enforces the legacy `block_manual` intent, which legacy never enforced. | `INV` |
 | DIM-01 | Dimensions and values are master data. A dimension has a unique code and name; a value has a unique code within its dimension, a name and an active flag. Values are flat in v1. A used value is deactivated, not deleted, and its code is immutable. | `INV` |
 | DIM-02 | A posted journal line stores at most one value per dimension in `JournalLineDimension`, with the dimension and value codes and the resolution source. The rows are immutable after posting; corrections reverse. | `INV` |
 | DIM-03 | A dimension may be required for all postings or for P&L accounts only. Posting rejects a line missing a required dimension and names the dimension and the line. Control and balance-sheet accounts are not forced by default. | `PROC` |
@@ -213,7 +217,7 @@ flowchart LR
 | R2R-25 | Goods receipt posts **Dr Inventory (receipt net)** and **Cr GRNI (receipt net)** at the PO/receipt cost. Recording a matched purchase invoice clears the accrual: **Dr GRNI (receipt net)**, **Dr VAT Input (VAT)**, **Dr/Cr Purchase Price Variance (difference between invoice net and receipt net)**, **Cr Accounts Payable (invoice gross)**. Inventory is not debited again at invoice. If policy capitalises the variance, adjust Inventory instead of PPV. | `CALC` `DECISION` |
 | R2R-26 | A purchase credit note/debit note reduces AP and VAT input in its issue period, links to the original invoice, and is paired with a purchase return stock OUT where goods are returned. | `PROC` |
 | R2R-27 | Supplier payments are allocated against purchase invoices. Payment amount may exceed the allocated amount; the unallocated remainder is a supplier credit on account. | `PROC` |
-| R2R-28 | Bank details are masked unless the user has `partners:banking:view`; changes require `partners:banking:edit` and are audited. | `POL` |
+| R2R-28 | Bank details for suppliers and customers (customer details for refunds) are masked unless the user has `partners:banking:view`; changes require `partners:banking:edit`, are audited and encrypted at rest, as for suppliers. | `POL` |
 
 ### 3.7 Payments, credits and banking
 
@@ -226,19 +230,22 @@ flowchart LR
 | R2R-33 | A payment reversal creates a linked reversal journal and removes/reverses its allocations. The original payment remains visible. | `PROC` |
 | R2R-34 | Unapplied receipts/payments are held as customer/supplier credits and can be applied later. Credits are not revenue or expense until applied or written off. | `PROC` |
 | R2R-35 | Bank statement import is idempotent. A statement line is deduplicated by bank account + date + amount + reference (or a stable bank ID). | `INV` |
-| R2R-36 | Reconciliation matches a bank line to a payment or journal line by exact amount/date, then fuzzy amount ±0.01 and date ±3 days, then manual. Finalising reconciliation locks matched lines and updates the reconciled balance. | `PROC` |
+| R2R-36 | Reconciliation matches a bank line to a payment or journal line by exact amount/date, then fuzzy amount ±0.01 and date ±3 days, then manual. Reconciled state is derived from finalised `ReconciliationMatch` rows; journal lines are never updated by reconciliation (R2R-06). Finalising reconciliation locks matched lines. | `PROC` |
 | R2R-37 | Bank charges, interest and fees are reconciled as excluded or posted to the appropriate expense account; they are never silently ignored. | `POL` |
 | R2R-66 | A payment run is a proposal, not a payment. It belongs to one bank account and one run date and selects open purchase invoices due on or before that date for active suppliers. Suppliers without bank details and every excluded invoice are reported as exceptions, never silently dropped. There is no approval step; confirmation is the control. | `PROC` |
 | R2R-67 | The proposed amount per supplier is the sum of selected invoice balances less unapplied supplier credits and debit notes, rounded to 2 dp and never negative. A net credit remains a supplier credit and is not paid. A user may reduce a line for a partial payment with a reason and audit. | `CALC` |
 | R2R-68 | Confirming a run posts one payment per supplier through the payment aggregate, allocates it to the selected invoices and is idempotent per run. A confirmed run cannot be edited or confirmed again; corrections use the payment reversal path. | `PROC` |
 | R2R-69 | A confirmed run produces one payment file for its bank account and one remittance advice per supplier. The file, its checksum and the remittances are stored with the run and audited. The file is BACS Standard 18 (DEC-32). | `PROC` |
 | R2R-70 | Every run payment posts `Dr Accounts Payable / Cr Bank` using the run's bank account and the accounts resolved by 06A. The resulting payments appear as unreconciled bank transactions; the run never marks them reconciled. | `INV` |
+| R2R-84 | `payment_method` is reference data (code, name, active); v1 seeds `BACS`, `CHEQUE`, `CARD` and `TRANSFER`, all bank-settled. Every payment/receipt carries `payment_method_id`. `CASH` is deferred until a cash-in-hand GL account role and safe-reconciliation handling (06A/13) exist, before it may be seeded. | `POL` |
 
 ### 3.8 VAT and reports
 
 | ID | Rule | Tag |
 |---|---|---|
-| R2R-38 | VAT codes are static categories (standard, reduced, zero, exempt, outside scope); VAT rates are effective-dated children. Every document line snapshots `vat_code`, `vat_rate_pct`, `net`, `vat` and `gross`. | `INV` |
+| R2R-38 | VAT codes are static categories (standard, reduced, zero, exempt, outside scope); VAT rates are effective-dated children. Every document line snapshots `vat_code`, `vat_rate_pct`, `net`, `vat` and `gross`. Setting `valid_to` is the rate-deactivation mechanism; wire withdrawal sets the end date to yesterday; snapshots already taken are unaffected (X-06). | `INV` |
+| R2R-85 | Default VAT resolution order for a document line: (1) explicit line override, (2) product default VAT code, (3) partner default VAT code, (4) reject with a clear error — no silent fallback. Masters store the VAT code only, never a rate; the rate is derived effective-dated at the document date (X-21) and snapshotted on the line (R2R-38). `tax_status` on partners is registration information and does not determine VAT treatment. The resolved code must satisfy R2R-87. | `CALC` `DECISION` |
+| R2R-87 | `vat_code.applies_to` ∈ {`SALES`, `PURCHASE`, `BOTH`}. Line entry (orders, invoices, charges) rejects a code whose side mismatches; effective-dating (X-21) still applies. | `INV` |
 | R2R-39 | VAT return boxes follow UK VAT: Box 1 output VAT on sales, Box 4 input VAT on purchases, Box 5 net payable, Box 6 net sales, Box 7 net purchases, with credit notes reducing the relevant boxes in their issue period. | `CALC` |
 | R2R-40 | VAT is rounded per line to 2 decimal places; invoice totals are the sum of line VAT. Rounding differences are not posted as a separate tax line unless the configured policy requires it. | `CALC` |
 | R2R-41 | Trial balance, P&L, aged receivables/payables and inventory valuation are generated from posted journals and posted subledger documents only; voided, cancelled and reversed source records are excluded; posted reversal entries are included. The P&L and the standard trial balance exclude closing entries by default; a separate post-closing trial balance includes them. | `INV` |
@@ -444,6 +451,7 @@ flowchart LR
 | O2C-13 | Discount resolution collects active product-, type- and category-level discounts and applies the **highest** percentage; discounts do not stack. | `CALC` |
 | O2C-14 | Discount is a percentage from 0 to 100, applied after the resolved unit price. `line_total = qty × unit_price × (1 − discount_pct / 100)`, rounded to 2 dp. | `CALC` |
 | O2C-15 | Pricing and discount resolution is a single domain service used by order entry, copy, import and RPA; no caller re-implements it. | `INV` |
+| O2C-38 | A product may define `sales_uom_id` and `sales_uom_conversion` (stock quantity per one sales unit, > 0). Sales-order line quantity and price are in sales UoM; fulfilment, stock and invoiced-quantity tracking convert via the conversion snapshotted on the line (extending the O2C-05 snapshot list), and the converted stock quantity must satisfy stock-UoM precision (X-04). Charge basis (X-28) uses the converted stock quantity. | `CALC` `INV` |
 
 ### 4.6 Confirmation, credit and allocation
 
@@ -452,7 +460,7 @@ flowchart LR
 | O2C-16 | Acknowledging an order requires `20 Entered`, at least one line and a required date. It sets `30 Acknowledged`, records actor/time, sends the confirmation to the customer and triggers allocation. Approval and credit clearance gate the command. Allocation shortfalls never block acknowledgment. | `PROC` |
 | O2C-17 | Credit exposure = unpaid invoice balances + acknowledged or partially fulfilled order value not yet invoiced − unapplied customer credit. If exposure would exceed the credit limit, acknowledgment is blocked by default; a user with `sales:credit:override` may approve with a reason. | `POL` `DECISION` |
 | O2C-18 | Allocation is a reservation, not a stock movement. It reserves `available = sellable on-hand − allocated` at specific locations (and lots where tracked). | `INV` |
-| O2C-19 | Allocation attempts one location for the full outstanding quantity first, then splits across locations in zone/rack/shelf order. Lot-tracked products follow the product’s lot policy (FEFO or FIFO); serial-tracked products reserve specific serials. | `PROC` |
+| O2C-19 | Allocation tries the product-warehouse default location (P2I-39) first, then one location for the full outstanding quantity, then splits across locations in zone/rack/shelf order. Lot-tracked products follow the product’s lot policy (FEFO or FIFO); serial-tracked products reserve specific serials. | `PROC` |
 | O2C-20 | Allocation never exceeds available stock at a location. Concurrent allocations use row locks or an atomic reservation; losers retry or report a shortfall. | `INV` |
 | O2C-21 | A line is unallocated, partially allocated or fully allocated, derived from `quantity_allocated` versus `quantity_ordered − quantity_fulfilled − quantity_cancelled`. | `CALC` |
 | O2C-22 | Releasing an allocation returns quantity to available stock. Cancelling an order in `10 Planned`, `20 Entered` or `30 Acknowledged` releases all active allocations. | `PROC` |
@@ -714,8 +722,9 @@ flowchart LR
 | P2I-12 | Planned POs are P2I proposals, not purchase orders, and remain separate records. Their status is `DRAFT → APPROVED → ORDERED`, plus `CANCELLED`; approval is a separate record. Release creates a distinct purchase order at `20 Entered` and records the link (ADR-0008). | `PROC` |
 | P2I-13 | Planned POs have a header and lines only; no duplicated head-level product/quantity fields. Multi-product planned POs share supplier and warehouse. | `INV` |
 | P2I-14 | `on_order` is updated transactionally when POs are confirmed, received, cancelled or closed. It is never manually editable except through an audited correction. | `INV` |
-| P2I-15 | Backorders and active allocations feed `committed`; reports must show on-hand, allocated, available, on-order and projected separately. | `CALC` |
+| P2I-15 | Backorders and active allocations feed `committed`; reports must show on-hand, allocated, available, on-order and projected separately; `committed = allocated + open backordered qty`, derived and never stored. | `CALC` |
 | P2I-16 | The planning horizon is explicit: past actuals are immutable; present is a snapshot; near-future firm plans are approved POs/orders; far-future is forecast/tentative. | `POL` |
+| P2I-36 | `item_supplier(product_id, supplier_id, lead_time_days?, unit_cost?, moq?, order_multiple?, is_default)` is unique per (`product_id`, `supplier_id`), with at most one default per product. `product.default_supplier_id` is derived from the default row; its storage shape is the implementer's choice, the semantics are fixed here. | `INV` |
 
 ### 6.5 Inventory execution rules
 
@@ -732,6 +741,10 @@ flowchart LR
 | P2I-25 | Location capacity limits (weight/volume) are validated on receipt/putaway if configured; exceeding a limit requires override and audit. | `POL` |
 | P2I-26 | Warehouse and location codes are unique and immutable after use; locations can be deactivated but not deleted while they hold stock or history. | `INV` |
 | P2I-35 | Products store net and gross weight in kilograms and unit volume in cubic metres per stocking UoM. Both weights and volume are recorded to three decimal places and are non-negative; gross weight is never less than net weight. A product used in a weight or volume charge must have the relevant value greater than zero. | `INV` |
+| P2I-37 | `product_barcode(product_id, barcode UNIQUE, uom_id NULL, is_primary)`; barcode lookup is a read path resolving to a product, optionally scoped to a UoM. | `INV` |
+| P2I-38 | `product_warehouse.allow_negative_stock` is a boolean default `false`. When true, Stock OUT may take a location balance negative but the warehouse total must never go below zero. DEC-22 sign-off still gates feature 07 build. | `POL` |
+| P2I-39 | `product_warehouse.default_location_id` is an optional FK that must belong to the row's warehouse. Receipt putaway defaults to it; allocation tries it before zone/rack/shelf order (O2C-19). | `POL` |
+| P2I-40 | `location.location_type` ∈ {`STANDARD`, `BULK`, `PICKING`, `STAGING`, `DAMAGED`, `QC_HOLD`, `IN_TRANSIT`}. Sellable stock is stock at types not in {`DAMAGED`, `QC_HOLD`, `IN_TRANSIT`} (restates P2I-08/DEC-21); `is_virtual` is derived from type, never stored truth. | `INV` |
 
 ### 6.6 Lot, batch and serial rules
 
@@ -861,6 +874,7 @@ sequenceDiagram
 | DEC-30 | Approval thresholds for order confirmation, planned PO release and stock counts | Requirements vs no central policy | Configure per document type with defaults; approvals are permissioned, reason-required and audited. Event documents post on entry and are corrected by reversal; no approval gate (ADR-0007). | Controls |
 | DEC-31 | Credit-limit enforcement policy | Requirements vs current unimplemented field | Block by default at confirmation; allow a permissioned override with reason; optionally warn-only per customer. | Credit |
 | DEC-32 | Payment-run output format | BACS Standard 18 file vs a configurable bank CSV template | BACS Standard 18 in v1: fixed-width 80-character records, amounts in pence, control totals validated before download. The run service uses one writer interface so a bank CSV template can be added later. | Banking |
+| DEC-33 | VAT default priority: product default VAT code vs partner default VAT code | R2R-85 | Proposed order in R2R-85: product default VAT code before partner default VAT code. Whether product beats partner is tax policy needing sign-off before build. | Blocks features 09 and 15 |
 
 ## 9. Traceability matrix
 
@@ -945,6 +959,7 @@ The remaining open gates are listed once:
 11. **DEC-30 approval thresholds:** order confirmation value, planned PO release
     and stock count variance.
 12. **DEC-31 credit-limit enforcement:** block vs warn vs override.
+13. **DEC-33 VAT default priority:** product default VAT code vs partner default VAT code (proposed order in R2R-85).
 
 ---
 

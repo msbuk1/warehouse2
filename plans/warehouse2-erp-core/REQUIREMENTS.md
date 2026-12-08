@@ -85,6 +85,7 @@ Open decisions must be signed off before the affected feature starts. A gate is 
 | DEC-30 | Partial | Approval applies only to commitments, planned POs and counts; thresholds still open | 09, 15, 19, 20 |
 | DEC-31 | Open | Credit limit blocks by default; permissioned override with reason | 15 |
 | DEC-32 | Recorded | Payment-run output: BACS Standard 18 | — |
+| DEC-33 | Open | VAT default priority: product vs partner default VAT code | 09, 15 |
 
 ADR-0009, ADR-0010, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017, ADR-0018, ADR-0019, ADR-0020, ADR-0021, ADR-0022, ADR-0023, ADR-0024 and ADR-0025 are recorded policies, not open gates.
 
@@ -288,6 +289,9 @@ Safe parallel groups once stage 3a is complete: P2P (09–13) and O2C pricing/or
 | X-29 | 01, 06, 23 |
 | X-30 | 23 |
 | X-31…X-32 | 27 |
+| X-33 | 04, 05, 09, 15, 16, 25 |
+| X-34 | 03, 06B |
+| X-35 | 06, 06A, 15, 24 |
 | R2R-01…R2R-09 | 06, 06A, 06B |
 | R2R-10…R2R-20 | 17 (COGS posting in 16) |
 | R2R-21…R2R-25 | 11 |
@@ -308,6 +312,10 @@ Safe parallel groups once stage 3a is complete: P2P (09–13) and O2C pricing/or
 | R2R-81 | 21 |
 | R2R-82 | 17 |
 | R2R-83 | 17, 25 |
+| R2R-84 | 05, 12, 17, 24 |
+| R2R-85 | 04, 05, 09, 11, 15, 17 |
+| R2R-86 | 06, 06B |
+| R2R-87 | 06, 06A, 09, 11, 15, 17 |
 | DIM-01…DIM-06 | 06D |
 | DIM-07 | 06D, 21 |
 | DIM-08 | 06D |
@@ -317,6 +325,7 @@ Safe parallel groups once stage 3a is complete: P2P (09–13) and O2C pricing/or
 | O2C-25…O2C-32 | 16, 17 |
 | O2C-33…O2C-36 | 17 |
 | O2C-37 | 06C, 15, 17 |
+| O2C-38 | 04, 14, 15, 16, 17, 06C |
 | P2P-01 | 05 |
 | P2P-02…P2P-08 | 09 |
 | P2P-09…P2P-16 | 10 |
@@ -330,6 +339,11 @@ Safe parallel groups once stage 3a is complete: P2P (09–13) and O2C pricing/or
 | P2I-25, P2I-26 | 04, 07, 10 |
 | P2I-27…P2I-34 | 08 |
 | P2I-35 | 04, 06C |
+| P2I-36 | 04, 18, 19, 23 |
+| P2I-37 | 04, 10, 16, 20 |
+| P2I-38 | 04, 07 |
+| P2I-39 | 04, 10, 16 |
+| P2I-40 | 04, 07 |
 | GLD-01…GLD-12 | 06A |
 | QRY-01…QRY-08 | 22 |
 | DEC-01…DEC-31 | Sign-off register above; no rule test needed beyond the feature gates. |
