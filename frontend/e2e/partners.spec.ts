@@ -278,21 +278,37 @@ async function mockSuppliers(page: Page, capture: SupplierMockCapture) {
   });
 }
 
-async function mockCustomers(page: Page) {
+interface CustomerMockCapture {
+  patchBody: Record<string, unknown> | null;
+  patchCount: number;
+}
+
+async function mockCustomers(
+  page: Page,
+  options?: { creditLimit?: string; capture?: CustomerMockCapture },
+) {
+  const record = {
+    ...CUSTOMER,
+    credit_limit: options?.creditLimit ?? CUSTOMER.credit_limit,
+  };
   await page.route("**/api/v1/customers**", async (route) => {
     const request = route.request();
     const url = new URL(request.url());
     if (request.method() === "GET" && url.pathname === "/api/v1/customers") {
-      return json(route, JSON.parse(pagePayload([CUSTOMER])));
+      return json(route, JSON.parse(pagePayload([record])));
     }
     if (request.method() === "GET" && /^\/api\/v1\/customers\/[^/]+$/.test(url.pathname)) {
       const id = url.pathname.split("/").pop();
-      const record = id === CUSTOMER_ID ? CUSTOMER : CUSTOMER;
-      return json(route, record, 200, '"1"');
+      const found = id === CUSTOMER_ID ? record : record;
+      return json(route, found, 200, '"1"');
     }
     if (request.method() === "PATCH") {
       const body = request.postDataJSON() as Record<string, unknown>;
-      return json(route, { ...CUSTOMER, ...body }, 200, '"2"');
+      if (options?.capture) {
+        options.capture.patchBody = body;
+        options.capture.patchCount += 1;
+      }
+      return json(route, { ...record, ...body }, 200, '"2"');
     }
     return route.fallback();
   });
@@ -441,6 +457,29 @@ test("customer form shows credit limit and hold toggle", async ({ page }) => {
   await page.locator("#customer-credit-hold").check();
   await expect(page.locator("#customer-credit-hold")).toBeChecked();
   await expect(page.getByText("[ ON HOLD ]").first()).toBeVisible();
+});
+
+test("editing a customer with a 4dp credit limit shows 2dp and saves unchanged limit", async ({
+  page,
+}) => {
+  const capture: CustomerMockCapture = { patchBody: null, patchCount: 0 };
+  await mockSession(page, EDIT_PERMISSIONS);
+  await mockCustomers(page, { creditLimit: "5000.0000", capture });
+  await mockPaymentTerms(page);
+  await mockCustomerGroups(page);
+
+  await page.goto(`/master-data/customers/${CUSTOMER_ID}`);
+  await expect(page.locator("#customer-credit-limit")).toHaveValue("5000.00");
+
+  await page.locator("#customer-name").fill("Northwind Traders Ltd");
+  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+
+  await expect.poll(() => capture.patchBody).not.toBeNull();
+  expect(capture.patchBody).toMatchObject({
+    name: "Northwind Traders Ltd",
+    credit_limit: "5000.00",
+  });
+  await expect(page).toHaveURL(/\/master-data\/customers$/);
 });
 
 test("supplier deactivate confirm flow posts and updates list", async ({

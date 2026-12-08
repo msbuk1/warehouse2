@@ -11,7 +11,7 @@ import {
   EntityPicker,
   type EntityPickerColumn,
 } from "@/components/ui/entity-picker";
-import { formatMoneyGBP } from "@/features/ledger/format";
+import { formatMoneyGBP, normalizeMoney2dp } from "@/features/ledger/format";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { LookupField } from "@/components/ui/lookup-field";
@@ -62,7 +62,7 @@ function toFormValues(customer: CustomerOut): CustomerFormValues {
     name: customer.name,
     paymentTermId: customer.payment_term_id ?? "",
     customerGroupId: customer.customer_group_id ?? "",
-    creditLimit: customer.credit_limit,
+    creditLimit: normalizeMoney2dp(customer.credit_limit),
     creditHold: customer.credit_hold,
     currency: customer.currency,
     vatRegistrationNumber: customer.vat_registration_number ?? "",
@@ -215,7 +215,7 @@ export function CustomerFormPage({
       const base = {
         name: values.name,
         payment_term_id: values.paymentTermId || null,
-        credit_limit: values.creditLimit.trim(),
+        credit_limit: normalizeMoney2dp(values.creditLimit),
         credit_hold: values.creditHold,
         currency: values.currency,
         vat_registration_number: values.vatRegistrationNumber.trim() || null,

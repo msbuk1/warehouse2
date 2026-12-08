@@ -96,6 +96,42 @@ export function normalizeDecimal(value: string, places = 2): string {
     : `${sign}${parts.integer.replace(/^0+(?=\d)/, "")}.${fraction}`;
 }
 
+/**
+ * Round a decimal string to exactly 2dp, ROUND_HALF_UP (half away from
+ * zero), using scaled BigInt integers — never floats. For form boundaries
+ * where the server stores NUMERIC(18,4) but the UI cap is 2dp, e.g.
+ * "5000.0000" -> "5000.00" and "10.0050" -> "10.01". Invalid or empty input
+ * is returned trimmed so schema validation can report it.
+ */
+export function normalizeMoney2dp(value: string): string {
+  const trimmed = value.trim();
+  if (trimmed === "") {
+    return trimmed;
+  }
+  const parts = splitDecimal(trimmed);
+  if (!parts) {
+    return trimmed;
+  }
+  const scale = parts.fraction.length;
+  if (scale <= 2) {
+    const scaled = toScaledBigInt(trimmed, 2);
+    return scaled === null ? trimmed : fromScaledBigInt(scaled, 2);
+  }
+  const scaled = toScaledBigInt(trimmed, scale);
+  if (scaled === null) {
+    return trimmed;
+  }
+  const divisor = 10n ** BigInt(scale - 2);
+  const negative = scaled < 0n;
+  const magnitude = negative ? -scaled : scaled;
+  let quotient = magnitude / divisor;
+  const remainder = magnitude % divisor;
+  if (remainder * 2n >= divisor) {
+    quotient += 1n;
+  }
+  return fromScaledBigInt(negative ? -quotient : quotient, 2);
+}
+
 export function addDecimalStrings(a: string, b: string): string {
   const scale = scaleOf([a, b]);
   const left = toScaledBigInt(a, scale) ?? 0n;
