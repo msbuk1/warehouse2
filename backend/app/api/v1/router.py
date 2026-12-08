@@ -12,6 +12,12 @@ from app.domains.catalog.routes import (
     uoms_router,
 )
 from app.domains.identity.routes import router as identity_router
+from app.domains.partners.routes import (
+    customer_groups_router,
+    customers_router,
+    payment_terms_router,
+    suppliers_router,
+)
 from app.domains.platform.attachments.routes import router as attachments_router
 from app.domains.warehouse.routes import (
     locations_router,
@@ -33,3 +39,7 @@ router.include_router(products_router)
 router.include_router(warehouses_router)
 router.include_router(locations_router)
 router.include_router(product_warehouses_router)
+router.include_router(suppliers_router)
+router.include_router(customers_router)
+router.include_router(customer_groups_router)
+router.include_router(payment_terms_router)

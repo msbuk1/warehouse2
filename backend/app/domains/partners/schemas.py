@@ -1,0 +1,230 @@
+"""Pydantic request and response models for partner endpoints.
+
+Bank fields are deliberately absent from the supplier create/update schemas:
+bank details are only ever read or written through the permissioned
+bank-details endpoints (X-16, R2R-28). ``SupplierOut`` therefore carries at
+most a masked account number plus a ``has_bank_details`` flag, never account
+data itself.
+"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import date, datetime
+from decimal import Decimal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+_CODE = Field(min_length=1, max_length=30)
+_NAME = Field(min_length=1, max_length=200)
+
+
+class PaymentTermOut(BaseModel):
+    """A payment term as returned by the API."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    code: str
+    name: str
+    days: int
+    valid_from: date | None
+    valid_to: date | None
+    is_active: bool
+    version: int
+    created_by: str
+    updated_by: str
+    created_at: datetime
+    updated_at: datetime
+
+
+class PaymentTermCreateRequest(BaseModel):
+    """Create a payment term."""
+
+    code: str = _CODE
+    name: str = _NAME
+    days: int = Field(gt=0)
+    valid_from: date | None = None
+    valid_to: date | None = None
+    is_active: bool = True
+
+
+class PaymentTermUpdateRequest(BaseModel):
+    """Change an editable payment-term field; omitted fields are unchanged."""
+
+    code: str | None = Field(default=None, min_length=1, max_length=30)
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    days: int | None = Field(default=None, gt=0)
+    valid_from: date | None = None
+    valid_to: date | None = None
+    is_active: bool | None = None
+
+
+class CustomerGroupOut(BaseModel):
+    """A customer group as returned by the API."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    code: str
+    name: str
+    is_active: bool
+    version: int
+    created_by: str
+    updated_by: str
+    created_at: datetime
+    updated_at: datetime
+
+
+class CustomerGroupCreateRequest(BaseModel):
+    """Create a customer group. The default price list arrives in feature 14."""
+
+    code: str = _CODE
+    name: str = _NAME
+    is_active: bool = True
+
+
+class CustomerGroupUpdateRequest(BaseModel):
+    """Change an editable customer-group field; omitted fields are unchanged."""
+
+    code: str | None = Field(default=None, min_length=1, max_length=30)
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    is_active: bool | None = None
+
+
+class SupplierOut(BaseModel):
+    """A supplier as returned by the API; bank data is masked or absent."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    code: str
+    name: str
+    is_active: bool
+    payment_term_id: uuid.UUID | None
+    vat_registration_number: str | None
+    tax_status: str | None
+    currency: str
+    email: str | None
+    phone: str | None
+    lead_time_days: int | None
+    has_bank_details: bool = False
+    account_number_masked: str | None = None
+    version: int
+    created_by: str
+    updated_by: str
+    created_at: datetime
+    updated_at: datetime
+
+
+class SupplierCreateRequest(BaseModel):
+    """Create a supplier. Bank fields belong on the bank-details endpoint."""
+
+    code: str = _CODE
+    name: str = _NAME
+    payment_term_id: uuid.UUID | None = None
+    vat_registration_number: str | None = Field(default=None, max_length=50)
+    tax_status: str | None = Field(default=None, max_length=50)
+    currency: str = Field(default="GBP", min_length=3, max_length=3)
+    email: str | None = Field(default=None, max_length=255)
+    phone: str | None = Field(default=None, max_length=50)
+    lead_time_days: int | None = Field(default=None, ge=0)
+    is_active: bool = True
+
+
+class SupplierUpdateRequest(BaseModel):
+    """Change an editable supplier field; omitted fields are unchanged."""
+
+    code: str | None = Field(default=None, min_length=1, max_length=30)
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    payment_term_id: uuid.UUID | None = None
+    vat_registration_number: str | None = Field(default=None, max_length=50)
+    tax_status: str | None = Field(default=None, max_length=50)
+    currency: str | None = Field(default=None, min_length=3, max_length=3)
+    email: str | None = Field(default=None, max_length=255)
+    phone: str | None = Field(default=None, max_length=50)
+    lead_time_days: int | None = Field(default=None, ge=0)
+    is_active: bool | None = None
+
+
+class BankDetailsOut(BaseModel):
+    """Full supplier bank details; only returned behind ``partners:banking:view``."""
+
+    supplier_id: uuid.UUID
+    account_name: str | None
+    account_number: str | None
+    sort_code: str | None
+    iban: str | None
+    swift_bic: str | None
+    version: int | None
+    created_at: datetime | None
+    updated_at: datetime | None
+
+
+class BankDetailsUpdateRequest(BaseModel):
+    """Upsert supplier bank details; omitted fields are unchanged."""
+
+    account_name: str | None = Field(default=None, max_length=200)
+    account_number: str | None = Field(default=None, max_length=50)
+    sort_code: str | None = Field(default=None, max_length=20)
+    iban: str | None = Field(default=None, max_length=40)
+    swift_bic: str | None = Field(default=None, max_length=20)
+
+
+class CustomerOut(BaseModel):
+    """A customer as returned by the API."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    code: str
+    name: str
+    is_active: bool
+    payment_term_id: uuid.UUID | None
+    credit_limit: Decimal
+    currency: str
+    vat_registration_number: str | None
+    tax_status: str | None
+    customer_group_id: uuid.UUID | None
+    credit_hold: bool
+    email: str | None
+    phone: str | None
+    version: int
+    created_by: str
+    updated_by: str
+    created_at: datetime
+    updated_at: datetime
+
+
+class CustomerCreateRequest(BaseModel):
+    """Create a customer."""
+
+    code: str = _CODE
+    name: str = _NAME
+    payment_term_id: uuid.UUID | None = None
+    credit_limit: Decimal = Field(default=Decimal("0"), ge=0)
+    currency: str = Field(default="GBP", min_length=3, max_length=3)
+    vat_registration_number: str | None = Field(default=None, max_length=50)
+    tax_status: str | None = Field(default=None, max_length=50)
+    customer_group_id: uuid.UUID | None = None
+    credit_hold: bool = False
+    email: str | None = Field(default=None, max_length=255)
+    phone: str | None = Field(default=None, max_length=50)
+    is_active: bool = True
+
+
+class CustomerUpdateRequest(BaseModel):
+    """Change an editable customer field; omitted fields are unchanged."""
+
+    code: str | None = Field(default=None, min_length=1, max_length=30)
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    payment_term_id: uuid.UUID | None = None
+    credit_limit: Decimal | None = Field(default=None, ge=0)
+    currency: str | None = Field(default=None, min_length=3, max_length=3)
+    vat_registration_number: str | None = Field(default=None, max_length=50)
+    tax_status: str | None = Field(default=None, max_length=50)
+    customer_group_id: uuid.UUID | None = None
+    credit_hold: bool | None = None
+    email: str | None = Field(default=None, max_length=255)
+    phone: str | None = Field(default=None, max_length=50)
+    is_active: bool | None = None

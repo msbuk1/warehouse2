@@ -348,6 +348,21 @@ PERMISSION_CATALOGUE: tuple[PermissionDefinition, ...] = (
     ),
     PermissionDefinition("partners:customer:view", "partners", "View customers", "Read customers."),
     PermissionDefinition("partners:customer:edit", "partners", "Edit customers", "Edit customers."),
+    # Partner master-data scopes (feature 05). The supplier, customer and
+    # banking scopes above already exist; the group and payment-term pairs
+    # are added here so every partner route declares its own scope.
+    PermissionDefinition(
+        "partners:customer-group:view", "partners", "View customer groups", "Read customer groups."
+    ),
+    PermissionDefinition(
+        "partners:customer-group:edit", "partners", "Edit customer groups", "Edit customer groups."
+    ),
+    PermissionDefinition(
+        "partners:payment-term:view", "partners", "View payment terms", "Read payment terms."
+    ),
+    PermissionDefinition(
+        "partners:payment-term:edit", "partners", "Edit payment terms", "Edit payment terms."
+    ),
     PermissionDefinition(
         "documents:attachment:view",
         "documents",
@@ -441,6 +456,10 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "warehouse:warehouse:view",
             "warehouse:location:view",
             "partners:view",
+            "partners:supplier:view",
+            "partners:customer:view",
+            "partners:customer-group:view",
+            "partners:payment-term:view",
             "partners:banking:view",
             "partners:banking:edit",
             "accounting:view",
@@ -483,6 +502,14 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "sales:order:confirm",
             "sales:shipment:create",
             "partners:view",
+            "partners:supplier:view",
+            "partners:supplier:edit",
+            "partners:customer:view",
+            "partners:customer:edit",
+            "partners:customer-group:view",
+            "partners:customer-group:edit",
+            "partners:payment-term:view",
+            "partners:payment-term:edit",
             "reports:view",
         }
     ),
@@ -503,6 +530,10 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "purchasing:view",
             "sales:view",
             "partners:view",
+            "partners:supplier:view",
+            "partners:customer:view",
+            "partners:customer-group:view",
+            "partners:payment-term:view",
             "reports:view",
         }
     ),
@@ -519,6 +550,10 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "purchasing:view",
             "sales:view",
             "partners:view",
+            "partners:supplier:view",
+            "partners:customer:view",
+            "partners:customer-group:view",
+            "partners:payment-term:view",
             "accounting:view",
             "reports:view",
         }
@@ -580,7 +615,7 @@ ROLE_DEFINITIONS: tuple[dict[str, object], ...] = (
 
 ROLE_PERMISSION_BUNDLES: dict[str, frozenset[str]] = _ROLE_PERMISSIONS
 
-PERMISSION_CATALOGUE_VERSION = "2026-12-07.2"
+PERMISSION_CATALOGUE_VERSION = "2026-12-08.1"
 
 assert {definition.code for definition in PERMISSION_CATALOGUE} >= BREAK_GLASS_WITHHELD_PERMISSIONS
 

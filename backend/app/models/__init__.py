@@ -26,6 +26,13 @@ if TYPE_CHECKING:
         UserRole,
         UserSession,
     )
+    from app.domains.partners.models import (
+        Customer,
+        CustomerGroup,
+        PaymentTerm,
+        Supplier,
+        SupplierBankDetails,
+    )
     from app.domains.platform.models import (
         AuditEvent,
         DocumentMixin,
@@ -45,6 +52,8 @@ __all__ = [
     "ApprovalThreshold",
     "AuditEvent",
     "Base",
+    "Customer",
+    "CustomerGroup",
     "DocumentMixin",
     "DocumentSequence",
     "IdempotencyKey",
@@ -54,6 +63,7 @@ __all__ = [
     "MasterDataMixin",
     "MfaCredential",
     "OutboxMessage",
+    "PaymentTerm",
     "Permission",
     "Product",
     "ProductCategory",
@@ -61,6 +71,8 @@ __all__ = [
     "ProductWarehouse",
     "Role",
     "RolePermission",
+    "Supplier",
+    "SupplierBankDetails",
     "TimestampMixin",
     "Uom",
     "UserPermission",
@@ -88,6 +100,10 @@ _IDENTITY_EXPORTS = frozenset(
 _CATALOG_EXPORTS = frozenset({"Product", "ProductCategory", "ProductType", "Uom"})
 
 _WAREHOUSE_EXPORTS = frozenset({"Location", "ProductWarehouse", "Warehouse"})
+
+_PARTNER_EXPORTS = frozenset(
+    {"Customer", "CustomerGroup", "PaymentTerm", "Supplier", "SupplierBankDetails"}
+)
 
 _PLATFORM_EXPORTS = frozenset(
     {
@@ -124,4 +140,8 @@ def __getattr__(name: str) -> Any:
         from app.domains.warehouse import models as warehouse_models
 
         return getattr(warehouse_models, name)
+    if name in _PARTNER_EXPORTS:
+        from app.domains.partners import models as partner_models
+
+        return getattr(partner_models, name)
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

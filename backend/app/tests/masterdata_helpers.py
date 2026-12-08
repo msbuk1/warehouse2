@@ -9,6 +9,11 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
 
 MASTER_DATA_TABLES = (
+    "supplier_bank_details",
+    "customer",
+    "supplier",
+    "customer_group",
+    "payment_term",
     "product_warehouse",
     "location",
     "warehouse",
@@ -179,6 +184,80 @@ def create_warehouse(
     payload: dict[str, Any] = {"code": code, "name": name or f"Warehouse {code}"}
     payload.update(overrides)
     response = client.post("/api/v1/warehouses", json=payload, headers=idempotency_headers())
+    assert response.status_code == 201, response.text
+    body: dict[str, Any] = response.json()
+    return body
+
+
+def create_payment_term(
+    client: TestClient,
+    *,
+    code: str = "NET30",
+    name: str | None = None,
+    days: int = 30,
+    **overrides: Any,
+) -> dict[str, Any]:
+    payload: dict[str, Any] = {
+        "code": code,
+        "name": name or f"Term {code}",
+        "days": days,
+    }
+    payload.update(overrides)
+    response = client.post("/api/v1/payment-terms", json=payload, headers=idempotency_headers())
+    assert response.status_code == 201, response.text
+    body: dict[str, Any] = response.json()
+    return body
+
+
+def create_customer_group(
+    client: TestClient,
+    *,
+    code: str = "RETAIL",
+    name: str | None = None,
+    **overrides: Any,
+) -> dict[str, Any]:
+    payload: dict[str, Any] = {
+        "code": code,
+        "name": name or f"Group {code}",
+    }
+    payload.update(overrides)
+    response = client.post("/api/v1/customer-groups", json=payload, headers=idempotency_headers())
+    assert response.status_code == 201, response.text
+    body: dict[str, Any] = response.json()
+    return body
+
+
+def create_supplier(
+    client: TestClient,
+    *,
+    code: str = "SUP-001",
+    name: str | None = None,
+    **overrides: Any,
+) -> dict[str, Any]:
+    payload: dict[str, Any] = {
+        "code": code,
+        "name": name or f"Supplier {code}",
+    }
+    payload.update(overrides)
+    response = client.post("/api/v1/suppliers", json=payload, headers=idempotency_headers())
+    assert response.status_code == 201, response.text
+    body: dict[str, Any] = response.json()
+    return body
+
+
+def create_customer(
+    client: TestClient,
+    *,
+    code: str = "CUS-001",
+    name: str | None = None,
+    **overrides: Any,
+) -> dict[str, Any]:
+    payload: dict[str, Any] = {
+        "code": code,
+        "name": name or f"Customer {code}",
+    }
+    payload.update(overrides)
+    response = client.post("/api/v1/customers", json=payload, headers=idempotency_headers())
     assert response.status_code == 201, response.text
     body: dict[str, Any] = response.json()
     return body

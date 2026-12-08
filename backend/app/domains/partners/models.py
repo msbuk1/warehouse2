@@ -1,0 +1,271 @@
+"""Supplier and customer master data (P2P-01, O2C-02, X-16, X-20, R2R-28).
+
+Codes are unique and immutable once a record exists (X-20); records are
+deactivated, never hard-deleted, and every edit increments ``version`` so the
+API can enforce ``If-Match``. Supplier bank details live in a separate
+one-to-one table and are only ever stored encrypted with the shared field
+cipher (X-16); the database check on every bank column refuses plaintext, so
+an unencrypted write cannot land by accident. A customer group's default
+price list arrives with feature 14 (pricing), so there is deliberately no
+price-list foreign key here yet.
+"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import date
+from decimal import Decimal
+
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    Date,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    text,
+)
+from sqlalchemy.dialects.postgresql import UUID as PgUUID
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.domains.platform.money import Money
+from app.models.base import Base, MasterDataMixin, TimestampMixin, master_data_table_args
+
+_BANK_TEXT_COLUMNS = ("account_name", "account_number", "sort_code", "iban", "swift_bic")
+
+
+def _encrypted_checks() -> tuple[CheckConstraint, ...]:
+    return tuple(
+        CheckConstraint(f"{column} IS NULL OR {column} LIKE 'enc:v1:%'", name=f"{column}_encrypted")
+        for column in _BANK_TEXT_COLUMNS
+    )
+
+
+class PaymentTerm(Base, MasterDataMixin):
+    """Named payment terms (days) shared by purchase and sales documents."""
+
+    __tablename__ = "payment_term"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        PgUUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    code: Mapped[str] = mapped_column(String(30), nullable=False)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    days: Mapped[int] = mapped_column(Integer, nullable=False)
+    valid_from: Mapped[date | None] = mapped_column(Date, nullable=True)
+    valid_to: Mapped[date | None] = mapped_column(Date, nullable=True)
+
+    __table_args__ = master_data_table_args(
+        UniqueConstraint("code", name="uq_payment_term_code"),
+        CheckConstraint("length(btrim(code)) BETWEEN 1 AND 30", name="code_present"),
+        CheckConstraint("code = upper(code)", name="code_uppercase"),
+        CheckConstraint("length(btrim(name)) BETWEEN 1 AND 200", name="name_present"),
+        CheckConstraint("days > 0", name="days_positive"),
+        CheckConstraint(
+            "valid_from IS NULL OR valid_to IS NULL OR valid_to >= valid_from",
+            name="validity_range_consistent",
+        ),
+    )
+
+
+class CustomerGroup(Base, MasterDataMixin):
+    """A customer group; its default price list arrives in feature 14."""
+
+    __tablename__ = "customer_group"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        PgUUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    code: Mapped[str] = mapped_column(String(30), nullable=False)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+
+    __table_args__ = master_data_table_args(
+        UniqueConstraint("code", name="uq_customer_group_code"),
+        CheckConstraint("length(btrim(code)) BETWEEN 1 AND 30", name="code_present"),
+        CheckConstraint("code = upper(code)", name="code_uppercase"),
+        CheckConstraint("length(btrim(name)) BETWEEN 1 AND 200", name="name_present"),
+    )
+
+
+class Supplier(Base, MasterDataMixin):
+    """A supplier that purchase orders may be placed with (P2P-01)."""
+
+    __tablename__ = "supplier"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        PgUUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    code: Mapped[str] = mapped_column(String(30), nullable=False)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    payment_term_id: Mapped[uuid.UUID | None] = mapped_column(
+        PgUUID(as_uuid=True),
+        ForeignKey("payment_term.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
+    vat_registration_number: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    tax_status: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    currency: Mapped[str] = mapped_column(
+        String(3), nullable=False, default="GBP", server_default=text("'GBP'")
+    )
+    email: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    phone: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    lead_time_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+    bank_details: Mapped[SupplierBankDetails | None] = relationship(
+        back_populates="supplier", uselist=False
+    )
+
+    __table_args__ = master_data_table_args(
+        UniqueConstraint("code", name="uq_supplier_code"),
+        CheckConstraint("length(btrim(code)) BETWEEN 1 AND 30", name="code_present"),
+        CheckConstraint("code = upper(code)", name="code_uppercase"),
+        CheckConstraint("length(btrim(name)) BETWEEN 1 AND 200", name="name_present"),
+        CheckConstraint(
+            "vat_registration_number IS NULL "
+            "OR length(btrim(vat_registration_number)) BETWEEN 1 AND 50",
+            name="vat_registration_number_present",
+        ),
+        CheckConstraint(
+            "tax_status IS NULL OR length(btrim(tax_status)) BETWEEN 1 AND 50",
+            name="tax_status_present",
+        ),
+        CheckConstraint(
+            "length(currency) = 3 AND currency = upper(currency)", name="currency_code"
+        ),
+        CheckConstraint(
+            "email IS NULL OR length(btrim(email)) BETWEEN 1 AND 255", name="email_present"
+        ),
+        CheckConstraint(
+            "phone IS NULL OR length(btrim(phone)) BETWEEN 1 AND 50", name="phone_present"
+        ),
+        CheckConstraint(
+            "lead_time_days IS NULL OR lead_time_days >= 0", name="lead_time_non_negative"
+        ),
+        Index("ix_supplier_payment_term_id", "payment_term_id"),
+    )
+
+
+class SupplierBankDetails(Base, TimestampMixin):
+    """Encrypted supplier bank details, one row per supplier (X-16, R2R-28).
+
+    Every column holds a field-cipher token (``enc:v1:...``) or NULL; the
+    database checks refuse plaintext. ``version`` is the ETag source for the
+    bank-details endpoint the same way master-data rows version their edits.
+    """
+
+    __tablename__ = "supplier_bank_details"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        PgUUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    supplier_id: Mapped[uuid.UUID] = mapped_column(
+        PgUUID(as_uuid=True),
+        ForeignKey("supplier.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    account_name: Mapped[str | None] = mapped_column(Text, nullable=True)
+    account_number: Mapped[str | None] = mapped_column(Text, nullable=True)
+    sort_code: Mapped[str | None] = mapped_column(Text, nullable=True)
+    iban: Mapped[str | None] = mapped_column(Text, nullable=True)
+    swift_bic: Mapped[str | None] = mapped_column(Text, nullable=True)
+    version: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=1, server_default=text("1")
+    )
+    created_by: Mapped[str] = mapped_column(
+        String(100), nullable=False, server_default=text("'system'")
+    )
+    updated_by: Mapped[str] = mapped_column(
+        String(100), nullable=False, server_default=text("'system'")
+    )
+
+    supplier: Mapped[Supplier] = relationship(back_populates="bank_details")
+
+    __table_args__ = (
+        UniqueConstraint("supplier_id", name="uq_supplier_bank_details_supplier_id"),
+        CheckConstraint("version >= 1", name="version_positive"),
+        CheckConstraint("length(btrim(created_by)) > 0", name="created_by_present"),
+        CheckConstraint("length(btrim(updated_by)) > 0", name="updated_by_present"),
+        *_encrypted_checks(),
+    )
+
+
+class Customer(Base, MasterDataMixin):
+    """A customer that sales orders may be received from (O2C-02).
+
+    ``credit_hold`` blocks new orders and acknowledgments without changing
+    historical documents; an inactive customer is blocked the same way. The
+    group link is existence-checked only here; the group's default price
+    list is feature 14.
+    """
+
+    __tablename__ = "customer"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        PgUUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    code: Mapped[str] = mapped_column(String(30), nullable=False)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    payment_term_id: Mapped[uuid.UUID | None] = mapped_column(
+        PgUUID(as_uuid=True),
+        ForeignKey("payment_term.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
+    credit_limit: Mapped[Decimal] = mapped_column(
+        Money, nullable=False, default=Decimal("0"), server_default=text("0")
+    )
+    currency: Mapped[str] = mapped_column(
+        String(3), nullable=False, default="GBP", server_default=text("'GBP'")
+    )
+    vat_registration_number: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    tax_status: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    customer_group_id: Mapped[uuid.UUID | None] = mapped_column(
+        PgUUID(as_uuid=True),
+        ForeignKey("customer_group.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
+    credit_hold: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    email: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    phone: Mapped[str | None] = mapped_column(String(50), nullable=True)
+
+    __table_args__ = master_data_table_args(
+        UniqueConstraint("code", name="uq_customer_code"),
+        CheckConstraint("length(btrim(code)) BETWEEN 1 AND 30", name="code_present"),
+        CheckConstraint("code = upper(code)", name="code_uppercase"),
+        CheckConstraint("length(btrim(name)) BETWEEN 1 AND 200", name="name_present"),
+        CheckConstraint("credit_limit >= 0", name="credit_limit_non_negative"),
+        CheckConstraint(
+            "length(currency) = 3 AND currency = upper(currency)", name="currency_code"
+        ),
+        CheckConstraint(
+            "vat_registration_number IS NULL "
+            "OR length(btrim(vat_registration_number)) BETWEEN 1 AND 50",
+            name="vat_registration_number_present",
+        ),
+        CheckConstraint(
+            "tax_status IS NULL OR length(btrim(tax_status)) BETWEEN 1 AND 50",
+            name="tax_status_present",
+        ),
+        CheckConstraint(
+            "email IS NULL OR length(btrim(email)) BETWEEN 1 AND 255", name="email_present"
+        ),
+        CheckConstraint(
+            "phone IS NULL OR length(btrim(phone)) BETWEEN 1 AND 50", name="phone_present"
+        ),
+        Index("ix_customer_payment_term_id", "payment_term_id"),
+        Index("ix_customer_customer_group_id", "customer_group_id"),
+        Index("ix_customer_credit_hold", "credit_hold", postgresql_where=text("credit_hold")),
+    )
+
+
+__all__ = [
+    "Customer",
+    "CustomerGroup",
+    "PaymentTerm",
+    "Supplier",
+    "SupplierBankDetails",
+]

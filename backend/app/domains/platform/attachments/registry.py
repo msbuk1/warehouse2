@@ -5,25 +5,28 @@ the record and the permission that lets an actor edit it (and therefore
 upload or supersede its attachments). Attachment access always needs the
 ``documents:attachment:*`` scope on top of the record permission.
 
-Existence checkers are ``None`` in v1: none of the twelve record tables
-exists yet. Each entry names the owning feature in ``owner_feature``; that
-feature must wire an existence checker (a callable taking the session and
-the record id and returning whether the record exists) when it creates its
-table, so uploads to a missing record can be rejected with 404. Until then
-record ids are accepted unchecked.
+Existence checkers are wired per ``owner_feature`` when the owning
+feature creates its table (a callable taking the session and the record id
+and returning whether the record exists), so uploads to a missing record
+can be rejected with 404. Supplier and customer checkers are wired by
+feature 05; the remaining types still carry ``None`` and accept record ids
+unchecked until their tables land.
 
-TODO: wire existence checkers per ``owner_feature`` when the owning
-feature's table lands (09 purchase orders, 10 goods receipts, 11 purchase
-invoices, 05 supplier/customer master, 15 sales orders, 16 shipments, 17
-sales invoices/credit notes/receipts, 12 supplier payments, 06 journals,
+TODO: wire the remaining existence checkers per ``owner_feature`` when the
+owning feature's table lands (09 purchase orders, 10 goods receipts, 11
+purchase invoices, 15 sales orders, 16 shipments, 17 sales
+invoices/credit notes/receipts, 12 supplier payments, 06 journals,
 20 stock counts).
 """
 
 from __future__ import annotations
 
+import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
+
+from sqlalchemy import select
 
 from app.core.errors import UnprocessableError
 
@@ -34,6 +37,45 @@ ATTACHMENT_VIEW_PERMISSION = "documents:attachment:view"
 ATTACHMENT_UPLOAD_PERMISSION = "documents:attachment:upload"
 
 ExistenceChecker = Callable[["Session", object], bool]
+
+
+def _as_uuid(record_id: object) -> uuid.UUID | None:
+    if isinstance(record_id, uuid.UUID):
+        return record_id
+    if isinstance(record_id, str):
+        try:
+            return uuid.UUID(record_id)
+        except ValueError:
+            return None
+    return None
+
+
+def _supplier_exists(session: Session, record_id: object) -> bool:
+    """Whether a supplier row exists (feature 05)."""
+
+    from app.domains.partners.models import Supplier
+
+    supplier_id = _as_uuid(record_id)
+    if supplier_id is None:
+        return False
+    return (
+        session.execute(select(Supplier.id).where(Supplier.id == supplier_id)).scalar_one_or_none()
+        is not None
+    )
+
+
+def _customer_exists(session: Session, record_id: object) -> bool:
+    """Whether a customer row exists (feature 05)."""
+
+    from app.domains.partners.models import Customer
+
+    customer_id = _as_uuid(record_id)
+    if customer_id is None:
+        return False
+    return (
+        session.execute(select(Customer.id).where(Customer.id == customer_id)).scalar_one_or_none()
+        is not None
+    )
 
 
 @dataclass(frozen=True)
@@ -79,6 +121,7 @@ RECORD_TYPES: dict[str, RecordTypeDefinition] = {
             "partners:supplier:view",
             "partners:supplier:edit",
             "05 - supplier and customer master",
+            existence_checker=_supplier_exists,
         ),
         RecordTypeDefinition(
             "sales_order",
@@ -139,6 +182,7 @@ RECORD_TYPES: dict[str, RecordTypeDefinition] = {
             "partners:customer:view",
             "partners:customer:edit",
             "05 - supplier and customer master",
+            existence_checker=_customer_exists,
         ),
     )
 }

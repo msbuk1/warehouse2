@@ -1,0 +1,1 @@
+"""Partner master-data tests."""
