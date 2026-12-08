@@ -22,11 +22,14 @@
 - **Safety stock.** In manual mode safety stock may not exceed the reorder point; if it does, the
   configuration is rejected.
 - **Lead time.** Lead time is per product/supplier. Actual lead time is derived from posted receipts
-  and feeds supplier performance and safety-stock review.
+  and feeds supplier performance and safety-stock review. Supplier grouping and lead times read
+  `item_supplier` (P2I-36).
 - **Inventory position.** `inventory_position = sellable_on_hand − allocated + on_order`. `on_order`
   is the sum of open PO quantities not yet received and is read-only here; feature 09 maintains it.
   `allocated` is active sales-order reservations. `sellable_on_hand` excludes virtual locations
   (damaged, QC hold, in-transit) and includes only physical, sellable locations.
+  `InventoryPositionService` also outputs derived `committed` (allocated + open backordered,
+  P2I-15 as amended) alongside the position inputs.
 - **Suggestion.** A suggestion is generated when `inventory_position < reorder_point`. The gap is
   `reorder_point − inventory_position`; the recommended quantity is `max(gap, MOQ)` rounded up to
   the order multiple. Safety stock is already in the reorder point and is not added again.
@@ -46,8 +49,10 @@
 
 1. Add models: `DemandForecast` (product, warehouse, period start, period type, quantity,
    confidence, source, version, audit) with a unique key per product/warehouse/period/source
-   version; `ReorderPolicy` (product, warehouse, reorder point, safety stock, MOQ, multiple, lead
-   time days, method) with a unique key; `ReorderSuggestion` (policy snapshot, suggestion date,
+   version; planning values (reorder point, safety stock, MOQ, order multiple, planning method —
+   P2I-03) as columns on the existing `product_warehouse` row created in feature 04, not a separate
+   `ReorderPolicy` table duplicating the product/warehouse key; `ReorderSuggestion` (policy
+   snapshot, suggestion date,
    inventory-position inputs, recommended quantity, supplier, suppression state and reason, status
    `OPEN`/`SUPPRESSED`/`REVIEWED`/`CONVERTED`).
 2. Add one Alembic revision; keep it reversible. Add checks for non-negative quantities and the
@@ -57,7 +62,8 @@
 4. Implement `InventoryPositionService` as a single calculation used by suggestions and reports:
    sellable on-hand (excluding virtual locations) − allocated + on order. Reuse feature 07
    balances and feature 09 open-PO totals; do not duplicate either calculation.
-5. Implement `ReorderPolicyService` with manual and calculated modes, the formula above, validation
+5. Implement `ProductWarehousePolicyService` (planning values live on the `product_warehouse`
+   row per step 1) with manual and calculated modes, the formula above, validation
    and audited mode changes.
 6. Implement `SuggestionService`: evaluate policies, compute position and gap, apply MOQ/multiple,
    suppress covered products, group by supplier and warehouse, record all inputs and expose a

@@ -16,11 +16,12 @@
   ADR-0010. Stock and non-stock lines may share one invoice.
 - **Invoice content.** Lines copy shipped quantities (or completed service quantities), unit price,
   discount, VAT code and rate, and the currency snapshot from the sales order. The invoice
-  references the shipment(s) that caused it.
+  references the shipment(s) that caused it. Line VAT default/direction follow R2R-85/R2R-87.
 - **Charges.** The invoice copies the order and shipment charges from feature 06C. An `ORDER` charge is copied once, on the first invoice; a `SHIPMENT` charge is copied from the `ShipmentCharge` that recalculated it on the shipped quantity. Each charge carries its own VAT. Posting is **Dr Accounts Receivable (gross), Cr Charge Income (net), Cr VAT Output (VAT)**. A charge never moves stock and never posts COGS. The source charge link is stored per X-27.
 - **No over-invoicing.** The sales-order line stores `quantity_invoiced`; total invoiced quantity
   cannot exceed shipped quantity, or the completed service quantity for non-stock lines. Partial
-  shipments may be invoiced separately or cumulatively.
+  shipments may be invoiced separately or cumulatively. Invoiced quantity is tracked in both sales
+  and stock units (O2C-38).
 - **Dates and AR cutoff.** A sales invoice, credit note and return store a document date (the tax point) and an accounting date; the two are the same for sales documents. The AR cutoff is the period end: a sales document whose accounting date falls in a prior period is rejected after month end. There is no late-AR posting and no backdating. Due date = document date + customer payment terms. Status is
   `ISSUED → PARTIALLY_PAID → PAID`, with `VOID` from `ISSUED` or `PARTIALLY_PAID`. Issuing is part
   of entry and issued invoices are frozen.
@@ -63,7 +64,8 @@
   **Dr Bank**, **Cr Accounts Receivable**; the bank account supplies the GL account. Receipts store
   the bank date and an accounting date. Cash has no day cutoff: it posts while the period is
   `OPEN`; after close the accounting date moves to the current period and the bank date is
-  preserved.
+  preserved. Receipts carry `payment_method_id` (R2R-84).
+- **OPEN QUESTION — customer refunds.** Customer refund payments have no aggregate home today (12 is supplier-out, 17 is customer-in); `CustomerBankDetails` (feature 05 amendment) stays dormant until a refund command is designed. Recorded as an open question, not a silent assumption.
 - **Invoice status derivation.** `PAID` when balance ≤ 0; `PARTIALLY_PAID` when paid > 0 and balance
   > 0. Reversing a receipt reopens the invoice.
 - **Credit exposure port.** Implement `CreditExposurePort` for feature 15 using paid and unpaid

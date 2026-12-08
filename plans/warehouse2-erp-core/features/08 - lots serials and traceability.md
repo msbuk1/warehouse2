@@ -9,6 +9,7 @@
 ## Requirements
 
 - **Lot master.** `InventoryLot(product, lot_number, expiry, supplier, received_date, status)` with unique `(product_id, lot_number)`. Status covers sellable, QC hold, expired and blocked. Expiry is optional for non-expiry lots.
+- **Expiry on receipt.** Receipt requires an expiry date if and only if `product.expiry_tracked` is true (P2I-29).
 - **Lot balances.** `InventoryLotBalance(lot_id, location_id, qty)` with unique `(lot_id, location_id)`. The same lot may exist in several locations without duplicating the lot master. Lot stock must reconcile to `InventoryBalance` for the product/location; a periodic reconciliation job reports mismatches.
 - **Serials.** Serial-tracked products have one lot/serial row per unit with quantity 0 or 1 and a unique serial number per product (or globally if the policy requires it). Serial numbers cannot be reused.
 - **Receipt, issue, move, adjust.** Receipt of a tracked product requires lot/expiry or serial data. Issue consumes specific lots/serials; move transfers lot balances; adjust preserves lot identity or requires a reason and disposition. Every movement updates the generic balance and the lot balance together (DEC-06).

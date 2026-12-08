@@ -10,14 +10,15 @@
 
 - **Create.** A purchase order requires an active supplier, a warehouse, at least one line, positive quantity, a unit cost, and a valid UoM and VAT code. The number is generated at creation and never reused. `20 Entered` is editable; after `30 Confirmed`, changes require a revision or cancellation/reissue.
 - **Dimensions.** Each line carries the accounting-dimension map from feature 06D, defaulted from the product and warehouse and overridable with a reason. Receipts and invoices copy the map.
+- **Line VAT.** Line VAT is resolved via R2R-85 and checked for direction via R2R-87.
 - **Status.** `10 Planned → 20 Entered → 30 Confirmed → 40 Partially Received → 50 Received → 90 Closed`; `99 Cancelled` from 10/20/30 when there are no receipts. Invoice matching and payment are not PO statuses.
 - **Confirmation.** `20 → 30` is the confirm command. It validates the supplier, lines and any approval requirement, records actor/time, sends or prints the confirmation to the supplier and sets `30 Confirmed`. Approval is a separate record (feature 03); it does not change the status by itself.
 - **Planned POs are separate.** A purchase order in `10 Planned` is an order created before entry, not a P2I planned PO. It cannot be released; feature 19 owns release. There is no `25 Released`.
-- **On-order projection.** Maintain the P2I `on_order` projection transactionally when a PO is confirmed, received, cancelled or closed. It is read-only outside this path and is never manually editable; corrections require an audited adjustment.
+- **On-order projection.** The `on_order_qty` column lives on `product_warehouse` and is maintained transactionally by confirm/receive/cancel/close per P2I-14 (legacy consumed it but never maintained it). It is read-only outside this path and is never manually editable; corrections require an audited adjustment.
 - **Editing rules.** A `30 Confirmed` order is read-only except for controlled revision or cancellation/reissue. Cancelling requires no receipts. Close-short (`40 → 90`) belongs to the receiving slice and requires a reason.
 - **Charges.** The PO header supports flat, weight and volume charges from feature 06C. A charge is calculated from the stock lines for the ordered quantity, carries its own VAT and rolls into the PO total. It is a commitment and is expensed when the purchase invoice is recorded; it never changes inventory or WAC. Charges can be overridden with a reason and audit.
 - **UI:** purchase-order list (reuse `prototype/purchase-orders.html`), entered PO form (reuse `prototype/purchase-order-edit.html`) and confirmed PO view (reuse `prototype/purchase-order.html`). Use the workflow strip and rail from `DESIGN.md`. The supplier is chosen with the record picker, never typed. The shared charges panel sits on the entered and confirmed views.
-- **Print/email.** The confirm action exposes a print view and an email/export action. The print layout follows the `DESIGN.md` print rules.
+- **Print/email.** The confirm action exposes a print view and an email/export action. The print layout follows the `DESIGN.md` print rules. The supplier postal address (X-33) is available for the confirmation print.
 
 ## Technical Implementation Steps
 

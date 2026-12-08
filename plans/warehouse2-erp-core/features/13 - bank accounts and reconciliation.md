@@ -11,7 +11,7 @@
 - **Bank accounts.** A company bank account links to a GL account, has a name, account number/sort code (masked unless permissioned), currency GBP and an active flag. The payment GL account comes from the selected bank account.
 - **Statement import.** Import is idempotent. A statement line is deduplicated by bank account + date + amount + reference (or a stable bank ID). Re-importing the same file does not duplicate lines. Support CSV in v1; record the import source and timestamp.
 - **Matching.** Match a bank line to a payment or journal line by exact amount/date, then fuzzy amount ±0.01 and date ±3 days, then manual. Show suggested matches and allow a manual match/unmatch. A matched line cannot be matched twice.
-- **Reconciliation.** Finalising locks the matched lines and updates the reconciled balance. Unfinalised reconciliation can be adjusted; finalised reconciliation is immutable.
+- **Reconciliation.** Finalising locks the matched lines and updates the reconciled balance. Unfinalised reconciliation can be adjusted; finalised reconciliation is immutable. Reconciled state is derived from finalised `ReconciliationMatch` rows and exposed read-only (`is_reconciled`, matched at/by); `journal_line` gains no reconciled columns (R2R-36 as amended, R2R-06 immutability).
 - **Charges and interest.** Bank charges, interest and fees are reconciled as excluded or posted to the appropriate expense/income account; they are never silently ignored. The charge account is resolved by feature 06A.
 - **UI:** bank-account list/form, statement import, reconciliation workbench with exact/fuzzy suggestions, matched/unmatched filters and finalise action. Use the data-table pattern.
 

@@ -12,12 +12,14 @@
   changes `allocated` only. It never writes a `StockLog` entry and never moves stock.
 - **Location selection.** Allocation reserves `available = sellable on-hand − allocated` at specific
   locations (and lots or serials where tracked). It attempts one location for the full outstanding
-  quantity first, then splits across locations in zone/rack/shelf order.
+  quantity first, then splits across locations in zone/rack/shelf order; allocation tries
+  `default_location_id` before that zone/rack/shelf order (P2I-39, O2C-19).
 - **Lot and serial policy.** Lot-tracked products follow the product's policy (FEFO or FIFO).
   Serial-tracked products reserve specific serials. Non-traceable products reserve quantity only.
 - **No oversell.** Allocation never exceeds available stock at a location. Reservation and balance
   update run under a row lock; concurrent losers retry or report a shortfall. Shortfalls never
   block acknowledgment.
+- **Sales-to-stock conversion.** Allocation and fulfilment convert the sales-UoM quantity to stock quantity via the snapshotted conversion (O2C-38).
 - **Line state.** A line is unallocated, partially allocated or fully allocated, derived from
   `quantity_allocated` against `quantity_ordered − quantity_fulfilled − quantity_cancelled`.
   The state is not stored independently.
@@ -32,10 +34,11 @@
   engine. Any internal MOVE (for example to a packing location) uses the atomic stock-engine MOVE.
 - **Picking.** Picking can be partial and can short-pick. A short-pick records the actual quantity,
   releases the unfulfilled allocation and leaves the line open or backordered. It never creates a
-  negative stock movement without an audit record.
+  negative stock movement without an audit record. Pick confirmation may optionally use barcode scan (P2I-37).
 - **Shipment charges.** If the SO has a shipment-level charge, recalculate it on the shipped stock lines using the actual packed weight or volume where captured, and store a `ShipmentCharge` linked to the source SO charge. Order-level charges are not recalculated here. The invoice copies the shipment charge; no GL is posted at shipment for the charge.
 - **Packing and dispatch.** Packing records packages, quantities and weights. A shipment records
-  carrier, tracking number, dispatch date and delivery address. A shipment is invoiceable only when
+  carrier, tracking number, dispatch date and delivery address (defaulted from the customer
+  postal address, X-33). A shipment is invoiceable only when
   dispatched; a packed but undispatched shipment is not.
 - **Order status.** Partial shipments stay at `40 Allocated`. The order reaches `60 Shipped` only when
   every stock line is dispatched. `50` is reserved for packing. Delivery or POD is a separate date,

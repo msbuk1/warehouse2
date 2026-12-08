@@ -9,8 +9,9 @@
 ## Requirements
 
 - **One engine, shared.** Use the CSV reader, `ImportBatch` model, validation contract, dry run, atomic commit and checksum idempotency from feature 01. Do not add a second parser. Features 00 and 06 already consume the same engine.
-- **Importable entities.** Units of measure; product categories; products; warehouses and locations; payment terms; customer groups; suppliers; customers; price lists and price lines; customer prices; charge definitions.
-- **Templates.** One downloadable template per entity, generated from the same definition that validates it, with a sample row and the allowed values for enumerated columns. The file and the rules cannot drift.
+- **Importable entities.** Units of measure; product categories; products; `product_barcodes`; warehouses and locations; payment terms; `payment_methods`; customer groups; suppliers; `item_supplier`; customers; price lists and price lines; customer prices; charge definitions.
+- **New columns.** Import definitions also carry the amendment columns: sales UoM, VAT defaults, postal addresses, `expiry_tracked`, `location_type`, `allow_negative_stock` and `default_location`.
+- **Templates.** One downloadable template per entity, generated from the same definition that validates it, with a sample row and the allowed values for enumerated columns. The file and the rules cannot drift. Legacy `tax_exempt=true` maps to partner default VAT EXEMPT (R2R-85) in templates.
 - **Dependency order.** Imports are applied in the order listed above. A row that references a code that does not exist fails at validation, naming the missing code and the column. A batch cannot be committed out of order.
 - **Create and update.** Create is the default and fails a row whose immutable code already exists. Update matches on the immutable code, only changes fields the entity's update command allows, and reports the before and after value for every change. Import never deletes; `active` deactivates.
 - **Whole-file validation.** Every row is validated before anything is written. One invalid row blocks the batch. Errors carry row number, column and message, and download as CSV. Nothing is dropped silently.

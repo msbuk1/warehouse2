@@ -12,7 +12,8 @@
   It is a distinct record from `PurchaseOrder` (ADR-0008).
 - **Header and lines only.** A planned PO has header fields (supplier, warehouse, dates, notes) and
   lines (product, quantity, required date, price estimate). There are no duplicated header-level
-  product or quantity fields. Multi-product planned POs share one supplier and warehouse.
+  product or quantity fields. Multi-product planned POs share one supplier and warehouse. The
+  planned-PO supplier is prefilled from the product's default supplier (`item_supplier.is_default`, P2I-36).
 - **Status.** `DRAFT → APPROVED → ORDERED`, plus `CANCELLED`. Approval is a separate record from
   feature 03 and is required for release. Only `APPROVED` proposals can be released.
 - **Release.** Releasing creates a purchase order at `20 Entered` in the **same transaction**,

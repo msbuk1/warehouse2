@@ -37,7 +37,9 @@
 - **Operational reports.** Stock on hand, allocated, available, on order and projected shown
   separately (P2I-15). Purchase-order status and open quantities. Sales-order fulfilment and
   backorders. Supplier performance derived from posted receipts, invoices and returns: on-time
-  delivery, fill rate, price variance, rejection/return rate; read-only (P2P-24).
+  delivery, fill rate, price variance, rejection/return rate; read-only (P2P-24). The stock
+  report includes derived `committed` among its quantities (P2I-15); optionally, a dormant/
+  no-movement stock report gives read-only visibility and never auto-deactivates anything.
 - **Dashboard.** A KPI strip and charts built from the same read models as the reports. The Classic
   theme uses distinct hues for KPIs and the AS/400 theme uses ink levels, per `DESIGN.md`.
 - **Exports.** CSV exports are asynchronous `202` jobs with a status endpoint and a download link.

@@ -62,6 +62,10 @@
   account-determination rule list/form for accountants with conflict warnings; a company accounts
   settings page for GRNI, VAT clearing, year-end clearing and role defaults; and a "simulate
   posting" screen showing the resolved account, rule trace and proposed debit/credit lines.
+- **Company settings.** The company settings page also holds `payment_run_sun`,
+  `originating_sort_code` and `originating_account_number` (X-35; consumed by feature 24).
+- **Country dimension.** The rule table's `country` dimension sources from the partner's
+  `country_code` (X-33).
 
 ## Technical Implementation Steps
 
@@ -102,6 +106,7 @@
     - `test_GLD_05_ar_control_is_snapshotted_on_invoice`
     - `test_GLD_05_aging_groups_by_control_account`
     - `test_GLD_06_vat_accounts_come_from_vat_code`
+    - `test_GLD_06_vat_applies_to_direction_is_checked`
     - `test_GLD_07_grni_is_company_level_only`
     - `test_GLD_08_non_stock_line_uses_expense_and_skips_cogs`
     - `test_GLD_09_rule_change_does_not_change_posted_journal`

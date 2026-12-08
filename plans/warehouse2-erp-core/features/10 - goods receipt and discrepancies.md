@@ -13,6 +13,7 @@
 - **Over-receipt.** Use a configurable tolerance (percentage and/or absolute). Inside tolerance, receive normally. Outside tolerance, post the receipt **and** raise a `ReceivingDiscrepancy` for review; do not block, and do not require approval (ADR-0007). Unexpected items are recorded with a discrepancy.
 - **Under-receipt.** Allowed; the PO line stays open. The PO becomes `50 Received` only when every line’s received quantity meets or exceeds the ordered quantity within tolerance.
 - **Lots and serials.** Batch/lot and expiry/serial capture is mandatory for tracked products. The lot links to supplier, PO/GRN, receipt date and cost. Feature 08 owns the lot model; this feature calls it.
+- **Location and barcode lookup.** The GRN location is prefilled from `product_warehouse.default_location_id` (P2I-39); product lookup by optional barcode scan is supported (P2I-37).
 - **Discrepancy.** Record type (quantity, price, condition, wrong item), affected line, evidence/notes and user. Discrepancies are informational and do not block posting or invoicing.
 - **Corrections.** A posted receipt cannot be deleted or edited. Corrections use a purchase return, reversal or stock adjustment with audit.
 - **Receipt charges.** If the PO has a receipt-level charge, recalculate it on the received stock lines and store a `GoodsReceiptCharge` linked to the source PO charge. The charge is not posted at receipt and does not change WAC; the purchase invoice posts it to expense. Order-level PO charges are not recalculated here.

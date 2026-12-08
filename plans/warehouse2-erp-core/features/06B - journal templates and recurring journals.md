@@ -13,6 +13,7 @@
 - **Suggestion only.** On its due date the schedule creates a `SUGGESTED` run on a calendar/workbench. It never posts automatically. The user may edit the suggested lines before posting; edits do not change the template or the schedule.
 - **Posting.** Posting a suggestion calls the feature-06 journal write path, records the run, advances the next run date and creates one linked `ScheduledReversal`. A run is idempotent and cannot produce two journals. The original journal stores the schedule and run reference.
 - **Automatic reversal.** The scheduled reversal posts on its due date when the target period is `OPEN`, with the debit and credit sides swapped and a link to the original. If the period is `CLOSED`, it becomes an `EXCEPTION`, does not post and raises an alert. The original journal remains posted.
+- **Exception alert.** The R2R-58 alert is an email to holders of `accounting:recurring:post` plus a workbench item (X-34). Manual-path validation follows R2R-86.
 - **Cancellation.** If the original journal is reversed manually before the scheduled reversal posts, the scheduled reversal is cancelled and audited. An exception may be cancelled with a reason.
 - **Missed runs.** A suggestion not posted by its due date is flagged overdue and carried forward. It is never auto-posted. Skipping a run requires a reason and is audited.
 - **No approval.** Recurring journals keep the R2R-06 rule: the user's post action is the control. There is no approval record.
