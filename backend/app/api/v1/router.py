@@ -35,6 +35,7 @@ from app.domains.finance.ledger.routes import (
     vat_codes_router,
 )
 from app.domains.identity.routes import router as identity_router
+from app.domains.inventory.stock.routes import router as stock_router
 from app.domains.partners.routes import (
     customer_groups_router,
     customers_router,
@@ -83,3 +84,4 @@ router.include_router(journal_reversal_router)
 router.include_router(charge_definitions_router)
 router.include_router(dimensions_router)
 router.include_router(dimension_defaults_router)
+router.include_router(stock_router)

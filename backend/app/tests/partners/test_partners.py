@@ -355,7 +355,7 @@ def test_permission_catalogue_includes_partner_scopes(
 ) -> None:
     catalogue = set(masterdata_session.execute(select(Permission.code)).scalars().all())
     assert catalogue >= PARTNER_SCOPES
-    assert PERMISSION_CATALOGUE_VERSION == "2026-12-09.5"
+    assert PERMISSION_CATALOGUE_VERSION == "2026-12-09.6"
 
     operations = _role_permissions(masterdata_session, "OPERATIONS")
     finance = _role_permissions(masterdata_session, "FINANCE")

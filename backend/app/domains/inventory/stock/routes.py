@@ -1,0 +1,346 @@
+"""Stock engine API routes (feature 07).
+
+Routes only translate HTTP into ``StockPostingService`` calls; the service
+is the sole write path for balances and the stock log (X-12). There is no
+endpoint that edits a balance, a posted document or a log row directly —
+corrections post a reversal (P2I-18).
+"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import date, datetime
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Query, Request
+from sqlalchemy.orm import Session
+
+from app.api.deps import (
+    ActorContext,
+    IdempotencyContext,
+    Page,
+    PageMeta,
+    PaginationParams,
+    PermissionScope,
+    pagination,
+    request_id,
+    require_any_permission,
+    require_authenticated,
+    require_idempotency,
+    require_permission,
+)
+from app.core.db import get_db
+from app.core.errors import PermissionDeniedError
+from app.domains.inventory.stock.schemas import (
+    BalanceOut,
+    StockAdjustmentRequest,
+    StockDocumentOut,
+    StockLogOut,
+    StockMovementRequest,
+    StockTransferRequest,
+    ValuationOut,
+    ValuationRowOut,
+)
+from app.domains.inventory.stock.services import (
+    CAPACITY_OVERRIDE_PERMISSION,
+    AdjustmentLine,
+    MovementLine,
+    StockPostingService,
+)
+
+router = APIRouter(prefix="/stock", tags=["inventory"])
+
+_VIEW = "inventory:stock:view"
+_POST = "inventory:stock:post"
+_ADJUST = "inventory:stock:adjust"
+
+
+def _page[T](data: list[T], paging: PaginationParams, total: int) -> Page[T]:
+    return Page[T](
+        data=data,
+        pagination=PageMeta(page=paging.page, page_size=paging.page_size, total=total),
+    )
+
+
+def _require_capacity_override(actor: ActorContext, requested: bool) -> None:
+    """A capacity override needs the explicit permission scope (P2I-25)."""
+
+    if requested and not actor.has_permission(CAPACITY_OVERRIDE_PERMISSION):
+        raise PermissionDeniedError(
+            "You do not have permission to override location capacity.",
+            details={"required_scope": CAPACITY_OVERRIDE_PERMISSION},
+        )
+
+
+def _movement_lines(payload: StockMovementRequest | StockTransferRequest) -> list[MovementLine]:
+    return [
+        MovementLine(
+            product_id=line.product_id,
+            quantity=line.quantity,
+            location_id=line.location_id,
+            source_location_id=line.source_location_id,
+            destination_location_id=line.destination_location_id,
+            unit_cost=line.unit_cost,
+            lot_id=line.lot_id,
+            dimensions=line.dimensions,
+        )
+        for line in payload.lines
+    ]
+
+
+@router.get("/balances", response_model=Page[BalanceOut], summary="List stock balances")
+def list_balances(
+    session: Annotated[Session, Depends(get_db)],
+    paging: Annotated[PaginationParams, Depends(pagination)],
+    _permission: Annotated[PermissionScope, Depends(require_permission(_VIEW))],
+    product_id: Annotated[uuid.UUID | None, Query()] = None,
+    warehouse_id: Annotated[uuid.UUID | None, Query()] = None,
+    location_id: Annotated[uuid.UUID | None, Query()] = None,
+    negative_only: Annotated[bool, Query()] = False,
+) -> Page[BalanceOut]:
+    rows, total = StockPostingService(session).list_balances(
+        product_id=product_id,
+        warehouse_id=warehouse_id,
+        location_id=location_id,
+        negative_only=negative_only,
+        offset=paging.offset,
+        limit=paging.limit,
+    )
+    return _page(
+        [
+            BalanceOut(
+                product_id=row.product_id,
+                sku=row.sku,
+                product_name=row.product_name,
+                warehouse_id=row.warehouse_id,
+                warehouse_code=row.warehouse_code,
+                location_id=row.location_id,
+                location_code=row.location_code,
+                location_type=row.location_type,
+                on_hand=row.on_hand,
+                allocated=row.allocated,
+                available=row.available,
+            )
+            for row in rows
+        ],
+        paging,
+        total,
+    )
+
+
+@router.post(
+    "/movements",
+    response_model=StockDocumentOut,
+    status_code=201,
+    summary="Post a stock movement",
+)
+def post_movement(
+    payload: StockMovementRequest,
+    request: Request,
+    session: Annotated[Session, Depends(get_db)],
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
+    _permission: Annotated[PermissionScope, Depends(require_permission(_POST))],
+    idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
+) -> StockDocumentOut:
+    _require_capacity_override(actor, payload.capacity_override)
+    service = StockPostingService(session)
+    lines = _movement_lines(payload)
+    if payload.movement_type == "IN":
+        document = service.post_in(
+            actor,
+            warehouse_id=payload.warehouse_id,
+            lines=lines,
+            source_type=payload.source_type,
+            source_id=payload.source_id,
+            capacity_override=payload.capacity_override,
+            request_id=request_id(request),
+        )
+    elif payload.movement_type == "OUT":
+        document = service.post_out(
+            actor,
+            warehouse_id=payload.warehouse_id,
+            lines=lines,
+            source_type=payload.source_type,
+            source_id=payload.source_id,
+            request_id=request_id(request),
+        )
+    else:
+        document = service.post_move(
+            actor,
+            warehouse_id=payload.warehouse_id,
+            lines=lines,
+            source_type=payload.source_type,
+            source_id=payload.source_id,
+            capacity_override=payload.capacity_override,
+            request_id=request_id(request),
+        )
+    result = StockDocumentOut.model_validate(document)
+    idempotency.complete(status_code=201, body=result.model_dump(mode="json"))
+    session.commit()
+    return result
+
+
+@router.post(
+    "/transfers",
+    response_model=StockDocumentOut,
+    status_code=201,
+    summary="Post an inter-warehouse transfer",
+)
+def post_transfer(
+    payload: StockTransferRequest,
+    request: Request,
+    session: Annotated[Session, Depends(get_db)],
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
+    _permission: Annotated[PermissionScope, Depends(require_permission(_POST))],
+    idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
+) -> StockDocumentOut:
+    _require_capacity_override(actor, payload.capacity_override)
+    document = StockPostingService(session).post_move(
+        actor,
+        warehouse_id=payload.warehouse_id,
+        lines=_movement_lines(payload),
+        interwarehouse=True,
+        source_type=payload.source_type,
+        source_id=payload.source_id,
+        capacity_override=payload.capacity_override,
+        request_id=request_id(request),
+    )
+    result = StockDocumentOut.model_validate(document)
+    idempotency.complete(status_code=201, body=result.model_dump(mode="json"))
+    session.commit()
+    return result
+
+
+@router.post(
+    "/adjustments",
+    response_model=StockDocumentOut,
+    status_code=201,
+    summary="Post a stock adjustment",
+)
+def post_adjustment(
+    payload: StockAdjustmentRequest,
+    request: Request,
+    session: Annotated[Session, Depends(get_db)],
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
+    _permission: Annotated[PermissionScope, Depends(require_permission(_ADJUST))],
+    idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
+) -> StockDocumentOut:
+    document = StockPostingService(session).post_adjust(
+        actor,
+        warehouse_id=payload.warehouse_id,
+        lines=[
+            AdjustmentLine(
+                product_id=line.product_id,
+                location_id=line.location_id,
+                counted_quantity=line.counted_quantity,
+                lot_id=line.lot_id,
+                dimensions=line.dimensions,
+            )
+            for line in payload.lines
+        ],
+        reason=payload.reason,
+        source_type=payload.source_type,
+        source_id=payload.source_id,
+        request_id=request_id(request),
+    )
+    result = StockDocumentOut.model_validate(document)
+    idempotency.complete(status_code=201, body=result.model_dump(mode="json"))
+    session.commit()
+    return result
+
+
+@router.get(
+    "/documents/{document_id}",
+    response_model=StockDocumentOut,
+    summary="Get one stock document",
+    responses={404: {"description": "Stock document not found."}},
+)
+def get_document(
+    document_id: uuid.UUID,
+    session: Annotated[Session, Depends(get_db)],
+    _permission: Annotated[PermissionScope, Depends(require_permission(_VIEW))],
+) -> StockDocumentOut:
+    document = StockPostingService(session).get_document(document_id)
+    return StockDocumentOut.model_validate(document)
+
+
+@router.post(
+    "/documents/{document_id}/reverse",
+    response_model=StockDocumentOut,
+    status_code=201,
+    summary="Reverse a posted stock document",
+    responses={404: {"description": "Stock document not found."}},
+)
+def reverse_document(
+    document_id: uuid.UUID,
+    request: Request,
+    session: Annotated[Session, Depends(get_db)],
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
+    _permission: Annotated[PermissionScope, Depends(require_any_permission(_POST, _ADJUST))],
+    idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
+) -> StockDocumentOut:
+    document = StockPostingService(session).reverse(
+        actor,
+        document_id,
+        request_id=request_id(request),
+    )
+    result = StockDocumentOut.model_validate(document)
+    idempotency.complete(status_code=201, body=result.model_dump(mode="json"))
+    session.commit()
+    return result
+
+
+@router.get("/log", response_model=Page[StockLogOut], summary="List the stock log")
+def list_log(
+    session: Annotated[Session, Depends(get_db)],
+    paging: Annotated[PaginationParams, Depends(pagination)],
+    _permission: Annotated[PermissionScope, Depends(require_permission(_VIEW))],
+    product_id: Annotated[uuid.UUID | None, Query()] = None,
+    location_id: Annotated[uuid.UUID | None, Query()] = None,
+    movement_type: Annotated[str | None, Query()] = None,
+    date_from: Annotated[datetime | None, Query(alias="from")] = None,
+    date_to: Annotated[datetime | None, Query(alias="to")] = None,
+) -> Page[StockLogOut]:
+    logs, total = StockPostingService(session).list_log(
+        product_id=product_id,
+        location_id=location_id,
+        movement_type=movement_type,
+        date_from=date_from,
+        date_to=date_to,
+        offset=paging.offset,
+        limit=paging.limit,
+    )
+    return _page([StockLogOut.model_validate(log) for log in logs], paging, total)
+
+
+@router.get("/valuation", response_model=ValuationOut, summary="Value stock at WAC")
+def get_valuation(
+    session: Annotated[Session, Depends(get_db)],
+    _permission: Annotated[PermissionScope, Depends(require_permission(_VIEW))],
+    warehouse_id: Annotated[uuid.UUID | None, Query()] = None,
+    as_of: Annotated[date | None, Query()] = None,
+) -> ValuationOut:
+    report = StockPostingService(session).valuation(warehouse_id=warehouse_id, as_of=as_of)
+    return ValuationOut(
+        rows=[
+            ValuationRowOut(
+                product_id=row.product_id,
+                sku=row.sku,
+                warehouse_id=row.warehouse_id,
+                warehouse_code=row.warehouse_code,
+                location_id=row.location_id,
+                location_code=row.location_code,
+                location_type=row.location_type,
+                on_hand=row.on_hand,
+                allocated=row.allocated,
+                wac=row.wac,
+                value=row.value,
+                negative_quantity=row.negative_quantity,
+            )
+            for row in report.rows
+        ],
+        total=report.total,
+    )
+
+
+__all__ = ["router"]

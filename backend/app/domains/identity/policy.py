@@ -543,6 +543,30 @@ PERMISSION_CATALOGUE: tuple[PermissionDefinition, ...] = (
         "Override document charges",
         "Override a calculated document charge amount with a reason.",
     ),
+    # Stock engine scopes (feature 07, P2I-17..21). The capacity-override
+    # scope starts in no role bundle (like charges:override): it is granted
+    # explicitly to the users allowed to exceed location capacity.
+    PermissionDefinition(
+        "inventory:stock:view", "inventory", "View stock", "Read balances, documents and log."
+    ),
+    PermissionDefinition(
+        "inventory:stock:post",
+        "inventory",
+        "Post stock movements",
+        "Post receipts, issues, moves and reversals.",
+    ),
+    PermissionDefinition(
+        "inventory:stock:adjust",
+        "inventory",
+        "Adjust stock",
+        "Post stock adjustments with their GL variance.",
+    ),
+    PermissionDefinition(
+        "inventory:stock:capacity_override",
+        "inventory",
+        "Override location capacity",
+        "Receive stock beyond a location's configured weight/volume capacity.",
+    ),
     PermissionDefinition(
         "system:admin", "system", "System administration", "Administer system configuration."
     ),
@@ -660,6 +684,8 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "charges:definition:edit",
             "accounting:payment:run",
             "accounting:payment:pay",
+            "inventory:stock:view",
+            "inventory:stock:adjust",
             "purchasing:view",
             "purchasing:invoice:create",
             "reports:view",
@@ -680,6 +706,9 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "warehouse:location:edit",
             "inventory:view",
             "inventory:count:create",
+            "inventory:stock:view",
+            "inventory:stock:post",
+            "inventory:stock:adjust",
             "stock:post",
             "stock:adjust",
             "stock:transfer",
@@ -719,6 +748,8 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "warehouse:location:view",
             "inventory:view",
             "inventory:count:approve",
+            "inventory:stock:view",
+            "inventory:stock:post",
             "approvals:view",
             "approvals:decide",
             "stock:post",
@@ -757,6 +788,7 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "warehouse:warehouse:view",
             "warehouse:location:view",
             "inventory:view",
+            "inventory:stock:view",
             "purchasing:view",
             "sales:view",
             "partners:view",
@@ -831,7 +863,7 @@ ROLE_DEFINITIONS: tuple[dict[str, object], ...] = (
 
 ROLE_PERMISSION_BUNDLES: dict[str, frozenset[str]] = _ROLE_PERMISSIONS
 
-PERMISSION_CATALOGUE_VERSION = "2026-12-09.5"
+PERMISSION_CATALOGUE_VERSION = "2026-12-09.6"
 
 assert {definition.code for definition in PERMISSION_CATALOGUE} >= BREAK_GLASS_WITHHELD_PERMISSIONS
 
