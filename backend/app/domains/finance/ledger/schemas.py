@@ -9,11 +9,12 @@ embed their periods and VAT codes embed their rates.
 from __future__ import annotations
 
 import uuid
+from collections.abc import Mapping
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.domains.finance.ledger.models import ACCOUNT_TYPES, VAT_CATEGORIES
 
@@ -321,6 +322,17 @@ class VatRateCreateRequest(BaseModel):
 # ---------------------------------------------------------------------------
 
 
+class TemplateLineDimensionOut(BaseModel):
+    """One accounting dimension carried on a template/schedule/run line (06D)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    dimension_id: uuid.UUID
+    dimension_code: str
+    value_id: uuid.UUID
+    value_code: str
+
+
 class TemplateLineOut(BaseModel):
     """A template, schedule or run line as returned by the API."""
 
@@ -334,6 +346,35 @@ class TemplateLineOut(BaseModel):
     description: str | None
     debit: Decimal
     credit: Decimal
+    dimensions: list[TemplateLineDimensionOut] = Field(default_factory=list)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _resolve_dimensions(cls, data: Any) -> Any:
+        """Map an ORM line's resolved ``dimension_entries`` onto ``dimensions``.
+
+        The JSONB column is also called ``dimensions`` but carries ids only,
+        so the codes resolved through the model property (mirroring
+        ``account_code``/``account_name``) must win. Dict inputs (already
+        serialised shapes) pass through unchanged.
+        """
+
+        if isinstance(data, (Mapping, cls)):
+            return data
+        entries = getattr(data, "dimension_entries", None)
+        if entries is None:
+            return data
+        return {
+            "id": data.id,
+            "line_number": data.line_number,
+            "account_id": data.account_id,
+            "account_code": data.account_code,
+            "account_name": data.account_name,
+            "description": data.description,
+            "debit": data.debit,
+            "credit": data.credit,
+            "dimensions": entries,
+        }
 
 
 class JournalTemplateOut(BaseModel):

@@ -1768,21 +1768,22 @@ class JournalPostingService:
             )
         account_service = AccountService(self._session)
         seen_codes: dict[str, Account | None] = {}
+        dimension_cache: dict[str, Dimension | None] = {}
+        value_cache: dict[tuple[uuid.UUID, str], DimensionValue | None] = {}
         parsed_lines: list[dict[str, Any]] = []
         total_debit = Decimal("0")
         total_credit = Decimal("0")
         for row in document.rows:
             row_number = row.row_number
-            dimension = row.values.get("dimension", "")
-            if dimension:
-                errors.append(
-                    ImportRowError(
-                        row=row_number,
-                        column="dimension",
-                        message="dimensions arrive in feature 06D.",
-                        value=dimension,
-                    ).as_dict()
-                )
+            # Feature 06D: the optional ``dimension`` column carries
+            # ``CODE=VALUE`` pairs separated by ``;`` (e.g. ``DEPT=OPS;PROJ=X1``).
+            line_dimensions, dimension_errors = self._csv_dimensions(
+                row.values.get("dimension", ""),
+                row_number=row_number,
+                dimension_cache=dimension_cache,
+                value_cache=value_cache,
+            )
+            errors.extend(dimension_errors)
             code_raw = row.values.get("account_code", "")
             account: Account | None = None
             if not code_raw:
@@ -1883,6 +1884,7 @@ class JournalPostingService:
                             field="description",
                             max_length=255,
                         ),
+                        "dimensions": line_dimensions,
                     }
                 )
         if len(document.rows) < 2:
@@ -1918,6 +1920,90 @@ class JournalPostingService:
             request_id=request_id,
             actor_user_id=actor_user_id,
         )
+
+    def _csv_dimensions(
+        self,
+        raw: str,
+        *,
+        row_number: int,
+        dimension_cache: dict[str, Dimension | None],
+        value_cache: dict[tuple[uuid.UUID, str], DimensionValue | None],
+    ) -> tuple[builtins.list[dict[str, str]], builtins.list[dict[str, object]]]:
+        """Parse one CSV ``dimension`` cell into validated dimension entries.
+
+        Format: ``CODE=VALUE`` pairs separated by ``;`` (e.g.
+        ``DEPT=OPS;PROJ=X1``); codes are case-insensitive. Unknown
+        dimension/value codes, malformed pairs and duplicate dimensions are
+        row errors; surviving entries are correctness-validated through
+        ``DimensionValidationService.validate_map`` (inactive/cross-dimension
+        failures also become row errors). Returns ``(entries, errors)``;
+        entries are the canonical ``[{dimension_id, value_id}]`` list.
+        """
+
+        text = raw.strip()
+        if not text:
+            return [], []
+        row_errors: list[dict[str, object]] = []
+
+        def row_error(message: str) -> None:
+            row_errors.append(
+                ImportRowError(
+                    row=row_number, column="dimension", message=message, value=text
+                ).as_dict()
+            )
+
+        entries: list[dict[str, str]] = []
+        seen_dimensions: set[uuid.UUID] = set()
+        for pair in text.split(";"):
+            pair_text = pair.strip()
+            if not pair_text:
+                row_error("Dimension pairs must be CODE=VALUE separated by ';'.")
+                continue
+            code_raw, separator, value_raw = pair_text.partition("=")
+            code = code_raw.strip().upper()
+            value_code = value_raw.strip().upper()
+            if not separator or not code or not value_code:
+                row_error(f"Dimension pair {pair_text!r} must be in CODE=VALUE form.")
+                continue
+            if code not in dimension_cache:
+                dimension_cache[code] = self._session.execute(
+                    select(Dimension).where(Dimension.code == code)
+                ).scalar_one_or_none()
+            dimension = dimension_cache[code]
+            if dimension is None:
+                row_error(f"Dimension {code!r} does not exist.")
+                continue
+            if dimension.id in seen_dimensions:
+                row_error(f"Dimension {code!r} appears more than once on this line.")
+                continue
+            seen_dimensions.add(dimension.id)
+            cache_key = (dimension.id, value_code)
+            if cache_key not in value_cache:
+                value_cache[cache_key] = self._session.execute(
+                    select(DimensionValue).where(
+                        DimensionValue.dimension_id == dimension.id,
+                        DimensionValue.code == value_code,
+                    )
+                ).scalar_one_or_none()
+            value = value_cache[cache_key]
+            if value is None:
+                row_error(f"Value {value_code!r} does not exist for dimension {code!r}.")
+                continue
+            entries.append({"dimension_id": str(dimension.id), "value_id": str(value.id)})
+        if row_errors:
+            return entries, row_errors
+        try:
+            pairs = DimensionValidationService(self._session).validate_map(
+                entries, line_label=f"Row {row_number}"
+            )
+        except UnprocessableError as exc:
+            row_error(str(exc.message))
+            return [], row_errors
+        validated = [
+            {"dimension_id": str(dimension.id), "value_id": str(value.id)}
+            for dimension, value in sorted(pairs, key=lambda pair: str(pair[0].id))
+        ]
+        return validated, []
 
     @staticmethod
     def _csv_amount(raw: str) -> tuple[Decimal | None, str | None]:

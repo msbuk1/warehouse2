@@ -12,7 +12,7 @@ from __future__ import annotations
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import (
     Boolean,
@@ -29,8 +29,9 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PgUUID
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, mapped_column, object_session, relationship
 
+from app.domains.finance.dimensions.models import Dimension, DimensionValue, read_dimension_map
 from app.domains.platform.money import Money
 from app.models.base import Base, MasterDataMixin, TimestampMixin, master_data_table_args
 
@@ -736,6 +737,43 @@ class VatRate(Base, TimestampMixin):
 # ---------------------------------------------------------------------------
 
 
+def _resolved_dimension_entries(line: Any) -> list[dict[str, Any]]:
+    """Stored dimension map with registry codes resolved (06B/06D serialisation).
+
+    Tolerates every stored shape (canonical list, legacy ``{dimension_id:
+    value_id}`` mapping, ``None``) via ``read_dimension_map``; rows whose
+    dimension/value no longer resolves, are unparseable, or have no session
+    are skipped (legacy rows read as an empty list). Lookups go through the
+    line's session identity map, so repeated dimensions cost one query each
+    per request — templates/schedules are small line sets.
+    """
+
+    session = object_session(line)
+    if session is None:
+        return []
+    entries: list[dict[str, Any]] = []
+    for dimension_id_raw, value_id_raw in read_dimension_map(line).items():
+        try:
+            dimension_id = uuid.UUID(dimension_id_raw)
+            value_id = uuid.UUID(value_id_raw)
+        except ValueError:
+            continue
+        dimension = session.get(Dimension, dimension_id)
+        value = session.get(DimensionValue, value_id)
+        if dimension is None or value is None:
+            continue
+        entries.append(
+            {
+                "dimension_id": dimension.id,
+                "dimension_code": dimension.code,
+                "value_id": value.id,
+                "value_code": value.code,
+            }
+        )
+    entries.sort(key=lambda entry: str(entry["dimension_code"]))
+    return entries
+
+
 class JournalTemplate(Base, MasterDataMixin):
     """A named, reusable line set with no accounting effect (R2R-55).
 
@@ -793,7 +831,7 @@ class JournalTemplateLine(Base, TimestampMixin):
         Money, nullable=False, default=Decimal("0"), server_default=text("0")
     )
     description: Mapped[str | None] = mapped_column(String(255), nullable=True)
-    # Dimension map for feature 06D: accepted now, unused by 06B.
+    # Dimension map (feature 06D): validated at save, snapshot onto schedules/runs.
     dimensions: Mapped[dict[str, object] | list[object] | None] = mapped_column(
         JSONB, nullable=True
     )
@@ -810,6 +848,11 @@ class JournalTemplateLine(Base, TimestampMixin):
     def account_name(self) -> str:
         """Account name for API responses."""
         return self.account.name
+
+    @property
+    def dimension_entries(self) -> list[dict[str, Any]]:
+        """Stored dimensions with registry codes resolved for ``TemplateLineOut``."""
+        return _resolved_dimension_entries(self)
 
     __table_args__ = (
         UniqueConstraint("template_id", "line_number", name="uq_journal_template_line_number"),
@@ -919,6 +962,11 @@ class RecurringJournalLine(Base, TimestampMixin):
     def account_name(self) -> str:
         """Account name for API responses."""
         return self.account.name
+
+    @property
+    def dimension_entries(self) -> list[dict[str, Any]]:
+        """Stored dimensions with registry codes resolved for ``TemplateLineOut``."""
+        return _resolved_dimension_entries(self)
 
     __table_args__ = (
         UniqueConstraint(
@@ -1071,6 +1119,11 @@ class RecurringJournalRunLine(Base, TimestampMixin):
     def account_name(self) -> str:
         """Account name for API responses."""
         return self.account.name
+
+    @property
+    def dimension_entries(self) -> list[dict[str, Any]]:
+        """Stored dimensions with registry codes resolved for ``TemplateLineOut``."""
+        return _resolved_dimension_entries(self)
 
     __table_args__ = (
         UniqueConstraint("run_id", "line_number", name="uq_recurring_journal_run_line_number"),

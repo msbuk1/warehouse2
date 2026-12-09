@@ -22066,6 +22066,37 @@
         "title": "SupplierUpdateRequest",
         "description": "Change an editable supplier field; omitted fields are unchanged."
       },
+      "TemplateLineDimensionOut": {
+        "properties": {
+          "dimension_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Dimension Id"
+          },
+          "dimension_code": {
+            "type": "string",
+            "title": "Dimension Code"
+          },
+          "value_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Value Id"
+          },
+          "value_code": {
+            "type": "string",
+            "title": "Value Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dimension_id",
+          "dimension_code",
+          "value_id",
+          "value_code"
+        ],
+        "title": "TemplateLineDimensionOut",
+        "description": "One accounting dimension carried on a template/schedule/run line (06D)."
+      },
       "TemplateLineOut": {
         "properties": {
           "id": {
@@ -22108,6 +22139,13 @@
           "credit": {
             "type": "string",
             "title": "Credit"
+          },
+          "dimensions": {
+            "items": {
+              "$ref": "#/components/schemas/TemplateLineDimensionOut"
+            },
+            "type": "array",
+            "title": "Dimensions"
           }
         },
         "type": "object",

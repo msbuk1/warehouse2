@@ -25,6 +25,8 @@ from sqlalchemy import Engine, func, select
 from sqlalchemy.orm import Session
 
 from app.core.errors import UnprocessableError
+from app.domains.finance.dimensions.models import Dimension, DimensionValue, JournalLineDimension
+from app.domains.finance.dimensions.services import DimensionRegistry
 from app.domains.finance.ledger.models import (
     Account,
     AccountingPeriod,
@@ -841,7 +843,7 @@ def test_R2R_65_journal_import_must_balance(
     assert listed.json()["pagination"]["total"] == 0
 
 
-def test_R2R_65_journal_import_returns_row_errors(
+def test_R2R_65_journal_import_returns_row_errors_for_unknown_account(
     admin_client: TestClient, ledger_session: Session
 ) -> None:
     _generate_for_today(ledger_session)
@@ -853,13 +855,182 @@ def test_R2R_65_journal_import_returns_row_errors(
         "account_code,debit,credit,description,dimension\n"
         "1100T,10.00,0,Bank,\n"
         "9999,0,10.00,Unknown account,\n"
-        "4100T,0,10.00,Has a dimension,DEPT-1\n",
+        "4100T,0,10.00,Sales,\n",
     )
     assert response.status_code == 422, response.text
     rows = response.json()["error"]["details"]["rows"]
     by_row = {row["row"]: row["message"] for row in rows}
     assert "does not exist" in by_row[3]
-    assert "dimensions arrive in feature 06D" in by_row[4]
+    assert 4 not in by_row
+    listed = admin_client.get("/api/v1/journals")
+    assert listed.json()["pagination"]["total"] == 0
+
+
+def _csv_dimension(
+    session: Session, code: str, values: tuple[str, ...]
+) -> tuple[Dimension, dict[str, DimensionValue]]:
+    registry = DimensionRegistry(session)
+    dimension = registry.create(
+        actor="test", code=code, name=f"Dimension {code}", required_for="NONE"
+    )
+    created = {
+        value_code: registry.create_value(
+            actor="test",
+            dimension_id=dimension.id,
+            code=value_code,
+            name=f"Value {value_code}",
+        )
+        for value_code in values
+    }
+    session.commit()
+    return dimension, created
+
+
+def test_csv_import_dimensions_roundtrip(admin_client: TestClient, ledger_session: Session) -> None:
+    _generate_for_today(ledger_session)
+    _manual_account(ledger_session, "1100")
+    _manual_account(ledger_session, "4100")
+    ledger_session.commit()
+    dept, dept_values = _csv_dimension(ledger_session, "DEPT", ("OPS", "FIN"))
+    proj, proj_values = _csv_dimension(ledger_session, "PROJ", ("X1", "X2"))
+
+    response = _import_csv(
+        admin_client,
+        "account_code,debit,credit,description,dimension\n"
+        "1100T,100.00,0,Bank,dept=ops;PROJ=X1\n"
+        "4100T,0,100.00,Sales,DEPT=FIN\n",
+    )
+    assert response.status_code == 201, response.text
+    journal = response.json()
+    assert journal["lines"][0]["dimensions"] == [
+        {
+            "dimension_id": str(dept.id),
+            "dimension_code": "DEPT",
+            "value_id": str(dept_values["OPS"].id),
+            "value_code": "OPS",
+            "source": "LINE",
+        },
+        {
+            "dimension_id": str(proj.id),
+            "dimension_code": "PROJ",
+            "value_id": str(proj_values["X1"].id),
+            "value_code": "X1",
+            "source": "LINE",
+        },
+    ]
+    assert journal["lines"][1]["dimensions"] == [
+        {
+            "dimension_id": str(dept.id),
+            "dimension_code": "DEPT",
+            "value_id": str(dept_values["FIN"].id),
+            "value_code": "FIN",
+            "source": "LINE",
+        }
+    ]
+
+    # And the rows landed as JournalLineDimension snapshots on the lines.
+    ledger_session.expunge_all()
+    rows = list(
+        ledger_session.execute(
+            select(JournalLineDimension)
+            .where(
+                JournalLineDimension.journal_line_id == journal["lines"][0]["id"],
+            )
+            .order_by(JournalLineDimension.dimension_code)
+        )
+        .scalars()
+        .all()
+    )
+    assert [(row.dimension_code, row.value_code, row.source) for row in rows] == [
+        ("DEPT", "OPS", "LINE"),
+        ("PROJ", "X1", "LINE"),
+    ]
+
+
+def test_csv_import_unknown_dimension_is_row_error(
+    admin_client: TestClient, ledger_session: Session
+) -> None:
+    _generate_for_today(ledger_session)
+    _manual_account(ledger_session, "1100")
+    _manual_account(ledger_session, "4100")
+    ledger_session.commit()
+    dept, _dept_values = _csv_dimension(ledger_session, "DEPT", ("OPS",))
+    inactive_value = DimensionRegistry(ledger_session).create_value(
+        actor="test", dimension_id=dept.id, code="OLD", name="Old value"
+    )
+    DimensionRegistry(ledger_session).deactivate_value(
+        actor="test", dimension_id=dept.id, value_id=inactive_value.id
+    )
+    ledger_session.commit()
+
+    unknown_dimension = _import_csv(
+        admin_client,
+        "account_code,debit,credit,description,dimension\n"
+        "1100T,10.00,0,Bank,UNKNOWN=OPS\n"
+        "4100T,0,10.00,Sales,\n",
+    )
+    assert unknown_dimension.status_code == 422, unknown_dimension.text
+    rows = unknown_dimension.json()["error"]["details"]["rows"]
+    by_row = {row["row"]: row for row in rows}
+    assert by_row[2]["column"] == "dimension"
+    assert "does not exist" in by_row[2]["message"]
+    assert "UNKNOWN" in by_row[2]["message"]
+
+    unknown_value = _import_csv(
+        admin_client,
+        "account_code,debit,credit,description,dimension\n"
+        "1100T,10.00,0,Bank,DEPT=NOPE\n"
+        "4100T,0,10.00,Sales,\n",
+    )
+    assert unknown_value.status_code == 422, unknown_value.text
+    value_rows = unknown_value.json()["error"]["details"]["rows"]
+    value_by_row = {row["row"]: row for row in value_rows}
+    assert value_by_row[2]["column"] == "dimension"
+    assert "does not exist" in value_by_row[2]["message"]
+
+    malformed = _import_csv(
+        admin_client,
+        "account_code,debit,credit,description,dimension\n"
+        "1100T,10.00,0,Bank,DEPT-OPS\n"
+        "4100T,0,10.00,Sales,\n",
+    )
+    assert malformed.status_code == 422, malformed.text
+    malformed_rows = malformed.json()["error"]["details"]["rows"]
+    assert "CODE=VALUE" in {row["row"]: row["message"] for row in malformed_rows}[2]
+
+    duplicate = _import_csv(
+        admin_client,
+        "account_code,debit,credit,description,dimension\n"
+        "1100T,10.00,0,Bank,DEPT=OPS;DEPT=OPS\n"
+        "4100T,0,10.00,Sales,\n",
+    )
+    assert duplicate.status_code == 422, duplicate.text
+    duplicate_rows = duplicate.json()["error"]["details"]["rows"]
+    assert "more than once" in {row["row"]: row["message"] for row in duplicate_rows}[2]
+
+    trailing = _import_csv(
+        admin_client,
+        "account_code,debit,credit,description,dimension\n"
+        "1100T,10.00,0,Bank,DEPT=OPS;\n"
+        "4100T,0,10.00,Sales,\n",
+    )
+    assert trailing.status_code == 422, trailing.text
+    trailing_rows = trailing.json()["error"]["details"]["rows"]
+    assert "CODE=VALUE" in {row["row"]: row["message"] for row in trailing_rows}[2]
+
+    inactive = _import_csv(
+        admin_client,
+        "account_code,debit,credit,description,dimension\n"
+        "1100T,10.00,0,Bank,DEPT=OLD\n"
+        "4100T,0,10.00,Sales,\n",
+    )
+    assert inactive.status_code == 422, inactive.text
+    inactive_rows = inactive.json()["error"]["details"]["rows"]
+    inactive_by_row = {row["row"]: row for row in inactive_rows}
+    assert inactive_by_row[2]["column"] == "dimension"
+    assert "inactive" in inactive_by_row[2]["message"]
+
+    # Nothing posted from any rejected file.
     listed = admin_client.get("/api/v1/journals")
     assert listed.json()["pagination"]["total"] == 0
 

@@ -30,12 +30,15 @@ import uuid
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
+from types import SimpleNamespace
 from typing import Any
 
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, NotFoundError, UnprocessableError
+from app.domains.finance.dimensions.models import read_dimension_map
+from app.domains.finance.dimensions.services import DimensionValidationService
 from app.domains.finance.ledger.models import (
     RECURRING_FREQUENCIES,
     RECURRING_RUN_STATUSES,
@@ -114,6 +117,29 @@ class RecurringTickResult:
     reversal_exceptions: int
 
 
+def _normalise_dimension_entries(raw: Any) -> list[dict[str, str]]:
+    """Normalise any accepted dimension shape to the stored canonical list.
+
+    Accepts the canonical ``[{dimension_id, value_id}]`` list (dicts or
+    objects), the legacy ``{dimension_id: value_id}`` mapping and ``None``
+    (tolerant read, via ``read_dimension_map``); output is a fresh list of
+    ``{"dimension_id": str, "value_id": str}`` sorted by dimension id, so
+    stored snapshots never alias the caller's structures.
+    """
+
+    mapping = read_dimension_map(SimpleNamespace(dimensions=raw))
+    return [
+        {"dimension_id": dimension_id, "value_id": value_id}
+        for dimension_id, value_id in sorted(mapping.items())
+    ]
+
+
+def _stored_dimensions(line: _ValidatedLine) -> list[dict[str, str]]:
+    """The validated line's normalised dimension list, ready to persist."""
+
+    return _normalise_dimension_entries(line.raw_dimensions)
+
+
 def _validate_manual_lines(session: Session, lines: Iterable[Any]) -> list[_ValidatedLine]:
     """Validate lines exactly like a manual journal (R2R-04/05/86).
 
@@ -121,10 +147,36 @@ def _validate_manual_lines(session: Session, lines: Iterable[Any]) -> list[_Vali
     schedules and suggestion edits share the one manual-path validator:
     at least two lines, exactly one side positive, at most 2 dp, balanced,
     existing active non-header non-control non-system accounts.
+
+    Dimension maps are validated here for *correctness* only (06D):
+    ``DimensionValidationService.validate_map`` rejects unknown/inactive
+    dimensions and values, cross-dimension values and duplicate dimensions
+    per line with a 422 naming the line and field. Required-dimension
+    *completeness* is deliberately NOT checked at template/schedule/run-edit
+    save — it is checked at journal posting, where dimension defaults can
+    fill gaps (``JournalPostingService._resolve_line_dimensions``).
     """
 
     service = JournalPostingService(session)
-    return service._validate_lines(lines, allow_control=False, allow_system=False)
+    validated = service._validate_lines(lines, allow_control=False, allow_system=False)
+    validation = DimensionValidationService(session)
+    normalised: list[_ValidatedLine] = []
+    for index, line in enumerate(validated, start=1):
+        pairs = validation.validate_map(line.raw_dimensions, line_label=f"Line {index}")
+        dimensions = [
+            {"dimension_id": str(dimension.id), "value_id": str(value.id)}
+            for dimension, value in sorted(pairs, key=lambda pair: str(pair[0].id))
+        ]
+        normalised.append(
+            _ValidatedLine(
+                account=line.account,
+                debit=line.debit,
+                credit=line.credit,
+                description=line.description,
+                raw_dimensions=dimensions,
+            )
+        )
+    return normalised
 
 
 def _snapshot_dicts(lines: Iterable[Any]) -> list[dict[str, Any]]:
@@ -152,14 +204,6 @@ def _snapshot_dicts(lines: Iterable[Any]) -> list[dict[str, Any]]:
         }
         for line in lines
     ]
-
-
-def _dimensions_of(lines: list[Any], index: int) -> Any:
-    """The stored dimension map of a source line, when it has one."""
-
-    if index >= len(lines):
-        return None
-    return _line_field(lines[index], "dimensions")
 
 
 def _clamped_day(year: int, month: int, day: int) -> date:
@@ -229,6 +273,9 @@ def _lines_snapshot(lines: Iterable[Any]) -> dict[str, Any]:
     snapshot: list[dict[str, Any]] = []
     for line in lines:
         account = _line_field(line, "account")
+        raw_dimensions = _line_field(line, "raw_dimensions")
+        if raw_dimensions is None:
+            raw_dimensions = _line_field(line, "dimensions")
         snapshot.append(
             {
                 "account_id": str(_line_field(line, "account_id") or account.id),
@@ -236,6 +283,7 @@ def _lines_snapshot(lines: Iterable[Any]) -> dict[str, Any]:
                 "debit": str(_line_field(line, "debit")),
                 "credit": str(_line_field(line, "credit")),
                 "description": _line_field(line, "description"),
+                "dimensions": _normalise_dimension_entries(raw_dimensions),
             }
         )
     return {"lines": snapshot}
@@ -317,6 +365,7 @@ class JournalTemplateService:
                     debit=line.debit,
                     credit=line.credit,
                     description=line.description,
+                    dimensions=_stored_dimensions(line),
                 )
             )
         self._session.flush()
@@ -372,6 +421,7 @@ class JournalTemplateService:
                     debit=line.debit,
                     credit=line.credit,
                     description=line.description,
+                    dimensions=_stored_dimensions(line),
                 )
                 for number, line in enumerate(validated, start=1)
             ]
@@ -427,6 +477,7 @@ class JournalTemplateService:
                     "debit": str(line.debit),
                     "credit": str(line.credit),
                     "description": line.description,
+                    "dimensions": _normalise_dimension_entries(line.dimensions),
                 }
                 for line in template.lines
             ],
@@ -615,6 +666,7 @@ class RecurringJournalService:
                     debit=line.debit,
                     credit=line.credit,
                     description=line.description,
+                    raw_dimensions=_normalise_dimension_entries(line.dimensions),
                 )
                 for line in existing
             ]
@@ -654,7 +706,7 @@ class RecurringJournalService:
         clean_posting_day = _validate_day(posting_day, field="posting_day")
         clean_reversal_day = _validate_day(reversal_day, field="reversal_day")
         _validate_date_range(start_date, end_date)
-        effective_template_id, validated, source = self._resolve_schedule_lines(
+        effective_template_id, validated, _source = self._resolve_schedule_lines(
             schedule=None, template_id=template_id, lines=lines
         )
         schedule = RecurringJournal(
@@ -683,7 +735,7 @@ class RecurringJournalService:
                     debit=line.debit,
                     credit=line.credit,
                     description=line.description,
-                    dimensions=_dimensions_of(source, number - 1),
+                    dimensions=_stored_dimensions(line),
                 )
             )
         self._session.flush()
@@ -738,7 +790,7 @@ class RecurringJournalService:
         new_start = start_date if start_date is not None else schedule.start_date
         new_end = schedule.end_date if isinstance(end_date, _Unset) else end_date
         _validate_date_range(new_start, new_end)
-        effective_template_id, validated, source = self._resolve_schedule_lines(
+        effective_template_id, validated, _source = self._resolve_schedule_lines(
             schedule=schedule, template_id=template_id, lines=lines
         )
         template_changed = not isinstance(template_id, _Unset) and (
@@ -767,7 +819,7 @@ class RecurringJournalService:
                     debit=line.debit,
                     credit=line.credit,
                     description=line.description,
-                    dimensions=_dimensions_of(source, number - 1),
+                    dimensions=_stored_dimensions(line),
                 )
                 for number, line in enumerate(validated, start=1)
             ]
@@ -887,7 +939,7 @@ class RecurringJournalService:
                                 debit=line.debit,
                                 credit=line.credit,
                                 description=line.description,
-                                dimensions=line.dimensions,
+                                dimensions=_normalise_dimension_entries(line.dimensions),
                             )
                         )
                     self._session.flush()
@@ -968,6 +1020,7 @@ class RecurringJournalService:
                 debit=line.debit,
                 credit=line.credit,
                 description=line.description,
+                dimensions=_stored_dimensions(line),
             )
             for number, line in enumerate(validated, start=1)
         ]
@@ -1356,6 +1409,7 @@ class RecurringJournalService:
                     "debit": str(line.debit),
                     "credit": str(line.credit),
                     "description": line.description,
+                    "dimensions": _normalise_dimension_entries(line.dimensions),
                 }
                 for line in schedule.lines
             ],

@@ -19,11 +19,14 @@ from sqlalchemy import Engine, func, select
 from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, NotFoundError, UnprocessableError
+from app.domains.finance.dimensions.models import Dimension, DimensionValue, JournalLineDimension
+from app.domains.finance.dimensions.services import DimensionRegistry
 from app.domains.finance.ledger.models import (
     Account,
     AccountingPeriod,
     FiscalYear,
     JournalEntry,
+    JournalTemplateLine,
     RecurringJournalRun,
     ScheduledReversal,
 )
@@ -31,6 +34,7 @@ from app.domains.finance.ledger.recurring import (
     JournalTemplateService,
     RecurringJournalService,
 )
+from app.domains.finance.ledger.schemas import TemplateLineOut
 from app.domains.finance.ledger.service import (
     AccountService,
     FiscalCalendarService,
@@ -76,6 +80,65 @@ def _balanced(session: Session, amount: str = "250.00") -> list[dict[str, object
     return [
         _line(session, "5100", debit=amount),
         _line(session, "1100", credit=amount),
+    ]
+
+
+def _dimension(
+    session: Session, code: str, values: tuple[str, ...]
+) -> tuple[Dimension, dict[str, DimensionValue]]:
+    registry = DimensionRegistry(session)
+    dimension = registry.create(
+        actor="test", code=code, name=f"Dimension {code}", required_for="NONE"
+    )
+    created = {
+        value_code: registry.create_value(
+            actor="test",
+            dimension_id=dimension.id,
+            code=value_code,
+            name=f"Value {value_code}",
+        )
+        for value_code in values
+    }
+    session.commit()
+    return dimension, created
+
+
+def _dim_entry(dimension: Dimension, value: DimensionValue) -> dict[str, object]:
+    return {"dimension_id": str(dimension.id), "value_id": str(value.id)}
+
+
+def _balanced_with_dimensions(
+    session: Session,
+    debit_dimensions: list[dict[str, object]] | None = None,
+    *,
+    credit_dimensions: list[dict[str, object]] | None = None,
+    amount: str = "250.00",
+) -> list[dict[str, object]]:
+    lines = _balanced(session, amount)
+    if debit_dimensions is not None:
+        lines[0]["dimensions"] = debit_dimensions
+    if credit_dimensions is not None:
+        lines[1]["dimensions"] = credit_dimensions
+    return lines
+
+
+def _posted_dimension_rows(
+    session: Session, journal_line_id: uuid.UUID
+) -> list[tuple[str, str, str, uuid.UUID, uuid.UUID]]:
+    session.expunge_all()
+    rows = list(
+        session.execute(
+            select(JournalLineDimension)
+            .where(JournalLineDimension.journal_line_id == journal_line_id)
+            .order_by(JournalLineDimension.dimension_code)
+        )
+        .scalars()
+        .all()
+    )
+    session.expunge_all()
+    return [
+        (row.dimension_code, row.value_code, row.source, row.dimension_id, row.value_id)
+        for row in rows
     ]
 
 
@@ -923,6 +986,356 @@ def test_list_filters_and_not_found_branches(ledger_session: Session) -> None:
         RecurringJournalService(ledger_session).get_scheduled_reversal(missing)
     with pytest.raises(NotFoundError):
         RecurringJournalService(ledger_session).get_scheduled_reversal_for_journal(missing)
+
+
+# ---------------------------------------------------------------------------
+# Accounting dimensions on template/schedule/run lines (06D chain)
+# ---------------------------------------------------------------------------
+
+
+def test_template_dimensions_roundtrip(admin_client: TestClient, ledger_session: Session) -> None:
+    dept, dept_values = _dimension(ledger_session, "DEPT", ("OPS", "FIN"))
+    proj, proj_values = _dimension(ledger_session, "PROJ", ("X1", "X2"))
+
+    lines = _api_lines(admin_client)
+    lines[0]["dimensions"] = [
+        _dim_entry(proj, proj_values["X1"]),
+        _dim_entry(dept, dept_values["OPS"]),
+    ]
+    created = admin_client.post(
+        "/api/v1/journal-templates",
+        json={"name": "Dimensioned template", "lines": lines},
+        headers=idempotency_headers(),
+    )
+    assert created.status_code == 201, created.text
+    expected = [
+        {
+            "dimension_id": str(dept.id),
+            "dimension_code": "DEPT",
+            "value_id": str(dept_values["OPS"].id),
+            "value_code": "OPS",
+        },
+        {
+            "dimension_id": str(proj.id),
+            "dimension_code": "PROJ",
+            "value_id": str(proj_values["X1"].id),
+            "value_code": "X1",
+        },
+    ]
+    assert created.json()["lines"][0]["dimensions"] == expected
+    assert created.json()["lines"][1]["dimensions"] == []
+
+    fetched = admin_client.get(f"/api/v1/journal-templates/{created.json()['id']}")
+    assert fetched.status_code == 200, fetched.text
+    assert fetched.json()["lines"][0]["dimensions"] == expected
+
+    # Stored form is the canonical list of string ids.
+    ledger_session.expire_all()
+    template = JournalTemplateService(ledger_session).get(uuid.UUID(created.json()["id"]))
+    stored = template.lines[0].dimensions
+    assert isinstance(stored, list)
+    assert {
+        entry["dimension_id"]: entry["value_id"] for entry in stored if isinstance(entry, dict)
+    } == {
+        str(dept.id): str(dept_values["OPS"].id),
+        str(proj.id): str(proj_values["X1"].id),
+    }
+    assert all(
+        isinstance(entry["dimension_id"], str) for entry in stored if isinstance(entry, dict)
+    )
+
+
+def test_template_dimensions_invalid_values_rejected(
+    admin_client: TestClient, ledger_session: Session
+) -> None:
+    dept, dept_values = _dimension(ledger_session, "DEPT", ("OPS", "FIN"))
+    _proj, proj_values = _dimension(ledger_session, "PROJ", ("X1",))
+    inactive_value = DimensionRegistry(ledger_session).create_value(
+        actor="test", dimension_id=dept.id, code="OLD", name="Old value"
+    )
+    DimensionRegistry(ledger_session).deactivate_value(
+        actor="test", dimension_id=dept.id, value_id=inactive_value.id
+    )
+    ledger_session.commit()
+
+    invalid_line_sets: list[list[dict[str, object]]] = [
+        # Cross-dimension value.
+        _balanced_with_dimensions(ledger_session, [_dim_entry(dept, proj_values["X1"])]),
+        # Unknown dimension.
+        _balanced_with_dimensions(
+            ledger_session,
+            [{"dimension_id": str(uuid.uuid4()), "value_id": str(dept_values["OPS"].id)}],
+        ),
+        # Unknown value.
+        _balanced_with_dimensions(
+            ledger_session,
+            [{"dimension_id": str(dept.id), "value_id": str(uuid.uuid4())}],
+        ),
+        # Inactive value.
+        _balanced_with_dimensions(ledger_session, [_dim_entry(dept, inactive_value)]),
+        # Duplicate dimension on one line.
+        _balanced_with_dimensions(
+            ledger_session,
+            [_dim_entry(dept, dept_values["OPS"]), _dim_entry(dept, dept_values["FIN"])],
+        ),
+    ]
+    # Commit the mirror accounts up front: each rejection below rolls back.
+    ledger_session.commit()
+    for lines in invalid_line_sets:
+        with pytest.raises(UnprocessableError) as caught:
+            JournalTemplateService(ledger_session).create(
+                actor="admin", name="Broken dimensions", lines=lines
+            )
+        assert caught.value.details is not None
+        # validate_map names field=dimensions; value-level failures name value_id.
+        assert caught.value.details["field"] in {"dimensions", "value_id", "dimension_id"}
+        assert caught.value.details["line"] == "Line 1"
+        ledger_session.rollback()
+
+    # The API surfaces the same correctness failure as a 422 naming line+field.
+    api_lines = _api_lines(admin_client)
+    api_lines[0]["dimensions"] = [_dim_entry(dept, proj_values["X1"])]
+    rejected = admin_client.post(
+        "/api/v1/journal-templates",
+        json={"name": "Cross dimension", "lines": api_lines},
+        headers=idempotency_headers(),
+    )
+    assert rejected.status_code == 422, rejected.text
+    details = rejected.json()["error"]["details"]
+    assert details["field"] in {"dimensions", "value_id", "dimension_id"}
+    assert details["line"] == "Line 1"
+    assert _journal_count(ledger_session) == 0
+
+
+def test_template_update_replaces_dimensions(ledger_session: Session) -> None:
+    dept, dept_values = _dimension(ledger_session, "DEPT", ("OPS", "FIN"))
+    template = JournalTemplateService(ledger_session).create(
+        actor="admin",
+        name="Dimensioned",
+        lines=_balanced_with_dimensions(ledger_session, [_dim_entry(dept, dept_values["OPS"])]),
+    )
+    ledger_session.commit()
+    assert TemplateLineOut.model_validate(template.lines[0]).dimensions[0].value_code == "OPS"
+
+    # Wholesale replacement: cleared on line 1 (explicit empty list), set on line 2.
+    updated = JournalTemplateService(ledger_session).update(
+        actor="admin",
+        template_id=template.id,
+        lines=_balanced_with_dimensions(
+            ledger_session, [], credit_dimensions=[_dim_entry(dept, dept_values["FIN"])]
+        ),
+    )
+    ledger_session.commit()
+    assert TemplateLineOut.model_validate(updated.lines[0]).dimensions == []
+    assert TemplateLineOut.model_validate(updated.lines[1]).model_dump(mode="json")[
+        "dimensions"
+    ] == [
+        {
+            "dimension_id": str(dept.id),
+            "dimension_code": "DEPT",
+            "value_id": str(dept_values["FIN"].id),
+            "value_code": "FIN",
+        }
+    ]
+    assert updated.lines[0].dimensions == []
+
+    # Lines supplied without dimensions clear them everywhere.
+    JournalTemplateService(ledger_session).update(
+        actor="admin", template_id=template.id, lines=_balanced(ledger_session)
+    )
+    ledger_session.commit()
+    ledger_session.expire_all()
+    fresh = JournalTemplateService(ledger_session).get(template.id)
+    assert TemplateLineOut.model_validate(fresh.lines[0]).dimensions == []
+    assert TemplateLineOut.model_validate(fresh.lines[1]).dimensions == []
+    assert fresh.lines[0].dimensions == []
+    assert fresh.lines[1].dimensions == []
+
+
+def test_recurring_post_carries_template_dimensions(ledger_session: Session) -> None:
+    _generate(ledger_session)
+    dept, dept_values = _dimension(ledger_session, "DEPT", ("OPS", "FIN"))
+    proj, proj_values = _dimension(ledger_session, "PROJ", ("X1",))
+    template = JournalTemplateService(ledger_session).create(
+        actor="admin",
+        name="Dimensioned rent",
+        lines=_balanced_with_dimensions(
+            ledger_session,
+            [_dim_entry(proj, proj_values["X1"]), _dim_entry(dept, dept_values["OPS"])],
+        ),
+    )
+    ledger_session.commit()
+
+    schedule = _schedule(ledger_session, template=template)
+    ledger_session.expire_all()
+    fresh_schedule = RecurringJournalService(ledger_session).get_schedule(schedule.id)
+    stored_schedule = {
+        entry["dimension_id"]: entry["value_id"]
+        for entry in (fresh_schedule.lines[0].dimensions or [])
+        if isinstance(entry, dict)
+    }
+    assert stored_schedule == {
+        str(dept.id): str(dept_values["OPS"].id),
+        str(proj.id): str(proj_values["X1"].id),
+    }
+
+    RecurringJournalService(ledger_session).generate_due_suggestions(APR_15)
+    ledger_session.commit()
+    run = _only_run(ledger_session)
+    assert TemplateLineOut.model_validate(run.lines[0]).model_dump(mode="json")["dimensions"] == [
+        {
+            "dimension_id": str(dept.id),
+            "dimension_code": "DEPT",
+            "value_id": str(dept_values["OPS"].id),
+            "value_code": "OPS",
+        },
+        {
+            "dimension_id": str(proj.id),
+            "dimension_code": "PROJ",
+            "value_id": str(proj_values["X1"].id),
+            "value_code": "X1",
+        },
+    ]
+
+    # Run edits revalidate correctness and replace the carried dimensions.
+    with pytest.raises(UnprocessableError):
+        RecurringJournalService(ledger_session).edit_run_lines(
+            actor="admin",
+            run_id=run.id,
+            lines=_balanced_with_dimensions(ledger_session, [_dim_entry(dept, proj_values["X1"])]),
+        )
+    ledger_session.rollback()
+    edited = RecurringJournalService(ledger_session).edit_run_lines(
+        actor="admin",
+        run_id=run.id,
+        lines=_balanced_with_dimensions(ledger_session, [_dim_entry(dept, dept_values["FIN"])]),
+    )
+    ledger_session.commit()
+    assert TemplateLineOut.model_validate(edited.lines[0]).dimensions[0].value_code == "FIN"
+
+    entry = RecurringJournalService(ledger_session).post_run(
+        actor="admin", run_id=run.id, today=APR_15
+    )
+    ledger_session.commit()
+    ledger_session.expire_all()
+    fresh_entry = JournalPostingService(ledger_session).get(entry.id)
+    assert _posted_dimension_rows(ledger_session, fresh_entry.lines[0].id) == [
+        ("DEPT", "FIN", "LINE", dept.id, dept_values["FIN"].id)
+    ]
+    assert _posted_dimension_rows(ledger_session, fresh_entry.lines[1].id) == []
+
+
+def test_recurring_post_carries_inline_schedule_dimensions(ledger_session: Session) -> None:
+    _generate(ledger_session)
+    dept, dept_values = _dimension(ledger_session, "DEPT", ("OPS", "FIN"))
+    schedule = RecurringJournalService(ledger_session).create_schedule(
+        actor="admin",
+        name="Inline dimensioned",
+        frequency="MONTHLY",
+        posting_day=15,
+        start_date=date(2026, 4, 1),
+        lines=_balanced_with_dimensions(ledger_session, [_dim_entry(dept, dept_values["OPS"])]),
+    )
+    ledger_session.commit()
+    assert schedule.lines[0].dimensions == [
+        {"dimension_id": str(dept.id), "value_id": str(dept_values["OPS"].id)}
+    ]
+
+    RecurringJournalService(ledger_session).generate_due_suggestions(APR_15)
+    ledger_session.commit()
+    run = _only_run(ledger_session)
+    assert run.lines[0].dimensions == schedule.lines[0].dimensions
+
+    entry = RecurringJournalService(ledger_session).post_run(
+        actor="admin", run_id=run.id, today=APR_15
+    )
+    ledger_session.commit()
+    ledger_session.expire_all()
+    fresh_entry = JournalPostingService(ledger_session).get(entry.id)
+    assert _posted_dimension_rows(ledger_session, fresh_entry.lines[0].id) == [
+        ("DEPT", "OPS", "LINE", dept.id, dept_values["OPS"].id)
+    ]
+
+
+def test_template_line_dimensions_tolerate_legacy_stored_shapes(ledger_session: Session) -> None:
+    dept, dept_values = _dimension(ledger_session, "DEPT", ("OPS", "FIN"))
+    template = JournalTemplateService(ledger_session).create(
+        actor="admin", name="Legacy dimensions", lines=_balanced(ledger_session)
+    )
+    ledger_session.commit()
+
+    # Legacy mapping shape {dimension_id: value_id} reads with codes resolved.
+    line = template.lines[0]
+    line.dimensions = {str(dept.id): str(dept_values["OPS"].id)}
+    ledger_session.commit()
+    ledger_session.expire_all()
+    fresh = JournalTemplateService(ledger_session).get(template.id)
+    assert TemplateLineOut.model_validate(fresh.lines[0]).model_dump(mode="json")["dimensions"] == [
+        {
+            "dimension_id": str(dept.id),
+            "dimension_code": "DEPT",
+            "value_id": str(dept_values["OPS"].id),
+            "value_code": "OPS",
+        }
+    ]
+
+    # Unparseable / unknown ids are skipped; the resolvable entry survives.
+    fresh.lines[0].dimensions = [
+        {"dimension_id": "not-a-uuid", "value_id": str(dept_values["OPS"].id)},
+        {"dimension_id": str(uuid.uuid4()), "value_id": str(dept_values["OPS"].id)},
+        {"dimension_id": str(dept.id), "value_id": str(dept_values["FIN"].id)},
+    ]
+    ledger_session.commit()
+    ledger_session.expire_all()
+    fresh = JournalTemplateService(ledger_session).get(template.id)
+    out = TemplateLineOut.model_validate(fresh.lines[0])
+    assert [(entry.dimension_code, entry.value_code) for entry in out.dimensions] == [
+        ("DEPT", "FIN")
+    ]
+
+    # Null stored dimensions read as an empty list; a dict round-trip of an
+    # already-serialised line validates unchanged.
+    fresh.lines[0].dimensions = None
+    ledger_session.commit()
+    ledger_session.expire_all()
+    fresh = JournalTemplateService(ledger_session).get(template.id)
+    empty_out = TemplateLineOut.model_validate(fresh.lines[0])
+    assert empty_out.dimensions == []
+    assert TemplateLineOut.model_validate(empty_out.model_dump(mode="json")) == empty_out
+
+
+def test_template_line_out_transient_line_and_plain_object() -> None:
+    """No session (transient ORM line) resolves no codes; plain objects pass through."""
+    from types import SimpleNamespace
+
+    account = Account(id=uuid.uuid4(), code="9999", name="Transient", account_type="ASSET")
+    line = JournalTemplateLine(
+        id=uuid.uuid4(),
+        template_id=uuid.uuid4(),
+        line_number=1,
+        account_id=account.id,
+        account=account,
+        debit=Decimal("10.00"),
+        credit=Decimal("0"),
+        description=None,
+        dimensions=[{"dimension_id": str(uuid.uuid4()), "value_id": str(uuid.uuid4())}],
+    )
+    assert TemplateLineOut.model_validate(line).dimensions == []
+
+    plain = SimpleNamespace(
+        id=uuid.uuid4(),
+        line_number=2,
+        account_id=uuid.uuid4(),
+        account_code="9999",
+        account_name="Plain",
+        description=None,
+        debit=Decimal("0"),
+        credit=Decimal("10.00"),
+        dimensions=[],
+    )
+    out = TemplateLineOut.model_validate(plain)
+    assert out.account_code == "9999"
+    assert out.dimensions == []
 
 
 def _account_id_via_api(client: TestClient, code: str) -> str:
