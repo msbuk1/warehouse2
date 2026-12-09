@@ -44,6 +44,6 @@
 - [x] Customer credit limit and hold state are visible on the customer screen.
 - [x] The forms match `DESIGN.md`, including the permissioned reveal treatment.
 - [x] Quality gates pass for backend and frontend, including the migration round trip.
-- [ ] Amendment (post-build): supplier/customer forms capture the structured address block and nullable default VAT code; `tax_status` stays informational.
-- [ ] Amendment (post-build): customer bank details are encrypted, masked without permission and audited on reveal; dormant until a refund path exists.
-- [ ] Amendment (post-build): PaymentMethod screen lists the four seeded bank-settled methods and no CASH method.
+- [x] Amendment (post-build): supplier/customer forms capture the structured address block and nullable default VAT code; `tax_status` stays informational.
+- [x] Amendment (post-build): customer bank details are encrypted, masked without permission and audited on reveal; dormant until a refund path exists.
+- [x] Amendment (post-build): PaymentMethod screen lists the four seeded bank-settled methods and no CASH method.

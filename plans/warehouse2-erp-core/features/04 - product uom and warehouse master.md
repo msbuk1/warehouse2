@@ -48,7 +48,7 @@
 - [x] The product list and form match `DESIGN.md`; the product form uses the record picker for UoM and warehouse, not free text.
 - [x] Every endpoint declares a permission scope; writes are idempotent and audited.
 - [x] Quality gates pass for backend and frontend, including the migration round trip.
-- [ ] Amendment (post-build): product form captures sales UoM/conversion (> 0), VAT code picker (code only) and expiry flag (requires lot tracking).
-- [ ] Amendment (post-build): barcode lookup resolves to product/UoM; `item_supplier` is unique per pair with ≤ 1 default and drives `default_supplier_id`.
-- [ ] Amendment (post-build): warehouse form captures `address`; location type drives virtual/sellable derivation, with legacy virtual rows backfilled to IN_TRANSIT pending coordinator review.
-- [ ] Amendment (post-build): ProductWarehouse captures `allow_negative_stock` and a same-warehouse `default_location_id`; planning values are owned by this row via feature 18.
+- [x] Amendment (post-build): product form captures sales UoM/conversion (> 0), VAT code picker (code only) and expiry flag (requires lot tracking).
+- [x] Amendment (post-build): barcode lookup resolves to product/UoM; `item_supplier` is unique per pair with ≤ 1 default and drives `default_supplier_id`.
+- [x] Amendment (post-build): warehouse form captures `address`; location type drives virtual/sellable derivation, with legacy virtual rows backfilled to IN_TRANSIT (coordinator-approved approximation; dev rows were RECV/DISP/STAGING zones).
+- [x] Amendment (post-build): ProductWarehouse captures `allow_negative_stock` and a same-warehouse `default_location_id`; planning values are owned by this row via feature 18.

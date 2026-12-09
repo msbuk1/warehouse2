@@ -42,4 +42,4 @@
 - [ ] Bank-detail reads and writes are permission-gated and audited.
 - [x] UI screens work at 1440×900 and 1024×768; the approval inbox has loading, empty and error states.
 - [x] Quality gates pass for backend and frontend, including the migration round trip.
-- [ ] Amendment (post-build): users may set a format-valid email; a duplicate differing only by case is rejected, and login remains the identifier.
+- [x] Amendment (post-build): users may set a format-valid email; a duplicate differing only by case is rejected, and login remains the identifier.

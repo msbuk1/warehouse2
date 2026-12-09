@@ -55,5 +55,5 @@
 - [x] Journal-entry UI shows balanced/unbalanced state and disables `[ POST ]` when invalid.
 - [x] Every endpoint declares a permission scope; journal writes are audited and idempotent.
 - [x] Quality gates pass, including the migration round trip.
-- [ ] Amendment (post-build): account form captures optional `description`; manual journals cannot post to system accounts.
-- [ ] Amendment (post-build): VAT code form captures `applies_to` (default BOTH) and VAT resolution rejects codes that do not apply to the document direction.
+- [x] Amendment (post-build): account form captures optional `description`; manual journals cannot post to system accounts.
+- [x] Amendment (post-build): VAT code form captures `applies_to` (default BOTH), validated and filterable; direction enforcement at line entry lands with features 09/11/15/17 per R2R-87.
