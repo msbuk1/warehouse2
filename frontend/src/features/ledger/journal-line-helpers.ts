@@ -1,0 +1,191 @@
+import {
+  absDifferenceDecimal,
+  decimalEquals,
+  formatMoneyGBP,
+  isPositiveDecimal,
+  isValidUnsignedDecimal,
+  isZeroDecimal,
+  normalizeDecimal,
+  sumDecimalStrings,
+} from "./format";
+import type { AccountOut, TemplateLineInput, TemplateLineOut } from "./api";
+
+/**
+ * Draft-line state and validation shared by the journal line editor.
+ * Mirrors the journal entry screen exactly: at least two lines, one-sided
+ * amounts, balanced to 2dp, postable accounts. All amounts stay decimal
+ * strings — no floats anywhere.
+ */
+export interface DraftJournalLine {
+  key: string;
+  id?: string;
+  accountId: string;
+  accountCode?: string;
+  accountName?: string;
+  debit: string;
+  credit: string;
+  description: string;
+}
+
+let lineCounter = 0;
+
+export function blankDraftLine(): DraftJournalLine {
+  lineCounter += 1;
+  return {
+    key: `draft-line-${lineCounter}`,
+    accountId: "",
+    debit: "",
+    credit: "",
+    description: "",
+  };
+}
+
+function editableAmount(value: string): string {
+  const trimmed = value.trim();
+  if (trimmed === "" || isZeroDecimal(trimmed)) {
+    return "";
+  }
+  return normalizeDecimal(trimmed);
+}
+
+export function draftLinesFromTemplateLines(
+  lines: TemplateLineOut[],
+): DraftJournalLine[] {
+  if (lines.length === 0) {
+    return [blankDraftLine(), blankDraftLine()];
+  }
+  return [...lines]
+    .sort((a, b) => a.line_number - b.line_number)
+    .map((line) => {
+      lineCounter += 1;
+      return {
+        key: line.id ?? `draft-line-${lineCounter}`,
+        id: line.id,
+        accountId: line.account_id,
+        accountCode: line.account_code,
+        accountName: line.account_name,
+        debit: editableAmount(line.debit),
+        credit: editableAmount(line.credit),
+        description: line.description ?? "",
+      };
+    });
+}
+
+export function toTemplateLineInputs(
+  lines: DraftJournalLine[],
+): TemplateLineInput[] {
+  return lines.map((line) => ({
+    account_id: line.accountId,
+    debit: normalizeDecimal(line.debit.trim() === "" ? "0" : line.debit.trim()),
+    credit: normalizeDecimal(
+      line.credit.trim() === "" ? "0" : line.credit.trim(),
+    ),
+    description: line.description.trim() || null,
+  }));
+}
+
+export interface LineSetCheck {
+  label: string;
+  value: string;
+  ok: boolean;
+}
+
+export interface LineSetAssessment {
+  totalDebit: string;
+  totalCredit: string;
+  isBalanced: boolean;
+  checks: LineSetCheck[];
+  canSubmit: boolean;
+}
+
+export function isValidLineAmount(value: string): boolean {
+  return value.trim() === "" || isValidUnsignedDecimal(value.trim());
+}
+
+export function assessDraftLines(
+  lines: DraftJournalLine[],
+  accountById: ReadonlyMap<string, AccountOut>,
+): LineSetAssessment {
+  const amountsValid = lines.every(
+    (line) => isValidLineAmount(line.debit) && isValidLineAmount(line.credit),
+  );
+  const everyLineOneSided = lines.every((line) => {
+    const debit = line.debit.trim();
+    const credit = line.credit.trim();
+    return (
+      (isPositiveDecimal(debit) &&
+        (credit === "" || decimalEquals(credit, "0"))) ||
+      (isPositiveDecimal(credit) &&
+        (debit === "" || decimalEquals(debit, "0")))
+    );
+  });
+  const accountsPostable = lines.every((line) => {
+    if (!line.accountId) {
+      return false;
+    }
+    const account = accountById.get(line.accountId);
+    if (account) {
+      return account.is_active && !account.is_header;
+    }
+    // Off the fetched page: trust the snapshot from the server and let the
+    // server validate (system/header/control rejection is server-side).
+    return Boolean(line.accountCode);
+  });
+
+  const totalDebit = sumDecimalStrings(
+    lines.map((line) =>
+      isValidLineAmount(line.debit) && line.debit.trim() !== ""
+        ? line.debit.trim()
+        : "0",
+    ),
+  );
+  const totalCredit = sumDecimalStrings(
+    lines.map((line) =>
+      isValidLineAmount(line.credit) && line.credit.trim() !== ""
+        ? line.credit.trim()
+        : "0",
+    ),
+  );
+  const isBalanced =
+    lines.length >= 2 &&
+    decimalEquals(totalDebit, totalCredit) &&
+    isPositiveDecimal(normalizeDecimal(totalDebit));
+
+  const checks: LineSetCheck[] = [
+    {
+      label: "BALANCED",
+      value: isBalanced
+        ? "BALANCED"
+        : `DIFF ${formatMoneyGBP(absDifferenceDecimal(totalDebit, totalCredit))}`,
+      ok: isBalanced,
+    },
+    {
+      label: "TWO OR MORE LINES",
+      value: String(lines.length).padStart(2, "0"),
+      ok: lines.length >= 2,
+    },
+    {
+      label: "ONE-SIDED LINES",
+      value: everyLineOneSided ? "YES" : "NO",
+      ok: everyLineOneSided,
+    },
+    {
+      label: "ACCOUNTS POSTABLE",
+      value: accountsPostable ? "YES" : "NO",
+      ok: accountsPostable,
+    },
+    {
+      label: "AMOUNTS VALID",
+      value: amountsValid ? "YES" : "NO",
+      ok: amountsValid,
+    },
+  ];
+
+  return {
+    totalDebit,
+    totalCredit,
+    isBalanced,
+    checks,
+    canSubmit: checks.every((check) => check.ok),
+  };
+}

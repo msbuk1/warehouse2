@@ -15,5 +15,18 @@ export const Route = createFileRoute("/_app/master-data/product-categories/new")
 });
 
 function NewProductCategoryRoute() {
-  return <ProductCategoryFormPage canEdit />;
+  const { auth, session } = Route.useRouteContext();
+  return (
+    <ProductCategoryFormPage
+      canEdit
+      canViewPostingAccounts={auth.hasPermission(
+        session,
+        "accounting:determination:view",
+      )}
+      canEditPostingAccounts={auth.hasPermission(
+        session,
+        "accounting:determination:edit",
+      )}
+    />
+  );
 }

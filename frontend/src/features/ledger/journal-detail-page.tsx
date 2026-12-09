@@ -12,15 +12,19 @@ import { apiErrorMessage, isUnauthenticated } from "./errors";
 import { formatDate, formatMoneyGBP } from "./format";
 import { journalQueryOptions } from "./queries";
 import { ReverseJournalDialog } from "./reverse-journal-dialog";
+import { ScheduledReversalPanel } from "./scheduled-reversal-panel";
 
 export interface JournalDetailPageProps {
   journalId: string;
   canReverse: boolean;
+  /** accounting:recurring:post or accounting:period:reopen. */
+  canCancelScheduledReversal?: boolean;
 }
 
 export function JournalDetailPage({
   journalId,
   canReverse,
+  canCancelScheduledReversal = false,
 }: JournalDetailPageProps) {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
@@ -38,6 +42,13 @@ export function JournalDetailPage({
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["ledger", "journals"] });
       void queryClient.invalidateQueries({ queryKey: ["ledger", "journal"] });
+      // A manual reversal cancels any pending scheduled reversal server-side.
+      void queryClient.invalidateQueries({
+        queryKey: ["ledger", "journal-scheduled-reversal"],
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ["ledger", "scheduled-reversals"],
+      });
       showToast("JOURNAL REVERSED.");
       setReverseOpen(false);
       setReverseError(null);
@@ -251,6 +262,11 @@ export function JournalDetailPage({
               </div>
             </div>
           </Panel>
+
+          <ScheduledReversalPanel
+            journalId={journalId}
+            canCancel={canCancelScheduledReversal}
+          />
         </div>
 
         <aside className="rail" aria-label="Journal status">

@@ -1726,6 +1726,318 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/account-determination/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List determination rules */
+        get: operations["list_rules_api_v1_account_determination_rules_get"];
+        put?: never;
+        /** Create a determination rule */
+        post: operations["create_rule_api_v1_account_determination_rules_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account-determination/rules/{rule_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one determination rule */
+        get: operations["get_rule_api_v1_account_determination_rules__rule_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update a determination rule */
+        patch: operations["update_rule_api_v1_account_determination_rules__rule_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/account-determination/rules/{rule_id}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Deactivate a determination rule */
+        post: operations["deactivate_rule_api_v1_account_determination_rules__rule_id__deactivate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account-determination/effective": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Effective account for a role and dimensions */
+        get: operations["get_effective_api_v1_account_determination_effective_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account-determination/simulate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Simulate a determination (audited, writes no posting) */
+        post: operations["simulate_api_v1_account_determination_simulate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/journal-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List journal templates */
+        get: operations["list_journal_templates_api_v1_journal_templates_get"];
+        put?: never;
+        /** Create a journal template */
+        post: operations["create_journal_template_api_v1_journal_templates_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/journal-templates/{template_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one journal template */
+        get: operations["get_journal_template_api_v1_journal_templates__template_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update a journal template */
+        patch: operations["update_journal_template_api_v1_journal_templates__template_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/journal-templates/{template_id}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Deactivate a journal template */
+        post: operations["deactivate_journal_template_api_v1_journal_templates__template_id__deactivate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recurring-journals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List recurring journals */
+        get: operations["list_recurring_journals_api_v1_recurring_journals_get"];
+        put?: never;
+        /** Create a recurring journal */
+        post: operations["create_recurring_journal_api_v1_recurring_journals_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recurring-journals/{recurring_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one recurring journal */
+        get: operations["get_recurring_journal_api_v1_recurring_journals__recurring_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update a recurring journal */
+        patch: operations["update_recurring_journal_api_v1_recurring_journals__recurring_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/recurring-journals/{recurring_id}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Deactivate a recurring journal */
+        post: operations["deactivate_recurring_journal_api_v1_recurring_journals__recurring_id__deactivate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recurring-journal-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List recurring journal runs */
+        get: operations["list_recurring_journal_runs_api_v1_recurring_journal_runs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recurring-journal-runs/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edit a suggested run's lines */
+        patch: operations["update_recurring_journal_run_api_v1_recurring_journal_runs__run_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/recurring-journal-runs/{run_id}/post": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post a suggested recurring journal run */
+        post: operations["post_recurring_journal_run_api_v1_recurring_journal_runs__run_id__post_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recurring-journal-runs/{run_id}/skip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Skip a suggested recurring journal run */
+        post: operations["skip_recurring_journal_run_api_v1_recurring_journal_runs__run_id__skip_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scheduled-reversals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List scheduled reversals */
+        get: operations["list_scheduled_reversals_api_v1_scheduled_reversals_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scheduled-reversals/{reversal_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel a scheduled reversal with a reason */
+        post: operations["cancel_scheduled_reversal_api_v1_scheduled_reversals__reversal_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/journals/{journal_id}/scheduled-reversal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the scheduled reversal for one journal */
+        get: operations["get_journal_scheduled_reversal_api_v1_journals__journal_id__scheduled_reversal_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1824,16 +2136,40 @@ export interface components {
             fiscal_year_start_month: number;
             /** Ap Cutoff Days */
             ap_cutoff_days: number;
+            /** Grni Account Id */
+            grni_account_id: string | null;
+            /** Vat Clearing Account Id */
+            vat_clearing_account_id: string | null;
+            /** Year End Clearing Account Id */
+            year_end_clearing_account_id: string | null;
+            /** Payment Run Sun */
+            payment_run_sun: string | null;
+            /** Originating Sort Code */
+            originating_sort_code: string | null;
+            /** Originating Account Number */
+            originating_account_number: string | null;
         };
         /**
          * AccountingSettingsUpdateRequest
-         * @description Change the fiscal-year start month and/or the AP cutoff window.
+         * @description Change calendar, company-account and payment-origin settings.
          */
         AccountingSettingsUpdateRequest: {
             /** Fiscal Year Start Month */
             fiscal_year_start_month?: number | null;
             /** Ap Cutoff Days */
             ap_cutoff_days?: number | null;
+            /** Grni Account Id */
+            grni_account_id?: string | null;
+            /** Vat Clearing Account Id */
+            vat_clearing_account_id?: string | null;
+            /** Year End Clearing Account Id */
+            year_end_clearing_account_id?: string | null;
+            /** Payment Run Sun */
+            payment_run_sun?: string | null;
+            /** Originating Sort Code */
+            originating_sort_code?: string | null;
+            /** Originating Account Number */
+            originating_account_number?: string | null;
         };
         /** ActiveBreakGlassOut */
         ActiveBreakGlassOut: {
@@ -2500,6 +2836,181 @@ export interface components {
             is_active?: boolean | null;
         };
         /**
+         * DeterminationRuleCreateRequest
+         * @description Create a determination rule (dimension must be allowed for the role).
+         */
+        DeterminationRuleCreateRequest: {
+            /**
+             * Transaction Type
+             * @enum {string}
+             */
+            transaction_type: "GENERIC" | "GOODS_RECEIPT" | "SHIPMENT" | "STOCK_ADJUSTMENT" | "PURCHASE_INVOICE" | "SALES_INVOICE" | "PAYMENT" | "MANUAL_JOURNAL";
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "INVENTORY" | "COGS" | "SALES_REVENUE" | "SALES_RETURNS" | "PURCHASE_EXPENSE" | "PURCHASE_RETURNS" | "GRNI" | "PURCHASE_PRICE_VARIANCE" | "STOCK_ADJUSTMENT_EXPENSE" | "AR_CONTROL" | "AP_CONTROL" | "VAT_OUTPUT" | "VAT_INPUT" | "VAT_CLEARING" | "YEAR_END_CLEARING" | "BANK_CHARGES" | "INTEREST" | "WRITE_OFF" | "FREIGHT_IN" | "FREIGHT_OUT";
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /** Warehouse Id */
+            warehouse_id?: string | null;
+            /** Product Category Id */
+            product_category_id?: string | null;
+            /** Product Id */
+            product_id?: string | null;
+            /** Supplier Id */
+            supplier_id?: string | null;
+            /** Customer Id */
+            customer_id?: string | null;
+            /** Customer Group Id */
+            customer_group_id?: string | null;
+            /** Country */
+            country?: string | null;
+            /**
+             * Priority
+             * @default 0
+             */
+            priority: number;
+            /** Valid From */
+            valid_from?: string | null;
+            /** Valid To */
+            valid_to?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+        };
+        /**
+         * DeterminationRuleOut
+         * @description One account-determination rule as returned by the API.
+         */
+        DeterminationRuleOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Transaction Type */
+            transaction_type: string;
+            /** Role */
+            role: string;
+            /** Warehouse Id */
+            warehouse_id: string | null;
+            /** Product Category Id */
+            product_category_id: string | null;
+            /** Product Id */
+            product_id: string | null;
+            /** Supplier Id */
+            supplier_id: string | null;
+            /** Customer Id */
+            customer_id: string | null;
+            /** Customer Group Id */
+            customer_group_id: string | null;
+            /** Country */
+            country: string | null;
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /** Account Code */
+            account_code: string;
+            /** Account Name */
+            account_name: string;
+            /** Priority */
+            priority: number;
+            /** Valid From */
+            valid_from: string | null;
+            /** Valid To */
+            valid_to: string | null;
+            /** Notes */
+            notes: string | null;
+            /** Is Active */
+            is_active: boolean;
+            /** Version */
+            version: number;
+            /** Created By */
+            created_by: string;
+            /** Updated By */
+            updated_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * DeterminationRuleUpdateRequest
+         * @description Change editable rule fields; omitted fields keep their stored value.
+         */
+        DeterminationRuleUpdateRequest: {
+            /** Transaction Type */
+            transaction_type?: ("GENERIC" | "GOODS_RECEIPT" | "SHIPMENT" | "STOCK_ADJUSTMENT" | "PURCHASE_INVOICE" | "SALES_INVOICE" | "PAYMENT" | "MANUAL_JOURNAL") | null;
+            /** Role */
+            role?: ("INVENTORY" | "COGS" | "SALES_REVENUE" | "SALES_RETURNS" | "PURCHASE_EXPENSE" | "PURCHASE_RETURNS" | "GRNI" | "PURCHASE_PRICE_VARIANCE" | "STOCK_ADJUSTMENT_EXPENSE" | "AR_CONTROL" | "AP_CONTROL" | "VAT_OUTPUT" | "VAT_INPUT" | "VAT_CLEARING" | "YEAR_END_CLEARING" | "BANK_CHARGES" | "INTEREST" | "WRITE_OFF" | "FREIGHT_IN" | "FREIGHT_OUT") | null;
+            /** Account Id */
+            account_id?: string | null;
+            /** Warehouse Id */
+            warehouse_id?: string | null;
+            /** Product Category Id */
+            product_category_id?: string | null;
+            /** Product Id */
+            product_id?: string | null;
+            /** Supplier Id */
+            supplier_id?: string | null;
+            /** Customer Id */
+            customer_id?: string | null;
+            /** Customer Group Id */
+            customer_group_id?: string | null;
+            /** Country */
+            country?: string | null;
+            /** Priority */
+            priority?: number | null;
+            /** Valid From */
+            valid_from?: string | null;
+            /** Valid To */
+            valid_to?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Is Active */
+            is_active?: boolean | null;
+        };
+        /**
+         * EffectiveAccountOut
+         * @description The effective account for a role/dimension set (GLD-03).
+         */
+        EffectiveAccountOut: {
+            /** Account Id */
+            account_id: string | null;
+            /** Code */
+            code?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Source */
+            source: string;
+            /** Rule Id */
+            rule_id?: string | null;
+            /** Role */
+            role: string;
+            /** Transaction Type */
+            transaction_type: string;
+            /** Trace */
+            trace?: {
+                [key: string]: unknown;
+            }[];
+        };
+        /**
          * ErrorBody
          * @description Machine-readable error payload.
          */
@@ -2970,6 +3481,12 @@ export interface components {
             source_type: string | null;
             /** Source Id */
             source_id: string | null;
+            /** Determination Rule Id */
+            determination_rule_id?: string | null;
+            /** Determination Trace */
+            determination_trace?: {
+                [key: string]: unknown;
+            }[] | null;
             /**
              * Created At
              * Format: date-time
@@ -2987,6 +3504,51 @@ export interface components {
             accounting_date?: string | null;
             /** Description */
             description?: string | null;
+        };
+        /**
+         * JournalTemplateCreateRequest
+         * @description Create a reusable template line set (R2R-55).
+         */
+        JournalTemplateCreateRequest: {
+            /** Name */
+            name: string;
+            /** Description */
+            description?: string | null;
+            /** Lines */
+            lines: components["schemas"]["JournalLineRequest"][];
+        };
+        /**
+         * JournalTemplateOut
+         * @description A journal template with its lines; it has no accounting effect.
+         */
+        JournalTemplateOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string | null;
+            /** Is Active */
+            is_active: boolean;
+            /** Lines */
+            lines: components["schemas"]["TemplateLineOut"][];
+        };
+        /**
+         * JournalTemplateUpdateRequest
+         * @description Change template fields; supplied lines replace the set wholesale.
+         */
+        JournalTemplateUpdateRequest: {
+            /** Name */
+            name?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Is Active */
+            is_active?: boolean | null;
+            /** Lines */
+            lines?: components["schemas"]["JournalLineRequest"][] | null;
         };
         /**
          * LocationCreateRequest
@@ -3200,6 +3762,12 @@ export interface components {
             data: components["schemas"]["CustomerOut"][];
             pagination: components["schemas"]["PageMeta"];
         };
+        /** Page[DeterminationRuleOut] */
+        Page_DeterminationRuleOut_: {
+            /** Data */
+            data: components["schemas"]["DeterminationRuleOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
         /** Page[FiscalYearOut] */
         Page_FiscalYearOut_: {
             /** Data */
@@ -3222,6 +3790,12 @@ export interface components {
         Page_JournalOut_: {
             /** Data */
             data: components["schemas"]["JournalOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
+        /** Page[JournalTemplateOut] */
+        Page_JournalTemplateOut_: {
+            /** Data */
+            data: components["schemas"]["JournalTemplateOut"][];
             pagination: components["schemas"]["PageMeta"];
         };
         /** Page[LocationOut] */
@@ -3276,6 +3850,24 @@ export interface components {
         Page_ProductWarehouseOut_: {
             /** Data */
             data: components["schemas"]["ProductWarehouseOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
+        /** Page[RecurringJournalOut] */
+        Page_RecurringJournalOut_: {
+            /** Data */
+            data: components["schemas"]["RecurringJournalOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
+        /** Page[RecurringJournalRunOut] */
+        Page_RecurringJournalRunOut_: {
+            /** Data */
+            data: components["schemas"]["RecurringJournalRunOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
+        /** Page[ScheduledReversalOut] */
+        Page_ScheduledReversalOut_: {
+            /** Data */
+            data: components["schemas"]["ScheduledReversalOut"][];
             pagination: components["schemas"]["PageMeta"];
         };
         /** Page[SupplierOut] */
@@ -4026,6 +4618,160 @@ export interface components {
             reauthenticated_until: string;
         };
         /**
+         * RecurringJournalCreateRequest
+         * @description Create a schedule from inline lines or a template snapshot.
+         */
+        RecurringJournalCreateRequest: {
+            /** Name */
+            name: string;
+            /** Template Id */
+            template_id?: string | null;
+            /**
+             * Frequency
+             * @enum {string}
+             */
+            frequency: "MONTHLY" | "QUARTERLY" | "ANNUAL";
+            /** Posting Day */
+            posting_day: number;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /** End Date */
+            end_date?: string | null;
+            /**
+             * Reversal Day
+             * @default 1
+             */
+            reversal_day: number;
+            /** Lines */
+            lines?: components["schemas"]["JournalLineRequest"][] | null;
+        };
+        /**
+         * RecurringJournalOut
+         * @description A recurring schedule with its snapshot lines.
+         */
+        RecurringJournalOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Template Id */
+            template_id: string | null;
+            /**
+             * Frequency
+             * @enum {string}
+             */
+            frequency: "MONTHLY" | "QUARTERLY" | "ANNUAL";
+            /** Posting Day */
+            posting_day: number;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /** End Date */
+            end_date: string | null;
+            /** Next Run Date */
+            next_run_date: string | null;
+            /** Reversal Day */
+            reversal_day: number;
+            /** Is Active */
+            is_active: boolean;
+            /** Lines */
+            lines: components["schemas"]["TemplateLineOut"][];
+        };
+        /**
+         * RecurringJournalRunOut
+         * @description One due occurrence: a suggestion, a posted run or a skipped run.
+         */
+        RecurringJournalRunOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Recurring Journal Id
+             * Format: uuid
+             */
+            recurring_journal_id: string;
+            /** Recurring Name */
+            recurring_name?: string | null;
+            /**
+             * Due Date
+             * Format: date
+             */
+            due_date: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "SUGGESTED" | "POSTED" | "SKIPPED";
+            /** Journal Entry Id */
+            journal_entry_id: string | null;
+            /** Journal Number */
+            journal_number?: string | null;
+            /**
+             * Is Overdue
+             * @default false
+             */
+            is_overdue: boolean;
+            /** Skip Reason */
+            skip_reason: string | null;
+            /** Lines */
+            lines: components["schemas"]["TemplateLineOut"][];
+        };
+        /**
+         * RecurringJournalRunPostRequest
+         * @description Post a suggested run; the journal dates are resolved server-side.
+         */
+        RecurringJournalRunPostRequest: Record<string, never>;
+        /**
+         * RecurringJournalRunSkipRequest
+         * @description Skip a suggested run; the reason is required and audited.
+         */
+        RecurringJournalRunSkipRequest: {
+            /** Reason */
+            reason: string;
+        };
+        /**
+         * RecurringJournalRunUpdateRequest
+         * @description Replace the lines of a still-suggested run (R2R-56).
+         */
+        RecurringJournalRunUpdateRequest: {
+            /** Lines */
+            lines: components["schemas"]["JournalLineRequest"][];
+        };
+        /**
+         * RecurringJournalUpdateRequest
+         * @description Change schedule fields; template lines are re-snapshotted on save.
+         */
+        RecurringJournalUpdateRequest: {
+            /** Name */
+            name?: string | null;
+            /** Template Id */
+            template_id?: string | null;
+            /** Frequency */
+            frequency?: ("MONTHLY" | "QUARTERLY" | "ANNUAL") | null;
+            /** Posting Day */
+            posting_day?: number | null;
+            /** Start Date */
+            start_date?: string | null;
+            /** End Date */
+            end_date?: string | null;
+            /** Reversal Day */
+            reversal_day?: number | null;
+            /** Is Active */
+            is_active?: boolean | null;
+            /** Lines */
+            lines?: components["schemas"]["JournalLineRequest"][] | null;
+        };
+        /**
          * RelatedDocumentLink
          * @description One document reached through the derived chain.
          */
@@ -4146,12 +4892,92 @@ export interface components {
             /** Requires Mfa */
             requires_mfa?: boolean | null;
         };
+        /**
+         * ScheduledReversalCancelRequest
+         * @description Cancel a scheduled or exception reversal with a reason.
+         */
+        ScheduledReversalCancelRequest: {
+            /** Reason */
+            reason: string;
+        };
+        /**
+         * ScheduledReversalOut
+         * @description The automatic reversal planned for one original journal (R2R-58).
+         */
+        ScheduledReversalOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Original Journal Id
+             * Format: uuid
+             */
+            original_journal_id: string;
+            /** Original Journal Number */
+            original_journal_number?: string | null;
+            /** Run Id */
+            run_id: string | null;
+            /**
+             * Due Date
+             * Format: date
+             */
+            due_date: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "SCHEDULED" | "POSTED" | "EXCEPTION" | "CANCELLED";
+            /** Posted Journal Id */
+            posted_journal_id: string | null;
+            /** Posted Journal Number */
+            posted_journal_number?: string | null;
+            /** Exception Reason */
+            exception_reason?: string | null;
+            /** Cancelled Reason */
+            cancelled_reason?: string | null;
+        };
         /** SignInRequest */
         SignInRequest: {
             /** Login */
             login: string;
             /** Password */
             password: string;
+        };
+        /**
+         * SimulateRequest
+         * @description Simulate one resolution without writing a posting (GLD-10).
+         */
+        SimulateRequest: {
+            /**
+             * Transaction Type
+             * @enum {string}
+             */
+            transaction_type: "GENERIC" | "GOODS_RECEIPT" | "SHIPMENT" | "STOCK_ADJUSTMENT" | "PURCHASE_INVOICE" | "SALES_INVOICE" | "PAYMENT" | "MANUAL_JOURNAL";
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "INVENTORY" | "COGS" | "SALES_REVENUE" | "SALES_RETURNS" | "PURCHASE_EXPENSE" | "PURCHASE_RETURNS" | "GRNI" | "PURCHASE_PRICE_VARIANCE" | "STOCK_ADJUSTMENT_EXPENSE" | "AR_CONTROL" | "AP_CONTROL" | "VAT_OUTPUT" | "VAT_INPUT" | "VAT_CLEARING" | "YEAR_END_CLEARING" | "BANK_CHARGES" | "INTEREST" | "WRITE_OFF" | "FREIGHT_IN" | "FREIGHT_OUT";
+            /** Warehouse Id */
+            warehouse_id?: string | null;
+            /** Product Category Id */
+            product_category_id?: string | null;
+            /** Product Id */
+            product_id?: string | null;
+            /** Supplier Id */
+            supplier_id?: string | null;
+            /** Customer Id */
+            customer_id?: string | null;
+            /** Customer Group Id */
+            customer_group_id?: string | null;
+            /** Country */
+            country?: string | null;
+            /** Vat Code Id */
+            vat_code_id?: string | null;
+            /** On Date */
+            on_date?: string | null;
         };
         /**
          * SupplierCreateRequest
@@ -4306,6 +5132,34 @@ export interface components {
             vat_code_id?: string | null;
             /** Is Active */
             is_active?: boolean | null;
+        };
+        /**
+         * TemplateLineOut
+         * @description A template, schedule or run line as returned by the API.
+         */
+        TemplateLineOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Line Number */
+            line_number: number;
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /** Account Code */
+            account_code: string;
+            /** Account Name */
+            account_name: string;
+            /** Description */
+            description: string | null;
+            /** Debit */
+            debit: string;
+            /** Credit */
+            credit: string;
         };
         /** ThemePreferenceRequest */
         ThemePreferenceRequest: {
@@ -4686,6 +5540,11 @@ export interface components {
             /** Is Active */
             is_active?: boolean | null;
         };
+        /**
+         * _DeactivateBody
+         * @description Body accepted for symmetry; deactivation needs no payload.
+         */
+        _DeactivateBody: Record<string, never>;
     };
     responses: never;
     parameters: never;
@@ -9662,6 +10521,939 @@ export interface operations {
                 };
             };
             /** @description VAT code not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_rules_api_v1_account_determination_rules_get: {
+        parameters: {
+            query?: {
+                role?: string | null;
+                transaction_type?: string | null;
+                is_active?: boolean | null;
+                account_id?: string | null;
+                warehouse_id?: string | null;
+                product_id?: string | null;
+                category_id?: string | null;
+                supplier_id?: string | null;
+                customer_id?: string | null;
+                customer_group_id?: string | null;
+                country?: string | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_DeterminationRuleOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_rule_api_v1_account_determination_rules_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeterminationRuleCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeterminationRuleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_rule_api_v1_account_determination_rules__rule_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeterminationRuleOut"];
+                };
+            };
+            /** @description Account determination rule not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_rule_api_v1_account_determination_rules__rule_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeterminationRuleUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeterminationRuleOut"];
+                };
+            };
+            /** @description Account determination rule not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deactivate_rule_api_v1_account_determination_rules__rule_id__deactivate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["_DeactivateBody"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeterminationRuleOut"];
+                };
+            };
+            /** @description Account determination rule not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_effective_api_v1_account_determination_effective_get: {
+        parameters: {
+            query: {
+                role: string;
+                transaction_type: string;
+                warehouse_id?: string | null;
+                product_id?: string | null;
+                category_id?: string | null;
+                product_category_id?: string | null;
+                supplier_id?: string | null;
+                customer_id?: string | null;
+                customer_group_id?: string | null;
+                country?: string | null;
+                vat_code_id?: string | null;
+                on_date?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EffectiveAccountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    simulate_api_v1_account_determination_simulate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimulateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EffectiveAccountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_journal_templates_api_v1_journal_templates_get: {
+        parameters: {
+            query?: {
+                search?: string | null;
+                is_active?: boolean | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_JournalTemplateOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_journal_template_api_v1_journal_templates_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JournalTemplateCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JournalTemplateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_journal_template_api_v1_journal_templates__template_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JournalTemplateOut"];
+                };
+            };
+            /** @description Journal template not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_journal_template_api_v1_journal_templates__template_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JournalTemplateUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JournalTemplateOut"];
+                };
+            };
+            /** @description Journal template not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deactivate_journal_template_api_v1_journal_templates__template_id__deactivate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["_DeactivateBody"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JournalTemplateOut"];
+                };
+            };
+            /** @description Journal template not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_recurring_journals_api_v1_recurring_journals_get: {
+        parameters: {
+            query?: {
+                search?: string | null;
+                is_active?: boolean | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_RecurringJournalOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_recurring_journal_api_v1_recurring_journals_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecurringJournalCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurringJournalOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_recurring_journal_api_v1_recurring_journals__recurring_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recurring_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurringJournalOut"];
+                };
+            };
+            /** @description Recurring journal not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_recurring_journal_api_v1_recurring_journals__recurring_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recurring_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecurringJournalUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurringJournalOut"];
+                };
+            };
+            /** @description Recurring journal not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deactivate_recurring_journal_api_v1_recurring_journals__recurring_id__deactivate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recurring_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["_DeactivateBody"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurringJournalOut"];
+                };
+            };
+            /** @description Recurring journal not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_recurring_journal_runs_api_v1_recurring_journal_runs_get: {
+        parameters: {
+            query?: {
+                status?: string | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_RecurringJournalRunOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_recurring_journal_run_api_v1_recurring_journal_runs__run_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecurringJournalRunUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurringJournalRunOut"];
+                };
+            };
+            /** @description Recurring journal run not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_recurring_journal_run_api_v1_recurring_journal_runs__run_id__post_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RecurringJournalRunPostRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Recurring journal run not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    skip_recurring_journal_run_api_v1_recurring_journal_runs__run_id__skip_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecurringJournalRunSkipRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurringJournalRunOut"];
+                };
+            };
+            /** @description Recurring journal run not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_scheduled_reversals_api_v1_scheduled_reversals_get: {
+        parameters: {
+            query?: {
+                status?: string | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ScheduledReversalOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_scheduled_reversal_api_v1_scheduled_reversals__reversal_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reversal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScheduledReversalCancelRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduledReversalOut"];
+                };
+            };
+            /** @description Scheduled reversal not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_journal_scheduled_reversal_api_v1_journals__journal_id__scheduled_reversal_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                journal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduledReversalOut"];
+                };
+            };
+            /** @description No scheduled reversal for this journal. */
             404: {
                 headers: {
                     [name: string]: unknown;

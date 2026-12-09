@@ -13,6 +13,7 @@ import { Panel, PanelBody, PanelHead } from "@/components/ui/panel";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/toast";
+import { PostingAccountsPanel } from "@/features/ledger/posting-accounts-panel";
 import type { ProductCategoryRecord } from "@/lib/api/catalog";
 import {
   createProductCategory,
@@ -33,6 +34,10 @@ import {
 export interface ProductCategoryFormPageProps {
   categoryId?: string;
   canEdit: boolean;
+  /** accounting:determination:view — gates the posting-accounts panel. */
+  canViewPostingAccounts?: boolean;
+  /** accounting:determination:edit — gates CHANGE on the panel. */
+  canEditPostingAccounts?: boolean;
 }
 
 const EMPTY_VALUES: ProductCategoryFormValues = {
@@ -65,6 +70,8 @@ function formatStamp(value: string | undefined): string {
 export function ProductCategoryFormPage({
   categoryId,
   canEdit,
+  canViewPostingAccounts,
+  canEditPostingAccounts,
 }: ProductCategoryFormPageProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -423,6 +430,14 @@ export function ProductCategoryFormPage({
                 </Field>
               </div>
             </section>
+
+            <PostingAccountsPanel
+              kind="category"
+              categoryId={categoryId}
+              canView={canViewPostingAccounts ?? false}
+              canEdit={canEditPostingAccounts ?? false}
+              ordinal="02"
+            />
           </div>
 
           <aside className="rail" aria-label="Product category record rail">

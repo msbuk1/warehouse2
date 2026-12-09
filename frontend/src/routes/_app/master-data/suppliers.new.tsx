@@ -34,6 +34,14 @@ function NewSupplierRoute() {
         "partners:banking:edit",
       )}
       canViewVatCodes={auth.hasPermission(session, "accounting:vat:view")}
+      canViewPostingAccounts={auth.hasPermission(
+        session,
+        "accounting:determination:view",
+      )}
+      canEditPostingAccounts={auth.hasPermission(
+        session,
+        "accounting:determination:edit",
+      )}
     />
   );
 }

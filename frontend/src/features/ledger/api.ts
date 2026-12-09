@@ -6,6 +6,10 @@ import {
   apiRequestWithMeta,
   type ApiResult,
 } from "@/lib/api/client";
+import type {
+  AccountRole,
+  DeterminationTransactionType,
+} from "./constants";
 
 /**
  * Hand-written client for feature 06 (ledger core). The generated schema is
@@ -135,6 +139,25 @@ export interface FiscalYearOut {
 export interface AccountingSettingsOut {
   fiscal_year_start_month: number;
   ap_cutoff_days: number;
+  /** Feature 06A: company-level determination accounts (nullable). */
+  grni_account_id: string | null;
+  vat_clearing_account_id: string | null;
+  year_end_clearing_account_id: string | null;
+  /** Feature 06A (X-35): payment-run origin details (nullable). */
+  payment_run_sun: string | null;
+  originating_sort_code: string | null;
+  originating_account_number: string | null;
+}
+
+export interface AccountingSettingsUpdateInput {
+  fiscal_year_start_month?: number;
+  ap_cutoff_days?: number;
+  grni_account_id?: string | null;
+  vat_clearing_account_id?: string | null;
+  year_end_clearing_account_id?: string | null;
+  payment_run_sun?: string | null;
+  originating_sort_code?: string | null;
+  originating_account_number?: string | null;
 }
 
 export interface VatRateOut {
@@ -500,7 +523,7 @@ export function getAccountingSettings(
 }
 
 export function updateAccountingSettings(
-  input: AccountingSettingsOut,
+  input: AccountingSettingsUpdateInput,
 ): Promise<AccountingSettingsOut> {
   return apiMutation<AccountingSettingsOut>(`${BASE}/accounting-settings`, {
     method: "PATCH",
@@ -566,4 +589,555 @@ export function createVatRate(
   return apiMutation<VatRateOut>(`${BASE}/vat-codes/${vatCodeId}/rates`, {
     body: input,
   });
+}
+
+// ---------------------------------------------------------------------------
+// Journal templates, recurring journals, runs and scheduled reversals (06B)
+// Hand-written against the fixed contract; backend lands after the frontend.
+// All amounts are decimal strings, lists use the Page envelope above.
+// apiMutation sends an Idempotency-Key on every POST/PATCH by default, the
+// same pattern journal creation uses.
+// ---------------------------------------------------------------------------
+
+export interface TemplateLineOut {
+  id?: string;
+  line_number: number;
+  account_id: string;
+  account_code: string;
+  account_name: string;
+  description: string | null;
+  debit: string;
+  credit: string;
+}
+
+export type TemplateLineInput = JournalLineInput;
+
+export interface JournalTemplateOut {
+  id: string;
+  name: string;
+  description: string | null;
+  is_active: boolean;
+  lines: TemplateLineOut[];
+}
+
+export interface JournalTemplateCreateInput {
+  name: string;
+  description?: string | null;
+  lines: TemplateLineInput[];
+}
+
+export interface JournalTemplateUpdateInput {
+  name?: string;
+  description?: string | null;
+  is_active?: boolean;
+  lines?: TemplateLineInput[];
+}
+
+export type RecurringFrequency = "MONTHLY" | "QUARTERLY" | "ANNUAL";
+
+export interface RecurringJournalOut {
+  id: string;
+  name: string;
+  template_id: string | null;
+  frequency: RecurringFrequency;
+  posting_day: number;
+  start_date: string;
+  end_date: string | null;
+  next_run_date: string | null;
+  reversal_day: number;
+  is_active: boolean;
+  lines: TemplateLineOut[];
+}
+
+export interface RecurringJournalCreateInput {
+  name: string;
+  template_id?: string | null;
+  frequency: RecurringFrequency;
+  posting_day: number;
+  start_date: string;
+  end_date?: string | null;
+  reversal_day: number;
+  lines?: TemplateLineInput[];
+}
+
+export interface RecurringJournalUpdateInput {
+  name?: string;
+  template_id?: string | null;
+  frequency?: RecurringFrequency;
+  posting_day?: number;
+  start_date?: string;
+  end_date?: string | null;
+  reversal_day?: number;
+  is_active?: boolean;
+  lines?: TemplateLineInput[];
+}
+
+export type RecurringRunStatus = "SUGGESTED" | "POSTED" | "SKIPPED";
+
+export interface RecurringJournalRunOut {
+  id: string;
+  recurring_journal_id: string;
+  recurring_name?: string | null;
+  due_date: string;
+  status: RecurringRunStatus;
+  journal_entry_id: string | null;
+  journal_number: string | null;
+  is_overdue: boolean;
+  skip_reason: string | null;
+  lines: TemplateLineOut[];
+}
+
+export type ScheduledReversalStatus =
+  | "SCHEDULED"
+  | "POSTED"
+  | "EXCEPTION"
+  | "CANCELLED";
+
+export interface ScheduledReversalOut {
+  id: string;
+  original_journal_id: string;
+  original_journal_number: string | null;
+  run_id: string | null;
+  due_date: string;
+  status: ScheduledReversalStatus;
+  posted_journal_id: string | null;
+}
+
+export interface TemplateListParams {
+  page?: number;
+  pageSize?: number;
+  search?: string;
+}
+
+export interface RecurringListParams {
+  page?: number;
+  pageSize?: number;
+  search?: string;
+}
+
+export interface RecurringRunListParams {
+  page?: number;
+  pageSize?: number;
+  status?: RecurringRunStatus | "";
+}
+
+export interface ScheduledReversalListParams {
+  page?: number;
+  pageSize?: number;
+  status?: ScheduledReversalStatus | "";
+}
+
+export function listJournalTemplates(
+  params: TemplateListParams = {},
+  signal?: AbortSignal,
+): Promise<PageEnvelope<JournalTemplateOut>> {
+  const query = queryString({
+    page: params.page,
+    page_size: params.pageSize,
+    search: params.search,
+  });
+  return apiRequest<PageEnvelope<JournalTemplateOut> | JournalTemplateOut[]>(
+    `${BASE}/journal-templates${query}`,
+    { signal },
+  ).then(normalizePage);
+}
+
+export function getJournalTemplate(
+  templateId: string,
+  signal?: AbortSignal,
+): Promise<JournalTemplateOut> {
+  return apiRequest<JournalTemplateOut>(
+    `${BASE}/journal-templates/${templateId}`,
+    { signal },
+  );
+}
+
+export function createJournalTemplate(
+  input: JournalTemplateCreateInput,
+): Promise<JournalTemplateOut> {
+  return apiMutation<JournalTemplateOut>(`${BASE}/journal-templates`, {
+    body: input,
+  });
+}
+
+export function updateJournalTemplate(
+  templateId: string,
+  input: JournalTemplateUpdateInput,
+): Promise<JournalTemplateOut> {
+  return apiMutation<JournalTemplateOut>(
+    `${BASE}/journal-templates/${templateId}`,
+    { method: "PATCH", body: input },
+  );
+}
+
+export function deactivateJournalTemplate(
+  templateId: string,
+): Promise<JournalTemplateOut> {
+  return apiMutation<JournalTemplateOut>(
+    `${BASE}/journal-templates/${templateId}/deactivate`,
+    { body: {} },
+  );
+}
+
+export function listRecurringJournals(
+  params: RecurringListParams = {},
+  signal?: AbortSignal,
+): Promise<PageEnvelope<RecurringJournalOut>> {
+  const query = queryString({
+    page: params.page,
+    page_size: params.pageSize,
+    search: params.search,
+  });
+  return apiRequest<
+    PageEnvelope<RecurringJournalOut> | RecurringJournalOut[]
+  >(`${BASE}/recurring-journals${query}`, { signal }).then(normalizePage);
+}
+
+export function getRecurringJournal(
+  recurringId: string,
+  signal?: AbortSignal,
+): Promise<RecurringJournalOut> {
+  return apiRequest<RecurringJournalOut>(
+    `${BASE}/recurring-journals/${recurringId}`,
+    { signal },
+  );
+}
+
+export function createRecurringJournal(
+  input: RecurringJournalCreateInput,
+): Promise<RecurringJournalOut> {
+  return apiMutation<RecurringJournalOut>(`${BASE}/recurring-journals`, {
+    body: input,
+  });
+}
+
+export function updateRecurringJournal(
+  recurringId: string,
+  input: RecurringJournalUpdateInput,
+): Promise<RecurringJournalOut> {
+  return apiMutation<RecurringJournalOut>(
+    `${BASE}/recurring-journals/${recurringId}`,
+    { method: "PATCH", body: input },
+  );
+}
+
+export function deactivateRecurringJournal(
+  recurringId: string,
+): Promise<RecurringJournalOut> {
+  return apiMutation<RecurringJournalOut>(
+    `${BASE}/recurring-journals/${recurringId}/deactivate`,
+    { body: {} },
+  );
+}
+
+export function listRecurringJournalRuns(
+  params: RecurringRunListParams = {},
+  signal?: AbortSignal,
+): Promise<PageEnvelope<RecurringJournalRunOut>> {
+  const query = queryString({
+    page: params.page,
+    page_size: params.pageSize,
+    status: params.status || undefined,
+  });
+  return apiRequest<
+    PageEnvelope<RecurringJournalRunOut> | RecurringJournalRunOut[]
+  >(`${BASE}/recurring-journal-runs${query}`, { signal }).then(normalizePage);
+}
+
+export function updateRecurringJournalRunLines(
+  runId: string,
+  lines: TemplateLineInput[],
+): Promise<RecurringJournalRunOut> {
+  return apiMutation<RecurringJournalRunOut>(
+    `${BASE}/recurring-journal-runs/${runId}`,
+    { method: "PATCH", body: { lines } },
+  );
+}
+
+export function postRecurringJournalRun(runId: string): Promise<JournalOut> {
+  return apiMutation<JournalOut>(
+    `${BASE}/recurring-journal-runs/${runId}/post`,
+    { body: {} },
+  );
+}
+
+export function skipRecurringJournalRun(
+  runId: string,
+  reason: string,
+): Promise<RecurringJournalRunOut> {
+  return apiMutation<RecurringJournalRunOut>(
+    `${BASE}/recurring-journal-runs/${runId}/skip`,
+    { body: { reason } },
+  );
+}
+
+export function listScheduledReversals(
+  params: ScheduledReversalListParams = {},
+  signal?: AbortSignal,
+): Promise<PageEnvelope<ScheduledReversalOut>> {
+  const query = queryString({
+    page: params.page,
+    page_size: params.pageSize,
+    status: params.status || undefined,
+  });
+  return apiRequest<
+    PageEnvelope<ScheduledReversalOut> | ScheduledReversalOut[]
+  >(`${BASE}/scheduled-reversals${query}`, { signal }).then(normalizePage);
+}
+
+/**
+ * The scheduled reversal linked to one journal, or null when there is none.
+ * A 404 means "no scheduled reversal", not an error the user must see.
+ */
+export async function getJournalScheduledReversal(
+  journalId: string,
+  signal?: AbortSignal,
+): Promise<ScheduledReversalOut | null> {
+  try {
+    const payload = await apiRequest<ScheduledReversalOut | null>(
+      `${BASE}/journals/${journalId}/scheduled-reversal`,
+      { signal },
+    );
+    return payload ?? null;
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) {
+      return null;
+    }
+    throw error;
+  }
+}
+
+export function cancelScheduledReversal(
+  reversalId: string,
+  reason: string,
+): Promise<ScheduledReversalOut> {
+  return apiMutation<ScheduledReversalOut>(
+    `${BASE}/scheduled-reversals/${reversalId}/cancel`,
+    { body: { reason } },
+  );
+}
+
+// ---------------------------------------------------------------------------
+// GL account determination (feature 06A, GLD-01..GLD-12, ADR-0010)
+// Hand-written against determination_routes.py / determination_schemas.py;
+// schema.d.ts predates the paths (coordinator regenerates at integration).
+// apiMutation sends an Idempotency-Key by default, as the routes require.
+// ---------------------------------------------------------------------------
+
+export type { AccountRole, DeterminationTransactionType };
+
+export interface DeterminationTraceEntry {
+  rule_id: string | null;
+  outcome: string;
+  source?: string | null;
+  account_id?: string | null;
+  specificity?: number | null;
+  priority?: number | null;
+  transaction_type?: string | null;
+  vat_code_id?: string | null;
+  [key: string]: unknown;
+}
+
+export interface EffectiveAccountOut {
+  account_id: string | null;
+  code: string | null;
+  name: string | null;
+  source: string;
+  rule_id: string | null;
+  role: string;
+  transaction_type: string;
+  trace: DeterminationTraceEntry[];
+}
+
+export interface DeterminationRuleOut {
+  id: string;
+  transaction_type: string;
+  role: string;
+  warehouse_id: string | null;
+  product_category_id: string | null;
+  product_id: string | null;
+  supplier_id: string | null;
+  customer_id: string | null;
+  customer_group_id: string | null;
+  country: string | null;
+  account_id: string;
+  account_code: string;
+  account_name: string;
+  priority: number;
+  valid_from: string | null;
+  valid_to: string | null;
+  notes: string | null;
+  is_active: boolean;
+  version: number;
+  created_by: string;
+  updated_by: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DeterminationRuleCreateInput {
+  transaction_type: DeterminationTransactionType;
+  role: AccountRole;
+  account_id: string;
+  warehouse_id?: string | null;
+  product_category_id?: string | null;
+  product_id?: string | null;
+  supplier_id?: string | null;
+  customer_id?: string | null;
+  customer_group_id?: string | null;
+  country?: string | null;
+  priority?: number;
+  valid_from?: string | null;
+  valid_to?: string | null;
+  notes?: string | null;
+  is_active?: boolean;
+}
+
+export interface DeterminationRuleUpdateInput {
+  transaction_type?: DeterminationTransactionType;
+  role?: AccountRole;
+  account_id?: string;
+  warehouse_id?: string | null;
+  product_category_id?: string | null;
+  product_id?: string | null;
+  supplier_id?: string | null;
+  customer_id?: string | null;
+  customer_group_id?: string | null;
+  country?: string | null;
+  priority?: number;
+  valid_from?: string | null;
+  valid_to?: string | null;
+  notes?: string | null;
+  is_active?: boolean;
+}
+
+export interface DeterminationListParams {
+  page?: number;
+  pageSize?: number;
+  role?: string;
+  transactionType?: string;
+  isActive?: boolean;
+}
+
+export interface EffectiveAccountParams {
+  role: AccountRole | string;
+  transactionType: DeterminationTransactionType | string;
+  warehouseId?: string | null;
+  productCategoryId?: string | null;
+  productId?: string | null;
+  supplierId?: string | null;
+  customerId?: string | null;
+  customerGroupId?: string | null;
+  country?: string | null;
+  vatCodeId?: string | null;
+  onDate?: string | null;
+}
+
+export interface SimulateDeterminationInput {
+  transaction_type: DeterminationTransactionType;
+  role: AccountRole;
+  warehouse_id?: string | null;
+  product_category_id?: string | null;
+  product_id?: string | null;
+  supplier_id?: string | null;
+  customer_id?: string | null;
+  customer_group_id?: string | null;
+  country?: string | null;
+  vat_code_id?: string | null;
+  on_date?: string | null;
+}
+
+export function listDeterminationRules(
+  params: DeterminationListParams = {},
+  signal?: AbortSignal,
+): Promise<PageEnvelope<DeterminationRuleOut>> {
+  const query = queryString({
+    page: params.page,
+    page_size: params.pageSize,
+    role: params.role || undefined,
+    transaction_type: params.transactionType || undefined,
+    is_active: params.isActive,
+  });
+  return apiRequest<PageEnvelope<DeterminationRuleOut> | DeterminationRuleOut[]>(
+    `${BASE}/account-determination/rules${query}`,
+    { signal },
+  ).then(normalizePage);
+}
+
+export function getDeterminationRule(
+  ruleId: string,
+  signal?: AbortSignal,
+): Promise<ApiResult<DeterminationRuleOut>> {
+  return apiRequestWithMeta<DeterminationRuleOut>(
+    `${BASE}/account-determination/rules/${ruleId}`,
+    { signal },
+  );
+}
+
+export function createDeterminationRule(
+  input: DeterminationRuleCreateInput,
+): Promise<DeterminationRuleOut> {
+  return apiMutation<DeterminationRuleOut>(
+    `${BASE}/account-determination/rules`,
+    { body: input },
+  );
+}
+
+export async function updateDeterminationRule(
+  ruleId: string,
+  input: DeterminationRuleUpdateInput,
+  etag: string | null,
+): Promise<DeterminationRuleOut> {
+  if (etag) {
+    const result = await apiMutationWithMeta<DeterminationRuleOut>(
+      `${BASE}/account-determination/rules/${ruleId}`,
+      { method: "PATCH", body: input, headers: { "If-Match": etag } },
+    );
+    return result.data;
+  }
+  return apiMutation<DeterminationRuleOut>(
+    `${BASE}/account-determination/rules/${ruleId}`,
+    { method: "PATCH", body: input },
+  );
+}
+
+export function deactivateDeterminationRule(
+  ruleId: string,
+): Promise<DeterminationRuleOut> {
+  return apiMutation<DeterminationRuleOut>(
+    `${BASE}/account-determination/rules/${ruleId}/deactivate`,
+    { body: {} },
+  );
+}
+
+export function getEffectiveAccount(
+  params: EffectiveAccountParams,
+  signal?: AbortSignal,
+): Promise<EffectiveAccountOut> {
+  const query = queryString({
+    role: params.role,
+    transaction_type: params.transactionType,
+    warehouse_id: params.warehouseId || undefined,
+    product_category_id: params.productCategoryId || undefined,
+    product_id: params.productId || undefined,
+    supplier_id: params.supplierId || undefined,
+    customer_id: params.customerId || undefined,
+    customer_group_id: params.customerGroupId || undefined,
+    country: params.country || undefined,
+    vat_code_id: params.vatCodeId || undefined,
+    on_date: params.onDate || undefined,
+  });
+  return apiRequest<EffectiveAccountOut>(
+    `${BASE}/account-determination/effective${query}`,
+    { signal },
+  );
+}
+
+export function simulateDetermination(
+  input: SimulateDeterminationInput,
+): Promise<EffectiveAccountOut> {
+  return apiMutation<EffectiveAccountOut>(
+    `${BASE}/account-determination/simulate`,
+    { body: input },
+  );
 }

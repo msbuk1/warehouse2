@@ -17,6 +17,14 @@ function EditProductRoute() {
       canViewWarehouses={auth.hasPermission(session, "warehouse:warehouse:view")}
       canViewVatCodes={auth.hasPermission(session, "accounting:vat:view")}
       canViewSuppliers={auth.hasPermission(session, "partners:supplier:view")}
+      canViewPostingAccounts={auth.hasPermission(
+        session,
+        "accounting:determination:view",
+      )}
+      canEditPostingAccounts={auth.hasPermission(
+        session,
+        "accounting:determination:edit",
+      )}
     />
   );
 }

@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/entity-picker";
 import { formatMoneyGBP, normalizeMoney2dp } from "@/features/ledger/format";
 import { VatCodePicker } from "@/features/ledger/vat-code-picker";
+import { PostingAccountsPanel } from "@/features/ledger/posting-accounts-panel";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { LookupField } from "@/components/ui/lookup-field";
@@ -45,6 +46,10 @@ export interface CustomerFormPageProps {
   canViewBankDetails: boolean;
   canEditBankDetails: boolean;
   canViewVatCodes: boolean;
+  /** accounting:determination:view — gates the posting-accounts panel. */
+  canViewPostingAccounts?: boolean;
+  /** accounting:determination:edit — gates CHANGE on the panel. */
+  canEditPostingAccounts?: boolean;
 }
 
 const EMPTY_VALUES: CustomerFormValues = {
@@ -154,6 +159,8 @@ export function CustomerFormPage({
   canViewBankDetails,
   canEditBankDetails,
   canViewVatCodes,
+  canViewPostingAccounts,
+  canEditPostingAccounts,
 }: CustomerFormPageProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -741,6 +748,14 @@ export function CustomerFormPage({
               canViewBankDetails={canViewBankDetails}
               canEditBankDetails={canEditBankDetails}
               ordinal="05"
+            />
+
+            <PostingAccountsPanel
+              kind="customer"
+              customerId={customerId}
+              canView={canViewPostingAccounts ?? false}
+              canEdit={canEditPostingAccounts ?? false}
+              ordinal="06"
             />
           </div>
 

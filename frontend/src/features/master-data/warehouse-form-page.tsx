@@ -13,6 +13,7 @@ import { Panel, PanelBody, PanelHead } from "@/components/ui/panel";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/toast";
+import { PostingAccountsPanel } from "@/features/ledger/posting-accounts-panel";
 import type { WarehouseRecord } from "@/lib/api/warehouse";
 import {
   createWarehouse,
@@ -35,6 +36,10 @@ import {
 export interface WarehouseFormPageProps {
   warehouseId?: string;
   canEdit: boolean;
+  /** accounting:determination:view — gates the posting-accounts panel. */
+  canViewPostingAccounts?: boolean;
+  /** accounting:determination:edit — gates CHANGE on the panel. */
+  canEditPostingAccounts?: boolean;
 }
 
 const EMPTY_VALUES: WarehouseFormValues = {
@@ -67,6 +72,8 @@ function formatStamp(value: string | undefined): string {
 export function WarehouseFormPage({
   warehouseId,
   canEdit,
+  canViewPostingAccounts,
+  canEditPostingAccounts,
 }: WarehouseFormPageProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -395,6 +402,14 @@ export function WarehouseFormPage({
                 </Field>
               </div>
             </section>
+
+            <PostingAccountsPanel
+              kind="warehouse"
+              warehouseId={warehouseId}
+              canView={canViewPostingAccounts ?? false}
+              canEdit={canEditPostingAccounts ?? false}
+              ordinal="02"
+            />
           </div>
 
           <aside className="rail" aria-label="Warehouse record rail">

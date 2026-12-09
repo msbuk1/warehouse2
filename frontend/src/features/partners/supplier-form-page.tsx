@@ -18,6 +18,7 @@ import { Panel, PanelBody, PanelHead } from "@/components/ui/panel";
 import { StatusPill } from "@/components/ui/status-pill";
 import { useToast } from "@/components/ui/toast";
 import { VatCodePicker } from "@/features/ledger/vat-code-picker";
+import { PostingAccountsPanel } from "@/features/ledger/posting-accounts-panel";
 import { BankDetailsSection } from "./bank-details-section";
 import {
   createSupplier,
@@ -38,6 +39,10 @@ export interface SupplierFormPageProps {
   canViewBankDetails: boolean;
   canEditBankDetails: boolean;
   canViewVatCodes: boolean;
+  /** accounting:determination:view — gates the posting-accounts panel. */
+  canViewPostingAccounts?: boolean;
+  /** accounting:determination:edit — gates CHANGE on the panel. */
+  canEditPostingAccounts?: boolean;
 }
 
 const EMPTY_VALUES: SupplierFormValues = {
@@ -125,6 +130,8 @@ export function SupplierFormPage({
   canViewBankDetails,
   canEditBankDetails,
   canViewVatCodes,
+  canViewPostingAccounts,
+  canEditPostingAccounts,
 }: SupplierFormPageProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -637,6 +644,14 @@ export function SupplierFormPage({
               canViewBankDetails={canViewBankDetails}
               canEditBankDetails={canEditBankDetails}
               ordinal="05"
+            />
+
+            <PostingAccountsPanel
+              kind="supplier"
+              supplierId={supplierId}
+              canView={canViewPostingAccounts ?? false}
+              canEdit={canEditPostingAccounts ?? false}
+              ordinal="06"
             />
           </div>
 

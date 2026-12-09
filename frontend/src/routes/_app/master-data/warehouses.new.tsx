@@ -17,5 +17,18 @@ export const Route = createFileRoute("/_app/master-data/warehouses/new")({
 });
 
 function NewWarehouseRoute() {
-  return <WarehouseFormPage canEdit />;
+  const { auth, session } = Route.useRouteContext();
+  return (
+    <WarehouseFormPage
+      canEdit
+      canViewPostingAccounts={auth.hasPermission(
+        session,
+        "accounting:determination:view",
+      )}
+      canEditPostingAccounts={auth.hasPermission(
+        session,
+        "accounting:determination:edit",
+      )}
+    />
+  );
 }

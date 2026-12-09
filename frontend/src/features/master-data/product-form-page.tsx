@@ -41,6 +41,7 @@ import {
   updateProductWarehouse,
 } from "@/lib/api/catalog";
 import { VatCodePicker } from "@/features/ledger/vat-code-picker";
+import { PostingAccountsPanel } from "@/features/ledger/posting-accounts-panel";
 import type { SupplierOut } from "@/features/partners/api";
 import { suppliersQueryOptions } from "@/features/partners/queries";
 import type { WarehouseRecord } from "@/lib/api/warehouse";
@@ -80,6 +81,10 @@ export interface ProductFormPageProps {
   canViewWarehouses: boolean;
   canViewVatCodes: boolean;
   canViewSuppliers: boolean;
+  /** accounting:determination:view — gates the posting-accounts panel. */
+  canViewPostingAccounts?: boolean;
+  /** accounting:determination:edit — gates CHANGE on the panel. */
+  canEditPostingAccounts?: boolean;
 }
 
 function toThreeDp(value: string): string {
@@ -149,6 +154,8 @@ export function ProductFormPage({
   canViewWarehouses,
   canViewVatCodes,
   canViewSuppliers,
+  canViewPostingAccounts,
+  canEditPostingAccounts,
 }: ProductFormPageProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -1957,6 +1964,14 @@ export function ProductFormPage({
                 </>
               )}
             </section>
+
+            <PostingAccountsPanel
+              kind="product"
+              productId={productId}
+              canView={canViewPostingAccounts ?? false}
+              canEdit={canEditPostingAccounts ?? false}
+              ordinal="07"
+            />
           </div>
 
           <aside className="rail" aria-label="Product record rail">

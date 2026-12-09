@@ -24,6 +24,7 @@ import {
   type VatRateOut,
 } from "./api";
 import { VAT_APPLIES_TO, VAT_CATEGORIES } from "./constants";
+import { PostingAccountsPanel } from "./posting-accounts-panel";
 import { apiErrorMessage, conflictField, isConflict } from "./errors";
 import { formatDate } from "./format";
 import {
@@ -40,6 +41,10 @@ import {
 export interface VatCodeFormPageProps {
   vatCodeId?: string;
   canEdit: boolean;
+  /** accounting:determination:view — gates the posting-accounts panel. */
+  canViewPostingAccounts?: boolean;
+  /** accounting:determination:edit — gates CHANGE on the panel. */
+  canEditPostingAccounts?: boolean;
 }
 
 const EMPTY_VALUES: VatCodeFormValues = {
@@ -70,7 +75,12 @@ function toFormValues(vatCode: VatCodeOut): VatCodeFormValues {
   };
 }
 
-export function VatCodeFormPage({ vatCodeId, canEdit }: VatCodeFormPageProps) {
+export function VatCodeFormPage({
+  vatCodeId,
+  canEdit,
+  canViewPostingAccounts,
+  canEditPostingAccounts,
+}: VatCodeFormPageProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { showToast } = useToast();
@@ -629,6 +639,14 @@ export function VatCodeFormPage({ vatCodeId, canEdit }: VatCodeFormPageProps) {
                 ) : null}
               </section>
             ) : null}
+
+            <PostingAccountsPanel
+              kind="vatCode"
+              vatCodeId={vatCodeId}
+              canView={canViewPostingAccounts ?? false}
+              canEdit={canEditPostingAccounts ?? false}
+              ordinal={editing ? "04" : "03"}
+            />
           </div>
 
           <aside className="rail" aria-label="VAT code record rail">

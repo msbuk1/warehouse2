@@ -13,6 +13,10 @@ function JournalDetailRoute() {
     <JournalDetailPage
       journalId={journalId}
       canReverse={auth.hasPermission(session, "accounting:journal:reverse")}
+      canCancelScheduledReversal={
+        auth.hasPermission(session, "accounting:recurring:post") ||
+        auth.hasPermission(session, "accounting:period:reopen")
+      }
     />
   );
 }

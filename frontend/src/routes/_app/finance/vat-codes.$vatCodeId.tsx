@@ -13,6 +13,14 @@ function EditVatCodeRoute() {
     <VatCodeFormPage
       vatCodeId={vatCodeId}
       canEdit={auth.hasPermission(session, "accounting:vat:edit")}
+      canViewPostingAccounts={auth.hasPermission(
+        session,
+        "accounting:determination:view",
+      )}
+      canEditPostingAccounts={auth.hasPermission(
+        session,
+        "accounting:determination:edit",
+      )}
     />
   );
 }

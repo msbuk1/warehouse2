@@ -15,6 +15,14 @@ function EditProductCategoryRoute() {
     <ProductCategoryFormPage
       categoryId={categoryId}
       canEdit={auth.hasPermission(session, "catalog:product:edit")}
+      canViewPostingAccounts={auth.hasPermission(
+        session,
+        "accounting:determination:view",
+      )}
+      canEditPostingAccounts={auth.hasPermission(
+        session,
+        "accounting:determination:edit",
+      )}
     />
   );
 }

@@ -22,9 +22,14 @@ import { Route as AppAdminBreakGlassRouteImport } from './routes/_app/admin/brea
 import { Route as AppAdminRolesRouteImport } from './routes/_app/admin/roles'
 import { Route as AppAdminUsersRouteImport } from './routes/_app/admin/users'
 import { Route as AppFinanceAccountsRouteImport } from './routes/_app/finance/accounts'
+import { Route as AppFinanceDeterminationRouteImport } from './routes/_app/finance/determination'
 import { Route as AppFinanceJournalsRouteImport } from './routes/_app/finance/journals'
 import { Route as AppFinancePeriodsRouteImport } from './routes/_app/finance/periods'
+import { Route as AppFinanceRecurringRouteImport } from './routes/_app/finance/recurring'
+import { Route as AppFinanceSimulateRouteImport } from './routes/_app/finance/simulate'
+import { Route as AppFinanceTemplatesRouteImport } from './routes/_app/finance/templates'
 import { Route as AppFinanceVatCodesRouteImport } from './routes/_app/finance/vat-codes'
+import { Route as AppFinanceWorkbenchRouteImport } from './routes/_app/finance/workbench'
 import { Route as AppInventoryProductsRouteImport } from './routes/_app/inventory/products'
 import { Route as AppMasterDataCustomerGroupsRouteImport } from './routes/_app/master-data/customer-groups'
 import { Route as AppMasterDataCustomersRouteImport } from './routes/_app/master-data/customers'
@@ -42,9 +47,18 @@ import { Route as AppAdminUsersNewRouteImport } from './routes/_app/admin/users.
 import { Route as AppFinanceAccountsIndexRouteImport } from './routes/_app/finance/accounts.index'
 import { Route as AppFinanceAccountsAccountIdRouteImport } from './routes/_app/finance/accounts.$accountId'
 import { Route as AppFinanceAccountsNewRouteImport } from './routes/_app/finance/accounts.new'
+import { Route as AppFinanceDeterminationIndexRouteImport } from './routes/_app/finance/determination.index'
+import { Route as AppFinanceDeterminationRuleIdRouteImport } from './routes/_app/finance/determination.$ruleId'
+import { Route as AppFinanceDeterminationNewRouteImport } from './routes/_app/finance/determination.new'
 import { Route as AppFinanceJournalsIndexRouteImport } from './routes/_app/finance/journals.index'
 import { Route as AppFinanceJournalsJournalIdRouteImport } from './routes/_app/finance/journals.$journalId'
 import { Route as AppFinanceJournalsNewRouteImport } from './routes/_app/finance/journals.new'
+import { Route as AppFinanceRecurringIndexRouteImport } from './routes/_app/finance/recurring.index'
+import { Route as AppFinanceRecurringRecurringIdRouteImport } from './routes/_app/finance/recurring.$recurringId'
+import { Route as AppFinanceRecurringNewRouteImport } from './routes/_app/finance/recurring.new'
+import { Route as AppFinanceTemplatesIndexRouteImport } from './routes/_app/finance/templates.index'
+import { Route as AppFinanceTemplatesTemplateIdRouteImport } from './routes/_app/finance/templates.$templateId'
+import { Route as AppFinanceTemplatesNewRouteImport } from './routes/_app/finance/templates.new'
 import { Route as AppFinanceVatCodesIndexRouteImport } from './routes/_app/finance/vat-codes.index'
 import { Route as AppFinanceVatCodesVatCodeIdRouteImport } from './routes/_app/finance/vat-codes.$vatCodeId'
 import { Route as AppFinanceVatCodesNewRouteImport } from './routes/_app/finance/vat-codes.new'
@@ -146,6 +160,11 @@ const AppFinanceAccountsRoute = AppFinanceAccountsRouteImport.update({
   path: '/finance/accounts',
   getParentRoute: () => AppRoute,
 } as any)
+const AppFinanceDeterminationRoute = AppFinanceDeterminationRouteImport.update({
+  id: '/finance/determination',
+  path: '/finance/determination',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppFinanceJournalsRoute = AppFinanceJournalsRouteImport.update({
   id: '/finance/journals',
   path: '/finance/journals',
@@ -156,9 +175,29 @@ const AppFinancePeriodsRoute = AppFinancePeriodsRouteImport.update({
   path: '/finance/periods',
   getParentRoute: () => AppRoute,
 } as any)
+const AppFinanceRecurringRoute = AppFinanceRecurringRouteImport.update({
+  id: '/finance/recurring',
+  path: '/finance/recurring',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppFinanceSimulateRoute = AppFinanceSimulateRouteImport.update({
+  id: '/finance/simulate',
+  path: '/finance/simulate',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppFinanceTemplatesRoute = AppFinanceTemplatesRouteImport.update({
+  id: '/finance/templates',
+  path: '/finance/templates',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppFinanceVatCodesRoute = AppFinanceVatCodesRouteImport.update({
   id: '/finance/vat-codes',
   path: '/finance/vat-codes',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppFinanceWorkbenchRoute = AppFinanceWorkbenchRouteImport.update({
+  id: '/finance/workbench',
+  path: '/finance/workbench',
   getParentRoute: () => AppRoute,
 } as any)
 const AppInventoryProductsRoute = AppInventoryProductsRouteImport.update({
@@ -252,6 +291,24 @@ const AppFinanceAccountsNewRoute = AppFinanceAccountsNewRouteImport.update({
   path: '/new',
   getParentRoute: () => AppFinanceAccountsRoute,
 } as any)
+const AppFinanceDeterminationIndexRoute =
+  AppFinanceDeterminationIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AppFinanceDeterminationRoute,
+  } as any)
+const AppFinanceDeterminationRuleIdRoute =
+  AppFinanceDeterminationRuleIdRouteImport.update({
+    id: '/$ruleId',
+    path: '/$ruleId',
+    getParentRoute: () => AppFinanceDeterminationRoute,
+  } as any)
+const AppFinanceDeterminationNewRoute =
+  AppFinanceDeterminationNewRouteImport.update({
+    id: '/new',
+    path: '/new',
+    getParentRoute: () => AppFinanceDeterminationRoute,
+  } as any)
 const AppFinanceJournalsIndexRoute = AppFinanceJournalsIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -267,6 +324,40 @@ const AppFinanceJournalsNewRoute = AppFinanceJournalsNewRouteImport.update({
   id: '/new',
   path: '/new',
   getParentRoute: () => AppFinanceJournalsRoute,
+} as any)
+const AppFinanceRecurringIndexRoute =
+  AppFinanceRecurringIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AppFinanceRecurringRoute,
+  } as any)
+const AppFinanceRecurringRecurringIdRoute =
+  AppFinanceRecurringRecurringIdRouteImport.update({
+    id: '/$recurringId',
+    path: '/$recurringId',
+    getParentRoute: () => AppFinanceRecurringRoute,
+  } as any)
+const AppFinanceRecurringNewRoute = AppFinanceRecurringNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => AppFinanceRecurringRoute,
+} as any)
+const AppFinanceTemplatesIndexRoute =
+  AppFinanceTemplatesIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AppFinanceTemplatesRoute,
+  } as any)
+const AppFinanceTemplatesTemplateIdRoute =
+  AppFinanceTemplatesTemplateIdRouteImport.update({
+    id: '/$templateId',
+    path: '/$templateId',
+    getParentRoute: () => AppFinanceTemplatesRoute,
+  } as any)
+const AppFinanceTemplatesNewRoute = AppFinanceTemplatesNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => AppFinanceTemplatesRoute,
 } as any)
 const AppFinanceVatCodesIndexRoute = AppFinanceVatCodesIndexRouteImport.update({
   id: '/',
@@ -492,9 +583,14 @@ export interface FileRoutesByFullPath {
   '/admin/roles': typeof AppAdminRolesRoute
   '/admin/users': typeof AppAdminUsersRouteWithChildren
   '/finance/accounts': typeof AppFinanceAccountsRouteWithChildren
+  '/finance/determination': typeof AppFinanceDeterminationRouteWithChildren
   '/finance/journals': typeof AppFinanceJournalsRouteWithChildren
   '/finance/periods': typeof AppFinancePeriodsRoute
+  '/finance/recurring': typeof AppFinanceRecurringRouteWithChildren
+  '/finance/simulate': typeof AppFinanceSimulateRoute
+  '/finance/templates': typeof AppFinanceTemplatesRouteWithChildren
   '/finance/vat-codes': typeof AppFinanceVatCodesRouteWithChildren
+  '/finance/workbench': typeof AppFinanceWorkbenchRoute
   '/inventory/products': typeof AppInventoryProductsRouteWithChildren
   '/master-data/customer-groups': typeof AppMasterDataCustomerGroupsRouteWithChildren
   '/master-data/customers': typeof AppMasterDataCustomersRouteWithChildren
@@ -510,8 +606,14 @@ export interface FileRoutesByFullPath {
   '/admin/users/new': typeof AppAdminUsersNewRoute
   '/finance/accounts/$accountId': typeof AppFinanceAccountsAccountIdRoute
   '/finance/accounts/new': typeof AppFinanceAccountsNewRoute
+  '/finance/determination/$ruleId': typeof AppFinanceDeterminationRuleIdRoute
+  '/finance/determination/new': typeof AppFinanceDeterminationNewRoute
   '/finance/journals/$journalId': typeof AppFinanceJournalsJournalIdRoute
   '/finance/journals/new': typeof AppFinanceJournalsNewRoute
+  '/finance/recurring/$recurringId': typeof AppFinanceRecurringRecurringIdRoute
+  '/finance/recurring/new': typeof AppFinanceRecurringNewRoute
+  '/finance/templates/$templateId': typeof AppFinanceTemplatesTemplateIdRoute
+  '/finance/templates/new': typeof AppFinanceTemplatesNewRoute
   '/finance/vat-codes/$vatCodeId': typeof AppFinanceVatCodesVatCodeIdRoute
   '/finance/vat-codes/new': typeof AppFinanceVatCodesNewRoute
   '/inventory/products/$productId': typeof AppInventoryProductsProductIdRoute
@@ -538,7 +640,10 @@ export interface FileRoutesByFullPath {
   '/master-data/warehouses/new': typeof AppMasterDataWarehousesNewRoute
   '/admin/users/': typeof AppAdminUsersIndexRoute
   '/finance/accounts/': typeof AppFinanceAccountsIndexRoute
+  '/finance/determination/': typeof AppFinanceDeterminationIndexRoute
   '/finance/journals/': typeof AppFinanceJournalsIndexRoute
+  '/finance/recurring/': typeof AppFinanceRecurringIndexRoute
+  '/finance/templates/': typeof AppFinanceTemplatesIndexRoute
   '/finance/vat-codes/': typeof AppFinanceVatCodesIndexRoute
   '/inventory/products/': typeof AppInventoryProductsIndexRoute
   '/master-data/customer-groups/': typeof AppMasterDataCustomerGroupsIndexRoute
@@ -564,12 +669,20 @@ export interface FileRoutesByTo {
   '/admin/break-glass': typeof AppAdminBreakGlassRoute
   '/admin/roles': typeof AppAdminRolesRoute
   '/finance/periods': typeof AppFinancePeriodsRoute
+  '/finance/simulate': typeof AppFinanceSimulateRoute
+  '/finance/workbench': typeof AppFinanceWorkbenchRoute
   '/admin/users/$userId': typeof AppAdminUsersUserIdRoute
   '/admin/users/new': typeof AppAdminUsersNewRoute
   '/finance/accounts/$accountId': typeof AppFinanceAccountsAccountIdRoute
   '/finance/accounts/new': typeof AppFinanceAccountsNewRoute
+  '/finance/determination/$ruleId': typeof AppFinanceDeterminationRuleIdRoute
+  '/finance/determination/new': typeof AppFinanceDeterminationNewRoute
   '/finance/journals/$journalId': typeof AppFinanceJournalsJournalIdRoute
   '/finance/journals/new': typeof AppFinanceJournalsNewRoute
+  '/finance/recurring/$recurringId': typeof AppFinanceRecurringRecurringIdRoute
+  '/finance/recurring/new': typeof AppFinanceRecurringNewRoute
+  '/finance/templates/$templateId': typeof AppFinanceTemplatesTemplateIdRoute
+  '/finance/templates/new': typeof AppFinanceTemplatesNewRoute
   '/finance/vat-codes/$vatCodeId': typeof AppFinanceVatCodesVatCodeIdRoute
   '/finance/vat-codes/new': typeof AppFinanceVatCodesNewRoute
   '/inventory/products/$productId': typeof AppInventoryProductsProductIdRoute
@@ -596,7 +709,10 @@ export interface FileRoutesByTo {
   '/master-data/warehouses/new': typeof AppMasterDataWarehousesNewRoute
   '/admin/users': typeof AppAdminUsersIndexRoute
   '/finance/accounts': typeof AppFinanceAccountsIndexRoute
+  '/finance/determination': typeof AppFinanceDeterminationIndexRoute
   '/finance/journals': typeof AppFinanceJournalsIndexRoute
+  '/finance/recurring': typeof AppFinanceRecurringIndexRoute
+  '/finance/templates': typeof AppFinanceTemplatesIndexRoute
   '/finance/vat-codes': typeof AppFinanceVatCodesIndexRoute
   '/inventory/products': typeof AppInventoryProductsIndexRoute
   '/master-data/customer-groups': typeof AppMasterDataCustomerGroupsIndexRoute
@@ -625,9 +741,14 @@ export interface FileRoutesById {
   '/_app/admin/roles': typeof AppAdminRolesRoute
   '/_app/admin/users': typeof AppAdminUsersRouteWithChildren
   '/_app/finance/accounts': typeof AppFinanceAccountsRouteWithChildren
+  '/_app/finance/determination': typeof AppFinanceDeterminationRouteWithChildren
   '/_app/finance/journals': typeof AppFinanceJournalsRouteWithChildren
   '/_app/finance/periods': typeof AppFinancePeriodsRoute
+  '/_app/finance/recurring': typeof AppFinanceRecurringRouteWithChildren
+  '/_app/finance/simulate': typeof AppFinanceSimulateRoute
+  '/_app/finance/templates': typeof AppFinanceTemplatesRouteWithChildren
   '/_app/finance/vat-codes': typeof AppFinanceVatCodesRouteWithChildren
+  '/_app/finance/workbench': typeof AppFinanceWorkbenchRoute
   '/_app/inventory/products': typeof AppInventoryProductsRouteWithChildren
   '/_app/master-data/customer-groups': typeof AppMasterDataCustomerGroupsRouteWithChildren
   '/_app/master-data/customers': typeof AppMasterDataCustomersRouteWithChildren
@@ -643,8 +764,14 @@ export interface FileRoutesById {
   '/_app/admin/users/new': typeof AppAdminUsersNewRoute
   '/_app/finance/accounts/$accountId': typeof AppFinanceAccountsAccountIdRoute
   '/_app/finance/accounts/new': typeof AppFinanceAccountsNewRoute
+  '/_app/finance/determination/$ruleId': typeof AppFinanceDeterminationRuleIdRoute
+  '/_app/finance/determination/new': typeof AppFinanceDeterminationNewRoute
   '/_app/finance/journals/$journalId': typeof AppFinanceJournalsJournalIdRoute
   '/_app/finance/journals/new': typeof AppFinanceJournalsNewRoute
+  '/_app/finance/recurring/$recurringId': typeof AppFinanceRecurringRecurringIdRoute
+  '/_app/finance/recurring/new': typeof AppFinanceRecurringNewRoute
+  '/_app/finance/templates/$templateId': typeof AppFinanceTemplatesTemplateIdRoute
+  '/_app/finance/templates/new': typeof AppFinanceTemplatesNewRoute
   '/_app/finance/vat-codes/$vatCodeId': typeof AppFinanceVatCodesVatCodeIdRoute
   '/_app/finance/vat-codes/new': typeof AppFinanceVatCodesNewRoute
   '/_app/inventory/products/$productId': typeof AppInventoryProductsProductIdRoute
@@ -671,7 +798,10 @@ export interface FileRoutesById {
   '/_app/master-data/warehouses/new': typeof AppMasterDataWarehousesNewRoute
   '/_app/admin/users/': typeof AppAdminUsersIndexRoute
   '/_app/finance/accounts/': typeof AppFinanceAccountsIndexRoute
+  '/_app/finance/determination/': typeof AppFinanceDeterminationIndexRoute
   '/_app/finance/journals/': typeof AppFinanceJournalsIndexRoute
+  '/_app/finance/recurring/': typeof AppFinanceRecurringIndexRoute
+  '/_app/finance/templates/': typeof AppFinanceTemplatesIndexRoute
   '/_app/finance/vat-codes/': typeof AppFinanceVatCodesIndexRoute
   '/_app/inventory/products/': typeof AppInventoryProductsIndexRoute
   '/_app/master-data/customer-groups/': typeof AppMasterDataCustomerGroupsIndexRoute
@@ -700,9 +830,14 @@ export interface FileRouteTypes {
     | '/admin/roles'
     | '/admin/users'
     | '/finance/accounts'
+    | '/finance/determination'
     | '/finance/journals'
     | '/finance/periods'
+    | '/finance/recurring'
+    | '/finance/simulate'
+    | '/finance/templates'
     | '/finance/vat-codes'
+    | '/finance/workbench'
     | '/inventory/products'
     | '/master-data/customer-groups'
     | '/master-data/customers'
@@ -718,8 +853,14 @@ export interface FileRouteTypes {
     | '/admin/users/new'
     | '/finance/accounts/$accountId'
     | '/finance/accounts/new'
+    | '/finance/determination/$ruleId'
+    | '/finance/determination/new'
     | '/finance/journals/$journalId'
     | '/finance/journals/new'
+    | '/finance/recurring/$recurringId'
+    | '/finance/recurring/new'
+    | '/finance/templates/$templateId'
+    | '/finance/templates/new'
     | '/finance/vat-codes/$vatCodeId'
     | '/finance/vat-codes/new'
     | '/inventory/products/$productId'
@@ -746,7 +887,10 @@ export interface FileRouteTypes {
     | '/master-data/warehouses/new'
     | '/admin/users/'
     | '/finance/accounts/'
+    | '/finance/determination/'
     | '/finance/journals/'
+    | '/finance/recurring/'
+    | '/finance/templates/'
     | '/finance/vat-codes/'
     | '/inventory/products/'
     | '/master-data/customer-groups/'
@@ -772,12 +916,20 @@ export interface FileRouteTypes {
     | '/admin/break-glass'
     | '/admin/roles'
     | '/finance/periods'
+    | '/finance/simulate'
+    | '/finance/workbench'
     | '/admin/users/$userId'
     | '/admin/users/new'
     | '/finance/accounts/$accountId'
     | '/finance/accounts/new'
+    | '/finance/determination/$ruleId'
+    | '/finance/determination/new'
     | '/finance/journals/$journalId'
     | '/finance/journals/new'
+    | '/finance/recurring/$recurringId'
+    | '/finance/recurring/new'
+    | '/finance/templates/$templateId'
+    | '/finance/templates/new'
     | '/finance/vat-codes/$vatCodeId'
     | '/finance/vat-codes/new'
     | '/inventory/products/$productId'
@@ -804,7 +956,10 @@ export interface FileRouteTypes {
     | '/master-data/warehouses/new'
     | '/admin/users'
     | '/finance/accounts'
+    | '/finance/determination'
     | '/finance/journals'
+    | '/finance/recurring'
+    | '/finance/templates'
     | '/finance/vat-codes'
     | '/inventory/products'
     | '/master-data/customer-groups'
@@ -832,9 +987,14 @@ export interface FileRouteTypes {
     | '/_app/admin/roles'
     | '/_app/admin/users'
     | '/_app/finance/accounts'
+    | '/_app/finance/determination'
     | '/_app/finance/journals'
     | '/_app/finance/periods'
+    | '/_app/finance/recurring'
+    | '/_app/finance/simulate'
+    | '/_app/finance/templates'
     | '/_app/finance/vat-codes'
+    | '/_app/finance/workbench'
     | '/_app/inventory/products'
     | '/_app/master-data/customer-groups'
     | '/_app/master-data/customers'
@@ -850,8 +1010,14 @@ export interface FileRouteTypes {
     | '/_app/admin/users/new'
     | '/_app/finance/accounts/$accountId'
     | '/_app/finance/accounts/new'
+    | '/_app/finance/determination/$ruleId'
+    | '/_app/finance/determination/new'
     | '/_app/finance/journals/$journalId'
     | '/_app/finance/journals/new'
+    | '/_app/finance/recurring/$recurringId'
+    | '/_app/finance/recurring/new'
+    | '/_app/finance/templates/$templateId'
+    | '/_app/finance/templates/new'
     | '/_app/finance/vat-codes/$vatCodeId'
     | '/_app/finance/vat-codes/new'
     | '/_app/inventory/products/$productId'
@@ -878,7 +1044,10 @@ export interface FileRouteTypes {
     | '/_app/master-data/warehouses/new'
     | '/_app/admin/users/'
     | '/_app/finance/accounts/'
+    | '/_app/finance/determination/'
     | '/_app/finance/journals/'
+    | '/_app/finance/recurring/'
+    | '/_app/finance/templates/'
     | '/_app/finance/vat-codes/'
     | '/_app/inventory/products/'
     | '/_app/master-data/customer-groups/'
@@ -993,6 +1162,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppFinanceAccountsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/finance/determination': {
+      id: '/_app/finance/determination'
+      path: '/finance/determination'
+      fullPath: '/finance/determination'
+      preLoaderRoute: typeof AppFinanceDeterminationRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/finance/journals': {
       id: '/_app/finance/journals'
       path: '/finance/journals'
@@ -1007,11 +1183,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppFinancePeriodsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/finance/recurring': {
+      id: '/_app/finance/recurring'
+      path: '/finance/recurring'
+      fullPath: '/finance/recurring'
+      preLoaderRoute: typeof AppFinanceRecurringRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/finance/simulate': {
+      id: '/_app/finance/simulate'
+      path: '/finance/simulate'
+      fullPath: '/finance/simulate'
+      preLoaderRoute: typeof AppFinanceSimulateRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/finance/templates': {
+      id: '/_app/finance/templates'
+      path: '/finance/templates'
+      fullPath: '/finance/templates'
+      preLoaderRoute: typeof AppFinanceTemplatesRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/finance/vat-codes': {
       id: '/_app/finance/vat-codes'
       path: '/finance/vat-codes'
       fullPath: '/finance/vat-codes'
       preLoaderRoute: typeof AppFinanceVatCodesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/finance/workbench': {
+      id: '/_app/finance/workbench'
+      path: '/finance/workbench'
+      fullPath: '/finance/workbench'
+      preLoaderRoute: typeof AppFinanceWorkbenchRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/inventory/products': {
@@ -1133,6 +1337,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppFinanceAccountsNewRouteImport
       parentRoute: typeof AppFinanceAccountsRoute
     }
+    '/_app/finance/determination/': {
+      id: '/_app/finance/determination/'
+      path: '/'
+      fullPath: '/finance/determination/'
+      preLoaderRoute: typeof AppFinanceDeterminationIndexRouteImport
+      parentRoute: typeof AppFinanceDeterminationRoute
+    }
+    '/_app/finance/determination/$ruleId': {
+      id: '/_app/finance/determination/$ruleId'
+      path: '/$ruleId'
+      fullPath: '/finance/determination/$ruleId'
+      preLoaderRoute: typeof AppFinanceDeterminationRuleIdRouteImport
+      parentRoute: typeof AppFinanceDeterminationRoute
+    }
+    '/_app/finance/determination/new': {
+      id: '/_app/finance/determination/new'
+      path: '/new'
+      fullPath: '/finance/determination/new'
+      preLoaderRoute: typeof AppFinanceDeterminationNewRouteImport
+      parentRoute: typeof AppFinanceDeterminationRoute
+    }
     '/_app/finance/journals/': {
       id: '/_app/finance/journals/'
       path: '/'
@@ -1153,6 +1378,48 @@ declare module '@tanstack/react-router' {
       fullPath: '/finance/journals/new'
       preLoaderRoute: typeof AppFinanceJournalsNewRouteImport
       parentRoute: typeof AppFinanceJournalsRoute
+    }
+    '/_app/finance/recurring/': {
+      id: '/_app/finance/recurring/'
+      path: '/'
+      fullPath: '/finance/recurring/'
+      preLoaderRoute: typeof AppFinanceRecurringIndexRouteImport
+      parentRoute: typeof AppFinanceRecurringRoute
+    }
+    '/_app/finance/recurring/$recurringId': {
+      id: '/_app/finance/recurring/$recurringId'
+      path: '/$recurringId'
+      fullPath: '/finance/recurring/$recurringId'
+      preLoaderRoute: typeof AppFinanceRecurringRecurringIdRouteImport
+      parentRoute: typeof AppFinanceRecurringRoute
+    }
+    '/_app/finance/recurring/new': {
+      id: '/_app/finance/recurring/new'
+      path: '/new'
+      fullPath: '/finance/recurring/new'
+      preLoaderRoute: typeof AppFinanceRecurringNewRouteImport
+      parentRoute: typeof AppFinanceRecurringRoute
+    }
+    '/_app/finance/templates/': {
+      id: '/_app/finance/templates/'
+      path: '/'
+      fullPath: '/finance/templates/'
+      preLoaderRoute: typeof AppFinanceTemplatesIndexRouteImport
+      parentRoute: typeof AppFinanceTemplatesRoute
+    }
+    '/_app/finance/templates/$templateId': {
+      id: '/_app/finance/templates/$templateId'
+      path: '/$templateId'
+      fullPath: '/finance/templates/$templateId'
+      preLoaderRoute: typeof AppFinanceTemplatesTemplateIdRouteImport
+      parentRoute: typeof AppFinanceTemplatesRoute
+    }
+    '/_app/finance/templates/new': {
+      id: '/_app/finance/templates/new'
+      path: '/new'
+      fullPath: '/finance/templates/new'
+      preLoaderRoute: typeof AppFinanceTemplatesNewRouteImport
+      parentRoute: typeof AppFinanceTemplatesRoute
     }
     '/_app/finance/vat-codes/': {
       id: '/_app/finance/vat-codes/'
@@ -1440,6 +1707,24 @@ const AppFinanceAccountsRouteChildren: AppFinanceAccountsRouteChildren = {
 const AppFinanceAccountsRouteWithChildren =
   AppFinanceAccountsRoute._addFileChildren(AppFinanceAccountsRouteChildren)
 
+interface AppFinanceDeterminationRouteChildren {
+  AppFinanceDeterminationRuleIdRoute: typeof AppFinanceDeterminationRuleIdRoute
+  AppFinanceDeterminationNewRoute: typeof AppFinanceDeterminationNewRoute
+  AppFinanceDeterminationIndexRoute: typeof AppFinanceDeterminationIndexRoute
+}
+
+const AppFinanceDeterminationRouteChildren: AppFinanceDeterminationRouteChildren =
+  {
+    AppFinanceDeterminationRuleIdRoute: AppFinanceDeterminationRuleIdRoute,
+    AppFinanceDeterminationNewRoute: AppFinanceDeterminationNewRoute,
+    AppFinanceDeterminationIndexRoute: AppFinanceDeterminationIndexRoute,
+  }
+
+const AppFinanceDeterminationRouteWithChildren =
+  AppFinanceDeterminationRoute._addFileChildren(
+    AppFinanceDeterminationRouteChildren,
+  )
+
 interface AppFinanceJournalsRouteChildren {
   AppFinanceJournalsJournalIdRoute: typeof AppFinanceJournalsJournalIdRoute
   AppFinanceJournalsNewRoute: typeof AppFinanceJournalsNewRoute
@@ -1454,6 +1739,36 @@ const AppFinanceJournalsRouteChildren: AppFinanceJournalsRouteChildren = {
 
 const AppFinanceJournalsRouteWithChildren =
   AppFinanceJournalsRoute._addFileChildren(AppFinanceJournalsRouteChildren)
+
+interface AppFinanceRecurringRouteChildren {
+  AppFinanceRecurringRecurringIdRoute: typeof AppFinanceRecurringRecurringIdRoute
+  AppFinanceRecurringNewRoute: typeof AppFinanceRecurringNewRoute
+  AppFinanceRecurringIndexRoute: typeof AppFinanceRecurringIndexRoute
+}
+
+const AppFinanceRecurringRouteChildren: AppFinanceRecurringRouteChildren = {
+  AppFinanceRecurringRecurringIdRoute: AppFinanceRecurringRecurringIdRoute,
+  AppFinanceRecurringNewRoute: AppFinanceRecurringNewRoute,
+  AppFinanceRecurringIndexRoute: AppFinanceRecurringIndexRoute,
+}
+
+const AppFinanceRecurringRouteWithChildren =
+  AppFinanceRecurringRoute._addFileChildren(AppFinanceRecurringRouteChildren)
+
+interface AppFinanceTemplatesRouteChildren {
+  AppFinanceTemplatesTemplateIdRoute: typeof AppFinanceTemplatesTemplateIdRoute
+  AppFinanceTemplatesNewRoute: typeof AppFinanceTemplatesNewRoute
+  AppFinanceTemplatesIndexRoute: typeof AppFinanceTemplatesIndexRoute
+}
+
+const AppFinanceTemplatesRouteChildren: AppFinanceTemplatesRouteChildren = {
+  AppFinanceTemplatesTemplateIdRoute: AppFinanceTemplatesTemplateIdRoute,
+  AppFinanceTemplatesNewRoute: AppFinanceTemplatesNewRoute,
+  AppFinanceTemplatesIndexRoute: AppFinanceTemplatesIndexRoute,
+}
+
+const AppFinanceTemplatesRouteWithChildren =
+  AppFinanceTemplatesRoute._addFileChildren(AppFinanceTemplatesRouteChildren)
 
 interface AppFinanceVatCodesRouteChildren {
   AppFinanceVatCodesVatCodeIdRoute: typeof AppFinanceVatCodesVatCodeIdRoute
@@ -1684,9 +1999,14 @@ interface AppRouteChildren {
   AppAdminRolesRoute: typeof AppAdminRolesRoute
   AppAdminUsersRoute: typeof AppAdminUsersRouteWithChildren
   AppFinanceAccountsRoute: typeof AppFinanceAccountsRouteWithChildren
+  AppFinanceDeterminationRoute: typeof AppFinanceDeterminationRouteWithChildren
   AppFinanceJournalsRoute: typeof AppFinanceJournalsRouteWithChildren
   AppFinancePeriodsRoute: typeof AppFinancePeriodsRoute
+  AppFinanceRecurringRoute: typeof AppFinanceRecurringRouteWithChildren
+  AppFinanceSimulateRoute: typeof AppFinanceSimulateRoute
+  AppFinanceTemplatesRoute: typeof AppFinanceTemplatesRouteWithChildren
   AppFinanceVatCodesRoute: typeof AppFinanceVatCodesRouteWithChildren
+  AppFinanceWorkbenchRoute: typeof AppFinanceWorkbenchRoute
   AppInventoryProductsRoute: typeof AppInventoryProductsRouteWithChildren
   AppMasterDataCustomerGroupsRoute: typeof AppMasterDataCustomerGroupsRouteWithChildren
   AppMasterDataCustomersRoute: typeof AppMasterDataCustomersRouteWithChildren
@@ -1710,9 +2030,14 @@ const AppRouteChildren: AppRouteChildren = {
   AppAdminRolesRoute: AppAdminRolesRoute,
   AppAdminUsersRoute: AppAdminUsersRouteWithChildren,
   AppFinanceAccountsRoute: AppFinanceAccountsRouteWithChildren,
+  AppFinanceDeterminationRoute: AppFinanceDeterminationRouteWithChildren,
   AppFinanceJournalsRoute: AppFinanceJournalsRouteWithChildren,
   AppFinancePeriodsRoute: AppFinancePeriodsRoute,
+  AppFinanceRecurringRoute: AppFinanceRecurringRouteWithChildren,
+  AppFinanceSimulateRoute: AppFinanceSimulateRoute,
+  AppFinanceTemplatesRoute: AppFinanceTemplatesRouteWithChildren,
   AppFinanceVatCodesRoute: AppFinanceVatCodesRouteWithChildren,
+  AppFinanceWorkbenchRoute: AppFinanceWorkbenchRoute,
   AppInventoryProductsRoute: AppInventoryProductsRouteWithChildren,
   AppMasterDataCustomerGroupsRoute:
     AppMasterDataCustomerGroupsRouteWithChildren,

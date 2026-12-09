@@ -15,6 +15,14 @@ function EditWarehouseRoute() {
     <WarehouseFormPage
       warehouseId={warehouseId}
       canEdit={auth.hasPermission(session, "warehouse:warehouse:edit")}
+      canViewPostingAccounts={auth.hasPermission(
+        session,
+        "accounting:determination:view",
+      )}
+      canEditPostingAccounts={auth.hasPermission(
+        session,
+        "accounting:determination:edit",
+      )}
     />
   );
 }

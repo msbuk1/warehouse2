@@ -90,3 +90,86 @@ export const vatRateSchema = z
   });
 
 export type VatRateFormValues = z.infer<typeof vatRateSchema>;
+
+/**
+ * Feature 06A determination rule form. Dimension fields are shown for every
+ * role; the server rejects combinations a role does not allow, verbatim.
+ */
+export const determinationRuleSchema = z
+  .object({
+    transactionType: z.enum(
+      [
+        "GENERIC",
+        "GOODS_RECEIPT",
+        "SHIPMENT",
+        "STOCK_ADJUSTMENT",
+        "PURCHASE_INVOICE",
+        "SALES_INVOICE",
+        "PAYMENT",
+        "MANUAL_JOURNAL",
+      ],
+      { message: "TRANSACTION TYPE IS REQUIRED." },
+    ),
+    role: z.enum(
+      [
+        "INVENTORY",
+        "COGS",
+        "SALES_REVENUE",
+        "SALES_RETURNS",
+        "PURCHASE_EXPENSE",
+        "PURCHASE_RETURNS",
+        "GRNI",
+        "PURCHASE_PRICE_VARIANCE",
+        "STOCK_ADJUSTMENT_EXPENSE",
+        "AR_CONTROL",
+        "AP_CONTROL",
+        "VAT_OUTPUT",
+        "VAT_INPUT",
+        "VAT_CLEARING",
+        "YEAR_END_CLEARING",
+        "BANK_CHARGES",
+        "INTEREST",
+        "WRITE_OFF",
+        "FREIGHT_IN",
+        "FREIGHT_OUT",
+      ],
+      { message: "ROLE IS REQUIRED." },
+    ),
+    accountId: z.string().min(1, "ACCOUNT IS REQUIRED."),
+    warehouseId: z.string(),
+    productCategoryId: z.string(),
+    productId: z.string(),
+    supplierId: z.string(),
+    customerId: z.string(),
+    customerGroupId: z.string(),
+    country: z
+      .string()
+      .trim()
+      .max(3, "COUNTRY MUST BE 2 OR 3 CHARACTERS."),
+    priority: z
+      .string()
+      .trim()
+      .refine((value) => /^-?\d+$/.test(value), {
+        message: "PRIORITY MUST BE A WHOLE NUMBER.",
+      }),
+    validFrom: z.string(),
+    validTo: z.string(),
+    notes: z
+      .string()
+      .trim()
+      .max(500, "NOTES MUST BE 500 CHARACTERS OR FEWER."),
+    isActive: z.boolean(),
+  })
+  .superRefine((values, ctx) => {
+    if (values.validFrom && values.validTo && values.validTo < values.validFrom) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["validTo"],
+        message: "VALID TO MUST NOT BE BEFORE VALID FROM.",
+      });
+    }
+  });
+
+export type DeterminationRuleFormValues = z.infer<
+  typeof determinationRuleSchema
+>;

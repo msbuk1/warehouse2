@@ -15,5 +15,18 @@ export const Route = createFileRoute("/_app/finance/vat-codes/new")({
 });
 
 function NewVatCodeRoute() {
-  return <VatCodeFormPage canEdit />;
+  const { auth, session } = Route.useRouteContext();
+  return (
+    <VatCodeFormPage
+      canEdit
+      canViewPostingAccounts={auth.hasPermission(
+        session,
+        "accounting:determination:view",
+      )}
+      canEditPostingAccounts={auth.hasPermission(
+        session,
+        "accounting:determination:edit",
+      )}
+    />
+  );
 }
