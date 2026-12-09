@@ -825,6 +825,66 @@ test("journal detail shows the captured dimension and its source", async ({
   await expect(chip).toContainText("LINE");
 });
 
+test("journal dimension controls sit inline and aligned with line inputs", async (
+  { page },
+  testInfo,
+) => {
+  const state = seedDimensionState();
+  const journalState: JournalMockState = { postBody: null };
+  await mockSession(page, FULL_PERMISSIONS);
+  await mockAccounts(page);
+  await mockDimensions(page, state);
+  await mockJournals(page, journalState);
+
+  await page.goto("/finance/journals/new");
+  await expect(
+    page.getByRole("heading", { name: "NEW JOURNAL" }),
+  ).toBeVisible();
+
+  const deptSelect = page.locator("#journal-line-0-dimension-DEPT");
+  const projectSelect = page.locator("#journal-line-0-dimension-PROJECT");
+  await expect(deptSelect).toBeVisible();
+  await expect(projectSelect).toBeVisible();
+
+  const viewport = page.viewportSize() ?? { width: 0, height: 0 };
+  if (viewport.width <= 980) {
+    // Inline alignment is the desktop contract; on narrow viewports the
+    // table scrolls and controls may wrap. Check both selects render before
+    // skipping, so a regression that drops them cannot hide behind a skip
+    // (mirrors the shell drawer test's desktop-side check).
+    test.skip(
+      true,
+      `Inline dimension layout is a desktop assertion; ${testInfo.project.name} runs at ${viewport.width}px.`,
+    );
+    return;
+  }
+
+  const deptBox = await deptSelect.boundingBox();
+  const projectBox = await projectSelect.boundingBox();
+  const accountBox = await page
+    .locator("#journal-line-0-account")
+    .boundingBox();
+  const debitBox = await page.locator("#journal-line-0-debit").boundingBox();
+  expect(deptBox, "DEPT select has a bounding box").not.toBeNull();
+  expect(projectBox, "PROJECT select has a bounding box").not.toBeNull();
+  expect(accountBox, "account input has a bounding box").not.toBeNull();
+  expect(debitBox, "debit input has a bounding box").not.toBeNull();
+
+  const boxes = JSON.stringify({ deptBox, projectBox, accountBox, debitBox });
+  expect(
+    Math.abs(deptBox!.y - projectBox!.y),
+    `dimension selects on line 1 share the same y (inline, not stacked): ${boxes}`,
+  ).toBeLessThanOrEqual(2);
+  expect(
+    Math.abs(accountBox!.y - deptBox!.y),
+    `account input top aligns with dimension selects: ${boxes}`,
+  ).toBeLessThanOrEqual(6);
+  expect(
+    Math.abs(debitBox!.y - deptBox!.y),
+    `debit input top aligns with dimension selects: ${boxes}`,
+  ).toBeLessThanOrEqual(6);
+});
+
 test("dimensions route denies a session without the view scope", async ({
   page,
 }) => {

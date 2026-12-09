@@ -196,7 +196,7 @@ export function JournalDetailPage({
               meta={`${String(journal.lines.length).padStart(2, "0")} LINES`}
             />
             <div className="table-scroll">
-              <table className="data-table doc-table">
+              <table className="data-table doc-table journal-lines-table">
                 <caption className="sr-only">
                   Journal lines with account, description, debit, credit and
                   dimensions.
@@ -213,7 +213,9 @@ export function JournalDetailPage({
                     <th scope="col" className="num col-credit">
                       CREDIT
                     </th>
-                    <th scope="col">DIMENSIONS</th>
+                    <th scope="col" className="col-dimensions">
+                      DIMENSIONS
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -233,18 +235,20 @@ export function JournalDetailPage({
                           ? ""
                           : formatMoneyGBP(line.credit)}
                       </td>
-                      <td>
+                      <td className="col-dimensions">
                         {(line.dimensions ?? []).length > 0 ? (
-                          (line.dimensions ?? []).map((entry) => (
-                            <span
-                              key={entry.dimension_id}
-                              className="cell-sub"
-                              data-testid={`journal-line-dimension-${entry.dimension_code}`}
-                            >
-                              {entry.dimension_code}={entry.value_code} ·{" "}
-                              {dimensionSourceLabel(entry.source)}{" "}
-                            </span>
-                          ))
+                          <span className="dimension-list">
+                            {(line.dimensions ?? []).map((entry) => (
+                              <span
+                                key={entry.dimension_id}
+                                className="cell-sub"
+                                data-testid={`journal-line-dimension-${entry.dimension_code}`}
+                              >
+                                {entry.dimension_code}={entry.value_code} ·{" "}
+                                {dimensionSourceLabel(entry.source)}{" "}
+                              </span>
+                            ))}
+                          </span>
                         ) : (
                           "—"
                         )}

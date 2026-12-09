@@ -2632,6 +2632,118 @@ input[type="checkbox"]:focus-visible {
   width: 280px;
 }
 
+.doc-table .col-dimensions {
+  /* table-layout: fixed ignores min-width on cells, so width carries the
+     floor here; min-width documents the intended minimum. */
+  width: 204px;
+  min-width: 200px;
+}
+
+/* Journal lines (entry + detail): dimension controls sit inline in the
+   cell so a line stays one control-high instead of stacking a heading per
+   dimension above its select. The full label is sr-only (htmlFor/id and
+   aria-label wiring unchanged); a required dimension keeps a visible *
+   after its select, and the selected-value chip stays inline after it.
+   Column widths are rebalanced for these two tables only: with fixed
+   layout the unspecified description/line columns previously took equal
+   shares of the remainder, so widening DIMENSIONS alone would squeeze
+   DESCRIPTION (and the remove column) to unusable widths. ACCOUNT keeps
+   its 280px so the lookup input stays usable. */
+.journal-lines-table th:nth-child(2),
+.journal-lines-table td:nth-child(2) {
+  width: 110px;
+}
+
+.doc-table.journal-lines-table .col-debit,
+.doc-table.journal-lines-table .col-credit {
+  width: 100px;
+}
+
+.journal-lines-table th:nth-child(6),
+.journal-lines-table td:nth-child(6) {
+  width: 46px;
+}
+
+.dimension-cell {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.dimension-control {
+  /* position:relative anchors the sr-only label inside the scroll
+     container; without a positioned ancestor its containing block is the
+     initial containing block and mobile browsers expand the layout
+     viewport to fit its static position deep in the table. */
+  position: relative;
+  display: inline-flex;
+  flex: 1 1 84px;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.dimension-control .select-wrap {
+  flex: 0 1 132px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.dimension-required {
+  color: var(--ink-bright);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.dimension-chip {
+  flex: 0 0 auto;
+  margin-top: 0;
+  white-space: nowrap;
+}
+
+.dimension-error {
+  flex-basis: 100%;
+  min-width: 0;
+  white-space: normal;
+}
+
+@media (max-width: 1100px) {
+  .journal-lines-table th:nth-child(2),
+  .journal-lines-table td:nth-child(2) {
+    width: 92px;
+  }
+
+  .doc-table.journal-lines-table .col-debit,
+  .doc-table.journal-lines-table .col-credit {
+    width: 92px;
+  }
+
+  .journal-lines-table .col-dimensions {
+    width: 190px;
+  }
+
+  .journal-lines-table th:nth-child(6),
+  .journal-lines-table td:nth-child(6) {
+    width: 42px;
+  }
+}
+
+/* Read-only journal detail: dimension entries are inline spans, not one
+   block line each. */
+.dimension-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.dimension-list .cell-sub {
+  display: inline;
+  margin-top: 0;
+  white-space: nowrap;
+}
+
 .doc-table .col-debit,
 .doc-table .col-credit {
   width: 112px;

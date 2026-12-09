@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
   useMutation,
@@ -396,7 +396,7 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
               meta={`${String(lines.length).padStart(2, "0")} LINES`}
             />
             <div className="table-scroll">
-              <table className="data-table doc-table">
+              <table className="data-table doc-table journal-lines-table">
                 <caption className="sr-only">
                   Journal lines with account, description, debit, credit and
                   dimensions.
@@ -413,7 +413,9 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
                     <th scope="col" className="num col-credit">
                       CREDIT
                     </th>
-                    <th scope="col">DIMENSIONS</th>
+                    <th scope="col" className="col-dimensions">
+                      DIMENSIONS
+                    </th>
                     <th scope="col">LINE</th>
                   </tr>
                 </thead>
@@ -497,11 +499,11 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
                             }
                           />
                         </td>
-                        <td>
+                        <td className="col-dimensions">
                           {activeDimensions.length === 0 ? (
                             "—"
                           ) : (
-                            <div>
+                            <div className="dimension-cell">
                               {activeDimensions.map((dimension) => {
                                 const values =
                                   dimensionValuesById.get(dimension.id) ??
@@ -525,57 +527,67 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
                                     entry.dimension.id === dimension.id,
                                 );
                                 return (
-                                  <div key={dimension.id}>
-                                    <label
-                                      className="cell-sub"
-                                      htmlFor={selectId}
-                                    >
-                                      {dimension.code}
-                                      {requiredHere ? " *" : ""}
-                                    </label>{" "}
-                                    <Select
-                                      id={selectId}
-                                      aria-label={`${dimension.name} (${dimension.code}) for line ${index + 1}`}
-                                      aria-invalid={
-                                        errorHere ? true : undefined
-                                      }
-                                      value={selectedId}
-                                      onChange={(event) =>
-                                        updateLineDimension(
-                                          index,
-                                          dimension.id,
-                                          event.target.value,
-                                        )
-                                      }
-                                    >
-                                      <option value="">NOT SET</option>
-                                      {selectedValue &&
-                                      !selectedValue.is_active ? (
-                                        <option value={selectedValue.id}>
-                                          {selectedValue.code} ·{" "}
-                                          {selectedValue.name} (INACTIVE)
-                                        </option>
+                                  <Fragment key={dimension.id}>
+                                    <span className="dimension-control">
+                                      <label
+                                        className="sr-only"
+                                        htmlFor={selectId}
+                                      >
+                                        {dimension.code}
+                                        {requiredHere ? " *" : ""}
+                                      </label>
+                                      <Select
+                                        id={selectId}
+                                        aria-label={`${dimension.name} (${dimension.code}) for line ${index + 1}`}
+                                        aria-invalid={
+                                          errorHere ? true : undefined
+                                        }
+                                        value={selectedId}
+                                        onChange={(event) =>
+                                          updateLineDimension(
+                                            index,
+                                            dimension.id,
+                                            event.target.value,
+                                          )
+                                        }
+                                      >
+                                        <option value="">NOT SET</option>
+                                        {selectedValue &&
+                                        !selectedValue.is_active ? (
+                                          <option value={selectedValue.id}>
+                                            {selectedValue.code} ·{" "}
+                                            {selectedValue.name} (INACTIVE)
+                                          </option>
+                                        ) : null}
+                                        {activeValues.map((row) => (
+                                          <option key={row.id} value={row.id}>
+                                            {row.code} · {row.name}
+                                          </option>
+                                        ))}
+                                      </Select>
+                                      {requiredHere ? (
+                                        <span
+                                          className="dimension-required"
+                                          aria-hidden="true"
+                                        >
+                                          *
+                                        </span>
                                       ) : null}
-                                      {activeValues.map((row) => (
-                                        <option key={row.id} value={row.id}>
-                                          {row.code} · {row.name}
-                                        </option>
-                                      ))}
-                                    </Select>{" "}
+                                    </span>
                                     {selectedValue ? (
                                       <span
-                                        className="cell-sub"
+                                        className="cell-sub dimension-chip"
                                         data-testid={`journal-line-${index}-dimension-chip-${dimension.code}`}
                                       >
                                         {dimension.code}={selectedValue.code}
                                       </span>
                                     ) : null}
                                     {errorHere ? (
-                                      <span className="cell-sub">
+                                      <span className="cell-sub dimension-error">
                                         [!] {errorHere.message}
                                       </span>
                                     ) : null}
-                                  </div>
+                                  </Fragment>
                                 );
                               })}
                             </div>
