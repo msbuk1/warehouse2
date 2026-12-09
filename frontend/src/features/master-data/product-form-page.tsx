@@ -328,7 +328,7 @@ export function ProductFormPage({
         ? `${row.supplier_code} · ${row.supplier_name}`
         : row.supplier_code;
     }
-    return supplierId;
+    return "—";
   })();
   const selectedCategory: ProductCategoryRecord | undefined =
     categoriesQuery.data?.data.find(
@@ -720,7 +720,7 @@ export function ProductFormPage({
             <span className="sku">{warehouse.code}</span> · {warehouse.name}
           </span>
         ) : (
-          link.warehouse_id
+          "—"
         );
       },
     },
@@ -738,13 +738,12 @@ export function ProductFormPage({
       key: "defaultLocation",
       header: "DEFAULT LOCATION",
       render: (link) => {
-        if (!link.default_location_id) {
+        if (!link.default_location_id || !link.default_location_code) {
           return "—";
         }
-        const location = (pwLocationsQuery.data?.data ?? []).find(
-          (row) => row.id === link.default_location_id,
-        );
-        return location ? location.code : link.default_location_id;
+        return link.default_location_name
+          ? `${link.default_location_code} · ${link.default_location_name}`
+          : link.default_location_code;
       },
     },
     {
@@ -794,7 +793,7 @@ export function ProductFormPage({
         const uom = (uomsQuery.data?.data ?? []).find(
           (entry) => entry.id === row.uom_id,
         );
-        return uom ? `${uom.code} · ${uom.description}` : row.uom_id;
+        return uom ? `${uom.code} · ${uom.description}` : "—";
       },
     },
     {

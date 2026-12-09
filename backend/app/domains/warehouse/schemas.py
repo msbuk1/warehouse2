@@ -116,6 +116,10 @@ class ProductWarehouseOut(BaseModel):
     warehouse_id: uuid.UUID
     allow_negative_stock: bool
     default_location_id: uuid.UUID | None
+    # Derived from the default Location row by the route presenter; null
+    # when there is no default location (or it no longer resolves).
+    default_location_code: str | None = None
+    default_location_name: str | None = None
     version: int
     created_by: str
     updated_by: str

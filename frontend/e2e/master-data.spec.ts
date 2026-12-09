@@ -498,10 +498,13 @@ async function mockLocations(page: Page) {
   });
 }
 
-async function mockProductWarehouses(page: Page) {
+async function mockProductWarehouses(
+  page: Page,
+  records: Array<Record<string, unknown>> = [],
+) {
   await page.route("**/api/v1/product-warehouses**", async (route) => {
     if (route.request().method() === "GET") {
-      return json(route, JSON.parse(pagePayload([])));
+      return json(route, JSON.parse(pagePayload(records)));
     }
     return route.fallback();
   });
@@ -1009,4 +1012,111 @@ test("view-only sessions get the no-permission state and read-only screens", asy
   await expect(page.getByTestId("product-type-read-only")).toBeVisible();
   await expect(page.locator("#product-type-code")).toBeDisabled();
   await expect(page.getByRole("button", { name: "[ SAVE ]" })).toHaveCount(0);
+});
+
+test("product warehouse links show the default location code, never the raw id", async ({
+  page,
+}) => {
+  await mockSession(page, EDIT_PERMISSIONS);
+  await mockProductCategories(page);
+  await mockProductTypes(page);
+  await mockUoms(page);
+  await mockWarehouses(page);
+  await mockProducts(page, [PRODUCT]);
+  await mockProductWarehouses(page, [
+    {
+      id: "00000000-0000-0000-0000-000000000701",
+      product_id: PRODUCT_ID,
+      warehouse_id: WAREHOUSE_ID,
+      allow_negative_stock: false,
+      default_location_id: LOCATION_SELLABLE_ID,
+      default_location_code: "A-01-03",
+      default_location_name: "Picking bay",
+      version: 1,
+      created_by: "MSBUK1",
+      updated_by: "MSBUK1",
+      created_at: "2026-01-01T00:00:00Z",
+      updated_at: "2026-01-01T00:00:00Z",
+    },
+    {
+      id: "00000000-0000-0000-0000-000000000702",
+      product_id: PRODUCT_ID,
+      warehouse_id: WAREHOUSE_ID,
+      allow_negative_stock: true,
+      default_location_id: null,
+      default_location_code: null,
+      default_location_name: null,
+      version: 1,
+      created_by: "MSBUK1",
+      updated_by: "MSBUK1",
+      created_at: "2026-01-01T00:00:00Z",
+      updated_at: "2026-01-01T00:00:00Z",
+    },
+  ]);
+
+  await page.goto(`/inventory/products/${PRODUCT_ID}`);
+
+  const warehouses = page.locator("section[aria-labelledby='product-warehouses']");
+  await expect(
+    warehouses.getByText("DEFAULT LOCATION", { exact: true }),
+  ).toBeVisible();
+  await expect(warehouses.getByText("A-01-03 · Picking bay")).toBeVisible();
+  await expect(warehouses.getByText(LOCATION_SELLABLE_ID)).toHaveCount(0);
+  await expect(warehouses).not.toContainText(LOCATION_SELLABLE_ID);
+
+  const rows = warehouses.getByRole("row");
+  await expect(rows).toHaveCount(3);
+  await expect(rows.nth(2)).toContainText("—");
+  await expect(rows.nth(2)).not.toContainText("A-01-03");
+});
+
+test("product form labels sit beside their controls at compact density", async (
+  { page },
+  testInfo,
+) => {
+  const viewport = page.viewportSize() ?? { width: 0, height: 0 };
+  if (viewport.width <= 980) {
+    test.skip(
+      true,
+      `Inline labels are a desktop layout check; ${testInfo.project.name} runs at ${viewport.width}px.`,
+    );
+    return;
+  }
+
+  await mockSession(page, EDIT_PERMISSIONS);
+  await mockProductCategories(page);
+  await mockProductTypes(page);
+  await mockUoms(page);
+  await mockProducts(page, [PRODUCT]);
+
+  await page.goto(`/inventory/products/${PRODUCT_ID}`);
+  await expect(page.locator("#product-sku")).toBeVisible();
+
+  const labelBox = await page
+    .locator("label[for='product-sku']")
+    .boundingBox();
+  const skuBox = await page.locator("#product-sku").boundingBox();
+  const fieldBox = await page.locator(".field:has(#product-sku)").boundingBox();
+  const measured = JSON.stringify({ labelBox, skuBox, fieldBox });
+
+  expect(labelBox, `SKU label has a bounding box: ${measured}`).not.toBeNull();
+  expect(skuBox, `SKU input has a bounding box: ${measured}`).not.toBeNull();
+  expect(
+    (labelBox?.x ?? 0) + (labelBox?.width ?? Number.POSITIVE_INFINITY),
+    `SKU label sits beside the control, not above it: ${measured}`,
+  ).toBeLessThanOrEqual(skuBox?.x ?? 0);
+  expect(
+    (labelBox?.y ?? Number.POSITIVE_INFINITY) <
+      (skuBox?.y ?? 0) + (skuBox?.height ?? 0) &&
+      (labelBox?.y ?? 0) + (labelBox?.height ?? 0) > (skuBox?.y ?? 0),
+    `SKU label vertically overlaps the control: ${measured}`,
+  ).toBe(true);
+  expect(
+    skuBox?.height ?? Number.POSITIVE_INFINITY,
+    `SKU input height at form-section density (<= 28px): ${measured}`,
+  ).toBeLessThanOrEqual(28);
+  expect(
+    fieldBox?.height ?? Number.POSITIVE_INFINITY,
+    `SKU field block height with inline label (<= 48px): ${measured}`,
+  ).toBeLessThanOrEqual(48);
 });

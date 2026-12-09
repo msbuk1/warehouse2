@@ -133,7 +133,9 @@ def test_P2I_38_P2I_39_product_warehouse_flags(admin_client: TestClient) -> None
     product = create_product(admin_client, uom_id=uom["id"], sku="SKU-PW-FLAGS")
     warehouse = create_warehouse(admin_client, code="WH-PW")
     other_warehouse = create_warehouse(admin_client, code="WH-PW-OTHER")
-    location = create_location(admin_client, warehouse_id=warehouse["id"], code="A-01")
+    location = create_location(
+        admin_client, warehouse_id=warehouse["id"], code="A-01", name="Pick bay"
+    )
     other_location = create_location(admin_client, warehouse_id=other_warehouse["id"], code="B-01")
 
     # A default location from another warehouse is rejected at link time.
@@ -163,7 +165,16 @@ def test_P2I_38_P2I_39_product_warehouse_flags(admin_client: TestClient) -> None
     body: dict[str, Any] = created.json()
     assert body["allow_negative_stock"] is True
     assert body["default_location_id"] == location["id"]
+    assert body["default_location_code"] == "A-01"
+    assert body["default_location_name"] == "Pick bay"
     assert body["version"] == 1
+
+    # The list view carries the same derived code/name (not just the UUID).
+    listed = admin_client.get("/api/v1/product-warehouses", params={"product_id": product["id"]})
+    assert listed.status_code == 200, listed.text
+    listed_rows = {row["id"]: row for row in listed.json()["data"]}
+    assert listed_rows[body["id"]]["default_location_code"] == "A-01"
+    assert listed_rows[body["id"]]["default_location_name"] == "Pick bay"
 
     # Defaults: negative stock disallowed, no default location.
     plain_product = create_product(admin_client, uom_id=uom["id"], sku="SKU-PW-PLAIN")
@@ -175,6 +186,8 @@ def test_P2I_38_P2I_39_product_warehouse_flags(admin_client: TestClient) -> None
     assert plain.status_code == 201, plain.text
     assert plain.json()["allow_negative_stock"] is False
     assert plain.json()["default_location_id"] is None
+    assert plain.json()["default_location_code"] is None
+    assert plain.json()["default_location_name"] is None
 
     # An explicit null also falls back to the server default (the create
     # field is nullable-with-None-default so generated clients mark it
@@ -208,6 +221,8 @@ def test_P2I_38_P2I_39_product_warehouse_flags(admin_client: TestClient) -> None
     assert updated.status_code == 200, updated.text
     assert updated.json()["allow_negative_stock"] is False
     assert updated.json()["default_location_id"] is None
+    assert updated.json()["default_location_code"] is None
+    assert updated.json()["default_location_name"] is None
     assert updated.json()["version"] == 2
 
     missing_location = admin_client.patch(

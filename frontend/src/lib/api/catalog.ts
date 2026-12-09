@@ -44,6 +44,9 @@ export type ProductTypeRecord = components["schemas"]["ProductTypeOut"];
 export type ProductWarehouseRecord = components["schemas"]["ProductWarehouseOut"] & {
   allow_negative_stock: boolean;
   default_location_id: string | null;
+  /** Derived server-side from the default location row; null with no default. */
+  default_location_code: string | null;
+  default_location_name: string | null;
   /** Backend returns the aggregate version (sent as If-Match on update). */
   version?: number;
 };

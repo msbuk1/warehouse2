@@ -24,6 +24,7 @@ from app.api.deps import (
     require_permission,
 )
 from app.core.db import get_db
+from app.domains.warehouse.models import Location, ProductWarehouse
 from app.domains.warehouse.schemas import (
     LocationCreateRequest,
     LocationOut,
@@ -300,6 +301,22 @@ def update_location(
 # --------------------------------------------------------------------------
 
 
+def _product_warehouse_out(session: Session, link: ProductWarehouse) -> ProductWarehouseOut:
+    """Product/warehouse view with the derived default location code/name."""
+
+    location = (
+        session.get(Location, link.default_location_id)
+        if link.default_location_id is not None
+        else None
+    )
+    return ProductWarehouseOut.model_validate(link).model_copy(
+        update={
+            "default_location_code": location.code if location is not None else None,
+            "default_location_name": location.name if location is not None else None,
+        }
+    )
+
+
 @product_warehouses_router.get(
     "",
     response_model=Page[ProductWarehouseOut],
@@ -319,7 +336,7 @@ def list_product_warehouses(
         warehouse_id=warehouse_id,
     )
     return _page(
-        [ProductWarehouseOut.model_validate(link) for link in links],
+        [_product_warehouse_out(session, link) for link in links],
         paging,
         total,
     )
@@ -347,7 +364,7 @@ def create_product_warehouse(
         default_location_id=payload.default_location_id,
         request_id=request_id(request),
     )
-    result = ProductWarehouseOut.model_validate(link)
+    result = _product_warehouse_out(session, link)
     idempotency.complete(status_code=201, body=result.model_dump(mode="json"))
     session.commit()
     return result
@@ -383,7 +400,7 @@ def update_product_warehouse(
         ),
         request_id=request_id(request),
     )
-    result = ProductWarehouseOut.model_validate(link)
+    result = _product_warehouse_out(session, link)
     headers = etag_headers(link.version)
     idempotency.complete(status_code=200, body=result.model_dump(mode="json"), headers=headers)
     session.commit()
