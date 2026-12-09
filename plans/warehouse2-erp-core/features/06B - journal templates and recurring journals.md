@@ -51,12 +51,12 @@
 
 ## Acceptance Criteria
 
-- [ ] Templates are reusable, balanced, have no posting effect and are deactivated rather than deleted.
-- [ ] A due recurring journal creates a suggestion and never posts automatically.
-- [ ] A suggestion can be edited, skipped with a reason, or posted; missed suggestions are flagged and carried forward.
-- [ ] Posting creates one journal, records the run, advances the schedule and creates one scheduled reversal.
-- [ ] The scheduled reversal posts automatically when its period is open and becomes an exception when the period is closed.
-- [ ] Manually reversing the original cancels the pending scheduled reversal.
-- [ ] Recurring journals have no approval workflow.
-- [ ] Template, schedule, run and reversal actions are permissioned and audited.
-- [ ] UI matches `DESIGN.md`; backend and frontend quality gates pass, including the migration round trip.
+- [x] Templates are reusable, balanced, have no posting effect and are deactivated rather than deleted.
+- [x] A due recurring journal creates a suggestion and never posts automatically.
+- [x] A suggestion can be edited, skipped with a reason, or posted; missed suggestions are flagged and carried forward.
+- [x] Posting creates one journal, records the run, advances the schedule and creates one scheduled reversal.
+- [x] The scheduled reversal posts automatically when its period is open and becomes an exception when the period is closed.
+- [x] Manually reversing the original cancels the pending scheduled reversal.
+- [x] Recurring journals have no approval workflow.
+- [x] Template, schedule, run and reversal actions are permissioned and audited.
+- [x] UI matches `DESIGN.md`; backend and frontend quality gates pass, including the migration round trip.

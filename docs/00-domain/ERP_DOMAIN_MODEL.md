@@ -187,7 +187,7 @@ flowchart LR
 
 | ID | Rule | Tag |
 |---|---|---|
-| R2R-10 | A sales invoice is created from a **shipped** sales order (or a closed order for a corrective invoice). It cannot be created from an order that has not shipped: `20 Entered`, `30 Acknowledged` or `40 Allocated`. | `PROC` |
+| R2R-10 | A sales invoice is created from a **shipped** sales order (or a closed order for a corrective invoice). It cannot be created from an order that has not shipped: `20 Entered`, `30 Acknowledged` or `40 Allocated`. Exception for non-stock (`SERVICE`/`CHARGE`) lines: see GLD-08. | `PROC` |
 | R2R-11 | Invoice lines copy shipped quantities, unit price, discount, VAT rate and currency snapshot from the sales order. `quantity_invoiced` on the SO line prevents over-invoicing. Partial shipments may be invoiced separately. | `INV` |
 | R2R-12 | The document date is the tax point. The accounting date determines the posting period and cutoff. Due date = document date + customer payment terms. | `CALC` |
 | R2R-13 | Sales invoice status: `ISSUED → PARTIALLY_PAID → PAID`, with `VOID` from ISSUED or PARTIALLY_PAID. Issuing is part of entry; issued invoices are frozen. | `PROC` |
@@ -389,6 +389,32 @@ ap_balance = invoice_gross − Σ applied_payments
 - Accounting APIs are unauthenticated in the current repo; this must not be repeated.
 - Journals hardcode `created_by = 1`; creator/poster columns lack foreign keys.
 
+### 3.15 GL account determination (GLD)
+
+Policy: ADR-0010. Roles are a fixed typed set (`INVENTORY`, `COGS`, `SALES_REVENUE`,
+`SALES_RETURNS`, `PURCHASE_EXPENSE`, `PURCHASE_RETURNS`, `GRNI`,
+`PURCHASE_PRICE_VARIANCE`, `STOCK_ADJUSTMENT_EXPENSE`, `AR_CONTROL`, `AP_CONTROL`,
+`VAT_OUTPUT`, `VAT_INPUT`, `VAT_CLEARING`, `YEAR_END_CLEARING`, `BANK_CHARGES`,
+`INTEREST`, `WRITE_OFF`, `FREIGHT_IN`, `FREIGHT_OUT`); each role has a validated set of
+allowed account types and a control-account flag, and only the dimensions allowed for
+that role may be set on a rule. The `charge_definition` dimension arrives with feature
+06C; the dimension registry stays open for it.
+
+| ID | Rule | Tag |
+|---|---|---|
+| GLD-01 | Every posting resolves its nominal account through `AccountDeterminationService` — the only account-selection path. Posting code never hard-codes a nominal account code. | `INV` |
+| GLD-02 | Each account role defines its allowed account types and whether it requires a control account; rules and resolutions that break the role's type/control are rejected. | `INV` |
+| GLD-03 | Every master record shows its effective account and source per applicable role; editing the account on a record writes a record-level determination rule (blank means inherit). | `PROC` |
+| GLD-04 | Resolution picks the most specific active, in-date rule; priority breaks ties (product > category > warehouse > company default for stock roles; customer/supplier rules apply only where the role allows them). A rule that would create an ambiguous match is rejected at save time. | `CALC` |
+| GLD-05 | AR control sits with the customer and AP control with the supplier (group/country, then company fallback); the invoice snapshots the resolved control account and aging/reconciliation group by control account. | `INV` |
+| GLD-06 | VAT output and input accounts live on the VAT code; the code's `applies_to` direction (R2R-87) is checked against the posting side. | `INV` |
+| GLD-07 | GRNI is a single company-level account; it is never selectable on a product, category, warehouse or partner record. | `INV` |
+| GLD-08 | Non-stock (`SERVICE`/`CHARGE`) lines use `PURCHASE_EXPENSE` on purchase and `SALES_REVENUE` on sale and skip the stock steps (allocation, GRN, shipment, COGS) — recorded exceptions to R2R-10 and P2P-05 for non-stock lines. | `PROC` |
+| GLD-09 | A posted journal keeps the resolved account and the determination rule trace it used; later rule changes never rewrite posted history. | `INV` |
+| GLD-10 | Rule changes, record-level overrides and simulations are audited (X-19) and effective-dated (X-21). | `INV` |
+| GLD-11 | Header, inactive or role-incompatible accounts are rejected; account pickers filter by role, account type and control flag. | `INV` |
+| GLD-12 | A posting with no matching rule or company default is blocked with a clear error; there is no silent fallback. | `PROC` |
+
 ## 4. Order to Cash (O2C)
 
 ### 4.1 Outcome and boundaries
@@ -577,7 +603,7 @@ flowchart LR
 | P2P-02 | A purchase order requires an active supplier, a warehouse, at least one line, positive quantity, unit cost and valid UoM/VAT. | `INV` |
 | P2P-03 | PO number is generated when the PO record is created and never reused. Status `20 Entered` is editable; after `30 Confirmed`, changes require a revision or cancellation/reissue. | `PROC` |
 | P2P-04 | PO status: `10 Planned → 20 Entered → 30 Confirmed → 40 Partially Received → 50 Received → 90 Closed`; `99 Cancelled` from 10/20/30 with no receipts. `30 Confirmed` means the confirmation has been sent to the supplier and approval has been granted where required. Invoice matching and payment are tracked on the purchase invoice, not as PO statuses. | `PROC` |
-| P2P-05 | A supplier invoice cannot be recorded before receipt has started: the PO must be `40 Partially Received` or `50 Received`. Receiving is the evidence of supply, not the PO itself. | `PROC` |
+| P2P-05 | A supplier invoice cannot be recorded before receipt has started: the PO must be `40 Partially Received` or `50 Received`. Receiving is the evidence of supply, not the PO itself. Exception for non-stock (`SERVICE`/`CHARGE`) lines: see GLD-08. | `PROC` |
 | P2P-06 | Planned POs are replenishment proposals owned by P2I and are separate records from purchase orders. Releasing a planned PO creates a purchase order at `20 Entered`, records the link and moves the planned PO to `ORDERED` (ADR-0008). A purchase order in `10 Planned` is an order created before entry; it is not a planned PO and cannot be released. | `PROC` |
 | P2P-07 | PO lines snapshot UoM, unit cost, VAT rate and expected date. Receipts compare against the PO line, not the current product master. | `INV` |
 | P2P-08 | The expected total is recomputed from lines; the client does not supply authoritative totals. | `INV` |

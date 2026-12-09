@@ -7,8 +7,8 @@ Do not port its code or copy its documentation as authority.
 
 ## Current status
 
-Features 01–06 and 27 are implemented. The rest of the plan (features 06A–06D, 07–26, plus 00
-go-live) is not started. Status per feature is tracked in
+Features 01–06, 06A, 06B and 27 are implemented. The rest of the plan (features 06C, 06D, 07–26,
+plus 00 go-live) is not started. Status per feature is tracked in
 [`plans/warehouse2-erp-core/REQUIREMENTS.md`](plans/warehouse2-erp-core/REQUIREMENTS.md).
 
 - **Done:**
@@ -34,10 +34,16 @@ go-live) is not started. Status per feature is tracked in
   - **06 Ledger core** — chart of accounts with seeded system accounts, posted-and-reversible
     journals, fiscal calendar with AR/AP cutoffs and year-end close, VAT setup, CSV journal
     import (`backend/app/domains/finance/ledger/`; screens under `frontend/src/features/ledger/`).
-  - 17 Alembic revisions (`backend/alembic/versions/`). The backend and Playwright suites
-    pass (336 pytest tests and 151 Playwright tests at the last verified run).
-- **Next:** stage 3a — 06A (GL account determination), 06B (journal templates/recurring),
-  06C (document charges) and 06D (accounting dimensions) now that 04, 05 and 06 are done.
+  - **06A GL account determination** — central rule table resolving every posting role to an
+    account (product → category → warehouse → company default), visible posting-account
+    panels on master records, rule maintenance + simulate screens, company clearing-account
+    settings (`backend/app/domains/finance/ledger/determination.py`).
+  - **06B Journal templates and recurring journals** — reusable template lines, monthly/
+    quarterly/annual schedules producing reviewable suggestions, scheduled automatic
+    reversals with exception handling on the workbench.
+  - 20 Alembic revisions (`backend/alembic/versions/`). The backend and Playwright suites
+    pass (413 pytest tests and 243 Playwright tests at the last verified run).
+- **Next:** 06C (document charges) and 06D (accounting dimensions) — both unblocked by 06A.
   Part of the frontend navigation (purchase and sales sections) is still stubs.
 - **Canonical requirements:** [`docs/00-domain/ERP_DOMAIN_MODEL.md`](docs/00-domain/ERP_DOMAIN_MODEL.md).
 - **Entry point:** [`docs/README.md`](docs/README.md).

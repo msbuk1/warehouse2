@@ -1,7 +1,7 @@
 # Warehouse 2 ERP Core — Domain Slice Plan
 
 - **Initiative:** `warehouse2-erp-core`
-- **Status:** Features 01–06 and 27 are implemented. The remaining features (00, 06A–06D, 07–26) are planned, not started.
+- **Status:** Features 01–06, 06A, 06B and 27 are implemented. The remaining features (00, 06C, 06D, 07–26) are planned, not started.
 - **Sources of truth:** [`CONTEXT.md`](../../CONTEXT.md), [`docs/00-domain/ERP_DOMAIN_MODEL.md`](../../docs/00-domain/ERP_DOMAIN_MODEL.md), [`docs/01-requirements/README.md`](../../docs/01-requirements/README.md), ADRs 0001–0025 in [`docs/adr/`](../../docs/adr/).
 - **When this plan and the model disagree:** the model wins. When the model and an ADR disagree, the later ADR wins.
 
@@ -223,8 +223,8 @@ Also required when the OpenAPI contract changes: regenerate the client, typechec
 | 04 | Product, UoM and warehouse master | 01, 02, 03 | DEC-19 Recorded | Done | Parallel with 05; unit weight/volume for charges |
 | 05 | Supplier and customer master | 01, 02, 03 | — | Done | Parallel with 04; bank details encrypted and permissioned |
 | 06 | Ledger core | 01, 03 | — | Done | CoA, fiscal calendar and cutoffs, journals, VAT setup |
-| 06A | GL account determination | 01, 03, 04, 05, 06 | — | Not started | Rule table, visible accounts, control accounts, VAT-code accounts, non-stock roles |
-| 06B | Journal templates and recurring journals | 01, 03, 06 | — | Not started | Templates, calendar suggestions, scheduled automatic reversal |
+| 06A | GL account determination | 01, 03, 04, 05, 06 | — | Done | Rule table, visible accounts, control accounts, VAT-code accounts, non-stock roles |
+| 06B | Journal templates and recurring journals | 01, 03, 06 | — | Done | Templates, calendar suggestions, scheduled automatic reversal |
 | 06C | Document charges | 04, 06A | — | Not started | Charge definitions, flat/weight/volume calculation, shared charges panel |
 | 06D | Accounting dimensions | 04, 05, 06, 06A | — | Not started | Generic registry, defaults, journal capture, document map; built before 07, 09 and 15 |
 | 07 | Stock engine | 04, 06A, 06D | DEC-22, DEC-29 | Not started | Balances, movements, WAC, valuation |

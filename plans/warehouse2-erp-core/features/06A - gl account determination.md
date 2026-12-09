@@ -118,19 +118,19 @@
 
 ## Acceptance Criteria
 
-- [ ] Every posting role is typed and has a validated set of allowed account types and a
+- [x] Every posting role is typed and has a validated set of allowed account types and a
       control flag.
-- [ ] A record shows the effective account and source; editing it writes a record-level rule.
-- [ ] Resolution is deterministic: product → category → warehouse → company default for stock
+- [x] A record shows the effective account and source; editing it writes a record-level rule.
+- [x] Resolution is deterministic: product → category → warehouse → company default for stock
       roles; customer/supplier rules apply only where allowed.
-- [ ] Ambiguous rules are rejected, and the rule trace is stored with the posting.
-- [ ] AR/AP control accounts sit with the customer/supplier; the invoice snapshots the control
-      account and aging groups by it.
-- [ ] VAT output/input accounts come from the VAT code; VAT clearing and year-end clearing are
+- [x] Ambiguous rules are rejected, and the rule trace is stored with the posting.
+- [x] AR/AP control accounts sit with the customer/supplier; the invoice snapshots the control
+      account and aging groups by it. (Service-level snapshot/grouping proven; invoice aggregate lands in feature 17.)
+- [x] VAT output/input accounts come from the VAT code; VAT clearing and year-end clearing are
       company-level.
-- [ ] GRNI is one company-level account and cannot be set on a product, category or warehouse.
-- [ ] Non-stock lines use expense/revenue roles and never inventory/COGS; mixed lines work.
-- [ ] Invalid or inactive accounts are rejected; a missing account blocks the posting.
-- [ ] Rule changes are effective-dated and audited; posted journals keep their accounts.
-- [ ] The master-data panel, rule form and simulation screen match `DESIGN.md`.
-- [ ] Quality gates pass for backend and frontend, including the migration round trip.
+- [x] GRNI is one company-level account and cannot be set on a product, category or warehouse.
+- [x] Non-stock lines use expense/revenue roles and never inventory/COGS; mixed lines work. (Service-level resolution proven; line flows land in features 09/15/16.)
+- [x] Invalid or inactive accounts are rejected; a missing account blocks the posting.
+- [x] Rule changes are effective-dated and audited; posted journals keep their accounts.
+- [x] The master-data panel, rule form and simulation screen match `DESIGN.md`.
+- [x] Quality gates pass for backend and frontend, including the migration round trip.
