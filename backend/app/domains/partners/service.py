@@ -162,9 +162,9 @@ def _currency(value: str) -> str:
 
 def _country_code(value: str) -> str:
     code = value.strip().upper()
-    if len(code) not in (2, 3):
+    if len(code) != 2 or not code.isalpha() or not code.isascii():
         raise UnprocessableError(
-            "country_code must be a two- or three-letter code.",
+            "country_code must be a two-letter ISO country code.",
             details={"field": "country_code"},
         )
     return code

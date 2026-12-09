@@ -877,7 +877,7 @@ test("supplier address section and default VAT picker save together", async ({
 
   await page.locator("#supplier-address-line1").fill("Unit 4, Bearing Way");
   await page.locator("#supplier-city").fill("Sheffield");
-  await page.locator("#supplier-country-code").fill("gbr");
+  await page.locator("#supplier-country-code").fill("gb");
   await pickFromDialog(
     page,
     "Browse VAT codes",
@@ -895,7 +895,7 @@ test("supplier address section and default VAT picker save together", async ({
   expect(capture.patchBody).toMatchObject({
     address_line1: "Unit 4, Bearing Way",
     city: "Sheffield",
-    country_code: "GBR",
+    country_code: "GB",
     vat_code_id: VAT_STD_ID,
   });
 });

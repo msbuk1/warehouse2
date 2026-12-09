@@ -351,12 +351,12 @@ export function DeterminationDimensionFields({
         <Field
           label="COUNTRY"
           htmlFor={`${idPrefix}-country`}
-          hint="OPTIONAL · 2 OR 3 LETTERS · FROM THE PARTNER COUNTRY CODE"
+          hint="OPTIONAL · ISO ALPHA-2 CODE (E.G. GB)"
         >
           <Input
             id={`${idPrefix}-country`}
             autoComplete="off"
-            maxLength={3}
+            maxLength={2}
             disabled={disabled}
             value={value.country}
             onChange={(event) => onChange("country", event.target.value)}

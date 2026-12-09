@@ -733,8 +733,8 @@ export function CustomerFormPage({
                 <Field label="POSTCODE" htmlFor="customer-postcode" error={errors.postcode?.message}>
                   <Input id="customer-postcode" autoComplete="off" disabled={!canEdit} {...register("postcode")} />
                 </Field>
-                <Field label="COUNTRY CODE" htmlFor="customer-country-code" hint="ISO CODE · UP TO 3 CHARACTERS" error={errors.countryCode?.message}>
-                  <Input id="customer-country-code" autoComplete="off" disabled={!canEdit} {...register("countryCode")} />
+                <Field label="COUNTRY CODE" htmlFor="customer-country-code" hint="ISO ALPHA-2 CODE (E.G. GB)" error={errors.countryCode?.message}>
+                  <Input id="customer-country-code" autoComplete="off" maxLength={2} disabled={!canEdit} {...register("countryCode")} />
                 </Field>
               </div>
             </section>

@@ -88,6 +88,22 @@ def test_X_33_supplier_and_customer_address_roundtrip(
     )
     assert bad_country.status_code == 422
 
+    # ISO 3166-1 alpha-2 only: alpha-3 (schema) and non-letter (service) rejected.
+    for index, code in enumerate(("GBR", "GB1", "G1")):
+        rejected = admin_client.post(
+            "/api/v1/suppliers",
+            json={"code": f"SUP-BADCC{index}", "name": "Bad", "country_code": code},
+            headers=idempotency_headers(),
+        )
+        assert rejected.status_code == 422, (code, rejected.text)
+    non_letter = admin_client.post(
+        "/api/v1/suppliers",
+        json={"code": "SUP-BADCC9", "name": "Bad", "country_code": "G1"},
+        headers=idempotency_headers(),
+    )
+    assert non_letter.status_code == 422
+    assert non_letter.json()["error"]["details"]["field"] == "country_code"
+
     unknown_vat = admin_client.post(
         "/api/v1/customers",
         json={"code": "CUS-BADVAT", "name": "Bad", "vat_code_id": str(uuid.uuid4())},
@@ -249,6 +265,117 @@ def test_R2R_84_payment_methods_seeded_and_crud(admin_client: TestClient) -> Non
     )
     assert deactivated.status_code == 200, deactivated.text
     assert deactivated.json()["is_active"] is False
+
+
+def test_0025_country_code_alpha2_migration(
+    test_database_url: str, platform_engine: Engine
+) -> None:
+    """0025 converts alpha-3 country codes to alpha-2; unmapped become NULL."""
+
+    _ = platform_engine  # ensure the suite DB is migrated before raw alembic runs
+    import os
+    from pathlib import Path
+
+    from alembic import command
+    from alembic.config import Config
+    from sqlalchemy import create_engine, text
+
+    from app.core.config import get_settings
+
+    backend_dir = Path(__file__).resolve().parents[3]
+    config = Config(str(backend_dir / "alembic.ini"))
+    config.set_main_option("script_location", str(backend_dir / "alembic"))
+    dummy_url = os.environ["WAREHOUSE2_DATABASE_URL"]
+    os.environ["WAREHOUSE2_DATABASE_URL"] = test_database_url
+    get_settings.cache_clear()
+    engine = create_engine(test_database_url)
+    try:
+        command.downgrade(config, "20261209_0024")
+        with engine.begin() as connection:
+            connection.execute(
+                text(
+                    """
+                    INSERT INTO supplier (id, code, name, country_code)
+                    VALUES
+                        (gen_random_uuid(), 'SUP-0025A', 'Alpha3', 'GBR'),
+                        (gen_random_uuid(), 'SUP-0025B', 'Unmapped', 'XYZ'),
+                        (gen_random_uuid(), 'SUP-0025C', 'Alpha2', 'GB')
+                    """
+                )
+            )
+            connection.execute(
+                text(
+                    """
+                    INSERT INTO customer (id, code, name, country_code)
+                    VALUES (gen_random_uuid(), 'CUS-0025A', 'Alpha3', 'USA')
+                    """
+                )
+            )
+            # Per-test truncation may have removed the seeded accounts, so
+            # insert the rule's account explicitly.
+            connection.execute(
+                text(
+                    """
+                    INSERT INTO account (id, code, name, account_type)
+                    VALUES (gen_random_uuid(), '0025ACC', 'Migration Test', 'ASSET')
+                    """
+                )
+            )
+            connection.execute(
+                text(
+                    """
+                    INSERT INTO account_determination_rule (
+                        id, transaction_type, role, country, account_id
+                    )
+                    SELECT gen_random_uuid(), 'GENERIC', 'INVENTORY', 'DEU', id
+                    FROM account WHERE code = '0025ACC'
+                    """
+                )
+            )
+
+        command.upgrade(config, "head")
+
+        with engine.connect() as connection:
+            suppliers: dict[str, str | None] = {
+                str(code): (str(country) if country is not None else None)
+                for code, country in connection.execute(
+                    text("SELECT code, country_code FROM supplier WHERE code LIKE 'SUP-0025%'")
+                ).fetchall()
+            }
+            assert suppliers == {"SUP-0025A": "GB", "SUP-0025B": None, "SUP-0025C": "GB"}
+            customer_country = connection.execute(
+                text("SELECT country_code FROM customer WHERE code = 'CUS-0025A'")
+            ).scalar_one()
+            assert customer_country == "US"
+            rule_country = (
+                connection.execute(
+                    text("SELECT country FROM account_determination_rule WHERE country IS NOT NULL")
+                )
+                .scalars()
+                .all()
+            )
+            assert rule_country == ["DE"]
+            lengths = {
+                row[0]: row[1]
+                for row in connection.execute(
+                    text(
+                        """
+                        SELECT column_name, character_maximum_length
+                        FROM information_schema.columns
+                        WHERE column_name IN ('country_code', 'country')
+                        """
+                    )
+                ).fetchall()
+            }
+            assert set(lengths.values()) == {2}
+    finally:
+        try:
+            command.downgrade(config, "base")
+            command.upgrade(config, "head")
+        finally:
+            engine.dispose()
+            os.environ["WAREHOUSE2_DATABASE_URL"] = dummy_url
+            get_settings.cache_clear()
 
 
 def test_supplier_partial_patch_name_only(admin_client: TestClient) -> None:

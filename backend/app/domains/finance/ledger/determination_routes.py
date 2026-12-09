@@ -91,7 +91,7 @@ def list_rules(
     supplier_id: Annotated[uuid.UUID | None, Query()] = None,
     customer_id: Annotated[uuid.UUID | None, Query()] = None,
     customer_group_id: Annotated[uuid.UUID | None, Query()] = None,
-    country: Annotated[str | None, Query(max_length=3)] = None,
+    country: Annotated[str | None, Query(min_length=2, max_length=2)] = None,
     charge_definition_id: Annotated[uuid.UUID | None, Query()] = None,
 ) -> Page[DeterminationRuleOut]:
     rules, total = AccountDeterminationService(session).list_rules(
@@ -281,7 +281,7 @@ def get_effective(
     supplier_id: Annotated[uuid.UUID | None, Query()] = None,
     customer_id: Annotated[uuid.UUID | None, Query()] = None,
     customer_group_id: Annotated[uuid.UUID | None, Query()] = None,
-    country: Annotated[str | None, Query(max_length=3)] = None,
+    country: Annotated[str | None, Query(min_length=2, max_length=2)] = None,
     charge_definition_id: Annotated[uuid.UUID | None, Query()] = None,
     vat_code_id: Annotated[uuid.UUID | None, Query()] = None,
     on_date: Annotated[date | None, Query()] = None,

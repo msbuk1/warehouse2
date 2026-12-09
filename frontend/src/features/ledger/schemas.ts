@@ -145,7 +145,16 @@ export const determinationRuleSchema = z
     country: z
       .string()
       .trim()
-      .max(3, "COUNTRY MUST BE 2 OR 3 CHARACTERS."),
+      .transform((value) => value.trim().toUpperCase())
+      .pipe(
+        z
+          .string()
+          .max(2, "COUNTRY MUST BE 2 CHARACTERS.")
+          .refine(
+            (value) => value === "" || /^[A-Z]{2}$/.test(value),
+            "COUNTRY MUST BE 2 CHARACTERS.",
+          ),
+      ),
     priority: z
       .string()
       .trim()

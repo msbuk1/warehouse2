@@ -308,9 +308,9 @@ def _validate_country(value: str | None) -> str | None:
     if value is None:
         return None
     cleaned = value.strip().upper()
-    if len(cleaned) < 2 or len(cleaned) > 3 or not cleaned.isalpha():
+    if len(cleaned) != 2 or not cleaned.isalpha() or not cleaned.isascii():
         raise UnprocessableError(
-            "country must be a two- or three-letter code.", details={"field": "country"}
+            "country must be a two-letter ISO country code.", details={"field": "country"}
         )
     return cleaned
 

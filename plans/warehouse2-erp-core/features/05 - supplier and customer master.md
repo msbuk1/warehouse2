@@ -14,7 +14,7 @@
 - **Lifecycle.** Deactivate, never hard-delete, once referenced. Codes are immutable after use. Bank details are never returned in plain text to a user without the view permission; mask them in list responses.
 - **Validation.** Credit limit ≥ 0; payment terms > 0; a customer group must exist before it is referenced; a record is active or inactive and, once referenced, has no hard-deleted state.
 - **UI:** supplier list/form and customer list/form using the master-data pattern from `DESIGN.md`. Show bank details masked with a reveal action gated by permission. Show the customer credit limit and hold state on the customer header. Feature 06A adds the AR/AP posting-account panel.
-- **Amendment (post-build).** Supplier + Customer: structured postal address block (`address_line1`/`address_line2`, `city`, `county`, `postcode`, `country_code`) with a form section (X-33).
+- **Amendment (post-build).** Supplier + Customer: structured postal address block (`address_line1`/`address_line2`, `city`, `county`, `postcode`, ISO alpha-2 `country_code`) with a form section (X-33).
 - **Amendment (post-build).** Supplier + Customer: `vat_code_id` FK default (nullable; code only — R2R-85) with form picker.
 - **Amendment (post-build).** New encrypted 1:1 `CustomerBankDetails` table mirroring `SupplierBankDetails` (same `partners:banking:view/edit`, masked reads, audited reveal — R2R-28 as amended); dormant master data until a refund path exists (feature 17 open question).
 - **Amendment (post-build).** New `PaymentMethod` master (code/name/active; seed BACS, CHEQUE, CARD, TRANSFER — bank-settled only in v1, CASH deferred per R2R-84) with a screen patterned on PaymentTerm.

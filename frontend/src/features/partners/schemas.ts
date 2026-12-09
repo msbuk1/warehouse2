@@ -50,8 +50,8 @@ function optionalText(label: string, max: number) {
 }
 
 /**
- * Amendment: country code mirrors the currency field (upper-cased). The
- * backend requires exactly 3 characters when a code is present.
+ * Amendment: ISO 3166-1 alpha-2 country code (e.g. GB), upper-cased.
+ * Exactly two letters when a code is present, mirroring the backend.
  */
 function countryCodeField() {
   return z
@@ -61,10 +61,10 @@ function countryCodeField() {
     .pipe(
       z
         .string()
-        .max(3, "COUNTRY CODE MUST BE 3 CHARACTERS OR FEWER.")
+        .max(2, "COUNTRY CODE MUST BE 2 CHARACTERS.")
         .refine(
-          (value) => value === "" || value.length === 3,
-          "COUNTRY CODE MUST BE 3 CHARACTERS.",
+          (value) => value === "" || /^[A-Z]{2}$/.test(value),
+          "COUNTRY CODE MUST BE 2 CHARACTERS.",
         ),
     );
 }

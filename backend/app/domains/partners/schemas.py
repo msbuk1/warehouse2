@@ -24,7 +24,7 @@ _ADDRESS_LINE2 = Field(default=None, max_length=200)
 _CITY = Field(default=None, max_length=100)
 _COUNTY = Field(default=None, max_length=100)
 _POSTCODE = Field(default=None, max_length=20)
-_COUNTRY_CODE = Field(default=None, min_length=2, max_length=3)
+_COUNTRY_CODE = Field(default=None, min_length=2, max_length=2)
 
 
 class PaymentTermOut(BaseModel):

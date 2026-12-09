@@ -561,7 +561,7 @@ class AccountDeterminationRule(Base, MasterDataMixin):
         ),
         nullable=True,
     )
-    country: Mapped[str | None] = mapped_column(String(3), nullable=True)
+    country: Mapped[str | None] = mapped_column(String(2), nullable=True)
     charge_definition_id: Mapped[uuid.UUID | None] = mapped_column(
         PgUUID(as_uuid=True),
         ForeignKey(
@@ -606,7 +606,7 @@ class AccountDeterminationRule(Base, MasterDataMixin):
             name="validity_range_consistent",
         ),
         CheckConstraint(
-            "country IS NULL OR (length(country) BETWEEN 2 AND 3 AND country = upper(country))",
+            "country IS NULL OR (length(country) = 2 AND country = upper(country))",
             name="country_format",
         ),
         CheckConstraint(

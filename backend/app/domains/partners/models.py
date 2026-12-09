@@ -142,7 +142,7 @@ class Supplier(Base, MasterDataMixin):
     city: Mapped[str | None] = mapped_column(String(100), nullable=True)
     county: Mapped[str | None] = mapped_column(String(100), nullable=True)
     postcode: Mapped[str | None] = mapped_column(String(20), nullable=True)
-    country_code: Mapped[str | None] = mapped_column(String(3), nullable=True)
+    country_code: Mapped[str | None] = mapped_column(String(2), nullable=True)
     vat_code_id: Mapped[uuid.UUID | None] = mapped_column(
         PgUUID(as_uuid=True),
         ForeignKey("vat_code.id", ondelete="RESTRICT"),
@@ -198,7 +198,7 @@ class Supplier(Base, MasterDataMixin):
             name="postcode_present",
         ),
         CheckConstraint(
-            "country_code IS NULL OR (length(country_code) BETWEEN 2 AND 3 "
+            "country_code IS NULL OR (length(country_code) = 2 "
             "AND country_code = upper(country_code))",
             name="country_code_format",
         ),
@@ -295,7 +295,7 @@ class Customer(Base, MasterDataMixin):
     city: Mapped[str | None] = mapped_column(String(100), nullable=True)
     county: Mapped[str | None] = mapped_column(String(100), nullable=True)
     postcode: Mapped[str | None] = mapped_column(String(20), nullable=True)
-    country_code: Mapped[str | None] = mapped_column(String(3), nullable=True)
+    country_code: Mapped[str | None] = mapped_column(String(2), nullable=True)
     vat_code_id: Mapped[uuid.UUID | None] = mapped_column(
         PgUUID(as_uuid=True),
         ForeignKey("vat_code.id", ondelete="RESTRICT"),
@@ -349,7 +349,7 @@ class Customer(Base, MasterDataMixin):
             name="postcode_present",
         ),
         CheckConstraint(
-            "country_code IS NULL OR (length(country_code) BETWEEN 2 AND 3 "
+            "country_code IS NULL OR (length(country_code) = 2 "
             "AND country_code = upper(country_code))",
             name="country_code_format",
         ),

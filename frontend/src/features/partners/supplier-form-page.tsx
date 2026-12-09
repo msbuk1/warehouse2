@@ -629,8 +629,8 @@ export function SupplierFormPage({
                 <Field label="POSTCODE" htmlFor="supplier-postcode" error={errors.postcode?.message}>
                   <Input id="supplier-postcode" autoComplete="off" disabled={!canEdit} {...register("postcode")} />
                 </Field>
-                <Field label="COUNTRY CODE" htmlFor="supplier-country-code" hint="ISO CODE · UP TO 3 CHARACTERS" error={errors.countryCode?.message}>
-                  <Input id="supplier-country-code" autoComplete="off" disabled={!canEdit} {...register("countryCode")} />
+                <Field label="COUNTRY CODE" htmlFor="supplier-country-code" hint="ISO ALPHA-2 CODE (E.G. GB)" error={errors.countryCode?.message}>
+                  <Input id="supplier-country-code" autoComplete="off" maxLength={2} disabled={!canEdit} {...register("countryCode")} />
                 </Field>
               </div>
             </section>

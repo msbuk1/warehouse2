@@ -127,7 +127,7 @@ class DeterminationRuleCreateRequest(BaseModel):
     supplier_id: uuid.UUID | None = None
     customer_id: uuid.UUID | None = None
     customer_group_id: uuid.UUID | None = None
-    country: str | None = Field(default=None, min_length=2, max_length=3)
+    country: str | None = Field(default=None, min_length=2, max_length=2)
     charge_definition_id: uuid.UUID | None = None
     priority: int = 0
     valid_from: date | None = None
@@ -148,7 +148,7 @@ class DeterminationRuleUpdateRequest(BaseModel):
     supplier_id: uuid.UUID | None = None
     customer_id: uuid.UUID | None = None
     customer_group_id: uuid.UUID | None = None
-    country: str | None = Field(default=None, min_length=2, max_length=3)
+    country: str | None = Field(default=None, min_length=2, max_length=2)
     charge_definition_id: uuid.UUID | None = None
     priority: int | None = None
     valid_from: date | None = None
@@ -194,7 +194,7 @@ class SimulateRequest(BaseModel):
     supplier_id: uuid.UUID | None = None
     customer_id: uuid.UUID | None = None
     customer_group_id: uuid.UUID | None = None
-    country: str | None = Field(default=None, min_length=2, max_length=3)
+    country: str | None = Field(default=None, min_length=2, max_length=2)
     charge_definition_id: uuid.UUID | None = None
     vat_code_id: uuid.UUID | None = None
     on_date: date | None = None
