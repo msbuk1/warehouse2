@@ -2024,11 +2024,22 @@ input[type="checkbox"]:focus-visible {
 
 .field {
   min-width: 0;
-  padding: 8px 10px;
+  padding: 6px 10px;
   border-bottom: 1px dashed var(--line);
 }
 
+/* Label and hint share one head row: label left, hint right-aligned in the
+   remaining space (wrapping within the row when long). Manual .field usages
+   without .field-head keep the stacked label-above-control anatomy. */
+.field-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 3px;
+}
+
 .field > label,
+.field-head > label,
 .field-label {
   display: block;
   margin-bottom: 3px;
@@ -2038,6 +2049,19 @@ input[type="checkbox"]:focus-visible {
   letter-spacing: 0.1em;
   line-height: 1.25;
   text-transform: uppercase;
+}
+
+.field-head > label,
+.field-head .field-label {
+  flex: none;
+  margin-bottom: 0;
+}
+
+.field-head .field-hint {
+  flex: 1 1 0;
+  min-width: 0;
+  margin-top: 0;
+  text-align: right;
 }
 
 .required {
@@ -2099,6 +2123,59 @@ input[type="checkbox"]:focus-visible {
 .form-grid .field:last-child,
 .form-grid .field:nth-last-child(2):nth-child(odd) {
   border-bottom: 0;
+}
+
+/* Half-panel fields do not stretch the full column width. The select wrap
+   is capped with the select so its chevron stays attached. */
+.form-grid .field:not(.field--full) .input,
+.form-grid .field:not(.field--full) .select,
+.form-grid .field:not(.field--full) .select-wrap,
+.form-grid .field:not(.field--full) .lookup-control {
+  max-width: 480px;
+}
+
+/* Form sections use document-edit density (26px) for inputs, selects and
+   lookup buttons; textareas keep their sizing. Hover/focus/invalid keep the
+   form rules at higher specificity, mirroring .doc-edit-table. */
+.form-section .field .input,
+.form-section .field .select {
+  height: 26px;
+  padding: 2px 6px;
+  border-color: var(--line);
+  font-size: 11.5px;
+  line-height: 1.2;
+}
+
+.form-section .field .select {
+  padding-right: 24px;
+}
+
+.form-section .field .input:hover,
+.form-section .field .select:hover {
+  border-color: var(--ink-dim);
+}
+
+.form-section .field .input:focus,
+.form-section .field .select:focus {
+  border-color: var(--ink-bright);
+  outline: 1px dashed var(--ink-bright);
+  outline-offset: 1px;
+  box-shadow: var(--glow);
+}
+
+.form-section .field .input[aria-invalid="true"],
+.form-section .field .select[aria-invalid="true"] {
+  border-color: var(--ink-bright);
+  outline: 1px dashed var(--ink-bright);
+  outline-offset: 1px;
+  box-shadow: var(--glow);
+}
+
+.form-section .lookup-control .btn {
+  min-height: 26px;
+  padding: 3px 7px;
+  border-color: var(--line);
+  font-size: 9.5px;
 }
 
 .form-section {

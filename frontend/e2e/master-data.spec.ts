@@ -688,6 +688,47 @@ test("gross weight below net weight shows a field error without posting", async 
   expect(postCount).toBe(0);
 });
 
+test("product form fields use compact form-section density", async (
+  { page },
+  testInfo,
+) => {
+  const viewport = page.viewportSize() ?? { width: 0, height: 0 };
+  if (viewport.width <= 980) {
+    test.skip(
+      true,
+      `Form field density is a desktop layout check; ${testInfo.project.name} runs at ${viewport.width}px.`,
+    );
+    return;
+  }
+
+  await mockSession(page, EDIT_PERMISSIONS);
+  await mockProductCategories(page);
+  await mockProductTypes(page);
+  await mockUoms(page);
+  await mockProducts(page, [PRODUCT]);
+
+  await page.goto(`/inventory/products/${PRODUCT_ID}`);
+  await expect(page.locator("#product-sku")).toBeVisible();
+
+  const skuBox = await page.locator("#product-sku").boundingBox();
+  const fieldBox = await page.locator(".field:has(#product-sku)").boundingBox();
+  const measured = JSON.stringify({
+    skuInputHeight: skuBox?.height ?? null,
+    skuFieldBlockHeight: fieldBox?.height ?? null,
+  });
+
+  expect(skuBox, `SKU input has a bounding box: ${measured}`).not.toBeNull();
+  expect(
+    skuBox?.height ?? Number.POSITIVE_INFINITY,
+    `SKU input height at form-section density (<= 28px): ${measured}`,
+  ).toBeLessThanOrEqual(28);
+  expect(fieldBox, `SKU field block has a bounding box: ${measured}`).not.toBeNull();
+  expect(
+    fieldBox?.height ?? Number.POSITIVE_INFINITY,
+    `SKU field block height with label+hint head row (<= 64px): ${measured}`,
+  ).toBeLessThanOrEqual(64);
+});
+
 test("category and type pickers filter and select without free text", async ({
   page,
 }) => {

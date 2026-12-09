@@ -43,20 +43,22 @@ export function Field({
     : children;
   return (
     <div className={cn("field", className)}>
-      <label htmlFor={htmlFor}>
-        {label}
-        {required ? (
-          <span className="required" aria-hidden="true">
-            {" "}*
-          </span>
+      <div className="field-head">
+        <label htmlFor={htmlFor}>
+          {label}
+          {required ? (
+            <span className="required" aria-hidden="true">
+              {" "}*
+            </span>
+          ) : null}
+        </label>
+        {hint ? (
+          <p className="field-hint" id={hintId}>
+            {hint}
+          </p>
         ) : null}
-      </label>
+      </div>
       {control}
-      {hint ? (
-        <p className="field-hint" id={hintId}>
-          {hint}
-        </p>
-      ) : null}
       {error ? (
         <p className="field-error" id={errorId} role="alert">
           [!] {error}

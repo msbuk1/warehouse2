@@ -43,14 +43,21 @@ export function LookupField({
 
   return (
     <div className={cn("field", className)}>
-      <label htmlFor={id}>
-        {label}
-        {required ? (
-          <span className="required" aria-hidden="true">
-            {" "}*
-          </span>
+      <div className="field-head">
+        <label htmlFor={id}>
+          {label}
+          {required ? (
+            <span className="required" aria-hidden="true">
+              {" "}*
+            </span>
+          ) : null}
+        </label>
+        {hint ? (
+          <p className="field-hint" id={hintId}>
+            {hint}
+          </p>
         ) : null}
-      </label>
+      </div>
       <div className="lookup-control">
         <Input
           id={id}
@@ -95,11 +102,6 @@ export function LookupField({
           </Button>
         ) : null}
       </div>
-      {hint ? (
-        <p className="field-hint" id={hintId}>
-          {hint}
-        </p>
-      ) : null}
       {error ? (
         <p className="field-error" id={errorId} role="alert">
           [!] {error}
