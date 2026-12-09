@@ -768,7 +768,7 @@ flowchart LR
 | P2I-26 | Warehouse and location codes are unique and immutable after use; locations can be deactivated but not deleted while they hold stock or history. | `INV` |
 | P2I-35 | Products store net and gross weight in kilograms and unit volume in cubic metres per stocking UoM. Both weights and volume are recorded to three decimal places and are non-negative; gross weight is never less than net weight. A product used in a weight or volume charge must have the relevant value greater than zero. | `INV` |
 | P2I-37 | `product_barcode(product_id, barcode UNIQUE, uom_id NULL, is_primary)`; barcode lookup is a read path resolving to a product, optionally scoped to a UoM. | `INV` |
-| P2I-38 | `product_warehouse.allow_negative_stock` is a boolean default `false`. When true, Stock OUT may take a location balance negative but the warehouse total must never go below zero. DEC-22 sign-off still gates feature 07 build. | `POL` |
+| P2I-38 | `product_warehouse.allow_negative_stock` is a boolean default `false`. When true, Stock OUT may take a location balance negative but the warehouse total must never go below zero. DEC-22 recorded in ADR-0027. | `POL` |
 | P2I-39 | `product_warehouse.default_location_id` is an optional FK that must belong to the row's warehouse. Receipt putaway defaults to it; allocation tries it before zone/rack/shelf order (O2C-19). | `POL` |
 | P2I-40 | `location.location_type` ∈ {`STANDARD`, `BULK`, `PICKING`, `STAGING`, `DAMAGED`, `QC_HOLD`, `IN_TRANSIT`}. Sellable stock is stock at types not in {`DAMAGED`, `QC_HOLD`, `IN_TRANSIT`} (restates P2I-08/DEC-21); `is_virtual` is derived from type, never stored truth. | `INV` |
 
@@ -874,7 +874,7 @@ sequenceDiagram
 | DEC-04 | FIFO vs FEFO | `batch_tracking.md` FIFO; `batch-serial-design.md` FEFO | FEFO where expiry is tracked; FIFO otherwise; configurable per product. | Lot picking |
 | DEC-05 | Batch uniqueness per product vs per location | Batch docs vs multi-location reality | Lot master unique per product; lot balances per location. | Data model |
 | DEC-06 | Decrement InventoryBalance only when batch reaches zero | `batch_tracking.md` | Always decrement InventoryBalance on issue; keep lot balances in sync. | Stock accuracy |
-| DEC-07 | Customer group has one price list vs multiple lists with shortest window | `CONTEXT.md` vs pricing plan | v1: one default price list per group; header override. Multiple lists deferred. | Pricing |
+| DEC-07 | Customer group has one price list vs multiple lists with shortest window | `CONTEXT.md` vs pricing plan | v1: one default price list per group; header override. Multiple lists deferred. Recorded in ADR-0026. | Pricing |
 | DEC-08 | Safety stock added twice in reorder formula | Planning code and docs | Reorder point includes safety stock; recommended qty = ROP − position; do not add safety again. | Replenishment |
 | DEC-09 | Over-receipt allowed vs rejected | Requirements vs current code | Configurable tolerance; outside tolerance the receipt still posts and a `ReceivingDiscrepancy` is recorded for review; no approval gate (ADR-0007). | Receiving |
 | DEC-10 | Sales cancellation “at any point” vs before shipment | Glossary vs workflow | Cancel only in `10 Planned`, `20 Entered` or `30 Acknowledged` before shipment; after `60 Shipped` use return/credit. | Audit |
@@ -889,18 +889,18 @@ sequenceDiagram
 | DEC-19 | Integer quantities vs decimal UoM | Current models vs KG/volume UoM | Decimal quantities with UoM precision; EA precision 0. | Data model |
 | DEC-20 | One role per user vs multiple roles/SOD | CONTEXT vs requirements matrix | Permission-based roles; support multiple roles or explicit permission grants; enforce SOD. | Security |
 | DEC-21 | Sellable stock includes all on-hand vs excludes virtual | CONTEXT vs current queries | Sellable excludes damaged/QC/in-transit; availability uses sellable. | Allocation |
-| DEC-22 | Negative stock policy | Brief vs current code | Default disallow; product/warehouse override; warehouse total never negative. | Controls |
+| DEC-22 | Negative stock policy | Brief vs current code | Default disallow; product/warehouse override; warehouse total never negative. Recorded in ADR-0027. | Controls |
 | DEC-23 | Purchase invoice status name | Accounting plan `RECORDED` vs `ISSUED` for sales | Purchase = RECORDED; sales = ISSUED. | Naming |
 | DEC-24 | Returns and stock disposition | Requirements vs no model | RMA/return document, stock receipt with disposition, credit/debit note link. | Returns |
 | DEC-25 | Supplier invoice WAC/inventory capitalisation | Accounting plan vs standard costing | Within tolerance → PPV; approved capitalisation only by policy. | Valuation |
 | DEC-26 | `SYSALL` god mode documented vs least privilege | `CONTEXT.md` vs security baseline | No implicit god mode. A time-bound, reason-required break-glass admin role may exist, fully audited. | Security |
 | DEC-27 | Session timeout, MFA and critical-action re-auth documented vs absent in current code | `CONTEXT.md` vs current auth | Implement session timeout, MFA for admin/finance, and re-authentication for critical actions. | Security |
 | DEC-28 | Tax point at invoice date vs dispatch date | Accounting plan VAT rules vs UK VAT | v1 uses invoice date as tax point; make it configurable if dispatch-date VAT is required. | VAT |
-| DEC-29 | Inventory valuation global product WAC vs per warehouse | Accounting plan global WAC vs multi-warehouse operations | Global product WAC in v1; per-warehouse WAC is a future policy toggle. | Valuation |
-| DEC-30 | Approval thresholds for order confirmation, planned PO release and stock counts | Requirements vs no central policy | Configure per document type with defaults; approvals are permissioned, reason-required and audited. Event documents post on entry and are corrected by reversal; no approval gate (ADR-0007). | Controls |
-| DEC-31 | Credit-limit enforcement policy | Requirements vs current unimplemented field | Block by default at confirmation; allow a permissioned override with reason; optionally warn-only per customer. | Credit |
+| DEC-29 | Inventory valuation global product WAC vs per warehouse | Accounting plan global WAC vs multi-warehouse operations | Global product WAC in v1; per-warehouse WAC is a future policy toggle. Recorded in ADR-0028. | Valuation |
+| DEC-30 | Approval thresholds for order confirmation, planned PO release and stock counts | Requirements vs no central policy | Configure per document type with defaults; approvals are permissioned, reason-required and audited. Event documents post on entry and are corrected by reversal; no approval gate (ADR-0007). Recorded in ADR-0029. | Controls |
+| DEC-31 | Credit-limit enforcement policy | Requirements vs current unimplemented field | Block by default at confirmation; allow a permissioned override with reason; optionally warn-only per customer. Recorded in ADR-0030. | Credit |
 | DEC-32 | Payment-run output format | BACS Standard 18 file vs a configurable bank CSV template | BACS Standard 18 in v1: fixed-width 80-character records, amounts in pence, control totals validated before download. The run service uses one writer interface so a bank CSV template can be added later. | Banking |
-| DEC-33 | VAT default priority: product default VAT code vs partner default VAT code | R2R-85 | Proposed order in R2R-85: product default VAT code before partner default VAT code. Whether product beats partner is tax policy needing sign-off before build. | Blocks features 09 and 15 |
+| DEC-33 | VAT default priority: product default VAT code vs partner default VAT code | R2R-85 | Proposed order in R2R-85: product default VAT code before partner default VAT code. Whether product beats partner is tax policy needing sign-off before build. Recorded in ADR-0031. | Blocks features 09 and 15 |
 
 ## 9. Traceability matrix
 
@@ -951,6 +951,10 @@ The following decisions are recorded as decided and are no longer open gates.
   invoice issue (`CONTEXT.md`; §8 DEC-03).
 - **DEC-04 lot consumption:** FEFO where expiry is tracked, FIFO otherwise,
   configurable per product (`CONTEXT.md`; §8 DEC-04).
+- **DEC-07 pricing model:** one default price list per customer group in v1;
+  an order-header list overrides it for that order only, and the O2C-08
+  resolution chain is unchanged. Implemented in feature 14. Recorded in
+  ADR-0026.
 - **DEC-19 quantity precision:** quantities are exact decimals governed by UoM
   precision (EA = 0, KG = 3), applied by the platform quantity primitive and
   stored as `NUMERIC(18,4)`; implemented in feature 01
@@ -964,6 +968,27 @@ The following decisions are recorded as decided and are no longer open gates.
   feature 03 (`backend/app/domains/identity/`; tests
   `backend/app/tests/identity/test_sod_approvals.py`, X-15/X-26).
   Recorded in ADR-0025.
+- **DEC-22 negative stock policy:** disallowed by default;
+  `product_warehouse.allow_negative_stock` permits a location balance to go
+  negative on Stock OUT only, and the warehouse total is never below zero.
+  Implemented in feature 07. Recorded in ADR-0027.
+- **DEC-29 inventory valuation scope:** a single global product WAC in v1,
+  blended at goods receipt at PO cost (DEC-02); per-warehouse WAC is a future
+  policy toggle. Implemented in feature 07. Recorded in ADR-0028.
+- **DEC-30 approval thresholds:** approval applies only to order confirmation,
+  planned-PO release and stock-count approval (X-26/ADR-0007); thresholds are
+  per-document-type configuration seeded at 0 in feature 03's threshold table
+  and tuned by administrators. Threshold wiring is implemented in features
+  09, 15, 19 and 20. Recorded in ADR-0029.
+- **DEC-31 credit-limit enforcement:** confirmation is blocked by default when
+  exposure exceeds the limit; `sales:credit:override` may approve with reason
+  and audit, and a warn-only per-customer option remains available
+  configuration. Implemented in feature 15. Recorded in ADR-0030.
+- **DEC-33 VAT default priority:** the R2R-85 order is accepted — line
+  override, then product default VAT code, then partner default VAT code,
+  then reject — with the rate snapshotted at the document date (R2R-38/X-21)
+  and `applies_to` respected (R2R-87). Implemented in features 09 and 15.
+  Recorded in ADR-0031.
 - **DEC-26/27 security model:** no implicit god mode; privileged access is
   explicit, time-bound and audited. MFA applies to administrators and finance
   users, with session timeout and re-authentication for critical actions
@@ -973,19 +998,12 @@ The remaining open gates are listed once:
 
 1. **DEC-05/06 lot model and consumption:** lot master vs per-location rows;
    always decrement the inventory balance and the lot balance together.
-2. **DEC-07 pricing model:** one group default list vs multiple lists.
-3. **DEC-09 over-receipt tolerance and discrepancy recording.**
-4. **DEC-15 operational close:** close after shipped and invoiced vs paid.
-5. **DEC-17/23 credit/overpayment handling and invoice status names.**
-6. **DEC-18 multi-currency timing and scope.**
-7. **DEC-22 negative stock policy.**
-8. **DEC-24 returns disposition.**
-9. **DEC-28 tax point policy:** invoice date vs dispatch date for VAT.
-10. **DEC-29 inventory valuation scope:** global product WAC vs per-warehouse WAC.
-11. **DEC-30 approval thresholds:** order confirmation value, planned PO release
-    and stock count variance.
-12. **DEC-31 credit-limit enforcement:** block vs warn vs override.
-13. **DEC-33 VAT default priority:** product default VAT code vs partner default VAT code (proposed order in R2R-85).
+2. **DEC-09 over-receipt tolerance and discrepancy recording.**
+3. **DEC-15 operational close:** close after shipped and invoiced vs paid.
+4. **DEC-17/23 credit/overpayment handling and invoice status names.**
+5. **DEC-18 multi-currency timing and scope.**
+6. **DEC-24 returns disposition.**
+7. **DEC-28 tax point policy:** invoice date vs dispatch date for VAT.
 
 ---
 

@@ -4,7 +4,7 @@
 **Goal:** Count stock in a controlled session, approve the variance, and post one adjustment document per location.
 
 **Rules:** P2I-22…P2I-24; R2R-46
-**Gates:** DEC-13, DEC-30.
+**Gates:** DEC-13 (DEC-30 recorded in ADR-0029).
 
 ## Requirements
 

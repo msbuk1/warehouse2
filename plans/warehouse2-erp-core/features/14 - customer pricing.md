@@ -4,7 +4,7 @@
 **Goal:** Resolve the correct selling price and discount from customer prices, price lists and discounts through one domain service used by every order-entry path.
 
 **Rules:** O2C-07…O2C-15
-**Gates:** DEC-07 (one default price list per customer group in v1; header override)
+**Gates:** none (DEC-07 recorded in ADR-0026)
 
 ## Requirements
 

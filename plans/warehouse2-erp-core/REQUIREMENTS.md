@@ -2,7 +2,7 @@
 
 - **Initiative:** `warehouse2-erp-core`
 - **Status:** Features 01–06, 06A–06D and 27 are implemented. The remaining features (00, 07–26) are planned, not started.
-- **Sources of truth:** [`CONTEXT.md`](../../CONTEXT.md), [`docs/00-domain/ERP_DOMAIN_MODEL.md`](../../docs/00-domain/ERP_DOMAIN_MODEL.md), [`docs/01-requirements/README.md`](../../docs/01-requirements/README.md), ADRs 0001–0025 in [`docs/adr/`](../../docs/adr/).
+- **Sources of truth:** [`CONTEXT.md`](../../CONTEXT.md), [`docs/00-domain/ERP_DOMAIN_MODEL.md`](../../docs/00-domain/ERP_DOMAIN_MODEL.md), [`docs/01-requirements/README.md`](../../docs/01-requirements/README.md), ADRs 0001–0031 in [`docs/adr/`](../../docs/adr/).
 - **When this plan and the model disagree:** the model wins. When the model and an ADR disagree, the later ADR wins.
 
 ## Overview
@@ -59,7 +59,7 @@ Open decisions must be signed off before the affected feature starts. A gate is 
 | DEC-04 | Recorded | FEFO/FIFO per product | — |
 | DEC-05 | Open | Lot master per product; balances per location | 08, 10, 16 |
 | DEC-06 | Open | Always decrement balance and lot balance together | 07, 08 |
-| DEC-07 | Open | One default price list per customer group in v1 | 14 |
+| DEC-07 | Recorded | One default price list per customer group in v1 | — |
 | DEC-08 | Open | Reorder point already includes safety stock | 18 |
 | DEC-09 | Open | Over-receipt tolerance and discrepancy recording | 10 |
 | DEC-10 | Recorded | Cancel only before shipment | — |
@@ -74,20 +74,20 @@ Open decisions must be signed off before the affected feature starts. A gate is 
 | DEC-19 | Recorded | Decimal quantities with UoM precision | — |
 | DEC-20 | Recorded | Multiple roles/permission grants; segregation of duties | — |
 | DEC-21 | Recorded | Sellable stock excludes virtual locations | — |
-| DEC-22 | Open | Negative stock default and override | 07, 16 |
+| DEC-22 | Recorded | Negative stock default and override | — |
 | DEC-23 | Recorded | Purchase invoice `RECORDED`, sales invoice `ISSUED` | — |
 | DEC-24 | Open | Return disposition and RMA model | 17 |
 | DEC-25 | Open | Price variance to PPV; capitalisation only by policy | 11 |
 | DEC-26 | Recorded | No implicit god mode | — |
 | DEC-27 | Recorded | Session timeout, MFA, re-authentication | — |
 | DEC-28 | Open | Invoice date is the tax point in v1 | 17, 21 |
-| DEC-29 | Open | Global product WAC in v1 | 07 |
-| DEC-30 | Partial | Approval applies only to commitments, planned POs and counts; thresholds still open | 09, 15, 19, 20 |
-| DEC-31 | Open | Credit limit blocks by default; permissioned override with reason | 15 |
+| DEC-29 | Recorded | Global product WAC in v1 | — |
+| DEC-30 | Recorded | Approval applies only to commitments, planned POs and counts; thresholds configured per document type | — |
+| DEC-31 | Recorded | Credit limit blocks by default; permissioned override with reason | — |
 | DEC-32 | Recorded | Payment-run output: BACS Standard 18 | — |
-| DEC-33 | Open | VAT default priority: product vs partner default VAT code | 09, 15 |
+| DEC-33 | Recorded | VAT default priority: product vs partner default VAT code | — |
 
-ADR-0009, ADR-0010, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017, ADR-0018, ADR-0019, ADR-0020, ADR-0021, ADR-0022, ADR-0023, ADR-0024 and ADR-0025 are recorded policies, not open gates.
+ADR-0009, ADR-0010, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017, ADR-0018, ADR-0019, ADR-0020, ADR-0021, ADR-0022, ADR-0023, ADR-0024, ADR-0025, ADR-0026, ADR-0027, ADR-0028, ADR-0029, ADR-0030 and ADR-0031 are recorded policies, not open gates.
 
 ## Stack
 
@@ -227,20 +227,20 @@ Also required when the OpenAPI contract changes: regenerate the client, typechec
 | 06B | Journal templates and recurring journals | 01, 03, 06 | — | Done | Templates, calendar suggestions, scheduled automatic reversal |
 | 06C | Document charges | 04, 06A | — | Done | Charge definitions, flat/weight/volume calculation, shared charges panel |
 | 06D | Accounting dimensions | 04, 05, 06, 06A | — | Done | Generic registry, defaults, journal capture, document map; built before 07, 09 and 15 |
-| 07 | Stock engine | 04, 06A, 06D | DEC-22, DEC-29 | Not started | Balances, movements, WAC, valuation |
+| 07 | Stock engine | 04, 06A, 06D | DEC-22 Recorded, DEC-29 Recorded | Not started | Balances, movements, WAC, valuation |
 | 08 | Lots and serials | 07 | DEC-05, DEC-06 | Not started | Lot master, per-location balances, FEFO/FIFO, traceability |
-| 09 | Purchase orders | 03, 04, 05, 06C, 06D | DEC-30 | Not started | Parallel with 14; header charges |
+| 09 | Purchase orders | 03, 04, 05, 06C, 06D | DEC-30 Recorded | Not started | Parallel with 14; header charges |
 | 10 | Goods receipt and discrepancies | 06A, 06C, 07, 08, 09 | DEC-09 | Not started | GRN, stock IN, GRNI, over/under receipt, receipt charges |
 | 11 | Purchase invoices and three-way match | 06A, 06C, 09, 10 | DEC-25 | Not started | Invoice recording, match, PPV, expensed charges |
 | 12 | Supplier payments, purchase returns and performance | 06A, 11 | DEC-16, DEC-17 | Not started | Builds the shared payment/credit aggregate; feature 24 consumes it |
 | 13 | Bank accounts and reconciliation | 06, 12 | — | Not started | Statement import, matching, reconciliation |
-| 14 | Customer pricing | 04, 05 | DEC-07 | Not started | Parallel with 09 |
-| 15 | Sales orders, credit and acknowledgment | 03, 05, 06C, 06D, 14 | DEC-30, DEC-31 | Not started | SO lifecycle, credit check, confirmation, header charges |
+| 14 | Customer pricing | 04, 05 | DEC-07 Recorded | Not started | Parallel with 09 |
+| 15 | Sales orders, credit and acknowledgment | 03, 05, 06C, 06D, 14 | DEC-30 Recorded, DEC-31 Recorded | Not started | SO lifecycle, credit check, confirmation, header charges |
 | 16 | Allocation, picking, packing and shipping | 06A, 06C, 07, 08, 15 | — | Not started | Reservations, pick/pack/ship, COGS at shipment, shipment charges |
 | 17 | Sales invoices, receipts, credit notes and returns | 06A, 06C, 12, 16 | DEC-14, DEC-15, DEC-24, DEC-28 | Not started | Reuses the payment aggregate from 12; charge income |
 | 18 | Forecasting and reorder suggestions | 04, 07, 09 | DEC-08, DEC-12 | Not started | Forecast, ROP, safety stock, suggestions |
-| 19 | Planned POs and release | 09, 18 | DEC-30 | Not started | Separate aggregate; release creates a PO |
-| 20 | Stock counts | 03, 06A, 07 | DEC-13, DEC-30 | Not started | Count session, approval, adjustment posting |
+| 19 | Planned POs and release | 09, 18 | DEC-30 Recorded | Not started | Separate aggregate; release creates a PO |
+| 20 | Stock counts | 03, 06A, 07 | DEC-13, DEC-30 Recorded | Not started | Count session, approval, adjustment posting |
 | 21 | Reporting and dashboard | 06, 06A, 07, 11, 12, 13, 17, 18, 19, 20 | DEC-15, DEC-28 | Not started | Read-only; posted records only; async exports |
 | 22 | Query report writer | 01, 03, 21 | — | Not started | Dedicated reporting role; visual + raw SQL; read-only; timeout, row cap, audit |
 | 23 | Bulk master data import | 01, 04, 05, 06C, 14 | — | Not started | Templates, dry run, per-row errors, create/update, import centre; master data only |

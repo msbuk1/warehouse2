@@ -4,7 +4,7 @@
 **Goal:** Hold replenishment proposals as a separate aggregate and release an approved proposal into exactly one purchase order.
 
 **Rules:** P2I-12…P2I-14, P2P-06; X-27
-**Gates:** DEC-30.
+**Gates:** none (DEC-30 recorded in ADR-0029).
 
 ## Requirements
 

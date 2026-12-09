@@ -4,7 +4,7 @@
 **Goal:** Let buyers create, edit and confirm purchase orders with snapshotted lines, a shared status code, a separate approval record and an outbound confirmation action.
 
 **Rules:** P2P-02…P2P-08, X-25, X-26, X-28
-**Gates:** DEC-30 (approval thresholds for order confirmation)
+**Gates:** none (DEC-30 recorded in ADR-0029)
 
 ## Requirements
 

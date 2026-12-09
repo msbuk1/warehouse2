@@ -4,7 +4,7 @@
 **Goal:** Capture customer orders with resolved pricing, check credit exposure, record approval where required, acknowledge the order, and support non-stock lines on the same order as stock lines.
 
 **Rules:** O2C-01…O2C-06, O2C-16, O2C-17, O2C-24; X-25, X-26, X-28; GLD-08
-**Gates:** DEC-30 (approval thresholds for order acknowledgment), DEC-31 (credit limit blocks by default; permissioned override with reason)
+**Gates:** none (DEC-30 recorded in ADR-0029; DEC-31 recorded in ADR-0030)
 
 ## Requirements
 

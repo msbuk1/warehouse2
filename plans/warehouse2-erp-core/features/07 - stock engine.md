@@ -4,7 +4,7 @@
 **Goal:** Provide the single transactional stock engine that owns on-hand, allocated and lot-aware balances, writes every quantity change to an append-only log, and values receipts at WAC.
 
 **Rules:** P2I-17…P2I-21, P2I-25; R2R-43, R2R-46, R2R-47; X-02…X-04
-**Gates:** DEC-19 (quantity precision), DEC-22 (negative stock), DEC-29 (global product WAC). DEC-02 and DEC-21 are recorded in `CONTEXT.md`.
+**Gates:** none (DEC-19 recorded in ADR-0025; DEC-22/DEC-29 recorded in ADR-0027/0028). DEC-02 and DEC-21 are recorded in `CONTEXT.md`.
 
 ## Requirements
 
