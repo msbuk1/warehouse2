@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { useMutation } from "@tanstack/react-query";
 
 import { PageHeader } from "@/components/layout/page-header";
@@ -103,7 +104,18 @@ export function SimulatePage() {
       <PageHeader
         title="SIMULATE POSTING"
         subtitle="RESOLVE ONE ACCOUNT WITHOUT WRITING · EVERY SIMULATION IS AUDITED"
-        breadcrumbs={[{ label: "FINANCE" }, { label: "SIMULATE POSTING" }]}
+        breadcrumbs={[
+          { label: "FINANCE" },
+          { label: "ACCOUNT DETERMINATION", to: "/finance/determination" },
+          { label: "SIMULATE POSTING" },
+        ]}
+        actions={
+          <>
+            <Link className="btn" to="/finance/determination">
+              [ CANCEL ]
+            </Link>
+          </>
+        }
       />
 
       <Panel aria-labelledby="simulate-title">

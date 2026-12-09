@@ -793,6 +793,16 @@ test("simulate posting shows the resolved account and the rule trace", async ({
   await expect(result).toContainText("INHERITED FROM CATEGORY");
   await expect(result).toContainText("SELECTED");
   await expect(result).toContainText("SUPERSEDED");
+
+  const cancelLink = page.getByRole("link", { name: "[ CANCEL ]" });
+  await expect(cancelLink).toBeVisible();
+  await cancelLink.click();
+
+  await expect(page).toHaveURL(/\/finance\/determination$/);
+  await expect(
+    page.getByRole("heading", { name: "ACCOUNT DETERMINATION", exact: true }),
+  ).toBeVisible();
+  await expect(page.locator(".data-table").getByText("1300 — Inventory")).toBeVisible();
 });
 
 test("company settings GRNI picker and payment-run fields save together", async ({
