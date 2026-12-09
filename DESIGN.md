@@ -334,7 +334,7 @@ Selection uses the same checkbox in header and rows. Filtering, selection and pa
 
 - Section panels (`form-section`) stack in a `1fr 300px` layout with the audit/actions rail.
 - Each section: `screen-deep` header with ordinal (`01`, `02` …), title `10.5px/700` uppercase, optional right meta; the body is a 2-column field grid with dashed internal rules.
-- Field: label `9.5px/600` uppercase `ink-dim` and hint `9.5px` `ink-faint` share one head line (hint right-aligned), control below at `26px` in form sections, error `9.5px/700` `ink-bright` prefixed `[!]`.
+- Field: label `9.5px/600` uppercase `ink-dim` sits in a fixed `176px` column beside the control, hint `9.5px` `ink-faint` under the control in its column, control at `26px` in form sections, error `9.5px/700` `ink-bright` prefixed `[!]`; stacked label-above-control at ≤620px.
 - Full-width fields span both columns and drop the right rule.
 - Primary `[ SAVE ]` sits in the page actions; the rail repeats destructive actions.
 - At ≤620px the grid is single column and every field keeps only a bottom dashed rule.
@@ -581,7 +581,7 @@ Outer `1px line-strong` on `screen-deep`; segments divided by `1px line`; each s
 - Hover: border `ink-dim`. Focus: border `ink-bright`, `1px dashed ink-bright` outline at offset 1, plus `glow`.
 - Invalid: dashed `ink-bright` outline + `[!]` message — no red.
 - Select: custom 5px square chevron (two 1.5px borders, rotated 45°), not the native arrow.
-- Labels: `10.5px/600`, uppercase, `0.10em`, `ink-dim`; required mark `ink-bright`; hint `9.5px` `ink-faint` shares the label line, right-aligned; form-section controls `26px`.
+- Labels: `10.5px/600`, uppercase, `0.10em`, `ink-dim`; required mark `ink-bright`; in form sections the label sits beside the control in a `176px` column, hint `9.5px` `ink-faint` under the control (stacked at ≤620px); form-section controls `26px`.
 
 ### Panel / Card
 

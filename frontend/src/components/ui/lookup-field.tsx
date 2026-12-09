@@ -43,64 +43,59 @@ export function LookupField({
 
   return (
     <div className={cn("field", className)}>
-      <div className="field-head">
-        <label htmlFor={id}>
-          {label}
-          {required ? (
-            <span className="required" aria-hidden="true">
-              {" "}*
-            </span>
-          ) : null}
-        </label>
-        {hint ? (
-          <p className="field-hint" id={hintId}>
-            {hint}
-          </p>
+      <label htmlFor={id}>
+        {label}
+        {required ? (
+          <span className="required" aria-hidden="true">
+            {" "}*
+          </span>
         ) : null}
-      </div>
-      <div className="lookup-control">
-        <Input
-          id={id}
-          value={value}
-          placeholder={placeholder}
-          readOnly
-          disabled={disabled}
-          aria-describedby={describedBy}
-          aria-invalid={error ? true : undefined}
-          aria-haspopup="dialog"
-          onClick={disabled ? undefined : onBrowse}
-          onKeyDown={
-            disabled
-              ? undefined
-              : (event) => {
-                  if (event.key === "Enter" || event.key === " ") {
-                    event.preventDefault();
-                    onBrowse();
+      </label>
+      <div className="field-control">
+        <div className="lookup-control">
+          <Input
+            id={id}
+            value={value}
+            placeholder={placeholder}
+            readOnly
+            disabled={disabled}
+            aria-describedby={describedBy}
+            aria-invalid={error ? true : undefined}
+            aria-haspopup="dialog"
+            onClick={disabled ? undefined : onBrowse}
+            onKeyDown={
+              disabled
+                ? undefined
+                : (event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      onBrowse();
+                    }
                   }
-                }
-          }
-          data-testid={testId}
-        />
-        <Button
-          type="button"
-          size="sm"
-          disabled={disabled}
-          aria-label={browseLabel ?? `Browse ${label.toLowerCase()}`}
-          onClick={onBrowse}
-        >
-          [ ... ]
-        </Button>
-        {onClear && value ? (
+            }
+            data-testid={testId}
+          />
           <Button
             type="button"
             size="sm"
             disabled={disabled}
-            aria-label={`Clear ${label.toLowerCase()}`}
-            onClick={onClear}
+            aria-label={browseLabel ?? `Browse ${label.toLowerCase()}`}
+            onClick={onBrowse}
           >
-            [ CLEAR ]
+            [ ... ]
           </Button>
-        ) : null}
+          {onClear && value ? (
+            <Button
+              type="button"
+              size="sm"
+              disabled={disabled}
+              aria-label={`Clear ${label.toLowerCase()}`}
+              onClick={onClear}
+            >
+              [ CLEAR ]
+            </Button>
+          ) : null}
+        </div>
       </div>
       {error ? (
         <p className="field-error" id={errorId} role="alert">

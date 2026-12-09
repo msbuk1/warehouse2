@@ -2028,18 +2028,10 @@ input[type="checkbox"]:focus-visible {
   border-bottom: 1px dashed var(--line);
 }
 
-/* Label and hint share one head row: label left, hint right-aligned in the
-   remaining space (wrapping within the row when long). Manual .field usages
-   without .field-head keep the stacked label-above-control anatomy. */
-.field-head {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin-bottom: 3px;
-}
-
+/* Stacked anatomy by default (dialogs, journal header meta, manual fields):
+   label above the control, hint and error below it. Grid forms override
+   this below with the inline-label anatomy. */
 .field > label,
-.field-head > label,
 .field-label {
   display: block;
   margin-bottom: 3px;
@@ -2051,17 +2043,8 @@ input[type="checkbox"]:focus-visible {
   text-transform: uppercase;
 }
 
-.field-head > label,
-.field-head .field-label {
-  flex: none;
-  margin-bottom: 0;
-}
-
-.field-head .field-hint {
-  flex: 1 1 0;
+.field-control {
   min-width: 0;
-  margin-top: 0;
-  text-align: right;
 }
 
 .required {
@@ -2132,6 +2115,79 @@ input[type="checkbox"]:focus-visible {
 .form-grid .field:not(.field--full) .select-wrap,
 .form-grid .field:not(.field--full) .lookup-control {
   max-width: 480px;
+}
+
+/* Inline-label anatomy in grid forms: a fixed 176px label column beside the
+   control column, hint and error under the control in its own column. The
+   tighter vertical padding keeps a labelled field with a one-line hint
+   within the 48px compact block. Dialogs and the journal header meta grid
+   (.doc-form-grid) keep the stacked anatomy. */
+.form-section .field,
+.form-grid .field {
+  display: grid;
+  grid-template-columns: 176px minmax(0, 1fr);
+  column-gap: 10px;
+  padding-top: 3px;
+  padding-bottom: 3px;
+}
+
+.form-section .field > label,
+.form-grid .field > label,
+.form-section .field > .field-label,
+.form-grid .field > .field-label {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+  margin-bottom: 0;
+  padding-top: 5px;
+}
+
+.form-section .field > .field-control,
+.form-grid .field > .field-control,
+.form-section .field
+  > :not(label):not(.field-label):not(.field-hint):not(.field-error):not(.field-control),
+.form-grid .field
+  > :not(label):not(.field-label):not(.field-hint):not(.field-error):not(.field-control) {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+}
+
+.form-section .field > .field-hint,
+.form-grid .field > .field-hint {
+  grid-column: 2;
+  grid-row: 2;
+  min-width: 0;
+  margin-top: 1px;
+  text-align: left;
+}
+
+.form-section .field > .field-error,
+.form-grid .field > .field-error {
+  grid-column: 2;
+  grid-row: 3;
+  min-width: 0;
+}
+
+dialog .form-grid .field,
+dialog .form-section .field,
+.form-grid dialog .field,
+.form-section dialog .field,
+.doc-form-grid .field {
+  display: block;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+dialog .form-grid .field > label,
+dialog .form-section .field > label,
+.form-grid dialog .field > label,
+.form-section dialog .field > label,
+dialog .form-grid .field > .field-label,
+dialog .form-section .field > .field-label,
+.form-grid dialog .field > .field-label,
+.form-section dialog .field > .field-label {
+  padding-top: 0;
 }
 
 /* Form sections use document-edit density (26px) for inputs, selects and
@@ -4253,6 +4309,20 @@ button.list-row:hover .list-row-value {
 
   .form-grid .field:last-child {
     border-bottom: 0;
+  }
+
+  /* Single-column forms stack: label above control, hint/error full width. */
+  .form-section .field,
+  .form-grid .field {
+    display: block;
+  }
+
+  .form-section .field > label,
+  .form-grid .field > label,
+  .form-section .field > .field-label,
+  .form-grid .field > .field-label {
+    margin-bottom: 3px;
+    padding-top: 0;
   }
 
   .doc-form-grid {
