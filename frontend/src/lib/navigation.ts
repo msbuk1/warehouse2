@@ -21,7 +21,9 @@ export type NavPath =
   | "/finance/journals"
   | "/finance/periods"
   | "/finance/vat-codes"
+  | "/finance/charges"
   | "/finance/determination"
+  | "/finance/dimensions"
   | "/finance/templates"
   | "/finance/recurring"
   | "/finance/workbench";
@@ -102,7 +104,9 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: "Journals", to: "/finance/journals" },
       { label: "Periods", to: "/finance/periods" },
       { label: "VAT Codes", to: "/finance/vat-codes" },
+      { label: "Charges", to: "/finance/charges" },
       { label: "Account Determination", to: "/finance/determination" },
+      { label: "Dimensions", to: "/finance/dimensions" },
       { label: "Templates", to: "/finance/templates" },
       { label: "Recurring", to: "/finance/recurring" },
       { label: "Workbench", to: "/finance/workbench" },

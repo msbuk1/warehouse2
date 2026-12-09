@@ -3,14 +3,20 @@ import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import {
   cancelScheduledReversal,
   createDeterminationRule,
+  createDimension,
+  createDimensionValue,
   createJournalTemplate,
   createRecurringJournal,
   deactivateDeterminationRule,
+  deactivateDimension,
+  deactivateDimensionValue,
   deactivateJournalTemplate,
   deactivateRecurringJournal,
   getAccount,
   getAccountingSettings,
   getDeterminationRule,
+  getDimension,
+  getDimensionDefaults,
   getEffectiveAccount,
   getJournal,
   getJournalScheduledReversal,
@@ -20,6 +26,8 @@ import {
   listAccounts,
   listAllAccounts,
   listDeterminationRules,
+  listDimensionValues,
+  listDimensions,
   listFiscalYears,
   listJournalTemplates,
   listJournals,
@@ -29,8 +37,11 @@ import {
   listScheduledReversals,
   listVatCodes,
   postRecurringJournalRun,
+  putDimensionDefaults,
   skipRecurringJournalRun,
   updateDeterminationRule,
+  updateDimension,
+  updateDimensionValue,
   updateJournalTemplate,
   updateRecurringJournal,
   updateRecurringJournalRunLines,
@@ -38,6 +49,14 @@ import {
   type DeterminationListParams,
   type DeterminationRuleCreateInput,
   type DeterminationRuleUpdateInput,
+  type DimensionCreateInput,
+  type DimensionDefaultEntry,
+  type DimensionDefaultsPutInput,
+  type DimensionListParams,
+  type DimensionOwnerType,
+  type DimensionUpdateInput,
+  type DimensionValueCreateInput,
+  type DimensionValueUpdateInput,
   type EffectiveAccountParams,
   type JournalListParams,
   type JournalTemplateCreateInput,
@@ -85,6 +104,14 @@ export const ledgerKeys = {
     ["ledger", "determination-rule", ruleId] as const,
   determinationEffective: (params: EffectiveAccountParams) =>
     ["ledger", "determination-effective", params] as const,
+  dimensions: (params: DimensionListParams = {}) =>
+    ["ledger", "dimensions", params] as const,
+  dimension: (dimensionId: string) =>
+    ["ledger", "dimension", dimensionId] as const,
+  dimensionValues: (dimensionId: string) =>
+    ["ledger", "dimension-values", dimensionId] as const,
+  dimensionDefaults: (ownerType: DimensionOwnerType, ownerId: string) =>
+    ["ledger", "dimension-defaults", ownerType, ownerId] as const,
 };
 
 export function accountsQueryOptions(params: AccountListParams = {}) {
@@ -440,3 +467,125 @@ export async function cancelScheduledReversalAndInvalidate(
 }
 
 export type { RecurringRunStatus, ScheduledReversalStatus };
+
+// ---------------------------------------------------------------------------
+// Feature 06D: accounting-dimension registry, values and master defaults
+// ---------------------------------------------------------------------------
+
+export function dimensionsQueryOptions(params: DimensionListParams = {}) {
+  return queryOptions({
+    queryKey: ledgerKeys.dimensions(params),
+    queryFn: ({ signal }) => listDimensions(params, signal),
+  });
+}
+
+export function dimensionQueryOptions(dimensionId: string) {
+  return queryOptions({
+    queryKey: ledgerKeys.dimension(dimensionId),
+    queryFn: ({ signal }) => getDimension(dimensionId, signal),
+    enabled: Boolean(dimensionId),
+  });
+}
+
+export function dimensionValuesQueryOptions(dimensionId: string) {
+  return queryOptions({
+    queryKey: ledgerKeys.dimensionValues(dimensionId),
+    queryFn: ({ signal }) => listDimensionValues(dimensionId, signal),
+    enabled: Boolean(dimensionId),
+  });
+}
+
+export function dimensionDefaultsQueryOptions(
+  ownerType: DimensionOwnerType,
+  ownerId: string,
+) {
+  return queryOptions({
+    queryKey: ledgerKeys.dimensionDefaults(ownerType, ownerId),
+    queryFn: ({ signal }) => getDimensionDefaults(ownerType, ownerId, signal),
+    enabled: Boolean(ownerType && ownerId),
+  });
+}
+
+function invalidateDimensions(queryClient: QueryClient): void {
+  void queryClient.invalidateQueries({ queryKey: ["ledger", "dimensions"] });
+  void queryClient.invalidateQueries({ queryKey: ["ledger", "dimension"] });
+  void queryClient.invalidateQueries({
+    queryKey: ["ledger", "dimension-values"],
+  });
+  void queryClient.invalidateQueries({
+    queryKey: ["ledger", "dimension-defaults"],
+  });
+}
+
+export async function createDimensionAndInvalidate(
+  queryClient: QueryClient,
+  input: DimensionCreateInput,
+) {
+  const created = await createDimension(input);
+  invalidateDimensions(queryClient);
+  return created;
+}
+
+export async function updateDimensionAndInvalidate(
+  queryClient: QueryClient,
+  dimensionId: string,
+  input: DimensionUpdateInput,
+  etag: string | null,
+) {
+  const updated = await updateDimension(dimensionId, input, etag);
+  invalidateDimensions(queryClient);
+  return updated;
+}
+
+export async function deactivateDimensionAndInvalidate(
+  queryClient: QueryClient,
+  dimensionId: string,
+) {
+  const updated = await deactivateDimension(dimensionId);
+  invalidateDimensions(queryClient);
+  return updated;
+}
+
+export async function createDimensionValueAndInvalidate(
+  queryClient: QueryClient,
+  dimensionId: string,
+  input: DimensionValueCreateInput,
+) {
+  const created = await createDimensionValue(dimensionId, input);
+  invalidateDimensions(queryClient);
+  return created;
+}
+
+export async function updateDimensionValueAndInvalidate(
+  queryClient: QueryClient,
+  dimensionId: string,
+  valueId: string,
+  input: DimensionValueUpdateInput,
+) {
+  const updated = await updateDimensionValue(dimensionId, valueId, input);
+  invalidateDimensions(queryClient);
+  return updated;
+}
+
+export async function deactivateDimensionValueAndInvalidate(
+  queryClient: QueryClient,
+  dimensionId: string,
+  valueId: string,
+) {
+  const updated = await deactivateDimensionValue(dimensionId, valueId);
+  invalidateDimensions(queryClient);
+  return updated;
+}
+
+export async function saveDimensionDefaultsAndInvalidate(
+  queryClient: QueryClient,
+  input: DimensionDefaultsPutInput,
+) {
+  const saved = await putDimensionDefaults(input);
+  void queryClient.invalidateQueries({
+    queryKey: ledgerKeys.dimensionDefaults(input.owner_type, input.owner_id),
+  });
+  return saved;
+}
+
+export type { DimensionDefaultEntry };

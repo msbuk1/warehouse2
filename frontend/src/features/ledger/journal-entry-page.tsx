@@ -1,17 +1,25 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { Input } from "@/components/ui/input";
 import { Panel, PanelBody, PanelFoot, PanelHead } from "@/components/ui/panel";
+import { Select } from "@/components/ui/select";
 import { StatusDot } from "@/components/ui/status-dot";
 import { useToast } from "@/components/ui/toast";
 import {
   createJournal,
   type AccountOut,
+  type DimensionOut,
+  type DimensionValueOut,
 } from "./api";
 import { apiErrorMessage } from "./errors";
 import {
@@ -24,7 +32,11 @@ import {
   sumDecimalStrings,
   todayISODate,
 } from "./format";
-import { accountsQueryOptions } from "./queries";
+import {
+  accountsQueryOptions,
+  dimensionsQueryOptions,
+  dimensionValuesQueryOptions,
+} from "./queries";
 
 export interface JournalEntryPageProps {
   canPost: boolean;
@@ -36,6 +48,8 @@ interface DraftLine {
   debit: string;
   credit: string;
   description: string;
+  /** Feature 06D: explicit dimension choices, dimension_id -> value_id. */
+  dimensions: Record<string, string>;
 }
 
 let lineCounter = 0;
@@ -48,7 +62,14 @@ function blankLine(): DraftLine {
     debit: "",
     credit: "",
     description: "",
+    dimensions: {},
   };
+}
+
+interface DimensionLineError {
+  lineIndex: number;
+  dimension: DimensionOut;
+  message: string;
 }
 
 interface JournalCheck {
@@ -80,6 +101,67 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
     () => new Map(allAccounts.map((row) => [row.id, row])),
     [allAccounts],
   );
+
+  // Feature 06D: manual journals capture dimensions explicitly on the line
+  // (source LINE), so no resolve call is needed here. A failed registry
+  // load behaves like an empty registry (the server still validates).
+  const dimensionsQuery = useQuery(dimensionsQueryOptions());
+  const activeDimensions = useMemo(
+    () =>
+      (dimensionsQuery.data?.data ?? []).filter((row) => row.is_active),
+    [dimensionsQuery.data?.data],
+  );
+  const dimensionValuesQueries = useQueries({
+    queries: activeDimensions.map((dimension) =>
+      dimensionValuesQueryOptions(dimension.id),
+    ),
+  });
+  const dimensionValuesById = useMemo(() => {
+    const map = new Map<string, DimensionValueOut[]>();
+    activeDimensions.forEach((dimension, index) => {
+      map.set(dimension.id, dimensionValuesQueries[index]?.data?.data ?? []);
+    });
+    return map;
+  }, [activeDimensions, dimensionValuesQueries]);
+
+  const isDimensionRequired = (
+    dimension: DimensionOut,
+    account: AccountOut | undefined,
+  ) => {
+    if (dimension.required_for === "ALL") {
+      return true;
+    }
+    if (dimension.required_for === "PL_ONLY") {
+      return (
+        account?.account_type === "REVENUE" ||
+        account?.account_type === "EXPENSE"
+      );
+    }
+    return false;
+  };
+
+  const dimensionErrors: DimensionLineError[] = [];
+  lines.forEach((line, lineIndex) => {
+    const account = line.accountId
+      ? accountById.get(line.accountId)
+      : undefined;
+    for (const dimension of activeDimensions) {
+      if (
+        isDimensionRequired(dimension, account) &&
+        !line.dimensions[dimension.id]
+      ) {
+        dimensionErrors.push({
+          lineIndex,
+          dimension,
+          message:
+            dimension.required_for === "PL_ONLY"
+              ? `LINE ${lineIndex + 1}: ${dimension.code} (${dimension.name}) IS REQUIRED FOR THIS ACCOUNT TYPE.`
+              : `LINE ${lineIndex + 1}: ${dimension.code} (${dimension.name}) IS REQUIRED.`,
+        });
+      }
+    }
+  });
+  const dimensionsValid = dimensionErrors.length === 0;
 
   const validAmount = (value: string) =>
     value.trim() === "" || isValidUnsignedDecimal(value.trim());
@@ -145,6 +227,11 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
       value: amountsValid ? "YES" : "NO",
       ok: amountsValid,
     },
+    {
+      label: "DIMENSIONS",
+      value: dimensionsValid ? "YES" : "NO",
+      ok: dimensionsValid,
+    },
   ];
   const canSubmit = checks.every((check) => check.ok) && canPost;
 
@@ -159,16 +246,24 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
       createJournal({
         document_date: documentDate,
         description: description.trim() || null,
-        lines: lines.map((line) => ({
-          account_id: line.accountId,
-          debit: normalizeDecimal(
-            line.debit.trim() === "" ? "0" : line.debit.trim(),
-          ),
-          credit: normalizeDecimal(
-            line.credit.trim() === "" ? "0" : line.credit.trim(),
-          ),
-          description: line.description.trim() || null,
-        })),
+        lines: lines.map((line) => {
+          const lineDimensions = Object.entries(line.dimensions).filter(
+            ([, valueId]) => Boolean(valueId),
+          ).map(([dimension_id, value_id]) => ({ dimension_id, value_id }));
+          return {
+            account_id: line.accountId,
+            debit: normalizeDecimal(
+              line.debit.trim() === "" ? "0" : line.debit.trim(),
+            ),
+            credit: normalizeDecimal(
+              line.credit.trim() === "" ? "0" : line.credit.trim(),
+            ),
+            description: line.description.trim() || null,
+            ...(lineDimensions.length > 0
+              ? { dimensions: lineDimensions }
+              : {}),
+          };
+        }),
       }),
     onSuccess: (created) => {
       void queryClient.invalidateQueries({ queryKey: ["ledger", "journals"] });
@@ -211,8 +306,26 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
         line.accountId !== "" ||
         line.debit.trim() !== "" ||
         line.credit.trim() !== "" ||
-        line.description.trim() !== "",
+        line.description.trim() !== "" ||
+        Object.values(line.dimensions).some(Boolean),
     );
+
+  const updateLineDimension = (
+    index: number,
+    dimensionId: string,
+    valueId: string,
+  ) => {
+    setLines((current) =>
+      current.map((line, i) =>
+        i === index
+          ? {
+              ...line,
+              dimensions: { ...line.dimensions, [dimensionId]: valueId },
+            }
+          : line,
+      ),
+    );
+  };
 
   return (
     <>
@@ -285,7 +398,8 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
             <div className="table-scroll">
               <table className="data-table doc-table">
                 <caption className="sr-only">
-                  Journal lines with account, description, debit and credit.
+                  Journal lines with account, description, debit, credit and
+                  dimensions.
                 </caption>
                 <thead>
                   <tr>
@@ -299,6 +413,7 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
                     <th scope="col" className="num col-credit">
                       CREDIT
                     </th>
+                    <th scope="col">DIMENSIONS</th>
                     <th scope="col">LINE</th>
                   </tr>
                 </thead>
@@ -383,6 +498,90 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
                           />
                         </td>
                         <td>
+                          {activeDimensions.length === 0 ? (
+                            "—"
+                          ) : (
+                            <div>
+                              {activeDimensions.map((dimension) => {
+                                const values =
+                                  dimensionValuesById.get(dimension.id) ??
+                                  [];
+                                const activeValues = values.filter(
+                                  (row) => row.is_active,
+                                );
+                                const selectedId =
+                                  line.dimensions[dimension.id] ?? "";
+                                const selectedValue = values.find(
+                                  (row) => row.id === selectedId,
+                                );
+                                const requiredHere = isDimensionRequired(
+                                  dimension,
+                                  account,
+                                );
+                                const selectId = `journal-line-${index}-dimension-${dimension.code}`;
+                                const errorHere = dimensionErrors.find(
+                                  (entry) =>
+                                    entry.lineIndex === index &&
+                                    entry.dimension.id === dimension.id,
+                                );
+                                return (
+                                  <div key={dimension.id}>
+                                    <label
+                                      className="cell-sub"
+                                      htmlFor={selectId}
+                                    >
+                                      {dimension.code}
+                                      {requiredHere ? " *" : ""}
+                                    </label>{" "}
+                                    <Select
+                                      id={selectId}
+                                      aria-label={`${dimension.name} (${dimension.code}) for line ${index + 1}`}
+                                      aria-invalid={
+                                        errorHere ? true : undefined
+                                      }
+                                      value={selectedId}
+                                      onChange={(event) =>
+                                        updateLineDimension(
+                                          index,
+                                          dimension.id,
+                                          event.target.value,
+                                        )
+                                      }
+                                    >
+                                      <option value="">NOT SET</option>
+                                      {selectedValue &&
+                                      !selectedValue.is_active ? (
+                                        <option value={selectedValue.id}>
+                                          {selectedValue.code} ·{" "}
+                                          {selectedValue.name} (INACTIVE)
+                                        </option>
+                                      ) : null}
+                                      {activeValues.map((row) => (
+                                        <option key={row.id} value={row.id}>
+                                          {row.code} · {row.name}
+                                        </option>
+                                      ))}
+                                    </Select>{" "}
+                                    {selectedValue ? (
+                                      <span
+                                        className="cell-sub"
+                                        data-testid={`journal-line-${index}-dimension-chip-${dimension.code}`}
+                                      >
+                                        {dimension.code}={selectedValue.code}
+                                      </span>
+                                    ) : null}
+                                    {errorHere ? (
+                                      <span className="cell-sub">
+                                        [!] {errorHere.message}
+                                      </span>
+                                    ) : null}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </td>
+                        <td>
                           <Button
                             type="button"
                             size="sm"
@@ -403,6 +602,16 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
                 </tbody>
               </table>
             </div>
+            {dimensionErrors.length > 0 ? (
+              <div
+                className="error-state"
+                role="alert"
+                data-testid="journal-dimension-errors"
+              >
+                [!]{" "}
+                {dimensionErrors.map((entry) => entry.message).join(" ")}
+              </div>
+            ) : null}
             <div className="doc-summary">
               <div className="doc-summary-left">
                 <Button

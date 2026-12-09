@@ -14,6 +14,7 @@ import { StatusPill } from "@/components/ui/status-pill";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/toast";
 import { PostingAccountsPanel } from "@/features/ledger/posting-accounts-panel";
+import { DimensionDefaultsPanel } from "@/features/ledger/dimension-defaults-panel";
 import type { WarehouseRecord } from "@/lib/api/warehouse";
 import {
   createWarehouse,
@@ -409,6 +410,13 @@ export function WarehouseFormPage({
               canView={canViewPostingAccounts ?? false}
               canEdit={canEditPostingAccounts ?? false}
               ordinal="02"
+            />
+
+            <DimensionDefaultsPanel
+              ownerType="warehouse"
+              ownerId={warehouseId}
+              canEdit={canEdit}
+              ordinal="03"
             />
           </div>
 

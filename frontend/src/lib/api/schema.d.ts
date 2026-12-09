@@ -2038,6 +2038,237 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/charge-definitions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List charge definitions */
+        get: operations["list_charge_definitions_api_v1_charge_definitions_get"];
+        put?: never;
+        /** Create a charge definition */
+        post: operations["create_charge_definition_api_v1_charge_definitions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/charge-definitions/calculate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview a charge calculation
+         * @description Authoritative preview for the charges panel: calculates exactly as a
+         *     document snapshot would, resolves the effective account, writes nothing.
+         */
+        post: operations["calculate_charge_definition_api_v1_charge_definitions_calculate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/charge-definitions/{definition_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one charge definition */
+        get: operations["get_charge_definition_api_v1_charge_definitions__definition_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update a charge definition */
+        patch: operations["update_charge_definition_api_v1_charge_definitions__definition_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/charge-definitions/{definition_id}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Deactivate a charge definition */
+        post: operations["deactivate_charge_definition_api_v1_charge_definitions__definition_id__deactivate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/charge-definitions/{definition_id}/effective-account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Effective account for a charge definition */
+        get: operations["get_effective_account_api_v1_charge_definitions__definition_id__effective_account_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dimensions/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resolve a dimension value (preview) */
+        post: operations["resolve_dimension_api_v1_dimensions_resolve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dimensions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List dimensions */
+        get: operations["list_dimensions_api_v1_dimensions_get"];
+        put?: never;
+        /** Create a dimension */
+        post: operations["create_dimension_api_v1_dimensions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dimensions/{dimension_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one dimension */
+        get: operations["get_dimension_api_v1_dimensions__dimension_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update a dimension */
+        patch: operations["update_dimension_api_v1_dimensions__dimension_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/dimensions/{dimension_id}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Deactivate a dimension */
+        post: operations["deactivate_dimension_api_v1_dimensions__dimension_id__deactivate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dimensions/{dimension_id}/values": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List dimension values */
+        get: operations["list_dimension_values_api_v1_dimensions__dimension_id__values_get"];
+        put?: never;
+        /** Create a dimension value */
+        post: operations["create_dimension_value_api_v1_dimensions__dimension_id__values_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dimensions/{dimension_id}/values/{value_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update a dimension value */
+        patch: operations["update_dimension_value_api_v1_dimensions__dimension_id__values__value_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/dimensions/{dimension_id}/values/{value_id}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Deactivate a dimension value */
+        post: operations["deactivate_dimension_value_api_v1_dimensions__dimension_id__values__value_id__deactivate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dimension-defaults": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a master record's dimension defaults */
+        get: operations["get_dimension_defaults_api_v1_dimension_defaults_get"];
+        /** Set a master record's dimension defaults */
+        put: operations["put_dimension_defaults_api_v1_dimension_defaults_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2562,6 +2793,201 @@ export interface components {
             new_password: string;
         };
         /**
+         * ChargeCalculateLineRequest
+         * @description One stock-converted line for the calculate preview.
+         *
+         *     ``quantity_stock`` is the stock-converted quantity (O2C-38), sent as a
+         *     decimal string; ``is_stock`` overrides the product-type stock exclusion.
+         */
+        ChargeCalculateLineRequest: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Quantity Stock */
+            quantity_stock: number | string;
+            /** Is Stock */
+            is_stock?: boolean | null;
+        };
+        /**
+         * ChargeCalculateOut
+         * @description The authoritative preview: calculated amounts as decimal strings plus
+         *     the effective account (UNRESOLVED shape when nothing resolves).
+         */
+        ChargeCalculateOut: {
+            /**
+             * Definition Id
+             * Format: uuid
+             */
+            definition_id: string;
+            /** Basis Quantity */
+            basis_quantity: string;
+            /** Amount */
+            amount: string;
+            /** Vat Code Id */
+            vat_code_id: string | null;
+            /** Vat Rate Pct */
+            vat_rate_pct: string | null;
+            /** Account Id */
+            account_id: string | null;
+            /** Account Code */
+            account_code: string | null;
+            /** Account Name */
+            account_name: string | null;
+            /** Account Role */
+            account_role: string;
+            /** Source */
+            source: string;
+            /** Rule Id */
+            rule_id: string | null;
+            /** Trace */
+            trace?: {
+                [key: string]: unknown;
+            }[];
+        };
+        /**
+         * ChargeCalculateRequest
+         * @description Preview a charge calculation without writing anything (X-28).
+         */
+        ChargeCalculateRequest: {
+            /**
+             * Definition Id
+             * Format: uuid
+             */
+            definition_id: string;
+            /** Document Date */
+            document_date?: string | null;
+            /** Lines */
+            lines?: components["schemas"]["ChargeCalculateLineRequest"][];
+            /** Fulfilled Quantities */
+            fulfilled_quantities?: {
+                [key: string]: number | string;
+            } | null;
+        };
+        /**
+         * ChargeDefinitionCreateRequest
+         * @description Create a charge definition.
+         */
+        ChargeDefinitionCreateRequest: {
+            /** Code */
+            code: string;
+            /** Description */
+            description?: string | null;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "SALES" | "PURCHASE";
+            /**
+             * Basis
+             * @enum {string}
+             */
+            basis: "FLAT" | "WEIGHT" | "VOLUME";
+            /**
+             * Applies Per
+             * @enum {string}
+             */
+            applies_per: "ORDER" | "SHIPMENT" | "RECEIPT";
+            /** Rate */
+            rate: number | string;
+            /** Vat Code Id */
+            vat_code_id?: string | null;
+            /**
+             * Account Role
+             * @enum {string}
+             */
+            account_role: "PURCHASE_EXPENSE" | "FREIGHT_IN" | "SALES_REVENUE";
+            /** Valid From */
+            valid_from?: string | null;
+            /** Valid To */
+            valid_to?: string | null;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+        };
+        /**
+         * ChargeDefinitionOut
+         * @description A charge definition as returned by the API.
+         */
+        ChargeDefinitionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Code */
+            code: string;
+            /** Description */
+            description: string | null;
+            /** Side */
+            side: string;
+            /** Basis */
+            basis: string;
+            /** Applies Per */
+            applies_per: string;
+            /** Rate */
+            rate: string;
+            /** Vat Code Id */
+            vat_code_id: string | null;
+            /** Account Role */
+            account_role: string;
+            /** Valid From */
+            valid_from: string | null;
+            /** Valid To */
+            valid_to: string | null;
+            /** Is Active */
+            is_active: boolean;
+            /** Version */
+            version: number;
+            /** Created By */
+            created_by: string;
+            /** Updated By */
+            updated_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * ChargeDefinitionUpdateRequest
+         * @description Change editable charge-definition fields; omitted fields are unchanged.
+         *
+         *     ``code`` may be echoed back unchanged but never altered (X-20).
+         */
+        ChargeDefinitionUpdateRequest: {
+            /** Code */
+            code?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Side */
+            side?: ("SALES" | "PURCHASE") | null;
+            /** Basis */
+            basis?: ("FLAT" | "WEIGHT" | "VOLUME") | null;
+            /** Applies Per */
+            applies_per?: ("ORDER" | "SHIPMENT" | "RECEIPT") | null;
+            /** Rate */
+            rate?: number | string | null;
+            /** Vat Code Id */
+            vat_code_id?: string | null;
+            /** Account Role */
+            account_role?: ("PURCHASE_EXPENSE" | "FREIGHT_IN" | "SALES_REVENUE") | null;
+            /** Valid From */
+            valid_from?: string | null;
+            /** Valid To */
+            valid_to?: string | null;
+            /** Is Active */
+            is_active?: boolean | null;
+        };
+        /**
          * CleanupStatusOut
          * @description Most recent completed cleanup run; nulls when it has never run.
          */
@@ -2869,6 +3295,8 @@ export interface components {
             customer_group_id?: string | null;
             /** Country */
             country?: string | null;
+            /** Charge Definition Id */
+            charge_definition_id?: string | null;
             /**
              * Priority
              * @default 0
@@ -2914,6 +3342,8 @@ export interface components {
             customer_group_id: string | null;
             /** Country */
             country: string | null;
+            /** Charge Definition Id */
+            charge_definition_id: string | null;
             /**
              * Account Id
              * Format: uuid
@@ -2975,6 +3405,8 @@ export interface components {
             customer_group_id?: string | null;
             /** Country */
             country?: string | null;
+            /** Charge Definition Id */
+            charge_definition_id?: string | null;
             /** Priority */
             priority?: number | null;
             /** Valid From */
@@ -2983,6 +3415,203 @@ export interface components {
             valid_to?: string | null;
             /** Notes */
             notes?: string | null;
+            /** Is Active */
+            is_active?: boolean | null;
+        };
+        /**
+         * DimensionCreateRequest
+         * @description Create a dimension; its default value is set afterwards via PATCH.
+         */
+        DimensionCreateRequest: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /**
+             * Required For
+             * @enum {string}
+             */
+            required_for: "NONE" | "PL_ONLY" | "ALL";
+            /** Default Value Id */
+            default_value_id?: string | null;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+        };
+        /**
+         * DimensionDefaultEntry
+         * @description One dimension default for an owner; a null ``value_id`` deletes it.
+         */
+        DimensionDefaultEntry: {
+            /**
+             * Dimension Id
+             * Format: uuid
+             */
+            dimension_id: string;
+            /** Value Id */
+            value_id?: string | null;
+        };
+        /**
+         * DimensionDefaultsOut
+         * @description The dimension defaults currently stored for one master record.
+         */
+        DimensionDefaultsOut: {
+            /** Owner Type */
+            owner_type: string;
+            /**
+             * Owner Id
+             * Format: uuid
+             */
+            owner_id: string;
+            /** Defaults */
+            defaults?: components["schemas"]["DimensionDefaultEntry"][];
+        };
+        /**
+         * DimensionDefaultsPutRequest
+         * @description Replace the supplied dimension defaults for one master record.
+         */
+        DimensionDefaultsPutRequest: {
+            /**
+             * Owner Type
+             * @enum {string}
+             */
+            owner_type: "customer" | "supplier" | "product" | "warehouse";
+            /**
+             * Owner Id
+             * Format: uuid
+             */
+            owner_id: string;
+            /** Defaults */
+            defaults?: components["schemas"]["DimensionDefaultEntry"][];
+        };
+        /**
+         * DimensionOut
+         * @description A dimension in the registry as returned by the API.
+         */
+        DimensionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /**
+             * Required For
+             * @enum {string}
+             */
+            required_for: "NONE" | "PL_ONLY" | "ALL";
+            /** Default Value Id */
+            default_value_id: string | null;
+            /** Is Active */
+            is_active: boolean;
+        };
+        /**
+         * DimensionResolveOut
+         * @description The resolved value and its source; ``NONE`` when nothing matched.
+         */
+        DimensionResolveOut: {
+            /** Value Id */
+            value_id?: string | null;
+            /** Value Code */
+            value_code?: string | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "LINE" | "SOURCE_LINE" | "SOURCE_HEADER" | "MASTER" | "DEFAULT" | "NONE";
+        };
+        /**
+         * DimensionResolveRequest
+         * @description Resolution preview context for one dimension (DIM-04).
+         */
+        DimensionResolveRequest: {
+            /**
+             * Dimension Id
+             * Format: uuid
+             */
+            dimension_id: string;
+            /** Explicit Value Id */
+            explicit_value_id?: string | null;
+            /** Source Line Value Id */
+            source_line_value_id?: string | null;
+            /** Source Header Value Id */
+            source_header_value_id?: string | null;
+            /** Master Value Id */
+            master_value_id?: string | null;
+        };
+        /**
+         * DimensionUpdateRequest
+         * @description Change editable dimension fields; ``code`` may only repeat the current code.
+         *
+         *     ``default_value_id`` follows PATCH tri-state semantics: omitted leaves
+         *     the stored default, explicit null clears it.
+         */
+        DimensionUpdateRequest: {
+            /** Code */
+            code?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Required For */
+            required_for?: ("NONE" | "PL_ONLY" | "ALL") | null;
+            /** Default Value Id */
+            default_value_id?: string | null;
+            /** Is Active */
+            is_active?: boolean | null;
+        };
+        /**
+         * DimensionValueCreateRequest
+         * @description Create a value under one dimension.
+         */
+        DimensionValueCreateRequest: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+        };
+        /**
+         * DimensionValueOut
+         * @description One dimension value as returned by the API.
+         */
+        DimensionValueOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Dimension Id
+             * Format: uuid
+             */
+            dimension_id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Is Active */
+            is_active: boolean;
+        };
+        /**
+         * DimensionValueUpdateRequest
+         * @description Change editable value fields.
+         *
+         *     ``code`` is accepted so the service can reject a change on a used
+         *     value with 422 (DIM-08); an unused value may be recoded.
+         */
+        DimensionValueUpdateRequest: {
+            /** Code */
+            code?: string | null;
+            /** Name */
+            name?: string | null;
             /** Is Active */
             is_active?: boolean | null;
         };
@@ -3389,6 +4018,44 @@ export interface components {
             lines: components["schemas"]["JournalLineRequest"][];
         };
         /**
+         * JournalLineDimensionInput
+         * @description One explicit dimension value chosen for a journal line (06D, source LINE).
+         */
+        JournalLineDimensionInput: {
+            /**
+             * Dimension Id
+             * Format: uuid
+             */
+            dimension_id: string;
+            /**
+             * Value Id
+             * Format: uuid
+             */
+            value_id: string;
+        };
+        /**
+         * JournalLineDimensionOut
+         * @description One captured accounting dimension on a posted journal line (06D, DIM-02).
+         */
+        JournalLineDimensionOut: {
+            /**
+             * Dimension Id
+             * Format: uuid
+             */
+            dimension_id: string;
+            /** Dimension Code */
+            dimension_code: string;
+            /**
+             * Value Id
+             * Format: uuid
+             */
+            value_id: string;
+            /** Value Code */
+            value_code: string;
+            /** Source */
+            source: string;
+        };
+        /**
          * JournalLineOut
          * @description A journal line as returned by the API.
          */
@@ -3415,6 +4082,8 @@ export interface components {
             credit: string;
             /** Description */
             description: string | null;
+            /** Dimensions */
+            dimensions?: components["schemas"]["JournalLineDimensionOut"][];
         };
         /**
          * JournalLineRequest
@@ -3438,6 +4107,8 @@ export interface components {
             credit: number | string;
             /** Description */
             description?: string | null;
+            /** Dimensions */
+            dimensions?: components["schemas"]["JournalLineDimensionInput"][];
         };
         /**
          * JournalOut
@@ -3750,6 +4421,12 @@ export interface components {
             data: components["schemas"]["AuditEventOut"][];
             pagination: components["schemas"]["PageMeta"];
         };
+        /** Page[ChargeDefinitionOut] */
+        Page_ChargeDefinitionOut_: {
+            /** Data */
+            data: components["schemas"]["ChargeDefinitionOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
         /** Page[CustomerGroupOut] */
         Page_CustomerGroupOut_: {
             /** Data */
@@ -3766,6 +4443,18 @@ export interface components {
         Page_DeterminationRuleOut_: {
             /** Data */
             data: components["schemas"]["DeterminationRuleOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
+        /** Page[DimensionOut] */
+        Page_DimensionOut_: {
+            /** Data */
+            data: components["schemas"]["DimensionOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
+        /** Page[DimensionValueOut] */
+        Page_DimensionValueOut_: {
+            /** Data */
+            data: components["schemas"]["DimensionValueOut"][];
             pagination: components["schemas"]["PageMeta"];
         };
         /** Page[FiscalYearOut] */
@@ -4974,6 +5663,8 @@ export interface components {
             customer_group_id?: string | null;
             /** Country */
             country?: string | null;
+            /** Charge Definition Id */
+            charge_definition_id?: string | null;
             /** Vat Code Id */
             vat_code_id?: string | null;
             /** On Date */
@@ -10552,6 +11243,7 @@ export interface operations {
                 customer_id?: string | null;
                 customer_group_id?: string | null;
                 country?: string | null;
+                charge_definition_id?: string | null;
                 page?: number;
                 page_size?: number;
                 sort?: string | null;
@@ -10751,6 +11443,7 @@ export interface operations {
                 customer_id?: string | null;
                 customer_group_id?: string | null;
                 country?: string | null;
+                charge_definition_id?: string | null;
                 vat_code_id?: string | null;
                 on_date?: string | null;
             };
@@ -11454,6 +12147,755 @@ export interface operations {
                 };
             };
             /** @description No scheduled reversal for this journal. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_charge_definitions_api_v1_charge_definitions_get: {
+        parameters: {
+            query?: {
+                search?: string | null;
+                is_active?: boolean | null;
+                side?: string | null;
+                basis?: string | null;
+                applies_per?: string | null;
+                account_role?: string | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ChargeDefinitionOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_charge_definition_api_v1_charge_definitions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChargeDefinitionCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChargeDefinitionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    calculate_charge_definition_api_v1_charge_definitions_calculate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChargeCalculateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChargeCalculateOut"];
+                };
+            };
+            /** @description Charge definition not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_charge_definition_api_v1_charge_definitions__definition_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                definition_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChargeDefinitionOut"];
+                };
+            };
+            /** @description Charge definition not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_charge_definition_api_v1_charge_definitions__definition_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                definition_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChargeDefinitionUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChargeDefinitionOut"];
+                };
+            };
+            /** @description Charge definition not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deactivate_charge_definition_api_v1_charge_definitions__definition_id__deactivate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                definition_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["_DeactivateBody"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChargeDefinitionOut"];
+                };
+            };
+            /** @description Charge definition not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_effective_account_api_v1_charge_definitions__definition_id__effective_account_get: {
+        parameters: {
+            query?: {
+                on_date?: string | null;
+            };
+            header?: never;
+            path: {
+                definition_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EffectiveAccountOut"];
+                };
+            };
+            /** @description Charge definition not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resolve_dimension_api_v1_dimensions_resolve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DimensionResolveRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DimensionResolveOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_dimensions_api_v1_dimensions_get: {
+        parameters: {
+            query?: {
+                search?: string | null;
+                is_active?: boolean | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_DimensionOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_dimension_api_v1_dimensions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DimensionCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DimensionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_dimension_api_v1_dimensions__dimension_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dimension_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DimensionOut"];
+                };
+            };
+            /** @description Dimension not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_dimension_api_v1_dimensions__dimension_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dimension_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DimensionUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DimensionOut"];
+                };
+            };
+            /** @description Dimension not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deactivate_dimension_api_v1_dimensions__dimension_id__deactivate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dimension_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["_DeactivateBody"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DimensionOut"];
+                };
+            };
+            /** @description Dimension not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_dimension_values_api_v1_dimensions__dimension_id__values_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path: {
+                dimension_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_DimensionValueOut_"];
+                };
+            };
+            /** @description Dimension not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_dimension_value_api_v1_dimensions__dimension_id__values_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dimension_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DimensionValueCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DimensionValueOut"];
+                };
+            };
+            /** @description Dimension not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_dimension_value_api_v1_dimensions__dimension_id__values__value_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dimension_id: string;
+                value_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DimensionValueUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DimensionValueOut"];
+                };
+            };
+            /** @description Dimension or value not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deactivate_dimension_value_api_v1_dimensions__dimension_id__values__value_id__deactivate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dimension_id: string;
+                value_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["_DeactivateBody"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DimensionValueOut"];
+                };
+            };
+            /** @description Dimension or value not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_dimension_defaults_api_v1_dimension_defaults_get: {
+        parameters: {
+            query: {
+                owner_type: string;
+                owner_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DimensionDefaultsOut"];
+                };
+            };
+            /** @description Master record not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_dimension_defaults_api_v1_dimension_defaults_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DimensionDefaultsPutRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DimensionDefaultsOut"];
+                };
+            };
+            /** @description Master record not found. */
             404: {
                 headers: {
                     [name: string]: unknown;

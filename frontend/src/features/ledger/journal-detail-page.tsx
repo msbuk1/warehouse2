@@ -8,6 +8,7 @@ import { Panel, PanelBody, PanelHead } from "@/components/ui/panel";
 import { StatusPill } from "@/components/ui/status-pill";
 import { useToast } from "@/components/ui/toast";
 import { reverseJournal } from "./api";
+import { dimensionSourceLabel } from "./constants";
 import { apiErrorMessage, isUnauthenticated } from "./errors";
 import { formatDate, formatMoneyGBP } from "./format";
 import { journalQueryOptions } from "./queries";
@@ -197,7 +198,8 @@ export function JournalDetailPage({
             <div className="table-scroll">
               <table className="data-table doc-table">
                 <caption className="sr-only">
-                  Journal lines with account, description, debit and credit.
+                  Journal lines with account, description, debit, credit and
+                  dimensions.
                 </caption>
                 <thead>
                   <tr>
@@ -211,6 +213,7 @@ export function JournalDetailPage({
                     <th scope="col" className="num col-credit">
                       CREDIT
                     </th>
+                    <th scope="col">DIMENSIONS</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -229,6 +232,22 @@ export function JournalDetailPage({
                         {formatMoneyGBP(line.credit) === "£0.00"
                           ? ""
                           : formatMoneyGBP(line.credit)}
+                      </td>
+                      <td>
+                        {(line.dimensions ?? []).length > 0 ? (
+                          (line.dimensions ?? []).map((entry) => (
+                            <span
+                              key={entry.dimension_id}
+                              className="cell-sub"
+                              data-testid={`journal-line-dimension-${entry.dimension_code}`}
+                            >
+                              {entry.dimension_code}={entry.value_code} ·{" "}
+                              {dimensionSourceLabel(entry.source)}{" "}
+                            </span>
+                          ))
+                        ) : (
+                          "—"
+                        )}
                       </td>
                     </tr>
                   ))}

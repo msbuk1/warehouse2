@@ -42,6 +42,7 @@ import {
 } from "@/lib/api/catalog";
 import { VatCodePicker } from "@/features/ledger/vat-code-picker";
 import { PostingAccountsPanel } from "@/features/ledger/posting-accounts-panel";
+import { DimensionDefaultsPanel } from "@/features/ledger/dimension-defaults-panel";
 import type { SupplierOut } from "@/features/partners/api";
 import { suppliersQueryOptions } from "@/features/partners/queries";
 import type { WarehouseRecord } from "@/lib/api/warehouse";
@@ -1971,6 +1972,13 @@ export function ProductFormPage({
               canView={canViewPostingAccounts ?? false}
               canEdit={canEditPostingAccounts ?? false}
               ordinal="07"
+            />
+
+            <DimensionDefaultsPanel
+              ownerType="product"
+              ownerId={productId}
+              canEdit={canEdit}
+              ordinal="08"
             />
           </div>
 

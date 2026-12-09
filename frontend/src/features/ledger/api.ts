@@ -63,6 +63,15 @@ export interface AccountUpdateInput {
 
 export type JournalStatus = "POSTED" | "REVERSED";
 
+/** Feature 06D: one captured dimension value on a posted journal line. */
+export interface JournalLineDimensionOut {
+  dimension_id: string;
+  dimension_code: string;
+  value_id: string;
+  value_code: string;
+  source: string;
+}
+
 export interface JournalLineOut {
   id: string;
   line_number: number;
@@ -72,6 +81,8 @@ export interface JournalLineOut {
   debit: string;
   credit: string;
   description: string | null;
+  /** Feature 06D: captured dimensions (absent on pre-06D payloads). */
+  dimensions?: JournalLineDimensionOut[];
 }
 
 export interface JournalOut {
@@ -93,11 +104,19 @@ export interface JournalOut {
   lines: JournalLineOut[];
 }
 
+/** Feature 06D: explicit dimension value chosen for one journal line. */
+export interface JournalLineDimensionInput {
+  dimension_id: string;
+  value_id: string;
+}
+
 export interface JournalLineInput {
   account_id: string;
   debit: string;
   credit: string;
   description?: string | null;
+  /** Feature 06D: explicit line dimensions (source LINE server-side). */
+  dimensions?: JournalLineDimensionInput[];
 }
 
 export interface JournalCreateInput {
@@ -960,6 +979,8 @@ export interface DeterminationRuleOut {
   customer_id: string | null;
   customer_group_id: string | null;
   country: string | null;
+  /** Feature 06C: charge-definition dimension on charge rules. */
+  charge_definition_id: string | null;
   account_id: string;
   account_code: string;
   account_name: string;
@@ -986,6 +1007,8 @@ export interface DeterminationRuleCreateInput {
   customer_id?: string | null;
   customer_group_id?: string | null;
   country?: string | null;
+  /** Feature 06C: charge roles scope a rule to one charge definition. */
+  charge_definition_id?: string | null;
   priority?: number;
   valid_from?: string | null;
   valid_to?: string | null;
@@ -1004,6 +1027,8 @@ export interface DeterminationRuleUpdateInput {
   customer_id?: string | null;
   customer_group_id?: string | null;
   country?: string | null;
+  /** Feature 06C: charge roles scope a rule to one charge definition. */
+  charge_definition_id?: string | null;
   priority?: number;
   valid_from?: string | null;
   valid_to?: string | null;
@@ -1140,4 +1165,221 @@ export function simulateDetermination(
     `${BASE}/account-determination/simulate`,
     { body: input },
   );
+}
+
+// ---------------------------------------------------------------------------
+// Accounting dimensions (feature 06D, DIM-01..08, ADR-0019)
+// Hand-written against the fixed 06D contract; schema.d.ts predates these
+// paths, so dimension paths must not be imported from it. apiMutation sends
+// an Idempotency-Key on every POST/PATCH/PUT by default.
+// ---------------------------------------------------------------------------
+
+export type DimensionRequiredFor = "NONE" | "PL_ONLY" | "ALL";
+
+export interface DimensionOut {
+  id: string;
+  code: string;
+  name: string;
+  required_for: DimensionRequiredFor;
+  default_value_id: string | null;
+  is_active: boolean;
+}
+
+export interface DimensionCreateInput {
+  code: string;
+  name: string;
+  required_for: DimensionRequiredFor;
+  default_value_id?: string | null;
+  is_active?: boolean;
+}
+
+export interface DimensionUpdateInput {
+  name?: string;
+  required_for?: DimensionRequiredFor;
+  default_value_id?: string | null;
+  is_active?: boolean;
+}
+
+export interface DimensionValueOut {
+  id: string;
+  dimension_id: string;
+  code: string;
+  name: string;
+  is_active: boolean;
+}
+
+export interface DimensionValueCreateInput {
+  code: string;
+  name: string;
+  is_active?: boolean;
+}
+
+export interface DimensionValueUpdateInput {
+  name?: string;
+  is_active?: boolean;
+}
+
+export type DimensionOwnerType = "customer" | "supplier" | "product" | "warehouse";
+
+export interface DimensionDefaultEntry {
+  dimension_id: string;
+  value_id: string | null;
+}
+
+export interface DimensionDefaultsOut {
+  owner_type: string;
+  owner_id: string;
+  defaults: DimensionDefaultEntry[];
+}
+
+export interface DimensionDefaultsPutInput {
+  owner_type: DimensionOwnerType;
+  owner_id: string;
+  defaults: DimensionDefaultEntry[];
+}
+
+export type DimensionResolutionSource =
+  | "LINE"
+  | "SOURCE_LINE"
+  | "SOURCE_HEADER"
+  | "MASTER"
+  | "DEFAULT"
+  | "NONE";
+
+export interface DimensionResolveInput {
+  dimension_id: string;
+  explicit_value_id?: string | null;
+  source_line_value_id?: string | null;
+  source_header_value_id?: string | null;
+  master_value_id?: string | null;
+}
+
+export interface DimensionResolveOut {
+  value_id: string | null;
+  value_code: string | null;
+  source: DimensionResolutionSource;
+}
+
+export interface DimensionListParams {
+  page?: number;
+  pageSize?: number;
+}
+
+export function listDimensions(
+  params: DimensionListParams = {},
+  signal?: AbortSignal,
+): Promise<PageEnvelope<DimensionOut>> {
+  const query = queryString({
+    page: params.page,
+    page_size: params.pageSize ?? 100,
+  });
+  return apiRequest<PageEnvelope<DimensionOut> | DimensionOut[]>(
+    `${BASE}/dimensions${query}`,
+    { signal },
+  ).then(normalizePage);
+}
+
+export function getDimension(
+  dimensionId: string,
+  signal?: AbortSignal,
+): Promise<ApiResult<DimensionOut>> {
+  return apiRequestWithMeta<DimensionOut>(`${BASE}/dimensions/${dimensionId}`, {
+    signal,
+  });
+}
+
+export function createDimension(input: DimensionCreateInput): Promise<DimensionOut> {
+  return apiMutation<DimensionOut>(`${BASE}/dimensions`, { body: input });
+}
+
+export async function updateDimension(
+  dimensionId: string,
+  input: DimensionUpdateInput,
+  etag: string | null,
+): Promise<DimensionOut> {
+  if (etag) {
+    const result = await apiMutationWithMeta<DimensionOut>(
+      `${BASE}/dimensions/${dimensionId}`,
+      { method: "PATCH", body: input, headers: { "If-Match": etag } },
+    );
+    return result.data;
+  }
+  return apiMutation<DimensionOut>(`${BASE}/dimensions/${dimensionId}`, {
+    method: "PATCH",
+    body: input,
+  });
+}
+
+export function deactivateDimension(dimensionId: string): Promise<DimensionOut> {
+  return apiMutation<DimensionOut>(`${BASE}/dimensions/${dimensionId}/deactivate`, {
+    body: {},
+  });
+}
+
+export function listDimensionValues(
+  dimensionId: string,
+  signal?: AbortSignal,
+): Promise<PageEnvelope<DimensionValueOut>> {
+  return apiRequest<PageEnvelope<DimensionValueOut> | DimensionValueOut[]>(
+    `${BASE}/dimensions/${dimensionId}/values?page_size=100`,
+    { signal },
+  ).then(normalizePage);
+}
+
+export function createDimensionValue(
+  dimensionId: string,
+  input: DimensionValueCreateInput,
+): Promise<DimensionValueOut> {
+  return apiMutation<DimensionValueOut>(`${BASE}/dimensions/${dimensionId}/values`, {
+    body: input,
+  });
+}
+
+export function updateDimensionValue(
+  dimensionId: string,
+  valueId: string,
+  input: DimensionValueUpdateInput,
+): Promise<DimensionValueOut> {
+  return apiMutation<DimensionValueOut>(
+    `${BASE}/dimensions/${dimensionId}/values/${valueId}`,
+    { method: "PATCH", body: input },
+  );
+}
+
+export function deactivateDimensionValue(
+  dimensionId: string,
+  valueId: string,
+): Promise<DimensionValueOut> {
+  return apiMutation<DimensionValueOut>(
+    `${BASE}/dimensions/${dimensionId}/values/${valueId}/deactivate`,
+    { body: {} },
+  );
+}
+
+export function resolveDimension(
+  input: DimensionResolveInput,
+): Promise<DimensionResolveOut> {
+  return apiMutation<DimensionResolveOut>(`${BASE}/dimensions/resolve`, {
+    body: input,
+  });
+}
+
+export function getDimensionDefaults(
+  ownerType: DimensionOwnerType,
+  ownerId: string,
+  signal?: AbortSignal,
+): Promise<DimensionDefaultsOut> {
+  const query = queryString({ owner_type: ownerType, owner_id: ownerId });
+  return apiRequest<DimensionDefaultsOut>(`${BASE}/dimension-defaults${query}`, {
+    signal,
+  });
+}
+
+export function putDimensionDefaults(
+  input: DimensionDefaultsPutInput,
+): Promise<DimensionDefaultsOut> {
+  return apiMutation<DimensionDefaultsOut>(`${BASE}/dimension-defaults`, {
+    method: "PUT",
+    body: input,
+  });
 }

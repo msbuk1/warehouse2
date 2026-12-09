@@ -19,6 +19,7 @@ import { StatusPill } from "@/components/ui/status-pill";
 import { useToast } from "@/components/ui/toast";
 import { VatCodePicker } from "@/features/ledger/vat-code-picker";
 import { PostingAccountsPanel } from "@/features/ledger/posting-accounts-panel";
+import { DimensionDefaultsPanel } from "@/features/ledger/dimension-defaults-panel";
 import { BankDetailsSection } from "./bank-details-section";
 import {
   createSupplier,
@@ -652,6 +653,13 @@ export function SupplierFormPage({
               canView={canViewPostingAccounts ?? false}
               canEdit={canEditPostingAccounts ?? false}
               ordinal="06"
+            />
+
+            <DimensionDefaultsPanel
+              ownerType="supplier"
+              ownerId={supplierId}
+              canEdit={canEdit}
+              ordinal="07"
             />
           </div>
 

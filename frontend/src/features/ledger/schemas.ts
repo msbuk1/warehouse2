@@ -173,3 +173,41 @@ export const determinationRuleSchema = z
 export type DeterminationRuleFormValues = z.infer<
   typeof determinationRuleSchema
 >;
+
+/** Feature 06D dimension registry form (DIM-01, DIM-03). */
+export const dimensionSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .min(1, "CODE IS REQUIRED.")
+    .max(50, "CODE MUST BE 50 CHARACTERS OR FEWER."),
+  name: z
+    .string()
+    .trim()
+    .min(1, "NAME IS REQUIRED.")
+    .max(100, "NAME MUST BE 100 CHARACTERS OR FEWER."),
+  requiredFor: z.enum(["NONE", "PL_ONLY", "ALL"], {
+    message: "REQUIRED FOR IS REQUIRED.",
+  }),
+  defaultValueId: z.string(),
+  isActive: z.boolean(),
+});
+
+export type DimensionFormValues = z.infer<typeof dimensionSchema>;
+
+/** Feature 06D dimension value form (DIM-01): code immutable on edit. */
+export const dimensionValueSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .min(1, "CODE IS REQUIRED.")
+    .max(50, "CODE MUST BE 50 CHARACTERS OR FEWER."),
+  name: z
+    .string()
+    .trim()
+    .min(1, "NAME IS REQUIRED.")
+    .max(100, "NAME MUST BE 100 CHARACTERS OR FEWER."),
+  isActive: z.boolean(),
+});
+
+export type DimensionValueFormValues = z.infer<typeof dimensionValueSchema>;

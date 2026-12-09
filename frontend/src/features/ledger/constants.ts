@@ -1,4 +1,8 @@
-import type { AccountOut, AccountType } from "./api";
+import type {
+  AccountOut,
+  AccountType,
+  DimensionRequiredFor,
+} from "./api";
 
 export const ACCOUNT_TYPES: { value: AccountType; label: string }[] = [
   { value: "ASSET", label: "ASSET" },
@@ -278,6 +282,33 @@ export function sourceLabel(source: string | null | undefined): string {
     return "NOT SET";
   }
   return SOURCE_LABELS[source] ?? source.replaceAll("_", " ");
+}
+
+/** Feature 06D: when a dimension must be captured (DIM-03). */
+export const DIMENSION_REQUIRED_FOR: {
+  value: DimensionRequiredFor;
+  label: string;
+}[] = [
+  { value: "NONE", label: "NONE" },
+  { value: "PL_ONLY", label: "PL_ONLY" },
+  { value: "ALL", label: "ALL" },
+];
+
+/** Display phrases for the 06D resolution sources stored on journal lines. */
+const DIMENSION_SOURCE_LABELS: Record<string, string> = {
+  LINE: "LINE",
+  SOURCE_LINE: "SOURCE LINE",
+  SOURCE_HEADER: "SOURCE HEADER",
+  MASTER: "MASTER DEFAULT",
+  DEFAULT: "DIMENSION DEFAULT",
+  NONE: "NONE",
+};
+
+export function dimensionSourceLabel(source: string | null | undefined): string {
+  if (!source) {
+    return "NONE";
+  }
+  return DIMENSION_SOURCE_LABELS[source] ?? source.replaceAll("_", " ");
 }
 
 export const MONTHS = [

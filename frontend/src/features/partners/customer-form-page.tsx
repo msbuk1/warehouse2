@@ -14,6 +14,7 @@ import {
 import { formatMoneyGBP, normalizeMoney2dp } from "@/features/ledger/format";
 import { VatCodePicker } from "@/features/ledger/vat-code-picker";
 import { PostingAccountsPanel } from "@/features/ledger/posting-accounts-panel";
+import { DimensionDefaultsPanel } from "@/features/ledger/dimension-defaults-panel";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { LookupField } from "@/components/ui/lookup-field";
@@ -756,6 +757,13 @@ export function CustomerFormPage({
               canView={canViewPostingAccounts ?? false}
               canEdit={canEditPostingAccounts ?? false}
               ordinal="06"
+            />
+
+            <DimensionDefaultsPanel
+              ownerType="customer"
+              ownerId={customerId}
+              canEdit={canEdit}
+              ordinal="07"
             />
           </div>
 
