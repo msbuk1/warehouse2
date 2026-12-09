@@ -6,6 +6,7 @@ import {
   getJournal,
   getVatCode,
   listAccounts,
+  listAllAccounts,
   listFiscalYears,
   listJournals,
   listPeriods,
@@ -32,6 +33,19 @@ export function accountsQueryOptions(params: AccountListParams = {}) {
   return queryOptions({
     queryKey: ledgerKeys.accounts(params),
     queryFn: ({ signal }) => listAccounts(params, signal),
+  });
+}
+
+/**
+ * The full filtered account set under one cache key (filters only, no page),
+ * for screens that need the whole hierarchy rather than one server page.
+ */
+export function allAccountsQueryOptions(
+  params: Omit<AccountListParams, "page" | "pageSize"> = {},
+) {
+  return queryOptions({
+    queryKey: ledgerKeys.accounts(params),
+    queryFn: ({ signal }) => listAllAccounts(params, signal),
   });
 }
 

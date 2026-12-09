@@ -7,21 +7,18 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
-import { Pagination } from "@/components/ui/pagination";
-import { Panel, PanelFoot, PanelHead } from "@/components/ui/panel";
+import { Panel, PanelHead } from "@/components/ui/panel";
 import { Select } from "@/components/ui/select";
 import { StatusPill } from "@/components/ui/status-pill";
 import { useToast } from "@/components/ui/toast";
 import { deleteAccount, type AccountOut, type AccountType } from "./api";
 import { ACCOUNT_TYPES } from "./constants";
 import { apiErrorMessage, isUnauthenticated } from "./errors";
-import { accountsQueryOptions } from "./queries";
+import { allAccountsQueryOptions } from "./queries";
 
 export interface AccountListPageProps {
   canEdit: boolean;
 }
-
-const PAGE_SIZE = 20;
 
 function depthOf(
   account: AccountOut,
@@ -42,6 +39,63 @@ function depthOf(
   return depth;
 }
 
+interface AccountTreeRow {
+  row: AccountOut;
+  depth: number;
+}
+
+/**
+ * DFS pre-order over the full filtered set: roots (no parent, or a parent
+ * filtered out of the set) sorted by code, each parent immediately followed
+ * by its descendants, siblings sorted by code. Depth is the number of
+ * included ancestors, so a child whose parent is not in the fetched set
+ * renders as a root at depth 0. Rows unreachable from a root (a parent
+ * cycle) still render, in code order, at their `depthOf` depth.
+ */
+function orderAccountsTree(accounts: AccountOut[]): AccountTreeRow[] {
+  const byId = new Map(accounts.map((row) => [row.id, row]));
+  const childrenByParent = new Map<string, AccountOut[]>();
+  const roots: AccountOut[] = [];
+  for (const account of accounts) {
+    if (account.parent_id && byId.has(account.parent_id)) {
+      const siblings = childrenByParent.get(account.parent_id) ?? [];
+      siblings.push(account);
+      childrenByParent.set(account.parent_id, siblings);
+    } else {
+      roots.push(account);
+    }
+  }
+  const byCode = (a: AccountOut, b: AccountOut) =>
+    a.code.localeCompare(b.code);
+  roots.sort(byCode);
+  for (const siblings of childrenByParent.values()) {
+    siblings.sort(byCode);
+  }
+
+  const ordered: AccountTreeRow[] = [];
+  const visited = new Set<string>();
+  const visit = (account: AccountOut, depth: number) => {
+    if (visited.has(account.id)) {
+      return;
+    }
+    visited.add(account.id);
+    ordered.push({ row: account, depth });
+    for (const child of childrenByParent.get(account.id) ?? []) {
+      visit(child, depth + 1);
+    }
+  };
+  for (const root of roots) {
+    visit(root, 0);
+  }
+  const unreachable = accounts
+    .filter((account) => !visited.has(account.id))
+    .sort(byCode);
+  for (const account of unreachable) {
+    visit(account, depthOf(account, byId));
+  }
+  return ordered;
+}
+
 export function AccountListPage({ canEdit }: AccountListPageProps) {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
@@ -57,12 +111,11 @@ export function AccountListPage({ canEdit }: AccountListPageProps) {
     accountType: AccountType | "";
     isActive: boolean | undefined;
   }>({ search: "", accountType: "", isActive: undefined });
-  const [page, setPage] = useState(1);
 
+  // The chart of accounts is one hierarchy: fetch every account matching
+  // the applied filters, not one server page.
   const query = useQuery(
-    accountsQueryOptions({
-      page,
-      pageSize: PAGE_SIZE,
+    allAccountsQueryOptions({
       search: applied.search || undefined,
       accountType: applied.accountType,
       isActive: applied.isActive,
@@ -85,15 +138,12 @@ export function AccountListPage({ canEdit }: AccountListPageProps) {
     },
   });
 
-  const rows = useMemo(() => {
-    const data = [...(query.data?.data ?? [])].sort((a, b) =>
-      a.code.localeCompare(b.code),
-    );
-    const byId = new Map(data.map((row) => [row.id, row]));
-    return data.map((row) => ({ row, depth: depthOf(row, byId) }));
-  }, [query.data?.data]);
+  const rows = useMemo(
+    () => orderAccountsTree(query.data?.data ?? []),
+    [query.data?.data],
+  );
 
-  const columns: DataTableColumn<{ row: AccountOut; depth: number }>[] = [
+  const columns: DataTableColumn<AccountTreeRow>[] = [
     {
       key: "code",
       header: "CODE",
@@ -216,7 +266,6 @@ export function AccountListPage({ canEdit }: AccountListPageProps) {
           aria-label="Account filters"
           onSubmit={(event) => {
             event.preventDefault();
-            setPage(1);
             setApplied({
               search: searchInput.trim(),
               accountType: typeInput,
@@ -280,7 +329,6 @@ export function AccountListPage({ canEdit }: AccountListPageProps) {
                 setTypeInput("");
                 setStatusInput("all");
                 setApplied({ search: "", accountType: "", isActive: undefined });
-                setPage(1);
               }}
             >
               [ RESET ]
@@ -321,17 +369,6 @@ export function AccountListPage({ canEdit }: AccountListPageProps) {
             }
           />
         )}
-        {query.data ? (
-          <PanelFoot>
-            <Pagination
-              page={query.data.pagination.page}
-              pageSize={query.data.pagination.page_size}
-              total={query.data.pagination.total}
-              onPageChange={setPage}
-              unit="ACCOUNTS"
-            />
-          </PanelFoot>
-        ) : null}
       </Panel>
       <ConfirmDialog
         open={pendingDelete !== null}

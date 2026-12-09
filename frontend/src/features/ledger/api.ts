@@ -268,6 +268,37 @@ export function listAccounts(
   ).then(normalizePage);
 }
 
+/**
+ * Every account matching the filters, collected by paging the list endpoint
+ * at the server maximum page size until `pagination.total` is satisfied.
+ * The chart of accounts needs the full filtered set to render its hierarchy,
+ * so callers must not assume a single page.
+ */
+export async function listAllAccounts(
+  params: AccountListParams = {},
+  signal?: AbortSignal,
+): Promise<PageEnvelope<AccountOut>> {
+  const pageSize = 100;
+  const collected: AccountOut[] = [];
+  let total = Number.POSITIVE_INFINITY;
+  let page = 1;
+  let lastPageSize = pageSize;
+  while (collected.length < total) {
+    const result = await listAccounts({ ...params, page, pageSize }, signal);
+    total = result.pagination.total;
+    lastPageSize = result.pagination.page_size;
+    collected.push(...result.data);
+    if (result.data.length === 0) {
+      break;
+    }
+    page += 1;
+  }
+  return {
+    data: collected,
+    pagination: { page: 1, page_size: lastPageSize, total, pages: 1 },
+  };
+}
+
 export function getAccount(
   accountId: string,
   signal?: AbortSignal,

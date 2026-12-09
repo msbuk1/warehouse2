@@ -328,6 +328,32 @@ async function mockAccounts(page: Page, state?: AccountMockState) {
   });
 }
 
+type AccountMockRecord = (typeof ACCOUNTS)[number];
+
+/** List mock that honours page/page_size over a code-sorted dataset. */
+async function mockAccountsPaged(page: Page, records: AccountMockRecord[]) {
+  const sorted = [...records].sort((a, b) => a.code.localeCompare(b.code));
+  await page.route("**/api/v1/accounts**", async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (request.method() === "GET" && url.pathname === "/api/v1/accounts") {
+      const pageNumber = Number(url.searchParams.get("page") ?? "1") || 1;
+      const pageSize = Number(url.searchParams.get("page_size") ?? "20") || 20;
+      const start = (pageNumber - 1) * pageSize;
+      return json(route, {
+        data: sorted.slice(start, start + pageSize),
+        pagination: {
+          page: pageNumber,
+          page_size: pageSize,
+          total: sorted.length,
+          pages: Math.max(1, Math.ceil(sorted.length / pageSize)),
+        },
+      });
+    }
+    return route.fallback();
+  });
+}
+
 interface JournalMockState {
   postBody: Record<string, unknown> | null;
   reverseId: string | null;
@@ -448,6 +474,66 @@ test("accounts list renders system accounts with flags", async ({ page }) => {
   await expect(
     page.getByRole("link", { name: "[ NEW ACCOUNT ]" }),
   ).toBeVisible();
+});
+
+test("accounts list fetches every page and renders parent before indented child", async ({
+  page,
+}) => {
+  const parentId = "00000000-0000-0000-0000-000000001006";
+  const childId = "00000000-0000-0000-0000-000000001007";
+  const flags = { is_header: false, is_control: false, is_system: false, is_active: true };
+  const fillers: AccountMockRecord[] = Array.from({ length: 100 }, (_, i) => ({
+    id: `00000000-0000-0000-0000-00000000${3000 + i}`,
+    code: `${2000 + i}`,
+    name: `Filler ${2000 + i}`,
+    account_type: "EXPENSE",
+    parent_id: null,
+    ...flags,
+  }));
+  const records: AccountMockRecord[] = [
+    {
+      id: childId,
+      code: "1000",
+      name: "Nested Child",
+      account_type: "EXPENSE",
+      parent_id: parentId,
+      ...flags,
+    },
+    ...fillers,
+    {
+      id: parentId,
+      code: "9000",
+      name: "Late Parent",
+      account_type: "EXPENSE",
+      parent_id: null,
+      ...flags,
+      is_header: true,
+    },
+  ];
+  await mockSession(page, FULL_PERMISSIONS);
+  await mockAccountsPaged(page, records);
+
+  await page.goto("/finance/accounts");
+
+  // Sorted by code the child (1000) is on the first server page but its
+  // parent (9000) is last, past page_size=100, so a single-page fetch can
+  // neither show the parent nor indent the child.
+  const parentIndent = page.getByTestId("account-indent-9000");
+  const childIndent = page.getByTestId("account-indent-1000");
+  await expect(parentIndent).toBeVisible();
+  await expect(childIndent).toBeVisible();
+  await expect(parentIndent).toHaveCSS("padding-left", "0px");
+  await expect(childIndent).toHaveCSS("padding-left", "18px");
+  await expect(page.getByText("102 RECORDS")).toBeVisible();
+
+  const order = await page
+    .locator('[data-testid^="account-indent-"]')
+    .evaluateAll((elements) =>
+      elements.map((element) => element.getAttribute("data-testid")),
+    );
+  const parentIndex = order.indexOf("account-indent-9000");
+  expect(parentIndex).toBeGreaterThanOrEqual(0);
+  expect(order.indexOf("account-indent-1000")).toBe(parentIndex + 1);
 });
 
 test("journal entry disables posting until balanced and posts decimal strings", async ({
