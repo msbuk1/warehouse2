@@ -85,7 +85,7 @@ export function JournalLineEditor({
   return (
     <>
       <div className="table-scroll">
-        <table className="data-table doc-table">
+        <table className="data-table doc-table doc-edit-table">
           <caption className="sr-only">{caption}</caption>
           <thead>
             <tr>
@@ -99,7 +99,9 @@ export function JournalLineEditor({
               <th scope="col" className="num col-credit">
                 CREDIT
               </th>
-              <th scope="col">LINE</th>
+              <th scope="col" className="col-remove">
+                LINE
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -186,7 +188,7 @@ export function JournalLineEditor({
                       }
                     />
                   </td>
-                  <td>
+                  <td className="col-remove">
                     <Button
                       type="button"
                       size="sm"

@@ -2791,6 +2791,64 @@ input[type="checkbox"]:focus-visible {
   border: 1px dashed var(--ink-bright);
 }
 
+/* Journal grids reuse form .input/.select controls; at document-edit
+   density they match the prototype .cell-input metrics (26px) so editable
+   rows stay one control high. Hover/focus/invalid keep the form rules at
+   higher specificity. */
+.doc-table.doc-edit-table .col-remove {
+  width: 42px;
+  padding-right: 4px;
+  padding-left: 2px;
+  text-align: right;
+}
+
+.doc-edit-table tbody td {
+  padding-top: 5px;
+  padding-bottom: 5px;
+  vertical-align: top;
+}
+
+.doc-edit-table .input,
+.doc-edit-table .select {
+  height: 26px;
+  padding: 2px 5px;
+  border-color: var(--line);
+  font-size: 11px;
+  line-height: 1.2;
+}
+
+.doc-edit-table .select {
+  padding-right: 24px;
+}
+
+.doc-edit-table .input:hover,
+.doc-edit-table .select:hover {
+  border-color: var(--ink-dim);
+}
+
+.doc-edit-table .input:focus,
+.doc-edit-table .select:focus {
+  border-color: var(--ink-bright);
+  outline: 1px dashed var(--ink-bright);
+  outline-offset: 1px;
+  box-shadow: var(--glow);
+}
+
+.doc-edit-table .input[aria-invalid="true"],
+.doc-edit-table .select[aria-invalid="true"] {
+  border-color: var(--ink-bright);
+  outline: 1px dashed var(--ink-bright);
+  outline-offset: 1px;
+  box-shadow: var(--glow);
+}
+
+.doc-edit-table .btn {
+  min-height: 26px;
+  padding: 3px 7px;
+  border-color: var(--line);
+  font-size: 9.5px;
+}
+
 .line-sku {
   display: block;
   width: 100%;

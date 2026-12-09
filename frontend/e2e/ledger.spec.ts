@@ -771,6 +771,56 @@ test("journal account column gives the lookup input a usable width", async (
   expect(box?.width ?? 0).toBeGreaterThanOrEqual(190);
 });
 
+test("journal line inputs use document-edit density", async ({ page }) => {
+  await mockSession(page, FULL_PERMISSIONS);
+  await mockAccounts(page);
+
+  await page.goto("/finance/journals/new");
+  await expect(
+    page.getByRole("heading", { name: "NEW JOURNAL" }),
+  ).toBeVisible();
+
+  const inputIds = [
+    "#journal-line-0-account",
+    "#journal-line-0-description",
+    "#journal-line-0-debit",
+    "#journal-line-0-credit",
+  ];
+  const heights: Record<string, number | null> = {};
+  for (const id of inputIds) {
+    const box = await page.locator(id).boundingBox();
+    heights[id] = box?.height ?? null;
+    expect(box, `${id} has a bounding box`).not.toBeNull();
+  }
+  const browseBox = await page
+    .getByRole("button", { name: "Browse account for line 1" })
+    .boundingBox();
+  const rowBox = await page
+    .locator(".journal-lines-table tbody tr")
+    .first()
+    .boundingBox();
+
+  const measured = JSON.stringify({
+    heights,
+    browseHeight: browseBox?.height ?? null,
+    rowHeight: rowBox?.height ?? null,
+  });
+  for (const [id, height] of Object.entries(heights)) {
+    expect(
+      height ?? Number.POSITIVE_INFINITY,
+      `${id} height at document density (<= 28px): ${measured}`,
+    ).toBeLessThanOrEqual(28);
+  }
+  expect(
+    browseBox?.height ?? Number.POSITIVE_INFINITY,
+    `browse button height at document density (<= 28px): ${measured}`,
+  ).toBeLessThanOrEqual(28);
+  expect(
+    rowBox?.height ?? Number.POSITIVE_INFINITY,
+    `first journal line row height (<= 38px): ${measured}`,
+  ).toBeLessThanOrEqual(38);
+});
+
 test("accounts route denies a session without the view scope", async ({
   page,
 }) => {
@@ -782,3 +832,4 @@ test("accounts route denies a session without the view scope", async ({
   await expect(page.getByText("NO PERMISSION")).toBeVisible();
   await expect(page.getByText("accounting:account:view")).toBeVisible();
 });
+

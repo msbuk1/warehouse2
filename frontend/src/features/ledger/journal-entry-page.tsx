@@ -396,7 +396,7 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
               meta={`${String(lines.length).padStart(2, "0")} LINES`}
             />
             <div className="table-scroll">
-              <table className="data-table doc-table journal-lines-table">
+              <table className="data-table doc-table doc-edit-table journal-lines-table">
                 <caption className="sr-only">
                   Journal lines with account, description, debit, credit and
                   dimensions.
@@ -416,7 +416,9 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
                     <th scope="col" className="col-dimensions">
                       DIMENSIONS
                     </th>
-                    <th scope="col">LINE</th>
+                    <th scope="col" className="col-remove">
+                      LINE
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -593,7 +595,7 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
                             </div>
                           )}
                         </td>
-                        <td>
+                        <td className="col-remove">
                           <Button
                             type="button"
                             size="sm"
