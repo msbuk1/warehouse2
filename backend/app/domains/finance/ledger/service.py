@@ -15,7 +15,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, NotFoundError, UnprocessableError
 from app.domains.catalog.models import Product
+from app.domains.finance.ledger.determination import ROLE_METADATA, seed_determination_defaults
 from app.domains.finance.ledger.models import (
     ACCOUNT_TYPES,
     VAT_APPLIES_TO,
@@ -33,19 +34,23 @@ from app.domains.finance.ledger.models import (
     FiscalYear,
     JournalEntry,
     JournalLine,
+    ScheduledReversal,
     VatCode,
     VatRate,
 )
 from app.domains.identity.context import ActorContext
 from app.domains.identity.models import AppUser
 from app.domains.partners.models import Customer, Supplier
-from app.domains.platform.audit import AuditService
+from app.domains.platform.audit import AuditService, json_safe
 from app.domains.platform.documents import DocumentNumberService, register_document_prefix
 from app.domains.platform.imports.errors import ImportRowError
 from app.domains.platform.imports.reader import CsvReader
 from app.domains.platform.listing import parse_bool, parse_filter_terms, parse_sort, parse_uuid
 from app.domains.platform.money import MoneyError, as_decimal
 from app.domains.platform.outbox import OutboxService
+
+if TYPE_CHECKING:
+    from app.domains.finance.ledger.determination import ResolvedAccount
 
 register_document_prefix("JOURNAL", "JNL")
 
@@ -262,6 +267,9 @@ def seed_ledger_defaults(session: Session) -> None:
                 updated_by="system",
             )
         )
+    # GENERIC company-default determination rules + GRNI/year-end settings
+    # accounts (GLD-04, GLD-07); migration 0019 seeds the same rows in SQL.
+    seed_determination_defaults(session)
     session.flush()
 
 
@@ -622,6 +630,8 @@ def _insert_journal(
     source_id: str | None,
     created_by_id: uuid.UUID | None,
     line_rows: list[tuple[Account, Decimal, Decimal, str | None]],
+    determination_rule_id: uuid.UUID | None = None,
+    determination_trace: object | None = None,
 ) -> JournalEntry:
     entry = JournalEntry(
         journal_number=journal_number,
@@ -635,6 +645,8 @@ def _insert_journal(
         reversed_by_id=None,
         source_type=source_type,
         source_id=source_id,
+        determination_rule_id=determination_rule_id,
+        determination_trace=determination_trace,
         created_by=created_by_id,
     )
     session.add(entry)
@@ -688,12 +700,24 @@ class FiscalCalendarService:
         actor: str,
         fiscal_year_start_month: int | None = None,
         ap_cutoff_days: int | None = None,
+        grni_account_id: uuid.UUID | _Unset | None = UNSET,
+        vat_clearing_account_id: uuid.UUID | _Unset | None = UNSET,
+        year_end_clearing_account_id: uuid.UUID | _Unset | None = UNSET,
+        payment_run_sun: str | _Unset | None = UNSET,
+        originating_sort_code: str | _Unset | None = UNSET,
+        originating_account_number: str | _Unset | None = UNSET,
         request_id: str | None = None,
     ) -> CompanyAccountingSetting:
         row = self.get_settings_row()
         before = {
             "fiscal_year_start_month": row.fiscal_year_start_month,
             "ap_cutoff_days": row.ap_cutoff_days,
+            "grni_account_id": row.grni_account_id,
+            "vat_clearing_account_id": row.vat_clearing_account_id,
+            "year_end_clearing_account_id": row.year_end_clearing_account_id,
+            "payment_run_sun": row.payment_run_sun,
+            "originating_sort_code": row.originating_sort_code,
+            "originating_account_number": row.originating_account_number,
             "version": row.version,
         }
         if fiscal_year_start_month is not None:
@@ -709,6 +733,33 @@ class FiscalCalendarService:
                     "ap_cutoff_days must not be negative.", details={"field": "ap_cutoff_days"}
                 )
             row.ap_cutoff_days = ap_cutoff_days
+        # Company-level determination accounts (GLD-06, GLD-07) and payment-run
+        # origin details (X-35). UNSET leaves the stored value; explicit null
+        # clears it. Accounts are validated against their role metadata.
+        if not isinstance(grni_account_id, _Unset):
+            row.grni_account_id = self._validate_setting_account(grni_account_id, "GRNI")
+        if not isinstance(vat_clearing_account_id, _Unset):
+            row.vat_clearing_account_id = self._validate_setting_account(
+                vat_clearing_account_id, "VAT_CLEARING"
+            )
+        if not isinstance(year_end_clearing_account_id, _Unset):
+            row.year_end_clearing_account_id = self._validate_setting_account(
+                year_end_clearing_account_id, "YEAR_END_CLEARING"
+            )
+        if not isinstance(payment_run_sun, _Unset):
+            row.payment_run_sun = _optional_text(
+                payment_run_sun, field="payment_run_sun", max_length=10
+            )
+        if not isinstance(originating_sort_code, _Unset):
+            row.originating_sort_code = _optional_text(
+                originating_sort_code, field="originating_sort_code", max_length=20
+            )
+        if not isinstance(originating_account_number, _Unset):
+            row.originating_account_number = _optional_text(
+                originating_account_number,
+                field="originating_account_number",
+                max_length=30,
+            )
         row.version += 1
         row.updated_by = actor
         self._audit.record(
@@ -720,12 +771,59 @@ class FiscalCalendarService:
             after={
                 "fiscal_year_start_month": row.fiscal_year_start_month,
                 "ap_cutoff_days": row.ap_cutoff_days,
+                "grni_account_id": row.grni_account_id,
+                "vat_clearing_account_id": row.vat_clearing_account_id,
+                "year_end_clearing_account_id": row.year_end_clearing_account_id,
+                "payment_run_sun": row.payment_run_sun,
+                "originating_sort_code": row.originating_sort_code,
+                "originating_account_number": row.originating_account_number,
                 "version": row.version,
             },
             request_id=request_id,
         )
         self._session.flush()
         return row
+
+    def _validate_setting_account(
+        self, account_id: uuid.UUID | None, role: str
+    ) -> uuid.UUID | None:
+        """Validate a company-setting account against its determination role."""
+        if account_id is None:
+            return None
+        account = self._session.get(Account, account_id)
+        field_name = {
+            "GRNI": "grni_account_id",
+            "VAT_CLEARING": "vat_clearing_account_id",
+            "YEAR_END_CLEARING": "year_end_clearing_account_id",
+        }[role]
+        if account is None:
+            raise UnprocessableError(
+                "The setting account does not exist.", details={"field": field_name}
+            )
+        if not account.is_active:
+            raise UnprocessableError(
+                f"Account {account.code!r} is inactive and cannot be used for role {role}.",
+                details={"field": field_name},
+            )
+        if account.is_header:
+            raise UnprocessableError(
+                f"Account {account.code!r} is a header account and cannot be used for role {role}.",
+                details={"field": field_name},
+            )
+        metadata = ROLE_METADATA[role]
+        if account.account_type not in metadata.account_types:
+            raise UnprocessableError(
+                f"Account {account.code!r} has type {account.account_type}, which is not "
+                f"allowed for role {role}.",
+                details={"field": field_name},
+            )
+        if account.is_control != metadata.requires_control:
+            expected = "a control" if metadata.requires_control else "a non-control"
+            raise UnprocessableError(
+                f"Account {account.code!r} must be {expected} account for role {role}.",
+                details={"field": field_name},
+            )
+        return account_id
 
     # -- period lookup ------------------------------------------------------
 
@@ -1375,6 +1473,7 @@ class JournalPostingService:
         actor_user_id: uuid.UUID | None = None,
         allow_control: bool = False,
         allow_system: bool = False,
+        determination: ResolvedAccount | None = None,
     ) -> JournalEntry:
         """Post a balanced journal at entry (R2R-04..08).
 
@@ -1419,6 +1518,17 @@ class JournalPostingService:
             line_rows=[
                 (line.account, line.debit, line.credit, line.description) for line in validated
             ],
+            # GLD-09: stamp the resolved rule + trace; later rule changes
+            # never rewrite this stored snapshot. Manual postings pass no
+            # determination and stay unchanged.
+            determination_rule_id=(
+                determination.rule.id
+                if determination is not None and determination.rule is not None
+                else None
+            ),
+            determination_trace=(
+                json_safe(determination.trace) if determination is not None else None
+            ),
         )
         self._audit.record(
             actor=login,
@@ -1455,8 +1565,15 @@ class JournalPostingService:
         today: date | None = None,
         request_id: str | None = None,
         actor_user_id: uuid.UUID | None = None,
+        from_scheduled_reversal: bool = False,
     ) -> JournalEntry:
-        """Post the linked mirror of a posted journal (R2R-06)."""
+        """Post the linked mirror of a posted journal (R2R-06).
+
+        A manual reversal also cancels any pending scheduled reversal for
+        the original journal (R2R-58); the scheduler passes
+        ``from_scheduled_reversal`` when it posts that reversal itself, so
+        the row can move straight to ``POSTED``.
+        """
 
         original = self.get(entry_id)
         if original.is_closing:
@@ -1521,6 +1638,39 @@ class JournalPostingService:
             after={"status": "REVERSED", "reversed_by_id": str(entry.id)},
             request_id=request_id,
         )
+        if not from_scheduled_reversal:
+            pending_reversals = list(
+                self._session.execute(
+                    select(ScheduledReversal)
+                    .where(
+                        ScheduledReversal.original_journal_id == original.id,
+                        ScheduledReversal.status.in_(("SCHEDULED", "EXCEPTION")),
+                    )
+                    .with_for_update()
+                )
+                .scalars()
+                .all()
+            )
+            for pending in pending_reversals:
+                before_status = pending.status
+                pending.status = "CANCELLED"
+                pending.cancelled_reason = "ORIGINAL_REVERSED"
+                pending.version += 1
+                pending.updated_by = login
+                self._audit.record(
+                    actor=login,
+                    action="finance.scheduled_reversal_cancelled",
+                    entity_type="scheduled_reversal",
+                    entity_id=str(pending.id),
+                    before={"status": before_status},
+                    after={
+                        "status": "CANCELLED",
+                        "cancelled_reason": "ORIGINAL_REVERSED",
+                        "reversed_by_journal_id": str(entry.id),
+                    },
+                    reason="ORIGINAL_REVERSED",
+                    request_id=request_id,
+                )
         self._outbox.add(
             event_type="JournalReversed",
             aggregate_type="journal_entry",

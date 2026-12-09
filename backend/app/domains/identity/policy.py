@@ -432,6 +432,62 @@ PERMISSION_CATALOGUE: tuple[PermissionDefinition, ...] = (
         "Manage VAT codes",
         "Create and update VAT codes and effective-dated rates.",
     ),
+    # GL account determination scopes (feature 06A, GLD-01..GLD-12).
+    PermissionDefinition(
+        "accounting:determination:view",
+        "accounting",
+        "View account determination",
+        "Read determination rules and effective accounts.",
+    ),
+    PermissionDefinition(
+        "accounting:determination:edit",
+        "accounting",
+        "Manage account determination",
+        "Create, update and deactivate determination rules.",
+    ),
+    PermissionDefinition(
+        "accounting:determination:simulate",
+        "accounting",
+        "Simulate account determination",
+        "Run an audited determination simulation without posting.",
+    ),
+    # Journal template and recurring journal scopes (feature 06B, R2R-55..58).
+    PermissionDefinition(
+        "accounting:template:view",
+        "accounting",
+        "View journal templates",
+        "Read journal templates.",
+    ),
+    PermissionDefinition(
+        "accounting:template:edit",
+        "accounting",
+        "Manage journal templates",
+        "Create, update and deactivate journal templates.",
+    ),
+    PermissionDefinition(
+        "accounting:recurring:view",
+        "accounting",
+        "View recurring journals",
+        "Read recurring schedules, runs and scheduled reversals.",
+    ),
+    PermissionDefinition(
+        "accounting:recurring:edit",
+        "accounting",
+        "Manage recurring journals",
+        "Create, update and deactivate recurring schedules.",
+    ),
+    PermissionDefinition(
+        "accounting:recurring:post",
+        "accounting",
+        "Post recurring journals",
+        "Edit and post suggested recurring journal runs.",
+    ),
+    PermissionDefinition(
+        "accounting:recurring:skip",
+        "accounting",
+        "Skip recurring journal runs",
+        "Skip a suggested recurring journal run with a reason.",
+    ),
     PermissionDefinition("reports:view", "reports", "View reports", "Run read-only reports."),
     PermissionDefinition(
         "system:admin", "system", "System administration", "Administer system configuration."
@@ -533,6 +589,15 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "accounting:fiscalyear:close",
             "accounting:vat:view",
             "accounting:vat:edit",
+            "accounting:determination:view",
+            "accounting:determination:edit",
+            "accounting:determination:simulate",
+            "accounting:template:view",
+            "accounting:template:edit",
+            "accounting:recurring:view",
+            "accounting:recurring:edit",
+            "accounting:recurring:post",
+            "accounting:recurring:skip",
             "accounting:payment:run",
             "accounting:payment:pay",
             "purchasing:view",
@@ -611,6 +676,10 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "accounting:period:close",
             "accounting:period:reopen",
             "accounting:vat:view",
+            "accounting:determination:view",
+            "accounting:determination:simulate",
+            "accounting:template:view",
+            "accounting:recurring:view",
             "reports:view",
         }
     ),
@@ -637,6 +706,7 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "accounting:journal:view",
             "accounting:settings:view",
             "accounting:vat:view",
+            "accounting:determination:view",
             "reports:view",
         }
     ),
@@ -697,7 +767,7 @@ ROLE_DEFINITIONS: tuple[dict[str, object], ...] = (
 
 ROLE_PERMISSION_BUNDLES: dict[str, frozenset[str]] = _ROLE_PERMISSIONS
 
-PERMISSION_CATALOGUE_VERSION = "2026-12-09.1"
+PERMISSION_CATALOGUE_VERSION = "2026-12-09.3"
 
 assert {definition.code for definition in PERMISSION_CATALOGUE} >= BREAK_GLASS_WITHHELD_PERMISSIONS
 

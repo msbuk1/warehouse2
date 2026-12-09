@@ -582,6 +582,32 @@ def update_accounting_settings(
         actor=actor.login,
         fiscal_year_start_month=payload.fiscal_year_start_month,
         ap_cutoff_days=payload.ap_cutoff_days,
+        grni_account_id=(
+            payload.grni_account_id if "grni_account_id" in payload.model_fields_set else UNSET
+        ),
+        vat_clearing_account_id=(
+            payload.vat_clearing_account_id
+            if "vat_clearing_account_id" in payload.model_fields_set
+            else UNSET
+        ),
+        year_end_clearing_account_id=(
+            payload.year_end_clearing_account_id
+            if "year_end_clearing_account_id" in payload.model_fields_set
+            else UNSET
+        ),
+        payment_run_sun=(
+            payload.payment_run_sun if "payment_run_sun" in payload.model_fields_set else UNSET
+        ),
+        originating_sort_code=(
+            payload.originating_sort_code
+            if "originating_sort_code" in payload.model_fields_set
+            else UNSET
+        ),
+        originating_account_number=(
+            payload.originating_account_number
+            if "originating_account_number" in payload.model_fields_set
+            else UNSET
+        ),
         request_id=request_id(request),
     )
     result = AccountingSettingsOut.model_validate(row)

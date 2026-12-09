@@ -17,7 +17,7 @@ import logging
 import time
 import uuid
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import and_, func, or_, select
@@ -26,6 +26,10 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.core.config import Settings, get_settings
 from app.core.db import get_session_factory
 from app.core.logging import configure_logging
+from app.domains.finance.ledger.recurring import (
+    RECURRING_JOURNALS_JOB_TYPE,
+    RecurringJournalService,
+)
 from app.domains.platform.attachments.service import (
     ATTACHMENT_CLEANUP_JOB_TYPE,
     AttachmentService,
@@ -342,6 +346,55 @@ def _record_job_failure(
         )
 
 
+def _record_tick_failure(
+    factory: sessionmaker[Session],
+    claim: JobClaim,
+    exc: Exception,
+) -> None:
+    """Record a crashed recurring-journals tick while this claim is current."""
+
+    with factory() as session, session.begin():
+        job = _lock_claimed_job(session, claim)
+        if job is None:
+            return
+        JobService(session).fail(job, str(exc))
+
+
+def _process_recurring_journals_job(
+    factory: sessionmaker[Session],
+    claim: JobClaim,
+) -> None:
+    """Run one claimed recurring-journals tick in its own transaction.
+
+    The tick generates due suggestions and posts due scheduled reversals
+    (or records exceptions) as of today; the result counts are committed
+    with the job row, mirroring the attachment cleanup job.
+    """
+
+    try:
+        with factory() as session:
+            job = _lock_claimed_job(session, claim)
+            if job is None:
+                session.rollback()
+                logger.info("recurring_journals_claim_lost id=%s", claim.job_id)
+                return
+            result = RecurringJournalService(session).run_tick(date.today(), actor="system")
+            JobService(session).succeed(
+                job,
+                result={
+                    "suggestions_created": result.suggestions_created,
+                    "schedules_advanced": result.schedules_advanced,
+                    "reversals_posted": result.reversals_posted,
+                    "reversal_exceptions": result.reversal_exceptions,
+                    "last_run_at": datetime.now(UTC).isoformat(),
+                },
+            )
+            session.commit()
+    except Exception as exc:
+        logger.exception("recurring_journals_job_failed id=%s", claim.job_id)
+        _record_tick_failure(factory, claim, exc)
+
+
 def _record_cleanup_failure(
     factory: sessionmaker[Session],
     claim: JobClaim,
@@ -424,7 +477,15 @@ def process_once(
             lease_minutes=resolved.worker_lease_minutes,
         )
         if cleanup_claim is None:
-            return WorkerRun(jobs_processed=0, outbox_dispatched=outbox_dispatched)
+            tick_claim = _claim_job(
+                factory,
+                job_type=RECURRING_JOURNALS_JOB_TYPE,
+                lease_minutes=resolved.worker_lease_minutes,
+            )
+            if tick_claim is None:
+                return WorkerRun(jobs_processed=0, outbox_dispatched=outbox_dispatched)
+            _process_recurring_journals_job(factory, tick_claim)
+            return WorkerRun(jobs_processed=1, outbox_dispatched=outbox_dispatched)
         _process_cleanup_job(factory, cleanup_claim, settings=resolved)
         return WorkerRun(jobs_processed=1, outbox_dispatched=outbox_dispatched)
 

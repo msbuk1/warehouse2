@@ -507,7 +507,17 @@ def test_R2R_50_fiscal_year_start_month_is_a_setting(
 ) -> None:
     settings = admin_client.get("/api/v1/accounting-settings")
     assert settings.status_code == 200, settings.text
-    assert settings.json() == {"fiscal_year_start_month": 4, "ap_cutoff_days": 5}
+    body = settings.json()
+    assert body["fiscal_year_start_month"] == 4
+    assert body["ap_cutoff_days"] == 5
+    # Feature 06A company-account/payment-origin fields ride the same row;
+    # GRNI and year-end clearing are seeded to the canonical accounts.
+    assert body["grni_account_id"] is not None
+    assert body["year_end_clearing_account_id"] is not None
+    assert body["vat_clearing_account_id"] is None
+    assert body["payment_run_sun"] is None
+    assert body["originating_sort_code"] is None
+    assert body["originating_account_number"] is None
 
     updated = admin_client.patch(
         "/api/v1/accounting-settings",
@@ -1021,7 +1031,7 @@ def test_permission_catalogue_includes_ledger_scopes_and_roles(
 ) -> None:
     catalogue = set(ledger_session.execute(select(Permission.code)).scalars().all())
     assert catalogue >= LEDGER_SCOPES
-    assert PERMISSION_CATALOGUE_VERSION == "2026-12-09.1"
+    assert PERMISSION_CATALOGUE_VERSION == "2026-12-09.3"
 
     finance = _role_permissions(ledger_session, "FINANCE")
     assert finance >= {

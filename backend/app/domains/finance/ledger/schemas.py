@@ -11,7 +11,7 @@ from __future__ import annotations
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -23,6 +23,9 @@ PeriodStatus = Literal["OPEN", "CLOSED"]
 FiscalYearStatus = Literal["OPEN", "CLOSED"]
 VatCategory = Literal["standard", "reduced", "zero", "exempt", "outside-scope"]
 VatAppliesTo = Literal["SALES", "PURCHASE", "BOTH"]
+RecurringFrequency = Literal["MONTHLY", "QUARTERLY", "ANNUAL"]
+RecurringRunStatus = Literal["SUGGESTED", "POSTED", "SKIPPED"]
+ScheduledReversalStatus = Literal["SCHEDULED", "POSTED", "EXCEPTION", "CANCELLED"]
 
 assert ACCOUNT_TYPES == ("ASSET", "LIABILITY", "EQUITY", "REVENUE", "EXPENSE")
 assert VAT_CATEGORIES == ("standard", "reduced", "zero", "exempt", "outside-scope")
@@ -115,6 +118,8 @@ class JournalOut(BaseModel):
     total_credit: Decimal
     source_type: str | None
     source_id: str | None
+    determination_rule_id: uuid.UUID | None = None
+    determination_trace: list[dict[str, Any]] | None = None
     created_at: datetime
     lines: list[JournalLineOut]
 
@@ -191,13 +196,25 @@ class AccountingSettingsOut(BaseModel):
 
     fiscal_year_start_month: int
     ap_cutoff_days: int
+    grni_account_id: uuid.UUID | None
+    vat_clearing_account_id: uuid.UUID | None
+    year_end_clearing_account_id: uuid.UUID | None
+    payment_run_sun: str | None
+    originating_sort_code: str | None
+    originating_account_number: str | None
 
 
 class AccountingSettingsUpdateRequest(BaseModel):
-    """Change the fiscal-year start month and/or the AP cutoff window."""
+    """Change calendar, company-account and payment-origin settings."""
 
     fiscal_year_start_month: int | None = Field(default=None, ge=1, le=12)
     ap_cutoff_days: int | None = Field(default=None, ge=0)
+    grni_account_id: uuid.UUID | None = None
+    vat_clearing_account_id: uuid.UUID | None = None
+    year_end_clearing_account_id: uuid.UUID | None = None
+    payment_run_sun: str | None = Field(default=None, max_length=10)
+    originating_sort_code: str | None = Field(default=None, max_length=20)
+    originating_account_number: str | None = Field(default=None, max_length=30)
 
 
 class PeriodReopenRequest(BaseModel):
@@ -276,3 +293,153 @@ class VatRateCreateRequest(BaseModel):
     rate_pct: Decimal = Field(ge=0, decimal_places=4)
     valid_from: date | None = None
     valid_to: date | None = None
+
+
+# ---------------------------------------------------------------------------
+# Journal templates and recurring journals (feature 06B)
+# ---------------------------------------------------------------------------
+
+
+class TemplateLineOut(BaseModel):
+    """A template, schedule or run line as returned by the API."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    line_number: int
+    account_id: uuid.UUID
+    account_code: str
+    account_name: str
+    description: str | None
+    debit: Decimal
+    credit: Decimal
+
+
+class JournalTemplateOut(BaseModel):
+    """A journal template with its lines; it has no accounting effect."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    name: str
+    description: str | None
+    is_active: bool
+    lines: list[TemplateLineOut]
+
+
+class JournalTemplateCreateRequest(BaseModel):
+    """Create a reusable template line set (R2R-55)."""
+
+    name: str = Field(min_length=1, max_length=100)
+    description: str | None = Field(default=None, max_length=500)
+    lines: list[JournalLineRequest] = Field(min_length=1)
+
+
+class JournalTemplateUpdateRequest(BaseModel):
+    """Change template fields; supplied lines replace the set wholesale."""
+
+    name: str | None = Field(default=None, min_length=1, max_length=100)
+    description: str | None = Field(default=None, max_length=500)
+    is_active: bool | None = None
+    lines: list[JournalLineRequest] | None = Field(default=None, min_length=1)
+
+
+class RecurringJournalOut(BaseModel):
+    """A recurring schedule with its snapshot lines."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    name: str
+    template_id: uuid.UUID | None
+    frequency: RecurringFrequency
+    posting_day: int
+    start_date: date
+    end_date: date | None
+    next_run_date: date | None
+    reversal_day: int
+    is_active: bool
+    lines: list[TemplateLineOut]
+
+
+class RecurringJournalCreateRequest(BaseModel):
+    """Create a schedule from inline lines or a template snapshot."""
+
+    name: str = Field(min_length=1, max_length=100)
+    template_id: uuid.UUID | None = None
+    frequency: RecurringFrequency
+    posting_day: int = Field(ge=1, le=31)
+    start_date: date
+    end_date: date | None = None
+    reversal_day: int = Field(default=1, ge=1, le=31)
+    lines: list[JournalLineRequest] | None = None
+
+
+class RecurringJournalUpdateRequest(BaseModel):
+    """Change schedule fields; template lines are re-snapshotted on save."""
+
+    name: str | None = Field(default=None, min_length=1, max_length=100)
+    template_id: uuid.UUID | None = None
+    frequency: RecurringFrequency | None = None
+    posting_day: int | None = Field(default=None, ge=1, le=31)
+    start_date: date | None = None
+    end_date: date | None = None
+    reversal_day: int | None = Field(default=None, ge=1, le=31)
+    is_active: bool | None = None
+    lines: list[JournalLineRequest] | None = None
+
+
+class RecurringJournalRunOut(BaseModel):
+    """One due occurrence: a suggestion, a posted run or a skipped run."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    recurring_journal_id: uuid.UUID
+    recurring_name: str | None = None
+    due_date: date
+    status: RecurringRunStatus
+    journal_entry_id: uuid.UUID | None
+    journal_number: str | None = None
+    is_overdue: bool = False
+    skip_reason: str | None
+    lines: list[TemplateLineOut]
+
+
+class RecurringJournalRunUpdateRequest(BaseModel):
+    """Replace the lines of a still-suggested run (R2R-56)."""
+
+    lines: list[JournalLineRequest] = Field(min_length=1)
+
+
+class RecurringJournalRunSkipRequest(BaseModel):
+    """Skip a suggested run; the reason is required and audited."""
+
+    reason: str = Field(min_length=1, max_length=255)
+
+
+class RecurringJournalRunPostRequest(BaseModel):
+    """Post a suggested run; the journal dates are resolved server-side."""
+
+
+class ScheduledReversalOut(BaseModel):
+    """The automatic reversal planned for one original journal (R2R-58)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    original_journal_id: uuid.UUID
+    original_journal_number: str | None = None
+    run_id: uuid.UUID | None
+    due_date: date
+    status: ScheduledReversalStatus
+    posted_journal_id: uuid.UUID | None
+    posted_journal_number: str | None = None
+    exception_reason: str | None = None
+    cancelled_reason: str | None = None
+
+
+class ScheduledReversalCancelRequest(BaseModel):
+    """Cancel a scheduled or exception reversal with a reason."""
+
+    reason: str = Field(min_length=1, max_length=255)

@@ -11,6 +11,16 @@ from app.domains.catalog.routes import (
     products_router,
     uoms_router,
 )
+from app.domains.finance.ledger.determination_routes import (
+    router as account_determination_router,
+)
+from app.domains.finance.ledger.recurring_routes import (
+    journal_reversal_router,
+    recurring_router,
+    reversals_router,
+    runs_router,
+    templates_router,
+)
 from app.domains.finance.ledger.routes import (
     accounting_settings_router,
     accounts_router,
@@ -59,3 +69,9 @@ router.include_router(fiscal_years_router)
 router.include_router(periods_router)
 router.include_router(accounting_settings_router)
 router.include_router(vat_codes_router)
+router.include_router(account_determination_router)
+router.include_router(templates_router)
+router.include_router(recurring_router)
+router.include_router(runs_router)
+router.include_router(reversals_router)
+router.include_router(journal_reversal_router)
