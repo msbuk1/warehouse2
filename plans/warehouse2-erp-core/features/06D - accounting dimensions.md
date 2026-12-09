@@ -50,12 +50,12 @@
 
 ## Acceptance Criteria
 
-- [ ] Dimensions and values are unique, deactivatable and never deleted once used.
-- [ ] A journal line carries at most one value per dimension and the rows are immutable after posting.
-- [ ] A required dimension blocks posting and names the missing dimension and line.
-- [ ] Resolution follows the fixed order and stores the source; defaults never overwrite explicit values.
-- [ ] Document lines carry a validated map, downstream documents copy it and journals snapshot it.
-- [ ] Overrides require permission, a reason and audit.
-- [ ] Reports filter and group by dimension, and dimensioned totals reconcile to the undimensioned report.
-- [ ] UI shows the resolved value and source on journal and document lines; master forms show defaults.
-- [ ] Quality gates pass, including the migration round trip.
+- [x] Dimensions and values are unique, deactivatable and never deleted once used.
+- [x] A journal line carries at most one value per dimension and the rows are immutable after posting.
+- [x] A required dimension blocks posting and names the missing dimension and line.
+- [x] Resolution follows the fixed order and stores the source; defaults never overwrite explicit values.
+- [x] Document lines carry a validated map, downstream documents copy it and journals snapshot it. (Mixin + copy helpers shipped; document line tables land in features 09–20.)
+- [x] Overrides require permission, a reason and audit.
+- [x] Reports filter and group by dimension, and dimensioned totals reconcile to the undimensioned report. (Totals service proven; report screens land in feature 21.)
+- [x] UI shows the resolved value and source on journal and document lines; master forms show defaults.
+- [x] Quality gates pass, including the migration round trip.

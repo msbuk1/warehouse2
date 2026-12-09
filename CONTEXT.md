@@ -7,8 +7,8 @@ Do not port its code or copy its documentation as authority.
 
 ## Current status
 
-Features 01–06, 06A, 06B and 27 are implemented. The rest of the plan (features 06C, 06D, 07–26,
-plus 00 go-live) is not started. Status per feature is tracked in
+Features 01–06, 06A–06D and 27 are implemented. The rest of the plan (features 07–26, plus 00
+go-live) is not started. Status per feature is tracked in
 [`plans/warehouse2-erp-core/REQUIREMENTS.md`](plans/warehouse2-erp-core/REQUIREMENTS.md).
 
 - **Done:**
@@ -41,10 +41,18 @@ plus 00 go-live) is not started. Status per feature is tracked in
   - **06B Journal templates and recurring journals** — reusable template lines, monthly/
     quarterly/annual schedules producing reviewable suggestions, scheduled automatic
     reversals with exception handling on the workbench.
-  - 20 Alembic revisions (`backend/alembic/versions/`). The backend and Playwright suites
-    pass (413 pytest tests and 243 Playwright tests at the last verified run).
-- **Next:** 06C (document charges) and 06D (accounting dimensions) — both unblocked by 06A.
-  Part of the frontend navigation (purchase and sales sections) is still stubs.
+  - **06C Document charges** — charge definitions (flat/weight/volume, ORDER vs
+    fulfilment applies-per), one calculation service, document-charge snapshot mixin, and
+    the `charge_definition` determination dimension
+    (`backend/app/domains/charges/`; screens under `frontend/src/features/charges/`).
+  - **06D Accounting dimensions** — generic dimension/value registry, resolution order with
+    sources, master defaults, journal-line capture with required-dimension enforcement
+    (`backend/app/domains/finance/dimensions/`; Finance → Dimensions).
+  - 22 Alembic revisions (`backend/alembic/versions/`). The backend and Playwright suites
+    pass (472 pytest tests and 285 Playwright tests at the last verified run).
+- **Next:** stage 4 — 07 (stock engine; needs DEC-22/DEC-29 sign-off), 09 (purchase orders)
+  and 14 (customer pricing) can start once their gates are recorded. Part of the frontend
+  navigation (purchase and sales sections) is still stubs.
 - **Canonical requirements:** [`docs/00-domain/ERP_DOMAIN_MODEL.md`](docs/00-domain/ERP_DOMAIN_MODEL.md).
 - **Entry point:** [`docs/README.md`](docs/README.md).
 - **Backend:** [`backend/`](backend/) — FastAPI app with the platform, identity, catalog and

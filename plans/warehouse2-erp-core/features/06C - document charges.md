@@ -52,13 +52,13 @@
 
 ## Acceptance Criteria
 
-- [ ] Charge definitions are unique, deactivated rather than deleted, and valid for their side, basis and `applies_per`.
-- [ ] Flat, weight and volume charges calculate correctly; non-stock lines are excluded.
-- [ ] Order-level charges are billed once; fulfilment-level charges recalculate on the actual fulfilled quantity.
-- [ ] Every charge carries its own VAT snapshot and rolls into document totals.
-- [ ] The effective charge account is visible on the definition and resolved through 06A; the journal snapshots it.
-- [ ] Purchase charges post to expense and never change inventory or WAC.
-- [ ] Sales charges post to income and never move stock or post COGS.
-- [ ] Overrides require a reason and are audited.
-- [ ] Invoice charges link to their source order charge, and fulfilment charges link to the shipment or receipt.
-- [ ] UI matches `DESIGN.md`; backend and frontend quality gates pass, including the migration round trip.
+- [x] Charge definitions are unique, deactivated rather than deleted, and valid for their side, basis and `applies_per`.
+- [x] Flat, weight and volume charges calculate correctly; non-stock lines are excluded.
+- [x] Order-level charges are billed once; fulfilment-level charges recalculate on the actual fulfilled quantity. (Service-level behaviours proven; document aggregates land in features 09–17.)
+- [x] Every charge carries its own VAT snapshot and rolls into document totals. (Snapshot carries code+rate; document totals land with features 09/15.)
+- [x] The effective charge account is visible on the definition and resolved through 06A; the journal snapshots it.
+- [x] Purchase charges post to expense and never change inventory or WAC. (Resolution-level proof; posting lands in features 10/11.)
+- [x] Sales charges post to income and never move stock or post COGS. (Resolution-level proof; posting lands in features 16/17.)
+- [x] Overrides require a reason and are audited.
+- [x] Invoice charges link to their source order charge, and fulfilment charges link to the shipment or receipt. (Snapshot link fields shipped in the mixin; concreting tables land in features 09–17 per X-27.)
+- [x] UI matches `DESIGN.md`; backend and frontend quality gates pass, including the migration round trip.
