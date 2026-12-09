@@ -48,8 +48,8 @@ go-live) is not started. Status per feature is tracked in
   - **06D Accounting dimensions** — generic dimension/value registry, resolution order with
     sources, master defaults, journal-line capture with required-dimension enforcement
     (`backend/app/domains/finance/dimensions/`; Finance → Dimensions).
-  - 22 Alembic revisions (`backend/alembic/versions/`). The backend and Playwright suites
-    pass (472 pytest tests and 285 Playwright tests at the last verified run).
+  - 23 Alembic revisions (`backend/alembic/versions/`). The backend and Playwright suites
+    pass (491 pytest tests and 308 Playwright tests at the last verified run).
 - **Next:** stage 4 — 07 (stock engine; needs DEC-22/DEC-29 sign-off), 09 (purchase orders)
   and 14 (customer pricing) can start once their gates are recorded. Part of the frontend
   navigation (purchase and sales sections) is still stubs.

@@ -52,6 +52,7 @@
 ## Acceptance Criteria
 
 - [x] Templates are reusable, balanced, have no posting effect and are deactivated rather than deleted.
+- [x] Template lines carry a validated dimension map (feature 06D); loading a template into a manual journal prefills its dimensions.
 - [x] A due recurring journal creates a suggestion and never posts automatically.
 - [x] A suggestion can be edited, skipped with a reason, or posted; missed suggestions are flagged and carried forward.
 - [x] Posting creates one journal, records the run, advances the schedule and creates one scheduled reversal.
