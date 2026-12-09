@@ -24,6 +24,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.errors import (
+    NotFoundError,
     PermissionDeniedError,
     UnprocessableError,
 )
@@ -51,6 +52,11 @@ from app.domains.finance.ledger.service import (
 from app.domains.platform.models import AuditEvent
 from app.tests.masterdata_helpers import (
     create_customer,
+    create_customer_group,
+    create_product,
+    create_product_category,
+    create_supplier,
+    create_uom,
     create_warehouse,
     idempotency_headers,
 )
@@ -161,6 +167,29 @@ def _simple_accounts(session: Session) -> tuple[Any, Any, Any, Any]:
         _account(session, "4001", "REVENUE"),
         _account(session, "6001", "EXPENSE"),
     )
+
+
+def _put_default(
+    session: Session,
+    owner_type: str,
+    owner_id: uuid.UUID,
+    dimension: Dimension,
+    value: DimensionValue,
+) -> None:
+    DimensionRegistry(session).put_defaults(
+        actor="test",
+        owner_type=owner_type,
+        owner_id=owner_id,
+        defaults=[(dimension.id, value.id)],
+    )
+    session.commit()
+
+
+def _product_with_category(
+    client: TestClient, category_id: str, *, sku: str = "SKU-DIM-001"
+) -> dict[str, Any]:
+    uom = create_uom(client)
+    return create_product(client, uom_id=uom["id"], sku=sku, category_id=category_id)
 
 
 # ---------------------------------------------------------------------------
@@ -937,7 +966,12 @@ def test_resolve_endpoint_contract_and_route_ordering(
         headers=idempotency_headers(),
     )
     assert empty.status_code == 200, empty.text
-    assert empty.json() == {"value_id": None, "value_code": None, "source": "NONE"}
+    assert empty.json() == {
+        "value_id": None,
+        "value_code": None,
+        "source": "NONE",
+        "master_owner_type": None,
+    }
 
     explicit = admin_client.post(
         "/api/v1/dimensions/resolve",
@@ -953,6 +987,7 @@ def test_resolve_endpoint_contract_and_route_ordering(
         "value_id": str(values["A"].id),
         "value_code": "A",
         "source": "LINE",
+        "master_owner_type": None,
     }
 
 
@@ -1065,6 +1100,253 @@ def test_permission_catalogue_dimension_scopes_and_bundles(ledger_session: Sessi
     assert "accounting:dimension:value:view" in supervisor
     assert "accounting:dimension:edit" not in supervisor
     assert "accounting:dimension:value:edit" not in supervisor
+
+
+# ---------------------------------------------------------------------------
+# DIM-04 inheritance: product_category and customer_group owners
+# ---------------------------------------------------------------------------
+
+
+def test_DIM_04_dimension_defaults_crud_for_category_and_group_owners(
+    admin_client: TestClient, ledger_session: Session
+) -> None:
+    dimension, values = _dimension(ledger_session)
+    category = create_product_category(admin_client, code="CATDIM")
+    group = create_customer_group(admin_client, code="GRPDIM")
+
+    for owner_type, owner_id in (
+        ("product_category", category["id"]),
+        ("customer_group", group["id"]),
+    ):
+        put = admin_client.put(
+            "/api/v1/dimension-defaults",
+            json={
+                "owner_type": owner_type,
+                "owner_id": owner_id,
+                "defaults": [{"dimension_id": str(dimension.id), "value_id": str(values["A"].id)}],
+            },
+            headers=idempotency_headers(),
+        )
+        assert put.status_code == 200, put.text
+        assert put.json() == {
+            "owner_type": owner_type,
+            "owner_id": owner_id,
+            "defaults": [{"dimension_id": str(dimension.id), "value_id": str(values["A"].id)}],
+        }
+
+        fetched = admin_client.get(
+            "/api/v1/dimension-defaults", params={"owner_type": owner_type, "owner_id": owner_id}
+        )
+        assert fetched.status_code == 200, fetched.text
+        assert fetched.json() == put.json()
+
+        unknown_put = admin_client.put(
+            "/api/v1/dimension-defaults",
+            json={
+                "owner_type": owner_type,
+                "owner_id": str(uuid.uuid4()),
+                "defaults": [{"dimension_id": str(dimension.id), "value_id": str(values["A"].id)}],
+            },
+            headers=idempotency_headers(),
+        )
+        assert unknown_put.status_code == 404, unknown_put.text
+
+        unknown_get = admin_client.get(
+            "/api/v1/dimension-defaults",
+            params={"owner_type": owner_type, "owner_id": str(uuid.uuid4())},
+        )
+        assert unknown_get.status_code == 404, unknown_get.text
+
+
+def test_DIM_04_product_inherits_category_default_when_product_has_none(
+    admin_client: TestClient, ledger_session: Session
+) -> None:
+    dimension, values = _dimension(ledger_session)
+    category = create_product_category(admin_client, code="CATDIM")
+    product = _product_with_category(admin_client, category["id"])
+    _put_default(
+        ledger_session, "product_category", uuid.UUID(category["id"]), dimension, values["A"]
+    )
+
+    service = DimensionResolutionService(ledger_session)
+    assert service.master_default_value_id(dimension.id, product_id=uuid.UUID(product["id"])) == (
+        values["A"].id,
+        "product_category",
+    )
+
+    resolved = service.resolve(
+        DimensionResolutionContext(dimension_id=dimension.id, product_id=uuid.UUID(product["id"]))
+    )
+    assert (resolved.value_id, resolved.source, resolved.master_owner_type) == (
+        values["A"].id,
+        "MASTER",
+        "product_category",
+    )
+
+
+def test_DIM_04_product_own_default_beats_category_default(
+    admin_client: TestClient, ledger_session: Session
+) -> None:
+    dimension, values = _dimension(ledger_session)
+    category = create_product_category(admin_client, code="CATDIM")
+    product = _product_with_category(admin_client, category["id"])
+    _put_default(
+        ledger_session, "product_category", uuid.UUID(category["id"]), dimension, values["A"]
+    )
+    _put_default(ledger_session, "product", uuid.UUID(product["id"]), dimension, values["B"])
+
+    assert DimensionResolutionService(ledger_session).master_default_value_id(
+        dimension.id, product_id=uuid.UUID(product["id"])
+    ) == (values["B"].id, "product")
+
+
+def test_DIM_04_customer_inherits_group_default_when_customer_has_none(
+    admin_client: TestClient, ledger_session: Session
+) -> None:
+    dimension, values = _dimension(ledger_session)
+    group = create_customer_group(admin_client, code="GRPDIM")
+    customer = create_customer(admin_client, code="CUS-DIM-001", customer_group_id=group["id"])
+    _put_default(ledger_session, "customer_group", uuid.UUID(group["id"]), dimension, values["A"])
+
+    assert DimensionResolutionService(ledger_session).master_default_value_id(
+        dimension.id, customer_id=uuid.UUID(customer["id"])
+    ) == (values["A"].id, "customer_group")
+
+
+def test_DIM_04_customer_own_default_beats_group_default(
+    admin_client: TestClient, ledger_session: Session
+) -> None:
+    dimension, values = _dimension(ledger_session)
+    group = create_customer_group(admin_client, code="GRPDIM")
+    customer = create_customer(admin_client, code="CUS-DIM-001", customer_group_id=group["id"])
+    _put_default(ledger_session, "customer_group", uuid.UUID(group["id"]), dimension, values["A"])
+    _put_default(ledger_session, "customer", uuid.UUID(customer["id"]), dimension, values["B"])
+
+    assert DimensionResolutionService(ledger_session).master_default_value_id(
+        dimension.id, customer_id=uuid.UUID(customer["id"])
+    ) == (values["B"].id, "customer")
+
+
+def test_DIM_04_supplier_and_warehouse_defaults_are_own_only(
+    admin_client: TestClient, ledger_session: Session
+) -> None:
+    dimension, values = _dimension(ledger_session)
+    supplier = create_supplier(admin_client, code="SUP-DIM-001")
+    warehouse = create_warehouse(admin_client, code="WH-DIM")
+    _put_default(ledger_session, "supplier", uuid.UUID(supplier["id"]), dimension, values["A"])
+    _put_default(ledger_session, "warehouse", uuid.UUID(warehouse["id"]), dimension, values["B"])
+
+    service = DimensionResolutionService(ledger_session)
+    # No supplier-group master exists, so a supplier resolves own-only.
+    assert service.master_default_value_id(dimension.id, supplier_id=uuid.UUID(supplier["id"])) == (
+        values["A"].id,
+        "supplier",
+    )
+    assert service.master_default_value_id(
+        dimension.id, warehouse_id=uuid.UUID(warehouse["id"])
+    ) == (values["B"].id, "warehouse")
+
+
+def test_DIM_04_master_default_value_id_returns_none_when_no_defaults_anywhere(
+    admin_client: TestClient, ledger_session: Session
+) -> None:
+    dimension, _values = _dimension(ledger_session)
+    category = create_product_category(admin_client, code="CATDIM")
+    group = create_customer_group(admin_client, code="GRPDIM")
+    product = _product_with_category(admin_client, category["id"])
+    customer = create_customer(admin_client, code="CUS-DIM-001", customer_group_id=group["id"])
+    supplier = create_supplier(admin_client, code="SUP-DIM-001")
+    warehouse = create_warehouse(admin_client, code="WH-DIM")
+
+    service = DimensionResolutionService(ledger_session)
+    assert service.master_default_value_id(dimension.id) == (None, None)
+    assert service.master_default_value_id(
+        dimension.id,
+        product_id=uuid.UUID(product["id"]),
+        customer_id=uuid.UUID(customer["id"]),
+        supplier_id=uuid.UUID(supplier["id"]),
+        warehouse_id=uuid.UUID(warehouse["id"]),
+    ) == (None, None)
+
+
+def test_DIM_04_master_default_precedence_product_before_customer(
+    admin_client: TestClient, ledger_session: Session
+) -> None:
+    dimension, values = _dimension(ledger_session)
+    category = create_product_category(admin_client, code="CATDIM")
+    group = create_customer_group(admin_client, code="GRPDIM")
+    product = _product_with_category(admin_client, category["id"])
+    customer = create_customer(admin_client, code="CUS-DIM-001", customer_group_id=group["id"])
+    supplier = create_supplier(admin_client, code="SUP-DIM-001")
+    _put_default(ledger_session, "customer", uuid.UUID(customer["id"]), dimension, values["B"])
+    _put_default(ledger_session, "supplier", uuid.UUID(supplier["id"]), dimension, values["A"])
+
+    # Product and its category carry no default, so the walk reaches the
+    # customer before the supplier.
+    assert DimensionResolutionService(ledger_session).master_default_value_id(
+        dimension.id,
+        product_id=uuid.UUID(product["id"]),
+        customer_id=uuid.UUID(customer["id"]),
+        supplier_id=uuid.UUID(supplier["id"]),
+    ) == (values["B"].id, "customer")
+
+
+def test_DIM_04_master_default_value_id_unknown_owner_is_not_found(
+    ledger_session: Session,
+) -> None:
+    dimension, _values = _dimension(ledger_session)
+    service = DimensionResolutionService(ledger_session)
+
+    with pytest.raises(NotFoundError):
+        service.master_default_value_id(dimension.id, product_id=uuid.uuid4())
+    with pytest.raises(NotFoundError):
+        service.master_default_value_id(dimension.id, customer_id=uuid.uuid4())
+    with pytest.raises(NotFoundError):
+        service.master_default_value_id(dimension.id, supplier_id=uuid.uuid4())
+    with pytest.raises(NotFoundError):
+        service.master_default_value_id(dimension.id, warehouse_id=uuid.uuid4())
+
+
+def test_DIM_04_resolve_endpoint_inherits_category_default_from_product_only(
+    admin_client: TestClient, ledger_session: Session
+) -> None:
+    dimension, values = _dimension(ledger_session)
+    category = create_product_category(admin_client, code="CATDIM")
+    product = _product_with_category(admin_client, category["id"])
+    _put_default(
+        ledger_session, "product_category", uuid.UUID(category["id"]), dimension, values["A"]
+    )
+
+    inherited = admin_client.post(
+        "/api/v1/dimensions/resolve",
+        json={"dimension_id": str(dimension.id), "product_id": product["id"]},
+        headers=idempotency_headers(),
+    )
+    assert inherited.status_code == 200, inherited.text
+    assert inherited.json() == {
+        "value_id": str(values["A"].id),
+        "value_code": "A",
+        "source": "MASTER",
+        "master_owner_type": "product_category",
+    }
+
+    # An explicit master_value_id always beats enrichment from owner context.
+    explicit_master = admin_client.post(
+        "/api/v1/dimensions/resolve",
+        json={
+            "dimension_id": str(dimension.id),
+            "product_id": product["id"],
+            "master_value_id": str(values["B"].id),
+        },
+        headers=idempotency_headers(),
+    )
+    assert explicit_master.status_code == 200, explicit_master.text
+    assert explicit_master.json() == {
+        "value_id": str(values["B"].id),
+        "value_code": "B",
+        "source": "MASTER",
+        "master_owner_type": None,
+    }
 
 
 # ---------------------------------------------------------------------------

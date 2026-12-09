@@ -12,8 +12,9 @@ journal line's value per dimension together with the resolution source
 Master defaults live in the ``dimension_default`` join table keyed by
 ``(owner_type, owner_id)`` with no FK to the owner tables (DIM-05): the
 dimension set is data-driven, so a join table avoids a column per dimension
-on customer/supplier/product/warehouse; the registry service validates
-owner existence per type instead. ``DimensionedLineMixin`` is not a table:
+on customer/supplier/product/warehouse and their product-category /
+customer-group parents; the registry service validates owner existence per
+type instead. ``DimensionedLineMixin`` is not a table:
 future document-line tables (09/10/11/15/16/17/20) inherit its typed JSONB
 ``dimensions`` map and the read/validate/copy helpers, mirroring
 ``DocumentChargeMixin`` (feature 06C).
@@ -50,8 +51,17 @@ _REQUIRED_FOR_SQL = ", ".join(f"'{value}'" for value in DIMENSION_REQUIRED_FOR)
 # resolution-preview outcome (06D frontend union) and is never stored.
 DIMENSION_SOURCES = ("LINE", "SOURCE_LINE", "SOURCE_HEADER", "MASTER", "DEFAULT")
 _SOURCE_SQL = ", ".join(f"'{value}'" for value in DIMENSION_SOURCES)
-# Master-record owners that may carry dimension defaults (DIM-05).
-DIMENSION_OWNER_TYPES = ("customer", "supplier", "product", "warehouse")
+# Master-record owners that may carry dimension defaults (DIM-05, DIM-04
+# inheritance): product categories and customer groups act as parent owners
+# whose defaults a product/customer inherits when it has none of its own.
+DIMENSION_OWNER_TYPES = (
+    "customer",
+    "supplier",
+    "product",
+    "warehouse",
+    "product_category",
+    "customer_group",
+)
 _OWNER_SQL = ", ".join(f"'{value}'" for value in DIMENSION_OWNER_TYPES)
 # Account types a PL_ONLY dimension is required on (DIM-03).
 PL_ACCOUNT_TYPES = ("REVENUE", "EXPENSE")
@@ -220,8 +230,9 @@ class DimensionDefault(Base, TimestampMixin):
 
     ``owner_type``/``owner_id`` are polymorphic by design: the dimension set
     is data-driven, so there is deliberately no FK to the customer, supplier,
-    product or warehouse tables — ``DimensionRegistry`` validates that the
-    owner exists for the declared type before writing.
+    product, warehouse, product-category or customer-group tables —
+    ``DimensionRegistry`` validates that the owner exists for the declared
+    type before writing.
     """
 
     __tablename__ = "dimension_default"

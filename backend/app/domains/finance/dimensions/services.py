@@ -29,7 +29,7 @@ from app.core.errors import (
     PermissionDeniedError,
     UnprocessableError,
 )
-from app.domains.catalog.models import Product
+from app.domains.catalog.models import Product, ProductCategory
 from app.domains.finance.dimensions.models import (
     DIMENSION_CODE_MAX_LENGTH,
     DIMENSION_NAME_MAX_LENGTH,
@@ -42,7 +42,7 @@ from app.domains.finance.dimensions.models import (
     JournalLineDimension,
 )
 from app.domains.finance.ledger.models import JournalEntry, JournalLine
-from app.domains.partners.models import Customer, Supplier
+from app.domains.partners.models import Customer, CustomerGroup, Supplier
 from app.domains.platform.audit import AuditService
 from app.domains.warehouse.models import Warehouse
 
@@ -115,7 +115,8 @@ def _validate_owner_type(value: str) -> str:
     cleaned = value.strip()
     if cleaned not in DIMENSION_OWNER_TYPES:
         raise UnprocessableError(
-            "owner_type must be one of customer, supplier, product or warehouse.",
+            "owner_type must be one of customer, supplier, product, warehouse, "
+            "product_category or customer_group.",
             details={"field": "owner_type"},
         )
     return cleaned
@@ -126,12 +127,16 @@ _OWNER_MODELS: dict[str, type[Any]] = {
     "supplier": Supplier,
     "product": Product,
     "warehouse": Warehouse,
+    "product_category": ProductCategory,
+    "customer_group": CustomerGroup,
 }
 _OWNER_LABELS: dict[str, str] = {
     "customer": "Customer",
     "supplier": "Supplier",
     "product": "Product",
     "warehouse": "Warehouse",
+    "product_category": "Product category",
+    "customer_group": "Customer group",
 }
 
 
@@ -680,22 +685,39 @@ class DimensionRegistry:
 
 @dataclass(frozen=True)
 class DimensionResolutionContext:
-    """Everything one resolution needs: the dimension plus each candidate value."""
+    """Everything one resolution needs: the dimension plus each candidate value.
+
+    The optional owner ids (``product_id``/``customer_id``/``supplier_id``/
+    ``warehouse_id``) enrich the MASTER tier when no explicit
+    ``master_value_id`` is supplied, via
+    :meth:`DimensionResolutionService.master_default_value_id`.
+    """
 
     dimension_id: uuid.UUID
     explicit_value_id: uuid.UUID | None = None
     source_line_value_id: uuid.UUID | None = None
     source_header_value_id: uuid.UUID | None = None
     master_value_id: uuid.UUID | None = None
+    product_id: uuid.UUID | None = None
+    customer_id: uuid.UUID | None = None
+    supplier_id: uuid.UUID | None = None
+    warehouse_id: uuid.UUID | None = None
 
 
 @dataclass(frozen=True)
 class DimensionResolution:
-    """The winning value, its code snapshot and where it came from."""
+    """The winning value, its code snapshot and where it came from.
+
+    ``master_owner_type`` names the owner that supplied a MASTER value
+    enriched from owner context (e.g. ``product_category`` when a product
+    inherited its category default); it is null when no MASTER value won
+    or when the caller passed ``master_value_id`` directly.
+    """
 
     value_id: uuid.UUID | None
     value_code: str | None
     source: str
+    master_owner_type: str | None = None
 
 
 class DimensionResolutionService:
@@ -713,6 +735,76 @@ class DimensionResolutionService:
     def __init__(self, session: Session) -> None:
         self._session = session
 
+    def master_default_value_id(
+        self,
+        dimension_id: uuid.UUID,
+        *,
+        product_id: uuid.UUID | None = None,
+        customer_id: uuid.UUID | None = None,
+        supplier_id: uuid.UUID | None = None,
+        warehouse_id: uuid.UUID | None = None,
+    ) -> tuple[uuid.UUID | None, str | None]:
+        """The master-record default for one dimension, with DIM-04 inheritance.
+
+        Walks the supplied owners in a fixed precedence and returns
+        ``(value_id, owner_type)`` for the first default found, or
+        ``(None, None)`` when none of them carries one: product (its own
+        default, then its category via ``product.category_id`` as
+        ``product_category``) -> customer (its own, then its group via
+        ``customer.customer_group_id`` as ``customer_group``) -> supplier
+        (own only — no supplier-group master exists) -> warehouse (own
+        only). Every supplied owner id is validated up front (404, as in
+        ``DimensionRegistry.require_owner``).
+
+        Document flows (features 07/10/11/15/16/17/20) call this helper —
+        or ``resolve`` with the owner ids — per line: e.g. sales-invoice
+        revenue lines pass ``product_id`` so they inherit
+        product->category, while the AR control line passes
+        ``customer_id`` to inherit customer->group. Manual journals have
+        no owner context, so journal posting is unchanged and its
+        required-dimension fill still comes from dimension defaults only.
+        """
+
+        product: Product | None = None
+        if product_id is not None:
+            product = self._session.get(Product, product_id)
+            if product is None:
+                raise NotFoundError(f"{_OWNER_LABELS['product']} not found.")
+        customer: Customer | None = None
+        if customer_id is not None:
+            customer = self._session.get(Customer, customer_id)
+            if customer is None:
+                raise NotFoundError(f"{_OWNER_LABELS['customer']} not found.")
+        if supplier_id is not None and self._session.get(Supplier, supplier_id) is None:
+            raise NotFoundError(f"{_OWNER_LABELS['supplier']} not found.")
+        if warehouse_id is not None and self._session.get(Warehouse, warehouse_id) is None:
+            raise NotFoundError(f"{_OWNER_LABELS['warehouse']} not found.")
+
+        candidates: builtins.list[tuple[str, uuid.UUID]] = []
+        if product_id is not None and product is not None:
+            candidates.append(("product", product_id))
+            candidates.append(("product_category", product.category_id))
+        if customer_id is not None and customer is not None:
+            candidates.append(("customer", customer_id))
+            if customer.customer_group_id is not None:
+                candidates.append(("customer_group", customer.customer_group_id))
+        if supplier_id is not None:
+            candidates.append(("supplier", supplier_id))
+        if warehouse_id is not None:
+            candidates.append(("warehouse", warehouse_id))
+
+        for owner_type, owner_id in candidates:
+            value_id = self._session.execute(
+                select(DimensionDefault.value_id).where(
+                    DimensionDefault.owner_type == owner_type,
+                    DimensionDefault.owner_id == owner_id,
+                    DimensionDefault.dimension_id == dimension_id,
+                )
+            ).scalar_one_or_none()
+            if value_id is not None:
+                return value_id, owner_type
+        return None, None
+
     def resolve(
         self, context: DimensionResolutionContext | Mapping[str, Any] | Any
     ) -> DimensionResolution:
@@ -728,7 +820,6 @@ class DimensionResolutionService:
             (fields.get("explicit_value_id"), "LINE"),
             (fields.get("source_line_value_id"), "SOURCE_LINE"),
             (fields.get("source_header_value_id"), "SOURCE_HEADER"),
-            (fields.get("master_value_id"), "MASTER"),
         )
         for raw_value_id, source in candidates:
             if raw_value_id is None:
@@ -736,6 +827,38 @@ class DimensionResolutionService:
             value_id = _parse_uuid(raw_value_id, line_label="resolve", field="value_id")
             value = _require_value_for_dimension(self._session, dimension, value_id)
             return DimensionResolution(value_id=value.id, value_code=value.code, source=source)
+        # MASTER tier: an explicit master_value_id always beats enrichment
+        # from owner context; without one, the supplied owner ids fill it
+        # lazily here so an owner problem cannot block a winning value above.
+        master_raw = fields.get("master_value_id")
+        if master_raw is not None:
+            master_value_id = _parse_uuid(master_raw, line_label="resolve", field="value_id")
+            value = _require_value_for_dimension(self._session, dimension, master_value_id)
+            return DimensionResolution(value_id=value.id, value_code=value.code, source="MASTER")
+        owner_ids: dict[str, uuid.UUID | None] = {}
+        for field_name in ("product_id", "customer_id", "supplier_id", "warehouse_id"):
+            raw_owner_id = fields.get(field_name)
+            owner_ids[field_name] = (
+                _parse_uuid(raw_owner_id, line_label="resolve", field=field_name)
+                if raw_owner_id is not None
+                else None
+            )
+        if any(owner_id is not None for owner_id in owner_ids.values()):
+            enriched_id, master_owner_type = self.master_default_value_id(
+                dimension_id,
+                product_id=owner_ids["product_id"],
+                customer_id=owner_ids["customer_id"],
+                supplier_id=owner_ids["supplier_id"],
+                warehouse_id=owner_ids["warehouse_id"],
+            )
+            if enriched_id is not None:
+                value = _require_value_for_dimension(self._session, dimension, enriched_id)
+                return DimensionResolution(
+                    value_id=value.id,
+                    value_code=value.code,
+                    source="MASTER",
+                    master_owner_type=master_owner_type,
+                )
         if dimension.default_value_id is not None:
             default = self._session.get(DimensionValue, dimension.default_value_id)
             if default is not None and default.is_active and default.dimension_id == dimension.id:
@@ -753,6 +876,10 @@ class DimensionResolutionService:
                 "source_line_value_id": context.source_line_value_id,
                 "source_header_value_id": context.source_header_value_id,
                 "master_value_id": context.master_value_id,
+                "product_id": context.product_id,
+                "customer_id": context.customer_id,
+                "supplier_id": context.supplier_id,
+                "warehouse_id": context.warehouse_id,
             }
         if isinstance(context, Mapping):
             mapping: Mapping[str, Any] = context
@@ -765,6 +892,10 @@ class DimensionResolutionService:
                 "source_line_value_id",
                 "source_header_value_id",
                 "master_value_id",
+                "product_id",
+                "customer_id",
+                "supplier_id",
+                "warehouse_id",
             )
         }
 

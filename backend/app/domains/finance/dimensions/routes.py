@@ -41,6 +41,7 @@ from app.domains.finance.dimensions.schemas import (
     DimensionDefaultsOut,
     DimensionDefaultsPutRequest,
     DimensionOut,
+    DimensionOwnerType,
     DimensionResolutionSource,
     DimensionResolveOut,
     DimensionResolveRequest,
@@ -113,12 +114,17 @@ def resolve_dimension(
             "source_line_value_id": payload.source_line_value_id,
             "source_header_value_id": payload.source_header_value_id,
             "master_value_id": payload.master_value_id,
+            "product_id": payload.product_id,
+            "customer_id": payload.customer_id,
+            "supplier_id": payload.supplier_id,
+            "warehouse_id": payload.warehouse_id,
         }
     )
     return DimensionResolveOut(
         value_id=resolved.value_id,
         value_code=resolved.value_code,
         source=cast(DimensionResolutionSource, resolved.source),
+        master_owner_type=cast(DimensionOwnerType | None, resolved.master_owner_type),
     )
 
 

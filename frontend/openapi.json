@@ -15545,7 +15545,9 @@
               "customer",
               "supplier",
               "product",
-              "warehouse"
+              "warehouse",
+              "product_category",
+              "customer_group"
             ],
             "title": "Owner Type"
           },
@@ -15659,6 +15661,25 @@
               "NONE"
             ],
             "title": "Source"
+          },
+          "master_owner_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "customer",
+                  "supplier",
+                  "product",
+                  "warehouse",
+                  "product_category",
+                  "customer_group"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Master Owner Type"
           }
         },
         "type": "object",
@@ -15666,7 +15687,7 @@
           "source"
         ],
         "title": "DimensionResolveOut",
-        "description": "The resolved value and its source; ``NONE`` when nothing matched."
+        "description": "The resolved value and its source; ``NONE`` when nothing matched.\n\n``master_owner_type`` names the owner that supplied an enriched MASTER\nvalue; it is null when no MASTER value won or ``master_value_id`` was\npassed directly."
       },
       "DimensionResolveRequest": {
         "properties": {
@@ -15722,6 +15743,54 @@
               }
             ],
             "title": "Master Value Id"
+          },
+          "product_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id"
+          },
+          "customer_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Id"
+          },
+          "supplier_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Id"
+          },
+          "warehouse_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warehouse Id"
           }
         },
         "type": "object",
@@ -15729,7 +15798,7 @@
           "dimension_id"
         ],
         "title": "DimensionResolveRequest",
-        "description": "Resolution preview context for one dimension (DIM-04)."
+        "description": "Resolution preview context for one dimension (DIM-04).\n\nWhen ``master_value_id`` is omitted, the optional owner ids enrich the\nMASTER tier (product->category and customer->group inheritance); an\nexplicit ``master_value_id`` always beats that enrichment."
       },
       "DimensionUpdateRequest": {
         "properties": {

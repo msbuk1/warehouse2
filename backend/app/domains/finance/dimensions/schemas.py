@@ -18,7 +18,9 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 DimensionRequiredFor = Literal["NONE", "PL_ONLY", "ALL"]
-DimensionOwnerType = Literal["customer", "supplier", "product", "warehouse"]
+DimensionOwnerType = Literal[
+    "customer", "supplier", "product", "warehouse", "product_category", "customer_group"
+]
 DimensionResolutionSource = Literal[
     "LINE", "SOURCE_LINE", "SOURCE_HEADER", "MASTER", "DEFAULT", "NONE"
 ]
@@ -121,18 +123,33 @@ class DimensionDefaultsPutRequest(BaseModel):
 
 
 class DimensionResolveRequest(BaseModel):
-    """Resolution preview context for one dimension (DIM-04)."""
+    """Resolution preview context for one dimension (DIM-04).
+
+    When ``master_value_id`` is omitted, the optional owner ids enrich the
+    MASTER tier (product->category and customer->group inheritance); an
+    explicit ``master_value_id`` always beats that enrichment.
+    """
 
     dimension_id: uuid.UUID
     explicit_value_id: uuid.UUID | None = None
     source_line_value_id: uuid.UUID | None = None
     source_header_value_id: uuid.UUID | None = None
     master_value_id: uuid.UUID | None = None
+    product_id: uuid.UUID | None = None
+    customer_id: uuid.UUID | None = None
+    supplier_id: uuid.UUID | None = None
+    warehouse_id: uuid.UUID | None = None
 
 
 class DimensionResolveOut(BaseModel):
-    """The resolved value and its source; ``NONE`` when nothing matched."""
+    """The resolved value and its source; ``NONE`` when nothing matched.
+
+    ``master_owner_type`` names the owner that supplied an enriched MASTER
+    value; it is null when no MASTER value won or ``master_value_id`` was
+    passed directly.
+    """
 
     value_id: uuid.UUID | None = None
     value_code: str | None = None
     source: DimensionResolutionSource
+    master_owner_type: DimensionOwnerType | None = None
