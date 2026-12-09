@@ -17,6 +17,7 @@ export type NavPath =
   | "/admin/break-glass"
   | "/audit"
   | "/files"
+  | "/system/settings"
   | "/finance/accounts"
   | "/finance/journals"
   | "/finance/periods"
@@ -42,20 +43,23 @@ export interface NavGroup {
 }
 
 /**
- * Sidebar navigation. Stubbed links are deliberately inert until their slice
- * lands. Counts are static sample data used to prove density.
+ * Sidebar navigation, grouped as overview / transactional operations /
+ * master data / ledger setup / system configuration. Stubbed links are
+ * deliberately inert until their slice lands.
  */
 export const NAV_GROUPS: NavGroup[] = [
   {
     key: "overview",
     label: "Overview",
-    items: [{ label: "Dashboard", to: "/" }],
+    items: [
+      { label: "Dashboard", to: "/" },
+      { label: "Files", to: "/files" },
+    ],
   },
   {
     key: "inventory",
     label: "Inventory",
     items: [
-      { label: "Products", to: "/inventory/products" },
       { label: "Stock", stub: true },
       { label: "Movements", stub: true },
       { label: "Counts", stub: true },
@@ -66,6 +70,7 @@ export const NAV_GROUPS: NavGroup[] = [
     key: "master-data",
     label: "Master Data",
     items: [
+      { label: "Products", to: "/inventory/products" },
       { label: "Units of Measure", to: "/master-data/uoms" },
       { label: "Warehouses", to: "/master-data/warehouses" },
       { label: "Locations", to: "/master-data/locations" },
@@ -82,7 +87,7 @@ export const NAV_GROUPS: NavGroup[] = [
     key: "purchasing",
     label: "Purchasing",
     items: [
-      { label: "Purchase Orders", count: "10", stub: true },
+      { label: "Purchase Orders", stub: true },
       { label: "Receipts", stub: true },
       { label: "Invoices", stub: true },
     ],
@@ -100,17 +105,23 @@ export const NAV_GROUPS: NavGroup[] = [
     key: "finance",
     label: "Finance",
     items: [
-      { label: "Accounts", to: "/finance/accounts" },
       { label: "Journals", to: "/finance/journals" },
-      { label: "Periods", to: "/finance/periods" },
+      { label: "Workbench", to: "/finance/workbench" },
+      { label: "Recurring", to: "/finance/recurring" },
+      { label: "Reports", stub: true },
+    ],
+  },
+  {
+    key: "ledger-setup",
+    label: "Ledger Setup",
+    items: [
+      { label: "Accounts", to: "/finance/accounts" },
       { label: "VAT Codes", to: "/finance/vat-codes" },
-      { label: "Charges", to: "/finance/charges" },
       { label: "Account Determination", to: "/finance/determination" },
       { label: "Dimensions", to: "/finance/dimensions" },
+      { label: "Charges", to: "/finance/charges" },
       { label: "Templates", to: "/finance/templates" },
-      { label: "Recurring", to: "/finance/recurring" },
-      { label: "Workbench", to: "/finance/workbench" },
-      { label: "Reports", count: "4", stub: true },
+      { label: "Periods", to: "/finance/periods" },
     ],
   },
   {
@@ -122,8 +133,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: "Approvals", to: "/admin/approvals" },
       { label: "Break Glass", to: "/admin/break-glass" },
       { label: "Audit", to: "/audit" },
-      { label: "Files", to: "/files" },
-      { label: "Settings", stub: true },
+      { label: "Settings", to: "/system/settings" },
     ],
   },
 ];

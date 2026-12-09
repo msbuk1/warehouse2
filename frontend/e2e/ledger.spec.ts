@@ -673,8 +673,12 @@ test("periods page renders cutoffs and disables out-of-order closes", async ({
     page.getByRole("button", { name: "[ CLOSE FISCAL YEAR ]" }),
   ).toBeDisabled();
   await expect(page.getByText(/CLOSE ALL 12 PERIODS/)).toBeVisible();
-  await expect(page.locator("#settings-ap-days")).toHaveValue("5");
-  await expect(page.locator("#settings-start-month")).toHaveValue("4");
+  // Company accounting settings moved to System > Settings.
+  await expect(
+    page.getByText(/COMPANY ACCOUNTING SETTINGS MOVED TO SYSTEM/),
+  ).toBeVisible();
+  await expect(page.locator("#settings-ap-days")).toHaveCount(0);
+  await expect(page.locator("#settings-start-month")).toHaveCount(0);
 });
 
 test("system account parent can be reassigned under a header", async ({

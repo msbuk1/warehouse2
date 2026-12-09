@@ -43,6 +43,7 @@ import { Route as AppMasterDataProductTypesRouteImport } from './routes/_app/mas
 import { Route as AppMasterDataSuppliersRouteImport } from './routes/_app/master-data/suppliers'
 import { Route as AppMasterDataUomsRouteImport } from './routes/_app/master-data/uoms'
 import { Route as AppMasterDataWarehousesRouteImport } from './routes/_app/master-data/warehouses'
+import { Route as AppSystemSettingsRouteImport } from './routes/_app/system/settings'
 import { Route as AppAdminUsersIndexRouteImport } from './routes/_app/admin/users.index'
 import { Route as AppAdminUsersUserIdRouteImport } from './routes/_app/admin/users.$userId'
 import { Route as AppAdminUsersNewRouteImport } from './routes/_app/admin/users.new'
@@ -276,6 +277,11 @@ const AppMasterDataUomsRoute = AppMasterDataUomsRouteImport.update({
 const AppMasterDataWarehousesRoute = AppMasterDataWarehousesRouteImport.update({
   id: '/master-data/warehouses',
   path: '/master-data/warehouses',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSystemSettingsRoute = AppSystemSettingsRouteImport.update({
+  id: '/system/settings',
+  path: '/system/settings',
   getParentRoute: () => AppRoute,
 } as any)
 const AppAdminUsersIndexRoute = AppAdminUsersIndexRouteImport.update({
@@ -655,6 +661,7 @@ export interface FileRoutesByFullPath {
   '/master-data/suppliers': typeof AppMasterDataSuppliersRouteWithChildren
   '/master-data/uoms': typeof AppMasterDataUomsRouteWithChildren
   '/master-data/warehouses': typeof AppMasterDataWarehousesRouteWithChildren
+  '/system/settings': typeof AppSystemSettingsRoute
   '/admin/users/$userId': typeof AppAdminUsersUserIdRoute
   '/admin/users/new': typeof AppAdminUsersNewRoute
   '/finance/accounts/$accountId': typeof AppFinanceAccountsAccountIdRoute
@@ -730,6 +737,7 @@ export interface FileRoutesByTo {
   '/finance/periods': typeof AppFinancePeriodsRoute
   '/finance/simulate': typeof AppFinanceSimulateRoute
   '/finance/workbench': typeof AppFinanceWorkbenchRoute
+  '/system/settings': typeof AppSystemSettingsRoute
   '/admin/users/$userId': typeof AppAdminUsersUserIdRoute
   '/admin/users/new': typeof AppAdminUsersNewRoute
   '/finance/accounts/$accountId': typeof AppFinanceAccountsAccountIdRoute
@@ -827,6 +835,7 @@ export interface FileRoutesById {
   '/_app/master-data/suppliers': typeof AppMasterDataSuppliersRouteWithChildren
   '/_app/master-data/uoms': typeof AppMasterDataUomsRouteWithChildren
   '/_app/master-data/warehouses': typeof AppMasterDataWarehousesRouteWithChildren
+  '/_app/system/settings': typeof AppSystemSettingsRoute
   '/_app/admin/users/$userId': typeof AppAdminUsersUserIdRoute
   '/_app/admin/users/new': typeof AppAdminUsersNewRoute
   '/_app/finance/accounts/$accountId': typeof AppFinanceAccountsAccountIdRoute
@@ -924,6 +933,7 @@ export interface FileRouteTypes {
     | '/master-data/suppliers'
     | '/master-data/uoms'
     | '/master-data/warehouses'
+    | '/system/settings'
     | '/admin/users/$userId'
     | '/admin/users/new'
     | '/finance/accounts/$accountId'
@@ -999,6 +1009,7 @@ export interface FileRouteTypes {
     | '/finance/periods'
     | '/finance/simulate'
     | '/finance/workbench'
+    | '/system/settings'
     | '/admin/users/$userId'
     | '/admin/users/new'
     | '/finance/accounts/$accountId'
@@ -1095,6 +1106,7 @@ export interface FileRouteTypes {
     | '/_app/master-data/suppliers'
     | '/_app/master-data/uoms'
     | '/_app/master-data/warehouses'
+    | '/_app/system/settings'
     | '/_app/admin/users/$userId'
     | '/_app/admin/users/new'
     | '/_app/finance/accounts/$accountId'
@@ -1402,6 +1414,13 @@ declare module '@tanstack/react-router' {
       path: '/master-data/warehouses'
       fullPath: '/master-data/warehouses'
       preLoaderRoute: typeof AppMasterDataWarehousesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/system/settings': {
+      id: '/_app/system/settings'
+      path: '/system/settings'
+      fullPath: '/system/settings'
+      preLoaderRoute: typeof AppSystemSettingsRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/admin/users/': {
@@ -2201,6 +2220,7 @@ interface AppRouteChildren {
   AppMasterDataSuppliersRoute: typeof AppMasterDataSuppliersRouteWithChildren
   AppMasterDataUomsRoute: typeof AppMasterDataUomsRouteWithChildren
   AppMasterDataWarehousesRoute: typeof AppMasterDataWarehousesRouteWithChildren
+  AppSystemSettingsRoute: typeof AppSystemSettingsRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -2237,6 +2257,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppMasterDataSuppliersRoute: AppMasterDataSuppliersRouteWithChildren,
   AppMasterDataUomsRoute: AppMasterDataUomsRouteWithChildren,
   AppMasterDataWarehousesRoute: AppMasterDataWarehousesRouteWithChildren,
+  AppSystemSettingsRoute: AppSystemSettingsRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

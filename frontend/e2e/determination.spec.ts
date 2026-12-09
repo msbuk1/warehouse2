@@ -803,7 +803,7 @@ test("company settings GRNI picker and payment-run fields save together", async 
   await mockAccounts(page);
   await mockSettings(page, state);
 
-  await page.goto("/finance/periods");
+  await page.goto("/system/settings");
 
   await expect(page.locator("#settings-grni-account")).toBeVisible();
   await page.getByRole("button", { name: "Browse GRNI account" }).click();

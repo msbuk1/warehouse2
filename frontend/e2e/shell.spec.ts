@@ -313,8 +313,8 @@ test("navigation is a single-open accordion and starts closed", async ({ page })
   await openDrawerIfNeeded(page);
 
   const parents = page.locator(".nav-parent");
-  await expect(parents).toHaveCount(7);
-  for (let index = 0; index < 7; index += 1) {
+  await expect(parents).toHaveCount(8);
+  for (let index = 0; index < 8; index += 1) {
     await expect(parents.nth(index)).toHaveAttribute("aria-expanded", "false");
   }
 
@@ -322,25 +322,45 @@ test("navigation is a single-open accordion and starts closed", async ({ page })
   await expect(overview).toHaveAttribute("aria-expanded", "false");
   await expect(overview.locator(".nav-dot")).toBeVisible();
 
+  await overview.click();
+  await expect(overview).toHaveAttribute("aria-expanded", "true");
+  await expect(
+    page.locator("#nav-panel-overview .nav-link").filter({ hasText: "Dashboard" }),
+  ).toHaveAttribute("href", "/");
+  await expect(
+    page.locator("#nav-panel-overview .nav-link").filter({ hasText: "Files" }),
+  ).toHaveAttribute("href", "/files");
+
   const system = page.getByRole("button", { name: "SYSTEM" });
   await system.click();
   await expect(system).toHaveAttribute("aria-expanded", "true");
   await expect(page.locator("#nav-panel-system")).toBeVisible();
   await expect(page.locator("#nav-panel-system")).toContainText("Users");
   await expect(page.locator("#nav-panel-system")).toContainText("Break Glass");
+  await expect(
+    page.locator("#nav-panel-system .nav-link").filter({ hasText: "Settings" }),
+  ).toHaveAttribute("href", "/system/settings");
+  await expect(
+    page.locator("#nav-panel-system .nav-link").filter({ hasText: "Settings" }),
+  ).not.toHaveClass(/is-stub/);
 
   const inventory = page.getByRole("button", { name: "INVENTORY" });
   await inventory.click();
   await expect(inventory).toHaveAttribute("aria-expanded", "true");
   await expect(system).toHaveAttribute("aria-expanded", "false");
+  await expect(page.locator("#nav-panel-inventory")).toContainText("Stock");
+  await expect(page.locator("#nav-panel-inventory")).toContainText("Movements");
   await expect(
     page.locator("#nav-panel-inventory .nav-link").filter({ hasText: "Products" }),
-  ).toHaveAttribute("href", "/inventory/products");
+  ).toHaveCount(0);
 
   const masterData = page.getByRole("button", { name: "MASTER DATA" });
   await masterData.click();
   await expect(masterData).toHaveAttribute("aria-expanded", "true");
   await expect(inventory).toHaveAttribute("aria-expanded", "false");
+  await expect(
+    page.locator("#nav-panel-master-data .nav-link").filter({ hasText: "Products" }),
+  ).toHaveAttribute("href", "/inventory/products");
   await expect(page.locator("#nav-panel-master-data")).toContainText(
     "Units of Measure",
   );
@@ -351,9 +371,128 @@ test("navigation is a single-open accordion and starts closed", async ({ page })
     "Locations",
   );
 
+  const ledgerSetup = page.getByRole("button", { name: "LEDGER SETUP" });
+  await ledgerSetup.click();
+  await expect(ledgerSetup).toHaveAttribute("aria-expanded", "true");
+  await expect(masterData).toHaveAttribute("aria-expanded", "false");
+  await expect(page.locator("#nav-panel-ledger-setup")).toBeVisible();
+  await expect(page.locator("#nav-panel-ledger-setup")).toContainText("Accounts");
+  await expect(page.locator("#nav-panel-ledger-setup")).toContainText("VAT Codes");
+  await expect(page.locator("#nav-panel-ledger-setup")).toContainText(
+    "Account Determination",
+  );
+  await expect(page.locator("#nav-panel-ledger-setup")).toContainText("Periods");
+  await expect(
+    page.locator("#nav-panel-ledger-setup .nav-link").filter({ hasText: "Accounts" }),
+  ).toHaveAttribute("href", "/finance/accounts");
+  await expect(
+    page.locator("#nav-panel-ledger-setup .nav-link").filter({ hasText: "Periods" }),
+  ).toHaveAttribute("href", "/finance/periods");
+
+  const finance = page.getByRole("button", { name: "FINANCE" });
+  await finance.click();
+  await expect(finance).toHaveAttribute("aria-expanded", "true");
+  await expect(ledgerSetup).toHaveAttribute("aria-expanded", "false");
+  await expect(page.locator("#nav-panel-finance")).toBeVisible();
+  await expect(
+    page.locator("#nav-panel-finance .nav-link").filter({ hasText: "Journals" }),
+  ).toHaveAttribute("href", "/finance/journals");
+  await expect(page.locator("#nav-panel-finance")).toContainText("Workbench");
+  await expect(page.locator("#nav-panel-finance")).toContainText("Recurring");
+  await expect(page.locator("#nav-panel-finance")).toContainText("Reports");
+  await expect(page.locator("#nav-panel-finance")).not.toContainText("[ 4 ]");
+
+  const purchasing = page.getByRole("button", { name: "PURCHASING" });
+  await purchasing.click();
+  await expect(page.locator("#nav-panel-purchasing")).toContainText(
+    "Purchase Orders",
+  );
+  await expect(page.locator("#nav-panel-purchasing")).not.toContainText("[ 10 ]");
+
   const stub = page.locator("#nav-panel-inventory .nav-link.is-stub").first();
+  await expect(stub).toContainText("Stock");
   await expect(stub).toHaveAttribute("aria-disabled", "true");
   await expect(stub).toHaveJSProperty("tagName", "SPAN");
+
+  expect(errors).toEqual([]);
+});
+
+test("System Settings link opens the company accounting settings form", async ({
+  page,
+}) => {
+  const errors = watchConsole(page);
+  const settingsUser: AuthUser = {
+    ...ADMIN_USER,
+    permissions: [
+      ...ADMIN_PERMISSIONS,
+      "accounting:settings:view",
+      "accounting:settings:edit",
+    ],
+  };
+  await mockAuthenticated(page, settingsUser);
+  await page.route("**/api/v1/accounting-settings**", async (route) => {
+    const request = route.request();
+    if (request.method() === "GET") {
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          fiscal_year_start_month: 4,
+          ap_cutoff_days: 5,
+          grni_account_id: null,
+          vat_clearing_account_id: null,
+          year_end_clearing_account_id: null,
+          payment_run_sun: null,
+          originating_sort_code: null,
+          originating_account_number: null,
+        }),
+      });
+    }
+    if (request.method() === "PATCH") {
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(request.postDataJSON() ?? {}),
+      });
+    }
+    return route.fallback();
+  });
+  await page.route("**/api/v1/accounts**", async (route) => {
+    if (route.request().method() === "GET") {
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          data: [],
+          pagination: { page: 1, page_size: 100, total: 0, pages: 0 },
+        }),
+      });
+    }
+    return route.fallback();
+  });
+
+  await page.goto("/");
+  await openDrawerIfNeeded(page);
+
+  await page.getByRole("button", { name: "SYSTEM" }).click();
+  await page
+    .locator("#nav-panel-system .nav-link")
+    .filter({ hasText: "Settings" })
+    .click();
+
+  await page.waitForURL(/\/system\/settings$/);
+  await expect(
+    page.getByRole("heading", { name: "SETTINGS", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "ACCOUNTING SETTINGS", exact: true }),
+  ).toBeVisible();
+  await expect(page.locator("#settings-start-month")).toHaveValue("4");
+  await expect(page.locator("#settings-ap-days")).toHaveValue("5");
+  await expect(page.locator("#settings-payment-run-sun")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "[ SAVE SETTINGS ]" }),
+  ).toBeVisible();
 
   expect(errors).toEqual([]);
 });
