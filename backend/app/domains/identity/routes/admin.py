@@ -150,6 +150,7 @@ def create_user(
     user = UserService(session, settings).create_user(
         actor=actor,
         login=payload.login,
+        email=payload.email,
         display_name=payload.display_name,
         password=payload.password,
         role_codes=payload.role_codes,
@@ -202,6 +203,8 @@ def update_user(
         actor=actor,
         user_id=user_id,
         display_name=payload.display_name,
+        email=payload.email,
+        clear_email=payload.clear_email,
         is_active=payload.is_active,
         location_scope=payload.location_scope,
         clear_location_scope=payload.clear_location_scope,

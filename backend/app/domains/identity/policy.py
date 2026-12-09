@@ -363,6 +363,17 @@ PERMISSION_CATALOGUE: tuple[PermissionDefinition, ...] = (
     PermissionDefinition(
         "partners:payment-term:edit", "partners", "Edit payment terms", "Edit payment terms."
     ),
+    # Payment-method scopes (R2R-84, migration 0018); same bundle shape as
+    # payment terms.
+    PermissionDefinition(
+        "partners:payment-method:view", "partners", "View payment methods", "Read payment methods."
+    ),
+    PermissionDefinition(
+        "partners:payment-method:edit",
+        "partners",
+        "Edit payment methods",
+        "Edit payment methods.",
+    ),
     PermissionDefinition(
         "documents:attachment:view",
         "documents",
@@ -508,6 +519,7 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "partners:customer:view",
             "partners:customer-group:view",
             "partners:payment-term:view",
+            "partners:payment-method:view",
             "partners:banking:view",
             "partners:banking:edit",
             "accounting:view",
@@ -565,6 +577,8 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "partners:customer-group:edit",
             "partners:payment-term:view",
             "partners:payment-term:edit",
+            "partners:payment-method:view",
+            "partners:payment-method:edit",
             "reports:view",
         }
     ),
@@ -589,6 +603,7 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "partners:customer:view",
             "partners:customer-group:view",
             "partners:payment-term:view",
+            "partners:payment-method:view",
             "accounting:account:view",
             "accounting:journal:view",
             "accounting:settings:view",
@@ -616,6 +631,7 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "partners:customer:view",
             "partners:customer-group:view",
             "partners:payment-term:view",
+            "partners:payment-method:view",
             "accounting:view",
             "accounting:account:view",
             "accounting:journal:view",
@@ -681,7 +697,7 @@ ROLE_DEFINITIONS: tuple[dict[str, object], ...] = (
 
 ROLE_PERMISSION_BUNDLES: dict[str, frozenset[str]] = _ROLE_PERMISSIONS
 
-PERMISSION_CATALOGUE_VERSION = "2026-12-08.2"
+PERMISSION_CATALOGUE_VERSION = "2026-12-09.1"
 
 assert {definition.code for definition in PERMISSION_CATALOGUE} >= BREAK_GLASS_WITHHELD_PERMISSIONS
 

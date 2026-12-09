@@ -18,6 +18,14 @@ from pydantic import BaseModel, ConfigDict, Field
 _CODE = Field(min_length=1, max_length=30)
 _NAME = Field(min_length=1, max_length=200)
 
+# Structured postal address block (X-33), shared by suppliers and customers.
+_ADDRESS_LINE1 = Field(default=None, max_length=200)
+_ADDRESS_LINE2 = Field(default=None, max_length=200)
+_CITY = Field(default=None, max_length=100)
+_COUNTY = Field(default=None, max_length=100)
+_POSTCODE = Field(default=None, max_length=20)
+_COUNTRY_CODE = Field(default=None, min_length=2, max_length=3)
+
 
 class PaymentTermOut(BaseModel):
     """A payment term as returned by the API."""
@@ -57,6 +65,38 @@ class PaymentTermUpdateRequest(BaseModel):
     days: int | None = Field(default=None, gt=0)
     valid_from: date | None = None
     valid_to: date | None = None
+    is_active: bool | None = None
+
+
+class PaymentMethodOut(BaseModel):
+    """A payment method as returned by the API (R2R-84)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    code: str
+    name: str
+    is_active: bool
+    version: int
+    created_by: str
+    updated_by: str
+    created_at: datetime
+    updated_at: datetime
+
+
+class PaymentMethodCreateRequest(BaseModel):
+    """Create a payment method."""
+
+    code: str = _CODE
+    name: str = _NAME
+    is_active: bool = True
+
+
+class PaymentMethodUpdateRequest(BaseModel):
+    """Change an editable payment-method field; omitted fields are unchanged."""
+
+    code: str | None = Field(default=None, min_length=1, max_length=30)
+    name: str | None = Field(default=None, min_length=1, max_length=200)
     is_active: bool | None = None
 
 
@@ -108,6 +148,13 @@ class SupplierOut(BaseModel):
     email: str | None
     phone: str | None
     lead_time_days: int | None
+    address_line1: str | None
+    address_line2: str | None
+    city: str | None
+    county: str | None
+    postcode: str | None
+    country_code: str | None
+    vat_code_id: uuid.UUID | None
     has_bank_details: bool = False
     account_number_masked: str | None = None
     version: int
@@ -129,6 +176,13 @@ class SupplierCreateRequest(BaseModel):
     email: str | None = Field(default=None, max_length=255)
     phone: str | None = Field(default=None, max_length=50)
     lead_time_days: int | None = Field(default=None, ge=0)
+    address_line1: str | None = _ADDRESS_LINE1
+    address_line2: str | None = _ADDRESS_LINE2
+    city: str | None = _CITY
+    county: str | None = _COUNTY
+    postcode: str | None = _POSTCODE
+    country_code: str | None = _COUNTRY_CODE
+    vat_code_id: uuid.UUID | None = None
     is_active: bool = True
 
 
@@ -144,6 +198,13 @@ class SupplierUpdateRequest(BaseModel):
     email: str | None = Field(default=None, max_length=255)
     phone: str | None = Field(default=None, max_length=50)
     lead_time_days: int | None = Field(default=None, ge=0)
+    address_line1: str | None = _ADDRESS_LINE1
+    address_line2: str | None = _ADDRESS_LINE2
+    city: str | None = _CITY
+    county: str | None = _COUNTY
+    postcode: str | None = _POSTCODE
+    country_code: str | None = _COUNTRY_CODE
+    vat_code_id: uuid.UUID | None = None
     is_active: bool | None = None
 
 
@@ -171,8 +232,22 @@ class BankDetailsUpdateRequest(BaseModel):
     swift_bic: str | None = Field(default=None, max_length=20)
 
 
+class CustomerBankDetailsOut(BaseModel):
+    """Full customer bank details; only returned behind ``partners:banking:view``."""
+
+    customer_id: uuid.UUID
+    account_name: str | None
+    account_number: str | None
+    sort_code: str | None
+    iban: str | None
+    swift_bic: str | None
+    version: int | None
+    created_at: datetime | None
+    updated_at: datetime | None
+
+
 class CustomerOut(BaseModel):
-    """A customer as returned by the API."""
+    """A customer as returned by the API; bank data is masked or absent."""
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -189,6 +264,15 @@ class CustomerOut(BaseModel):
     credit_hold: bool
     email: str | None
     phone: str | None
+    address_line1: str | None
+    address_line2: str | None
+    city: str | None
+    county: str | None
+    postcode: str | None
+    country_code: str | None
+    vat_code_id: uuid.UUID | None
+    has_bank_details: bool = False
+    account_number_masked: str | None = None
     version: int
     created_by: str
     updated_by: str
@@ -210,6 +294,13 @@ class CustomerCreateRequest(BaseModel):
     credit_hold: bool = False
     email: str | None = Field(default=None, max_length=255)
     phone: str | None = Field(default=None, max_length=50)
+    address_line1: str | None = _ADDRESS_LINE1
+    address_line2: str | None = _ADDRESS_LINE2
+    city: str | None = _CITY
+    county: str | None = _COUNTY
+    postcode: str | None = _POSTCODE
+    country_code: str | None = _COUNTRY_CODE
+    vat_code_id: uuid.UUID | None = None
     is_active: bool = True
 
 
@@ -227,4 +318,11 @@ class CustomerUpdateRequest(BaseModel):
     credit_hold: bool | None = None
     email: str | None = Field(default=None, max_length=255)
     phone: str | None = Field(default=None, max_length=50)
+    address_line1: str | None = _ADDRESS_LINE1
+    address_line2: str | None = _ADDRESS_LINE2
+    city: str | None = _CITY
+    county: str | None = _COUNTY
+    postcode: str | None = _POSTCODE
+    country_code: str | None = _COUNTRY_CODE
+    vat_code_id: uuid.UUID | None = None
     is_active: bool | None = None

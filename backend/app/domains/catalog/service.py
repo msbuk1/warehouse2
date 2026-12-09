@@ -18,7 +18,16 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, NotFoundError, UnprocessableError
-from app.domains.catalog.models import Product, ProductCategory, ProductType, Uom
+from app.domains.catalog.models import (
+    ItemSupplier,
+    Product,
+    ProductBarcode,
+    ProductCategory,
+    ProductType,
+    Uom,
+)
+from app.domains.finance.ledger.models import VatCode
+from app.domains.partners.models import Supplier
 from app.domains.platform.audit import AuditService
 from app.domains.platform.listing import parse_bool, parse_filter_terms, parse_sort, parse_uuid
 from app.domains.platform.money import MoneyError, to_money
@@ -770,9 +779,23 @@ class ProductService:
         ).scalar_one_or_none()
 
     def is_referenced(self, product_id: uuid.UUID) -> bool:
-        return (
+        if (
             self._session.execute(
                 select(ProductWarehouse.id).where(ProductWarehouse.product_id == product_id)
+            ).scalar_one_or_none()
+            is not None
+        ):
+            return True
+        if (
+            self._session.execute(
+                select(ProductBarcode.id).where(ProductBarcode.product_id == product_id)
+            ).scalar_one_or_none()
+            is not None
+        ):
+            return True
+        return (
+            self._session.execute(
+                select(ItemSupplier.id).where(ItemSupplier.product_id == product_id)
             ).scalar_one_or_none()
             is not None
         )
@@ -876,6 +899,10 @@ class ProductService:
         lot_tracked: bool = False,
         lot_policy: str | None = None,
         serial_tracked: bool = False,
+        expiry_tracked: bool = False,
+        sales_uom_id: uuid.UUID | None = None,
+        sales_uom_conversion: Decimal | int | str | None = None,
+        vat_code_id: uuid.UUID | None = None,
         is_active: bool = True,
         request_id: str | None = None,
     ) -> Product:
@@ -884,7 +911,11 @@ class ProductService:
         category = self._require_category(category_id, require_active=True)
         product_type = self._require_type(type_id, require_active=True)
         self._require_uom(uom_id)
-        self._validate_tracking(lot_tracked, lot_policy, serial_tracked)
+        clean_conversion = self._validate_sales_uom(sales_uom_id, sales_uom_conversion)
+        self._require_vat_code(vat_code_id)
+        self._validate_tracking(
+            lot_tracked, lot_policy, serial_tracked, expiry_tracked=expiry_tracked
+        )
         if lead_time_days <= 0:
             raise UnprocessableError(
                 "lead_time_days must be greater than zero.",
@@ -914,6 +945,10 @@ class ProductService:
             lot_tracked=lot_tracked,
             lot_policy=lot_policy if lot_tracked else None,
             serial_tracked=serial_tracked,
+            expiry_tracked=expiry_tracked,
+            sales_uom_id=sales_uom_id,
+            sales_uom_conversion=clean_conversion,
+            vat_code_id=vat_code_id,
             is_active=is_active,
             created_by=actor,
             updated_by=actor,
@@ -949,6 +984,10 @@ class ProductService:
         lot_tracked: bool | None = None,
         lot_policy: str | None = None,
         serial_tracked: bool | None = None,
+        expiry_tracked: bool | None = None,
+        sales_uom_id: uuid.UUID | None = None,
+        sales_uom_conversion: Decimal | int | str | None = None,
+        vat_code_id: uuid.UUID | None = None,
         is_active: bool | None = None,
         request_id: str | None = None,
     ) -> Product:
@@ -1013,10 +1052,32 @@ class ProductService:
         result_lot_policy = lot_policy if lot_policy is not None else product.lot_policy
         if not result_lot_tracked and lot_policy is None:
             result_lot_policy = None
-        self._validate_tracking(result_lot_tracked, result_lot_policy, result_serial_tracked)
+        result_expiry_tracked = (
+            expiry_tracked if expiry_tracked is not None else product.expiry_tracked
+        )
+        self._validate_tracking(
+            result_lot_tracked,
+            result_lot_policy,
+            result_serial_tracked,
+            expiry_tracked=result_expiry_tracked,
+        )
         product.lot_tracked = result_lot_tracked
         product.serial_tracked = result_serial_tracked
         product.lot_policy = result_lot_policy if result_lot_tracked else None
+        product.expiry_tracked = result_expiry_tracked
+        result_sales_uom_id = sales_uom_id if sales_uom_id is not None else product.sales_uom_id
+        result_conversion_raw = (
+            sales_uom_conversion
+            if sales_uom_conversion is not None
+            else product.sales_uom_conversion
+        )
+        product.sales_uom_conversion = self._validate_sales_uom(
+            result_sales_uom_id, result_conversion_raw
+        )
+        product.sales_uom_id = result_sales_uom_id
+        if vat_code_id is not None:
+            self._require_vat_code(vat_code_id)
+            product.vat_code_id = vat_code_id
         if is_active is not None:
             product.is_active = is_active
         product.version += 1
@@ -1065,8 +1126,52 @@ class ProductService:
                 details={"field": "gross_weight_kg"},
             )
 
+    def _validate_sales_uom(
+        self,
+        sales_uom_id: uuid.UUID | None,
+        conversion: Decimal | int | str | None,
+    ) -> Decimal | None:
+        """Validate the sales-UoM pair (O2C-38): both set or both absent."""
+
+        if sales_uom_id is None and conversion is None:
+            return None
+        if sales_uom_id is None:
+            raise UnprocessableError(
+                "sales_uom_conversion requires a sales UoM.",
+                details={"field": "sales_uom_conversion"},
+            )
+        if conversion is None:
+            raise UnprocessableError(
+                "A sales UoM requires a positive sales_uom_conversion.",
+                details={"field": "sales_uom_conversion"},
+            )
+        if self._session.get(Uom, sales_uom_id) is None:
+            raise UnprocessableError("Sales UoM does not exist.", details={"field": "sales_uom_id"})
+        factor = _quantity(conversion, field="sales_uom_conversion")
+        if factor <= 0:
+            raise UnprocessableError(
+                "sales_uom_conversion must be greater than zero.",
+                details={"field": "sales_uom_conversion"},
+            )
+        return factor
+
+    def _require_vat_code(self, vat_code_id: uuid.UUID | None) -> None:
+        if vat_code_id is not None and self._session.get(VatCode, vat_code_id) is None:
+            raise UnprocessableError("VAT code does not exist.", details={"field": "vat_code_id"})
+
     @staticmethod
-    def _validate_tracking(lot_tracked: bool, lot_policy: str | None, serial_tracked: bool) -> None:
+    def _validate_tracking(
+        lot_tracked: bool,
+        lot_policy: str | None,
+        serial_tracked: bool,
+        *,
+        expiry_tracked: bool = False,
+    ) -> None:
+        if expiry_tracked and not lot_tracked:
+            raise UnprocessableError(
+                "Expiry tracking requires a lot-tracked product.",
+                details={"field": "expiry_tracked"},
+            )
         if lot_tracked and serial_tracked:
             raise UnprocessableError(
                 "A product cannot be both lot-tracked and serial-tracked.",
@@ -1108,6 +1213,412 @@ class ProductService:
             "lot_tracked": product.lot_tracked,
             "lot_policy": product.lot_policy,
             "serial_tracked": product.serial_tracked,
+            "expiry_tracked": product.expiry_tracked,
+            "sales_uom_id": product.sales_uom_id,
+            "sales_uom_conversion": product.sales_uom_conversion,
+            "vat_code_id": product.vat_code_id,
             "is_active": product.is_active,
             "version": product.version,
+        }
+
+
+class ProductBarcodeService:
+    """Product barcodes: unique scans that resolve to one product (P2I-37)."""
+
+    def __init__(self, session: Session) -> None:
+        self._session = session
+        self._audit = AuditService(session)
+
+    def get(self, barcode_id: uuid.UUID) -> ProductBarcode:
+        row = self._session.get(ProductBarcode, barcode_id)
+        if row is None:
+            raise NotFoundError("Product barcode not found.")
+        return row
+
+    def list_for_product(self, product_id: uuid.UUID) -> list[ProductBarcode]:
+        ProductService(self._session).get(product_id)
+        return list(
+            self._session.execute(
+                select(ProductBarcode)
+                .where(
+                    ProductBarcode.product_id == product_id,
+                    ProductBarcode.is_active.is_(True),
+                )
+                .order_by(ProductBarcode.barcode)
+            )
+            .scalars()
+            .all()
+        )
+
+    def get_by_barcode(self, barcode: str) -> ProductBarcode | None:
+        return self._session.execute(
+            select(ProductBarcode).where(
+                ProductBarcode.barcode == barcode.strip(),
+                ProductBarcode.is_active.is_(True),
+            )
+        ).scalar_one_or_none()
+
+    def lookup(
+        self, *, barcode: str, uom_id: uuid.UUID | None = None
+    ) -> tuple[ProductBarcode, Product]:
+        """Resolve a scanned barcode to its product (404 when unknown)."""
+
+        row = self.get_by_barcode(barcode)
+        if row is None or (uom_id is not None and row.uom_id != uom_id):
+            raise NotFoundError("No product found for barcode.")
+        return row, ProductService(self._session).get(row.product_id)
+
+    def create(
+        self,
+        *,
+        actor: str,
+        product_id: uuid.UUID,
+        barcode: str,
+        uom_id: uuid.UUID | None = None,
+        is_primary: bool = False,
+        request_id: str | None = None,
+    ) -> ProductBarcode:
+        ProductService(self._session).get(product_id)
+        clean = barcode.strip()
+        if not clean:
+            raise UnprocessableError("barcode must not be blank.", details={"field": "barcode"})
+        if len(clean) > 100:
+            raise UnprocessableError(
+                "barcode must be at most 100 characters.", details={"field": "barcode"}
+            )
+        if uom_id is not None and self._session.get(Uom, uom_id) is None:
+            raise UnprocessableError("UoM does not exist.", details={"field": "uom_id"})
+        if self.get_by_barcode(clean) is not None:
+            raise ConflictError(f"Barcode {clean!r} already exists.", details={"field": "barcode"})
+        if is_primary:
+            self._clear_primary(product_id, actor=actor)
+        row = ProductBarcode(
+            product_id=product_id,
+            barcode=clean,
+            uom_id=uom_id,
+            is_primary=is_primary,
+            created_by=actor,
+            updated_by=actor,
+        )
+        self._session.add(row)
+        try:
+            self._session.flush()
+        except IntegrityError as exc:
+            self._session.rollback()
+            raise ConflictError("Barcode already exists.", details={"field": "barcode"}) from exc
+        self._audit.record(
+            actor=actor,
+            action="catalog.product_barcode_created",
+            entity_type="product_barcode",
+            entity_id=str(row.id),
+            after=self._snapshot(row),
+            request_id=request_id,
+        )
+        self._session.flush()
+        return row
+
+    def delete(
+        self,
+        *,
+        actor: str,
+        product_id: uuid.UUID,
+        barcode_id: uuid.UUID,
+        request_id: str | None = None,
+    ) -> None:
+        """Hard-delete a barcode link row (identifier, not master data)."""
+
+        row = self.get(barcode_id)
+        if row.product_id != product_id:
+            raise NotFoundError("Product barcode not found.")
+        before = self._snapshot(row)
+        self._session.delete(row)
+        self._session.flush()
+        self._audit.record(
+            actor=actor,
+            action="catalog.product_barcode_deleted",
+            entity_type="product_barcode",
+            entity_id=str(barcode_id),
+            before=before,
+            request_id=request_id,
+        )
+        self._session.flush()
+
+    def _clear_primary(self, product_id: uuid.UUID, *, actor: str) -> None:
+        siblings = list(
+            self._session.execute(
+                select(ProductBarcode).where(
+                    ProductBarcode.product_id == product_id,
+                    ProductBarcode.is_primary.is_(True),
+                )
+            )
+            .scalars()
+            .all()
+        )
+        for sibling in siblings:
+            sibling.is_primary = False
+            sibling.version += 1
+            sibling.updated_by = actor
+        if siblings:
+            self._session.flush()
+
+    @staticmethod
+    def _snapshot(row: ProductBarcode) -> dict[str, object]:
+        return {
+            "product_id": row.product_id,
+            "barcode": row.barcode,
+            "uom_id": row.uom_id,
+            "is_primary": row.is_primary,
+            "is_active": row.is_active,
+            "version": row.version,
+        }
+
+
+class ItemSupplierService:
+    """Product/supplier links with at most one default per product (P2I-36)."""
+
+    def __init__(self, session: Session) -> None:
+        self._session = session
+        self._audit = AuditService(session)
+
+    def get(self, link_id: uuid.UUID) -> ItemSupplier:
+        row = self._session.get(ItemSupplier, link_id)
+        if row is None:
+            raise NotFoundError("Item supplier not found.")
+        return row
+
+    def list_for_product(self, product_id: uuid.UUID) -> list[ItemSupplier]:
+        ProductService(self._session).get(product_id)
+        return list(
+            self._session.execute(
+                select(ItemSupplier)
+                .where(ItemSupplier.product_id == product_id)
+                .order_by(ItemSupplier.supplier_id)
+            )
+            .scalars()
+            .all()
+        )
+
+    def default_supplier_id(self, product_id: uuid.UUID) -> uuid.UUID | None:
+        """The derived default supplier for API responses (no stored column)."""
+
+        return self._session.execute(
+            select(ItemSupplier.supplier_id).where(
+                ItemSupplier.product_id == product_id,
+                ItemSupplier.is_default.is_(True),
+                ItemSupplier.is_active.is_(True),
+            )
+        ).scalar_one_or_none()
+
+    def create(
+        self,
+        *,
+        actor: str,
+        product_id: uuid.UUID,
+        supplier_id: uuid.UUID,
+        lead_time_days: int | None = None,
+        unit_cost: Decimal | int | str | None = None,
+        moq: Decimal | int | str | None = None,
+        order_multiple: Decimal | int | str | None = None,
+        is_default: bool = False,
+        is_active: bool = True,
+        request_id: str | None = None,
+    ) -> ItemSupplier:
+        ProductService(self._session).get(product_id)
+        if self._session.get(Supplier, supplier_id) is None:
+            raise UnprocessableError("Supplier does not exist.", details={"field": "supplier_id"})
+        clean_lead = self._validate_lead_time(lead_time_days)
+        clean_cost = self._validate_unit_cost(unit_cost)
+        clean_moq = self._validate_moq(moq)
+        clean_multiple = self._validate_order_multiple(order_multiple)
+        existing = self._session.execute(
+            select(ItemSupplier).where(
+                ItemSupplier.product_id == product_id,
+                ItemSupplier.supplier_id == supplier_id,
+            )
+        ).scalar_one_or_none()
+        if existing is not None:
+            raise ConflictError(
+                "This supplier is already linked to the product.",
+                details={"field": "supplier_id"},
+            )
+        if is_default:
+            self._clear_default(product_id, actor=actor)
+        row = ItemSupplier(
+            product_id=product_id,
+            supplier_id=supplier_id,
+            lead_time_days=clean_lead,
+            unit_cost=clean_cost,
+            moq=clean_moq,
+            order_multiple=clean_multiple,
+            is_default=is_default,
+            is_active=is_active,
+            created_by=actor,
+            updated_by=actor,
+        )
+        self._session.add(row)
+        try:
+            self._session.flush()
+        except IntegrityError as exc:
+            self._session.rollback()
+            raise ConflictError(
+                "This supplier is already linked to the product.",
+                details={"field": "supplier_id"},
+            ) from exc
+        self._audit.record(
+            actor=actor,
+            action="catalog.item_supplier_created",
+            entity_type="item_supplier",
+            entity_id=str(row.id),
+            after=self._snapshot(row),
+            request_id=request_id,
+        )
+        self._session.flush()
+        return row
+
+    def update(
+        self,
+        *,
+        actor: str,
+        product_id: uuid.UUID,
+        link_id: uuid.UUID,
+        lead_time_days: int | None = None,
+        unit_cost: Decimal | int | str | None = None,
+        moq: Decimal | int | str | None = None,
+        order_multiple: Decimal | int | str | None = None,
+        is_default: bool | None = None,
+        is_active: bool | None = None,
+        request_id: str | None = None,
+    ) -> ItemSupplier:
+        row = self.get(link_id)
+        if row.product_id != product_id:
+            raise NotFoundError("Item supplier not found.")
+        before = self._snapshot(row)
+        if lead_time_days is not None:
+            row.lead_time_days = self._validate_lead_time(lead_time_days)
+        if unit_cost is not None:
+            row.unit_cost = self._validate_unit_cost(unit_cost)
+        if moq is not None:
+            row.moq = self._validate_moq(moq)
+        if order_multiple is not None:
+            row.order_multiple = self._validate_order_multiple(order_multiple)
+        if is_active is not None:
+            row.is_active = is_active
+            if not is_active and row.is_default:
+                row.is_default = False
+        if is_default is not None:
+            if is_default and row.id is not None:
+                self._clear_default(product_id, actor=actor, exclude_id=row.id)
+            row.is_default = is_default
+        row.version += 1
+        row.updated_by = actor
+        self._audit.record(
+            actor=actor,
+            action="catalog.item_supplier_updated",
+            entity_type="item_supplier",
+            entity_id=str(row.id),
+            before=before,
+            after=self._snapshot(row),
+            request_id=request_id,
+        )
+        self._session.flush()
+        return row
+
+    def deactivate(
+        self,
+        *,
+        actor: str,
+        product_id: uuid.UUID,
+        link_id: uuid.UUID,
+        request_id: str | None = None,
+    ) -> ItemSupplier:
+        row = self.get(link_id)
+        if row.product_id != product_id:
+            raise NotFoundError("Item supplier not found.")
+        before = self._snapshot(row)
+        row.is_active = False
+        row.is_default = False
+        row.version += 1
+        row.updated_by = actor
+        self._audit.record(
+            actor=actor,
+            action="catalog.item_supplier_deactivated",
+            entity_type="item_supplier",
+            entity_id=str(row.id),
+            before=before,
+            after=self._snapshot(row),
+            request_id=request_id,
+        )
+        self._session.flush()
+        return row
+
+    def _clear_default(
+        self, product_id: uuid.UUID, *, actor: str, exclude_id: uuid.UUID | None = None
+    ) -> None:
+        filters = [
+            ItemSupplier.product_id == product_id,
+            ItemSupplier.is_default.is_(True),
+        ]
+        if exclude_id is not None:
+            filters.append(ItemSupplier.id != exclude_id)
+        siblings = list(self._session.execute(select(ItemSupplier).where(*filters)).scalars().all())
+        for sibling in siblings:
+            sibling.is_default = False
+            sibling.version += 1
+            sibling.updated_by = actor
+        if siblings:
+            self._session.flush()
+
+    @staticmethod
+    def _validate_lead_time(lead_time_days: int | None) -> int | None:
+        if lead_time_days is not None and lead_time_days < 0:
+            raise UnprocessableError(
+                "lead_time_days must not be negative.", details={"field": "lead_time_days"}
+            )
+        return lead_time_days
+
+    @staticmethod
+    def _validate_unit_cost(unit_cost: Decimal | int | str | None) -> Decimal | None:
+        if unit_cost is None:
+            return None
+        amount = _money(unit_cost, field="unit_cost")
+        if amount < 0:
+            raise UnprocessableError(
+                "unit_cost must not be negative.", details={"field": "unit_cost"}
+            )
+        return amount
+
+    @staticmethod
+    def _validate_moq(moq: Decimal | int | str | None) -> Decimal | None:
+        if moq is None:
+            return None
+        amount = _quantity(moq, field="moq")
+        if amount < 0:
+            raise UnprocessableError("moq must not be negative.", details={"field": "moq"})
+        return amount
+
+    @staticmethod
+    def _validate_order_multiple(
+        order_multiple: Decimal | int | str | None,
+    ) -> Decimal | None:
+        if order_multiple is None:
+            return None
+        amount = _quantity(order_multiple, field="order_multiple")
+        if amount <= 0:
+            raise UnprocessableError(
+                "order_multiple must be greater than zero.", details={"field": "order_multiple"}
+            )
+        return amount
+
+    @staticmethod
+    def _snapshot(row: ItemSupplier) -> dict[str, object]:
+        return {
+            "product_id": row.product_id,
+            "supplier_id": row.supplier_id,
+            "lead_time_days": row.lead_time_days,
+            "unit_cost": row.unit_cost,
+            "moq": row.moq,
+            "order_multiple": row.order_multiple,
+            "is_default": row.is_default,
+            "is_active": row.is_active,
+            "version": row.version,
         }

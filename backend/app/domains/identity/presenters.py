@@ -83,6 +83,7 @@ def user_out(session: Session, settings: Settings, user: AppUser) -> UserOut:
     return UserOut(
         id=user.id,
         login=user.login,
+        email=user.email,
         display_name=user.display_name,
         is_active=user.is_active,
         mfa_required=user.mfa_required,

@@ -22,6 +22,7 @@ from sqlalchemy import (
     Index,
     Integer,
     String,
+    Text,
     UniqueConstraint,
     text,
 )
@@ -39,6 +40,8 @@ PERIOD_STATUSES = ("OPEN", "CLOSED")
 _PERIOD_STATUS_SQL = ", ".join(f"'{value}'" for value in PERIOD_STATUSES)
 VAT_CATEGORIES = ("standard", "reduced", "zero", "exempt", "outside-scope")
 _VAT_CATEGORY_SQL = ", ".join(f"'{value}'" for value in VAT_CATEGORIES)
+VAT_APPLIES_TO = ("SALES", "PURCHASE", "BOTH")
+_VAT_APPLIES_TO_SQL = ", ".join(f"'{value}'" for value in VAT_APPLIES_TO)
 
 
 class Account(Base, MasterDataMixin):
@@ -52,6 +55,7 @@ class Account(Base, MasterDataMixin):
     )
     code: Mapped[str] = mapped_column(String(20), nullable=False)
     name: Mapped[str] = mapped_column(String(100), nullable=False)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
     account_type: Mapped[str] = mapped_column(String(20), nullable=False)
     parent_id: Mapped[uuid.UUID | None] = mapped_column(
         PgUUID(as_uuid=True),
@@ -76,6 +80,10 @@ class Account(Base, MasterDataMixin):
         CheckConstraint("code = upper(code)", name="code_uppercase"),
         CheckConstraint("length(btrim(name)) BETWEEN 1 AND 100", name="name_present"),
         CheckConstraint(f"account_type IN ({_ACCOUNT_TYPE_SQL})", name="account_type_allowed"),
+        CheckConstraint(
+            "description IS NULL OR length(btrim(description)) BETWEEN 1 AND 500",
+            name="description_present",
+        ),
         CheckConstraint("parent_id IS NULL OR parent_id <> id", name="parent_not_self"),
         Index("ix_account_parent_id", "parent_id"),
         Index("ix_account_account_type", "account_type"),
@@ -383,6 +391,9 @@ class VatCode(Base, MasterDataMixin):
     code: Mapped[str] = mapped_column(String(20), nullable=False)
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     category: Mapped[str] = mapped_column(String(20), nullable=False)
+    applies_to: Mapped[str] = mapped_column(
+        String(10), nullable=False, default="BOTH", server_default=text("'BOTH'")
+    )
     output_account_id: Mapped[uuid.UUID | None] = mapped_column(
         PgUUID(as_uuid=True),
         ForeignKey("account.id", ondelete="RESTRICT"),
@@ -406,6 +417,7 @@ class VatCode(Base, MasterDataMixin):
         CheckConstraint("code = upper(code)", name="code_uppercase"),
         CheckConstraint("length(btrim(name)) BETWEEN 1 AND 100", name="name_present"),
         CheckConstraint(f"category IN ({_VAT_CATEGORY_SQL})", name="category_allowed"),
+        CheckConstraint(f"applies_to IN ({_VAT_APPLIES_TO_SQL})", name="applies_to_allowed"),
         Index("ix_vat_code_output_account_id", "output_account_id"),
         Index("ix_vat_code_input_account_id", "input_account_id"),
     )
@@ -455,6 +467,7 @@ __all__ = [
     "ACCOUNT_TYPES",
     "JOURNAL_STATUSES",
     "PERIOD_STATUSES",
+    "VAT_APPLIES_TO",
     "VAT_CATEGORIES",
     "Account",
     "AccountingPeriod",

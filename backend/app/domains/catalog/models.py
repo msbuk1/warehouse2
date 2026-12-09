@@ -163,6 +163,20 @@ class Product(Base, MasterDataMixin):
     serial_tracked: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=text("false")
     )
+    expiry_tracked: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    sales_uom_id: Mapped[uuid.UUID | None] = mapped_column(
+        PgUUID(as_uuid=True),
+        ForeignKey("uom.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
+    sales_uom_conversion: Mapped[Decimal | None] = mapped_column(Quantity, nullable=True)
+    vat_code_id: Mapped[uuid.UUID | None] = mapped_column(
+        PgUUID(as_uuid=True),
+        ForeignKey("vat_code.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
 
     category: Mapped[ProductCategory] = relationship(lazy="joined")
     product_type: Mapped[ProductType] = relationship(lazy="joined")
@@ -184,9 +198,17 @@ class Product(Base, MasterDataMixin):
             "(NOT lot_tracked AND lot_policy IS NULL)",
             name="lot_policy_consistent",
         ),
+        CheckConstraint("NOT (expiry_tracked AND NOT lot_tracked)", name="expiry_requires_lot"),
+        CheckConstraint(
+            "(sales_uom_id IS NULL AND sales_uom_conversion IS NULL) OR "
+            "(sales_uom_id IS NOT NULL AND sales_uom_conversion > 0)",
+            name="sales_uom_consistent",
+        ),
         Index("ix_product_category_id", "category_id"),
         Index("ix_product_type_id", "type_id"),
         Index("ix_product_uom_id", "uom_id"),
+        Index("ix_product_sales_uom_id", "sales_uom_id"),
+        Index("ix_product_vat_code_id", "vat_code_id"),
     )
 
     @property
@@ -212,3 +234,89 @@ class Product(Base, MasterDataMixin):
         """Return the product type name for API responses."""
 
         return self.product_type.name
+
+
+class ProductBarcode(Base, MasterDataMixin):
+    """A barcode that resolves to a product (P2I-37).
+
+    Barcodes are globally unique identifiers, not master data of their own:
+    the row is a link from a scanned code to a product (optionally scoped to
+    a UoM), so the service hard-deletes it on DELETE rather than deactivating
+    a row that would keep the unique barcode blocked forever.
+    """
+
+    __tablename__ = "product_barcode"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        PgUUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    product_id: Mapped[uuid.UUID] = mapped_column(
+        PgUUID(as_uuid=True),
+        ForeignKey("product.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    barcode: Mapped[str] = mapped_column(String(100), nullable=False)
+    uom_id: Mapped[uuid.UUID | None] = mapped_column(
+        PgUUID(as_uuid=True),
+        ForeignKey("uom.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
+    is_primary: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+
+    __table_args__ = master_data_table_args(
+        UniqueConstraint("barcode", name="uq_product_barcode_barcode"),
+        CheckConstraint("length(btrim(barcode)) BETWEEN 1 AND 100", name="barcode_present"),
+        Index("ix_product_barcode_product_id", "product_id"),
+        Index("ix_product_barcode_uom_id", "uom_id"),
+    )
+
+
+class ItemSupplier(Base, MasterDataMixin):
+    """A supplier that can supply a product, with per-supplier terms (P2I-36).
+
+    Unique per (product, supplier) pair; at most one row per product may be
+    the default. The service clears the previous default in the same
+    transaction when a new default is set, and ``ProductOut`` derives
+    ``default_supplier_id`` from the active default row.
+    """
+
+    __tablename__ = "item_supplier"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        PgUUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    product_id: Mapped[uuid.UUID] = mapped_column(
+        PgUUID(as_uuid=True),
+        ForeignKey("product.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    supplier_id: Mapped[uuid.UUID] = mapped_column(
+        PgUUID(as_uuid=True),
+        ForeignKey("supplier.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    lead_time_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    unit_cost: Mapped[Decimal | None] = mapped_column(Money, nullable=True)
+    moq: Mapped[Decimal | None] = mapped_column(Quantity, nullable=True)
+    order_multiple: Mapped[Decimal | None] = mapped_column(Quantity, nullable=True)
+    is_default: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+
+    __table_args__ = master_data_table_args(
+        UniqueConstraint(
+            "product_id", "supplier_id", name="uq_item_supplier_product_id_supplier_id"
+        ),
+        CheckConstraint(
+            "lead_time_days IS NULL OR lead_time_days >= 0", name="lead_time_non_negative"
+        ),
+        CheckConstraint("unit_cost IS NULL OR unit_cost >= 0", name="unit_cost_non_negative"),
+        CheckConstraint("moq IS NULL OR moq >= 0", name="moq_non_negative"),
+        CheckConstraint(
+            "order_multiple IS NULL OR order_multiple > 0", name="order_multiple_positive"
+        ),
+        Index("ix_item_supplier_product_id", "product_id"),
+        Index("ix_item_supplier_supplier_id", "supplier_id"),
+    )

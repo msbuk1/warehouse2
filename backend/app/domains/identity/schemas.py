@@ -13,6 +13,9 @@ Theme = Literal["as400", "classic", "nord", "gruvbox", "solarized"]
 ThemeMode = Literal["light", "dark"]
 ApprovalStatus = Literal["PENDING", "APPROVED", "REJECTED"]
 
+# Mirrors the frontend email pattern (frontend/src/features/partners/schemas.ts).
+EMAIL_PATTERN = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
+
 
 class PermissionOut(BaseModel):
     code: str
@@ -142,6 +145,7 @@ class UserOut(BaseModel):
 
     id: uuid.UUID
     login: str
+    email: str | None
     display_name: str
     is_active: bool
     mfa_required: bool
@@ -160,6 +164,7 @@ class UserOut(BaseModel):
 
 class UserCreateRequest(BaseModel):
     login: str = Field(min_length=1, max_length=50)
+    email: str | None = Field(default=None, max_length=255, pattern=EMAIL_PATTERN)
     display_name: str = Field(min_length=1, max_length=100)
     password: str = Field(min_length=8, max_length=256)
     role_codes: list[str] = Field(default_factory=list)
@@ -172,6 +177,8 @@ class UserCreateRequest(BaseModel):
 
 class UserUpdateRequest(BaseModel):
     display_name: str | None = Field(default=None, min_length=1, max_length=100)
+    email: str | None = Field(default=None, max_length=255, pattern=EMAIL_PATTERN)
+    clear_email: bool = False
     is_active: bool | None = None
     location_scope: list[str] | None = None
     clear_location_scope: bool = False

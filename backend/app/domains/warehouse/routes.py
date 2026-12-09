@@ -30,11 +30,13 @@ from app.domains.warehouse.schemas import (
     LocationUpdateRequest,
     ProductWarehouseCreateRequest,
     ProductWarehouseOut,
+    ProductWarehouseUpdateRequest,
     WarehouseCreateRequest,
     WarehouseOut,
     WarehouseUpdateRequest,
 )
 from app.domains.warehouse.service import (
+    UNSET,
     LocationService,
     ProductWarehouseService,
     WarehouseService,
@@ -100,6 +102,7 @@ def create_warehouse(
         actor=actor.login,
         code=payload.code,
         name=payload.name,
+        address=payload.address,
         is_active=payload.is_active,
         request_id=request_id(request),
     )
@@ -156,6 +159,7 @@ def update_warehouse(
         warehouse_id=warehouse_id,
         code=payload.code,
         name=payload.name,
+        address=payload.address,
         is_active=payload.is_active,
         request_id=request_id(request),
     )
@@ -220,6 +224,7 @@ def create_location(
         capacity_weight_kg=payload.capacity_weight_kg,
         capacity_volume_m3=payload.capacity_volume_m3,
         is_virtual=payload.is_virtual,
+        location_type=payload.location_type,
         is_active=payload.is_active,
         request_id=request_id(request),
     )
@@ -278,6 +283,7 @@ def update_location(
         capacity_weight_kg=payload.capacity_weight_kg,
         capacity_volume_m3=payload.capacity_volume_m3,
         is_virtual=payload.is_virtual,
+        location_type=payload.location_type,
         is_active=payload.is_active,
         request_id=request_id(request),
     )
@@ -337,9 +343,49 @@ def create_product_warehouse(
         actor=actor.login,
         product_id=payload.product_id,
         warehouse_id=payload.warehouse_id,
+        allow_negative_stock=payload.allow_negative_stock,
+        default_location_id=payload.default_location_id,
         request_id=request_id(request),
     )
     result = ProductWarehouseOut.model_validate(link)
     idempotency.complete(status_code=201, body=result.model_dump(mode="json"))
     session.commit()
+    return result
+
+
+@product_warehouses_router.patch(
+    "/{link_id}",
+    response_model=ProductWarehouseOut,
+    summary="Update a product/warehouse link",
+    responses={404: {"description": "Product/warehouse link not found."}},
+)
+def update_product_warehouse(
+    link_id: uuid.UUID,
+    payload: ProductWarehouseUpdateRequest,
+    response: Response,
+    request: Request,
+    session: Annotated[Session, Depends(get_db)],
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
+    _permission: Annotated[PermissionScope, Depends(require_permission("catalog:product:edit"))],
+    idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
+) -> ProductWarehouseOut:
+    service = ProductWarehouseService(session)
+    link = service.get(link_id)
+    require_if_match(request, link.version)
+    link = service.update(
+        actor=actor.login,
+        link_id=link_id,
+        allow_negative_stock=payload.allow_negative_stock,
+        default_location_id=(
+            payload.default_location_id
+            if "default_location_id" in payload.model_fields_set
+            else UNSET
+        ),
+        request_id=request_id(request),
+    )
+    result = ProductWarehouseOut.model_validate(link)
+    headers = etag_headers(link.version)
+    idempotency.complete(status_code=200, body=result.model_dump(mode="json"), headers=headers)
+    session.commit()
+    response.headers.update(headers)
     return result

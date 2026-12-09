@@ -13,7 +13,14 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from app.domains.catalog.models import Product, ProductCategory, ProductType, Uom
+    from app.domains.catalog.models import (
+        ItemSupplier,
+        Product,
+        ProductBarcode,
+        ProductCategory,
+        ProductType,
+        Uom,
+    )
     from app.domains.finance.ledger.models import (
         Account,
         AccountingPeriod,
@@ -38,7 +45,9 @@ if TYPE_CHECKING:
     )
     from app.domains.partners.models import (
         Customer,
+        CustomerBankDetails,
         CustomerGroup,
+        PaymentMethod,
         PaymentTerm,
         Supplier,
         SupplierBankDetails,
@@ -66,12 +75,14 @@ __all__ = [
     "Base",
     "CompanyAccountingSetting",
     "Customer",
+    "CustomerBankDetails",
     "CustomerGroup",
     "DocumentMixin",
     "DocumentSequence",
     "FiscalYear",
     "IdempotencyKey",
     "ImportBatch",
+    "ItemSupplier",
     "Job",
     "JournalEntry",
     "JournalLine",
@@ -79,9 +90,11 @@ __all__ = [
     "MasterDataMixin",
     "MfaCredential",
     "OutboxMessage",
+    "PaymentMethod",
     "PaymentTerm",
     "Permission",
     "Product",
+    "ProductBarcode",
     "ProductCategory",
     "ProductType",
     "ProductWarehouse",
@@ -115,12 +128,22 @@ _IDENTITY_EXPORTS = frozenset(
     }
 )
 
-_CATALOG_EXPORTS = frozenset({"Product", "ProductCategory", "ProductType", "Uom"})
+_CATALOG_EXPORTS = frozenset(
+    {"ItemSupplier", "Product", "ProductBarcode", "ProductCategory", "ProductType", "Uom"}
+)
 
 _WAREHOUSE_EXPORTS = frozenset({"Location", "ProductWarehouse", "Warehouse"})
 
 _PARTNER_EXPORTS = frozenset(
-    {"Customer", "CustomerGroup", "PaymentTerm", "Supplier", "SupplierBankDetails"}
+    {
+        "Customer",
+        "CustomerBankDetails",
+        "CustomerGroup",
+        "PaymentMethod",
+        "PaymentTerm",
+        "Supplier",
+        "SupplierBankDetails",
+    }
 )
 
 _LEDGER_EXPORTS = frozenset(

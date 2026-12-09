@@ -59,6 +59,8 @@ _SELF_PERMISSION = "identity:self"
 _MFA_RESET_PERMISSION = "identity:mfa:reset"
 _BREAK_GLASS_REQUEST_PERMISSION = "identity:break_glass:request"
 _TOTP_SECRET_RE = re.compile(r"^[A-Z2-7]{16,64}$")
+# Mirrors the frontend pattern (frontend/src/features/partners/schemas.ts).
+_EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
 def now_utc() -> datetime:
@@ -107,6 +109,25 @@ class UserService:
         return self._session.execute(
             select(AppUser).where(func.lower(AppUser.login) == login.strip().lower())
         ).scalar_one_or_none()
+
+    def get_user_by_email(self, email: str) -> AppUser | None:
+        return self._session.execute(
+            select(AppUser).where(func.lower(AppUser.email) == email.strip().lower())
+        ).scalar_one_or_none()
+
+    def _normalise_email(self, email: str, *, exclude_user_id: uuid.UUID | None = None) -> str:
+        """Validate an optional contact email (X-34) and check CI uniqueness."""
+
+        cleaned = email.strip()
+        if not cleaned or len(cleaned) > 255 or _EMAIL_RE.match(cleaned) is None:
+            raise UnprocessableError(
+                "email must be a valid email address.",
+                details={"field": "email"},
+            )
+        existing = self.get_user_by_email(cleaned)
+        if existing is not None and existing.id != exclude_user_id:
+            raise ConflictError("That email is already in use.", details={"field": "email"})
+        return cleaned
 
     def list_users(
         self,
@@ -227,6 +248,7 @@ class UserService:
         login: str,
         display_name: str,
         password: str,
+        email: str | None = None,
         role_codes: list[str] | None = None,
         permission_codes: list[str] | None = None,
         grant_reason: str | None = None,
@@ -241,6 +263,7 @@ class UserService:
             raise UnprocessableError("A login of 1 to 50 characters is required.")
         if self.get_user_by_login(login) is not None:
             raise ConflictError("That login is already in use.")
+        clean_email = self._normalise_email(email) if email is not None else None
         self._validate_password(password)
         permission_reason = (grant_reason or "").strip()
         sod_reason = (sod_override_reason or "").strip()
@@ -284,6 +307,7 @@ class UserService:
             )
         user = AppUser(
             login=login,
+            email=clean_email,
             display_name=display_name.strip() or login,
             password_hash=hash_password(
                 password,
@@ -313,6 +337,7 @@ class UserService:
             entity_id=str(user.id),
             after={
                 "login": user.login,
+                "email": user.email,
                 "display_name": user.display_name,
                 "roles": sorted(role_codes or []),
                 "permissions": sorted(set(permission_codes or [])),
@@ -334,6 +359,8 @@ class UserService:
         actor: ActorContext,
         user_id: uuid.UUID,
         display_name: str | None = None,
+        email: str | None = None,
+        clear_email: bool = False,
         is_active: bool | None = None,
         location_scope: list[str] | None = None,
         clear_location_scope: bool = False,
@@ -344,10 +371,15 @@ class UserService:
         ensure_not_break_glass(actor, "update_user")
         before: dict[str, object] = {
             "display_name": user.display_name,
+            "email": user.email,
             "is_active": user.is_active,
             "location_scope": user.location_scope,
             "mfa_required": user.mfa_required,
         }
+        if clear_email:
+            user.email = None
+        elif email is not None:
+            user.email = self._normalise_email(email, exclude_user_id=user.id)
         if display_name is not None:
             user.display_name = display_name.strip() or user.login
         if is_active is not None:
@@ -376,6 +408,7 @@ class UserService:
             before=before,
             after={
                 "display_name": user.display_name,
+                "email": user.email,
                 "is_active": user.is_active,
                 "location_scope": user.location_scope,
                 "mfa_required": user.mfa_required,

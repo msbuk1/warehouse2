@@ -21,7 +21,23 @@ from app.domains.catalog.models import Product
 from app.domains.platform.audit import AuditService
 from app.domains.platform.listing import parse_bool, parse_filter_terms, parse_sort, parse_uuid
 from app.domains.platform.quantity import QUANTITY_SCALE, QuantityError, validate_quantity_precision
-from app.domains.warehouse.models import Location, ProductWarehouse, Warehouse
+from app.domains.warehouse.models import (
+    LOCATION_TYPES,
+    VIRTUAL_LOCATION_TYPES,
+    Location,
+    ProductWarehouse,
+    Warehouse,
+)
+
+
+class _Unset:
+    """Sentinel distinguishing an omitted PATCH field from an explicit null."""
+
+    def __repr__(self) -> str:
+        return "UNSET"
+
+
+UNSET = _Unset()
 
 _WAREHOUSE_SORT_COLUMNS: dict[str, Any] = {
     "code": Warehouse.code,
@@ -38,7 +54,7 @@ _LOCATION_SORT_COLUMNS: dict[str, Any] = {
     "created_at": Location.created_at,
 }
 _LOCATION_FILTER_FIELDS = frozenset(
-    {"code", "warehouse_id", "zone", "rack", "shelf", "is_virtual", "is_active"}
+    {"code", "warehouse_id", "zone", "rack", "shelf", "location_type", "is_virtual", "is_active"}
 )
 
 
@@ -47,6 +63,16 @@ def _normalise_code(value: str, *, field: str) -> str:
     if not code:
         raise UnprocessableError(f"{field} must not be blank.")
     return code
+
+
+def _validate_location_type(location_type: str) -> str:
+    normalised = location_type.strip().upper()
+    if normalised not in LOCATION_TYPES:
+        raise UnprocessableError(
+            "location_type is not a recognised location type.",
+            details={"field": "location_type"},
+        )
+    return normalised
 
 
 def _capacity(value: Decimal | int | str | None, *, field: str) -> Decimal | None:
@@ -138,6 +164,7 @@ class WarehouseService:
         actor: str,
         code: str,
         name: str,
+        address: str | None = None,
         is_active: bool = True,
         request_id: str | None = None,
     ) -> Warehouse:
@@ -150,6 +177,7 @@ class WarehouseService:
         warehouse = Warehouse(
             code=normalised,
             name=name.strip(),
+            address=address.strip() or None if address is not None else None,
             is_active=is_active,
             created_by=actor,
             updated_by=actor,
@@ -180,6 +208,7 @@ class WarehouseService:
         warehouse_id: uuid.UUID,
         code: str | None = None,
         name: str | None = None,
+        address: str | None = None,
         is_active: bool | None = None,
         request_id: str | None = None,
     ) -> Warehouse:
@@ -202,6 +231,8 @@ class WarehouseService:
                 warehouse.code = normalised
         if name is not None:
             warehouse.name = name.strip()
+        if address is not None:
+            warehouse.address = address.strip() or None
         if is_active is not None:
             warehouse.is_active = is_active
         warehouse.version += 1
@@ -223,6 +254,7 @@ class WarehouseService:
         return {
             "code": warehouse.code,
             "name": warehouse.name,
+            "address": warehouse.address,
             "is_active": warehouse.is_active,
             "version": warehouse.version,
         }
@@ -237,9 +269,18 @@ class LocationService:
 
     @staticmethod
     def sellable_location_filter() -> list[Any]:
-        """The predicate future stock queries must use for sellable stock."""
+        """The predicate future stock queries must use for sellable stock (P2I-40).
 
-        return [Location.is_virtual.is_(False), Location.is_active.is_(True)]
+        Sellable stock is stock at types other than DAMAGED, QC_HOLD and
+        IN_TRANSIT; ``is_virtual`` is the service-maintained cache of that
+        derivation and is kept in step on every write.
+        """
+
+        return [
+            Location.location_type.notin_(sorted(VIRTUAL_LOCATION_TYPES)),
+            Location.is_virtual.is_(False),
+            Location.is_active.is_(True),
+        ]
 
     def sellable_locations(self, *, warehouse_id: uuid.UUID | None = None) -> list[Location]:
         """Return active, non-virtual locations in zone/rack/shelf order."""
@@ -305,6 +346,8 @@ class LocationService:
                 filters.append(getattr(Location, field) == value)
             elif field == "warehouse_id":
                 filters.append(Location.warehouse_id == parse_uuid(value, field="warehouse_id"))
+            elif field == "location_type":
+                filters.append(Location.location_type == _validate_location_type(value))
             elif field in {"is_virtual", "is_active"}:
                 filters.append(getattr(Location, field).is_(parse_bool(value, field=field)))
         total = self._session.execute(
@@ -346,11 +389,13 @@ class LocationService:
         capacity_weight_kg: Decimal | int | str | None = None,
         capacity_volume_m3: Decimal | int | str | None = None,
         is_virtual: bool = False,
+        location_type: str | None = None,
         is_active: bool = True,
         request_id: str | None = None,
     ) -> Location:
         if self._session.get(Warehouse, warehouse_id) is None:
             raise UnprocessableError("Warehouse does not exist.", details={"field": "warehouse_id"})
+        resolved_type, resolved_virtual = self._resolve_create_type(location_type, is_virtual)
         normalised = _normalise_code(code, field="code")
         if self.get_by_code(warehouse_id=warehouse_id, code=normalised) is not None:
             raise ConflictError(
@@ -366,7 +411,8 @@ class LocationService:
             shelf=shelf.strip() if shelf is not None else None,
             capacity_weight_kg=_capacity(capacity_weight_kg, field="capacity_weight_kg"),
             capacity_volume_m3=_capacity(capacity_volume_m3, field="capacity_volume_m3"),
-            is_virtual=is_virtual,
+            location_type=resolved_type,
+            is_virtual=resolved_virtual,
             is_active=is_active,
             created_by=actor,
             updated_by=actor,
@@ -404,6 +450,7 @@ class LocationService:
         capacity_weight_kg: Decimal | int | str | None = None,
         capacity_volume_m3: Decimal | int | str | None = None,
         is_virtual: bool | None = None,
+        location_type: str | None = None,
         is_active: bool | None = None,
         request_id: str | None = None,
     ) -> Location:
@@ -428,8 +475,11 @@ class LocationService:
             location.capacity_weight_kg = _capacity(capacity_weight_kg, field="capacity_weight_kg")
         if capacity_volume_m3 is not None:
             location.capacity_volume_m3 = _capacity(capacity_volume_m3, field="capacity_volume_m3")
-        if is_virtual is not None:
-            location.is_virtual = is_virtual
+        resolved_type, resolved_virtual = self._resolve_update_type(
+            location_type, is_virtual, current=location
+        )
+        location.location_type = resolved_type
+        location.is_virtual = resolved_virtual
         if is_active is not None:
             location.is_active = is_active
         location.version += 1
@@ -447,6 +497,37 @@ class LocationService:
         return location
 
     @staticmethod
+    def _resolve_create_type(location_type: str | None, is_virtual: bool) -> tuple[str, bool]:
+        """Type wins when sent; a legacy bare ``is_virtual`` maps to IN_TRANSIT."""
+
+        if location_type is not None:
+            resolved = _validate_location_type(location_type)
+            return resolved, resolved in VIRTUAL_LOCATION_TYPES
+        if is_virtual:
+            return "IN_TRANSIT", True
+        return "STANDARD", False
+
+    @staticmethod
+    def _resolve_update_type(
+        location_type: str | None, is_virtual: bool | None, *, current: Location
+    ) -> tuple[str, bool]:
+        """Derive (type, virtual) for an update; an explicit type always wins."""
+
+        current_type = current.location_type or "STANDARD"
+        if location_type is not None:
+            resolved = _validate_location_type(location_type)
+            return resolved, resolved in VIRTUAL_LOCATION_TYPES
+        if is_virtual is None:
+            return current_type, current_type in VIRTUAL_LOCATION_TYPES
+        if is_virtual:
+            if current_type in VIRTUAL_LOCATION_TYPES:
+                return current_type, True
+            return "IN_TRANSIT", True
+        if current_type in VIRTUAL_LOCATION_TYPES:
+            return "STANDARD", False
+        return current_type, False
+
+    @staticmethod
     def _snapshot(location: Location) -> dict[str, object]:
         return {
             "warehouse_id": location.warehouse_id,
@@ -457,6 +538,7 @@ class LocationService:
             "shelf": location.shelf,
             "capacity_weight_kg": location.capacity_weight_kg,
             "capacity_volume_m3": location.capacity_volume_m3,
+            "location_type": location.location_type,
             "is_virtual": location.is_virtual,
             "is_active": location.is_active,
             "version": location.version,
@@ -469,6 +551,12 @@ class ProductWarehouseService:
     def __init__(self, session: Session) -> None:
         self._session = session
         self._audit = AuditService(session)
+
+    def get(self, link_id: uuid.UUID) -> ProductWarehouse:
+        link = self._session.get(ProductWarehouse, link_id)
+        if link is None:
+            raise NotFoundError("Product/warehouse link not found.")
+        return link
 
     def get_for_pair(
         self, *, product_id: uuid.UUID, warehouse_id: uuid.UUID
@@ -526,12 +614,15 @@ class ProductWarehouseService:
         actor: str,
         product_id: uuid.UUID,
         warehouse_id: uuid.UUID,
+        allow_negative_stock: bool | None = False,
+        default_location_id: uuid.UUID | None = None,
         request_id: str | None = None,
     ) -> ProductWarehouse:
         if self._session.get(Product, product_id) is None:
             raise UnprocessableError("Product does not exist.", details={"field": "product_id"})
         if self._session.get(Warehouse, warehouse_id) is None:
             raise UnprocessableError("Warehouse does not exist.", details={"field": "warehouse_id"})
+        self._validate_default_location(default_location_id, warehouse_id=warehouse_id)
         if self.get_for_pair(product_id=product_id, warehouse_id=warehouse_id) is not None:
             raise ConflictError(
                 "This product is already linked to the warehouse.",
@@ -540,6 +631,8 @@ class ProductWarehouseService:
         link = ProductWarehouse(
             product_id=product_id,
             warehouse_id=warehouse_id,
+            allow_negative_stock=bool(allow_negative_stock),
+            default_location_id=default_location_id,
             created_by=actor,
             updated_by=actor,
         )
@@ -557,11 +650,66 @@ class ProductWarehouseService:
             action="warehouse.product_linked",
             entity_type="product_warehouse",
             entity_id=str(link.id),
-            after={
-                "product_id": link.product_id,
-                "warehouse_id": link.warehouse_id,
-            },
+            after=self._snapshot(link),
             request_id=request_id,
         )
         self._session.flush()
         return link
+
+    def update(
+        self,
+        *,
+        actor: str,
+        link_id: uuid.UUID,
+        allow_negative_stock: bool | None = None,
+        default_location_id: uuid.UUID | _Unset | None = UNSET,
+        request_id: str | None = None,
+    ) -> ProductWarehouse:
+        link = self.get(link_id)
+        before = self._snapshot(link)
+        if allow_negative_stock is not None:
+            link.allow_negative_stock = allow_negative_stock
+        if not isinstance(default_location_id, _Unset):
+            self._validate_default_location(default_location_id, warehouse_id=link.warehouse_id)
+            link.default_location_id = default_location_id
+        link.version += 1
+        link.updated_by = actor
+        self._audit.record(
+            actor=actor,
+            action="warehouse.product_updated",
+            entity_type="product_warehouse",
+            entity_id=str(link.id),
+            before=before,
+            after=self._snapshot(link),
+            request_id=request_id,
+        )
+        self._session.flush()
+        return link
+
+    def _validate_default_location(
+        self, default_location_id: uuid.UUID | None, *, warehouse_id: uuid.UUID
+    ) -> None:
+        """The default location must belong to the row's warehouse (P2I-39)."""
+
+        if default_location_id is None:
+            return
+        location = self._session.get(Location, default_location_id)
+        if location is None:
+            raise UnprocessableError(
+                "Default location does not exist.", details={"field": "default_location_id"}
+            )
+        if location.warehouse_id != warehouse_id:
+            raise UnprocessableError(
+                "Default location must belong to the link's warehouse.",
+                details={"field": "default_location_id"},
+            )
+
+    @staticmethod
+    def _snapshot(link: ProductWarehouse) -> dict[str, object]:
+        return {
+            "product_id": link.product_id,
+            "warehouse_id": link.warehouse_id,
+            "allow_negative_stock": link.allow_negative_stock,
+            "default_location_id": link.default_location_id,
+            "version": link.version,
+        }

@@ -66,11 +66,30 @@ def _account(session: Session, code: str) -> Account:
     return account
 
 
+def _manual_account(session: Session, code: str) -> Account:
+    """Non-system mirror of a seeded account for manual-journal tests.
+
+    R2R-86 rejects manual lines to system accounts, so journal-posting
+    fixtures use a ``<code>T`` mirror with the same type created through the
+    account service; system-account behaviour itself is asserted separately.
+    """
+
+    source = _account(session, code)
+    if not source.is_system:
+        return source
+    mirror = AccountService(session).get_by_code(f"{code}T")
+    if mirror is not None:
+        return mirror
+    return AccountService(session).create(
+        actor="test", code=f"{code}T", name=source.name, account_type=source.account_type
+    )
+
+
 def _line(
     session: Session, code: str, debit: str = "0", credit: str = "0", description: str | None = None
 ) -> dict[str, object]:
     return {
-        "account_id": _account(session, code).id,
+        "account_id": _manual_account(session, code).id,
         "debit": Decimal(debit),
         "credit": Decimal(credit),
         "description": description,
@@ -146,6 +165,26 @@ def _api_account_id(client: TestClient, code: str) -> str:
     raise AssertionError(f"account {code} not listed")
 
 
+def _api_manual_account_id(client: TestClient, code: str) -> str:
+    """API mirror of :func:`_manual_account` for journal payloads (R2R-86)."""
+
+    response = client.get("/api/v1/accounts", params={"page_size": 100})
+    assert response.status_code == 200, response.text
+    rows = {row["code"]: row for row in response.json()["data"]}
+    if f"{code}T" in rows:
+        return str(rows[f"{code}T"]["id"])
+    source = rows[code]
+    if not source["is_system"]:
+        return str(source["id"])
+    created = client.post(
+        "/api/v1/accounts",
+        json={"code": f"{code}T", "name": source["name"], "account_type": source["account_type"]},
+        headers=idempotency_headers(),
+    )
+    assert created.status_code == 201, created.text
+    return str(created.json()["id"])
+
+
 def _api_journal(
     client: TestClient,
     *,
@@ -159,13 +198,13 @@ def _api_journal(
         "description": "API journal",
         "lines": [
             {
-                "account_id": _api_account_id(client, debit_code),
+                "account_id": _api_manual_account_id(client, debit_code),
                 "debit": amount,
                 "credit": "0",
                 "description": None,
             },
             {
-                "account_id": _api_account_id(client, credit_code),
+                "account_id": _api_manual_account_id(client, credit_code),
                 "debit": "0",
                 "credit": credit_amount or amount,
                 "description": None,
@@ -237,7 +276,7 @@ def test_R2R_05_zero_or_two_sided_line_is_rejected(
     zero_line = _api_journal(admin_client, debit_code="1100", credit_code="4100")
     zero_line["lines"].append(
         {
-            "account_id": _api_account_id(admin_client, "5100"),
+            "account_id": _api_manual_account_id(admin_client, "5100"),
             "debit": "0",
             "credit": "0",
             "description": None,
@@ -288,8 +327,8 @@ def test_R2R_06_posted_journal_is_immutable_and_reversal_is_linked(
     assert reversal["status"] == "POSTED"
     # Mirrored lines: the revenue account is now debited, cash credited.
     by_code = {line["account_code"]: line for line in reversal["lines"]}
-    assert Decimal(by_code["4100"]["debit"]) == Decimal("100.00")
-    assert Decimal(by_code["1100"]["credit"]) == Decimal("100.00")
+    assert Decimal(by_code["4100T"]["debit"]) == Decimal("100.00")
+    assert Decimal(by_code["1100T"]["credit"]) == Decimal("100.00")
 
     original = admin_client.get(f"/api/v1/journals/{journal['id']}")
     assert original.status_code == 200
@@ -779,9 +818,12 @@ def test_R2R_65_journal_import_must_balance(
     admin_client: TestClient, ledger_session: Session
 ) -> None:
     _generate_for_today(ledger_session)
+    _manual_account(ledger_session, "1100")
+    _manual_account(ledger_session, "4100")
+    ledger_session.commit()
     response = _import_csv(
         admin_client,
-        "account_code,debit,credit,description\n1100,100.00,0,Bank\n4100,0,90.00,Sales\n",
+        "account_code,debit,credit,description\n1100T,100.00,0,Bank\n4100T,0,90.00,Sales\n",
     )
     assert response.status_code == 422, response.text
     assert "balance" in response.text.lower()
@@ -793,12 +835,15 @@ def test_R2R_65_journal_import_returns_row_errors(
     admin_client: TestClient, ledger_session: Session
 ) -> None:
     _generate_for_today(ledger_session)
+    _manual_account(ledger_session, "1100")
+    _manual_account(ledger_session, "4100")
+    ledger_session.commit()
     response = _import_csv(
         admin_client,
         "account_code,debit,credit,description,dimension\n"
-        "1100,10.00,0,Bank,\n"
+        "1100T,10.00,0,Bank,\n"
         "9999,0,10.00,Unknown account,\n"
-        "4100,0,10.00,Has a dimension,DEPT-1\n",
+        "4100T,0,10.00,Has a dimension,DEPT-1\n",
     )
     assert response.status_code == 422, response.text
     rows = response.json()["error"]["details"]["rows"]
@@ -813,9 +858,12 @@ def test_R2R_65_journal_import_posts_no_drafts(
     admin_client: TestClient, ledger_session: Session
 ) -> None:
     _generate_for_today(ledger_session)
+    _manual_account(ledger_session, "1100")
+    _manual_account(ledger_session, "4100")
+    ledger_session.commit()
     response = _import_csv(
         admin_client,
-        "account_code,debit,credit,description\n1100,75.00,0,Bank\n4100,0,75.00,Sales\n",
+        "account_code,debit,credit,description\n1100T,75.00,0,Bank\n4100T,0,75.00,Sales\n",
     )
     assert response.status_code == 201, response.text
     journal = response.json()
@@ -854,7 +902,11 @@ def test_system_accounts_cannot_be_retyped_or_deactivated(
         headers={**idempotency_headers(), "If-Match": '"1"'},
     )
     assert deactivated.status_code == 422, deactivated.text
-    assert admin_client.delete(f"/api/v1/accounts/{cash_id}").status_code == 405
+    # System accounts can never be hard-deleted (R2R-01); unused user
+    # accounts can — see the delete tests in test_amendments.py.
+    system_delete = admin_client.delete(f"/api/v1/accounts/{cash_id}")
+    assert system_delete.status_code == 409
+    assert system_delete.json()["error"]["details"]["reason"] == "system_account"
 
     # User accounts: code immutable, duplicate refused, header/control rules.
     created = admin_client.post(
@@ -969,7 +1021,7 @@ def test_permission_catalogue_includes_ledger_scopes_and_roles(
 ) -> None:
     catalogue = set(ledger_session.execute(select(Permission.code)).scalars().all())
     assert catalogue >= LEDGER_SCOPES
-    assert PERMISSION_CATALOGUE_VERSION == "2026-12-08.2"
+    assert PERMISSION_CATALOGUE_VERSION == "2026-12-09.1"
 
     finance = _role_permissions(ledger_session, "FINANCE")
     assert finance >= {

@@ -71,6 +71,30 @@ class PaymentTerm(Base, MasterDataMixin):
     )
 
 
+class PaymentMethod(Base, MasterDataMixin):
+    """A named way a payment or receipt settles (R2R-84).
+
+    Reference data only (code, name, active); v1 seeds the four bank-settled
+    methods BACS, CHEQUE, CARD and TRANSFER in migration 0018. CASH is
+    deferred until a cash-in-hand GL account role exists.
+    """
+
+    __tablename__ = "payment_method"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        PgUUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    code: Mapped[str] = mapped_column(String(30), nullable=False)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+
+    __table_args__ = master_data_table_args(
+        UniqueConstraint("code", name="uq_payment_method_code"),
+        CheckConstraint("length(btrim(code)) BETWEEN 1 AND 30", name="code_present"),
+        CheckConstraint("code = upper(code)", name="code_uppercase"),
+        CheckConstraint("length(btrim(name)) BETWEEN 1 AND 200", name="name_present"),
+    )
+
+
 class CustomerGroup(Base, MasterDataMixin):
     """A customer group; its default price list arrives in feature 14."""
 
@@ -113,6 +137,17 @@ class Supplier(Base, MasterDataMixin):
     email: Mapped[str | None] = mapped_column(String(255), nullable=True)
     phone: Mapped[str | None] = mapped_column(String(50), nullable=True)
     lead_time_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    address_line1: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    address_line2: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    city: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    county: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    postcode: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    country_code: Mapped[str | None] = mapped_column(String(3), nullable=True)
+    vat_code_id: Mapped[uuid.UUID | None] = mapped_column(
+        PgUUID(as_uuid=True),
+        ForeignKey("vat_code.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
 
     bank_details: Mapped[SupplierBankDetails | None] = relationship(
         back_populates="supplier", uselist=False
@@ -144,7 +179,31 @@ class Supplier(Base, MasterDataMixin):
         CheckConstraint(
             "lead_time_days IS NULL OR lead_time_days >= 0", name="lead_time_non_negative"
         ),
+        CheckConstraint(
+            "address_line1 IS NULL OR length(btrim(address_line1)) BETWEEN 1 AND 200",
+            name="address_line1_present",
+        ),
+        CheckConstraint(
+            "address_line2 IS NULL OR length(btrim(address_line2)) BETWEEN 1 AND 200",
+            name="address_line2_present",
+        ),
+        CheckConstraint(
+            "city IS NULL OR length(btrim(city)) BETWEEN 1 AND 100", name="city_present"
+        ),
+        CheckConstraint(
+            "county IS NULL OR length(btrim(county)) BETWEEN 1 AND 100", name="county_present"
+        ),
+        CheckConstraint(
+            "postcode IS NULL OR length(btrim(postcode)) BETWEEN 1 AND 20",
+            name="postcode_present",
+        ),
+        CheckConstraint(
+            "country_code IS NULL OR (length(country_code) BETWEEN 2 AND 3 "
+            "AND country_code = upper(country_code))",
+            name="country_code_format",
+        ),
         Index("ix_supplier_payment_term_id", "payment_term_id"),
+        Index("ix_supplier_vat_code_id", "vat_code_id"),
     )
 
 
@@ -231,6 +290,21 @@ class Customer(Base, MasterDataMixin):
     )
     email: Mapped[str | None] = mapped_column(String(255), nullable=True)
     phone: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    address_line1: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    address_line2: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    city: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    county: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    postcode: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    country_code: Mapped[str | None] = mapped_column(String(3), nullable=True)
+    vat_code_id: Mapped[uuid.UUID | None] = mapped_column(
+        PgUUID(as_uuid=True),
+        ForeignKey("vat_code.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
+
+    bank_details: Mapped[CustomerBankDetails | None] = relationship(
+        back_populates="customer", uselist=False
+    )
 
     __table_args__ = master_data_table_args(
         UniqueConstraint("code", name="uq_customer_code"),
@@ -256,15 +330,85 @@ class Customer(Base, MasterDataMixin):
         CheckConstraint(
             "phone IS NULL OR length(btrim(phone)) BETWEEN 1 AND 50", name="phone_present"
         ),
+        CheckConstraint(
+            "address_line1 IS NULL OR length(btrim(address_line1)) BETWEEN 1 AND 200",
+            name="address_line1_present",
+        ),
+        CheckConstraint(
+            "address_line2 IS NULL OR length(btrim(address_line2)) BETWEEN 1 AND 200",
+            name="address_line2_present",
+        ),
+        CheckConstraint(
+            "city IS NULL OR length(btrim(city)) BETWEEN 1 AND 100", name="city_present"
+        ),
+        CheckConstraint(
+            "county IS NULL OR length(btrim(county)) BETWEEN 1 AND 100", name="county_present"
+        ),
+        CheckConstraint(
+            "postcode IS NULL OR length(btrim(postcode)) BETWEEN 1 AND 20",
+            name="postcode_present",
+        ),
+        CheckConstraint(
+            "country_code IS NULL OR (length(country_code) BETWEEN 2 AND 3 "
+            "AND country_code = upper(country_code))",
+            name="country_code_format",
+        ),
         Index("ix_customer_payment_term_id", "payment_term_id"),
+        Index("ix_customer_vat_code_id", "vat_code_id"),
         Index("ix_customer_customer_group_id", "customer_group_id"),
         Index("ix_customer_credit_hold", "credit_hold", postgresql_where=text("credit_hold")),
     )
 
 
+class CustomerBankDetails(Base, TimestampMixin):
+    """Encrypted customer bank details, one row per customer (X-16, R2R-28).
+
+    Mirrors ``SupplierBankDetails`` exactly: every column holds a field-cipher
+    token (``enc:v1:...``) or NULL and the database checks refuse plaintext.
+    Dormant master data until a refund path exists (feature 17).
+    """
+
+    __tablename__ = "customer_bank_details"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        PgUUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    customer_id: Mapped[uuid.UUID] = mapped_column(
+        PgUUID(as_uuid=True),
+        ForeignKey("customer.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    account_name: Mapped[str | None] = mapped_column(Text, nullable=True)
+    account_number: Mapped[str | None] = mapped_column(Text, nullable=True)
+    sort_code: Mapped[str | None] = mapped_column(Text, nullable=True)
+    iban: Mapped[str | None] = mapped_column(Text, nullable=True)
+    swift_bic: Mapped[str | None] = mapped_column(Text, nullable=True)
+    version: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=1, server_default=text("1")
+    )
+    created_by: Mapped[str] = mapped_column(
+        String(100), nullable=False, server_default=text("'system'")
+    )
+    updated_by: Mapped[str] = mapped_column(
+        String(100), nullable=False, server_default=text("'system'")
+    )
+
+    customer: Mapped[Customer] = relationship(back_populates="bank_details")
+
+    __table_args__ = (
+        UniqueConstraint("customer_id", name="uq_customer_bank_details_customer_id"),
+        CheckConstraint("version >= 1", name="version_positive"),
+        CheckConstraint("length(btrim(created_by)) > 0", name="created_by_present"),
+        CheckConstraint("length(btrim(updated_by)) > 0", name="updated_by_present"),
+        *_encrypted_checks(),
+    )
+
+
 __all__ = [
     "Customer",
+    "CustomerBankDetails",
     "CustomerGroup",
+    "PaymentMethod",
     "PaymentTerm",
     "Supplier",
     "SupplierBankDetails",

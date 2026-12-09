@@ -22,8 +22,10 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, NotFoundError, UnprocessableError
+from app.domains.catalog.models import Product
 from app.domains.finance.ledger.models import (
     ACCOUNT_TYPES,
+    VAT_APPLIES_TO,
     VAT_CATEGORIES,
     Account,
     AccountingPeriod,
@@ -36,6 +38,7 @@ from app.domains.finance.ledger.models import (
 )
 from app.domains.identity.context import ActorContext
 from app.domains.identity.models import AppUser
+from app.domains.partners.models import Customer, Supplier
 from app.domains.platform.audit import AuditService
 from app.domains.platform.documents import DocumentNumberService, register_document_prefix
 from app.domains.platform.imports.errors import ImportRowError
@@ -105,7 +108,7 @@ _VAT_SORT_COLUMNS: dict[str, Any] = {
     "category": VatCode.category,
     "created_at": VatCode.created_at,
 }
-_VAT_FILTER_FIELDS = frozenset({"code", "name", "is_active", "category"})
+_VAT_FILTER_FIELDS = frozenset({"code", "name", "is_active", "category", "applies_to"})
 
 
 class _Unset:
@@ -346,6 +349,7 @@ class AccountService:
         code: str,
         name: str,
         account_type: str,
+        description: str | None = None,
         parent_id: uuid.UUID | None = None,
         is_header: bool = False,
         is_control: bool = False,
@@ -354,6 +358,7 @@ class AccountService:
     ) -> Account:
         normalised = _normalise_code(code, field="code")
         clean_name = _text(name, field="name", max_length=100)
+        clean_description = _optional_text(description, field="description", max_length=500)
         clean_type = self._validate_type(account_type)
         self._require_parent(parent_id, exclude_id=None)
         if self.get_by_code(normalised) is not None:
@@ -363,6 +368,7 @@ class AccountService:
         account = Account(
             code=normalised,
             name=clean_name,
+            description=clean_description,
             account_type=clean_type,
             parent_id=parent_id,
             is_header=is_header,
@@ -392,6 +398,7 @@ class AccountService:
         account_id: uuid.UUID,
         code: str | None = None,
         name: str | None = None,
+        description: str | _Unset | None = UNSET,
         account_type: str | None = None,
         parent_id: uuid.UUID | _Unset | None = UNSET,
         is_header: bool | None = None,
@@ -421,6 +428,8 @@ class AccountService:
                 )
         if name is not None:
             account.name = _text(name, field="name", max_length=100)
+        if not isinstance(description, _Unset):
+            account.description = _optional_text(description, field="description", max_length=500)
         if account_type is not None:
             account.account_type = self._validate_type(account_type)
         if not isinstance(parent_id, _Unset):
@@ -445,6 +454,78 @@ class AccountService:
         )
         self._session.flush()
         return account
+
+    def delete(self, *, actor: str, account_id: uuid.UUID, request_id: str | None = None) -> None:
+        """Hard-delete an unused, non-system account (user requirement).
+
+        System accounts can never be deleted (R2R-01). Any journal line
+        (including closing-journal lines), child account or VAT-code account
+        reference also blocks the delete with a 409, so an account that
+        transactions or structure depend on cannot disappear.
+        """
+
+        account = self.get(account_id)
+        if account.is_system:
+            raise ConflictError(
+                "System accounts cannot be deleted.",
+                details={"field": "is_system", "reason": "system_account"},
+            )
+        if (
+            self._session.execute(
+                select(JournalLine.id).where(JournalLine.account_id == account_id).limit(1)
+            ).scalar_one_or_none()
+            is not None
+        ):
+            raise ConflictError(
+                "Account cannot be deleted because journal lines reference it.",
+                details={"field": "account_id", "reason": "journal_lines_exist"},
+            )
+        if (
+            self._session.execute(
+                select(Account.id).where(Account.parent_id == account_id).limit(1)
+            ).scalar_one_or_none()
+            is not None
+        ):
+            raise ConflictError(
+                "Account cannot be deleted because other accounts use it as their parent.",
+                details={"field": "parent_id", "reason": "child_accounts_exist"},
+            )
+        if (
+            self._session.execute(
+                select(VatCode.id)
+                .where(
+                    or_(
+                        VatCode.output_account_id == account_id,
+                        VatCode.input_account_id == account_id,
+                    )
+                )
+                .limit(1)
+            ).scalar_one_or_none()
+            is not None
+        ):
+            raise ConflictError(
+                "Account cannot be deleted because a VAT code references it.",
+                details={"field": "account_id", "reason": "vat_code_reference"},
+            )
+        before = self._snapshot(account)
+        self._session.delete(account)
+        try:
+            self._session.flush()
+        except IntegrityError as exc:
+            self._session.rollback()
+            raise ConflictError(
+                "Account cannot be deleted because other records reference it.",
+                details={"field": "account_id", "reason": "referenced"},
+            ) from exc
+        self._audit.record(
+            actor=actor,
+            action="finance.account_deleted",
+            entity_type="account",
+            entity_id=str(account_id),
+            before=before,
+            request_id=request_id,
+        )
+        self._session.flush()
 
     def _require_parent(self, parent_id: uuid.UUID | None, *, exclude_id: uuid.UUID | None) -> None:
         if parent_id is None:
@@ -472,6 +553,7 @@ class AccountService:
         return {
             "code": account.code,
             "name": account.name,
+            "description": account.description,
             "account_type": account.account_type,
             "parent_id": account.parent_id,
             "is_header": account.is_header,
@@ -1292,14 +1374,19 @@ class JournalPostingService:
         request_id: str | None = None,
         actor_user_id: uuid.UUID | None = None,
         allow_control: bool = False,
+        allow_system: bool = False,
     ) -> JournalEntry:
         """Post a balanced journal at entry (R2R-04..08).
 
         Manual postings resolve through the CASH_GL family: the accounting
         date (or the document date when none is given) must fall in an open
         period. Control accounts are refused here; only subledgers post to
-        them (``allow_control`` is the internal subledger seam). Re-posting a
-        source event returns the existing journal (R2R-07).
+        them (``allow_control`` is the internal subledger seam). System
+        accounts are refused on the manual path too (R2R-86); only a
+        privileged internal caller passes ``allow_system``. The year-end
+        close and journal reversal write through ``_insert_journal``
+        directly and never pass this validation. Re-posting a source event
+        returns the existing journal (R2R-07).
         """
 
         source_parts = _source_parts(source)
@@ -1312,7 +1399,9 @@ class JournalPostingService:
         resolved = self._calendar.resolve_accounting_date(
             "CASH_GL", effective_date, today=today or date.today()
         )
-        validated = self._validate_lines(lines, allow_control=allow_control)
+        validated = self._validate_lines(
+            lines, allow_control=allow_control, allow_system=allow_system
+        )
         journal_number = DocumentNumberService(self._session).next_number("JOURNAL", document_date)
         entry = _insert_journal(
             self._session,
@@ -1550,6 +1639,18 @@ class JournalPostingService:
                             value=code_raw,
                         ).as_dict()
                     )
+                elif account.is_system:
+                    errors.append(
+                        ImportRowError(
+                            row=row_number,
+                            column="account_code",
+                            message=(
+                                f"Account {code_raw!r} is a system account "
+                                "and cannot be posted to manually (R2R-86)."
+                            ),
+                            value=code_raw,
+                        ).as_dict()
+                    )
             debit, debit_error = self._csv_amount(row.values.get("debit", ""))
             credit, credit_error = self._csv_amount(row.values.get("credit", ""))
             if debit_error:
@@ -1638,7 +1739,7 @@ class JournalPostingService:
         return value, None
 
     def _validate_lines(
-        self, lines: Iterable[Any], *, allow_control: bool
+        self, lines: Iterable[Any], *, allow_control: bool, allow_system: bool = False
     ) -> builtins.list[_ValidatedLine]:
         raw_lines = list(lines)
         if len(raw_lines) < 2:
@@ -1682,6 +1783,12 @@ class JournalPostingService:
                 raise UnprocessableError(
                     f"Line {index}: account {account.code!r} is a control account "
                     "and can only be posted by its subledger.",
+                    details={"field": "account_id", "line": index},
+                )
+            if account.is_system and not allow_system:
+                raise UnprocessableError(
+                    f"Line {index}: account {account.code!r} is a system account "
+                    "and cannot be posted to manually (R2R-86).",
                     details={"field": "account_id", "line": index},
                 )
             debit_raw = _line_field(raw, "debit")
@@ -1774,6 +1881,8 @@ class VatRateService:
                 filters.append(VatCode.name == value.strip())
             elif field == "category":
                 filters.append(VatCode.category == value.strip())
+            elif field == "applies_to":
+                filters.append(VatCode.applies_to == self._validate_applies_to(value))
             elif field == "is_active":
                 filters.append(VatCode.is_active.is_(parse_bool(value, field="is_active")))
         total = self._session.execute(
@@ -1802,6 +1911,16 @@ class VatRateService:
             )
         return cleaned
 
+    @staticmethod
+    def _validate_applies_to(applies_to: str) -> str:
+        normalised = applies_to.strip().upper()
+        if normalised not in VAT_APPLIES_TO:
+            raise UnprocessableError(
+                "applies_to is not a recognised VAT application.",
+                details={"field": "applies_to"},
+            )
+        return normalised
+
     def _require_account(self, account_id: uuid.UUID | None, *, field: str) -> None:
         if account_id is not None and self._session.get(Account, account_id) is None:
             raise UnprocessableError("VAT account does not exist.", details={"field": field})
@@ -1813,6 +1932,7 @@ class VatRateService:
         code: str,
         name: str,
         category: str,
+        applies_to: str = "BOTH",
         output_account_id: uuid.UUID | None = None,
         input_account_id: uuid.UUID | None = None,
         is_active: bool = True,
@@ -1821,6 +1941,7 @@ class VatRateService:
         normalised = _normalise_code(code, field="code")
         clean_name = _text(name, field="name", max_length=100)
         clean_category = self._validate_category(category)
+        clean_applies_to = self._validate_applies_to(applies_to)
         self._require_account(output_account_id, field="output_account_id")
         self._require_account(input_account_id, field="input_account_id")
         if self.get_by_code(normalised) is not None:
@@ -1831,6 +1952,7 @@ class VatRateService:
             code=normalised,
             name=clean_name,
             category=clean_category,
+            applies_to=clean_applies_to,
             output_account_id=output_account_id,
             input_account_id=input_account_id,
             is_active=is_active,
@@ -1858,6 +1980,7 @@ class VatRateService:
         code: str | None = None,
         name: str | None = None,
         category: str | None = None,
+        applies_to: str | None = None,
         output_account_id: uuid.UUID | _Unset | None = UNSET,
         input_account_id: uuid.UUID | _Unset | None = UNSET,
         is_active: bool | None = None,
@@ -1870,6 +1993,8 @@ class VatRateService:
             vat_code.name = _text(name, field="name", max_length=100)
         if category is not None:
             vat_code.category = self._validate_category(category)
+        if applies_to is not None:
+            vat_code.applies_to = self._validate_applies_to(applies_to)
         if not isinstance(output_account_id, _Unset):
             self._require_account(output_account_id, field="output_account_id")
             vat_code.output_account_id = output_account_id
@@ -1891,6 +2016,60 @@ class VatRateService:
         )
         self._session.flush()
         return vat_code
+
+    def delete_vat_code(
+        self, *, actor: str, vat_code_id: uuid.UUID, request_id: str | None = None
+    ) -> None:
+        """Hard-delete an unused VAT code (user requirement).
+
+        Blocked with a 409 when any rate exists for the code or any master
+        record (product, supplier, customer) still defaults to it.
+        """
+
+        vat_code = self.get(vat_code_id)
+        if (
+            self._session.execute(
+                select(VatRate.id).where(VatRate.vat_code_id == vat_code_id).limit(1)
+            ).scalar_one_or_none()
+            is not None
+        ):
+            raise ConflictError(
+                "VAT code cannot be deleted because rates exist for it.",
+                details={"field": "vat_code_id", "reason": "vat_rates_exist"},
+            )
+
+        def _referenced(column: Any) -> bool:
+            return self._session.execute(select(column).limit(1)).scalar_one_or_none() is not None
+
+        for column, label in (
+            (Product.vat_code_id == vat_code_id, "a product"),
+            (Supplier.vat_code_id == vat_code_id, "a supplier"),
+            (Customer.vat_code_id == vat_code_id, "a customer"),
+        ):
+            if _referenced(column):
+                raise ConflictError(
+                    f"VAT code cannot be deleted because {label} references it.",
+                    details={"field": "vat_code_id", "reason": "master_data_reference"},
+                )
+        before = self._snapshot(vat_code)
+        self._session.delete(vat_code)
+        try:
+            self._session.flush()
+        except IntegrityError as exc:
+            self._session.rollback()
+            raise ConflictError(
+                "VAT code cannot be deleted because other records reference it.",
+                details={"field": "vat_code_id", "reason": "referenced"},
+            ) from exc
+        self._audit.record(
+            actor=actor,
+            action="finance.vat_code_deleted",
+            entity_type="vat_code",
+            entity_id=str(vat_code_id),
+            before=before,
+            request_id=request_id,
+        )
+        self._session.flush()
 
     def create_rate(
         self,
@@ -1978,6 +2157,7 @@ class VatRateService:
             "code": vat_code.code,
             "name": vat_code.name,
             "category": vat_code.category,
+            "applies_to": vat_code.applies_to,
             "output_account_id": vat_code.output_account_id,
             "input_account_id": vat_code.input_account_id,
             "is_active": vat_code.is_active,

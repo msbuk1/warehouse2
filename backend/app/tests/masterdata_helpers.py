@@ -18,10 +18,14 @@ MASTER_DATA_TABLES = (
     "company_accounting_setting",
     "account",
     "supplier_bank_details",
+    "customer_bank_details",
     "customer",
     "supplier",
     "customer_group",
     "payment_term",
+    "payment_method",
+    "item_supplier",
+    "product_barcode",
     "product_warehouse",
     "location",
     "warehouse",
@@ -57,6 +61,17 @@ def truncate_master_data(engine: Engine) -> None:
             text(f"TRUNCATE TABLE {', '.join(MASTER_DATA_TABLES)} RESTART IDENTITY CASCADE")
         )
         connection.execute(text("ALTER TABLE audit_event ENABLE TRIGGER audit_event_no_truncate"))
+        # Mirror the migration 0018 seed so tests start from the migrated
+        # state (the ledger fixture re-seeds its own defaults the same way).
+        connection.execute(
+            text(
+                "INSERT INTO payment_method (id, code, name) VALUES "
+                "(gen_random_uuid(), 'BACS', 'Bank Transfer (BACS)'), "
+                "(gen_random_uuid(), 'CHEQUE', 'Cheque'), "
+                "(gen_random_uuid(), 'CARD', 'Card'), "
+                "(gen_random_uuid(), 'TRANSFER', 'Transfer')"
+            )
+        )
 
 
 def idempotency_headers(key: str | None = None) -> dict[str, str]:

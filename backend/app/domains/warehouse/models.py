@@ -19,7 +19,9 @@ from sqlalchemy import (
     CheckConstraint,
     ForeignKey,
     Index,
+    Integer,
     String,
+    Text,
     UniqueConstraint,
     text,
 )
@@ -29,6 +31,18 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.domains.catalog.models import Product
 from app.domains.platform.quantity import Quantity
 from app.models.base import Base, MasterDataMixin, TimestampMixin, master_data_table_args
+
+LOCATION_TYPES = (
+    "STANDARD",
+    "BULK",
+    "PICKING",
+    "STAGING",
+    "DAMAGED",
+    "QC_HOLD",
+    "IN_TRANSIT",
+)
+VIRTUAL_LOCATION_TYPES = frozenset({"DAMAGED", "QC_HOLD", "IN_TRANSIT"})
+_LOCATION_TYPE_SQL = ", ".join(f"'{value}'" for value in LOCATION_TYPES)
 
 
 class Warehouse(Base, MasterDataMixin):
@@ -41,6 +55,7 @@ class Warehouse(Base, MasterDataMixin):
     )
     code: Mapped[str] = mapped_column(String(30), nullable=False)
     name: Mapped[str] = mapped_column(String(100), nullable=False)
+    address: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     __table_args__ = master_data_table_args(
         UniqueConstraint("code", name="uq_warehouse_code"),
@@ -69,12 +84,16 @@ class Location(Base, MasterDataMixin):
     shelf: Mapped[str | None] = mapped_column(String(20), nullable=True)
     capacity_weight_kg: Mapped[Decimal | None] = mapped_column(Quantity, nullable=True)
     capacity_volume_m3: Mapped[Decimal | None] = mapped_column(Quantity, nullable=True)
+    location_type: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="STANDARD", server_default=text("'STANDARD'")
+    )
     is_virtual: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=text("false")
     )
 
     __table_args__ = master_data_table_args(
         UniqueConstraint("warehouse_id", "code", name="uq_location_warehouse_id_code"),
+        CheckConstraint(f"location_type IN ({_LOCATION_TYPE_SQL})", name="location_type_allowed"),
         CheckConstraint("length(btrim(code)) BETWEEN 1 AND 30", name="code_present"),
         CheckConstraint(
             "capacity_weight_kg IS NULL OR capacity_weight_kg >= 0",
@@ -89,6 +108,7 @@ class Location(Base, MasterDataMixin):
             "warehouse_id",
             postgresql_where=text("is_active AND NOT is_virtual"),
         ),
+        Index("ix_location_location_type", "location_type"),
     )
 
 
@@ -115,6 +135,17 @@ class ProductWarehouse(Base, TimestampMixin):
         ForeignKey("warehouse.id", ondelete="RESTRICT"),
         nullable=False,
     )
+    allow_negative_stock: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    default_location_id: Mapped[uuid.UUID | None] = mapped_column(
+        PgUUID(as_uuid=True),
+        ForeignKey("location.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
+    version: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=1, server_default=text("1")
+    )
     created_by: Mapped[str] = mapped_column(
         String(100), nullable=False, server_default=text("'system'")
     )
@@ -128,11 +159,19 @@ class ProductWarehouse(Base, TimestampMixin):
             "warehouse_id",
             name="uq_product_warehouse_product_id_warehouse_id",
         ),
+        CheckConstraint("version >= 1", name="version_positive"),
         CheckConstraint("length(btrim(created_by)) > 0", name="created_by_present"),
         CheckConstraint("length(btrim(updated_by)) > 0", name="updated_by_present"),
         Index("ix_product_warehouse_warehouse_id", "warehouse_id"),
+        Index("ix_product_warehouse_default_location_id", "default_location_id"),
     )
 
 
-__all__ = ["Location", "ProductWarehouse", "Warehouse"]
+__all__ = [
+    "LOCATION_TYPES",
+    "VIRTUAL_LOCATION_TYPES",
+    "Location",
+    "ProductWarehouse",
+    "Warehouse",
+]
 _ = Product

@@ -22,6 +22,7 @@ JournalStatus = Literal["POSTED", "REVERSED"]
 PeriodStatus = Literal["OPEN", "CLOSED"]
 FiscalYearStatus = Literal["OPEN", "CLOSED"]
 VatCategory = Literal["standard", "reduced", "zero", "exempt", "outside-scope"]
+VatAppliesTo = Literal["SALES", "PURCHASE", "BOTH"]
 
 assert ACCOUNT_TYPES == ("ASSET", "LIABILITY", "EQUITY", "REVENUE", "EXPENSE")
 assert VAT_CATEGORIES == ("standard", "reduced", "zero", "exempt", "outside-scope")
@@ -40,6 +41,7 @@ class AccountOut(BaseModel):
     id: uuid.UUID
     code: str
     name: str
+    description: str | None
     account_type: str
     parent_id: uuid.UUID | None
     is_header: bool
@@ -53,6 +55,7 @@ class AccountCreateRequest(BaseModel):
 
     code: str = Field(min_length=1, max_length=20)
     name: str = Field(min_length=1, max_length=100)
+    description: str | None = Field(default=None, max_length=500)
     account_type: AccountType
     parent_id: uuid.UUID | None = None
     is_header: bool = False
@@ -65,6 +68,7 @@ class AccountUpdateRequest(BaseModel):
 
     code: str | None = Field(default=None, min_length=1, max_length=20)
     name: str | None = Field(default=None, min_length=1, max_length=100)
+    description: str | None = Field(default=None, max_length=500)
     account_type: AccountType | None = None
     parent_id: uuid.UUID | None = None
     is_header: bool | None = None
@@ -235,6 +239,7 @@ class VatCodeOut(BaseModel):
     code: str
     name: str
     category: str
+    applies_to: VatAppliesTo
     output_account_id: uuid.UUID | None
     input_account_id: uuid.UUID | None
     is_active: bool
@@ -247,6 +252,7 @@ class VatCodeCreateRequest(BaseModel):
     code: str = Field(min_length=1, max_length=20)
     name: str = Field(min_length=1, max_length=100)
     category: VatCategory
+    applies_to: VatAppliesTo = "BOTH"
     output_account_id: uuid.UUID | None = None
     input_account_id: uuid.UUID | None = None
     is_active: bool = True
@@ -258,6 +264,7 @@ class VatCodeUpdateRequest(BaseModel):
     code: str | None = Field(default=None, min_length=1, max_length=20)
     name: str | None = Field(default=None, min_length=1, max_length=100)
     category: VatCategory | None = None
+    applies_to: VatAppliesTo | None = None
     output_account_id: uuid.UUID | None = None
     input_account_id: uuid.UUID | None = None
     is_active: bool | None = None

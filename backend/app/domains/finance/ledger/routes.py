@@ -165,6 +165,7 @@ def create_account(
         actor=actor.login,
         code=payload.code,
         name=payload.name,
+        description=payload.description,
         account_type=payload.account_type,
         parent_id=payload.parent_id,
         is_header=payload.is_header,
@@ -221,6 +222,7 @@ def update_account(
         account_id=account_id,
         code=payload.code,
         name=payload.name,
+        description=(payload.description if "description" in payload.model_fields_set else UNSET),
         account_type=payload.account_type,
         parent_id=payload.parent_id if "parent_id" in payload.model_fields_set else UNSET,
         is_header=payload.is_header,
@@ -234,6 +236,27 @@ def update_account(
     session.commit()
     response.headers.update(headers)
     return result
+
+
+@accounts_router.delete(
+    "/{account_id}",
+    status_code=204,
+    summary="Delete an unused account",
+    responses={404: {"description": "Account not found."}},
+)
+def delete_account(
+    account_id: uuid.UUID,
+    request: Request,
+    session: Annotated[Session, Depends(get_db)],
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
+    _permission: Annotated[PermissionScope, Depends(require_permission("accounting:account:edit"))],
+) -> Response:
+    # Naturally idempotent-ish: a second DELETE on the missing id is a 404.
+    AccountService(session).delete(
+        actor=actor.login, account_id=account_id, request_id=request_id(request)
+    )
+    session.commit()
+    return Response(status_code=204)
 
 
 # ---------------------------------------------------------------------------
@@ -608,6 +631,7 @@ def create_vat_code(
         code=payload.code,
         name=payload.name,
         category=payload.category,
+        applies_to=payload.applies_to,
         output_account_id=payload.output_account_id,
         input_account_id=payload.input_account_id,
         is_active=payload.is_active,
@@ -663,6 +687,7 @@ def update_vat_code(
         code=payload.code,
         name=payload.name,
         category=payload.category,
+        applies_to=payload.applies_to,
         output_account_id=(
             payload.output_account_id if "output_account_id" in payload.model_fields_set else UNSET
         ),
@@ -678,6 +703,27 @@ def update_vat_code(
     session.commit()
     response.headers.update(headers)
     return result
+
+
+@vat_codes_router.delete(
+    "/{vat_code_id}",
+    status_code=204,
+    summary="Delete an unused VAT code",
+    responses={404: {"description": "VAT code not found."}},
+)
+def delete_vat_code(
+    vat_code_id: uuid.UUID,
+    request: Request,
+    session: Annotated[Session, Depends(get_db)],
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
+    _permission: Annotated[PermissionScope, Depends(require_permission("accounting:vat:edit"))],
+) -> Response:
+    # Naturally idempotent-ish: a second DELETE on the missing id is a 404.
+    VatRateService(session).delete_vat_code(
+        actor=actor.login, vat_code_id=vat_code_id, request_id=request_id(request)
+    )
+    session.commit()
+    return Response(status_code=204)
 
 
 @vat_codes_router.post(

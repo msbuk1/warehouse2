@@ -24,6 +24,7 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, NotFoundError, UnprocessableError
 from app.core.field_crypto import FieldCipher
+from app.domains.finance.ledger.models import VatCode
 from app.domains.identity.context import ActorContext
 from app.domains.identity.sensitive import (
     BANK_ACCOUNT_NUMBER,
@@ -35,7 +36,9 @@ from app.domains.identity.sensitive import (
 )
 from app.domains.partners.models import (
     Customer,
+    CustomerBankDetails,
     CustomerGroup,
+    PaymentMethod,
     PaymentTerm,
     Supplier,
     SupplierBankDetails,
@@ -157,6 +160,21 @@ def _currency(value: str) -> str:
     return currency
 
 
+def _country_code(value: str) -> str:
+    code = value.strip().upper()
+    if len(code) not in (2, 3):
+        raise UnprocessableError(
+            "country_code must be a two- or three-letter code.",
+            details={"field": "country_code"},
+        )
+    return code
+
+
+def _require_vat_code(session: Session, vat_code_id: uuid.UUID | None) -> None:
+    if vat_code_id is not None and session.get(VatCode, vat_code_id) is None:
+        raise UnprocessableError("VAT code does not exist.", details={"field": "vat_code_id"})
+
+
 def _credit_limit(value: Decimal | int | str, *, field: str = "credit_limit") -> Decimal:
     try:
         amount = to_money(value)
@@ -186,7 +204,7 @@ def mask_account_number(plaintext: str | None) -> str | None:
     return f"••••{cleaned[-4:]}"
 
 
-def row_has_bank_details(row: SupplierBankDetails | None) -> bool:
+def row_has_bank_details(row: SupplierBankDetails | CustomerBankDetails | None) -> bool:
     """Whether a bank-details row holds any value at all."""
 
     if row is None:
@@ -386,6 +404,170 @@ class PaymentTermService:
             "valid_to": term.valid_to,
             "is_active": term.is_active,
             "version": term.version,
+        }
+
+
+class PaymentMethodService:
+    """Payment methods shared by purchase and sales documents (R2R-84)."""
+
+    def __init__(self, session: Session) -> None:
+        self._session = session
+        self._audit = AuditService(session)
+
+    def get(self, method_id: uuid.UUID) -> PaymentMethod:
+        method = self._session.get(PaymentMethod, method_id)
+        if method is None:
+            raise NotFoundError("Payment method not found.")
+        return method
+
+    def get_by_code(self, code: str) -> PaymentMethod | None:
+        return self._session.execute(
+            select(PaymentMethod).where(PaymentMethod.code == code.strip().upper())
+        ).scalar_one_or_none()
+
+    def list(
+        self,
+        *,
+        offset: int,
+        limit: int,
+        search: str | None = None,
+        is_active: bool | None = None,
+        sort: str | None = None,
+        filter: str | None = None,
+    ) -> tuple[list[PaymentMethod], int]:
+        filters: list[Any] = []
+        if search:
+            pattern = f"%{search.strip()}%"
+            filters.append(
+                or_(PaymentMethod.code.ilike(pattern), PaymentMethod.name.ilike(pattern))
+            )
+        if is_active is not None:
+            filters.append(PaymentMethod.is_active.is_(is_active))
+        for field, value in parse_filter_terms(filter, frozenset({"code", "name", "is_active"})):
+            if field == "code":
+                filters.append(PaymentMethod.code == _normalise_code(value, field="code"))
+            elif field == "name":
+                filters.append(PaymentMethod.name == value.strip())
+            elif field == "is_active":
+                filters.append(PaymentMethod.is_active.is_(parse_bool(value, field="is_active")))
+        total = self._session.execute(
+            select(func.count()).select_from(PaymentMethod).where(*filters)
+        ).scalar_one()
+        ordering = parse_sort(
+            sort,
+            {
+                "code": PaymentMethod.code,
+                "name": PaymentMethod.name,
+                "created_at": PaymentMethod.created_at,
+            },
+            default=[PaymentMethod.code.asc()],
+        )
+        methods = (
+            self._session.execute(
+                select(PaymentMethod)
+                .where(*filters)
+                .order_by(*ordering, PaymentMethod.id)
+                .offset(offset)
+                .limit(limit)
+            )
+            .scalars()
+            .all()
+        )
+        return list(methods), int(total)
+
+    def create(
+        self,
+        *,
+        actor: str,
+        code: str,
+        name: str,
+        is_active: bool = True,
+        request_id: str | None = None,
+    ) -> PaymentMethod:
+        normalised = _normalise_code(code, field="code")
+        clean_name = _text(name, field="name", max_length=200)
+        if self.get_by_code(normalised) is not None:
+            raise ConflictError(
+                f"Payment method code {normalised!r} already exists.", details={"field": "code"}
+            )
+        method = PaymentMethod(
+            code=normalised,
+            name=clean_name,
+            is_active=is_active,
+            created_by=actor,
+            updated_by=actor,
+        )
+        self._session.add(method)
+        _flush(self._session, "Payment method code already exists.")
+        self._audit.record(
+            actor=actor,
+            action="partners.payment_method_created",
+            entity_type="payment_method",
+            entity_id=str(method.id),
+            after=self._snapshot(method),
+            request_id=request_id,
+        )
+        self._session.flush()
+        return method
+
+    def update(
+        self,
+        *,
+        actor: str,
+        method_id: uuid.UUID,
+        code: str | None = None,
+        name: str | None = None,
+        is_active: bool | None = None,
+        request_id: str | None = None,
+    ) -> PaymentMethod:
+        method = self.get(method_id)
+        before = self._snapshot(method)
+        _check_code_immutable(method.code, code, label="Payment method")
+        if name is not None:
+            method.name = _text(name, field="name", max_length=200)
+        if is_active is not None:
+            method.is_active = is_active
+        method.version += 1
+        method.updated_by = actor
+        self._audit.record(
+            actor=actor,
+            action="partners.payment_method_updated",
+            entity_type="payment_method",
+            entity_id=str(method.id),
+            before=before,
+            after=self._snapshot(method),
+            request_id=request_id,
+        )
+        self._session.flush()
+        return method
+
+    def deactivate(
+        self, *, actor: str, method_id: uuid.UUID, request_id: str | None = None
+    ) -> PaymentMethod:
+        method = self.get(method_id)
+        before = self._snapshot(method)
+        method.is_active = False
+        method.version += 1
+        method.updated_by = actor
+        self._audit.record(
+            actor=actor,
+            action="partners.payment_method_deactivated",
+            entity_type="payment_method",
+            entity_id=str(method.id),
+            before=before,
+            after=self._snapshot(method),
+            request_id=request_id,
+        )
+        self._session.flush()
+        return method
+
+    @staticmethod
+    def _snapshot(method: PaymentMethod) -> dict[str, object]:
+        return {
+            "code": method.code,
+            "name": method.name,
+            "is_active": method.is_active,
+            "version": method.version,
         }
 
 
@@ -638,12 +820,20 @@ class SupplierService:
         email: str | None = None,
         phone: str | None = None,
         lead_time_days: int | None = None,
+        address_line1: str | None = None,
+        address_line2: str | None = None,
+        city: str | None = None,
+        county: str | None = None,
+        postcode: str | None = None,
+        country_code: str | None = None,
+        vat_code_id: uuid.UUID | None = None,
         is_active: bool = True,
         request_id: str | None = None,
     ) -> Supplier:
         normalised = _normalise_code(code, field="code")
         clean_name = _text(name, field="name", max_length=200)
         self._require_payment_term(payment_term_id)
+        _require_vat_code(self._session, vat_code_id)
         clean_lead = self._validate_lead_time(lead_time_days)
         if self.get_by_code(normalised) is not None:
             raise ConflictError(
@@ -661,6 +851,13 @@ class SupplierService:
             email=_optional_text(email, field="email", max_length=255),
             phone=_optional_text(phone, field="phone", max_length=50),
             lead_time_days=clean_lead,
+            address_line1=_optional_text(address_line1, field="address_line1", max_length=200),
+            address_line2=_optional_text(address_line2, field="address_line2", max_length=200),
+            city=_optional_text(city, field="city", max_length=100),
+            county=_optional_text(county, field="county", max_length=100),
+            postcode=_optional_text(postcode, field="postcode", max_length=20),
+            country_code=_country_code(country_code) if country_code is not None else None,
+            vat_code_id=vat_code_id,
             is_active=is_active,
             created_by=actor,
             updated_by=actor,
@@ -692,6 +889,13 @@ class SupplierService:
         email: str | None = None,
         phone: str | None = None,
         lead_time_days: int | None = None,
+        address_line1: str | None = None,
+        address_line2: str | None = None,
+        city: str | None = None,
+        county: str | None = None,
+        postcode: str | None = None,
+        country_code: str | None = None,
+        vat_code_id: uuid.UUID | None = None,
         is_active: bool | None = None,
         request_id: str | None = None,
     ) -> Supplier:
@@ -717,6 +921,25 @@ class SupplierService:
             supplier.phone = _optional_text(phone, field="phone", max_length=50)
         if lead_time_days is not None:
             supplier.lead_time_days = self._validate_lead_time(lead_time_days)
+        if address_line1 is not None:
+            supplier.address_line1 = _optional_text(
+                address_line1, field="address_line1", max_length=200
+            )
+        if address_line2 is not None:
+            supplier.address_line2 = _optional_text(
+                address_line2, field="address_line2", max_length=200
+            )
+        if city is not None:
+            supplier.city = _optional_text(city, field="city", max_length=100)
+        if county is not None:
+            supplier.county = _optional_text(county, field="county", max_length=100)
+        if postcode is not None:
+            supplier.postcode = _optional_text(postcode, field="postcode", max_length=20)
+        if country_code is not None:
+            supplier.country_code = _country_code(country_code)
+        if vat_code_id is not None:
+            _require_vat_code(self._session, vat_code_id)
+            supplier.vat_code_id = vat_code_id
         if is_active is not None:
             supplier.is_active = is_active
         supplier.version += 1
@@ -779,6 +1002,13 @@ class SupplierService:
             "email": supplier.email,
             "phone": supplier.phone,
             "lead_time_days": supplier.lead_time_days,
+            "address_line1": supplier.address_line1,
+            "address_line2": supplier.address_line2,
+            "city": supplier.city,
+            "county": supplier.county,
+            "postcode": supplier.postcode,
+            "country_code": supplier.country_code,
+            "vat_code_id": supplier.vat_code_id,
             "is_active": supplier.is_active,
             "version": supplier.version,
         }
@@ -806,6 +1036,11 @@ class CustomerService:
     def get_by_code(self, code: str) -> Customer | None:
         return self._session.execute(
             select(Customer).where(Customer.code == code.strip().upper())
+        ).scalar_one_or_none()
+
+    def get_bank_details_row(self, customer_id: uuid.UUID) -> CustomerBankDetails | None:
+        return self._session.execute(
+            select(CustomerBankDetails).where(CustomerBankDetails.customer_id == customer_id)
         ).scalar_one_or_none()
 
     def list(
@@ -880,6 +1115,13 @@ class CustomerService:
         credit_hold: bool = False,
         email: str | None = None,
         phone: str | None = None,
+        address_line1: str | None = None,
+        address_line2: str | None = None,
+        city: str | None = None,
+        county: str | None = None,
+        postcode: str | None = None,
+        country_code: str | None = None,
+        vat_code_id: uuid.UUID | None = None,
         is_active: bool = True,
         request_id: str | None = None,
     ) -> Customer:
@@ -887,6 +1129,7 @@ class CustomerService:
         clean_name = _text(name, field="name", max_length=200)
         self._require_payment_term(payment_term_id)
         self._require_customer_group(customer_group_id)
+        _require_vat_code(self._session, vat_code_id)
         if self.get_by_code(normalised) is not None:
             raise ConflictError(
                 f"Customer code {normalised!r} already exists.", details={"field": "code"}
@@ -905,6 +1148,13 @@ class CustomerService:
             credit_hold=credit_hold,
             email=_optional_text(email, field="email", max_length=255),
             phone=_optional_text(phone, field="phone", max_length=50),
+            address_line1=_optional_text(address_line1, field="address_line1", max_length=200),
+            address_line2=_optional_text(address_line2, field="address_line2", max_length=200),
+            city=_optional_text(city, field="city", max_length=100),
+            county=_optional_text(county, field="county", max_length=100),
+            postcode=_optional_text(postcode, field="postcode", max_length=20),
+            country_code=_country_code(country_code) if country_code is not None else None,
+            vat_code_id=vat_code_id,
             is_active=is_active,
             created_by=actor,
             updated_by=actor,
@@ -938,6 +1188,13 @@ class CustomerService:
         credit_hold: bool | None = None,
         email: str | None = None,
         phone: str | None = None,
+        address_line1: str | None = None,
+        address_line2: str | None = None,
+        city: str | None = None,
+        county: str | None = None,
+        postcode: str | None = None,
+        country_code: str | None = None,
+        vat_code_id: uuid.UUID | None = None,
         is_active: bool | None = None,
         request_id: str | None = None,
     ) -> Customer:
@@ -968,6 +1225,25 @@ class CustomerService:
             customer.email = _optional_text(email, field="email", max_length=255)
         if phone is not None:
             customer.phone = _optional_text(phone, field="phone", max_length=50)
+        if address_line1 is not None:
+            customer.address_line1 = _optional_text(
+                address_line1, field="address_line1", max_length=200
+            )
+        if address_line2 is not None:
+            customer.address_line2 = _optional_text(
+                address_line2, field="address_line2", max_length=200
+            )
+        if city is not None:
+            customer.city = _optional_text(city, field="city", max_length=100)
+        if county is not None:
+            customer.county = _optional_text(county, field="county", max_length=100)
+        if postcode is not None:
+            customer.postcode = _optional_text(postcode, field="postcode", max_length=20)
+        if country_code is not None:
+            customer.country_code = _country_code(country_code)
+        if vat_code_id is not None:
+            _require_vat_code(self._session, vat_code_id)
+            customer.vat_code_id = vat_code_id
         if is_active is not None:
             customer.is_active = is_active
         customer.version += 1
@@ -1033,6 +1309,13 @@ class CustomerService:
             "credit_hold": customer.credit_hold,
             "email": customer.email,
             "phone": customer.phone,
+            "address_line1": customer.address_line1,
+            "address_line2": customer.address_line2,
+            "city": customer.city,
+            "county": customer.county,
+            "postcode": customer.postcode,
+            "country_code": customer.country_code,
+            "vat_code_id": customer.vat_code_id,
             "is_active": customer.is_active,
             "version": customer.version,
         }
@@ -1147,6 +1430,127 @@ class SupplierBankDetailsService:
                 gate.write_bank_detail(
                     entity_type="supplier",
                     entity_id=str(supplier_id),
+                    field=gate_field,
+                    before=before[field],
+                    after=after[field],
+                )
+        self._session.flush()
+        return row, after
+
+
+class CustomerBankDetailsService:
+    """Encrypted customer bank details behind the sensitive-field gate (X-16).
+
+    Mirrors ``SupplierBankDetailsService`` field for field; the customer row
+    is dormant master data until a refund path exists (feature 17).
+    """
+
+    def __init__(self, session: Session, cipher: FieldCipher) -> None:
+        self._session = session
+        self._cipher = cipher
+        self._audit = AuditService(session)
+
+    def get_row(self, customer_id: uuid.UUID) -> CustomerBankDetails | None:
+        return CustomerService(self._session).get_bank_details_row(customer_id)
+
+    def decrypt_row(self, row: CustomerBankDetails | None) -> dict[str, str | None]:
+        plain: dict[str, str | None] = {field: None for field in BANK_FIELDS}
+        if row is None:
+            return plain
+        for field in BANK_FIELDS:
+            stored = getattr(row, field)
+            if stored is not None:
+                plain[field] = self._cipher.decrypt(stored)
+        return plain
+
+    def read(
+        self,
+        *,
+        actor: ActorContext,
+        customer_id: uuid.UUID,
+        request_id: str | None = None,
+    ) -> dict[str, str | None]:
+        """Return decrypted bank details; every read is audited by the gate."""
+
+        CustomerService(self._session).get(customer_id)
+        plain = self.decrypt_row(self.get_row(customer_id))
+        gate = SensitiveFieldGate(self._session, actor, request_id)
+        present = [field for field in _SENSITIVE_BANK_FIELDS if plain[field] is not None]
+        if present:
+            for field in present:
+                gate.read_bank_detail(
+                    entity_type="customer",
+                    entity_id=str(customer_id),
+                    field=_SENSITIVE_BANK_FIELDS[field],
+                    value=plain[field],
+                )
+        else:
+            # A read of an empty record is still a privileged read attempt.
+            gate.read_bank_detail(
+                entity_type="customer",
+                entity_id=str(customer_id),
+                field=BANK_ACCOUNT_NUMBER,
+                value=None,
+            )
+        return plain
+
+    def upsert(
+        self,
+        *,
+        actor: ActorContext,
+        customer_id: uuid.UUID,
+        changes: Mapping[str, str | None],
+        request_id: str | None = None,
+    ) -> tuple[CustomerBankDetails, dict[str, str | None]]:
+        """Encrypt and store the changed fields; every write is gate-audited."""
+
+        unknown = set(changes) - set(BANK_FIELDS)
+        if unknown:
+            raise UnprocessableError(f"Unknown bank-detail fields: {', '.join(sorted(unknown))}.")
+        CustomerService(self._session).get(customer_id)
+        row = self.get_row(customer_id)
+        before = self.decrypt_row(row)
+        after: dict[str, str | None] = dict(before)
+        cleaned: dict[str, str | None] = {}
+        for field, value in changes.items():
+            text = value.strip() if value is not None else None
+            cleaned[field] = text or None
+            after[field] = cleaned[field]
+
+        if row is None:
+            row = CustomerBankDetails(
+                id=uuid.uuid4(),
+                customer_id=customer_id,
+                created_by=actor.login,
+                updated_by=actor.login,
+            )
+            self._session.add(row)
+        else:
+            row.version += 1
+        for field, text in cleaned.items():
+            setattr(row, field, self._cipher.encrypt(text) if text is not None else None)
+        row.updated_by = actor.login
+        _flush(self._session, "Customer bank details already exist.", field="customer_id")
+
+        if "account_name" in cleaned and before["account_name"] != after["account_name"]:
+            self._audit.record(
+                actor=actor.login,
+                action="partners.customer_bank_details_updated",
+                entity_type="customer_bank_details",
+                entity_id=str(row.id),
+                before={"field": "account_name", "value": mask_value(before["account_name"])},
+                after={"field": "account_name", "value": mask_value(after["account_name"])},
+                request_id=request_id,
+                privileged=True,
+            )
+            self._session.flush()
+
+        gate = SensitiveFieldGate(self._session, actor, request_id)
+        for field, gate_field in _SENSITIVE_BANK_FIELDS.items():
+            if field in cleaned and before[field] != after[field]:
+                gate.write_bank_detail(
+                    entity_type="customer",
+                    entity_id=str(customer_id),
                     field=gate_field,
                     before=before[field],
                     after=after[field],

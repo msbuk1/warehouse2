@@ -159,6 +159,11 @@ class ProductOut(BaseModel):
     lot_tracked: bool
     lot_policy: LotPolicy | None
     serial_tracked: bool
+    expiry_tracked: bool
+    sales_uom_id: uuid.UUID | None
+    sales_uom_conversion: Decimal | None
+    vat_code_id: uuid.UUID | None
+    default_supplier_id: uuid.UUID | None = None
     is_active: bool
     version: int
     created_by: str
@@ -183,6 +188,10 @@ class ProductCreateRequest(BaseModel):
     lot_tracked: bool = False
     lot_policy: LotPolicy | None = None
     serial_tracked: bool = False
+    expiry_tracked: bool = False
+    sales_uom_id: uuid.UUID | None = None
+    sales_uom_conversion: Decimal | None = Field(default=None, gt=0, decimal_places=4)
+    vat_code_id: uuid.UUID | None = None
     is_active: bool = True
 
 
@@ -202,4 +211,91 @@ class ProductUpdateRequest(BaseModel):
     lot_tracked: bool | None = None
     lot_policy: LotPolicy | None = None
     serial_tracked: bool | None = None
+    expiry_tracked: bool | None = None
+    sales_uom_id: uuid.UUID | None = None
+    sales_uom_conversion: Decimal | None = Field(default=None, gt=0, decimal_places=4)
+    vat_code_id: uuid.UUID | None = None
+    is_active: bool | None = None
+
+
+class ProductBarcodeOut(BaseModel):
+    """A product barcode as returned by the API (P2I-37)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    product_id: uuid.UUID
+    barcode: str
+    uom_id: uuid.UUID | None
+    is_primary: bool
+    is_active: bool
+    version: int
+    created_by: str
+    updated_by: str
+    created_at: datetime
+    updated_at: datetime
+
+
+class ProductBarcodeCreateRequest(BaseModel):
+    """Attach a barcode to a product."""
+
+    barcode: str = Field(min_length=1, max_length=100)
+    uom_id: uuid.UUID | None = None
+    is_primary: bool = False
+
+
+class BarcodeLookupOut(BaseModel):
+    """The product a scanned barcode resolves to (P2I-37)."""
+
+    barcode_id: uuid.UUID
+    barcode: str
+    barcode_uom_id: uuid.UUID | None
+    is_primary: bool
+    product_id: uuid.UUID
+    sku: str
+    description: str
+    product_uom_id: uuid.UUID
+
+
+class ItemSupplierOut(BaseModel):
+    """A product/supplier link as returned by the API (P2I-36)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    product_id: uuid.UUID
+    supplier_id: uuid.UUID
+    lead_time_days: int | None
+    unit_cost: Decimal | None
+    moq: Decimal | None
+    order_multiple: Decimal | None
+    is_default: bool
+    is_active: bool
+    version: int
+    created_by: str
+    updated_by: str
+    created_at: datetime
+    updated_at: datetime
+
+
+class ItemSupplierCreateRequest(BaseModel):
+    """Link a supplier to a product."""
+
+    supplier_id: uuid.UUID
+    lead_time_days: int | None = Field(default=None, ge=0)
+    unit_cost: Decimal | None = Field(default=None, ge=0, decimal_places=4)
+    moq: Decimal | None = Field(default=None, ge=0, decimal_places=4)
+    order_multiple: Decimal | None = Field(default=None, gt=0, decimal_places=4)
+    is_default: bool = False
+    is_active: bool = True
+
+
+class ItemSupplierUpdateRequest(BaseModel):
+    """Change an editable item-supplier field; omitted fields are unchanged."""
+
+    lead_time_days: int | None = Field(default=None, ge=0)
+    unit_cost: Decimal | None = Field(default=None, ge=0, decimal_places=4)
+    moq: Decimal | None = Field(default=None, ge=0, decimal_places=4)
+    order_multiple: Decimal | None = Field(default=None, gt=0, decimal_places=4)
+    is_default: bool | None = None
     is_active: bool | None = None

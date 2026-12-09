@@ -29,7 +29,14 @@ from app.api.deps import (
     require_permission,
 )
 from app.core.db import get_db
+from app.domains.catalog.models import Product
 from app.domains.catalog.schemas import (
+    BarcodeLookupOut,
+    ItemSupplierCreateRequest,
+    ItemSupplierOut,
+    ItemSupplierUpdateRequest,
+    ProductBarcodeCreateRequest,
+    ProductBarcodeOut,
     ProductCategoryCreateRequest,
     ProductCategoryOut,
     ProductCategoryUpdateRequest,
@@ -46,6 +53,8 @@ from app.domains.catalog.schemas import (
     UomUpdateRequest,
 )
 from app.domains.catalog.service import (
+    ItemSupplierService,
+    ProductBarcodeService,
     ProductCategoryService,
     ProductService,
     ProductTypeService,
@@ -63,6 +72,20 @@ def _page[T](data: list[T], paging: PaginationParams, total: int) -> Page[T]:
         data=data,
         pagination=PageMeta(page=paging.page, page_size=paging.page_size, total=total),
     )
+
+
+def _product_out(session: Session, product: Product) -> ProductOut:
+    """Product view with the derived default supplier (P2I-36)."""
+
+    result = ProductOut.model_validate(product)
+    return result.model_copy(
+        update={"default_supplier_id": ItemSupplierService(session).default_supplier_id(product.id)}
+    )
+
+
+def _require_if_match_when_present(request: Request, version: int) -> None:
+    if request.headers.get("If-Match") is not None:
+        require_if_match(request, version)
 
 
 # --------------------------------------------------------------------------
@@ -439,7 +462,7 @@ def list_products(
         sort=paging.sort,
         filter=paging.filter,
     )
-    return _page([ProductOut.model_validate(product) for product in products], paging, total)
+    return _page([_product_out(session, product) for product in products], paging, total)
 
 
 @products_router.post("", response_model=ProductOut, status_code=201, summary="Create a product")
@@ -467,15 +490,45 @@ def create_product(
         lot_tracked=payload.lot_tracked,
         lot_policy=payload.lot_policy,
         serial_tracked=payload.serial_tracked,
+        expiry_tracked=payload.expiry_tracked,
+        sales_uom_id=payload.sales_uom_id,
+        sales_uom_conversion=payload.sales_uom_conversion,
+        vat_code_id=payload.vat_code_id,
         is_active=payload.is_active,
         request_id=request_id(request),
     )
-    result = ProductOut.model_validate(product)
+    result = _product_out(session, product)
     headers = etag_headers(product.version)
     idempotency.complete(status_code=201, body=result.model_dump(mode="json"), headers=headers)
     session.commit()
     response.headers.update(headers)
     return result
+
+
+@products_router.get(
+    "/by-barcode",
+    response_model=BarcodeLookupOut,
+    summary="Look up a product by barcode",
+    responses={404: {"description": "No product found for barcode."}},
+)
+def lookup_product_by_barcode(
+    session: Annotated[Session, Depends(get_db)],
+    _permission: Annotated[PermissionScope, Depends(require_permission("catalog:product:view"))],
+    barcode: Annotated[str, Query(min_length=1, max_length=100)],
+    uom_id: Annotated[uuid.UUID | None, Query()] = None,
+) -> BarcodeLookupOut:
+    # Registered before /{product_id} so "by-barcode" is never captured as an id.
+    row, product = ProductBarcodeService(session).lookup(barcode=barcode, uom_id=uom_id)
+    return BarcodeLookupOut(
+        barcode_id=row.id,
+        barcode=row.barcode,
+        barcode_uom_id=row.uom_id,
+        is_primary=row.is_primary,
+        product_id=product.id,
+        sku=product.sku,
+        description=product.description,
+        product_uom_id=product.uom_id,
+    )
 
 
 @products_router.get(
@@ -492,7 +545,7 @@ def get_product(
 ) -> ProductOut:
     product = ProductService(session).get(product_id)
     response.headers.update(etag_headers(product.version))
-    return ProductOut.model_validate(product)
+    return _product_out(session, product)
 
 
 @products_router.patch(
@@ -530,11 +583,228 @@ def update_product(
         lot_tracked=payload.lot_tracked,
         lot_policy=payload.lot_policy,
         serial_tracked=payload.serial_tracked,
+        expiry_tracked=payload.expiry_tracked,
+        sales_uom_id=payload.sales_uom_id,
+        sales_uom_conversion=payload.sales_uom_conversion,
+        vat_code_id=payload.vat_code_id,
         is_active=payload.is_active,
         request_id=request_id(request),
     )
-    result = ProductOut.model_validate(product)
+    result = _product_out(session, product)
     headers = etag_headers(product.version)
+    idempotency.complete(status_code=200, body=result.model_dump(mode="json"), headers=headers)
+    session.commit()
+    response.headers.update(headers)
+    return result
+
+
+# --------------------------------------------------------------------------
+# Product barcodes (P2I-37)
+# --------------------------------------------------------------------------
+
+
+@products_router.get(
+    "/{product_id}/barcodes",
+    response_model=Page[ProductBarcodeOut],
+    summary="List a product's barcodes",
+    responses={404: {"description": "Product not found."}},
+)
+def list_product_barcodes(
+    product_id: uuid.UUID,
+    session: Annotated[Session, Depends(get_db)],
+    paging: Annotated[PaginationParams, Depends(pagination)],
+    _permission: Annotated[PermissionScope, Depends(require_permission("catalog:product:view"))],
+) -> Page[ProductBarcodeOut]:
+    rows = ProductBarcodeService(session).list_for_product(product_id)
+    page_rows = rows[paging.offset : paging.offset + paging.limit]
+    return _page([ProductBarcodeOut.model_validate(row) for row in page_rows], paging, len(rows))
+
+
+@products_router.post(
+    "/{product_id}/barcodes",
+    response_model=ProductBarcodeOut,
+    status_code=201,
+    summary="Add a barcode to a product",
+    responses={404: {"description": "Product not found."}},
+)
+def create_product_barcode(
+    product_id: uuid.UUID,
+    payload: ProductBarcodeCreateRequest,
+    response: Response,
+    request: Request,
+    session: Annotated[Session, Depends(get_db)],
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
+    _permission: Annotated[PermissionScope, Depends(require_permission("catalog:product:edit"))],
+    idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
+) -> ProductBarcodeOut:
+    row = ProductBarcodeService(session).create(
+        actor=actor.login,
+        product_id=product_id,
+        barcode=payload.barcode,
+        uom_id=payload.uom_id,
+        is_primary=payload.is_primary,
+        request_id=request_id(request),
+    )
+    result = ProductBarcodeOut.model_validate(row)
+    headers = etag_headers(row.version)
+    idempotency.complete(status_code=201, body=result.model_dump(mode="json"), headers=headers)
+    session.commit()
+    response.headers.update(headers)
+    return result
+
+
+@products_router.delete(
+    "/{product_id}/barcodes/{barcode_id}",
+    status_code=204,
+    summary="Remove a barcode from a product",
+    responses={404: {"description": "Product barcode not found."}},
+)
+def delete_product_barcode(
+    product_id: uuid.UUID,
+    barcode_id: uuid.UUID,
+    request: Request,
+    session: Annotated[Session, Depends(get_db)],
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
+    _permission: Annotated[PermissionScope, Depends(require_permission("catalog:product:edit"))],
+    idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
+) -> Response:
+    ProductBarcodeService(session).delete(
+        actor=actor.login,
+        product_id=product_id,
+        barcode_id=barcode_id,
+        request_id=request_id(request),
+    )
+    idempotency.complete(status_code=204, body={})
+    session.commit()
+    return Response(status_code=204)
+
+
+# --------------------------------------------------------------------------
+# Product suppliers (P2I-36)
+# --------------------------------------------------------------------------
+
+
+@products_router.get(
+    "/{product_id}/suppliers",
+    response_model=Page[ItemSupplierOut],
+    summary="List a product's suppliers",
+    responses={404: {"description": "Product not found."}},
+)
+def list_item_suppliers(
+    product_id: uuid.UUID,
+    session: Annotated[Session, Depends(get_db)],
+    paging: Annotated[PaginationParams, Depends(pagination)],
+    _permission: Annotated[PermissionScope, Depends(require_permission("catalog:product:view"))],
+) -> Page[ItemSupplierOut]:
+    rows = ItemSupplierService(session).list_for_product(product_id)
+    page_rows = rows[paging.offset : paging.offset + paging.limit]
+    return _page([ItemSupplierOut.model_validate(row) for row in page_rows], paging, len(rows))
+
+
+@products_router.post(
+    "/{product_id}/suppliers",
+    response_model=ItemSupplierOut,
+    status_code=201,
+    summary="Link a supplier to a product",
+    responses={404: {"description": "Product not found."}},
+)
+def create_item_supplier(
+    product_id: uuid.UUID,
+    payload: ItemSupplierCreateRequest,
+    response: Response,
+    request: Request,
+    session: Annotated[Session, Depends(get_db)],
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
+    _permission: Annotated[PermissionScope, Depends(require_permission("catalog:product:edit"))],
+    idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
+) -> ItemSupplierOut:
+    row = ItemSupplierService(session).create(
+        actor=actor.login,
+        product_id=product_id,
+        supplier_id=payload.supplier_id,
+        lead_time_days=payload.lead_time_days,
+        unit_cost=payload.unit_cost,
+        moq=payload.moq,
+        order_multiple=payload.order_multiple,
+        is_default=payload.is_default,
+        is_active=payload.is_active,
+        request_id=request_id(request),
+    )
+    result = ItemSupplierOut.model_validate(row)
+    headers = etag_headers(row.version)
+    idempotency.complete(status_code=201, body=result.model_dump(mode="json"), headers=headers)
+    session.commit()
+    response.headers.update(headers)
+    return result
+
+
+@products_router.patch(
+    "/{product_id}/suppliers/{link_id}",
+    response_model=ItemSupplierOut,
+    summary="Update a product supplier link",
+    responses={404: {"description": "Item supplier not found."}},
+)
+def update_item_supplier(
+    product_id: uuid.UUID,
+    link_id: uuid.UUID,
+    payload: ItemSupplierUpdateRequest,
+    response: Response,
+    request: Request,
+    session: Annotated[Session, Depends(get_db)],
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
+    _permission: Annotated[PermissionScope, Depends(require_permission("catalog:product:edit"))],
+    idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
+) -> ItemSupplierOut:
+    service = ItemSupplierService(session)
+    row = service.get(link_id)
+    require_if_match(request, row.version)
+    row = service.update(
+        actor=actor.login,
+        product_id=product_id,
+        link_id=link_id,
+        lead_time_days=payload.lead_time_days,
+        unit_cost=payload.unit_cost,
+        moq=payload.moq,
+        order_multiple=payload.order_multiple,
+        is_default=payload.is_default,
+        is_active=payload.is_active,
+        request_id=request_id(request),
+    )
+    result = ItemSupplierOut.model_validate(row)
+    headers = etag_headers(row.version)
+    idempotency.complete(status_code=200, body=result.model_dump(mode="json"), headers=headers)
+    session.commit()
+    response.headers.update(headers)
+    return result
+
+
+@products_router.post(
+    "/{product_id}/suppliers/{link_id}/deactivate",
+    response_model=ItemSupplierOut,
+    summary="Deactivate a product supplier link",
+    responses={404: {"description": "Item supplier not found."}},
+)
+def deactivate_item_supplier(
+    product_id: uuid.UUID,
+    link_id: uuid.UUID,
+    response: Response,
+    request: Request,
+    session: Annotated[Session, Depends(get_db)],
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
+    _permission: Annotated[PermissionScope, Depends(require_permission("catalog:product:edit"))],
+    idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
+) -> ItemSupplierOut:
+    service = ItemSupplierService(session)
+    row = service.get(link_id)
+    _require_if_match_when_present(request, row.version)
+    row = service.deactivate(
+        actor=actor.login,
+        product_id=product_id,
+        link_id=link_id,
+        request_id=request_id(request),
+    )
+    result = ItemSupplierOut.model_validate(row)
+    headers = etag_headers(row.version)
     idempotency.complete(status_code=200, body=result.model_dump(mode="json"), headers=headers)
     session.commit()
     response.headers.update(headers)

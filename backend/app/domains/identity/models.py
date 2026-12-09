@@ -58,6 +58,7 @@ class AppUser(Base, TimestampMixin):
         PgUUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
     login: Mapped[str] = mapped_column(String(50), nullable=False)
+    email: Mapped[str | None] = mapped_column(String(255), nullable=True)
     display_name: Mapped[str] = mapped_column(String(100), nullable=False)
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     is_active: Mapped[bool] = mapped_column(
@@ -94,6 +95,9 @@ class AppUser(Base, TimestampMixin):
     __table_args__ = (
         CheckConstraint("length(btrim(login)) BETWEEN 1 AND 50", name="login_present"),
         CheckConstraint(
+            "email IS NULL OR length(btrim(email)) BETWEEN 1 AND 255", name="email_present"
+        ),
+        CheckConstraint(
             "length(btrim(display_name)) BETWEEN 1 AND 100", name="display_name_present"
         ),
         CheckConstraint(
@@ -105,6 +109,12 @@ class AppUser(Base, TimestampMixin):
             name="theme_mode_allowed",
         ),
         Index("uq_app_user_login_lower", text("lower(login)"), unique=True),
+        Index(
+            "uq_app_user_email_lower",
+            text("lower(email)"),
+            unique=True,
+            postgresql_where=text("email IS NOT NULL"),
+        ),
     )
 
 
