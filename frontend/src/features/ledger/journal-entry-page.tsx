@@ -9,6 +9,7 @@ import {
 
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { Input } from "@/components/ui/input";
 import { Panel, PanelBody, PanelFoot, PanelHead } from "@/components/ui/panel";
@@ -20,6 +21,7 @@ import {
   type AccountOut,
   type DimensionOut,
   type DimensionValueOut,
+  type JournalTemplateOut,
 } from "./api";
 import { apiErrorMessage } from "./errors";
 import {
@@ -29,6 +31,7 @@ import {
   isPositiveDecimal,
   isValidUnsignedDecimal,
   normalizeDecimal,
+  normalizeMoney2dp,
   sumDecimalStrings,
   todayISODate,
 } from "./format";
@@ -36,6 +39,8 @@ import {
   accountsQueryOptions,
   dimensionsQueryOptions,
   dimensionValuesQueryOptions,
+  journalTemplateQueryOptions,
+  journalTemplatesQueryOptions,
 } from "./queries";
 
 export interface JournalEntryPageProps {
@@ -87,6 +92,10 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
   const [lines, setLines] = useState<DraftLine[]>([blankLine(), blankLine()]);
   const [pickerLineIndex, setPickerLineIndex] = useState<number | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const [templatePickerOpen, setTemplatePickerOpen] = useState(false);
+  const [pendingTemplate, setPendingTemplate] =
+    useState<JournalTemplateOut | null>(null);
+  const [templateLoadPending, setTemplateLoadPending] = useState(false);
 
   const accountsQuery = useQuery(accountsQueryOptions({ pageSize: 100 }));
   const allAccounts = useMemo(
@@ -100,6 +109,15 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
   const accountById = useMemo(
     () => new Map(allAccounts.map((row) => [row.id, row])),
     [allAccounts],
+  );
+
+  const templatesQuery = useQuery({
+    ...journalTemplatesQueryOptions(),
+    enabled: canPost,
+  });
+  const activeTemplates = useMemo(
+    () => (templatesQuery.data?.data ?? []).filter((row) => row.is_active),
+    [templatesQuery.data?.data],
   );
 
   // Feature 06D: manual journals capture dimensions explicitly on the line
@@ -241,6 +259,78 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
     );
   };
 
+  // Pristine means exactly the initial blank set: two lines with every
+  // field empty and no dimension chosen. Anything else needs confirmation
+  // before a template replaces the lines (the journal-level description is
+  // never replaced, so it does not count here).
+  const linesArePristine =
+    lines.length === 2 &&
+    lines.every(
+      (line) =>
+        line.accountId === "" &&
+        line.debit.trim() === "" &&
+        line.credit.trim() === "" &&
+        line.description.trim() === "" &&
+        !Object.values(line.dimensions).some(Boolean),
+    );
+
+  const applyTemplateLines = (template: JournalTemplateOut) => {
+    const templateLines = [...template.lines].sort(
+      (a, b) => a.line_number - b.line_number,
+    );
+    if (templateLines.length === 0) {
+      setLines([blankLine(), blankLine()]);
+      return;
+    }
+    // TemplateLineOut carries no dimensions, so loaded lines start with
+    // none and the user picks any required ones in the editor as usual.
+    setLines(
+      templateLines.map((line) => {
+        const account = accountById.get(line.account_id);
+        return {
+          ...blankLine(),
+          accountId: line.account_id,
+          debit: normalizeMoney2dp(line.debit),
+          credit: normalizeMoney2dp(line.credit),
+          description:
+            line.description && line.description.trim() !== ""
+              ? line.description
+              : (account?.name ?? line.account_name ?? ""),
+          dimensions: {},
+        };
+      }),
+    );
+    window.requestAnimationFrame(() => {
+      document.getElementById("journal-line-0-account")?.focus();
+    });
+  };
+
+  const loadTemplate = async (templateRow: JournalTemplateOut) => {
+    setTemplateLoadPending(true);
+    setFormError(null);
+    try {
+      const template = await queryClient.fetchQuery(
+        journalTemplateQueryOptions(templateRow.id),
+      );
+      applyTemplateLines(template);
+    } catch (error) {
+      setFormError(
+        apiErrorMessage(error, "THE TEMPLATE COULD NOT BE LOADED."),
+      );
+    } finally {
+      setTemplateLoadPending(false);
+      setPendingTemplate(null);
+    }
+  };
+
+  const handleTemplateSelect = (row: JournalTemplateOut) => {
+    if (linesArePristine) {
+      void loadTemplate(row);
+    } else {
+      setPendingTemplate(row);
+    }
+  };
+
   const save = useMutation({
     mutationFn: () =>
       createJournal({
@@ -296,6 +386,25 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
       key: "type",
       header: "TYPE",
       render: (row: AccountOut) => row.account_type,
+    },
+  ];
+
+  const templatePickerColumns = [
+    {
+      key: "name",
+      header: "TEMPLATE",
+      render: (row: JournalTemplateOut) => row.name,
+    },
+    {
+      key: "description",
+      header: "DESCRIPTION",
+      render: (row: JournalTemplateOut) => row.description ?? "—",
+    },
+    {
+      key: "lines",
+      header: "LINES",
+      numeric: true,
+      render: (row: JournalTemplateOut) => String(row.lines.length),
     },
   ];
 
@@ -394,6 +503,17 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
               title="LINES"
               id="journal-entry-lines-title"
               meta={`${String(lines.length).padStart(2, "0")} LINES`}
+              actions={
+                canPost ? (
+                  <Button
+                    type="button"
+                    disabled={templateLoadPending}
+                    onClick={() => setTemplatePickerOpen(true)}
+                  >
+                    [ LOAD TEMPLATE ]
+                  </Button>
+                ) : undefined
+              }
             />
             <div className="table-scroll">
               <table className="data-table doc-table doc-edit-table journal-lines-table">
@@ -747,6 +867,50 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
           setPickerLineIndex(null);
         }}
         onClose={() => setPickerLineIndex(null)}
+      />
+
+      <EntityPicker
+        open={templatePickerOpen}
+        title="SELECT TEMPLATE"
+        searchLabel="Search templates"
+        searchPlaceholder="SEARCH NAME OR DESCRIPTION"
+        caption="Active journal templates that can prefill a manual journal."
+        records={activeTemplates}
+        getKey={(row) => row.id}
+        getSearchText={(row) => `${row.name} ${row.description ?? ""}`}
+        columns={templatePickerColumns}
+        loading={templatesQuery.isPending}
+        error={
+          templatesQuery.isError
+            ? "THE TEMPLATES COULD NOT BE LOADED."
+            : undefined
+        }
+        emptyMessage="NO ACTIVE TEMPLATES"
+        onSelect={handleTemplateSelect}
+        onClose={() => setTemplatePickerOpen(false)}
+      />
+
+      <ConfirmDialog
+        open={pendingTemplate !== null}
+        title="REPLACE LINES"
+        description={
+          pendingTemplate
+            ? `LOAD "${pendingTemplate.name}"? THE CURRENT LINES WILL BE REPLACED WITH THE TEMPLATE LINES.`
+            : undefined
+        }
+        confirmLabel="[ REPLACE LINES ]"
+        busy={templateLoadPending}
+        busyLabel="[ LOADING TEMPLATE ... ]"
+        onConfirm={() => {
+          if (pendingTemplate) {
+            void loadTemplate(pendingTemplate);
+          }
+        }}
+        onClose={() => {
+          if (!templateLoadPending) {
+            setPendingTemplate(null);
+          }
+        }}
       />
     </>
   );

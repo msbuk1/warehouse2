@@ -14,6 +14,8 @@ const JOURNAL_4_ID = "00000000-0000-0000-0000-000000002004";
 const NEW_JOURNAL_ID = "00000000-0000-0000-0000-000000002099";
 const IMPORTED_JOURNAL_ID = "00000000-0000-0000-0000-000000002100";
 const FISCAL_YEAR_ID = "00000000-0000-0000-0000-000000003001";
+const TEMPLATE_ACTIVE_ID = "00000000-0000-0000-0000-000000004001";
+const TEMPLATE_INACTIVE_ID = "00000000-0000-0000-0000-000000004002";
 
 const FULL_PERMISSIONS = [
   "dashboard:view",
@@ -408,6 +410,69 @@ async function mockJournals(page: Page, state: JournalMockState) {
     ) {
       const id = url.pathname.split("/").pop() ?? "";
       const record = byId.get(id) ?? JOURNALS[0];
+      return json(route, record);
+    }
+    return route.fallback();
+  });
+}
+
+function templateLines() {
+  return [
+    {
+      id: "00000000-0000-0000-0000-000000004901",
+      line_number: 1,
+      account_id: ACCOUNT_CASH_ID,
+      account_code: "1100",
+      account_name: "Cash at Bank",
+      description: null,
+      debit: "5000.0000",
+      credit: "0.0000",
+    },
+    {
+      id: "00000000-0000-0000-0000-000000004902",
+      line_number: 2,
+      account_id: ACCOUNT_REVENUE_ID,
+      account_code: "4100",
+      account_name: "Sales Revenue",
+      description: "Accrual revenue",
+      debit: "0.0000",
+      credit: "5000.0000",
+    },
+  ];
+}
+
+const TEMPLATES = [
+  {
+    id: TEMPLATE_ACTIVE_ID,
+    name: "Month End Accrual",
+    description: "Month end accrual",
+    is_active: true,
+    lines: templateLines(),
+  },
+  {
+    id: TEMPLATE_INACTIVE_ID,
+    name: "Old Accrual",
+    description: "Superseded accrual",
+    is_active: false,
+    lines: [],
+  },
+];
+
+async function mockJournalTemplates(page: Page) {
+  await page.route("**/api/v1/journal-templates**", async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (
+      request.method() === "GET" &&
+      url.pathname === "/api/v1/journal-templates"
+    ) {
+      return json(route, JSON.parse(pagePayload(TEMPLATES)));
+    }
+    const match = url.pathname.match(
+      /^\/api\/v1\/journal-templates\/([^/]+)$/,
+    );
+    if (request.method() === "GET" && match) {
+      const record = TEMPLATES.find((row) => row.id === match[1]) ?? TEMPLATES[0];
       return json(route, record);
     }
     return route.fallback();
@@ -831,5 +896,137 @@ test("accounts route denies a session without the view scope", async ({
 
   await expect(page.getByText("NO PERMISSION")).toBeVisible();
   await expect(page.getByText("accounting:account:view")).toBeVisible();
+});
+
+test("journal entry loads an active template and posts edited lines", async ({
+  page,
+}) => {
+  const state: JournalMockState = { postBody: null, reverseId: null };
+  await mockSession(page, FULL_PERMISSIONS);
+  await mockAccounts(page);
+  await mockJournals(page, state);
+  await mockJournalTemplates(page);
+
+  await page.goto("/finance/journals/new");
+  await expect(
+    page.getByRole("heading", { name: "NEW JOURNAL" }),
+  ).toBeVisible();
+
+  await page.getByRole("button", { name: "[ LOAD TEMPLATE ]" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(
+    dialog.getByRole("heading", { name: "SELECT TEMPLATE" }),
+  ).toBeVisible();
+  await expect(dialog.getByText("Month End Accrual", { exact: true })).toBeVisible();
+  await expect(dialog.getByText("Month end accrual", { exact: true })).toBeVisible();
+  await expect(dialog.getByText("Old Accrual")).toHaveCount(0);
+  await dialog
+    .getByRole("row")
+    .filter({ hasText: "Month End Accrual" })
+    .click();
+
+  await expect(page.locator("#journal-line-0-account")).toHaveValue(
+    "1100 · Cash at Bank",
+  );
+  await expect(page.locator("#journal-line-1-account")).toHaveValue(
+    "4100 · Sales Revenue",
+  );
+  await expect(page.locator("#journal-line-0-debit")).toHaveValue("5000.00");
+  await expect(page.locator("#journal-line-1-credit")).toHaveValue("5000.00");
+  // A null template description falls back to the account name, a typed
+  // one is kept, and the journal-level description stays untouched.
+  await expect(page.locator("#journal-line-0-description")).toHaveValue(
+    "Cash at Bank",
+  );
+  await expect(page.locator("#journal-line-1-description")).toHaveValue(
+    "Accrual revenue",
+  );
+  await expect(page.locator("#journal-description")).toHaveValue("");
+  await expect(page.getByText("[ BALANCED ]")).toBeVisible();
+  await expect(page.getByRole("button", { name: "[ POST ]" })).toBeEnabled();
+
+  await page.locator("#journal-line-0-debit").fill("6000.00");
+  await page.locator("#journal-line-1-credit").fill("6000.00");
+  await page.getByRole("button", { name: "[ POST ]" }).click();
+
+  await expect.poll(() => state.postBody).not.toBeNull();
+  const body = state.postBody as {
+    lines: { account_id: string; debit: string; credit: string }[];
+  };
+  expect(body.lines).toHaveLength(2);
+  expect(body.lines[0]).toMatchObject({
+    account_id: ACCOUNT_CASH_ID,
+    debit: "6000.00",
+    credit: "0.00",
+  });
+  expect(body.lines[1]).toMatchObject({
+    account_id: ACCOUNT_REVENUE_ID,
+    debit: "0.00",
+    credit: "6000.00",
+  });
+  await expect(page).toHaveURL(
+    new RegExp(`/finance/journals/${NEW_JOURNAL_ID}$`),
+  );
+});
+
+test("journal template load warns before replacing typed lines", async ({
+  page,
+}) => {
+  const state: JournalMockState = { postBody: null, reverseId: null };
+  await mockSession(page, FULL_PERMISSIONS);
+  await mockAccounts(page);
+  await mockJournals(page, state);
+  await mockJournalTemplates(page);
+
+  await page.goto("/finance/journals/new");
+  await expect(
+    page.getByRole("heading", { name: "NEW JOURNAL" }),
+  ).toBeVisible();
+
+  await page.locator("#journal-line-0-debit").fill("123.00");
+
+  await page.getByRole("button", { name: "[ LOAD TEMPLATE ]" }).click();
+  let dialog = page.getByRole("dialog");
+  await expect(
+    dialog.getByRole("heading", { name: "SELECT TEMPLATE" }),
+  ).toBeVisible();
+  await dialog
+    .getByRole("row")
+    .filter({ hasText: "Month End Accrual" })
+    .click();
+
+  const confirm = page.getByRole("dialog");
+  await expect(
+    confirm.getByRole("heading", { name: "REPLACE LINES" }),
+  ).toBeVisible();
+  await expect(
+    confirm.getByText(/CURRENT LINES WILL BE REPLACED/),
+  ).toBeVisible();
+  await confirm.getByRole("button", { name: "[ CANCEL ]" }).click();
+  await expect(confirm).toBeHidden();
+  await expect(page.locator("#journal-line-0-debit")).toHaveValue("123.00");
+
+  await page.getByRole("button", { name: "[ LOAD TEMPLATE ]" }).click();
+  dialog = page.getByRole("dialog");
+  await expect(
+    dialog.getByRole("heading", { name: "SELECT TEMPLATE" }),
+  ).toBeVisible();
+  await dialog
+    .getByRole("row")
+    .filter({ hasText: "Month End Accrual" })
+    .click();
+
+  await expect(
+    page
+      .getByRole("dialog")
+      .getByRole("heading", { name: "REPLACE LINES" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "[ REPLACE LINES ]" }).click();
+
+  await expect(page.locator("#journal-line-0-account")).toHaveValue(
+    "1100 · Cash at Bank",
+  );
+  await expect(page.locator("#journal-line-0-debit")).toHaveValue("5000.00");
+  await expect(page.locator("#journal-line-1-credit")).toHaveValue("5000.00");
 });
 
