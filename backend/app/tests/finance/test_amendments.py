@@ -18,6 +18,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.errors import UnprocessableError
+from app.domains.finance.ledger.models import VatRate
 from app.domains.finance.ledger.service import (
     AccountService,
     FiscalCalendarService,
@@ -324,16 +325,38 @@ def test_vat_code_delete_happy_path(admin_client: TestClient, ledger_session: Se
     assert again.status_code == 404
 
 
-def test_vat_code_delete_blocked_by_rate(admin_client: TestClient, ledger_session: Session) -> None:
+def test_vat_code_delete_cascades_rates(admin_client: TestClient, ledger_session: Session) -> None:
     vat_code = VatRateService(ledger_session).create(
         actor="test", code="RATED", name="Rated", category="standard"
     )
     VatRateService(ledger_session).create_rate(actor="test", vat_code_id=vat_code.id, rate_pct="20")
+    VatRateService(ledger_session).create_rate(actor="test", vat_code_id=vat_code.id, rate_pct="5")
+    vat_code_id = vat_code.id
     ledger_session.commit()
 
-    response = admin_client.delete(f"/api/v1/vat-codes/{vat_code.id}")
-    assert response.status_code == 409
-    assert response.json()["error"]["details"]["reason"] == "vat_rates_exist"
+    response = admin_client.delete(f"/api/v1/vat-codes/{vat_code_id}")
+    assert response.status_code == 204, response.text
+
+    ledger_session.expire_all()
+    assert VatRateService(ledger_session).get_by_code("RATED") is None
+    remaining_rates = (
+        ledger_session.execute(select(VatRate).where(VatRate.vat_code_id == vat_code_id))
+        .scalars()
+        .all()
+    )
+    assert remaining_rates == []
+    gone = admin_client.get(f"/api/v1/vat-codes/{vat_code_id}")
+    assert gone.status_code == 404
+
+    events = (
+        ledger_session.execute(
+            select(AuditEvent).where(AuditEvent.action == "finance.vat_code_deleted")
+        )
+        .scalars()
+        .all()
+    )
+    assert events
+    assert (events[-1].after_values or {}).get("deleted_rate_count") == 2
 
 
 def test_vat_code_delete_blocked_by_product_reference(

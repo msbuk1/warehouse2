@@ -1241,7 +1241,26 @@ async function mockVatCodesAmendments(
     deleteIds?: string[];
   } = {},
 ) {
-  const records = VAT_CODES.map((row) => ({ ...row, rates: [] }));
+  const records = VAT_CODES.map((row) => ({
+    ...row,
+    rates:
+      row.id === VAT_STD_ID
+        ? [
+            {
+              id: "00000000-0000-0000-0000-000000001151",
+              rate_pct: "20",
+              valid_from: null,
+              valid_to: null,
+            },
+            {
+              id: "00000000-0000-0000-0000-000000001152",
+              rate_pct: "5",
+              valid_from: null,
+              valid_to: null,
+            },
+          ]
+        : [],
+  }));
   await page.route("**/api/v1/vat-codes**", async (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -1273,7 +1292,7 @@ async function mockVatCodesAmendments(
         return errorJson(
           route,
           409,
-          "VAT code STD has rates and cannot be deleted.",
+          "VAT code cannot be deleted because a product references it.",
         );
       }
       const index = records.findIndex((row) => row.id === id);
@@ -1317,7 +1336,7 @@ test("VAT code applies-to select saves on create", async ({ page }) => {
   });
 });
 
-test("VAT code delete confirm calls DELETE and removes the row", async ({
+test("VAT code delete cascades rates: DELETE called and row gone", async ({
   page,
 }) => {
   const deleteIds: string[] = [];
@@ -1327,15 +1346,15 @@ test("VAT code delete confirm calls DELETE and removes the row", async ({
   await page.goto("/finance/vat-codes");
   const table = page.locator(".data-table");
   await expect(table.getByText("STD", { exact: true })).toBeVisible();
-  await table
-    .getByRole("row")
-    .filter({ hasText: "STD" })
-    .getByRole("button", { name: "[ DELETE ]" })
-    .click();
+  // The mocked STD code carries two rates; deleting it must still succeed.
+  const stdRow = table.getByRole("row").filter({ hasText: "STD" });
+  await expect(stdRow.getByText("02")).toBeVisible();
+  await stdRow.getByRole("button", { name: "[ DELETE ]" }).click();
   const dialog = page.getByRole("dialog");
   await expect(
     dialog.getByRole("heading", { name: "DELETE VAT CODE" }),
   ).toBeVisible();
+  await expect(dialog.getByText(/ALL ITS RATES ARE DELETED TOO/)).toBeVisible();
   await dialog.getByRole("button", { name: "[ DELETE ]" }).click();
 
   await expect.poll(() => deleteIds).toEqual([VAT_STD_ID]);
@@ -1343,7 +1362,7 @@ test("VAT code delete confirm calls DELETE and removes the row", async ({
   await expect(table.getByText("STD", { exact: true })).toHaveCount(0);
 });
 
-test("VAT code delete 409 surfaces the server message and keeps the row", async ({
+test("VAT code delete 409 on product reference surfaces the server message and keeps the row", async ({
   page,
 }) => {
   await mockSession(page, LEDGER_PERMISSIONS);
@@ -1359,6 +1378,6 @@ test("VAT code delete 409 surfaces the server message and keeps the row", async 
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "[ DELETE ]" }).click();
 
-  await expect(dialog.getByText(/has rates/)).toBeVisible();
+  await expect(dialog.getByText(/a product references it/)).toBeVisible();
   await expect(table.getByText("STD", { exact: true })).toBeVisible();
 });

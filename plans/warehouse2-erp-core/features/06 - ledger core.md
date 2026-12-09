@@ -22,6 +22,7 @@
 - **Amendment (post-build).** Account: optional `description` text column with a form field (R2R-02 as amended).
 - **Amendment (post-build).** Manual-journal posting path rejects system accounts, in addition to header/control accounts (R2R-86).
 - **Amendment (post-build).** VatCode: `applies_to` ∈ {SALES, PURCHASE, BOTH} default BOTH, validated in VAT resolution (R2R-87), with a form field. Rate-window overlap (dev DB holds imported legacy codes incl. an overlapping-rate V1) is a cutover data concern (feature 00), not a schema constraint here.
+- **Amendment (post-build).** Hard delete: accounts and VAT codes are deletable when unused (system accounts excepted); deleting a VAT code also deletes all its rates.
 
 ## Technical Implementation Steps
 

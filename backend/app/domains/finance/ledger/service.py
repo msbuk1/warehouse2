@@ -2020,23 +2020,14 @@ class VatRateService:
     def delete_vat_code(
         self, *, actor: str, vat_code_id: uuid.UUID, request_id: str | None = None
     ) -> None:
-        """Hard-delete an unused VAT code (user requirement).
+        """Hard-delete a VAT code together with all its rates (user requirement).
 
-        Blocked with a 409 when any rate exists for the code or any master
-        record (product, supplier, customer) still defaults to it.
+        Blocked with a 409 only when a master record (product, supplier,
+        customer) still defaults to the code. Rates are children of the
+        code, so they are deleted first in the same transaction (FK order).
         """
 
         vat_code = self.get(vat_code_id)
-        if (
-            self._session.execute(
-                select(VatRate.id).where(VatRate.vat_code_id == vat_code_id).limit(1)
-            ).scalar_one_or_none()
-            is not None
-        ):
-            raise ConflictError(
-                "VAT code cannot be deleted because rates exist for it.",
-                details={"field": "vat_code_id", "reason": "vat_rates_exist"},
-            )
 
         def _referenced(column: Any) -> bool:
             return self._session.execute(select(column).limit(1)).scalar_one_or_none() is not None
@@ -2052,6 +2043,15 @@ class VatRateService:
                     details={"field": "vat_code_id", "reason": "master_data_reference"},
                 )
         before = self._snapshot(vat_code)
+        rates = list(
+            self._session.execute(select(VatRate).where(VatRate.vat_code_id == vat_code_id))
+            .scalars()
+            .all()
+        )
+        deleted_rate_count = len(rates)
+        for rate in rates:
+            self._session.delete(rate)
+        self._session.flush()
         self._session.delete(vat_code)
         try:
             self._session.flush()
@@ -2067,6 +2067,7 @@ class VatRateService:
             entity_type="vat_code",
             entity_id=str(vat_code_id),
             before=before,
+            after={"deleted_rate_count": deleted_rate_count},
             request_id=request_id,
         )
         self._session.flush()

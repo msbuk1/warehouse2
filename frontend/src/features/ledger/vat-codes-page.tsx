@@ -191,7 +191,7 @@ export function VatCodesPage({ canEdit }: VatCodesPageProps) {
         title="DELETE VAT CODE"
         description={
           pendingDelete
-            ? `${pendingDelete.code} · ${pendingDelete.name}. THIS IS PERMANENT AND IS ONLY POSSIBLE WHEN THE CODE HAS NO RATES AND NO REFERENCES.`
+            ? `${pendingDelete.code} · ${pendingDelete.name}. THIS IS PERMANENT. ALL ITS RATES ARE DELETED TOO. DELETION IS BLOCKED WHILE PRODUCTS OR PARTNERS STILL USE THIS CODE.`
             : undefined
         }
         confirmLabel="[ DELETE ]"
