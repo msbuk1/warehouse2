@@ -2269,6 +2269,142 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/stock/balances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List stock balances */
+        get: operations["list_balances_api_v1_stock_balances_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock/movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post a stock movement */
+        post: operations["post_movement_api_v1_stock_movements_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock/transfers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post an inter-warehouse transfer */
+        post: operations["post_transfer_api_v1_stock_transfers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock/adjustments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post a stock adjustment */
+        post: operations["post_adjustment_api_v1_stock_adjustments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock/documents/{document_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one stock document */
+        get: operations["get_document_api_v1_stock_documents__document_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock/documents/{document_id}/reverse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reverse a posted stock document */
+        post: operations["reverse_document_api_v1_stock_documents__document_id__reverse_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock/log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the stock log */
+        get: operations["list_log_api_v1_stock_log_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock/valuation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Value stock at WAC */
+        get: operations["get_valuation_api_v1_stock_valuation_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2630,6 +2766,43 @@ export interface components {
              */
             status: "authenticated";
             user: components["schemas"]["AuthUserOut"];
+        };
+        /**
+         * BalanceOut
+         * @description One stock-on-hand row: on-hand, allocated and available separately.
+         */
+        BalanceOut: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Sku */
+            sku: string;
+            /** Product Name */
+            product_name: string;
+            /**
+             * Warehouse Id
+             * Format: uuid
+             */
+            warehouse_id: string;
+            /** Warehouse Code */
+            warehouse_code: string;
+            /**
+             * Location Id
+             * Format: uuid
+             */
+            location_id: string;
+            /** Location Code */
+            location_code: string;
+            /** Location Type */
+            location_type: string;
+            /** On Hand */
+            on_hand: string;
+            /** Allocated */
+            allocated: string;
+            /** Available */
+            available: string;
         };
         /**
          * BankDetailsOut
@@ -4439,6 +4612,12 @@ export interface components {
             data: components["schemas"]["AuditEventOut"][];
             pagination: components["schemas"]["PageMeta"];
         };
+        /** Page[BalanceOut] */
+        Page_BalanceOut_: {
+            /** Data */
+            data: components["schemas"]["BalanceOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
         /** Page[ChargeDefinitionOut] */
         Page_ChargeDefinitionOut_: {
             /** Data */
@@ -4575,6 +4754,12 @@ export interface components {
         Page_ScheduledReversalOut_: {
             /** Data */
             data: components["schemas"]["ScheduledReversalOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
+        /** Page[StockLogOut] */
+        Page_StockLogOut_: {
+            /** Data */
+            data: components["schemas"]["StockLogOut"][];
             pagination: components["schemas"]["PageMeta"];
         };
         /** Page[SupplierOut] */
@@ -5241,6 +5426,10 @@ export interface components {
             allow_negative_stock: boolean;
             /** Default Location Id */
             default_location_id: string | null;
+            /** Default Location Code */
+            default_location_code?: string | null;
+            /** Default Location Name */
+            default_location_name?: string | null;
             /** Version */
             version: number;
             /** Created By */
@@ -5689,6 +5878,271 @@ export interface components {
             on_date?: string | null;
         };
         /**
+         * StockAdjustmentLineRequest
+         * @description One adjustment line carrying an absolute counted quantity.
+         */
+        StockAdjustmentLineRequest: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /**
+             * Location Id
+             * Format: uuid
+             */
+            location_id: string;
+            /** Counted Quantity */
+            counted_quantity: number | string;
+            /** Lot Id */
+            lot_id?: string | null;
+            /** Dimensions */
+            dimensions?: {
+                [key: string]: unknown;
+            } | {
+                [key: string]: unknown;
+            }[] | null;
+        };
+        /**
+         * StockAdjustmentRequest
+         * @description Post an ADJUST document; ``reason`` is required by the service.
+         */
+        StockAdjustmentRequest: {
+            /**
+             * Warehouse Id
+             * Format: uuid
+             */
+            warehouse_id: string;
+            /** Reason */
+            reason?: string | null;
+            /** Source Type */
+            source_type?: string | null;
+            /** Source Id */
+            source_id?: string | null;
+            /** Lines */
+            lines: components["schemas"]["StockAdjustmentLineRequest"][];
+        };
+        /**
+         * StockDocumentLineOut
+         * @description A posted stock document line.
+         */
+        StockDocumentLineOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Line Number */
+            line_number: number;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Source Location Id */
+            source_location_id: string | null;
+            /** Destination Location Id */
+            destination_location_id: string | null;
+            /** Quantity */
+            quantity: string;
+            /** Counted Quantity */
+            counted_quantity: string | null;
+            /** Unit Cost */
+            unit_cost: string | null;
+            /** Lot Id */
+            lot_id: string | null;
+            /** Dimensions */
+            dimensions: {
+                [key: string]: unknown;
+            } | {
+                [key: string]: unknown;
+            }[] | null;
+        };
+        /**
+         * StockDocumentOut
+         * @description A posted (immutable) stock document with its lines.
+         */
+        StockDocumentOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Document Number */
+            document_number: string;
+            /**
+             * Document Type
+             * @enum {string}
+             */
+            document_type: "IN" | "OUT" | "MOVE" | "ADJUST";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "POSTED" | "REVERSED";
+            /**
+             * Warehouse Id
+             * Format: uuid
+             */
+            warehouse_id: string;
+            /** Source Type */
+            source_type: string | null;
+            /** Source Id */
+            source_id: string | null;
+            /** Reason */
+            reason: string | null;
+            /** Reverses Id */
+            reverses_id: string | null;
+            /** Reversed By Id */
+            reversed_by_id: string | null;
+            /** Journal Entry Id */
+            journal_entry_id: string | null;
+            /** Version */
+            version: number;
+            /** Created By */
+            created_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Lines */
+            lines: components["schemas"]["StockDocumentLineOut"][];
+        };
+        /**
+         * StockLogOut
+         * @description One append-only stock log row.
+         */
+        StockLogOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /**
+             * Location Id
+             * Format: uuid
+             */
+            location_id: string;
+            /** Lot Id */
+            lot_id: string | null;
+            /** Quantity Delta */
+            quantity_delta: string;
+            /**
+             * Movement Type
+             * @enum {string}
+             */
+            movement_type: "IN" | "OUT" | "MOVE" | "ADJUST";
+            /**
+             * Stock Document Id
+             * Format: uuid
+             */
+            stock_document_id: string;
+            /** Stock Document Line Id */
+            stock_document_line_id: string | null;
+            /** Unit Cost */
+            unit_cost: string | null;
+            /** Source Type */
+            source_type: string | null;
+            /** Source Id */
+            source_id: string | null;
+            /** Created By */
+            created_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * StockMovementLineRequest
+         * @description One IN/OUT line (``location_id``) or MOVE line (source/destination).
+         */
+        StockMovementLineRequest: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Location Id */
+            location_id?: string | null;
+            /** Source Location Id */
+            source_location_id?: string | null;
+            /** Destination Location Id */
+            destination_location_id?: string | null;
+            /** Quantity */
+            quantity: number | string;
+            /** Unit Cost */
+            unit_cost?: number | string | null;
+            /** Lot Id */
+            lot_id?: string | null;
+            /** Dimensions */
+            dimensions?: {
+                [key: string]: unknown;
+            } | {
+                [key: string]: unknown;
+            }[] | null;
+        };
+        /**
+         * StockMovementRequest
+         * @description Post an IN, OUT or intra-warehouse MOVE document.
+         */
+        StockMovementRequest: {
+            /**
+             * Movement Type
+             * @enum {string}
+             */
+            movement_type: "IN" | "OUT" | "MOVE";
+            /**
+             * Warehouse Id
+             * Format: uuid
+             */
+            warehouse_id: string;
+            /** Source Type */
+            source_type?: string | null;
+            /** Source Id */
+            source_id?: string | null;
+            /** Lines */
+            lines: components["schemas"]["StockMovementLineRequest"][];
+            /**
+             * Capacity Override
+             * @default false
+             */
+            capacity_override: boolean;
+        };
+        /**
+         * StockTransferRequest
+         * @description Post an inter-warehouse MOVE; ``warehouse_id`` is the source warehouse.
+         */
+        StockTransferRequest: {
+            /**
+             * Warehouse Id
+             * Format: uuid
+             */
+            warehouse_id: string;
+            /** Source Type */
+            source_type?: string | null;
+            /** Source Id */
+            source_id?: string | null;
+            /** Lines */
+            lines: components["schemas"]["StockMovementLineRequest"][];
+            /**
+             * Capacity Override
+             * @default false
+             */
+            capacity_override: boolean;
+        };
+        /**
          * SupplierCreateRequest
          * @description Create a supplier. Bank fields belong on the bank-details endpoint.
          */
@@ -6095,6 +6549,55 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /**
+         * ValuationOut
+         * @description Valuation rows plus the total (sum of the rounded row values).
+         */
+        ValuationOut: {
+            /** Rows */
+            rows: components["schemas"]["ValuationRowOut"][];
+            /** Total */
+            total: string;
+        };
+        /**
+         * ValuationRowOut
+         * @description One valuation row at on-hand x WAC; negatives are flagged.
+         */
+        ValuationRowOut: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Sku */
+            sku: string;
+            /**
+             * Warehouse Id
+             * Format: uuid
+             */
+            warehouse_id: string;
+            /** Warehouse Code */
+            warehouse_code: string;
+            /**
+             * Location Id
+             * Format: uuid
+             */
+            location_id: string;
+            /** Location Code */
+            location_code: string;
+            /** Location Type */
+            location_type: string;
+            /** On Hand */
+            on_hand: string;
+            /** Allocated */
+            allocated: string;
+            /** Wac */
+            wac: string;
+            /** Value */
+            value: string;
+            /** Negative Quantity */
+            negative_quantity: boolean;
         };
         /**
          * VatCodeCreateRequest
@@ -12941,6 +13444,290 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_balances_api_v1_stock_balances_get: {
+        parameters: {
+            query?: {
+                product_id?: string | null;
+                warehouse_id?: string | null;
+                location_id?: string | null;
+                negative_only?: boolean;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_BalanceOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_movement_api_v1_stock_movements_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockMovementRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockDocumentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_transfer_api_v1_stock_transfers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockTransferRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockDocumentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_adjustment_api_v1_stock_adjustments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockAdjustmentRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockDocumentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_document_api_v1_stock_documents__document_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockDocumentOut"];
+                };
+            };
+            /** @description Stock document not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reverse_document_api_v1_stock_documents__document_id__reverse_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockDocumentOut"];
+                };
+            };
+            /** @description Stock document not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_log_api_v1_stock_log_get: {
+        parameters: {
+            query?: {
+                product_id?: string | null;
+                location_id?: string | null;
+                movement_type?: string | null;
+                from?: string | null;
+                to?: string | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_StockLogOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_valuation_api_v1_stock_valuation_get: {
+        parameters: {
+            query?: {
+                warehouse_id?: string | null;
+                as_of?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValuationOut"];
+                };
             };
             /** @description Validation Error */
             422: {

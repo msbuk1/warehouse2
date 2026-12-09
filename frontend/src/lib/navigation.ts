@@ -27,7 +27,10 @@ export type NavPath =
   | "/finance/dimensions"
   | "/finance/templates"
   | "/finance/recurring"
-  | "/finance/workbench";
+  | "/finance/workbench"
+  | "/sales/price-lists"
+  | "/sales/customer-prices"
+  | "/sales/discounts";
 
 export interface NavItem {
   label: string;
@@ -96,6 +99,9 @@ export const NAV_GROUPS: NavGroup[] = [
     key: "sales",
     label: "Sales",
     items: [
+      { label: "Price Lists", to: "/sales/price-lists" },
+      { label: "Customer Prices", to: "/sales/customer-prices" },
+      { label: "Discounts", to: "/sales/discounts" },
       { label: "Sales Orders", stub: true },
       { label: "Shipments", stub: true },
       { label: "Invoices", stub: true },

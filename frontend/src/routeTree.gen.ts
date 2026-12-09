@@ -43,6 +43,9 @@ import { Route as AppMasterDataProductTypesRouteImport } from './routes/_app/mas
 import { Route as AppMasterDataSuppliersRouteImport } from './routes/_app/master-data/suppliers'
 import { Route as AppMasterDataUomsRouteImport } from './routes/_app/master-data/uoms'
 import { Route as AppMasterDataWarehousesRouteImport } from './routes/_app/master-data/warehouses'
+import { Route as AppSalesCustomerPricesRouteImport } from './routes/_app/sales/customer-prices'
+import { Route as AppSalesDiscountsRouteImport } from './routes/_app/sales/discounts'
+import { Route as AppSalesPriceListsRouteImport } from './routes/_app/sales/price-lists'
 import { Route as AppSystemSettingsRouteImport } from './routes/_app/system/settings'
 import { Route as AppAdminUsersIndexRouteImport } from './routes/_app/admin/users.index'
 import { Route as AppAdminUsersUserIdRouteImport } from './routes/_app/admin/users.$userId'
@@ -104,6 +107,15 @@ import { Route as AppMasterDataUomsNewRouteImport } from './routes/_app/master-d
 import { Route as AppMasterDataWarehousesIndexRouteImport } from './routes/_app/master-data/warehouses.index'
 import { Route as AppMasterDataWarehousesWarehouseIdRouteImport } from './routes/_app/master-data/warehouses.$warehouseId'
 import { Route as AppMasterDataWarehousesNewRouteImport } from './routes/_app/master-data/warehouses.new'
+import { Route as AppSalesCustomerPricesIndexRouteImport } from './routes/_app/sales/customer-prices.index'
+import { Route as AppSalesCustomerPricesCustomerPriceIdRouteImport } from './routes/_app/sales/customer-prices.$customerPriceId'
+import { Route as AppSalesCustomerPricesNewRouteImport } from './routes/_app/sales/customer-prices.new'
+import { Route as AppSalesDiscountsIndexRouteImport } from './routes/_app/sales/discounts.index'
+import { Route as AppSalesDiscountsDiscountIdRouteImport } from './routes/_app/sales/discounts.$discountId'
+import { Route as AppSalesDiscountsNewRouteImport } from './routes/_app/sales/discounts.new'
+import { Route as AppSalesPriceListsIndexRouteImport } from './routes/_app/sales/price-lists.index'
+import { Route as AppSalesPriceListsPriceListIdRouteImport } from './routes/_app/sales/price-lists.$priceListId'
+import { Route as AppSalesPriceListsNewRouteImport } from './routes/_app/sales/price-lists.new'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -277,6 +289,21 @@ const AppMasterDataUomsRoute = AppMasterDataUomsRouteImport.update({
 const AppMasterDataWarehousesRoute = AppMasterDataWarehousesRouteImport.update({
   id: '/master-data/warehouses',
   path: '/master-data/warehouses',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSalesCustomerPricesRoute = AppSalesCustomerPricesRouteImport.update({
+  id: '/sales/customer-prices',
+  path: '/sales/customer-prices',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSalesDiscountsRoute = AppSalesDiscountsRouteImport.update({
+  id: '/sales/discounts',
+  path: '/sales/discounts',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSalesPriceListsRoute = AppSalesPriceListsRouteImport.update({
+  id: '/sales/price-lists',
+  path: '/sales/price-lists',
   getParentRoute: () => AppRoute,
 } as any)
 const AppSystemSettingsRoute = AppSystemSettingsRouteImport.update({
@@ -626,6 +653,56 @@ const AppMasterDataWarehousesNewRoute =
     path: '/new',
     getParentRoute: () => AppMasterDataWarehousesRoute,
   } as any)
+const AppSalesCustomerPricesIndexRoute =
+  AppSalesCustomerPricesIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AppSalesCustomerPricesRoute,
+  } as any)
+const AppSalesCustomerPricesCustomerPriceIdRoute =
+  AppSalesCustomerPricesCustomerPriceIdRouteImport.update({
+    id: '/$customerPriceId',
+    path: '/$customerPriceId',
+    getParentRoute: () => AppSalesCustomerPricesRoute,
+  } as any)
+const AppSalesCustomerPricesNewRoute =
+  AppSalesCustomerPricesNewRouteImport.update({
+    id: '/new',
+    path: '/new',
+    getParentRoute: () => AppSalesCustomerPricesRoute,
+  } as any)
+const AppSalesDiscountsIndexRoute = AppSalesDiscountsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppSalesDiscountsRoute,
+} as any)
+const AppSalesDiscountsDiscountIdRoute =
+  AppSalesDiscountsDiscountIdRouteImport.update({
+    id: '/$discountId',
+    path: '/$discountId',
+    getParentRoute: () => AppSalesDiscountsRoute,
+  } as any)
+const AppSalesDiscountsNewRoute = AppSalesDiscountsNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => AppSalesDiscountsRoute,
+} as any)
+const AppSalesPriceListsIndexRoute = AppSalesPriceListsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppSalesPriceListsRoute,
+} as any)
+const AppSalesPriceListsPriceListIdRoute =
+  AppSalesPriceListsPriceListIdRouteImport.update({
+    id: '/$priceListId',
+    path: '/$priceListId',
+    getParentRoute: () => AppSalesPriceListsRoute,
+  } as any)
+const AppSalesPriceListsNewRoute = AppSalesPriceListsNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => AppSalesPriceListsRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
@@ -661,6 +738,9 @@ export interface FileRoutesByFullPath {
   '/master-data/suppliers': typeof AppMasterDataSuppliersRouteWithChildren
   '/master-data/uoms': typeof AppMasterDataUomsRouteWithChildren
   '/master-data/warehouses': typeof AppMasterDataWarehousesRouteWithChildren
+  '/sales/customer-prices': typeof AppSalesCustomerPricesRouteWithChildren
+  '/sales/discounts': typeof AppSalesDiscountsRouteWithChildren
+  '/sales/price-lists': typeof AppSalesPriceListsRouteWithChildren
   '/system/settings': typeof AppSystemSettingsRoute
   '/admin/users/$userId': typeof AppAdminUsersUserIdRoute
   '/admin/users/new': typeof AppAdminUsersNewRoute
@@ -702,6 +782,12 @@ export interface FileRoutesByFullPath {
   '/master-data/uoms/new': typeof AppMasterDataUomsNewRoute
   '/master-data/warehouses/$warehouseId': typeof AppMasterDataWarehousesWarehouseIdRoute
   '/master-data/warehouses/new': typeof AppMasterDataWarehousesNewRoute
+  '/sales/customer-prices/$customerPriceId': typeof AppSalesCustomerPricesCustomerPriceIdRoute
+  '/sales/customer-prices/new': typeof AppSalesCustomerPricesNewRoute
+  '/sales/discounts/$discountId': typeof AppSalesDiscountsDiscountIdRoute
+  '/sales/discounts/new': typeof AppSalesDiscountsNewRoute
+  '/sales/price-lists/$priceListId': typeof AppSalesPriceListsPriceListIdRoute
+  '/sales/price-lists/new': typeof AppSalesPriceListsNewRoute
   '/admin/users/': typeof AppAdminUsersIndexRoute
   '/finance/accounts/': typeof AppFinanceAccountsIndexRoute
   '/finance/charges/': typeof AppFinanceChargesIndexRoute
@@ -722,6 +808,9 @@ export interface FileRoutesByFullPath {
   '/master-data/suppliers/': typeof AppMasterDataSuppliersIndexRoute
   '/master-data/uoms/': typeof AppMasterDataUomsIndexRoute
   '/master-data/warehouses/': typeof AppMasterDataWarehousesIndexRoute
+  '/sales/customer-prices/': typeof AppSalesCustomerPricesIndexRoute
+  '/sales/discounts/': typeof AppSalesDiscountsIndexRoute
+  '/sales/price-lists/': typeof AppSalesPriceListsIndexRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
@@ -778,6 +867,12 @@ export interface FileRoutesByTo {
   '/master-data/uoms/new': typeof AppMasterDataUomsNewRoute
   '/master-data/warehouses/$warehouseId': typeof AppMasterDataWarehousesWarehouseIdRoute
   '/master-data/warehouses/new': typeof AppMasterDataWarehousesNewRoute
+  '/sales/customer-prices/$customerPriceId': typeof AppSalesCustomerPricesCustomerPriceIdRoute
+  '/sales/customer-prices/new': typeof AppSalesCustomerPricesNewRoute
+  '/sales/discounts/$discountId': typeof AppSalesDiscountsDiscountIdRoute
+  '/sales/discounts/new': typeof AppSalesDiscountsNewRoute
+  '/sales/price-lists/$priceListId': typeof AppSalesPriceListsPriceListIdRoute
+  '/sales/price-lists/new': typeof AppSalesPriceListsNewRoute
   '/admin/users': typeof AppAdminUsersIndexRoute
   '/finance/accounts': typeof AppFinanceAccountsIndexRoute
   '/finance/charges': typeof AppFinanceChargesIndexRoute
@@ -798,6 +893,9 @@ export interface FileRoutesByTo {
   '/master-data/suppliers': typeof AppMasterDataSuppliersIndexRoute
   '/master-data/uoms': typeof AppMasterDataUomsIndexRoute
   '/master-data/warehouses': typeof AppMasterDataWarehousesIndexRoute
+  '/sales/customer-prices': typeof AppSalesCustomerPricesIndexRoute
+  '/sales/discounts': typeof AppSalesDiscountsIndexRoute
+  '/sales/price-lists': typeof AppSalesPriceListsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -835,6 +933,9 @@ export interface FileRoutesById {
   '/_app/master-data/suppliers': typeof AppMasterDataSuppliersRouteWithChildren
   '/_app/master-data/uoms': typeof AppMasterDataUomsRouteWithChildren
   '/_app/master-data/warehouses': typeof AppMasterDataWarehousesRouteWithChildren
+  '/_app/sales/customer-prices': typeof AppSalesCustomerPricesRouteWithChildren
+  '/_app/sales/discounts': typeof AppSalesDiscountsRouteWithChildren
+  '/_app/sales/price-lists': typeof AppSalesPriceListsRouteWithChildren
   '/_app/system/settings': typeof AppSystemSettingsRoute
   '/_app/admin/users/$userId': typeof AppAdminUsersUserIdRoute
   '/_app/admin/users/new': typeof AppAdminUsersNewRoute
@@ -876,6 +977,12 @@ export interface FileRoutesById {
   '/_app/master-data/uoms/new': typeof AppMasterDataUomsNewRoute
   '/_app/master-data/warehouses/$warehouseId': typeof AppMasterDataWarehousesWarehouseIdRoute
   '/_app/master-data/warehouses/new': typeof AppMasterDataWarehousesNewRoute
+  '/_app/sales/customer-prices/$customerPriceId': typeof AppSalesCustomerPricesCustomerPriceIdRoute
+  '/_app/sales/customer-prices/new': typeof AppSalesCustomerPricesNewRoute
+  '/_app/sales/discounts/$discountId': typeof AppSalesDiscountsDiscountIdRoute
+  '/_app/sales/discounts/new': typeof AppSalesDiscountsNewRoute
+  '/_app/sales/price-lists/$priceListId': typeof AppSalesPriceListsPriceListIdRoute
+  '/_app/sales/price-lists/new': typeof AppSalesPriceListsNewRoute
   '/_app/admin/users/': typeof AppAdminUsersIndexRoute
   '/_app/finance/accounts/': typeof AppFinanceAccountsIndexRoute
   '/_app/finance/charges/': typeof AppFinanceChargesIndexRoute
@@ -896,6 +1003,9 @@ export interface FileRoutesById {
   '/_app/master-data/suppliers/': typeof AppMasterDataSuppliersIndexRoute
   '/_app/master-data/uoms/': typeof AppMasterDataUomsIndexRoute
   '/_app/master-data/warehouses/': typeof AppMasterDataWarehousesIndexRoute
+  '/_app/sales/customer-prices/': typeof AppSalesCustomerPricesIndexRoute
+  '/_app/sales/discounts/': typeof AppSalesDiscountsIndexRoute
+  '/_app/sales/price-lists/': typeof AppSalesPriceListsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -933,6 +1043,9 @@ export interface FileRouteTypes {
     | '/master-data/suppliers'
     | '/master-data/uoms'
     | '/master-data/warehouses'
+    | '/sales/customer-prices'
+    | '/sales/discounts'
+    | '/sales/price-lists'
     | '/system/settings'
     | '/admin/users/$userId'
     | '/admin/users/new'
@@ -974,6 +1087,12 @@ export interface FileRouteTypes {
     | '/master-data/uoms/new'
     | '/master-data/warehouses/$warehouseId'
     | '/master-data/warehouses/new'
+    | '/sales/customer-prices/$customerPriceId'
+    | '/sales/customer-prices/new'
+    | '/sales/discounts/$discountId'
+    | '/sales/discounts/new'
+    | '/sales/price-lists/$priceListId'
+    | '/sales/price-lists/new'
     | '/admin/users/'
     | '/finance/accounts/'
     | '/finance/charges/'
@@ -994,6 +1113,9 @@ export interface FileRouteTypes {
     | '/master-data/suppliers/'
     | '/master-data/uoms/'
     | '/master-data/warehouses/'
+    | '/sales/customer-prices/'
+    | '/sales/discounts/'
+    | '/sales/price-lists/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
@@ -1050,6 +1172,12 @@ export interface FileRouteTypes {
     | '/master-data/uoms/new'
     | '/master-data/warehouses/$warehouseId'
     | '/master-data/warehouses/new'
+    | '/sales/customer-prices/$customerPriceId'
+    | '/sales/customer-prices/new'
+    | '/sales/discounts/$discountId'
+    | '/sales/discounts/new'
+    | '/sales/price-lists/$priceListId'
+    | '/sales/price-lists/new'
     | '/admin/users'
     | '/finance/accounts'
     | '/finance/charges'
@@ -1070,6 +1198,9 @@ export interface FileRouteTypes {
     | '/master-data/suppliers'
     | '/master-data/uoms'
     | '/master-data/warehouses'
+    | '/sales/customer-prices'
+    | '/sales/discounts'
+    | '/sales/price-lists'
   id:
     | '__root__'
     | '/_app'
@@ -1106,6 +1237,9 @@ export interface FileRouteTypes {
     | '/_app/master-data/suppliers'
     | '/_app/master-data/uoms'
     | '/_app/master-data/warehouses'
+    | '/_app/sales/customer-prices'
+    | '/_app/sales/discounts'
+    | '/_app/sales/price-lists'
     | '/_app/system/settings'
     | '/_app/admin/users/$userId'
     | '/_app/admin/users/new'
@@ -1147,6 +1281,12 @@ export interface FileRouteTypes {
     | '/_app/master-data/uoms/new'
     | '/_app/master-data/warehouses/$warehouseId'
     | '/_app/master-data/warehouses/new'
+    | '/_app/sales/customer-prices/$customerPriceId'
+    | '/_app/sales/customer-prices/new'
+    | '/_app/sales/discounts/$discountId'
+    | '/_app/sales/discounts/new'
+    | '/_app/sales/price-lists/$priceListId'
+    | '/_app/sales/price-lists/new'
     | '/_app/admin/users/'
     | '/_app/finance/accounts/'
     | '/_app/finance/charges/'
@@ -1167,6 +1307,9 @@ export interface FileRouteTypes {
     | '/_app/master-data/suppliers/'
     | '/_app/master-data/uoms/'
     | '/_app/master-data/warehouses/'
+    | '/_app/sales/customer-prices/'
+    | '/_app/sales/discounts/'
+    | '/_app/sales/price-lists/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -1414,6 +1557,27 @@ declare module '@tanstack/react-router' {
       path: '/master-data/warehouses'
       fullPath: '/master-data/warehouses'
       preLoaderRoute: typeof AppMasterDataWarehousesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/sales/customer-prices': {
+      id: '/_app/sales/customer-prices'
+      path: '/sales/customer-prices'
+      fullPath: '/sales/customer-prices'
+      preLoaderRoute: typeof AppSalesCustomerPricesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/sales/discounts': {
+      id: '/_app/sales/discounts'
+      path: '/sales/discounts'
+      fullPath: '/sales/discounts'
+      preLoaderRoute: typeof AppSalesDiscountsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/sales/price-lists': {
+      id: '/_app/sales/price-lists'
+      path: '/sales/price-lists'
+      fullPath: '/sales/price-lists'
+      preLoaderRoute: typeof AppSalesPriceListsRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/system/settings': {
@@ -1843,6 +2007,69 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppMasterDataWarehousesNewRouteImport
       parentRoute: typeof AppMasterDataWarehousesRoute
     }
+    '/_app/sales/customer-prices/': {
+      id: '/_app/sales/customer-prices/'
+      path: '/'
+      fullPath: '/sales/customer-prices/'
+      preLoaderRoute: typeof AppSalesCustomerPricesIndexRouteImport
+      parentRoute: typeof AppSalesCustomerPricesRoute
+    }
+    '/_app/sales/customer-prices/$customerPriceId': {
+      id: '/_app/sales/customer-prices/$customerPriceId'
+      path: '/$customerPriceId'
+      fullPath: '/sales/customer-prices/$customerPriceId'
+      preLoaderRoute: typeof AppSalesCustomerPricesCustomerPriceIdRouteImport
+      parentRoute: typeof AppSalesCustomerPricesRoute
+    }
+    '/_app/sales/customer-prices/new': {
+      id: '/_app/sales/customer-prices/new'
+      path: '/new'
+      fullPath: '/sales/customer-prices/new'
+      preLoaderRoute: typeof AppSalesCustomerPricesNewRouteImport
+      parentRoute: typeof AppSalesCustomerPricesRoute
+    }
+    '/_app/sales/discounts/': {
+      id: '/_app/sales/discounts/'
+      path: '/'
+      fullPath: '/sales/discounts/'
+      preLoaderRoute: typeof AppSalesDiscountsIndexRouteImport
+      parentRoute: typeof AppSalesDiscountsRoute
+    }
+    '/_app/sales/discounts/$discountId': {
+      id: '/_app/sales/discounts/$discountId'
+      path: '/$discountId'
+      fullPath: '/sales/discounts/$discountId'
+      preLoaderRoute: typeof AppSalesDiscountsDiscountIdRouteImport
+      parentRoute: typeof AppSalesDiscountsRoute
+    }
+    '/_app/sales/discounts/new': {
+      id: '/_app/sales/discounts/new'
+      path: '/new'
+      fullPath: '/sales/discounts/new'
+      preLoaderRoute: typeof AppSalesDiscountsNewRouteImport
+      parentRoute: typeof AppSalesDiscountsRoute
+    }
+    '/_app/sales/price-lists/': {
+      id: '/_app/sales/price-lists/'
+      path: '/'
+      fullPath: '/sales/price-lists/'
+      preLoaderRoute: typeof AppSalesPriceListsIndexRouteImport
+      parentRoute: typeof AppSalesPriceListsRoute
+    }
+    '/_app/sales/price-lists/$priceListId': {
+      id: '/_app/sales/price-lists/$priceListId'
+      path: '/$priceListId'
+      fullPath: '/sales/price-lists/$priceListId'
+      preLoaderRoute: typeof AppSalesPriceListsPriceListIdRouteImport
+      parentRoute: typeof AppSalesPriceListsRoute
+    }
+    '/_app/sales/price-lists/new': {
+      id: '/_app/sales/price-lists/new'
+      path: '/new'
+      fullPath: '/sales/price-lists/new'
+      preLoaderRoute: typeof AppSalesPriceListsNewRouteImport
+      parentRoute: typeof AppSalesPriceListsRoute
+    }
   }
 }
 
@@ -2189,6 +2416,55 @@ const AppMasterDataWarehousesRouteWithChildren =
     AppMasterDataWarehousesRouteChildren,
   )
 
+interface AppSalesCustomerPricesRouteChildren {
+  AppSalesCustomerPricesCustomerPriceIdRoute: typeof AppSalesCustomerPricesCustomerPriceIdRoute
+  AppSalesCustomerPricesNewRoute: typeof AppSalesCustomerPricesNewRoute
+  AppSalesCustomerPricesIndexRoute: typeof AppSalesCustomerPricesIndexRoute
+}
+
+const AppSalesCustomerPricesRouteChildren: AppSalesCustomerPricesRouteChildren =
+  {
+    AppSalesCustomerPricesCustomerPriceIdRoute:
+      AppSalesCustomerPricesCustomerPriceIdRoute,
+    AppSalesCustomerPricesNewRoute: AppSalesCustomerPricesNewRoute,
+    AppSalesCustomerPricesIndexRoute: AppSalesCustomerPricesIndexRoute,
+  }
+
+const AppSalesCustomerPricesRouteWithChildren =
+  AppSalesCustomerPricesRoute._addFileChildren(
+    AppSalesCustomerPricesRouteChildren,
+  )
+
+interface AppSalesDiscountsRouteChildren {
+  AppSalesDiscountsDiscountIdRoute: typeof AppSalesDiscountsDiscountIdRoute
+  AppSalesDiscountsNewRoute: typeof AppSalesDiscountsNewRoute
+  AppSalesDiscountsIndexRoute: typeof AppSalesDiscountsIndexRoute
+}
+
+const AppSalesDiscountsRouteChildren: AppSalesDiscountsRouteChildren = {
+  AppSalesDiscountsDiscountIdRoute: AppSalesDiscountsDiscountIdRoute,
+  AppSalesDiscountsNewRoute: AppSalesDiscountsNewRoute,
+  AppSalesDiscountsIndexRoute: AppSalesDiscountsIndexRoute,
+}
+
+const AppSalesDiscountsRouteWithChildren =
+  AppSalesDiscountsRoute._addFileChildren(AppSalesDiscountsRouteChildren)
+
+interface AppSalesPriceListsRouteChildren {
+  AppSalesPriceListsPriceListIdRoute: typeof AppSalesPriceListsPriceListIdRoute
+  AppSalesPriceListsNewRoute: typeof AppSalesPriceListsNewRoute
+  AppSalesPriceListsIndexRoute: typeof AppSalesPriceListsIndexRoute
+}
+
+const AppSalesPriceListsRouteChildren: AppSalesPriceListsRouteChildren = {
+  AppSalesPriceListsPriceListIdRoute: AppSalesPriceListsPriceListIdRoute,
+  AppSalesPriceListsNewRoute: AppSalesPriceListsNewRoute,
+  AppSalesPriceListsIndexRoute: AppSalesPriceListsIndexRoute,
+}
+
+const AppSalesPriceListsRouteWithChildren =
+  AppSalesPriceListsRoute._addFileChildren(AppSalesPriceListsRouteChildren)
+
 interface AppRouteChildren {
   AppAuditRoute: typeof AppAuditRoute
   AppDeniedRoute: typeof AppDeniedRoute
@@ -2220,6 +2496,9 @@ interface AppRouteChildren {
   AppMasterDataSuppliersRoute: typeof AppMasterDataSuppliersRouteWithChildren
   AppMasterDataUomsRoute: typeof AppMasterDataUomsRouteWithChildren
   AppMasterDataWarehousesRoute: typeof AppMasterDataWarehousesRouteWithChildren
+  AppSalesCustomerPricesRoute: typeof AppSalesCustomerPricesRouteWithChildren
+  AppSalesDiscountsRoute: typeof AppSalesDiscountsRouteWithChildren
+  AppSalesPriceListsRoute: typeof AppSalesPriceListsRouteWithChildren
   AppSystemSettingsRoute: typeof AppSystemSettingsRoute
 }
 
@@ -2257,6 +2536,9 @@ const AppRouteChildren: AppRouteChildren = {
   AppMasterDataSuppliersRoute: AppMasterDataSuppliersRouteWithChildren,
   AppMasterDataUomsRoute: AppMasterDataUomsRouteWithChildren,
   AppMasterDataWarehousesRoute: AppMasterDataWarehousesRouteWithChildren,
+  AppSalesCustomerPricesRoute: AppSalesCustomerPricesRouteWithChildren,
+  AppSalesDiscountsRoute: AppSalesDiscountsRouteWithChildren,
+  AppSalesPriceListsRoute: AppSalesPriceListsRouteWithChildren,
   AppSystemSettingsRoute: AppSystemSettingsRoute,
 }
 
