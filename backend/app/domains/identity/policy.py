@@ -488,7 +488,61 @@ PERMISSION_CATALOGUE: tuple[PermissionDefinition, ...] = (
         "Skip recurring journal runs",
         "Skip a suggested recurring journal run with a reason.",
     ),
+    # Accounting dimension scopes (feature 06D, DIM-01..08). The override
+    # scope is catalogued now for the document-line endpoints; like
+    # charges:override it starts in no role bundle.
+    PermissionDefinition(
+        "accounting:dimension:view",
+        "accounting",
+        "View accounting dimensions",
+        "Read dimensions, their values and master defaults.",
+    ),
+    PermissionDefinition(
+        "accounting:dimension:edit",
+        "accounting",
+        "Manage accounting dimensions",
+        "Create, update and deactivate dimensions and set master defaults.",
+    ),
+    PermissionDefinition(
+        "accounting:dimension:value:view",
+        "accounting",
+        "View dimension values",
+        "Read the values owned by a dimension.",
+    ),
+    PermissionDefinition(
+        "accounting:dimension:value:edit",
+        "accounting",
+        "Manage dimension values",
+        "Create, update and deactivate dimension values.",
+    ),
+    PermissionDefinition(
+        "accounting:dimension:override",
+        "accounting",
+        "Override dimension values",
+        "Override a resolved dimension value on a document line, with a reason.",
+    ),
     PermissionDefinition("reports:view", "reports", "View reports", "Run read-only reports."),
+    # Document charge scopes (feature 06C, X-28). charges:override has no
+    # route yet: it is catalogued now for the document-charge endpoints of
+    # features 09/11/15/17, but no role bundle below carries it.
+    PermissionDefinition(
+        "charges:definition:view",
+        "charges",
+        "View charge definitions",
+        "Read charge definitions and their effective accounts.",
+    ),
+    PermissionDefinition(
+        "charges:definition:edit",
+        "charges",
+        "Manage charge definitions",
+        "Create, update and deactivate charge definitions.",
+    ),
+    PermissionDefinition(
+        "charges:override",
+        "charges",
+        "Override document charges",
+        "Override a calculated document charge amount with a reason.",
+    ),
     PermissionDefinition(
         "system:admin", "system", "System administration", "Administer system configuration."
     ),
@@ -598,6 +652,12 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "accounting:recurring:edit",
             "accounting:recurring:post",
             "accounting:recurring:skip",
+            "accounting:dimension:view",
+            "accounting:dimension:edit",
+            "accounting:dimension:value:view",
+            "accounting:dimension:value:edit",
+            "charges:definition:view",
+            "charges:definition:edit",
             "accounting:payment:run",
             "accounting:payment:pay",
             "purchasing:view",
@@ -633,6 +693,7 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "sales:order:create",
             "sales:order:confirm",
             "sales:shipment:create",
+            "charges:definition:view",
             "partners:view",
             "partners:supplier:view",
             "partners:supplier:edit",
@@ -680,6 +741,9 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "accounting:determination:simulate",
             "accounting:template:view",
             "accounting:recurring:view",
+            "accounting:dimension:view",
+            "accounting:dimension:value:view",
+            "charges:definition:view",
             "reports:view",
         }
     ),
@@ -767,7 +831,7 @@ ROLE_DEFINITIONS: tuple[dict[str, object], ...] = (
 
 ROLE_PERMISSION_BUNDLES: dict[str, frozenset[str]] = _ROLE_PERMISSIONS
 
-PERMISSION_CATALOGUE_VERSION = "2026-12-09.3"
+PERMISSION_CATALOGUE_VERSION = "2026-12-09.5"
 
 assert {definition.code for definition in PERMISSION_CATALOGUE} >= BREAK_GLASS_WITHHELD_PERMISSIONS
 

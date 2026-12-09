@@ -21,6 +21,14 @@ if TYPE_CHECKING:
         ProductType,
         Uom,
     )
+    from app.domains.charges.models import ChargeDefinition, DocumentChargeMixin
+    from app.domains.finance.dimensions.models import (
+        Dimension,
+        DimensionDefault,
+        DimensionedLineMixin,
+        DimensionValue,
+        JournalLineDimension,
+    )
     from app.domains.finance.ledger.models import (
         Account,
         AccountDeterminationRule,
@@ -82,10 +90,16 @@ __all__ = [
     "ApprovalThreshold",
     "AuditEvent",
     "Base",
+    "ChargeDefinition",
     "CompanyAccountingSetting",
     "Customer",
     "CustomerBankDetails",
     "CustomerGroup",
+    "Dimension",
+    "DimensionDefault",
+    "DimensionValue",
+    "DimensionedLineMixin",
+    "DocumentChargeMixin",
     "DocumentMixin",
     "DocumentSequence",
     "FiscalYear",
@@ -95,6 +109,7 @@ __all__ = [
     "Job",
     "JournalEntry",
     "JournalLine",
+    "JournalLineDimension",
     "JournalTemplate",
     "JournalTemplateLine",
     "Location",
@@ -162,6 +177,18 @@ _PARTNER_EXPORTS = frozenset(
     }
 )
 
+_CHARGES_EXPORTS = frozenset({"ChargeDefinition", "DocumentChargeMixin"})
+
+_DIMENSION_EXPORTS = frozenset(
+    {
+        "Dimension",
+        "DimensionDefault",
+        "DimensionValue",
+        "DimensionedLineMixin",
+        "JournalLineDimension",
+    }
+)
+
 _LEDGER_EXPORTS = frozenset(
     {
         "Account",
@@ -222,6 +249,14 @@ def __getattr__(name: str) -> Any:
         from app.domains.partners import models as partner_models
 
         return getattr(partner_models, name)
+    if name in _CHARGES_EXPORTS:
+        from app.domains.charges import models as charges_models
+
+        return getattr(charges_models, name)
+    if name in _DIMENSION_EXPORTS:
+        from app.domains.finance.dimensions import models as dimension_models
+
+        return getattr(dimension_models, name)
     if name in _LEDGER_EXPORTS:
         from app.domains.finance.ledger import models as ledger_models
 

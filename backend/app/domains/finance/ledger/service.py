@@ -23,6 +23,12 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, NotFoundError, UnprocessableError
 from app.domains.catalog.models import Product
+from app.domains.finance.dimensions.models import (
+    Dimension,
+    DimensionValue,
+    JournalLineDimension,
+)
+from app.domains.finance.dimensions.services import DimensionValidationService
 from app.domains.finance.ledger.determination import ROLE_METADATA, seed_determination_defaults
 from app.domains.finance.ledger.models import (
     ACCOUNT_TYPES,
@@ -1356,6 +1362,9 @@ class _ValidatedLine:
     debit: Decimal
     credit: Decimal
     description: str | None
+    # Unvalidated explicit dimension map (feature 06D); validated and
+    # required-default-filled in JournalPostingService.post before insert.
+    raw_dimensions: Any = None
 
 
 def _line_field(line: Any, name: str) -> Any:
@@ -1501,6 +1510,11 @@ class JournalPostingService:
         validated = self._validate_lines(
             lines, allow_control=allow_control, allow_system=allow_system
         )
+        # Feature 06D (DIM-03, DIM-05): validate the explicit dimension maps,
+        # fill required dimensions from their dimension defaults (source
+        # DEFAULT) and reject any still-missing required dimension before
+        # anything is inserted.
+        resolved_dimensions = self._resolve_line_dimensions(validated)
         journal_number = DocumentNumberService(self._session).next_number("JOURNAL", document_date)
         entry = _insert_journal(
             self._session,
@@ -1530,6 +1544,24 @@ class JournalPostingService:
                 json_safe(determination.trace) if determination is not None else None
             ),
         )
+        # Snapshot the resolved dimension map onto the posted lines (DIM-05);
+        # explicit values carry source LINE, required-default fills DEFAULT.
+        for journal_line, line_dimensions in zip(entry.lines, resolved_dimensions, strict=True):
+            for dimension, value, source in line_dimensions:
+                # Assign through the relationship (not the raw FK) so the
+                # already-loaded lines collection stays in sync for the
+                # response serialisation in the same session.
+                self._session.add(
+                    JournalLineDimension(
+                        journal_line=journal_line,
+                        dimension_id=dimension.id,
+                        value_id=value.id,
+                        dimension_code=dimension.code,
+                        value_code=value.code,
+                        source=source,
+                    )
+                )
+        self._session.flush()
         self._audit.record(
             actor=login,
             action="finance.journal_posted",
@@ -1614,6 +1646,22 @@ class JournalPostingService:
                 for line in list(original.lines)
             ],
         )
+        # Feature 06D (DIM-02): the reversal carries copies of the original
+        # captured dimensions, source included, so the posted history of
+        # both entries stays analysable and immutable.
+        for new_line, old_line in zip(entry.lines, list(original.lines), strict=True):
+            for old_dimension in list(old_line.dimensions):
+                self._session.add(
+                    JournalLineDimension(
+                        journal_line=new_line,
+                        dimension_id=old_dimension.dimension_id,
+                        value_id=old_dimension.value_id,
+                        dimension_code=old_dimension.dimension_code,
+                        value_code=old_dimension.value_code,
+                        source=old_dimension.source,
+                    )
+                )
+        self._session.flush()
         original.status = "REVERSED"
         original.reversed_by_id = entry.id
         original.version += 1
@@ -1888,6 +1936,61 @@ class JournalPostingService:
             return None, "Amounts must have at most 2 decimal places."
         return value, None
 
+    def _resolve_line_dimensions(
+        self, validated: builtins.list[_ValidatedLine]
+    ) -> builtins.list[builtins.list[tuple[Dimension, DimensionValue, str]]]:
+        """Validate explicit maps, fill required defaults, enforce required dims (06D).
+
+        Explicit values keep source ``LINE`` and are never overwritten. A
+        dimension default fills a gap only when the dimension is required
+        (``required_for != NONE``) for that line's account type; optional
+        dimensions capture explicit values only. Any still-missing
+        required dimension rejects the posting naming dimension and line.
+        """
+
+        validation = DimensionValidationService(self._session)
+        dimensions_by_id: dict[uuid.UUID, Dimension] = {}
+        values_by_line: builtins.list[dict[uuid.UUID, DimensionValue]] = []
+        sources_by_line: builtins.list[dict[uuid.UUID, str]] = []
+        for index, line in enumerate(validated, start=1):
+            pairs = validation.validate_map(line.raw_dimensions, line_label=f"Line {index}")
+            values: dict[uuid.UUID, DimensionValue] = {}
+            sources: dict[uuid.UUID, str] = {}
+            for dimension, value in pairs:
+                dimensions_by_id[dimension.id] = dimension
+                values[dimension.id] = value
+                sources[dimension.id] = "LINE"
+            values_by_line.append(values)
+            sources_by_line.append(sources)
+        for index, line in enumerate(validated):
+            for dimension in validation.required_dimensions_for(line.account.account_type):
+                if dimension.id in values_by_line[index] or dimension.default_value_id is None:
+                    continue
+                default = self._session.get(DimensionValue, dimension.default_value_id)
+                if default is None or not default.is_active or default.dimension_id != dimension.id:
+                    continue
+                dimensions_by_id[dimension.id] = dimension
+                values_by_line[index][dimension.id] = default
+                sources_by_line[index][dimension.id] = "DEFAULT"
+        validation.check_required(
+            [line.account.account_type for line in validated],
+            {
+                index: {dim_id: value.id for dim_id, value in values.items()}
+                for index, values in enumerate(values_by_line, start=1)
+            },
+        )
+        resolved: builtins.list[builtins.list[tuple[Dimension, DimensionValue, str]]] = []
+        for index, values in enumerate(values_by_line):
+            resolved.append(
+                [
+                    (dimensions_by_id[dim_id], value, sources_by_line[index][dim_id])
+                    for dim_id, value in sorted(
+                        values.items(), key=lambda item: dimensions_by_id[item[0]].code
+                    )
+                ]
+            )
+        return resolved
+
     def _validate_lines(
         self, lines: Iterable[Any], *, allow_control: bool, allow_system: bool = False
     ) -> builtins.list[_ValidatedLine]:
@@ -1969,6 +2072,7 @@ class JournalPostingService:
                         if description_value is not None
                         else None
                     ),
+                    raw_dimensions=_line_field(raw, "dimensions"),
                 )
             )
             total_debit += debit

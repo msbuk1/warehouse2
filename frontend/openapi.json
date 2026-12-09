@@ -8712,6 +8712,23 @@
             }
           },
           {
+            "name": "charge_definition_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Charge Definition Id"
+            }
+          },
+          {
             "name": "page",
             "in": "query",
             "required": false,
@@ -9155,6 +9172,23 @@
                 }
               ],
               "title": "Country"
+            }
+          },
+          {
+            "name": "charge_definition_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Charge Definition Id"
             }
           },
           {
@@ -10374,6 +10408,1262 @@
           },
           "404": {
             "description": "No scheduled reversal for this journal."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/charge-definitions": {
+      "get": {
+        "tags": [
+          "charges"
+        ],
+        "summary": "List charge definitions",
+        "operationId": "list_charge_definitions_api_v1_charge_definitions_get",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Search"
+            }
+          },
+          {
+            "name": "is_active",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Is Active"
+            }
+          },
+          {
+            "name": "side",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 10
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Side"
+            }
+          },
+          {
+            "name": "basis",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 10
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Basis"
+            }
+          },
+          {
+            "name": "applies_per",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 10
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Applies Per"
+            }
+          },
+          {
+            "name": "account_role",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 30
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Account Role"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Page Size"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Filter"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_ChargeDefinitionOut_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "charges"
+        ],
+        "summary": "Create a charge definition",
+        "operationId": "create_charge_definition_api_v1_charge_definitions_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChargeDefinitionCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChargeDefinitionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/charge-definitions/calculate": {
+      "post": {
+        "tags": [
+          "charges"
+        ],
+        "summary": "Preview a charge calculation",
+        "description": "Authoritative preview for the charges panel: calculates exactly as a\ndocument snapshot would, resolves the effective account, writes nothing.",
+        "operationId": "calculate_charge_definition_api_v1_charge_definitions_calculate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChargeCalculateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChargeCalculateOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Charge definition not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/charge-definitions/{definition_id}": {
+      "get": {
+        "tags": [
+          "charges"
+        ],
+        "summary": "Get one charge definition",
+        "operationId": "get_charge_definition_api_v1_charge_definitions__definition_id__get",
+        "parameters": [
+          {
+            "name": "definition_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Definition Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChargeDefinitionOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Charge definition not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "charges"
+        ],
+        "summary": "Update a charge definition",
+        "operationId": "update_charge_definition_api_v1_charge_definitions__definition_id__patch",
+        "parameters": [
+          {
+            "name": "definition_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Definition Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChargeDefinitionUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChargeDefinitionOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Charge definition not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/charge-definitions/{definition_id}/deactivate": {
+      "post": {
+        "tags": [
+          "charges"
+        ],
+        "summary": "Deactivate a charge definition",
+        "operationId": "deactivate_charge_definition_api_v1_charge_definitions__definition_id__deactivate_post",
+        "parameters": [
+          {
+            "name": "definition_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Definition Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/_DeactivateBody"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChargeDefinitionOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Charge definition not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/charge-definitions/{definition_id}/effective-account": {
+      "get": {
+        "tags": [
+          "charges"
+        ],
+        "summary": "Effective account for a charge definition",
+        "operationId": "get_effective_account_api_v1_charge_definitions__definition_id__effective_account_get",
+        "parameters": [
+          {
+            "name": "definition_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Definition Id"
+            }
+          },
+          {
+            "name": "on_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "On Date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EffectiveAccountOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Charge definition not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dimensions/resolve": {
+      "post": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "Resolve a dimension value (preview)",
+        "operationId": "resolve_dimension_api_v1_dimensions_resolve_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DimensionResolveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DimensionResolveOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dimensions": {
+      "get": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "List dimensions",
+        "operationId": "list_dimensions_api_v1_dimensions_get",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Search"
+            }
+          },
+          {
+            "name": "is_active",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Is Active"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Page Size"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Filter"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_DimensionOut_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "Create a dimension",
+        "operationId": "create_dimension_api_v1_dimensions_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DimensionCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DimensionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dimensions/{dimension_id}": {
+      "get": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "Get one dimension",
+        "operationId": "get_dimension_api_v1_dimensions__dimension_id__get",
+        "parameters": [
+          {
+            "name": "dimension_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dimension Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DimensionOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Dimension not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "Update a dimension",
+        "operationId": "update_dimension_api_v1_dimensions__dimension_id__patch",
+        "parameters": [
+          {
+            "name": "dimension_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dimension Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DimensionUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DimensionOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Dimension not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dimensions/{dimension_id}/deactivate": {
+      "post": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "Deactivate a dimension",
+        "operationId": "deactivate_dimension_api_v1_dimensions__dimension_id__deactivate_post",
+        "parameters": [
+          {
+            "name": "dimension_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dimension Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/_DeactivateBody"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DimensionOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Dimension not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dimensions/{dimension_id}/values": {
+      "get": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "List dimension values",
+        "operationId": "list_dimension_values_api_v1_dimensions__dimension_id__values_get",
+        "parameters": [
+          {
+            "name": "dimension_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dimension Id"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Page Size"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Filter"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_DimensionValueOut_"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Dimension not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "Create a dimension value",
+        "operationId": "create_dimension_value_api_v1_dimensions__dimension_id__values_post",
+        "parameters": [
+          {
+            "name": "dimension_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dimension Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DimensionValueCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DimensionValueOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Dimension not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dimensions/{dimension_id}/values/{value_id}": {
+      "patch": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "Update a dimension value",
+        "operationId": "update_dimension_value_api_v1_dimensions__dimension_id__values__value_id__patch",
+        "parameters": [
+          {
+            "name": "dimension_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dimension Id"
+            }
+          },
+          {
+            "name": "value_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Value Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DimensionValueUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DimensionValueOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Dimension or value not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dimensions/{dimension_id}/values/{value_id}/deactivate": {
+      "post": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "Deactivate a dimension value",
+        "operationId": "deactivate_dimension_value_api_v1_dimensions__dimension_id__values__value_id__deactivate_post",
+        "parameters": [
+          {
+            "name": "dimension_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dimension Id"
+            }
+          },
+          {
+            "name": "value_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Value Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/_DeactivateBody"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DimensionValueOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Dimension or value not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dimension-defaults": {
+      "get": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "Get a master record's dimension defaults",
+        "operationId": "get_dimension_defaults_api_v1_dimension_defaults_get",
+        "parameters": [
+          {
+            "name": "owner_type",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 20,
+              "title": "Owner Type"
+            }
+          },
+          {
+            "name": "owner_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Owner Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DimensionDefaultsOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Master record not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "Set a master record's dimension defaults",
+        "operationId": "put_dimension_defaults_api_v1_dimension_defaults_put",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DimensionDefaultsPutRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DimensionDefaultsOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Master record not found."
           },
           "422": {
             "description": "Validation Error",
@@ -11905,6 +13195,623 @@
         ],
         "title": "ChangePasswordRequest"
       },
+      "ChargeCalculateLineRequest": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "quantity_stock": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Quantity Stock"
+          },
+          "is_stock": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Stock"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "quantity_stock"
+        ],
+        "title": "ChargeCalculateLineRequest",
+        "description": "One stock-converted line for the calculate preview.\n\n``quantity_stock`` is the stock-converted quantity (O2C-38), sent as a\ndecimal string; ``is_stock`` overrides the product-type stock exclusion."
+      },
+      "ChargeCalculateOut": {
+        "properties": {
+          "definition_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Definition Id"
+          },
+          "basis_quantity": {
+            "type": "string",
+            "title": "Basis Quantity"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          },
+          "vat_code_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vat Code Id"
+          },
+          "vat_rate_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vat Rate Pct"
+          },
+          "account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id"
+          },
+          "account_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Code"
+          },
+          "account_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Name"
+          },
+          "account_role": {
+            "type": "string",
+            "title": "Account Role"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "rule_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule Id"
+          },
+          "trace": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Trace"
+          }
+        },
+        "type": "object",
+        "required": [
+          "definition_id",
+          "basis_quantity",
+          "amount",
+          "vat_code_id",
+          "vat_rate_pct",
+          "account_id",
+          "account_code",
+          "account_name",
+          "account_role",
+          "source",
+          "rule_id"
+        ],
+        "title": "ChargeCalculateOut",
+        "description": "The authoritative preview: calculated amounts as decimal strings plus\nthe effective account (UNRESOLVED shape when nothing resolves)."
+      },
+      "ChargeCalculateRequest": {
+        "properties": {
+          "definition_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Definition Id"
+          },
+          "document_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Date"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/ChargeCalculateLineRequest"
+            },
+            "type": "array",
+            "title": "Lines"
+          },
+          "fulfilled_quantities": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fulfilled Quantities"
+          }
+        },
+        "type": "object",
+        "required": [
+          "definition_id"
+        ],
+        "title": "ChargeCalculateRequest",
+        "description": "Preview a charge calculation without writing anything (X-28)."
+      },
+      "ChargeDefinitionCreateRequest": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 30,
+            "minLength": 1,
+            "title": "Code"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "SALES",
+              "PURCHASE"
+            ],
+            "title": "Side"
+          },
+          "basis": {
+            "type": "string",
+            "enum": [
+              "FLAT",
+              "WEIGHT",
+              "VOLUME"
+            ],
+            "title": "Basis"
+          },
+          "applies_per": {
+            "type": "string",
+            "enum": [
+              "ORDER",
+              "SHIPMENT",
+              "RECEIPT"
+            ],
+            "title": "Applies Per"
+          },
+          "rate": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Rate"
+          },
+          "vat_code_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vat Code Id"
+          },
+          "account_role": {
+            "type": "string",
+            "enum": [
+              "PURCHASE_EXPENSE",
+              "FREIGHT_IN",
+              "SALES_REVENUE"
+            ],
+            "title": "Account Role"
+          },
+          "valid_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid From"
+          },
+          "valid_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid To"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "side",
+          "basis",
+          "applies_per",
+          "rate",
+          "account_role"
+        ],
+        "title": "ChargeDefinitionCreateRequest",
+        "description": "Create a charge definition."
+      },
+      "ChargeDefinitionOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "side": {
+            "type": "string",
+            "title": "Side"
+          },
+          "basis": {
+            "type": "string",
+            "title": "Basis"
+          },
+          "applies_per": {
+            "type": "string",
+            "title": "Applies Per"
+          },
+          "rate": {
+            "type": "string",
+            "title": "Rate"
+          },
+          "vat_code_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vat Code Id"
+          },
+          "account_role": {
+            "type": "string",
+            "title": "Account Role"
+          },
+          "valid_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid From"
+          },
+          "valid_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid To"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "created_by": {
+            "type": "string",
+            "title": "Created By"
+          },
+          "updated_by": {
+            "type": "string",
+            "title": "Updated By"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "description",
+          "side",
+          "basis",
+          "applies_per",
+          "rate",
+          "vat_code_id",
+          "account_role",
+          "valid_from",
+          "valid_to",
+          "is_active",
+          "version",
+          "created_by",
+          "updated_by",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "ChargeDefinitionOut",
+        "description": "A charge definition as returned by the API."
+      },
+      "ChargeDefinitionUpdateRequest": {
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 30,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "side": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "SALES",
+                  "PURCHASE"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Side"
+          },
+          "basis": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "FLAT",
+                  "WEIGHT",
+                  "VOLUME"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Basis"
+          },
+          "applies_per": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "ORDER",
+                  "SHIPMENT",
+                  "RECEIPT"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Applies Per"
+          },
+          "rate": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate"
+          },
+          "vat_code_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vat Code Id"
+          },
+          "account_role": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "PURCHASE_EXPENSE",
+                  "FREIGHT_IN",
+                  "SALES_REVENUE"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Role"
+          },
+          "valid_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid From"
+          },
+          "valid_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid To"
+          },
+          "is_active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Active"
+          }
+        },
+        "type": "object",
+        "title": "ChargeDefinitionUpdateRequest",
+        "description": "Change editable charge-definition fields; omitted fields are unchanged.\n\n``code`` may be echoed back unchanged but never altered (X-20)."
+      },
       "CleanupStatusOut": {
         "properties": {
           "last_run_at": {
@@ -13011,6 +14918,18 @@
             ],
             "title": "Country"
           },
+          "charge_definition_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Charge Definition Id"
+          },
           "priority": {
             "type": "integer",
             "title": "Priority",
@@ -13165,6 +15084,18 @@
             ],
             "title": "Country"
           },
+          "charge_definition_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Charge Definition Id"
+          },
           "account_id": {
             "type": "string",
             "format": "uuid",
@@ -13256,6 +15187,7 @@
           "customer_id",
           "customer_group_id",
           "country",
+          "charge_definition_id",
           "account_id",
           "account_code",
           "account_name",
@@ -13426,6 +15358,18 @@
             ],
             "title": "Country"
           },
+          "charge_definition_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Charge Definition Id"
+          },
           "priority": {
             "anyOf": [
               {
@@ -13488,6 +15432,484 @@
         "type": "object",
         "title": "DeterminationRuleUpdateRequest",
         "description": "Change editable rule fields; omitted fields keep their stored value."
+      },
+      "DimensionCreateRequest": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 30,
+            "minLength": 1,
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "required_for": {
+            "type": "string",
+            "enum": [
+              "NONE",
+              "PL_ONLY",
+              "ALL"
+            ],
+            "title": "Required For"
+          },
+          "default_value_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Value Id"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "required_for"
+        ],
+        "title": "DimensionCreateRequest",
+        "description": "Create a dimension; its default value is set afterwards via PATCH."
+      },
+      "DimensionDefaultEntry": {
+        "properties": {
+          "dimension_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Dimension Id"
+          },
+          "value_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dimension_id"
+        ],
+        "title": "DimensionDefaultEntry",
+        "description": "One dimension default for an owner; a null ``value_id`` deletes it."
+      },
+      "DimensionDefaultsOut": {
+        "properties": {
+          "owner_type": {
+            "type": "string",
+            "title": "Owner Type"
+          },
+          "owner_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Owner Id"
+          },
+          "defaults": {
+            "items": {
+              "$ref": "#/components/schemas/DimensionDefaultEntry"
+            },
+            "type": "array",
+            "title": "Defaults"
+          }
+        },
+        "type": "object",
+        "required": [
+          "owner_type",
+          "owner_id"
+        ],
+        "title": "DimensionDefaultsOut",
+        "description": "The dimension defaults currently stored for one master record."
+      },
+      "DimensionDefaultsPutRequest": {
+        "properties": {
+          "owner_type": {
+            "type": "string",
+            "enum": [
+              "customer",
+              "supplier",
+              "product",
+              "warehouse"
+            ],
+            "title": "Owner Type"
+          },
+          "owner_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Owner Id"
+          },
+          "defaults": {
+            "items": {
+              "$ref": "#/components/schemas/DimensionDefaultEntry"
+            },
+            "type": "array",
+            "title": "Defaults"
+          }
+        },
+        "type": "object",
+        "required": [
+          "owner_type",
+          "owner_id"
+        ],
+        "title": "DimensionDefaultsPutRequest",
+        "description": "Replace the supplied dimension defaults for one master record."
+      },
+      "DimensionOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "required_for": {
+            "type": "string",
+            "enum": [
+              "NONE",
+              "PL_ONLY",
+              "ALL"
+            ],
+            "title": "Required For"
+          },
+          "default_value_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Value Id"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "required_for",
+          "default_value_id",
+          "is_active"
+        ],
+        "title": "DimensionOut",
+        "description": "A dimension in the registry as returned by the API."
+      },
+      "DimensionResolveOut": {
+        "properties": {
+          "value_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value Id"
+          },
+          "value_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value Code"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "LINE",
+              "SOURCE_LINE",
+              "SOURCE_HEADER",
+              "MASTER",
+              "DEFAULT",
+              "NONE"
+            ],
+            "title": "Source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source"
+        ],
+        "title": "DimensionResolveOut",
+        "description": "The resolved value and its source; ``NONE`` when nothing matched."
+      },
+      "DimensionResolveRequest": {
+        "properties": {
+          "dimension_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Dimension Id"
+          },
+          "explicit_value_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Explicit Value Id"
+          },
+          "source_line_value_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Line Value Id"
+          },
+          "source_header_value_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Header Value Id"
+          },
+          "master_value_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Master Value Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dimension_id"
+        ],
+        "title": "DimensionResolveRequest",
+        "description": "Resolution preview context for one dimension (DIM-04)."
+      },
+      "DimensionUpdateRequest": {
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 30,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "required_for": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "NONE",
+                  "PL_ONLY",
+                  "ALL"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Required For"
+          },
+          "default_value_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Value Id"
+          },
+          "is_active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Active"
+          }
+        },
+        "type": "object",
+        "title": "DimensionUpdateRequest",
+        "description": "Change editable dimension fields; ``code`` may only repeat the current code.\n\n``default_value_id`` follows PATCH tri-state semantics: omitted leaves\nthe stored default, explicit null clears it."
+      },
+      "DimensionValueCreateRequest": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 30,
+            "minLength": 1,
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "name"
+        ],
+        "title": "DimensionValueCreateRequest",
+        "description": "Create a value under one dimension."
+      },
+      "DimensionValueOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "dimension_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Dimension Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "dimension_id",
+          "code",
+          "name",
+          "is_active"
+        ],
+        "title": "DimensionValueOut",
+        "description": "One dimension value as returned by the API."
+      },
+      "DimensionValueUpdateRequest": {
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 30,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "is_active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Active"
+          }
+        },
+        "type": "object",
+        "title": "DimensionValueUpdateRequest",
+        "description": "Change editable value fields.\n\n``code`` is accepted so the service can reject a change on a used\nvalue with 422 (DIM-08); an unused value may be recoded."
       },
       "EffectiveAccountOut": {
         "properties": {
@@ -14470,6 +16892,63 @@
         "title": "JournalCreateRequest",
         "description": "Post a manual journal; it posts at entry, there is no draft state."
       },
+      "JournalLineDimensionInput": {
+        "properties": {
+          "dimension_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Dimension Id"
+          },
+          "value_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Value Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dimension_id",
+          "value_id"
+        ],
+        "title": "JournalLineDimensionInput",
+        "description": "One explicit dimension value chosen for a journal line (06D, source LINE)."
+      },
+      "JournalLineDimensionOut": {
+        "properties": {
+          "dimension_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Dimension Id"
+          },
+          "dimension_code": {
+            "type": "string",
+            "title": "Dimension Code"
+          },
+          "value_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Value Id"
+          },
+          "value_code": {
+            "type": "string",
+            "title": "Value Code"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dimension_id",
+          "dimension_code",
+          "value_id",
+          "value_code",
+          "source"
+        ],
+        "title": "JournalLineDimensionOut",
+        "description": "One captured accounting dimension on a posted journal line (06D, DIM-02)."
+      },
       "JournalLineOut": {
         "properties": {
           "id": {
@@ -14512,6 +16991,13 @@
               }
             ],
             "title": "Description"
+          },
+          "dimensions": {
+            "items": {
+              "$ref": "#/components/schemas/JournalLineDimensionOut"
+            },
+            "type": "array",
+            "title": "Dimensions"
           }
         },
         "type": "object",
@@ -14572,6 +17058,13 @@
               }
             ],
             "title": "Description"
+          },
+          "dimensions": {
+            "items": {
+              "$ref": "#/components/schemas/JournalLineDimensionInput"
+            },
+            "type": "array",
+            "title": "Dimensions"
           }
         },
         "type": "object",
@@ -15557,6 +18050,26 @@
         ],
         "title": "Page[AuditEventOut]"
       },
+      "Page_ChargeDefinitionOut_": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/ChargeDefinitionOut"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/PageMeta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "pagination"
+        ],
+        "title": "Page[ChargeDefinitionOut]"
+      },
       "Page_CustomerGroupOut_": {
         "properties": {
           "data": {
@@ -15616,6 +18129,46 @@
           "pagination"
         ],
         "title": "Page[DeterminationRuleOut]"
+      },
+      "Page_DimensionOut_": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/DimensionOut"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/PageMeta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "pagination"
+        ],
+        "title": "Page[DimensionOut]"
+      },
+      "Page_DimensionValueOut_": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/DimensionValueOut"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/PageMeta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "pagination"
+        ],
+        "title": "Page[DimensionValueOut]"
       },
       "Page_FiscalYearOut_": {
         "properties": {
@@ -18825,6 +21378,18 @@
               }
             ],
             "title": "Country"
+          },
+          "charge_definition_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Charge Definition Id"
           },
           "vat_code_id": {
             "anyOf": [

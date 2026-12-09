@@ -84,6 +84,18 @@ class AccountUpdateRequest(BaseModel):
 # ---------------------------------------------------------------------------
 
 
+class JournalLineDimensionOut(BaseModel):
+    """One captured accounting dimension on a posted journal line (06D, DIM-02)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    dimension_id: uuid.UUID
+    dimension_code: str
+    value_id: uuid.UUID
+    value_code: str
+    source: str
+
+
 class JournalLineOut(BaseModel):
     """A journal line as returned by the API."""
 
@@ -97,6 +109,7 @@ class JournalLineOut(BaseModel):
     debit: Decimal
     credit: Decimal
     description: str | None
+    dimensions: list[JournalLineDimensionOut] = Field(default_factory=list)
 
 
 class JournalOut(BaseModel):
@@ -124,6 +137,13 @@ class JournalOut(BaseModel):
     lines: list[JournalLineOut]
 
 
+class JournalLineDimensionInput(BaseModel):
+    """One explicit dimension value chosen for a journal line (06D, source LINE)."""
+
+    dimension_id: uuid.UUID
+    value_id: uuid.UUID
+
+
 class JournalLineRequest(BaseModel):
     """One line of a manual journal posting."""
 
@@ -131,6 +151,7 @@ class JournalLineRequest(BaseModel):
     debit: Decimal = Field(default=Decimal("0"), ge=0, decimal_places=2)
     credit: Decimal = Field(default=Decimal("0"), ge=0, decimal_places=2)
     description: str | None = Field(default=None, max_length=255)
+    dimensions: list[JournalLineDimensionInput] = Field(default_factory=list)
 
 
 class JournalCreateRequest(BaseModel):

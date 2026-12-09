@@ -9,6 +9,10 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
 
 MASTER_DATA_TABLES = (
+    "dimension_default",
+    "journal_line_dimension",
+    "dimension_value",
+    "dimension",
     "scheduled_reversal",
     "recurring_journal_run_line",
     "recurring_journal_run",
@@ -16,6 +20,7 @@ MASTER_DATA_TABLES = (
     "recurring_journal",
     "journal_template_line",
     "journal_template",
+    "charge_definition",
     "account_determination_rule",
     "journal_line",
     "journal_entry",

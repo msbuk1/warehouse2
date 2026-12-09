@@ -92,6 +92,7 @@ def list_rules(
     customer_id: Annotated[uuid.UUID | None, Query()] = None,
     customer_group_id: Annotated[uuid.UUID | None, Query()] = None,
     country: Annotated[str | None, Query(max_length=3)] = None,
+    charge_definition_id: Annotated[uuid.UUID | None, Query()] = None,
 ) -> Page[DeterminationRuleOut]:
     rules, total = AccountDeterminationService(session).list_rules(
         offset=paging.offset,
@@ -107,6 +108,7 @@ def list_rules(
         customer_id=customer_id,
         customer_group_id=customer_group_id,
         country=country,
+        charge_definition_id=charge_definition_id,
         sort=paging.sort,
     )
     return _page([DeterminationRuleOut.model_validate(rule) for rule in rules], paging, total)
@@ -141,6 +143,7 @@ def create_rule(
         customer_id=payload.customer_id,
         customer_group_id=payload.customer_group_id,
         country=payload.country,
+        charge_definition_id=payload.charge_definition_id,
         priority=payload.priority,
         valid_from=payload.valid_from,
         valid_to=payload.valid_to,
@@ -212,6 +215,9 @@ def update_rule(
         customer_id=payload.customer_id if "customer_id" in fields else UNSET,
         customer_group_id=(payload.customer_group_id if "customer_group_id" in fields else UNSET),
         country=payload.country if "country" in fields else UNSET,
+        charge_definition_id=(
+            payload.charge_definition_id if "charge_definition_id" in fields else UNSET
+        ),
         priority=payload.priority,
         valid_from=payload.valid_from if "valid_from" in fields else UNSET,
         valid_to=payload.valid_to if "valid_to" in fields else UNSET,
@@ -276,6 +282,7 @@ def get_effective(
     customer_id: Annotated[uuid.UUID | None, Query()] = None,
     customer_group_id: Annotated[uuid.UUID | None, Query()] = None,
     country: Annotated[str | None, Query(max_length=3)] = None,
+    charge_definition_id: Annotated[uuid.UUID | None, Query()] = None,
     vat_code_id: Annotated[uuid.UUID | None, Query()] = None,
     on_date: Annotated[date | None, Query()] = None,
 ) -> EffectiveAccountOut:
@@ -290,6 +297,7 @@ def get_effective(
             customer_id=customer_id,
             customer_group_id=customer_group_id,
             country=country,
+            charge_definition_id=charge_definition_id,
             vat_code_id=vat_code_id,
             on_date=on_date,
         )
@@ -324,6 +332,7 @@ def simulate(
             customer_id=payload.customer_id,
             customer_group_id=payload.customer_group_id,
             country=payload.country,
+            charge_definition_id=payload.charge_definition_id,
             vat_code_id=payload.vat_code_id,
             on_date=payload.on_date,
         ),

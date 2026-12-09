@@ -146,6 +146,9 @@ def _snapshot_dicts(lines: Iterable[Any]) -> list[dict[str, Any]]:
             "debit": amount(_line_field(line, "debit")),
             "credit": amount(_line_field(line, "credit")),
             "description": _line_field(line, "description"),
+            # Feature 06D: snapshot the stored dimension map so posting a
+            # run captures it like a manual journal would.
+            "dimensions": _line_field(line, "dimensions"),
         }
         for line in lines
     ]

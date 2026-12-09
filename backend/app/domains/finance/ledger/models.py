@@ -12,6 +12,7 @@ from __future__ import annotations
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
+from typing import TYPE_CHECKING
 
 from sqlalchemy import (
     Boolean,
@@ -32,6 +33,9 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.domains.platform.money import Money
 from app.models.base import Base, MasterDataMixin, TimestampMixin, master_data_table_args
+
+if TYPE_CHECKING:
+    from app.domains.finance.dimensions.models import JournalLineDimension
 
 ACCOUNT_TYPES = ("ASSET", "LIABILITY", "EQUITY", "REVENUE", "EXPENSE")
 _ACCOUNT_TYPE_SQL = ", ".join(f"'{value}'" for value in ACCOUNT_TYPES)
@@ -459,6 +463,15 @@ class JournalLine(Base, TimestampMixin):
 
     journal_entry: Mapped[JournalEntry] = relationship(back_populates="lines")
     account: Mapped[Account] = relationship(lazy="joined")
+    # Feature 06D (DIM-02): captured dimension snapshots, written at posting
+    # time by JournalPostingService and copied onto reversals.
+    dimensions: Mapped[list[JournalLineDimension]] = relationship(
+        "JournalLineDimension",
+        back_populates="journal_line",
+        cascade="all, delete-orphan",
+        lazy="selectin",
+        order_by="JournalLineDimension.dimension_code",
+    )
 
     @property
     def account_code(self) -> str:
@@ -494,11 +507,12 @@ class AccountDeterminationRule(Base, MasterDataMixin):
     The rule table is the only account-selection path: a posting resolves its
     nominal account through ``AccountDeterminationService`` against these
     rows. Optional dimensions scope a rule to a record (product, category,
-    warehouse, supplier, customer, customer group or country); a rule with
-    every dimension null is the company default for its transaction type and
-    role. ``GENERIC`` transaction-type rows are the company defaults that sit
-    below exact-type rules (implementation detail of GLD-04). Feature 06C adds
-    the ``charge_definition_id`` dimension; the registry stays open for it.
+    warehouse, supplier, customer, customer group, country or charge
+    definition); a rule with every dimension null is the company default for
+    its transaction type and role. ``GENERIC`` transaction-type rows are the
+    company defaults that sit below exact-type rules (implementation detail
+    of GLD-04). The ``charge_definition_id`` dimension (feature 06C, X-28) is
+    the most specific dimension (weight 90) for the charge roles.
     """
 
     __tablename__ = "account_determination_rule"
@@ -547,6 +561,15 @@ class AccountDeterminationRule(Base, MasterDataMixin):
         nullable=True,
     )
     country: Mapped[str | None] = mapped_column(String(3), nullable=True)
+    charge_definition_id: Mapped[uuid.UUID | None] = mapped_column(
+        PgUUID(as_uuid=True),
+        ForeignKey(
+            "charge_definition.id",
+            ondelete="RESTRICT",
+            name="fk_adr_charge_definition_id_charge_definition",
+        ),
+        nullable=True,
+    )
     account_id: Mapped[uuid.UUID] = mapped_column(
         PgUUID(as_uuid=True),
         ForeignKey("account.id", ondelete="RESTRICT", name="fk_adr_account_id_account"),
@@ -603,6 +626,7 @@ class AccountDeterminationRule(Base, MasterDataMixin):
             text(f"coalesce(customer_id, {_NULL_UUID})"),
             text(f"coalesce(customer_group_id, {_NULL_UUID})"),
             text("coalesce(country, '')"),
+            text(f"coalesce(charge_definition_id, {_NULL_UUID})"),
             unique=True,
             postgresql_where=text("is_active"),
         ),
@@ -620,6 +644,7 @@ class AccountDeterminationRule(Base, MasterDataMixin):
         Index("ix_account_determination_rule_customer_id", "customer_id"),
         Index("ix_account_determination_rule_customer_group_id", "customer_group_id"),
         Index("ix_account_determination_rule_account_id", "account_id"),
+        Index("ix_account_determination_rule_charge_definition_id", "charge_definition_id"),
     )
 
 

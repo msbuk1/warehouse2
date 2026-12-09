@@ -29,6 +29,7 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, NotFoundError, UnprocessableError
 from app.domains.catalog.models import Product, ProductCategory
+from app.domains.charges.models import ChargeDefinition
 from app.domains.finance.ledger.models import (
     ACCOUNT_ROLES,
     DETERMINATION_TRANSACTION_TYPES,
@@ -42,8 +43,8 @@ from app.domains.platform.audit import AuditService, json_safe
 from app.domains.platform.listing import parse_sort
 from app.domains.warehouse.models import Warehouse
 
-# Dimension columns a rule may scope on, in scope-tuple order. Feature 06C adds
-# ``charge_definition_id``; the registry stays open for it (GLD-04 note).
+# Dimension columns a rule may scope on, in scope-tuple order. Feature 06C
+# adds ``charge_definition_id`` for the charge roles (GLD-03/GLD-04 note).
 DIMENSION_COLUMNS: tuple[str, ...] = (
     "warehouse_id",
     "product_category_id",
@@ -52,12 +53,16 @@ DIMENSION_COLUMNS: tuple[str, ...] = (
     "customer_id",
     "customer_group_id",
     "country",
+    "charge_definition_id",
 )
 
-# Specificity weights (GLD-04): product > category > customer/supplier >
-# warehouse > customer group > country > company default (0). A rule's score
-# is the sum of the weights of the dimensions it sets.
+# Specificity weights (GLD-04): charge definition (90, the most targeted
+# dimension: a charge-definition rule names exactly one charge) > product >
+# category > customer/supplier > warehouse > customer group > country >
+# company default (0). A rule's score is the sum of the weights of the
+# dimensions it sets.
 DIMENSION_WEIGHTS: dict[str, int] = {
+    "charge_definition_id": 90,
     "product_id": 80,
     "product_category_id": 40,
     "customer_id": 30,
@@ -99,6 +104,7 @@ ROLE_METADATA: dict[str, RoleMetadata] = {
                 "customer_id",
                 "customer_group_id",
                 "country",
+                "charge_definition_id",
             }
         ),
     ),
@@ -119,7 +125,16 @@ ROLE_METADATA: dict[str, RoleMetadata] = {
     "PURCHASE_EXPENSE": RoleMetadata(
         frozenset({"EXPENSE"}),
         False,
-        frozenset({"product_id", "product_category_id", "warehouse_id", "supplier_id", "country"}),
+        frozenset(
+            {
+                "product_id",
+                "product_category_id",
+                "warehouse_id",
+                "supplier_id",
+                "country",
+                "charge_definition_id",
+            }
+        ),
     ),
     "PURCHASE_RETURNS": RoleMetadata(
         frozenset({"EXPENSE"}),
@@ -153,7 +168,15 @@ ROLE_METADATA: dict[str, RoleMetadata] = {
     "FREIGHT_IN": RoleMetadata(
         frozenset({"EXPENSE"}),
         False,
-        frozenset({"product_id", "product_category_id", "warehouse_id", "supplier_id"}),
+        frozenset(
+            {
+                "product_id",
+                "product_category_id",
+                "warehouse_id",
+                "supplier_id",
+                "charge_definition_id",
+            }
+        ),
     ),
     "FREIGHT_OUT": RoleMetadata(
         frozenset({"EXPENSE"}),
@@ -228,6 +251,7 @@ class ResolutionContext:
     customer_id: uuid.UUID | None = None
     customer_group_id: uuid.UUID | None = None
     country: str | None = None
+    charge_definition_id: uuid.UUID | None = None
     vat_code_id: uuid.UUID | None = None
     on_date: date | None = None
 
@@ -254,6 +278,8 @@ def _coerce_context(context: ResolutionContext | Mapping[str, Any]) -> Resolutio
     values = dict(context)
     if values.get("product_category_id") is None and values.get("category_id") is not None:
         values["product_category_id"] = values["category_id"]
+    if values.get("charge_definition_id") is None and values.get("charge_definition") is not None:
+        values["charge_definition_id"] = values["charge_definition"]
     allowed = {
         "transaction_type",
         "role",
@@ -264,6 +290,7 @@ def _coerce_context(context: ResolutionContext | Mapping[str, Any]) -> Resolutio
         "customer_id",
         "customer_group_id",
         "country",
+        "charge_definition_id",
         "vat_code_id",
         "on_date",
     }
@@ -320,6 +347,8 @@ def _specificity(rule: AccountDeterminationRule) -> int:
 
 def _rule_source(rule: AccountDeterminationRule) -> str:
     """Machine-readable source label for a winning rule (GLD-03)."""
+    if rule.charge_definition_id is not None:
+        return "RULE_CHARGE_DEFINITION"
     if rule.product_id is not None:
         return "RULE_PRODUCT"
     if rule.product_category_id is not None:
@@ -370,6 +399,7 @@ def seed_determination_defaults(session: Session) -> None:
                 AccountDeterminationRule.customer_id.is_(None),
                 AccountDeterminationRule.customer_group_id.is_(None),
                 AccountDeterminationRule.country.is_(None),
+                AccountDeterminationRule.charge_definition_id.is_(None),
             )
         ).scalar_one_or_none()
         if existing is None:
@@ -742,6 +772,7 @@ class AccountDeterminationService:
             "supplier_id": Supplier,
             "customer_id": Customer,
             "customer_group_id": CustomerGroup,
+            "charge_definition_id": ChargeDefinition,
         }
         for column, model in models.items():
             value = dims[column]
@@ -795,6 +826,7 @@ class AccountDeterminationService:
         customer_id: uuid.UUID | None = None,
         customer_group_id: uuid.UUID | None = None,
         country: str | None = None,
+        charge_definition_id: uuid.UUID | None = None,
         sort: str | None = None,
     ) -> tuple[list[AccountDeterminationRule], int]:
         filters: list[Any] = []
@@ -823,6 +855,7 @@ class AccountDeterminationService:
             ("supplier_id", supplier_id),
             ("customer_id", customer_id),
             ("customer_group_id", customer_group_id),
+            ("charge_definition_id", charge_definition_id),
         ):
             if value is not None:
                 filters.append(getattr(AccountDeterminationRule, column) == value)
@@ -861,6 +894,7 @@ class AccountDeterminationService:
         customer_id: uuid.UUID | None = None,
         customer_group_id: uuid.UUID | None = None,
         country: str | None = None,
+        charge_definition_id: uuid.UUID | None = None,
         priority: int = 0,
         valid_from: date | None = None,
         valid_to: date | None = None,
@@ -878,6 +912,7 @@ class AccountDeterminationService:
             "customer_id": customer_id,
             "customer_group_id": customer_group_id,
             "country": _validate_country(country),
+            "charge_definition_id": charge_definition_id,
         }
         self._validate_dims_for_role(clean_role, dims)
         self._require_dimension_refs(dims)
@@ -899,6 +934,7 @@ class AccountDeterminationService:
             customer_id=customer_id,
             customer_group_id=customer_group_id,
             country=dims["country"],
+            charge_definition_id=charge_definition_id,
             account_id=account_id,
             priority=clean_priority,
             valid_from=valid_from,
@@ -939,6 +975,7 @@ class AccountDeterminationService:
         customer_id: uuid.UUID | _Unset | None = UNSET,
         customer_group_id: uuid.UUID | _Unset | None = UNSET,
         country: str | _Unset | None = UNSET,
+        charge_definition_id: uuid.UUID | _Unset | None = UNSET,
         priority: int | None = None,
         valid_from: date | _Unset | None = UNSET,
         valid_to: date | _Unset | None = UNSET,
@@ -964,6 +1001,7 @@ class AccountDeterminationService:
             "customer_id": customer_id,
             "customer_group_id": customer_group_id,
             "country": country,
+            "charge_definition_id": charge_definition_id,
         }
         for column in DIMENSION_COLUMNS:
             value = provided[column]
@@ -1162,6 +1200,7 @@ class AccountDeterminationService:
             "customer_id": rule.customer_id,
             "customer_group_id": rule.customer_group_id,
             "country": rule.country,
+            "charge_definition_id": rule.charge_definition_id,
             "account_id": rule.account_id,
             "priority": rule.priority,
             "valid_from": rule.valid_from,

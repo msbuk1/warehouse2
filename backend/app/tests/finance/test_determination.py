@@ -1,9 +1,9 @@
 """GL account determination tests (GLD-01..GLD-12, feature 06A).
 
-Deferred to feature 06C: ``test_GLD_03_charge_definition_shows_effective_account``
-and ``test_GLD_04_charge_definition_rule_beats_company_default`` are skipped
-by design, not stubbed — the ``charge_definition_id`` dimension arrives with
-06C's migration, and this feature deliberately adds no such column.
+Feature 06C added the ``charge_definition_id`` dimension (weight 90, the
+most specific): ``test_GLD_03_charge_definition_shows_effective_account``
+and ``test_GLD_04_charge_definition_rule_beats_company_default`` at the end
+of this file exercise it.
 
 GLD-05 is asserted at the determination/journal layer because the invoice
 aggregates land in features 11/17: resolving a customer's AR control,
@@ -26,6 +26,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.errors import UnprocessableError
+from app.domains.charges.models import ChargeDefinition
+from app.domains.charges.service import ChargeDefinitionService
 from app.domains.finance.ledger.determination import (
     ROLE_METADATA,
     AccountDeterminationService,
@@ -308,6 +310,7 @@ def test_GLD_02_every_role_has_validated_metadata() -> None:
             "customer_id",
             "customer_group_id",
             "country",
+            "charge_definition_id",
         }
     # Seeded canonical accounts pin the control flags.
     assert ROLE_METADATA["INVENTORY"].requires_control is True
@@ -948,3 +951,125 @@ def test_GLD_12_missing_account_blocks_posting(ledger_session: Session) -> None:
     )
     assert effective.account is None
     assert effective.source == "UNRESOLVED"
+
+
+# ---------------------------------------------------------------------------
+# Feature 06C: the charge_definition dimension (X-28)
+# ---------------------------------------------------------------------------
+
+
+def _charge_definition(session: Session, **kwargs: object) -> ChargeDefinition:
+    definition = ChargeDefinitionService(session).create(actor="test", **kwargs)  # type: ignore[arg-type]
+    session.commit()
+    return definition
+
+
+def test_GLD_03_charge_definition_shows_effective_account(
+    admin_client: TestClient, ledger_session: Session
+) -> None:
+    freight_income = _make_account(ledger_session, "4300", "REVENUE")
+    _rule(
+        ledger_session,
+        transaction_type="SALES_INVOICE",
+        role="SALES_REVENUE",
+        account_id=freight_income.id,
+        charge_definition_id=_charge_definition(
+            ledger_session,
+            code="GLD-FREIGHT",
+            side="SALES",
+            basis="WEIGHT",
+            applies_per="SHIPMENT",
+            rate=Decimal("1.5000"),
+            account_role="SALES_REVENUE",
+        ).id,
+    )
+    ledger_session.expire_all()
+    definitions = admin_client.get("/api/v1/charge-definitions")
+    assert definitions.status_code == 200, definitions.text
+    definition_id = definitions.json()["data"][0]["id"]
+
+    shown = admin_client.get(f"/api/v1/charge-definitions/{definition_id}/effective-account")
+    assert shown.status_code == 200, shown.text
+    body = shown.json()
+    assert body["account_id"] == str(freight_income.id)
+    assert body["code"] == "4300"
+    assert body["name"] == "Account 4300"
+    assert body["source"] == "RULE_CHARGE_DEFINITION"
+    assert body["role"] == "SALES_REVENUE"
+
+    # FREIGHT_IN has no seeded default, so a purchase charge with no rule
+    # shows the UNRESOLVED shape (200) instead of raising.
+    purchase = _charge_definition(
+        ledger_session,
+        code="GLD-FREIGHT-IN",
+        side="PURCHASE",
+        basis="FLAT",
+        applies_per="RECEIPT",
+        rate=Decimal("5.0000"),
+        account_role="FREIGHT_IN",
+    )
+    unresolved = admin_client.get(f"/api/v1/charge-definitions/{purchase.id}/effective-account")
+    assert unresolved.status_code == 200, unresolved.text
+    unresolved_body = unresolved.json()
+    assert unresolved_body["account_id"] is None
+    assert unresolved_body["code"] is None
+    assert unresolved_body["source"] == "UNRESOLVED"
+
+
+def test_GLD_04_charge_definition_rule_beats_company_default(
+    admin_client: TestClient, ledger_session: Session
+) -> None:
+    ids = _masters(admin_client)
+    ledger_session.expire_all()
+    by_product = _make_account(ledger_session, "4310", "REVENUE")
+    by_charge = _make_account(ledger_session, "4320", "REVENUE")
+    charge_id = _charge_definition(
+        ledger_session,
+        code="GLD-CHARGE",
+        side="SALES",
+        basis="FLAT",
+        applies_per="ORDER",
+        rate=Decimal("10.0000"),
+        account_role="SALES_REVENUE",
+    ).id
+    _rule(
+        ledger_session,
+        transaction_type="SALES_INVOICE",
+        role="SALES_REVENUE",
+        account_id=by_product.id,
+        product_id=uuid.UUID(ids["product_id"]),
+    )
+    _rule(
+        ledger_session,
+        transaction_type="SALES_INVOICE",
+        role="SALES_REVENUE",
+        account_id=by_charge.id,
+        charge_definition_id=charge_id,
+    )
+    # Charge definition (90) beats product (80) and the seeded company
+    # default (4100) when both dimensions are in context.
+    resolved = _resolve(
+        ledger_session,
+        transaction_type="SALES_INVOICE",
+        role="SALES_REVENUE",
+        product_id=uuid.UUID(ids["product_id"]),
+        charge_definition_id=charge_id,
+    )
+    assert _must_account(resolved).id == by_charge.id
+    assert resolved.source == "RULE_CHARGE_DEFINITION"
+    # Without the charge dimension the product rule still beats the default.
+    product_only = _resolve(
+        ledger_session,
+        transaction_type="SALES_INVOICE",
+        role="SALES_REVENUE",
+        product_id=uuid.UUID(ids["product_id"]),
+    )
+    assert _must_account(product_only).id == by_product.id
+    # And with neither dimension the company default resolves.
+    ledger_session.expire_all()
+    defaulted = _resolve(
+        ledger_session,
+        transaction_type="SALES_INVOICE",
+        role="SALES_REVENUE",
+    )
+    assert _must_account(defaulted).code == "4100"

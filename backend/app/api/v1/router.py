@@ -11,6 +11,11 @@ from app.domains.catalog.routes import (
     products_router,
     uoms_router,
 )
+from app.domains.charges.routes import router as charge_definitions_router
+from app.domains.finance.dimensions.routes import (
+    dimension_defaults_router,
+    dimensions_router,
+)
 from app.domains.finance.ledger.determination_routes import (
     router as account_determination_router,
 )
@@ -75,3 +80,6 @@ router.include_router(recurring_router)
 router.include_router(runs_router)
 router.include_router(reversals_router)
 router.include_router(journal_reversal_router)
+router.include_router(charge_definitions_router)
+router.include_router(dimensions_router)
+router.include_router(dimension_defaults_router)

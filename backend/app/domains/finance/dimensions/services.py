@@ -1,0 +1,1124 @@
+"""Use cases for accounting dimensions (DIM-01..08, ADR-0019).
+
+One write path per aggregate (X-12): ``DimensionRegistry`` owns dimensions,
+their values and the master-record defaults; ``DimensionValidationService``
+is the only authority that validates a document/journal dimension map and
+the required-dimension rule; ``DimensionResolutionService`` owns the fixed
+resolution order so no caller re-implements it. ``DimensionReportingService``
+reads the posted snapshots. Services flush without committing so routes
+complete the idempotency record in the same transaction (X-10).
+"""
+
+from __future__ import annotations
+
+import builtins
+import uuid
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass
+from datetime import date
+from decimal import Decimal
+from typing import Any
+
+from sqlalchemy import func, or_, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.core.errors import (
+    ConflictError,
+    NotFoundError,
+    PermissionDeniedError,
+    UnprocessableError,
+)
+from app.domains.catalog.models import Product
+from app.domains.finance.dimensions.models import (
+    DIMENSION_CODE_MAX_LENGTH,
+    DIMENSION_NAME_MAX_LENGTH,
+    DIMENSION_OWNER_TYPES,
+    DIMENSION_REQUIRED_FOR,
+    PL_ACCOUNT_TYPES,
+    Dimension,
+    DimensionDefault,
+    DimensionValue,
+    JournalLineDimension,
+)
+from app.domains.finance.ledger.models import JournalEntry, JournalLine
+from app.domains.partners.models import Customer, Supplier
+from app.domains.platform.audit import AuditService
+from app.domains.warehouse.models import Warehouse
+
+OVERRIDE_PERMISSION = "accounting:dimension:override"
+
+
+class _Unset:
+    """Sentinel distinguishing an omitted PATCH field from an explicit null."""
+
+    def __repr__(self) -> str:
+        return "UNSET"
+
+
+UNSET = _Unset()
+
+
+def _normalise_code(value: str, *, field: str, max_length: int = DIMENSION_CODE_MAX_LENGTH) -> str:
+    code = value.strip().upper()
+    if not code:
+        raise UnprocessableError(f"{field} must not be blank.", details={"field": field})
+    if len(code) > max_length:
+        raise UnprocessableError(
+            f"{field} must be at most {max_length} characters.", details={"field": field}
+        )
+    return code
+
+
+def _text(value: str, *, field: str, max_length: int = DIMENSION_NAME_MAX_LENGTH) -> str:
+    text = value.strip()
+    if not text:
+        raise UnprocessableError(f"{field} must not be blank.", details={"field": field})
+    if len(text) > max_length:
+        raise UnprocessableError(
+            f"{field} must be at most {max_length} characters.", details={"field": field}
+        )
+    return text
+
+
+def _flush(session: Session, message: str, *, field: str = "code") -> None:
+    try:
+        session.flush()
+    except IntegrityError as exc:
+        session.rollback()
+        raise ConflictError(message, details={"field": field}) from exc
+
+
+def _parse_uuid(value: Any, *, line_label: str, field: str) -> uuid.UUID:
+    if isinstance(value, uuid.UUID):
+        return value
+    try:
+        return uuid.UUID(str(value))
+    except (TypeError, ValueError) as exc:
+        raise UnprocessableError(
+            f"{line_label}: {field} is not a valid UUID.",
+            details={"field": "dimensions", "line": line_label},
+        ) from exc
+
+
+def _validate_required_for(value: str) -> str:
+    normalised = value.strip().upper()
+    if normalised not in DIMENSION_REQUIRED_FOR:
+        raise UnprocessableError(
+            "required_for must be one of NONE, PL_ONLY or ALL.",
+            details={"field": "required_for"},
+        )
+    return normalised
+
+
+def _validate_owner_type(value: str) -> str:
+    cleaned = value.strip()
+    if cleaned not in DIMENSION_OWNER_TYPES:
+        raise UnprocessableError(
+            "owner_type must be one of customer, supplier, product or warehouse.",
+            details={"field": "owner_type"},
+        )
+    return cleaned
+
+
+_OWNER_MODELS: dict[str, type[Any]] = {
+    "customer": Customer,
+    "supplier": Supplier,
+    "product": Product,
+    "warehouse": Warehouse,
+}
+_OWNER_LABELS: dict[str, str] = {
+    "customer": "Customer",
+    "supplier": "Supplier",
+    "product": "Product",
+    "warehouse": "Warehouse",
+}
+
+
+def _require_value_for_dimension(
+    session: Session,
+    dimension: Dimension,
+    value_id: uuid.UUID,
+    *,
+    line_label: str | None = None,
+    field: str = "value_id",
+) -> DimensionValue:
+    """Load a value and prove it belongs to ``dimension`` and is active (DIM-08 validation)."""
+
+    prefix = f"{line_label}: " if line_label else ""
+    value = session.get(DimensionValue, value_id)
+    if value is None:
+        raise UnprocessableError(
+            f"{prefix}value {value_id} does not exist for dimension {dimension.code!r}.",
+            details={
+                "field": field,
+                "line": line_label,
+                "dimension_id": str(dimension.id),
+                "dimension_code": dimension.code,
+                "value_id": str(value_id),
+            },
+        )
+    if value.dimension_id != dimension.id:
+        raise UnprocessableError(
+            f"{prefix}value {value.code!r} does not belong to dimension "
+            f"{dimension.code!r}; it belongs to another dimension.",
+            details={
+                "field": field,
+                "line": line_label,
+                "dimension_id": str(dimension.id),
+                "dimension_code": dimension.code,
+                "value_id": str(value_id),
+                "value_code": value.code,
+                "reason": "cross_dimension",
+            },
+        )
+    if not value.is_active:
+        raise UnprocessableError(
+            f"{prefix}value {value.code!r} of dimension {dimension.code!r} is inactive.",
+            details={
+                "field": field,
+                "line": line_label,
+                "dimension_id": str(dimension.id),
+                "dimension_code": dimension.code,
+                "value_id": str(value_id),
+                "value_code": value.code,
+                "reason": "inactive_value",
+            },
+        )
+    return value
+
+
+# ---------------------------------------------------------------------------
+# Registry (DIM-01, DIM-05 master defaults, DIM-08)
+# ---------------------------------------------------------------------------
+
+
+class DimensionRegistry:
+    """Dimension/value master data and master-record defaults; the only writer."""
+
+    def __init__(self, session: Session) -> None:
+        self._session = session
+        self._audit = AuditService(session)
+
+    # -- dimensions ---------------------------------------------------------
+
+    def get(self, dimension_id: uuid.UUID) -> Dimension:
+        dimension = self._session.get(Dimension, dimension_id)
+        if dimension is None:
+            raise NotFoundError("Dimension not found.")
+        return dimension
+
+    def get_by_code(self, code: str) -> Dimension | None:
+        return self._session.execute(
+            select(Dimension).where(Dimension.code == code.strip().upper())
+        ).scalar_one_or_none()
+
+    def list(
+        self,
+        *,
+        offset: int,
+        limit: int,
+        search: str | None = None,
+        is_active: bool | None = None,
+    ) -> tuple[builtins.list[Dimension], int]:
+        filters: builtins.list[Any] = []
+        if search:
+            pattern = f"%{search.strip()}%"
+            filters.append(or_(Dimension.code.ilike(pattern), Dimension.name.ilike(pattern)))
+        if is_active is not None:
+            filters.append(Dimension.is_active.is_(is_active))
+        total = self._session.execute(
+            select(func.count()).select_from(Dimension).where(*filters)
+        ).scalar_one()
+        dimensions = (
+            self._session.execute(
+                select(Dimension)
+                .where(*filters)
+                .order_by(Dimension.code, Dimension.id)
+                .offset(offset)
+                .limit(limit)
+            )
+            .scalars()
+            .all()
+        )
+        return list(dimensions), int(total)
+
+    def create(
+        self,
+        *,
+        actor: str,
+        code: str,
+        name: str,
+        required_for: str,
+        default_value_id: uuid.UUID | None = None,
+        is_active: bool = True,
+        request_id: str | None = None,
+    ) -> Dimension:
+        normalised = _normalise_code(code, field="code")
+        clean_name = _text(name, field="name")
+        clean_required = _validate_required_for(required_for)
+        if default_value_id is not None:
+            # A value cannot belong to a dimension that does not exist yet;
+            # the default is set via PATCH once values have been created.
+            raise UnprocessableError(
+                "default_value_id must belong to this dimension; create the "
+                "dimension and its values first, then set the default.",
+                details={"field": "default_value_id"},
+            )
+        if self.get_by_code(normalised) is not None:
+            raise ConflictError(
+                f"Dimension code {normalised!r} already exists.", details={"field": "code"}
+            )
+        dimension = Dimension(
+            code=normalised,
+            name=clean_name,
+            required_for=clean_required,
+            default_value_id=None,
+            is_active=is_active,
+            created_by=actor,
+            updated_by=actor,
+        )
+        self._session.add(dimension)
+        _flush(self._session, "Dimension code already exists.")
+        self._audit.record(
+            actor=actor,
+            action="finance.dimension_created",
+            entity_type="dimension",
+            entity_id=str(dimension.id),
+            after=self._dimension_snapshot(dimension),
+            request_id=request_id,
+        )
+        self._session.flush()
+        return dimension
+
+    def update(
+        self,
+        *,
+        actor: str,
+        dimension_id: uuid.UUID,
+        code: str | None = None,
+        name: str | None = None,
+        required_for: str | None = None,
+        default_value_id: uuid.UUID | _Unset | None = UNSET,
+        is_active: bool | None = None,
+        request_id: str | None = None,
+    ) -> Dimension:
+        dimension = self.get(dimension_id)
+        before = self._dimension_snapshot(dimension)
+        if code is not None and _normalise_code(code, field="code") != dimension.code:
+            raise UnprocessableError(
+                "Dimension code is immutable and cannot be changed.",
+                details={"field": "code"},
+            )
+        if name is not None:
+            dimension.name = _text(name, field="name")
+        if required_for is not None:
+            dimension.required_for = _validate_required_for(required_for)
+        if not isinstance(default_value_id, _Unset):
+            dimension.default_value_id = self._validate_default_value(dimension, default_value_id)
+        if is_active is not None:
+            dimension.is_active = is_active
+        dimension.version += 1
+        dimension.updated_by = actor
+        self._audit.record(
+            actor=actor,
+            action="finance.dimension_updated",
+            entity_type="dimension",
+            entity_id=str(dimension.id),
+            before=before,
+            after=self._dimension_snapshot(dimension),
+            request_id=request_id,
+        )
+        self._session.flush()
+        return dimension
+
+    def deactivate(
+        self, *, actor: str, dimension_id: uuid.UUID, request_id: str | None = None
+    ) -> Dimension:
+        dimension = self.get(dimension_id)
+        before = self._dimension_snapshot(dimension)
+        dimension.is_active = False
+        dimension.version += 1
+        dimension.updated_by = actor
+        self._audit.record(
+            actor=actor,
+            action="finance.dimension_deactivated",
+            entity_type="dimension",
+            entity_id=str(dimension.id),
+            before=before,
+            after=self._dimension_snapshot(dimension),
+            request_id=request_id,
+        )
+        self._session.flush()
+        return dimension
+
+    def _validate_default_value(
+        self, dimension: Dimension, value_id: uuid.UUID | None
+    ) -> uuid.UUID | None:
+        if value_id is None:
+            return None
+        value = _require_value_for_dimension(self._session, dimension, value_id)
+        return value.id
+
+    @staticmethod
+    def _dimension_snapshot(dimension: Dimension) -> dict[str, object]:
+        return {
+            "code": dimension.code,
+            "name": dimension.name,
+            "required_for": dimension.required_for,
+            "default_value_id": (
+                str(dimension.default_value_id) if dimension.default_value_id else None
+            ),
+            "is_active": dimension.is_active,
+            "version": dimension.version,
+        }
+
+    # -- values -------------------------------------------------------------
+
+    def get_value(self, dimension_id: uuid.UUID, value_id: uuid.UUID) -> DimensionValue:
+        self.get(dimension_id)
+        value = self._session.get(DimensionValue, value_id)
+        if value is None or value.dimension_id != dimension_id:
+            raise NotFoundError("Dimension value not found.")
+        return value
+
+    def list_values(
+        self, dimension_id: uuid.UUID, *, offset: int, limit: int
+    ) -> tuple[builtins.list[DimensionValue], int]:
+        self.get(dimension_id)
+        filters = [DimensionValue.dimension_id == dimension_id]
+        total = self._session.execute(
+            select(func.count()).select_from(DimensionValue).where(*filters)
+        ).scalar_one()
+        values = (
+            self._session.execute(
+                select(DimensionValue)
+                .where(*filters)
+                .order_by(DimensionValue.code, DimensionValue.id)
+                .offset(offset)
+                .limit(limit)
+            )
+            .scalars()
+            .all()
+        )
+        return list(values), int(total)
+
+    def create_value(
+        self,
+        *,
+        actor: str,
+        dimension_id: uuid.UUID,
+        code: str,
+        name: str,
+        is_active: bool = True,
+        request_id: str | None = None,
+    ) -> DimensionValue:
+        self.get(dimension_id)
+        normalised = _normalise_code(code, field="code")
+        clean_name = _text(name, field="name")
+        existing = self._session.execute(
+            select(DimensionValue).where(
+                DimensionValue.dimension_id == dimension_id,
+                DimensionValue.code == normalised,
+            )
+        ).scalar_one_or_none()
+        if existing is not None:
+            raise ConflictError(
+                f"Dimension value code {normalised!r} already exists in this dimension.",
+                details={"field": "code"},
+            )
+        value = DimensionValue(
+            dimension_id=dimension_id,
+            code=normalised,
+            name=clean_name,
+            is_active=is_active,
+            created_by=actor,
+            updated_by=actor,
+        )
+        self._session.add(value)
+        _flush(self._session, "Dimension value code already exists in this dimension.")
+        self._audit.record(
+            actor=actor,
+            action="finance.dimension_value_created",
+            entity_type="dimension_value",
+            entity_id=str(value.id),
+            after=self._value_snapshot(value),
+            request_id=request_id,
+        )
+        self._session.flush()
+        return value
+
+    def update_value(
+        self,
+        *,
+        actor: str,
+        dimension_id: uuid.UUID,
+        value_id: uuid.UUID,
+        code: str | None = None,
+        name: str | None = None,
+        is_active: bool | None = None,
+        request_id: str | None = None,
+    ) -> DimensionValue:
+        value = self.get_value(dimension_id, value_id)
+        before = self._value_snapshot(value)
+        if code is not None:
+            normalised = _normalise_code(code, field="code")
+            if normalised != value.code:
+                if self._value_is_used(value.id):
+                    raise UnprocessableError(
+                        f"Dimension value {value.code!r} is used by posted journals or "
+                        "defaults and its code cannot be changed (DIM-08); "
+                        "deactivate it instead.",
+                        details={"field": "code", "reason": "used_value"},
+                    )
+                clash = self._session.execute(
+                    select(DimensionValue).where(
+                        DimensionValue.dimension_id == dimension_id,
+                        DimensionValue.code == normalised,
+                    )
+                ).scalar_one_or_none()
+                if clash is not None:
+                    raise ConflictError(
+                        f"Dimension value code {normalised!r} already exists in this dimension.",
+                        details={"field": "code"},
+                    )
+                value.code = normalised
+        if name is not None:
+            value.name = _text(name, field="name")
+        if is_active is not None:
+            value.is_active = is_active
+        value.version += 1
+        value.updated_by = actor
+        self._audit.record(
+            actor=actor,
+            action="finance.dimension_value_updated",
+            entity_type="dimension_value",
+            entity_id=str(value.id),
+            before=before,
+            after=self._value_snapshot(value),
+            request_id=request_id,
+        )
+        self._session.flush()
+        return value
+
+    def deactivate_value(
+        self,
+        *,
+        actor: str,
+        dimension_id: uuid.UUID,
+        value_id: uuid.UUID,
+        request_id: str | None = None,
+    ) -> DimensionValue:
+        value = self.get_value(dimension_id, value_id)
+        before = self._value_snapshot(value)
+        value.is_active = False
+        value.version += 1
+        value.updated_by = actor
+        self._audit.record(
+            actor=actor,
+            action="finance.dimension_value_deactivated",
+            entity_type="dimension_value",
+            entity_id=str(value.id),
+            before=before,
+            after=self._value_snapshot(value),
+            request_id=request_id,
+        )
+        self._session.flush()
+        return value
+
+    def _value_is_used(self, value_id: uuid.UUID) -> bool:
+        """Whether any posted row, master default or dimension default uses the value (DIM-08)."""
+
+        in_journal = self._session.execute(
+            select(JournalLineDimension.id)
+            .where(JournalLineDimension.value_id == value_id)
+            .limit(1)
+        ).scalar_one_or_none()
+        if in_journal is not None:
+            return True
+        in_defaults = self._session.execute(
+            select(DimensionDefault.id).where(DimensionDefault.value_id == value_id).limit(1)
+        ).scalar_one_or_none()
+        if in_defaults is not None:
+            return True
+        return (
+            self._session.execute(
+                select(Dimension.id).where(Dimension.default_value_id == value_id).limit(1)
+            ).scalar_one_or_none()
+            is not None
+        )
+
+    @staticmethod
+    def _value_snapshot(value: DimensionValue) -> dict[str, object]:
+        return {
+            "dimension_id": str(value.dimension_id),
+            "code": value.code,
+            "name": value.name,
+            "is_active": value.is_active,
+            "version": value.version,
+        }
+
+    # -- master defaults (DIM-05) --------------------------------------------
+
+    def require_owner(self, owner_type: str, owner_id: uuid.UUID) -> None:
+        """Prove the master record exists for its declared type (404 otherwise)."""
+
+        clean_type = _validate_owner_type(owner_type)
+        model = _OWNER_MODELS[clean_type]
+        if self._session.get(model, owner_id) is None:
+            raise NotFoundError(f"{_OWNER_LABELS[clean_type]} not found.")
+
+    def get_defaults(self, owner_type: str, owner_id: uuid.UUID) -> builtins.list[DimensionDefault]:
+        self.require_owner(owner_type, owner_id)
+        rows = (
+            self._session.execute(
+                select(DimensionDefault)
+                .where(
+                    DimensionDefault.owner_type == owner_type.strip(),
+                    DimensionDefault.owner_id == owner_id,
+                )
+                .order_by(DimensionDefault.dimension_id)
+            )
+            .scalars()
+            .all()
+        )
+        return list(rows)
+
+    def put_defaults(
+        self,
+        *,
+        actor: str,
+        owner_type: str,
+        owner_id: uuid.UUID,
+        defaults: Iterable[tuple[uuid.UUID, uuid.UUID | None]],
+        request_id: str | None = None,
+    ) -> builtins.list[DimensionDefault]:
+        """Upsert supplied defaults; a null value deletes that dimension's default."""
+
+        clean_type = _validate_owner_type(owner_type)
+        self.require_owner(clean_type, owner_id)
+        entries = list(defaults)
+        seen: set[uuid.UUID] = set()
+        for dimension_id, _value_id in entries:
+            if dimension_id in seen:
+                raise UnprocessableError(
+                    "Each dimension may appear only once in the defaults.",
+                    details={"field": "defaults", "dimension_id": str(dimension_id)},
+                )
+            seen.add(dimension_id)
+        existing = {
+            row.dimension_id: row
+            for row in self._session.execute(
+                select(DimensionDefault).where(
+                    DimensionDefault.owner_type == clean_type,
+                    DimensionDefault.owner_id == owner_id,
+                )
+            )
+            .scalars()
+            .all()
+        }
+        for dimension_id, value_id in entries:
+            dimension = self._session.get(Dimension, dimension_id)
+            if dimension is None:
+                raise UnprocessableError(
+                    f"Dimension {dimension_id} does not exist.",
+                    details={"field": "dimension_id", "dimension_id": str(dimension_id)},
+                )
+            if not dimension.is_active:
+                raise UnprocessableError(
+                    f"Dimension {dimension.code!r} is inactive and cannot carry a default.",
+                    details={
+                        "field": "dimension_id",
+                        "dimension_id": str(dimension_id),
+                        "dimension_code": dimension.code,
+                        "reason": "inactive_dimension",
+                    },
+                )
+            if value_id is None:
+                row = existing.pop(dimension_id, None)
+                if row is not None:
+                    self._session.delete(row)
+                continue
+            value = _require_value_for_dimension(self._session, dimension, value_id)
+            row = existing.get(dimension_id)
+            if row is None:
+                self._session.add(
+                    DimensionDefault(
+                        owner_type=clean_type,
+                        owner_id=owner_id,
+                        dimension_id=dimension_id,
+                        value_id=value.id,
+                    )
+                )
+            else:
+                row.value_id = value.id
+        _flush(self._session, "Dimension defaults could not be stored.", field="defaults")
+        rows = self.get_defaults(clean_type, owner_id)
+        self._audit.record(
+            actor=actor,
+            action="finance.dimension_defaults_updated",
+            entity_type="dimension_default",
+            entity_id=f"{clean_type}:{owner_id}",
+            after={
+                "owner_type": clean_type,
+                "owner_id": str(owner_id),
+                "defaults": [
+                    {"dimension_id": str(row.dimension_id), "value_id": str(row.value_id)}
+                    for row in rows
+                ],
+            },
+            request_id=request_id,
+        )
+        self._session.flush()
+        return rows
+
+
+# ---------------------------------------------------------------------------
+# Resolution (DIM-04)
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class DimensionResolutionContext:
+    """Everything one resolution needs: the dimension plus each candidate value."""
+
+    dimension_id: uuid.UUID
+    explicit_value_id: uuid.UUID | None = None
+    source_line_value_id: uuid.UUID | None = None
+    source_header_value_id: uuid.UUID | None = None
+    master_value_id: uuid.UUID | None = None
+
+
+@dataclass(frozen=True)
+class DimensionResolution:
+    """The winning value, its code snapshot and where it came from."""
+
+    value_id: uuid.UUID | None
+    value_code: str | None
+    source: str
+
+
+class DimensionResolutionService:
+    """The one resolution order (DIM-04): LINE > SOURCE_LINE > SOURCE_HEADER > MASTER > DEFAULT.
+
+    Supplied candidates are validated as they are reached — a missing,
+    wrong-dimension or inactive value on the winning tier is a 422 naming
+    the dimension and value; tiers below the winner are not consulted (a
+    stale master default cannot block an explicit line value). The
+    dimension's own default is validated leniently: a default that was
+    deactivated since it was set resolves as ``NONE`` rather than failing
+    the preview, and the required-dimension check still guards posting.
+    """
+
+    def __init__(self, session: Session) -> None:
+        self._session = session
+
+    def resolve(
+        self, context: DimensionResolutionContext | Mapping[str, Any] | Any
+    ) -> DimensionResolution:
+        fields = self._fields(context)
+        dimension_id_raw = fields.get("dimension_id")
+        if dimension_id_raw is None:
+            raise UnprocessableError("dimension_id is required.", details={"field": "dimension_id"})
+        dimension_id = _parse_uuid(dimension_id_raw, line_label="resolve", field="dimension_id")
+        dimension = self._session.get(Dimension, dimension_id)
+        if dimension is None:
+            raise NotFoundError("Dimension not found.")
+        candidates: tuple[tuple[Any, str], ...] = (
+            (fields.get("explicit_value_id"), "LINE"),
+            (fields.get("source_line_value_id"), "SOURCE_LINE"),
+            (fields.get("source_header_value_id"), "SOURCE_HEADER"),
+            (fields.get("master_value_id"), "MASTER"),
+        )
+        for raw_value_id, source in candidates:
+            if raw_value_id is None:
+                continue
+            value_id = _parse_uuid(raw_value_id, line_label="resolve", field="value_id")
+            value = _require_value_for_dimension(self._session, dimension, value_id)
+            return DimensionResolution(value_id=value.id, value_code=value.code, source=source)
+        if dimension.default_value_id is not None:
+            default = self._session.get(DimensionValue, dimension.default_value_id)
+            if default is not None and default.is_active and default.dimension_id == dimension.id:
+                return DimensionResolution(
+                    value_id=default.id, value_code=default.code, source="DEFAULT"
+                )
+        return DimensionResolution(value_id=None, value_code=None, source="NONE")
+
+    @staticmethod
+    def _fields(context: DimensionResolutionContext | Mapping[str, Any] | Any) -> dict[str, Any]:
+        if isinstance(context, DimensionResolutionContext):
+            return {
+                "dimension_id": context.dimension_id,
+                "explicit_value_id": context.explicit_value_id,
+                "source_line_value_id": context.source_line_value_id,
+                "source_header_value_id": context.source_header_value_id,
+                "master_value_id": context.master_value_id,
+            }
+        if isinstance(context, Mapping):
+            mapping: Mapping[str, Any] = context
+            return dict(mapping)
+        return {
+            name: getattr(context, name, None)
+            for name in (
+                "dimension_id",
+                "explicit_value_id",
+                "source_line_value_id",
+                "source_header_value_id",
+                "master_value_id",
+            )
+        }
+
+
+# ---------------------------------------------------------------------------
+# Validation (DIM-02, DIM-03, DIM-05 maps, DIM-06 overrides)
+# ---------------------------------------------------------------------------
+
+
+class DimensionValidationService:
+    """Validates dimension maps and the required-dimension posting rule."""
+
+    def __init__(self, session: Session) -> None:
+        self._session = session
+        self._audit = AuditService(session)
+
+    def validate_map(
+        self, map_value: Any, *, line_label: str
+    ) -> builtins.list[tuple[Dimension, DimensionValue]]:
+        """Validate a map against the active registry; return (dimension, value) pairs.
+
+        Accepts the canonical list form, the mapping form and ``None``
+        (empty). Unknown or inactive dimensions/values, a value owned by
+        another dimension and duplicate dimensions are 422s naming the
+        line and field (DIM-02, DIM-05).
+        """
+
+        entries = self._normalise_entries(map_value, line_label=line_label)
+        pairs: builtins.list[tuple[Dimension, DimensionValue]] = []
+        for dimension_id, value_id in entries:
+            dimension = self._session.get(Dimension, dimension_id)
+            if dimension is None:
+                raise UnprocessableError(
+                    f"{line_label}: dimension {dimension_id} does not exist.",
+                    details={
+                        "field": "dimensions",
+                        "line": line_label,
+                        "dimension_id": str(dimension_id),
+                        "reason": "unknown_dimension",
+                    },
+                )
+            if not dimension.is_active:
+                raise UnprocessableError(
+                    f"{line_label}: dimension {dimension.code!r} is inactive.",
+                    details={
+                        "field": "dimensions",
+                        "line": line_label,
+                        "dimension_id": str(dimension.id),
+                        "dimension_code": dimension.code,
+                        "reason": "inactive_dimension",
+                    },
+                )
+            value = _require_value_for_dimension(
+                self._session, dimension, value_id, line_label=line_label
+            )
+            pairs.append((dimension, value))
+        return pairs
+
+    def required_dimensions(self) -> builtins.list[Dimension]:
+        """Every active dimension that posting must satisfy, ordered by code."""
+
+        rows = (
+            self._session.execute(
+                select(Dimension)
+                .where(
+                    Dimension.is_active.is_(True),
+                    Dimension.required_for != "NONE",
+                )
+                .order_by(Dimension.code)
+            )
+            .scalars()
+            .all()
+        )
+        return list(rows)
+
+    def required_dimensions_for(self, account_type: str) -> builtins.list[Dimension]:
+        """The required dimensions applicable to one line's account type (DIM-03)."""
+
+        return [
+            dimension
+            for dimension in self.required_dimensions()
+            if dimension.required_for == "ALL"
+            or (dimension.required_for == "PL_ONLY" and account_type in PL_ACCOUNT_TYPES)
+        ]
+
+    def check_required(
+        self,
+        lines_with_accounts: Sequence[Any],
+        map_by_line: Mapping[int, Mapping[Any, Any]] | Sequence[Mapping[Any, Any]],
+    ) -> None:
+        """Reject the first line missing an applicable required dimension (DIM-03).
+
+        ``lines_with_accounts`` items are account-type strings or objects
+        exposing ``account_type``. ``map_by_line`` is either a mapping of
+        1-based line numbers to maps or a sequence of maps in line order.
+        The error names the dimension code and the line.
+        """
+
+        required = self.required_dimensions()
+        by_line = self._maps_by_line(map_by_line, len(lines_with_accounts))
+        for index, raw in enumerate(lines_with_accounts, start=1):
+            account_type = raw if isinstance(raw, str) else getattr(raw, "account_type", None)
+            line_map = by_line.get(index, {})
+            present = {
+                str(dimension_id)
+                for dimension_id, value_id in line_map.items()
+                if value_id is not None
+            }
+            for dimension in required:
+                if dimension.required_for == "PL_ONLY" and account_type not in PL_ACCOUNT_TYPES:
+                    continue
+                if str(dimension.id) not in present:
+                    raise UnprocessableError(
+                        f"Line {index} is missing required dimension {dimension.code!r}.",
+                        details={
+                            "field": "dimensions",
+                            "line": index,
+                            "dimension_id": str(dimension.id),
+                            "dimension_code": dimension.code,
+                            "reason": "missing_required_dimension",
+                        },
+                    )
+
+    @staticmethod
+    def _maps_by_line(
+        map_by_line: Mapping[int, Mapping[Any, Any]] | Sequence[Mapping[Any, Any]],
+        line_count: int,
+    ) -> dict[int, Mapping[Any, Any]]:
+        if isinstance(map_by_line, Mapping):
+            return {int(key): value for key, value in map_by_line.items()}
+        return {
+            index: value
+            for index, value in enumerate(map_by_line, start=1)
+            if index <= max(1, line_count)
+        }
+
+    def apply_override(
+        self,
+        map_value: Any,
+        *,
+        dimension_id: uuid.UUID,
+        value_id: uuid.UUID,
+        reason: str,
+        actor: str,
+        permissions: Iterable[str],
+        request_id: str | None = None,
+    ) -> builtins.list[dict[str, str]]:
+        """Replace one dimension's value on a document-line map (DIM-06).
+
+        Requires the ``accounting:dimension:override`` scope and a
+        non-empty reason. The returned canonical list map carries the
+        override as the explicit line value, so later defaults never
+        overwrite it (resolution tier LINE wins, DIM-04); the act itself
+        is audited as ``finance.dimension_overridden``.
+        """
+
+        if OVERRIDE_PERMISSION not in set(permissions):
+            raise PermissionDeniedError(
+                "You do not have permission to perform this action.",
+                details={"required_scope": OVERRIDE_PERMISSION},
+            )
+        clean_reason = reason.strip() if reason else ""
+        if not clean_reason:
+            raise UnprocessableError("An override reason is required.", details={"field": "reason"})
+        dimension = self._session.get(Dimension, dimension_id)
+        if dimension is None:
+            raise NotFoundError("Dimension not found.")
+        if not dimension.is_active:
+            raise UnprocessableError(
+                f"Dimension {dimension.code!r} is inactive.",
+                details={
+                    "field": "dimension_id",
+                    "dimension_id": str(dimension.id),
+                    "dimension_code": dimension.code,
+                    "reason": "inactive_dimension",
+                },
+            )
+        value = _require_value_for_dimension(self._session, dimension, value_id)
+        prior = self._normalise_entries(map_value, line_label="override")
+        merged: dict[uuid.UUID, uuid.UUID] = {dim_id: val_id for dim_id, val_id in prior}
+        merged[dimension.id] = value.id
+        self._audit.record(
+            actor=actor,
+            action="finance.dimension_overridden",
+            entity_type="dimension",
+            entity_id=str(dimension.id),
+            after={
+                "dimension_id": str(dimension.id),
+                "dimension_code": dimension.code,
+                "value_id": str(value.id),
+                "value_code": value.code,
+                "reason": clean_reason,
+            },
+            reason=clean_reason,
+            request_id=request_id,
+        )
+        self._session.flush()
+        return [
+            {"dimension_id": str(dim_id), "value_id": str(val_id)}
+            for dim_id, val_id in sorted(merged.items(), key=lambda item: str(item[0]))
+        ]
+
+    @staticmethod
+    def _normalise_entries(
+        map_value: Any, *, line_label: str
+    ) -> builtins.list[tuple[uuid.UUID, uuid.UUID]]:
+        """Parse any accepted map form into (dimension_id, value_id) pairs.
+
+        Null values read as "not set on this line" and are skipped.
+        Duplicate dimensions are rejected here (DIM-02).
+        """
+
+        raw_pairs: builtins.list[tuple[Any, Any]] = []
+        if map_value is None:
+            return []
+        if isinstance(map_value, Mapping):
+            raw_pairs = [(key, value) for key, value in map_value.items()]
+        elif isinstance(map_value, (list, tuple)):
+            for entry in map_value:
+                if isinstance(entry, Mapping):
+                    raw_pairs.append((entry.get("dimension_id"), entry.get("value_id")))
+                elif isinstance(entry, (list, tuple)) and len(entry) == 2:
+                    raw_pairs.append((entry[0], entry[1]))
+                else:
+                    raw_pairs.append(
+                        (getattr(entry, "dimension_id", None), getattr(entry, "value_id", None))
+                    )
+        else:
+            raise UnprocessableError(
+                f"{line_label}: dimensions must be a list or mapping.",
+                details={"field": "dimensions", "line": line_label},
+            )
+        parsed: builtins.list[tuple[uuid.UUID, uuid.UUID]] = []
+        seen: set[uuid.UUID] = set()
+        for raw_dimension, raw_value in raw_pairs:
+            if raw_dimension is None or raw_value is None:
+                continue
+            dimension_id = _parse_uuid(raw_dimension, line_label=line_label, field="dimension_id")
+            value_id = _parse_uuid(raw_value, line_label=line_label, field="value_id")
+            if dimension_id in seen:
+                raise UnprocessableError(
+                    f"{line_label}: dimension {dimension_id} appears more than once; "
+                    "a line carries at most one value per dimension.",
+                    details={
+                        "field": "dimensions",
+                        "line": line_label,
+                        "dimension_id": str(dimension_id),
+                        "reason": "duplicate_dimension",
+                    },
+                )
+            seen.add(dimension_id)
+            parsed.append((dimension_id, value_id))
+        return parsed
+
+
+# ---------------------------------------------------------------------------
+# Reporting (DIM-07)
+# ---------------------------------------------------------------------------
+
+
+class DimensionReportingService:
+    """Dimensioned totals over posted journal lines, reconciling to the whole."""
+
+    def __init__(self, session: Session) -> None:
+        self._session = session
+
+    def totals_by_dimension(
+        self,
+        dimension_id: uuid.UUID,
+        *,
+        account_ids: Iterable[uuid.UUID] | None = None,
+        date_from: date | None = None,
+        date_to: date | None = None,
+    ) -> builtins.list[dict[str, Any]]:
+        """Debit/credit per value of one dimension, plus the UNASSIGNED bucket.
+
+        Rows are ``{value_id, value_code, debit, credit}``; the unassigned
+        row (lines with no value for this dimension) carries null ids and
+        is appended last, only when such lines exist. Summing every bucket
+        reconciles to the undimensioned total over the same filters
+        (DIM-07).
+        """
+
+        dimension = self._session.get(Dimension, dimension_id)
+        if dimension is None:
+            raise NotFoundError("Dimension not found.")
+        account_filter = list(account_ids) if account_ids is not None else None
+        line_filters: builtins.list[Any] = [
+            JournalEntry.status.in_(("POSTED", "REVERSED")),
+        ]
+        if account_filter is not None:
+            line_filters.append(JournalLine.account_id.in_(account_filter))
+        if date_from is not None:
+            line_filters.append(JournalEntry.accounting_date >= date_from)
+        if date_to is not None:
+            line_filters.append(JournalEntry.accounting_date <= date_to)
+        assigned = self._session.execute(
+            select(
+                JournalLineDimension.value_id,
+                JournalLineDimension.value_code,
+                func.coalesce(func.sum(JournalLine.debit), 0),
+                func.coalesce(func.sum(JournalLine.credit), 0),
+            )
+            .join(JournalLine, JournalLineDimension.journal_line_id == JournalLine.id)
+            .join(JournalEntry, JournalLine.journal_entry_id == JournalEntry.id)
+            .where(JournalLineDimension.dimension_id == dimension_id, *line_filters)
+            .group_by(JournalLineDimension.value_id, JournalLineDimension.value_code)
+            .order_by(JournalLineDimension.value_code)
+        ).all()
+        rows: builtins.list[dict[str, Any]] = [
+            {
+                "value_id": value_id,
+                "value_code": value_code,
+                "debit": Decimal(str(debit)),
+                "credit": Decimal(str(credit)),
+            }
+            for value_id, value_code, debit, credit in assigned
+        ]
+        unassigned_exists = (
+            select(JournalLineDimension.id)
+            .where(
+                JournalLineDimension.journal_line_id == JournalLine.id,
+                JournalLineDimension.dimension_id == dimension_id,
+            )
+            .exists()
+        )
+        unassigned_count, unassigned_debit, unassigned_credit = self._session.execute(
+            select(
+                func.count(JournalLine.id),
+                func.coalesce(func.sum(JournalLine.debit), 0),
+                func.coalesce(func.sum(JournalLine.credit), 0),
+            )
+            .join(JournalEntry, JournalLine.journal_entry_id == JournalEntry.id)
+            .where(~unassigned_exists, *line_filters)
+        ).one()
+        if int(unassigned_count) > 0:
+            rows.append(
+                {
+                    "value_id": None,
+                    "value_code": None,
+                    "debit": Decimal(str(unassigned_debit)),
+                    "credit": Decimal(str(unassigned_credit)),
+                }
+            )
+        return rows
+
+
+__all__ = [
+    "OVERRIDE_PERMISSION",
+    "UNSET",
+    "DimensionRegistry",
+    "DimensionReportingService",
+    "DimensionResolution",
+    "DimensionResolutionContext",
+    "DimensionResolutionService",
+    "DimensionValidationService",
+]

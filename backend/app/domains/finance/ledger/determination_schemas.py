@@ -99,6 +99,7 @@ class DeterminationRuleOut(BaseModel):
     customer_id: uuid.UUID | None
     customer_group_id: uuid.UUID | None
     country: str | None
+    charge_definition_id: uuid.UUID | None
     account_id: uuid.UUID
     account_code: str
     account_name: str
@@ -127,6 +128,7 @@ class DeterminationRuleCreateRequest(BaseModel):
     customer_id: uuid.UUID | None = None
     customer_group_id: uuid.UUID | None = None
     country: str | None = Field(default=None, min_length=2, max_length=3)
+    charge_definition_id: uuid.UUID | None = None
     priority: int = 0
     valid_from: date | None = None
     valid_to: date | None = None
@@ -147,6 +149,7 @@ class DeterminationRuleUpdateRequest(BaseModel):
     customer_id: uuid.UUID | None = None
     customer_group_id: uuid.UUID | None = None
     country: str | None = Field(default=None, min_length=2, max_length=3)
+    charge_definition_id: uuid.UUID | None = None
     priority: int | None = None
     valid_from: date | None = None
     valid_to: date | None = None
@@ -192,5 +195,6 @@ class SimulateRequest(BaseModel):
     customer_id: uuid.UUID | None = None
     customer_group_id: uuid.UUID | None = None
     country: str | None = Field(default=None, min_length=2, max_length=3)
+    charge_definition_id: uuid.UUID | None = None
     vat_code_id: uuid.UUID | None = None
     on_date: date | None = None
