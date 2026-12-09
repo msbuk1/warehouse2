@@ -43,6 +43,11 @@ function requiredDecimal(
   });
 }
 
+/** True for a plain decimal string strictly greater than zero (no float parse). */
+function isPositiveDecimalString(text: string): boolean {
+  return /^-?\d+(\.\d+)?$/.test(text) && /[1-9]/.test(text) && !text.startsWith("-");
+}
+
 function decimalPlaces(text: string): number {
   const point = text.indexOf(".");
   return point === -1 ? 0 : text.length - point - 1;
@@ -128,6 +133,11 @@ export const productSchema = z
     lotTracked: z.boolean(),
     lotPolicy: z.enum(["", "FEFO", "FIFO"]),
     serialTracked: z.boolean(),
+    // Amendment: optional sales UoM + conversion, required together, > 0.
+    salesUomId: z.string(),
+    salesUomConversion: z.string(),
+    vatCodeId: z.string(),
+    expiryTracked: z.boolean(),
     isActive: z.boolean(),
   })
   .superRefine((values, ctx) => {
@@ -160,6 +170,51 @@ export const productSchema = z
         path: ["serialTracked"],
         message:
           "A PRODUCT CANNOT BE BOTH LOT-TRACKED AND SERIAL-TRACKED.",
+      });
+    }
+    // Amendment: sales UoM and its conversion are required together.
+    const conversion = values.salesUomConversion.trim();
+    if (values.salesUomId && !conversion) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["salesUomConversion"],
+        message: "A SALES UOM CONVERSION IS REQUIRED WHEN A SALES UOM IS SET.",
+      });
+    }
+    if (!values.salesUomId && conversion) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["salesUomConversion"],
+        message: "A SALES UOM CONVERSION REQUIRES A SALES UOM.",
+      });
+    }
+    if (conversion) {
+      if (!DECIMAL_PATTERN.test(conversion)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["salesUomConversion"],
+          message: "SALES UOM CONVERSION MUST BE A NUMBER.",
+        });
+      } else if (decimalPlaces(conversion) > 4) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["salesUomConversion"],
+          message: "SALES UOM CONVERSION MUST HAVE AT MOST 4 DECIMAL PLACES.",
+        });
+      } else if (!isPositiveDecimalString(conversion)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["salesUomConversion"],
+          message: "SALES UOM CONVERSION MUST BE GREATER THAN ZERO.",
+        });
+      }
+    }
+    // Amendment: expiry tracking requires lot tracking (P2I-29).
+    if (values.expiryTracked && !values.lotTracked) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["expiryTracked"],
+        message: "EXPIRY TRACKING REQUIRES LOT TRACKING.",
       });
     }
   });
@@ -221,6 +276,8 @@ export const warehouseSchema = z.object({
     .trim()
     .min(1, "NAME IS REQUIRED.")
     .max(100, "NAME MUST BE 100 CHARACTERS OR FEWER."),
+  // Amendment: optional postal address text (X-33).
+  address: z.string().trim().max(1000, "ADDRESS MUST BE 1000 CHARACTERS OR FEWER."),
   isActive: z.boolean(),
 });
 
@@ -279,8 +336,70 @@ export const locationSchema = z.object({
   shelf: z.string().trim().max(20, "SHELF MUST BE 20 CHARACTERS OR FEWER."),
   capacityWeightKg: optionalDecimal("CAPACITY WEIGHT"),
   capacityVolumeM3: optionalDecimal("CAPACITY VOLUME"),
-  isVirtual: z.boolean(),
+  // Amendment: location type drives the derived virtual/sellable flag.
+  locationType: z.enum(
+    ["STANDARD", "BULK", "PICKING", "STAGING", "DAMAGED", "QC_HOLD", "IN_TRANSIT"],
+    { message: "LOCATION TYPE IS REQUIRED." },
+  ),
   isActive: z.boolean(),
 });
 
 export type LocationFormValues = z.infer<typeof locationSchema>;
+
+/** Amendment: barcode sub-list add form. */
+export const barcodeSchema = z.object({
+  barcode: z
+    .string()
+    .trim()
+    .min(1, "BARCODE IS REQUIRED.")
+    .max(100, "BARCODE MUST BE 100 CHARACTERS OR FEWER."),
+  uomId: z.string(),
+  isPrimary: z.boolean(),
+});
+
+export type BarcodeFormValues = z.infer<typeof barcodeSchema>;
+
+function optionalPositiveDecimal(label: string) {
+  return z.string().superRefine((value, ctx) => {
+    const text = value.trim();
+    if (!text) {
+      return;
+    }
+    if (!DECIMAL_PATTERN.test(text) || !isPositiveDecimalString(text)) {
+      ctx.addIssue({
+        code: "custom",
+        message: `${label} MUST BE GREATER THAN ZERO.`,
+      });
+    }
+  });
+}
+
+function optionalWholeNumber(label: string) {
+  return z.string().superRefine((value, ctx) => {
+    const text = value.trim();
+    if (!text) {
+      return;
+    }
+    if (!INTEGER_PATTERN.test(text) || Number(text) < 0) {
+      ctx.addIssue({
+        code: "custom",
+        message: `${label} MUST BE A WHOLE NUMBER OF 0 OR MORE.`,
+      });
+    }
+  });
+}
+
+/**
+ * Amendment: item-supplier sub-grid add/edit form. Unit cost, MOQ and order
+ * multiple are backend Decimal fields, so they stay decimal strings here.
+ */
+export const itemSupplierSchema = z.object({
+  supplierId: z.string().min(1, "SUPPLIER IS REQUIRED."),
+  leadTimeDays: optionalWholeNumber("LEAD TIME"),
+  unitCost: optionalDecimal("UNIT COST"),
+  moq: optionalDecimal("MOQ"),
+  orderMultiple: optionalPositiveDecimal("ORDER MULTIPLE"),
+  isDefault: z.boolean(),
+});
+
+export type ItemSupplierFormValues = z.infer<typeof itemSupplierSchema>;

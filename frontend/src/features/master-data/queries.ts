@@ -5,6 +5,8 @@ import {
   getProductRecord,
   getProductTypeRecord,
   getUomRecord,
+  listItemSuppliers,
+  listProductBarcodes,
   listProductCategories,
   listProductTypes,
   listProductWarehouses,
@@ -50,6 +52,10 @@ export const masterDataKeys = {
     ["master-data", "locations", params] as const,
   location: (locationId: string) =>
     ["master-data", "location", locationId] as const,
+  productBarcodes: (productId: string) =>
+    ["master-data", "product-barcodes", productId] as const,
+  itemSuppliers: (productId: string) =>
+    ["master-data", "item-suppliers", productId] as const,
 };
 
 export function productsQueryOptions(params: ProductListParams) {
@@ -143,6 +149,22 @@ export function locationsQueryOptions(params: LocationListParams) {
   return queryOptions({
     queryKey: masterDataKeys.locations(params),
     queryFn: ({ signal }) => listLocations(params, signal),
+  });
+}
+
+export function productBarcodesQueryOptions(productId: string) {
+  return queryOptions({
+    queryKey: masterDataKeys.productBarcodes(productId),
+    queryFn: ({ signal }) => listProductBarcodes(productId, signal),
+    enabled: Boolean(productId),
+  });
+}
+
+export function itemSuppliersQueryOptions(productId: string) {
+  return queryOptions({
+    queryKey: masterDataKeys.itemSuppliers(productId),
+    queryFn: ({ signal }) => listItemSuppliers(productId, signal),
+    enabled: Boolean(productId),
   });
 }
 

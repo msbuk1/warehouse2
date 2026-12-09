@@ -12,7 +12,13 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { LookupField } from "@/components/ui/lookup-field";
 import { Panel, PanelBody, PanelHead } from "@/components/ui/panel";
+import { Select } from "@/components/ui/select";
 import { StatusPill } from "@/components/ui/status-pill";
+import {
+  isVirtualLocationType,
+  type LocationType,
+} from "@/lib/api/warehouse";
+import { locationTypes } from "@/features/master-data/constants";
 import { useToast } from "@/components/ui/toast";
 import type { LocationRecord } from "@/lib/api/warehouse";
 import type { WarehouseRecord } from "@/lib/api/warehouse";
@@ -49,9 +55,22 @@ const EMPTY_VALUES: LocationFormValues = {
   shelf: "",
   capacityWeightKg: "",
   capacityVolumeM3: "",
-  isVirtual: false,
+  locationType: "STANDARD",
   isActive: true,
 };
+
+function deriveLocationType(location: LocationRecord): LocationType {
+  const known = locationTypes.map((entry) => entry.value);
+  if (
+    location.location_type &&
+    (known as readonly string[]).includes(location.location_type)
+  ) {
+    return location.location_type;
+  }
+  // Pre-amendment rows have no type; a derived virtual row was backfilled
+  // to IN_TRANSIT by the backend, so virtual falls back to that.
+  return location.is_virtual ? "IN_TRANSIT" : "STANDARD";
+}
 
 function toFormValues(location: LocationRecord): LocationFormValues {
   return {
@@ -63,7 +82,7 @@ function toFormValues(location: LocationRecord): LocationFormValues {
     shelf: location.shelf ?? "",
     capacityWeightKg: location.capacity_weight_kg ?? "",
     capacityVolumeM3: location.capacity_volume_m3 ?? "",
-    isVirtual: location.is_virtual,
+    locationType: deriveLocationType(location),
     isActive: location.is_active,
   };
 }
@@ -113,7 +132,8 @@ export function LocationFormPage({
   });
 
   const warehouseId = useWatch({ control, name: "warehouseId" });
-  const isVirtual = useWatch({ control, name: "isVirtual" });
+  const locationType = useWatch({ control, name: "locationType" });
+  const isVirtual = isVirtualLocationType(locationType);
   const isActive = useWatch({ control, name: "isActive" });
   const location = locationQuery.data?.data;
 
@@ -155,7 +175,7 @@ export function LocationFormPage({
             zone,
             rack,
             shelf,
-            is_virtual: values.isVirtual,
+            location_type: values.locationType,
             is_active: values.isActive,
             ...(capacityWeight
               ? { capacity_weight_kg: capacityWeight }
@@ -176,7 +196,7 @@ export function LocationFormPage({
         shelf: shelf || null,
         capacity_weight_kg: capacityWeight || null,
         capacity_volume_m3: capacityVolume || null,
-        is_virtual: values.isVirtual,
+        location_type: values.locationType,
         is_active: values.isActive,
       });
     },
@@ -544,19 +564,23 @@ export function LocationFormPage({
                   />
                 </Field>
                 <Field
-                  label="VIRTUAL LOCATION"
-                  htmlFor="location-virtual"
-                  hint="VIRTUAL LOCATIONS ARE EXCLUDED FROM SELLABLE PICKING"
+                  label="LOCATION TYPE"
+                  htmlFor="location-type"
+                  required
+                  hint="DAMAGED, QC HOLD AND IN TRANSIT ARE VIRTUAL AND EXCLUDED FROM SELLABLE STOCK"
+                  error={errors.locationType?.message}
                 >
-                  <label className="check-control" htmlFor="location-virtual">
-                    <input
-                      id="location-virtual"
-                      type="checkbox"
-                      disabled={!canEdit}
-                      {...register("isVirtual")}
-                    />
-                    <span>{isVirtual ? "VIRTUAL" : "SELLABLE"}</span>
-                  </label>
+                  <Select
+                    id="location-type"
+                    disabled={!canEdit}
+                    {...register("locationType")}
+                  >
+                    {locationTypes.map((entry) => (
+                      <option key={entry.value} value={entry.value}>
+                        {entry.label}
+                      </option>
+                    ))}
+                  </Select>
                 </Field>
                 <Field
                   label="ACTIVE"
@@ -594,10 +618,15 @@ export function LocationFormPage({
                   <div className="kv">
                     <dt>TYPE</dt>
                     <dd>
+                      {locationTypes.find((entry) => entry.value === locationType)?.label ??
+                        locationType}
                       {isVirtual ? (
-                        <strong>[ VIRTUAL ]</strong>
+                        <>
+                          {" "}
+                          <strong>[ VIRTUAL ]</strong>
+                        </>
                       ) : (
-                        "[ SELLABLE ]"
+                        " [ SELLABLE ]"
                       )}
                     </dd>
                   </div>

@@ -17,15 +17,13 @@ import { LookupField } from "@/components/ui/lookup-field";
 import { Panel, PanelBody, PanelHead } from "@/components/ui/panel";
 import { StatusPill } from "@/components/ui/status-pill";
 import { useToast } from "@/components/ui/toast";
-import { BankDetailsDialog } from "./bank-details-dialog";
+import { VatCodePicker } from "@/features/ledger/vat-code-picker";
+import { BankDetailsSection } from "./bank-details-section";
 import {
   createSupplier,
   deactivateSupplier,
-  getSupplierBankDetails,
   maskedBankLabel,
   updateSupplier,
-  updateSupplierBankDetails,
-  type BankDetailsOut,
   type PaymentTermOut,
   type SupplierOut,
 } from "./api";
@@ -39,6 +37,7 @@ export interface SupplierFormPageProps {
   canViewPaymentTerms: boolean;
   canViewBankDetails: boolean;
   canEditBankDetails: boolean;
+  canViewVatCodes: boolean;
 }
 
 const EMPTY_VALUES: SupplierFormValues = {
@@ -47,10 +46,17 @@ const EMPTY_VALUES: SupplierFormValues = {
   paymentTermId: "",
   vatRegistrationNumber: "",
   taxStatus: "",
+  vatCodeId: "",
   currency: "GBP",
   email: "",
   phone: "",
   leadTimeDays: "",
+  addressLine1: "",
+  addressLine2: "",
+  city: "",
+  county: "",
+  postcode: "",
+  countryCode: "",
   isActive: true,
 };
 
@@ -61,11 +67,18 @@ function toFormValues(supplier: SupplierOut): SupplierFormValues {
     paymentTermId: supplier.payment_term_id ?? "",
     vatRegistrationNumber: supplier.vat_registration_number ?? "",
     taxStatus: supplier.tax_status ?? "",
+    vatCodeId: supplier.vat_code_id ?? "",
     currency: supplier.currency,
     email: supplier.email ?? "",
     phone: supplier.phone ?? "",
     leadTimeDays:
       supplier.lead_time_days === null ? "" : String(supplier.lead_time_days),
+    addressLine1: supplier.address_line1 ?? "",
+    addressLine2: supplier.address_line2 ?? "",
+    city: supplier.city ?? "",
+    county: supplier.county ?? "",
+    postcode: supplier.postcode ?? "",
+    countryCode: supplier.country_code ?? "",
     isActive: supplier.is_active,
   };
 }
@@ -111,6 +124,7 @@ export function SupplierFormPage({
   canViewPaymentTerms,
   canViewBankDetails,
   canEditBankDetails,
+  canViewVatCodes,
 }: SupplierFormPageProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -121,14 +135,6 @@ export function SupplierFormPage({
   const [paymentTermPickerOpen, setPaymentTermPickerOpen] = useState(false);
   const [deactivateOpen, setDeactivateOpen] = useState(false);
   const [deactivateError, setDeactivateError] = useState<string | null>(null);
-  const [revealedBank, setRevealedBank] = useState<BankDetailsOut | null>(null);
-  const [bankLoading, setBankLoading] = useState(false);
-  const [bankError, setBankError] = useState<string | null>(null);
-  const [bankEditOpen, setBankEditOpen] = useState(false);
-  const [bankEditInitial, setBankEditInitial] = useState<BankDetailsOut | null>(
-    null,
-  );
-  const [bankSaveError, setBankSaveError] = useState<string | null>(null);
 
   const supplierQuery = useQuery({
     ...supplierQueryOptions(supplierId ?? ""),
@@ -154,6 +160,7 @@ export function SupplierFormPage({
 
   const isActive = useWatch({ control, name: "isActive" });
   const selectedPaymentTermId = useWatch({ control, name: "paymentTermId" });
+  const selectedVatCodeId = useWatch({ control, name: "vatCodeId" });
   const supplier = supplierQuery.data?.data;
 
   const selectedPaymentTerm = (paymentTermsQuery.data?.data ?? []).find(
@@ -181,12 +188,19 @@ export function SupplierFormPage({
         payment_term_id: values.paymentTermId || null,
         vat_registration_number: values.vatRegistrationNumber.trim() || null,
         tax_status: values.taxStatus.trim() || null,
+        vat_code_id: values.vatCodeId || null,
         currency: values.currency,
         email: values.email.trim() || null,
         phone: values.phone.trim() || null,
         lead_time_days: values.leadTimeDays.trim()
           ? Number(values.leadTimeDays)
           : null,
+        address_line1: values.addressLine1.trim() || null,
+        address_line2: values.addressLine2.trim() || null,
+        city: values.city.trim() || null,
+        county: values.county.trim() || null,
+        postcode: values.postcode.trim() || null,
+        country_code: values.countryCode.trim().toUpperCase() || null,
         is_active: values.isActive,
       };
       if (editing && supplierId) {
@@ -250,83 +264,6 @@ export function SupplierFormPage({
       );
     },
   });
-
-  const saveBank = useMutation({
-    mutationFn: (values: {
-      accountName: string;
-      accountNumber: string;
-      sortCode: string;
-      iban: string;
-      swiftBic: string;
-    }) => {
-      if (!supplierId) {
-        throw new Error("NO SUPPLIER SELECTED.");
-      }
-      return updateSupplierBankDetails(supplierId, {
-        account_name: values.accountName.trim() || null,
-        account_number: values.accountNumber.trim() || null,
-        sort_code: values.sortCode.trim() || null,
-        iban: values.iban.trim() || null,
-        swift_bic: values.swiftBic.trim() || null,
-      });
-    },
-    onSuccess: () => {
-      setRevealedBank(null);
-      setBankEditOpen(false);
-      setBankSaveError(null);
-      void queryClient.invalidateQueries({ queryKey: ["partners", "suppliers"] });
-      void queryClient.invalidateQueries({ queryKey: ["partners", "supplier"] });
-      showToast("BANK DETAILS UPDATED.");
-    },
-    onError: (error) => {
-      setBankSaveError(
-        apiErrorMessage(error, "THE BANK DETAILS COULD NOT BE SAVED."),
-      );
-    },
-  });
-
-  const revealBank = async () => {
-    if (!supplierId || bankLoading) {
-      return;
-    }
-    setBankLoading(true);
-    setBankError(null);
-    try {
-      const details = await getSupplierBankDetails(supplierId);
-      setRevealedBank(details);
-    } catch (error) {
-      setBankError(
-        apiErrorMessage(error, "THE BANK DETAILS COULD NOT BE LOADED."),
-      );
-    } finally {
-      setBankLoading(false);
-    }
-  };
-
-  const openBankEdit = async () => {
-    if (!supplierId || bankLoading) {
-      return;
-    }
-    setBankError(null);
-    setBankSaveError(null);
-    let initial = revealedBank;
-    if (!initial && canViewBankDetails && supplier?.has_bank_details) {
-      setBankLoading(true);
-      try {
-        initial = await getSupplierBankDetails(supplierId);
-      } catch (error) {
-        setBankError(
-          apiErrorMessage(error, "THE BANK DETAILS COULD NOT BE LOADED."),
-        );
-        setBankLoading(false);
-        return;
-      } finally {
-        setBankLoading(false);
-      }
-    }
-    setBankEditInitial(initial);
-    setBankEditOpen(true);
-  };
 
   const onSubmit = handleSubmit((values) => {
     setFormError(null);
@@ -580,6 +517,7 @@ export function SupplierFormPage({
                 <Field
                   label="TAX STATUS"
                   htmlFor="supplier-tax-status"
+                  hint="INFORMATIONAL ONLY · VAT BEHAVIOUR COMES FROM THE DEFAULT VAT CODE"
                   error={errors.taxStatus?.message}
                 >
                   <Input
@@ -589,6 +527,25 @@ export function SupplierFormPage({
                     {...register("taxStatus")}
                   />
                 </Field>
+                <VatCodePicker
+                  id="supplier-vat-code"
+                  label="DEFAULT VAT CODE"
+                  value={selectedVatCodeId}
+                  onChange={(id) =>
+                    setValue("vatCodeId", id, { shouldValidate: true })
+                  }
+                  canViewVatCodes={canViewVatCodes}
+                  disabled={!canEdit}
+                  placeholder="NO DEFAULT VAT CODE"
+                  fallbackLabel={
+                    selectedVatCodeId && supplier?.vat_code_id === selectedVatCodeId
+                      ? selectedVatCodeId
+                      : undefined
+                  }
+                  error={errors.vatCodeId?.message}
+                  browseLabel="Browse VAT codes"
+                  testId="supplier-vat-code-display"
+                />
               </div>
             </section>
 
@@ -642,102 +599,45 @@ export function SupplierFormPage({
               </div>
             </section>
 
-            <section className="form-section" aria-labelledby="supplier-bank">
+            <section className="form-section" aria-labelledby="supplier-address">
               <div className="form-section-head">
                 <span className="ordinal">04</span>
-                <h2 id="supplier-bank">BANK DETAILS</h2>
-                <span className="panel-meta">MASKED · AUDITED</span>
+                <h2 id="supplier-address">ADDRESS</h2>
+                <span className="panel-meta">POSTAL ADDRESS</span>
               </div>
-              {!editing ? (
-                <div className="panel-body">
-                  <div className="empty-state">
-                    <strong>SAVE THE SUPPLIER FIRST</strong>
-                    BANK DETAILS BECOME AVAILABLE ONCE THE SUPPLIER EXISTS.
-                  </div>
-                </div>
-              ) : (
-                <div className="panel-body">
-                  <dl>
-                    <div className="kv">
-                      <dt>BANK ACCOUNT</dt>
-                      <dd data-testid="supplier-bank-masked">
-                        {supplier ? maskedBankLabel(supplier) : "—"}
-                      </dd>
-                    </div>
-                  </dl>
-                  {revealedBank ? (
-                    <dl data-testid="supplier-bank-revealed">
-                      <div className="kv">
-                        <dt>ACCOUNT NAME</dt>
-                        <dd>{revealedBank.account_name ?? "—"}</dd>
-                      </div>
-                      <div className="kv">
-                        <dt>ACCOUNT NUMBER</dt>
-                        <dd>{revealedBank.account_number ?? "—"}</dd>
-                      </div>
-                      <div className="kv">
-                        <dt>SORT CODE</dt>
-                        <dd>{revealedBank.sort_code ?? "—"}</dd>
-                      </div>
-                      <div className="kv">
-                        <dt>IBAN</dt>
-                        <dd>{revealedBank.iban ?? "—"}</dd>
-                      </div>
-                      <div className="kv">
-                        <dt>SWIFT / BIC</dt>
-                        <dd>{revealedBank.swift_bic ?? "—"}</dd>
-                      </div>
-                    </dl>
-                  ) : null}
-                  {bankError ? (
-                    <div className="error-state" role="alert">
-                      [!] {bankError}
-                    </div>
-                  ) : null}
-                  <p className="field-hint">
-                    BANK READS AND CHANGES ARE AUDITED. FULL VALUES NEED
-                    partners:banking:view; CHANGES NEED
-                    partners:banking:edit.
-                  </p>
-                  <div className="form-actions">
-                    {canViewBankDetails && supplier?.has_bank_details && !revealedBank ? (
-                      <Button
-                        type="button"
-                        disabled={bankLoading}
-                        onClick={() => void revealBank()}
-                      >
-                        {bankLoading ? "[ LOADING ... ]" : "[ REVEAL ]"}
-                      </Button>
-                    ) : null}
-                    {canViewBankDetails && revealedBank ? (
-                      <Button
-                        type="button"
-                        onClick={() => {
-                          setRevealedBank(null);
-                          setBankError(null);
-                        }}
-                      >
-                        [ HIDE ]
-                      </Button>
-                    ) : null}
-                    {canEditBankDetails ? (
-                      <Button
-                        type="button"
-                        disabled={bankLoading}
-                        onClick={() => void openBankEdit()}
-                      >
-                        [ EDIT BANK DETAILS ]
-                      </Button>
-                    ) : null}
-                    {!canViewBankDetails && !canEditBankDetails ? (
-                      <span className="cell-sub">
-                        BANK DETAILS REQUIRE partners:banking:view
-                      </span>
-                    ) : null}
-                  </div>
-                </div>
-              )}
+              <div className="form-grid">
+                <Field label="ADDRESS LINE 1" htmlFor="supplier-address-line1" error={errors.addressLine1?.message}>
+                  <Input id="supplier-address-line1" autoComplete="off" disabled={!canEdit} {...register("addressLine1")} />
+                </Field>
+                <Field label="ADDRESS LINE 2" htmlFor="supplier-address-line2" error={errors.addressLine2?.message}>
+                  <Input id="supplier-address-line2" autoComplete="off" disabled={!canEdit} {...register("addressLine2")} />
+                </Field>
+                <Field label="CITY" htmlFor="supplier-city" error={errors.city?.message}>
+                  <Input id="supplier-city" autoComplete="off" disabled={!canEdit} {...register("city")} />
+                </Field>
+                <Field label="COUNTY" htmlFor="supplier-county" error={errors.county?.message}>
+                  <Input id="supplier-county" autoComplete="off" disabled={!canEdit} {...register("county")} />
+                </Field>
+                <Field label="POSTCODE" htmlFor="supplier-postcode" error={errors.postcode?.message}>
+                  <Input id="supplier-postcode" autoComplete="off" disabled={!canEdit} {...register("postcode")} />
+                </Field>
+                <Field label="COUNTRY CODE" htmlFor="supplier-country-code" hint="ISO CODE · UP TO 3 CHARACTERS" error={errors.countryCode?.message}>
+                  <Input id="supplier-country-code" autoComplete="off" disabled={!canEdit} {...register("countryCode")} />
+                </Field>
+              </div>
             </section>
+
+            <BankDetailsSection
+              recordType="supplier"
+              recordId={supplierId ?? ""}
+              editing={editing}
+              partnerLabel={supplier ? `${supplier.code} · ${supplier.name}` : "SUPPLIER"}
+              hasBankDetails={supplier?.has_bank_details ?? false}
+              accountNumberMasked={supplier?.account_number_masked ?? null}
+              canViewBankDetails={canViewBankDetails}
+              canEditBankDetails={canEditBankDetails}
+              ordinal="05"
+            />
           </div>
 
           <aside className="rail" aria-label="Supplier record rail">
@@ -820,23 +720,6 @@ export function SupplierFormPage({
           setPaymentTermPickerOpen(false);
         }}
         onClose={() => setPaymentTermPickerOpen(false)}
-      />
-
-      <BankDetailsDialog
-        open={bankEditOpen}
-        supplierLabel={
-          supplier ? `${supplier.code} · ${supplier.name}` : "SUPPLIER"
-        }
-        initial={bankEditInitial}
-        busy={saveBank.isPending}
-        error={bankSaveError}
-        onSave={(values) => saveBank.mutate(values)}
-        onClose={() => {
-          if (!saveBank.isPending) {
-            setBankEditOpen(false);
-            setBankSaveError(null);
-          }
-        }}
       />
 
       <ConfirmDialog

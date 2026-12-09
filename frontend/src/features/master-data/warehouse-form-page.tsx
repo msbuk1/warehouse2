@@ -11,6 +11,7 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Panel, PanelBody, PanelHead } from "@/components/ui/panel";
 import { StatusPill } from "@/components/ui/status-pill";
+import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/toast";
 import type { WarehouseRecord } from "@/lib/api/warehouse";
 import {
@@ -39,6 +40,7 @@ export interface WarehouseFormPageProps {
 const EMPTY_VALUES: WarehouseFormValues = {
   code: "",
   name: "",
+  address: "",
   isActive: true,
 };
 
@@ -46,6 +48,7 @@ function toFormValues(warehouse: WarehouseRecord): WarehouseFormValues {
   return {
     code: warehouse.code,
     name: warehouse.name,
+    address: warehouse.address ?? "",
     isActive: warehouse.is_active,
   };
 }
@@ -115,6 +118,7 @@ export function WarehouseFormPage({
           {
             code: values.code,
             name: values.name,
+            address: values.address.trim() || null,
             is_active: values.isActive,
           },
           currentEtag,
@@ -123,6 +127,7 @@ export function WarehouseFormPage({
       return createWarehouse({
         code: values.code,
         name: values.name,
+        address: values.address.trim() || null,
         is_active: values.isActive,
       });
     },
@@ -355,6 +360,21 @@ export function WarehouseFormPage({
                     autoComplete="off"
                     disabled={!canEdit}
                     {...register("name")}
+                  />
+                </Field>
+                <Field
+                  label="ADDRESS"
+                  htmlFor="warehouse-address"
+                  hint="OPTIONAL · POSTAL ADDRESS FOR THIS SITE"
+                  error={errors.address?.message}
+                  className="field--full"
+                >
+                  <Textarea
+                    id="warehouse-address"
+                    rows={3}
+                    autoComplete="off"
+                    disabled={!canEdit}
+                    {...register("address")}
                   />
                 </Field>
                 <Field

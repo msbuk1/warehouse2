@@ -25,6 +25,15 @@ import {
 const schema = z.object({
   login: z.string().trim().min(1, "LOGIN IS REQUIRED.").max(50),
   displayName: z.string().trim().min(1, "DISPLAY NAME IS REQUIRED.").max(100),
+  // Amendment: optional email for alerts/notifications; empty -> null.
+  email: z
+    .string()
+    .trim()
+    .max(255, "EMAIL MUST BE 255 CHARACTERS OR FEWER.")
+    .refine(
+      (value) => value.trim() === "" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim()),
+      "EMAIL MUST BE A VALID EMAIL ADDRESS.",
+    ),
   password: z.string(),
   isActive: z.boolean(),
   mfaRequired: z.boolean(),
@@ -94,6 +103,7 @@ export function UserFormPage({
     defaultValues: {
       login: "",
       displayName: "",
+      email: "",
       password: "",
       isActive: true,
       mfaRequired: false,
@@ -130,6 +140,7 @@ export function UserFormPage({
     reset({
       login: user.login,
       displayName: user.display_name,
+      email: user.email ?? "",
       password: "",
       isActive: user.is_active,
       mfaRequired: user.mfa_required,
@@ -197,6 +208,8 @@ export function UserFormPage({
         }
         await updateUser(userId, {
           display_name: values.displayName,
+          email: values.email.trim() || null,
+          clear_email: values.email.trim().length === 0,
           is_active: values.isActive,
           location_scope: locationScope.length ? locationScope : null,
           clear_location_scope: locationScope.length === 0,
@@ -235,6 +248,7 @@ export function UserFormPage({
         const created = await createUser({
           login: values.login,
           display_name: values.displayName,
+          email: values.email.trim() || null,
           password: values.password,
           role_codes: values.roleCodes,
           permission_codes: canGrant ? values.permissionCodes : [],
@@ -338,6 +352,20 @@ export function UserFormPage({
                       id="user-display-name"
                       disabled={!canManage}
                       {...register("displayName")}
+                    />
+                  </Field>
+                  <Field
+                    label="EMAIL"
+                    htmlFor="user-email"
+                    hint="OPTIONAL · ALERTS AND NOTIFICATIONS ONLY · LOGIN STAYS THE IDENTIFIER"
+                    error={errors.email?.message}
+                  >
+                    <Input
+                      id="user-email"
+                      type="email"
+                      autoComplete="off"
+                      disabled={!canManage}
+                      {...register("email")}
                     />
                   </Field>
                   {!editing ? (

@@ -15,7 +15,17 @@ import {
  * crosses the API boundary as decimal strings end to end.
  */
 
-export interface SupplierOut {
+/** Amendment (feature 05): structured postal address block (X-33). */
+export interface PostalAddressFields {
+  address_line1: string | null;
+  address_line2: string | null;
+  city: string | null;
+  county: string | null;
+  postcode: string | null;
+  country_code: string | null;
+}
+
+export interface SupplierOut extends PostalAddressFields {
   id: string;
   code: string;
   name: string;
@@ -23,6 +33,7 @@ export interface SupplierOut {
   payment_term_id: string | null;
   vat_registration_number: string | null;
   tax_status: string | null;
+  vat_code_id: string | null;
   currency: string;
   email: string | null;
   phone: string | null;
@@ -33,11 +44,13 @@ export interface SupplierOut {
   updated_at: string;
 }
 
-export function maskedBankLabel(supplier: SupplierOut): string {
-  if (!supplier.has_bank_details) {
+export function maskedBankLabel(
+  holder: Pick<SupplierOut, "has_bank_details" | "account_number_masked">,
+): string {
+  if (!holder.has_bank_details) {
     return "NO BANK DETAILS ON FILE";
   }
-  return supplier.account_number_masked ?? "NO BANK DETAILS ON FILE";
+  return holder.account_number_masked ?? "NO BANK DETAILS ON FILE";
 }
 
 export interface SupplierCreateInput {
@@ -47,10 +60,17 @@ export interface SupplierCreateInput {
   payment_term_id?: string | null;
   vat_registration_number?: string | null;
   tax_status?: string | null;
+  vat_code_id?: string | null;
   currency?: string;
   email?: string | null;
   phone?: string | null;
   lead_time_days?: number | null;
+  address_line1?: string | null;
+  address_line2?: string | null;
+  city?: string | null;
+  county?: string | null;
+  postcode?: string | null;
+  country_code?: string | null;
 }
 
 export interface SupplierUpdateInput {
@@ -59,13 +79,20 @@ export interface SupplierUpdateInput {
   payment_term_id?: string | null;
   vat_registration_number?: string | null;
   tax_status?: string | null;
+  vat_code_id?: string | null;
   currency?: string;
   email?: string | null;
   phone?: string | null;
   lead_time_days?: number | null;
+  address_line1?: string | null;
+  address_line2?: string | null;
+  city?: string | null;
+  county?: string | null;
+  postcode?: string | null;
+  country_code?: string | null;
 }
 
-export interface CustomerOut {
+export interface CustomerOut extends PostalAddressFields {
   id: string;
   code: string;
   name: string;
@@ -75,10 +102,13 @@ export interface CustomerOut {
   currency: string;
   vat_registration_number: string | null;
   tax_status: string | null;
+  vat_code_id: string | null;
   customer_group_id: string | null;
   credit_hold: boolean;
   email: string | null;
   phone: string | null;
+  has_bank_details: boolean;
+  account_number_masked: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -92,10 +122,17 @@ export interface CustomerCreateInput {
   currency?: string;
   vat_registration_number?: string | null;
   tax_status?: string | null;
+  vat_code_id?: string | null;
   customer_group_id?: string | null;
   credit_hold?: boolean;
   email?: string | null;
   phone?: string | null;
+  address_line1?: string | null;
+  address_line2?: string | null;
+  city?: string | null;
+  county?: string | null;
+  postcode?: string | null;
+  country_code?: string | null;
 }
 
 export interface CustomerUpdateInput {
@@ -106,10 +143,17 @@ export interface CustomerUpdateInput {
   currency?: string;
   vat_registration_number?: string | null;
   tax_status?: string | null;
+  vat_code_id?: string | null;
   customer_group_id?: string | null;
   credit_hold?: boolean;
   email?: string | null;
   phone?: string | null;
+  address_line1?: string | null;
+  address_line2?: string | null;
+  city?: string | null;
+  county?: string | null;
+  postcode?: string | null;
+  country_code?: string | null;
 }
 
 export interface CustomerGroupOut {
@@ -162,12 +206,32 @@ export interface PaymentTermUpdateInput {
 }
 
 export interface BankDetailsOut {
-  supplier_id: string;
+  supplier_id?: string;
+  customer_id?: string;
   account_name: string | null;
   account_number: string | null;
   sort_code: string | null;
   iban: string | null;
   swift_bic: string | null;
+}
+
+/** Amendment (feature 05): payment method master (bank-settled only in v1). */
+export interface PaymentMethodOut {
+  id: string;
+  code: string;
+  name: string;
+  is_active: boolean;
+}
+
+export interface PaymentMethodCreateInput {
+  code: string;
+  name: string;
+  is_active?: boolean;
+}
+
+export interface PaymentMethodUpdateInput {
+  name?: string;
+  is_active?: boolean;
 }
 
 export interface BankDetailsInput {
@@ -199,6 +263,7 @@ export type SupplierListParams = PartnersPageParams;
 export type CustomerListParams = PartnersPageParams;
 export type CustomerGroupListParams = PartnersPageParams;
 export type PaymentTermListParams = PartnersPageParams;
+export type PaymentMethodListParams = PartnersPageParams;
 
 const BASE = "/api/v1";
 
@@ -291,6 +356,30 @@ export function updateSupplierBankDetails(
 ): Promise<BankDetailsOut> {
   return apiMutation<BankDetailsOut>(
     `${BASE}/suppliers/${supplierId}/bank-details`,
+    { method: "PATCH", body: input },
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Customer bank details (amendment — same shape/permissions as supplier)
+// ---------------------------------------------------------------------------
+
+export function getCustomerBankDetails(
+  customerId: string,
+  signal?: AbortSignal,
+): Promise<BankDetailsOut> {
+  return apiRequest<BankDetailsOut>(
+    `${BASE}/customers/${customerId}/bank-details`,
+    { signal },
+  );
+}
+
+export function updateCustomerBankDetails(
+  customerId: string,
+  input: BankDetailsInput,
+): Promise<BankDetailsOut> {
+  return apiMutation<BankDetailsOut>(
+    `${BASE}/customers/${customerId}/bank-details`,
     { method: "PATCH", body: input },
   );
 }
@@ -440,6 +529,76 @@ export function deactivatePaymentTerm(
 ): Promise<PaymentTermOut> {
   return apiMutation<PaymentTermOut>(
     `${BASE}/payment-terms/${paymentTermId}/deactivate`,
+    { body: {} },
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Payment methods (amendment — CRUD + deactivate, patterned on payment terms)
+// ---------------------------------------------------------------------------
+
+export function listPaymentMethods(
+  params: PaymentMethodListParams = {},
+  signal?: AbortSignal,
+): Promise<PageEnvelope<PaymentMethodOut>> {
+  return apiRequest<PageEnvelope<PaymentMethodOut> | PaymentMethodOut[]>(
+    `${BASE}/payment-methods${listQuery(params)}`,
+    { signal },
+  ).then((payload) =>
+    Array.isArray(payload)
+      ? {
+          data: payload,
+          pagination: {
+            page: 1,
+            page_size: payload.length > 0 ? payload.length : 20,
+            total: payload.length,
+            pages: 1,
+          },
+        }
+      : payload,
+  );
+}
+
+export function getPaymentMethodRecord(
+  paymentMethodId: string,
+  signal?: AbortSignal,
+): Promise<ApiResult<PaymentMethodOut>> {
+  return apiRequestWithMeta<PaymentMethodOut>(
+    `${BASE}/payment-methods/${paymentMethodId}`,
+    { signal },
+  );
+}
+
+export function createPaymentMethod(
+  input: PaymentMethodCreateInput,
+): Promise<PaymentMethodOut> {
+  return apiMutation<PaymentMethodOut>(`${BASE}/payment-methods`, {
+    body: input,
+  });
+}
+
+export function updatePaymentMethod(
+  paymentMethodId: string,
+  input: PaymentMethodUpdateInput,
+  etag: string | null,
+): Promise<ApiResult<PaymentMethodOut>> {
+  if (etag) {
+    return apiMutationWithMeta<PaymentMethodOut>(
+      `${BASE}/payment-methods/${paymentMethodId}`,
+      { method: "PATCH", body: input, headers: { "If-Match": etag } },
+    );
+  }
+  return apiMutationWithMeta<PaymentMethodOut>(
+    `${BASE}/payment-methods/${paymentMethodId}`,
+    { method: "PATCH", body: input },
+  );
+}
+
+export function deactivatePaymentMethod(
+  paymentMethodId: string,
+): Promise<PaymentMethodOut> {
+  return apiMutation<PaymentMethodOut>(
+    `${BASE}/payment-methods/${paymentMethodId}/deactivate`,
     { body: {} },
   );
 }

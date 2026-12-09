@@ -34,6 +34,11 @@ export const accountSchema = z.object({
     { message: "ACCOUNT TYPE IS REQUIRED." },
   ),
   parentId: z.string(),
+  // Amendment: optional description text.
+  description: z
+    .string()
+    .trim()
+    .max(500, "DESCRIPTION MUST BE 500 CHARACTERS OR FEWER."),
   isHeader: z.boolean(),
   isControl: z.boolean(),
   isActive: z.boolean(),
@@ -55,6 +60,10 @@ export const vatCodeSchema = z.object({
   category: z.string().min(1, "CATEGORY IS REQUIRED."),
   outputAccountId: z.string(),
   inputAccountId: z.string(),
+  // Amendment: document directions this code applies to (default BOTH).
+  appliesTo: z.enum(["SALES", "PURCHASE", "BOTH"], {
+    message: "APPLIES TO IS REQUIRED.",
+  }),
   isActive: z.boolean(),
 });
 

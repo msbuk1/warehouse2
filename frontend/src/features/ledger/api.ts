@@ -32,6 +32,8 @@ export interface AccountOut {
   is_control: boolean;
   is_system: boolean;
   is_active: boolean;
+  /** Amendment: optional free-text description. */
+  description: string | null;
 }
 
 export interface AccountCreateInput {
@@ -42,6 +44,7 @@ export interface AccountCreateInput {
   is_header?: boolean;
   is_control?: boolean;
   is_active?: boolean;
+  description?: string | null;
 }
 
 export interface AccountUpdateInput {
@@ -51,6 +54,7 @@ export interface AccountUpdateInput {
   is_header?: boolean;
   is_control?: boolean;
   is_active?: boolean;
+  description?: string | null;
 }
 
 export type JournalStatus = "POSTED" | "REVERSED";
@@ -140,6 +144,9 @@ export interface VatRateOut {
   valid_to: string | null;
 }
 
+/** Amendment: which document directions a VAT code may be used on. */
+export type VatAppliesTo = "SALES" | "PURCHASE" | "BOTH";
+
 export interface VatCodeOut {
   id: string;
   code: string;
@@ -148,6 +155,7 @@ export interface VatCodeOut {
   output_account_id: string | null;
   input_account_id: string | null;
   is_active: boolean;
+  applies_to: VatAppliesTo;
   rates: VatRateOut[];
 }
 
@@ -158,6 +166,7 @@ export interface VatCodeCreateInput {
   output_account_id?: string | null;
   input_account_id?: string | null;
   is_active?: boolean;
+  applies_to?: VatAppliesTo;
 }
 
 export interface VatCodeUpdateInput {
@@ -166,6 +175,7 @@ export interface VatCodeUpdateInput {
   output_account_id?: string | null;
   input_account_id?: string | null;
   is_active?: boolean;
+  applies_to?: VatAppliesTo;
 }
 
 export interface VatRateCreateInput {
@@ -271,6 +281,16 @@ export function createAccount(
   input: AccountCreateInput,
 ): Promise<AccountOut> {
   return apiMutation<AccountOut>(`${BASE}/accounts`, { body: input });
+}
+
+/**
+ * Amendment: permanent delete. Backend guards (system account, journal
+ * lines, children, references) answer 409 with the standard envelope.
+ */
+export function deleteAccount(accountId: string): Promise<void> {
+  return apiMutation<void>(`${BASE}/accounts/${accountId}`, {
+    method: "DELETE",
+  });
 }
 
 export async function updateAccount(
@@ -498,6 +518,13 @@ export async function updateVatCode(
   return apiMutation<VatCodeOut>(`${BASE}/vat-codes/${vatCodeId}`, {
     method: "PATCH",
     body: input,
+  });
+}
+
+/** Amendment: permanent delete; backend 409s when rates/references exist. */
+export function deleteVatCode(vatCodeId: string): Promise<void> {
+  return apiMutation<void>(`${BASE}/vat-codes/${vatCodeId}`, {
+    method: "DELETE",
   });
 }
 

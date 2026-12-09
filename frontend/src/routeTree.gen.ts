@@ -29,6 +29,7 @@ import { Route as AppInventoryProductsRouteImport } from './routes/_app/inventor
 import { Route as AppMasterDataCustomerGroupsRouteImport } from './routes/_app/master-data/customer-groups'
 import { Route as AppMasterDataCustomersRouteImport } from './routes/_app/master-data/customers'
 import { Route as AppMasterDataLocationsRouteImport } from './routes/_app/master-data/locations'
+import { Route as AppMasterDataPaymentMethodsRouteImport } from './routes/_app/master-data/payment-methods'
 import { Route as AppMasterDataPaymentTermsRouteImport } from './routes/_app/master-data/payment-terms'
 import { Route as AppMasterDataProductCategoriesRouteImport } from './routes/_app/master-data/product-categories'
 import { Route as AppMasterDataProductTypesRouteImport } from './routes/_app/master-data/product-types'
@@ -59,6 +60,9 @@ import { Route as AppMasterDataCustomersNewRouteImport } from './routes/_app/mas
 import { Route as AppMasterDataLocationsIndexRouteImport } from './routes/_app/master-data/locations.index'
 import { Route as AppMasterDataLocationsLocationIdRouteImport } from './routes/_app/master-data/locations.$locationId'
 import { Route as AppMasterDataLocationsNewRouteImport } from './routes/_app/master-data/locations.new'
+import { Route as AppMasterDataPaymentMethodsIndexRouteImport } from './routes/_app/master-data/payment-methods.index'
+import { Route as AppMasterDataPaymentMethodsPaymentMethodIdRouteImport } from './routes/_app/master-data/payment-methods.$paymentMethodId'
+import { Route as AppMasterDataPaymentMethodsNewRouteImport } from './routes/_app/master-data/payment-methods.new'
 import { Route as AppMasterDataPaymentTermsIndexRouteImport } from './routes/_app/master-data/payment-terms.index'
 import { Route as AppMasterDataPaymentTermsPaymentTermIdRouteImport } from './routes/_app/master-data/payment-terms.$paymentTermId'
 import { Route as AppMasterDataPaymentTermsNewRouteImport } from './routes/_app/master-data/payment-terms.new'
@@ -178,6 +182,12 @@ const AppMasterDataLocationsRoute = AppMasterDataLocationsRouteImport.update({
   path: '/master-data/locations',
   getParentRoute: () => AppRoute,
 } as any)
+const AppMasterDataPaymentMethodsRoute =
+  AppMasterDataPaymentMethodsRouteImport.update({
+    id: '/master-data/payment-methods',
+    path: '/master-data/payment-methods',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppMasterDataPaymentTermsRoute =
   AppMasterDataPaymentTermsRouteImport.update({
     id: '/master-data/payment-terms',
@@ -345,6 +355,24 @@ const AppMasterDataLocationsNewRoute =
     path: '/new',
     getParentRoute: () => AppMasterDataLocationsRoute,
   } as any)
+const AppMasterDataPaymentMethodsIndexRoute =
+  AppMasterDataPaymentMethodsIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AppMasterDataPaymentMethodsRoute,
+  } as any)
+const AppMasterDataPaymentMethodsPaymentMethodIdRoute =
+  AppMasterDataPaymentMethodsPaymentMethodIdRouteImport.update({
+    id: '/$paymentMethodId',
+    path: '/$paymentMethodId',
+    getParentRoute: () => AppMasterDataPaymentMethodsRoute,
+  } as any)
+const AppMasterDataPaymentMethodsNewRoute =
+  AppMasterDataPaymentMethodsNewRouteImport.update({
+    id: '/new',
+    path: '/new',
+    getParentRoute: () => AppMasterDataPaymentMethodsRoute,
+  } as any)
 const AppMasterDataPaymentTermsIndexRoute =
   AppMasterDataPaymentTermsIndexRouteImport.update({
     id: '/',
@@ -471,6 +499,7 @@ export interface FileRoutesByFullPath {
   '/master-data/customer-groups': typeof AppMasterDataCustomerGroupsRouteWithChildren
   '/master-data/customers': typeof AppMasterDataCustomersRouteWithChildren
   '/master-data/locations': typeof AppMasterDataLocationsRouteWithChildren
+  '/master-data/payment-methods': typeof AppMasterDataPaymentMethodsRouteWithChildren
   '/master-data/payment-terms': typeof AppMasterDataPaymentTermsRouteWithChildren
   '/master-data/product-categories': typeof AppMasterDataProductCategoriesRouteWithChildren
   '/master-data/product-types': typeof AppMasterDataProductTypesRouteWithChildren
@@ -493,6 +522,8 @@ export interface FileRoutesByFullPath {
   '/master-data/customers/new': typeof AppMasterDataCustomersNewRoute
   '/master-data/locations/$locationId': typeof AppMasterDataLocationsLocationIdRoute
   '/master-data/locations/new': typeof AppMasterDataLocationsNewRoute
+  '/master-data/payment-methods/$paymentMethodId': typeof AppMasterDataPaymentMethodsPaymentMethodIdRoute
+  '/master-data/payment-methods/new': typeof AppMasterDataPaymentMethodsNewRoute
   '/master-data/payment-terms/$paymentTermId': typeof AppMasterDataPaymentTermsPaymentTermIdRoute
   '/master-data/payment-terms/new': typeof AppMasterDataPaymentTermsNewRoute
   '/master-data/product-categories/$categoryId': typeof AppMasterDataProductCategoriesCategoryIdRoute
@@ -513,6 +544,7 @@ export interface FileRoutesByFullPath {
   '/master-data/customer-groups/': typeof AppMasterDataCustomerGroupsIndexRoute
   '/master-data/customers/': typeof AppMasterDataCustomersIndexRoute
   '/master-data/locations/': typeof AppMasterDataLocationsIndexRoute
+  '/master-data/payment-methods/': typeof AppMasterDataPaymentMethodsIndexRoute
   '/master-data/payment-terms/': typeof AppMasterDataPaymentTermsIndexRoute
   '/master-data/product-categories/': typeof AppMasterDataProductCategoriesIndexRoute
   '/master-data/product-types/': typeof AppMasterDataProductTypesIndexRoute
@@ -548,6 +580,8 @@ export interface FileRoutesByTo {
   '/master-data/customers/new': typeof AppMasterDataCustomersNewRoute
   '/master-data/locations/$locationId': typeof AppMasterDataLocationsLocationIdRoute
   '/master-data/locations/new': typeof AppMasterDataLocationsNewRoute
+  '/master-data/payment-methods/$paymentMethodId': typeof AppMasterDataPaymentMethodsPaymentMethodIdRoute
+  '/master-data/payment-methods/new': typeof AppMasterDataPaymentMethodsNewRoute
   '/master-data/payment-terms/$paymentTermId': typeof AppMasterDataPaymentTermsPaymentTermIdRoute
   '/master-data/payment-terms/new': typeof AppMasterDataPaymentTermsNewRoute
   '/master-data/product-categories/$categoryId': typeof AppMasterDataProductCategoriesCategoryIdRoute
@@ -568,6 +602,7 @@ export interface FileRoutesByTo {
   '/master-data/customer-groups': typeof AppMasterDataCustomerGroupsIndexRoute
   '/master-data/customers': typeof AppMasterDataCustomersIndexRoute
   '/master-data/locations': typeof AppMasterDataLocationsIndexRoute
+  '/master-data/payment-methods': typeof AppMasterDataPaymentMethodsIndexRoute
   '/master-data/payment-terms': typeof AppMasterDataPaymentTermsIndexRoute
   '/master-data/product-categories': typeof AppMasterDataProductCategoriesIndexRoute
   '/master-data/product-types': typeof AppMasterDataProductTypesIndexRoute
@@ -597,6 +632,7 @@ export interface FileRoutesById {
   '/_app/master-data/customer-groups': typeof AppMasterDataCustomerGroupsRouteWithChildren
   '/_app/master-data/customers': typeof AppMasterDataCustomersRouteWithChildren
   '/_app/master-data/locations': typeof AppMasterDataLocationsRouteWithChildren
+  '/_app/master-data/payment-methods': typeof AppMasterDataPaymentMethodsRouteWithChildren
   '/_app/master-data/payment-terms': typeof AppMasterDataPaymentTermsRouteWithChildren
   '/_app/master-data/product-categories': typeof AppMasterDataProductCategoriesRouteWithChildren
   '/_app/master-data/product-types': typeof AppMasterDataProductTypesRouteWithChildren
@@ -619,6 +655,8 @@ export interface FileRoutesById {
   '/_app/master-data/customers/new': typeof AppMasterDataCustomersNewRoute
   '/_app/master-data/locations/$locationId': typeof AppMasterDataLocationsLocationIdRoute
   '/_app/master-data/locations/new': typeof AppMasterDataLocationsNewRoute
+  '/_app/master-data/payment-methods/$paymentMethodId': typeof AppMasterDataPaymentMethodsPaymentMethodIdRoute
+  '/_app/master-data/payment-methods/new': typeof AppMasterDataPaymentMethodsNewRoute
   '/_app/master-data/payment-terms/$paymentTermId': typeof AppMasterDataPaymentTermsPaymentTermIdRoute
   '/_app/master-data/payment-terms/new': typeof AppMasterDataPaymentTermsNewRoute
   '/_app/master-data/product-categories/$categoryId': typeof AppMasterDataProductCategoriesCategoryIdRoute
@@ -639,6 +677,7 @@ export interface FileRoutesById {
   '/_app/master-data/customer-groups/': typeof AppMasterDataCustomerGroupsIndexRoute
   '/_app/master-data/customers/': typeof AppMasterDataCustomersIndexRoute
   '/_app/master-data/locations/': typeof AppMasterDataLocationsIndexRoute
+  '/_app/master-data/payment-methods/': typeof AppMasterDataPaymentMethodsIndexRoute
   '/_app/master-data/payment-terms/': typeof AppMasterDataPaymentTermsIndexRoute
   '/_app/master-data/product-categories/': typeof AppMasterDataProductCategoriesIndexRoute
   '/_app/master-data/product-types/': typeof AppMasterDataProductTypesIndexRoute
@@ -668,6 +707,7 @@ export interface FileRouteTypes {
     | '/master-data/customer-groups'
     | '/master-data/customers'
     | '/master-data/locations'
+    | '/master-data/payment-methods'
     | '/master-data/payment-terms'
     | '/master-data/product-categories'
     | '/master-data/product-types'
@@ -690,6 +730,8 @@ export interface FileRouteTypes {
     | '/master-data/customers/new'
     | '/master-data/locations/$locationId'
     | '/master-data/locations/new'
+    | '/master-data/payment-methods/$paymentMethodId'
+    | '/master-data/payment-methods/new'
     | '/master-data/payment-terms/$paymentTermId'
     | '/master-data/payment-terms/new'
     | '/master-data/product-categories/$categoryId'
@@ -710,6 +752,7 @@ export interface FileRouteTypes {
     | '/master-data/customer-groups/'
     | '/master-data/customers/'
     | '/master-data/locations/'
+    | '/master-data/payment-methods/'
     | '/master-data/payment-terms/'
     | '/master-data/product-categories/'
     | '/master-data/product-types/'
@@ -745,6 +788,8 @@ export interface FileRouteTypes {
     | '/master-data/customers/new'
     | '/master-data/locations/$locationId'
     | '/master-data/locations/new'
+    | '/master-data/payment-methods/$paymentMethodId'
+    | '/master-data/payment-methods/new'
     | '/master-data/payment-terms/$paymentTermId'
     | '/master-data/payment-terms/new'
     | '/master-data/product-categories/$categoryId'
@@ -765,6 +810,7 @@ export interface FileRouteTypes {
     | '/master-data/customer-groups'
     | '/master-data/customers'
     | '/master-data/locations'
+    | '/master-data/payment-methods'
     | '/master-data/payment-terms'
     | '/master-data/product-categories'
     | '/master-data/product-types'
@@ -793,6 +839,7 @@ export interface FileRouteTypes {
     | '/_app/master-data/customer-groups'
     | '/_app/master-data/customers'
     | '/_app/master-data/locations'
+    | '/_app/master-data/payment-methods'
     | '/_app/master-data/payment-terms'
     | '/_app/master-data/product-categories'
     | '/_app/master-data/product-types'
@@ -815,6 +862,8 @@ export interface FileRouteTypes {
     | '/_app/master-data/customers/new'
     | '/_app/master-data/locations/$locationId'
     | '/_app/master-data/locations/new'
+    | '/_app/master-data/payment-methods/$paymentMethodId'
+    | '/_app/master-data/payment-methods/new'
     | '/_app/master-data/payment-terms/$paymentTermId'
     | '/_app/master-data/payment-terms/new'
     | '/_app/master-data/product-categories/$categoryId'
@@ -835,6 +884,7 @@ export interface FileRouteTypes {
     | '/_app/master-data/customer-groups/'
     | '/_app/master-data/customers/'
     | '/_app/master-data/locations/'
+    | '/_app/master-data/payment-methods/'
     | '/_app/master-data/payment-terms/'
     | '/_app/master-data/product-categories/'
     | '/_app/master-data/product-types/'
@@ -990,6 +1040,13 @@ declare module '@tanstack/react-router' {
       path: '/master-data/locations'
       fullPath: '/master-data/locations'
       preLoaderRoute: typeof AppMasterDataLocationsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/master-data/payment-methods': {
+      id: '/_app/master-data/payment-methods'
+      path: '/master-data/payment-methods'
+      fullPath: '/master-data/payment-methods'
+      preLoaderRoute: typeof AppMasterDataPaymentMethodsRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/master-data/payment-terms': {
@@ -1201,6 +1258,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/master-data/locations/new'
       preLoaderRoute: typeof AppMasterDataLocationsNewRouteImport
       parentRoute: typeof AppMasterDataLocationsRoute
+    }
+    '/_app/master-data/payment-methods/': {
+      id: '/_app/master-data/payment-methods/'
+      path: '/'
+      fullPath: '/master-data/payment-methods/'
+      preLoaderRoute: typeof AppMasterDataPaymentMethodsIndexRouteImport
+      parentRoute: typeof AppMasterDataPaymentMethodsRoute
+    }
+    '/_app/master-data/payment-methods/$paymentMethodId': {
+      id: '/_app/master-data/payment-methods/$paymentMethodId'
+      path: '/$paymentMethodId'
+      fullPath: '/master-data/payment-methods/$paymentMethodId'
+      preLoaderRoute: typeof AppMasterDataPaymentMethodsPaymentMethodIdRouteImport
+      parentRoute: typeof AppMasterDataPaymentMethodsRoute
+    }
+    '/_app/master-data/payment-methods/new': {
+      id: '/_app/master-data/payment-methods/new'
+      path: '/new'
+      fullPath: '/master-data/payment-methods/new'
+      preLoaderRoute: typeof AppMasterDataPaymentMethodsNewRouteImport
+      parentRoute: typeof AppMasterDataPaymentMethodsRoute
     }
     '/_app/master-data/payment-terms/': {
       id: '/_app/master-data/payment-terms/'
@@ -1465,6 +1543,26 @@ const AppMasterDataLocationsRouteWithChildren =
     AppMasterDataLocationsRouteChildren,
   )
 
+interface AppMasterDataPaymentMethodsRouteChildren {
+  AppMasterDataPaymentMethodsPaymentMethodIdRoute: typeof AppMasterDataPaymentMethodsPaymentMethodIdRoute
+  AppMasterDataPaymentMethodsNewRoute: typeof AppMasterDataPaymentMethodsNewRoute
+  AppMasterDataPaymentMethodsIndexRoute: typeof AppMasterDataPaymentMethodsIndexRoute
+}
+
+const AppMasterDataPaymentMethodsRouteChildren: AppMasterDataPaymentMethodsRouteChildren =
+  {
+    AppMasterDataPaymentMethodsPaymentMethodIdRoute:
+      AppMasterDataPaymentMethodsPaymentMethodIdRoute,
+    AppMasterDataPaymentMethodsNewRoute: AppMasterDataPaymentMethodsNewRoute,
+    AppMasterDataPaymentMethodsIndexRoute:
+      AppMasterDataPaymentMethodsIndexRoute,
+  }
+
+const AppMasterDataPaymentMethodsRouteWithChildren =
+  AppMasterDataPaymentMethodsRoute._addFileChildren(
+    AppMasterDataPaymentMethodsRouteChildren,
+  )
+
 interface AppMasterDataPaymentTermsRouteChildren {
   AppMasterDataPaymentTermsPaymentTermIdRoute: typeof AppMasterDataPaymentTermsPaymentTermIdRoute
   AppMasterDataPaymentTermsNewRoute: typeof AppMasterDataPaymentTermsNewRoute
@@ -1593,6 +1691,7 @@ interface AppRouteChildren {
   AppMasterDataCustomerGroupsRoute: typeof AppMasterDataCustomerGroupsRouteWithChildren
   AppMasterDataCustomersRoute: typeof AppMasterDataCustomersRouteWithChildren
   AppMasterDataLocationsRoute: typeof AppMasterDataLocationsRouteWithChildren
+  AppMasterDataPaymentMethodsRoute: typeof AppMasterDataPaymentMethodsRouteWithChildren
   AppMasterDataPaymentTermsRoute: typeof AppMasterDataPaymentTermsRouteWithChildren
   AppMasterDataProductCategoriesRoute: typeof AppMasterDataProductCategoriesRouteWithChildren
   AppMasterDataProductTypesRoute: typeof AppMasterDataProductTypesRouteWithChildren
@@ -1619,6 +1718,8 @@ const AppRouteChildren: AppRouteChildren = {
     AppMasterDataCustomerGroupsRouteWithChildren,
   AppMasterDataCustomersRoute: AppMasterDataCustomersRouteWithChildren,
   AppMasterDataLocationsRoute: AppMasterDataLocationsRouteWithChildren,
+  AppMasterDataPaymentMethodsRoute:
+    AppMasterDataPaymentMethodsRouteWithChildren,
   AppMasterDataPaymentTermsRoute: AppMasterDataPaymentTermsRouteWithChildren,
   AppMasterDataProductCategoriesRoute:
     AppMasterDataProductCategoriesRouteWithChildren,

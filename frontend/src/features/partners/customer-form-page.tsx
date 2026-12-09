@@ -12,6 +12,7 @@ import {
   type EntityPickerColumn,
 } from "@/components/ui/entity-picker";
 import { formatMoneyGBP, normalizeMoney2dp } from "@/features/ledger/format";
+import { VatCodePicker } from "@/features/ledger/vat-code-picker";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { LookupField } from "@/components/ui/lookup-field";
@@ -21,12 +22,14 @@ import { useToast } from "@/components/ui/toast";
 import {
   createCustomer,
   deactivateCustomer,
+  maskedBankLabel,
   updateCustomer,
   type CustomerGroupOut,
   type CustomerOut,
   type PaymentTermOut,
 } from "./api";
 import { apiErrorMessage, conflictField, isConflict } from "./errors";
+import { BankDetailsSection } from "./bank-details-section";
 import {
   customerGroupsQueryOptions,
   customerQueryOptions,
@@ -39,6 +42,9 @@ export interface CustomerFormPageProps {
   canEdit: boolean;
   canViewPaymentTerms: boolean;
   canViewCustomerGroups: boolean;
+  canViewBankDetails: boolean;
+  canEditBankDetails: boolean;
+  canViewVatCodes: boolean;
 }
 
 const EMPTY_VALUES: CustomerFormValues = {
@@ -51,8 +57,15 @@ const EMPTY_VALUES: CustomerFormValues = {
   currency: "GBP",
   vatRegistrationNumber: "",
   taxStatus: "",
+  vatCodeId: "",
   email: "",
   phone: "",
+  addressLine1: "",
+  addressLine2: "",
+  city: "",
+  county: "",
+  postcode: "",
+  countryCode: "",
   isActive: true,
 };
 
@@ -67,8 +80,15 @@ function toFormValues(customer: CustomerOut): CustomerFormValues {
     currency: customer.currency,
     vatRegistrationNumber: customer.vat_registration_number ?? "",
     taxStatus: customer.tax_status ?? "",
+    vatCodeId: customer.vat_code_id ?? "",
     email: customer.email ?? "",
     phone: customer.phone ?? "",
+    addressLine1: customer.address_line1 ?? "",
+    addressLine2: customer.address_line2 ?? "",
+    city: customer.city ?? "",
+    county: customer.county ?? "",
+    postcode: customer.postcode ?? "",
+    countryCode: customer.country_code ?? "",
     isActive: customer.is_active,
   };
 }
@@ -131,6 +151,9 @@ export function CustomerFormPage({
   canEdit,
   canViewPaymentTerms,
   canViewCustomerGroups,
+  canViewBankDetails,
+  canEditBankDetails,
+  canViewVatCodes,
 }: CustomerFormPageProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -177,6 +200,7 @@ export function CustomerFormPage({
     control,
     name: "customerGroupId",
   });
+  const selectedVatCodeId = useWatch({ control, name: "vatCodeId" });
   const customer = customerQuery.data?.data;
 
   const selectedPaymentTerm = (paymentTermsQuery.data?.data ?? []).find(
@@ -220,9 +244,16 @@ export function CustomerFormPage({
         currency: values.currency,
         vat_registration_number: values.vatRegistrationNumber.trim() || null,
         tax_status: values.taxStatus.trim() || null,
+        vat_code_id: values.vatCodeId || null,
         customer_group_id: values.customerGroupId || null,
         email: values.email.trim() || null,
         phone: values.phone.trim() || null,
+        address_line1: values.addressLine1.trim() || null,
+        address_line2: values.addressLine2.trim() || null,
+        city: values.city.trim() || null,
+        county: values.county.trim() || null,
+        postcode: values.postcode.trim() || null,
+        country_code: values.countryCode.trim().toUpperCase() || null,
         is_active: values.isActive,
       };
       if (editing && customerId) {
@@ -615,6 +646,7 @@ export function CustomerFormPage({
                 <Field
                   label="TAX STATUS"
                   htmlFor="customer-tax-status"
+                  hint="INFORMATIONAL ONLY · VAT BEHAVIOUR COMES FROM THE DEFAULT VAT CODE"
                   error={errors.taxStatus?.message}
                 >
                   <Input
@@ -624,6 +656,25 @@ export function CustomerFormPage({
                     {...register("taxStatus")}
                   />
                 </Field>
+                <VatCodePicker
+                  id="customer-vat-code"
+                  label="DEFAULT VAT CODE"
+                  value={selectedVatCodeId}
+                  onChange={(id) =>
+                    setValue("vatCodeId", id, { shouldValidate: true })
+                  }
+                  canViewVatCodes={canViewVatCodes}
+                  disabled={!canEdit}
+                  placeholder="NO DEFAULT VAT CODE"
+                  fallbackLabel={
+                    selectedVatCodeId && customer?.vat_code_id === selectedVatCodeId
+                      ? selectedVatCodeId
+                      : undefined
+                  }
+                  error={errors.vatCodeId?.message}
+                  browseLabel="Browse VAT codes"
+                  testId="customer-vat-code-display"
+                />
                 <Field
                   label="EMAIL"
                   htmlFor="customer-email"
@@ -651,6 +702,46 @@ export function CustomerFormPage({
                 </Field>
               </div>
             </section>
+
+            <section className="form-section" aria-labelledby="customer-address">
+              <div className="form-section-head">
+                <span className="ordinal">04</span>
+                <h2 id="customer-address">ADDRESS</h2>
+                <span className="panel-meta">POSTAL ADDRESS</span>
+              </div>
+              <div className="form-grid">
+                <Field label="ADDRESS LINE 1" htmlFor="customer-address-line1" error={errors.addressLine1?.message}>
+                  <Input id="customer-address-line1" autoComplete="off" disabled={!canEdit} {...register("addressLine1")} />
+                </Field>
+                <Field label="ADDRESS LINE 2" htmlFor="customer-address-line2" error={errors.addressLine2?.message}>
+                  <Input id="customer-address-line2" autoComplete="off" disabled={!canEdit} {...register("addressLine2")} />
+                </Field>
+                <Field label="CITY" htmlFor="customer-city" error={errors.city?.message}>
+                  <Input id="customer-city" autoComplete="off" disabled={!canEdit} {...register("city")} />
+                </Field>
+                <Field label="COUNTY" htmlFor="customer-county" error={errors.county?.message}>
+                  <Input id="customer-county" autoComplete="off" disabled={!canEdit} {...register("county")} />
+                </Field>
+                <Field label="POSTCODE" htmlFor="customer-postcode" error={errors.postcode?.message}>
+                  <Input id="customer-postcode" autoComplete="off" disabled={!canEdit} {...register("postcode")} />
+                </Field>
+                <Field label="COUNTRY CODE" htmlFor="customer-country-code" hint="ISO CODE · UP TO 3 CHARACTERS" error={errors.countryCode?.message}>
+                  <Input id="customer-country-code" autoComplete="off" disabled={!canEdit} {...register("countryCode")} />
+                </Field>
+              </div>
+            </section>
+
+            <BankDetailsSection
+              recordType="customer"
+              recordId={customerId ?? ""}
+              editing={editing}
+              partnerLabel={customer ? `${customer.code} · ${customer.name}` : "CUSTOMER"}
+              hasBankDetails={customer?.has_bank_details ?? false}
+              accountNumberMasked={customer?.account_number_masked ?? null}
+              canViewBankDetails={canViewBankDetails}
+              canEditBankDetails={canEditBankDetails}
+              ordinal="05"
+            />
           </div>
 
           <aside className="rail" aria-label="Customer record rail">
@@ -674,6 +765,10 @@ export function CustomerFormPage({
                   <div className="kv">
                     <dt>CREDIT HOLD</dt>
                     <dd>{creditHold ? "[ ON HOLD ]" : "[ CLEAR ]"}</dd>
+                  </div>
+                  <div className="kv">
+                    <dt>BANK ACCOUNT</dt>
+                    <dd>{customer ? maskedBankLabel(customer) : "—"}</dd>
                   </div>
                   <div className="kv">
                     <dt>CREATED</dt>

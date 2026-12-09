@@ -49,6 +49,36 @@ function optionalText(label: string, max: number) {
   return z.string().trim().max(max, `${label} MUST BE ${max} CHARACTERS OR FEWER.`);
 }
 
+/**
+ * Amendment: country code mirrors the currency field (upper-cased). The
+ * backend requires exactly 3 characters when a code is present.
+ */
+function countryCodeField() {
+  return z
+    .string()
+    .trim()
+    .transform((value) => value.trim().toUpperCase())
+    .pipe(
+      z
+        .string()
+        .max(3, "COUNTRY CODE MUST BE 3 CHARACTERS OR FEWER.")
+        .refine(
+          (value) => value === "" || value.length === 3,
+          "COUNTRY CODE MUST BE 3 CHARACTERS.",
+        ),
+    );
+}
+
+/** Amendment: structured postal address block shared by supplier/customer. */
+const postalAddressFields = {
+  addressLine1: optionalText("ADDRESS LINE 1", 200),
+  addressLine2: optionalText("ADDRESS LINE 2", 200),
+  city: optionalText("CITY", 100),
+  county: optionalText("COUNTY", 100),
+  postcode: optionalText("POSTCODE", 20),
+  countryCode: countryCodeField(),
+};
+
 function creditLimitField() {
   return z.string().superRefine((value, ctx) => {
     const text = value.trim();
@@ -121,10 +151,12 @@ export const supplierSchema = z.object({
   paymentTermId: z.string(),
   vatRegistrationNumber: optionalText("VAT REGISTRATION NUMBER", 50),
   taxStatus: optionalText("TAX STATUS", 50),
+  vatCodeId: z.string(),
   currency: currencyField(),
   email: optionalEmail("EMAIL"),
   phone: optionalText("PHONE", 50),
   leadTimeDays: optionalNonNegativeInteger("LEAD TIME"),
+  ...postalAddressFields,
   isActive: z.boolean(),
 });
 
@@ -140,8 +172,10 @@ export const customerSchema = z.object({
   currency: currencyField(),
   vatRegistrationNumber: optionalText("VAT REGISTRATION NUMBER", 50),
   taxStatus: optionalText("TAX STATUS", 50),
+  vatCodeId: z.string(),
   email: optionalEmail("EMAIL"),
   phone: optionalText("PHONE", 50),
+  ...postalAddressFields,
   isActive: z.boolean(),
 });
 
@@ -177,6 +211,15 @@ export const paymentTermSchema = z
   });
 
 export type PaymentTermFormValues = z.infer<typeof paymentTermSchema>;
+
+/** Amendment: payment method master, patterned on payment terms. */
+export const paymentMethodSchema = z.object({
+  code: codeField(30),
+  name: nameField(),
+  isActive: z.boolean(),
+});
+
+export type PaymentMethodFormValues = z.infer<typeof paymentMethodSchema>;
 
 export const bankDetailsSchema = z.object({
   accountName: optionalText("ACCOUNT NAME", 100),

@@ -27,6 +27,7 @@ function EditSupplierRoute() {
         session,
         "partners:banking:edit",
       )}
+      canViewVatCodes={auth.hasPermission(session, "accounting:vat:view")}
     />
   );
 }

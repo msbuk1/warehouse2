@@ -1,16 +1,18 @@
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
 import { Pagination } from "@/components/ui/pagination";
 import { Panel, PanelFoot, PanelHead } from "@/components/ui/panel";
 import { Select } from "@/components/ui/select";
 import { StatusPill } from "@/components/ui/status-pill";
-import type { AccountOut, AccountType } from "./api";
+import { useToast } from "@/components/ui/toast";
+import { deleteAccount, type AccountOut, type AccountType } from "./api";
 import { ACCOUNT_TYPES } from "./constants";
 import { apiErrorMessage, isUnauthenticated } from "./errors";
 import { accountsQueryOptions } from "./queries";
@@ -41,6 +43,10 @@ function depthOf(
 }
 
 export function AccountListPage({ canEdit }: AccountListPageProps) {
+  const queryClient = useQueryClient();
+  const { showToast } = useToast();
+  const [pendingDelete, setPendingDelete] = useState<AccountOut | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [searchInput, setSearchInput] = useState("");
   const [typeInput, setTypeInput] = useState<AccountType | "">("");
   const [statusInput, setStatusInput] = useState<"all" | "active" | "inactive">(
@@ -62,6 +68,22 @@ export function AccountListPage({ canEdit }: AccountListPageProps) {
       isActive: applied.isActive,
     }),
   );
+
+  const deleteMutation = useMutation({
+    mutationFn: (account: AccountOut) => deleteAccount(account.id),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["ledger", "accounts"] });
+      void queryClient.invalidateQueries({ queryKey: ["ledger", "account"] });
+      showToast("ACCOUNT DELETED PERMANENTLY.");
+      setPendingDelete(null);
+      setDeleteError(null);
+    },
+    onError: (error) => {
+      setDeleteError(
+        apiErrorMessage(error, "THE ACCOUNT COULD NOT BE DELETED."),
+      );
+    },
+  });
 
   const rows = useMemo(() => {
     const data = [...(query.data?.data ?? [])].sort((a, b) =>
@@ -142,6 +164,19 @@ export function AccountListPage({ canEdit }: AccountListPageProps) {
           >
             {canEdit ? "[ EDIT ]" : "[ VIEW ]"}
           </Link>
+          {canEdit && !row.is_system ? (
+            <button
+              type="button"
+              className="row-action"
+              data-testid={`account-delete-${row.code}`}
+              onClick={() => {
+                setDeleteError(null);
+                setPendingDelete(row);
+              }}
+            >
+              [ DELETE ]
+            </button>
+          ) : null}
         </span>
       ),
     },
@@ -298,6 +333,29 @@ export function AccountListPage({ canEdit }: AccountListPageProps) {
           </PanelFoot>
         ) : null}
       </Panel>
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title="DELETE ACCOUNT"
+        description={
+          pendingDelete
+            ? `${pendingDelete.code} · ${pendingDelete.name}. THIS IS PERMANENT AND IS ONLY POSSIBLE WHEN THE ACCOUNT HAS NO TRANSACTIONS, NO CHILDREN AND NO REFERENCES.`
+            : undefined
+        }
+        confirmLabel="[ DELETE ]"
+        busy={deleteMutation.isPending}
+        error={deleteError}
+        onConfirm={() => {
+          if (pendingDelete) {
+            deleteMutation.mutate(pendingDelete);
+          }
+        }}
+        onClose={() => {
+          if (!deleteMutation.isPending) {
+            setPendingDelete(null);
+            setDeleteError(null);
+          }
+        }}
+      />
     </>
   );
 }

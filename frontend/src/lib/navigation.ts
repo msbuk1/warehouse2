@@ -10,6 +10,7 @@ export type NavPath =
   | "/master-data/customers"
   | "/master-data/customer-groups"
   | "/master-data/payment-terms"
+  | "/master-data/payment-methods"
   | "/admin/users"
   | "/admin/roles"
   | "/admin/approvals"
@@ -68,6 +69,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: "Customers", to: "/master-data/customers" },
       { label: "Customer Groups", to: "/master-data/customer-groups" },
       { label: "Payment Terms", to: "/master-data/payment-terms" },
+      { label: "Payment Methods", to: "/master-data/payment-methods" },
     ],
   },
   {

@@ -23,6 +23,15 @@ function EditCustomerRoute() {
         session,
         "partners:customer-group:view",
       )}
+      canViewBankDetails={auth.hasPermission(
+        session,
+        "partners:banking:view",
+      )}
+      canEditBankDetails={auth.hasPermission(
+        session,
+        "partners:banking:edit",
+      )}
+      canViewVatCodes={auth.hasPermission(session, "accounting:vat:view")}
     />
   );
 }

@@ -3,14 +3,17 @@ import { queryOptions } from "@tanstack/react-query";
 import {
   getCustomerGroupRecord,
   getCustomerRecord,
+  getPaymentMethodRecord,
   getPaymentTermRecord,
   getSupplierRecord,
   listCustomerGroups,
   listCustomers,
+  listPaymentMethods,
   listPaymentTerms,
   listSuppliers,
   type CustomerGroupListParams,
   type CustomerListParams,
+  type PaymentMethodListParams,
   type PaymentTermListParams,
   type SupplierListParams,
 } from "./api";
@@ -32,6 +35,10 @@ export const partnersKeys = {
     ["partners", "payment-terms", params] as const,
   paymentTerm: (paymentTermId: string) =>
     ["partners", "payment-term", paymentTermId] as const,
+  paymentMethods: (params: PaymentMethodListParams) =>
+    ["partners", "payment-methods", params] as const,
+  paymentMethod: (paymentMethodId: string) =>
+    ["partners", "payment-method", paymentMethodId] as const,
 };
 
 export function suppliersQueryOptions(params: SupplierListParams = {}) {
@@ -87,6 +94,23 @@ export function paymentTermsQueryOptions(
   return queryOptions({
     queryKey: partnersKeys.paymentTerms(params),
     queryFn: ({ signal }) => listPaymentTerms(params, signal),
+  });
+}
+
+export function paymentMethodsQueryOptions(
+  params: PaymentMethodListParams = {},
+) {
+  return queryOptions({
+    queryKey: partnersKeys.paymentMethods(params),
+    queryFn: ({ signal }) => listPaymentMethods(params, signal),
+  });
+}
+
+export function paymentMethodQueryOptions(paymentMethodId: string) {
+  return queryOptions({
+    queryKey: partnersKeys.paymentMethod(paymentMethodId),
+    queryFn: ({ signal }) => getPaymentMethodRecord(paymentMethodId, signal),
+    enabled: Boolean(paymentMethodId),
   });
 }
 

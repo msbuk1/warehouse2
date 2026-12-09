@@ -7,15 +7,63 @@ import {
 } from "./client";
 import type { components, operations } from "./schema";
 
-type WarehousePage = components["schemas"]["Page_WarehouseOut_"];
-type LocationPage = components["schemas"]["Page_LocationOut_"];
+export interface WarehousePageEnvelope<T> {
+  data: T[];
+  pagination: {
+    page: number;
+    page_size: number;
+    total: number;
+    pages: number;
+  };
+}
 
-export type WarehouseRecord = components["schemas"]["WarehouseOut"];
-export type LocationRecord = components["schemas"]["LocationOut"];
-export type WarehouseCreateInput = components["schemas"]["WarehouseCreateRequest"];
-export type WarehouseUpdateInput = components["schemas"]["WarehouseUpdateRequest"];
-export type LocationCreateInput = components["schemas"]["LocationCreateRequest"];
-export type LocationUpdateInput = components["schemas"]["LocationUpdateRequest"];
+/**
+ * Post-build amendments (feature 04): Warehouse gains a nullable `address`;
+ * Location gains `location_type` alongside the derived `is_virtual`.
+ * Types not in the generated schema are modelled here (stale schema.d.ts).
+ */
+export type LocationType =
+  | "STANDARD"
+  | "BULK"
+  | "PICKING"
+  | "STAGING"
+  | "DAMAGED"
+  | "QC_HOLD"
+  | "IN_TRANSIT";
+
+/** Virtual types are excluded from sellable stock (P2I-40 / DEC-21). */
+export const VIRTUAL_LOCATION_TYPES: readonly LocationType[] = [
+  "DAMAGED",
+  "QC_HOLD",
+  "IN_TRANSIT",
+];
+
+export function isVirtualLocationType(
+  locationType: LocationType | string | null | undefined,
+): boolean {
+  return locationType != null && VIRTUAL_LOCATION_TYPES.includes(locationType as LocationType);
+}
+
+export type WarehouseRecord = components["schemas"]["WarehouseOut"] & {
+  address: string | null;
+};
+export type LocationRecord = components["schemas"]["LocationOut"] & {
+  location_type: LocationType;
+};
+type WarehousePage = WarehousePageEnvelope<WarehouseRecord>;
+type LocationPage = WarehousePageEnvelope<LocationRecord>;
+export type WarehouseCreateInput =
+  components["schemas"]["WarehouseCreateRequest"] & { address?: string | null };
+export type WarehouseUpdateInput =
+  components["schemas"]["WarehouseUpdateRequest"] & { address?: string | null };
+export type LocationCreateInput = Omit<
+  components["schemas"]["LocationCreateRequest"],
+  "is_virtual"
+> & { location_type: LocationType };
+export type LocationUpdateInput = Omit<
+  components["schemas"]["LocationUpdateRequest"],
+  "is_virtual"
+> & { location_type?: LocationType };
 
 type WarehouseListQuery = NonNullable<
   operations["list_warehouses_api_v1_warehouses_get"]["parameters"]["query"]

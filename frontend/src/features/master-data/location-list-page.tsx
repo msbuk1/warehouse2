@@ -13,7 +13,10 @@ import { Select } from "@/components/ui/select";
 import { StatusPill } from "@/components/ui/status-pill";
 import { useToast } from "@/components/ui/toast";
 import type { LocationRecord } from "@/lib/api/warehouse";
-import { deactivateLocation } from "@/lib/api/warehouse";
+import {
+  deactivateLocation,
+  isVirtualLocationType,
+} from "@/lib/api/warehouse";
 import {
   apiErrorMessage,
   isUnauthenticated,
@@ -149,12 +152,19 @@ export function LocationListPage({ canEdit }: LocationListPageProps) {
     {
       key: "type",
       header: "TYPE",
-      render: (row) =>
-        row.is_virtual ? (
-          <StatusPill tone="warning">VIRTUAL</StatusPill>
-        ) : (
-          <StatusPill tone="default">SELLABLE</StatusPill>
-        ),
+      render: (row) => {
+        const virtual = row.location_type
+          ? isVirtualLocationType(row.location_type)
+          : row.is_virtual;
+        const label = row.location_type
+          ? row.location_type.replaceAll("_", " ")
+          : row.is_virtual
+            ? "VIRTUAL"
+            : "SELLABLE";
+        return (
+          <StatusPill tone={virtual ? "warning" : "default"}>{label}</StatusPill>
+        );
+      },
     },
     {
       key: "active",

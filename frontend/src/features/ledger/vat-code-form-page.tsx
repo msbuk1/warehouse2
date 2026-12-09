@@ -23,7 +23,7 @@ import {
   type VatCodeOut,
   type VatRateOut,
 } from "./api";
-import { VAT_CATEGORIES } from "./constants";
+import { VAT_APPLIES_TO, VAT_CATEGORIES } from "./constants";
 import { apiErrorMessage, conflictField, isConflict } from "./errors";
 import { formatDate } from "./format";
 import {
@@ -48,6 +48,7 @@ const EMPTY_VALUES: VatCodeFormValues = {
   category: "standard",
   outputAccountId: "",
   inputAccountId: "",
+  appliesTo: "BOTH",
   isActive: true,
 };
 
@@ -64,6 +65,7 @@ function toFormValues(vatCode: VatCodeOut): VatCodeFormValues {
     category: vatCode.category,
     outputAccountId: vatCode.output_account_id ?? "",
     inputAccountId: vatCode.input_account_id ?? "",
+    appliesTo: vatCode.applies_to ?? "BOTH",
     isActive: vatCode.is_active,
   };
 }
@@ -155,6 +157,7 @@ export function VatCodeFormPage({ vatCodeId, canEdit }: VatCodeFormPageProps) {
             category: values.category,
             output_account_id: values.outputAccountId || null,
             input_account_id: values.inputAccountId || null,
+            applies_to: values.appliesTo,
             is_active: values.isActive,
           },
           vatCodeQuery.data?.etag ?? null,
@@ -166,6 +169,7 @@ export function VatCodeFormPage({ vatCodeId, canEdit }: VatCodeFormPageProps) {
         category: values.category,
         output_account_id: values.outputAccountId || null,
         input_account_id: values.inputAccountId || null,
+        applies_to: values.appliesTo,
         is_active: values.isActive,
       });
     },
@@ -468,6 +472,25 @@ export function VatCodeFormPage({ vatCodeId, canEdit }: VatCodeFormPageProps) {
                   </Select>
                 </Field>
                 <Field
+                  label="APPLIES TO"
+                  htmlFor="vat-applies-to"
+                  required
+                  hint="WHICH DOCUMENT DIRECTIONS THIS CODE MAY BE USED ON"
+                  error={errors.appliesTo?.message}
+                >
+                  <Select
+                    id="vat-applies-to"
+                    disabled={!canEdit}
+                    {...register("appliesTo")}
+                  >
+                    {VAT_APPLIES_TO.map((entry) => (
+                      <option key={entry.value} value={entry.value}>
+                        {entry.label}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+                <Field
                   label="ACTIVE"
                   htmlFor="vat-active"
                   hint="INACTIVE CODES CANNOT BE USED ON NEW DOCUMENTS"
@@ -618,6 +641,10 @@ export function VatCodeFormPage({ vatCodeId, canEdit }: VatCodeFormPageProps) {
                   </StatusPill>
                 </p>
                 <dl>
+                  <div className="kv">
+                    <dt>APPLIES TO</dt>
+                    <dd>{vatCode?.applies_to ?? "BOTH"}</dd>
+                  </div>
                   <div className="kv">
                     <dt>OUTPUT ACCOUNT</dt>
                     <dd>{accountValue(outputAccountId) || "—"}</dd>

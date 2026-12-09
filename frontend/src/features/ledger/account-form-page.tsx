@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { LookupField } from "@/components/ui/lookup-field";
 import { Panel, PanelBody, PanelHead } from "@/components/ui/panel";
 import { Select } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import { StatusPill } from "@/components/ui/status-pill";
 import { useToast } from "@/components/ui/toast";
 import {
@@ -35,6 +36,7 @@ const EMPTY_VALUES: AccountFormValues = {
   name: "",
   accountType: "ASSET",
   parentId: "",
+  description: "",
   isHeader: false,
   isControl: false,
   isActive: true,
@@ -46,6 +48,7 @@ function toFormValues(account: AccountOut): AccountFormValues {
     name: account.name,
     accountType: account.account_type,
     parentId: account.parent_id ?? "",
+    description: account.description ?? "",
     isHeader: account.is_header,
     isControl: account.is_control,
     isActive: account.is_active,
@@ -113,6 +116,7 @@ export function AccountFormPage({ accountId, canEdit }: AccountFormPageProps) {
             name: values.name,
             account_type: values.accountType as AccountType,
             parent_id: values.parentId || null,
+            description: values.description.trim() || null,
             is_header: values.isHeader,
             is_control: values.isControl,
             is_active: values.isActive,
@@ -125,6 +129,7 @@ export function AccountFormPage({ accountId, canEdit }: AccountFormPageProps) {
         name: values.name,
         account_type: values.accountType as AccountType,
         parent_id: values.parentId || null,
+        description: values.description.trim() || null,
         is_header: values.isHeader,
         is_control: values.isControl,
         is_active: values.isActive,
@@ -396,6 +401,21 @@ export function AccountFormPage({ accountId, canEdit }: AccountFormPageProps) {
                   }
                   browseLabel="Browse parent accounts"
                 />
+                <Field
+                  label="DESCRIPTION"
+                  htmlFor="account-description"
+                  hint="OPTIONAL · WHAT THIS ACCOUNT IS USED FOR"
+                  error={errors.description?.message}
+                  className="field--full"
+                >
+                  <Textarea
+                    id="account-description"
+                    rows={3}
+                    autoComplete="off"
+                    disabled={!canEdit}
+                    {...register("description")}
+                  />
+                </Field>
               </div>
             </section>
 

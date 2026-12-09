@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { createPortal } from "react-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { X } from "lucide-react";
@@ -16,7 +17,8 @@ import {
 
 export interface BankDetailsDialogProps {
   open: boolean;
-  supplierLabel: string;
+  /** Shared by supplier and customer bank editing (amendment refactor). */
+  partnerLabel: string;
   initial: BankDetailsOut | null;
   busy?: boolean;
   error?: string | null;
@@ -30,7 +32,9 @@ export function BankDetailsDialog({
   ...props
 }: BankDetailsDialogProps) {
   const titleId = useId();
-  return (
+  // Portalled so the dialog form is never nested inside a page form
+  // (the shared bank section renders inside the supplier/customer form).
+  return createPortal(
     <Dialog
       open={open}
       onClose={onClose}
@@ -44,7 +48,8 @@ export function BankDetailsDialog({
           onClose={onClose}
         />
       ) : null}
-    </Dialog>
+    </Dialog>,
+    document.body,
   );
 }
 
@@ -55,7 +60,7 @@ interface BankDetailsDialogBodyProps
 }
 
 function BankDetailsDialogBody({
-  supplierLabel,
+  partnerLabel,
   initial,
   busy = false,
   error,
@@ -91,7 +96,7 @@ function BankDetailsDialogBody({
             EDIT BANK DETAILS
           </h2>
           <p className="dialog-sub">
-            {supplierLabel}. CHANGES REQUIRE partners:banking:edit AND ARE
+            {partnerLabel}. CHANGES REQUIRE partners:banking:edit AND ARE
             AUDITED. LEAVE A FIELD BLANK TO CLEAR IT.
           </p>
         </div>

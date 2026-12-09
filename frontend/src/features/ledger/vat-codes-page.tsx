@@ -1,13 +1,15 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { Panel, PanelHead } from "@/components/ui/panel";
 import { StatusPill } from "@/components/ui/status-pill";
-import type { VatCodeOut } from "./api";
+import { useToast } from "@/components/ui/toast";
+import { deleteVatCode, type VatCodeOut } from "./api";
 import { apiErrorMessage, isUnauthenticated } from "./errors";
 import { accountsQueryOptions, vatCodesQueryOptions } from "./queries";
 
@@ -16,6 +18,10 @@ export interface VatCodesPageProps {
 }
 
 export function VatCodesPage({ canEdit }: VatCodesPageProps) {
+  const queryClient = useQueryClient();
+  const { showToast } = useToast();
+  const [pendingDelete, setPendingDelete] = useState<VatCodeOut | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const query = useQuery(vatCodesQueryOptions());
   const accountsQuery = useQuery(accountsQueryOptions({ pageSize: 100 }));
 
@@ -26,6 +32,22 @@ export function VatCodesPage({ canEdit }: VatCodesPageProps) {
       ),
     [accountsQuery.data?.data],
   );
+
+  const deleteMutation = useMutation({
+    mutationFn: (vatCode: VatCodeOut) => deleteVatCode(vatCode.id),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["ledger", "vat-codes"] });
+      void queryClient.invalidateQueries({ queryKey: ["ledger", "vat-code"] });
+      showToast("VAT CODE DELETED PERMANENTLY.");
+      setPendingDelete(null);
+      setDeleteError(null);
+    },
+    onError: (error) => {
+      setDeleteError(
+        apiErrorMessage(error, "THE VAT CODE COULD NOT BE DELETED."),
+      );
+    },
+  });
 
   const accountLabel = (accountId: string | null) =>
     accountId ? (accountCodeById.get(accountId) ?? "—") : "—";
@@ -91,6 +113,19 @@ export function VatCodesPage({ canEdit }: VatCodesPageProps) {
           >
             {canEdit ? "[ EDIT ]" : "[ VIEW ]"}
           </Link>
+          {canEdit ? (
+            <button
+              type="button"
+              className="row-action"
+              data-testid={`vat-code-delete-${row.code}`}
+              onClick={() => {
+                setDeleteError(null);
+                setPendingDelete(row);
+              }}
+            >
+              [ DELETE ]
+            </button>
+          ) : null}
         </span>
       ),
     },
@@ -151,6 +186,29 @@ export function VatCodesPage({ canEdit }: VatCodesPageProps) {
           />
         )}
       </Panel>
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title="DELETE VAT CODE"
+        description={
+          pendingDelete
+            ? `${pendingDelete.code} · ${pendingDelete.name}. THIS IS PERMANENT AND IS ONLY POSSIBLE WHEN THE CODE HAS NO RATES AND NO REFERENCES.`
+            : undefined
+        }
+        confirmLabel="[ DELETE ]"
+        busy={deleteMutation.isPending}
+        error={deleteError}
+        onConfirm={() => {
+          if (pendingDelete) {
+            deleteMutation.mutate(pendingDelete);
+          }
+        }}
+        onClose={() => {
+          if (!deleteMutation.isPending) {
+            setPendingDelete(null);
+            setDeleteError(null);
+          }
+        }}
+      />
     </>
   );
 }

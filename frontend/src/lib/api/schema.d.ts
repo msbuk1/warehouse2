@@ -932,6 +932,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/products/by-barcode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Look up a product by barcode */
+        get: operations["lookup_product_by_barcode_api_v1_products_by_barcode_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/products/{product_id}": {
         parameters: {
             query?: never;
@@ -948,6 +965,93 @@ export interface paths {
         head?: never;
         /** Update a product */
         patch: operations["update_product_api_v1_products__product_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/products/{product_id}/barcodes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List a product's barcodes */
+        get: operations["list_product_barcodes_api_v1_products__product_id__barcodes_get"];
+        put?: never;
+        /** Add a barcode to a product */
+        post: operations["create_product_barcode_api_v1_products__product_id__barcodes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/{product_id}/barcodes/{barcode_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a barcode from a product */
+        delete: operations["delete_product_barcode_api_v1_products__product_id__barcodes__barcode_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/{product_id}/suppliers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List a product's suppliers */
+        get: operations["list_item_suppliers_api_v1_products__product_id__suppliers_get"];
+        put?: never;
+        /** Link a supplier to a product */
+        post: operations["create_item_supplier_api_v1_products__product_id__suppliers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/{product_id}/suppliers/{link_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update a product supplier link */
+        patch: operations["update_item_supplier_api_v1_products__product_id__suppliers__link_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/products/{product_id}/suppliers/{link_id}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Deactivate a product supplier link */
+        post: operations["deactivate_item_supplier_api_v1_products__product_id__suppliers__link_id__deactivate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/warehouses": {
@@ -1038,6 +1142,23 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/product-warehouses/{link_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update a product/warehouse link */
+        patch: operations["update_product_warehouse_api_v1_product_warehouses__link_id__patch"];
         trace?: never;
     };
     "/api/v1/suppliers": {
@@ -1164,6 +1285,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/customers/{customer_id}/bank-details": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read full customer bank details (audited) */
+        get: operations["get_customer_bank_details_api_v1_customers__customer_id__bank_details_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update customer bank details (audited) */
+        patch: operations["update_customer_bank_details_api_v1_customers__customer_id__bank_details_patch"];
+        trace?: never;
+    };
     "/api/v1/customer-groups": {
         parameters: {
             query?: never;
@@ -1270,6 +1409,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/payment-methods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List payment methods */
+        get: operations["list_payment_methods_api_v1_payment_methods_get"];
+        put?: never;
+        /** Create a payment method */
+        post: operations["create_payment_method_api_v1_payment_methods_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payment-methods/{method_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one payment method */
+        get: operations["get_payment_method_api_v1_payment_methods__method_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update a payment method */
+        patch: operations["update_payment_method_api_v1_payment_methods__method_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/payment-methods/{method_id}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Deactivate a payment method */
+        post: operations["deactivate_payment_method_api_v1_payment_methods__method_id__deactivate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/accounts": {
         parameters: {
             query?: never;
@@ -1299,7 +1491,8 @@ export interface paths {
         get: operations["get_account_api_v1_accounts__account_id__get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /** Delete an unused account */
+        delete: operations["delete_account_api_v1_accounts__account_id__delete"];
         options?: never;
         head?: never;
         /** Update an account */
@@ -1508,7 +1701,8 @@ export interface paths {
         get: operations["get_vat_code_api_v1_vat_codes__vat_code_id__get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /** Delete an unused VAT code */
+        delete: operations["delete_vat_code_api_v1_vat_codes__vat_code_id__delete"];
         options?: never;
         head?: never;
         /** Update a VAT code */
@@ -1545,6 +1739,8 @@ export interface components {
             code: string;
             /** Name */
             name: string;
+            /** Description */
+            description?: string | null;
             /**
              * Account Type
              * @enum {string}
@@ -1582,6 +1778,8 @@ export interface components {
             code: string;
             /** Name */
             name: string;
+            /** Description */
+            description: string | null;
             /** Account Type */
             account_type: string;
             /** Parent Id */
@@ -1604,6 +1802,8 @@ export interface components {
             code?: string | null;
             /** Name */
             name?: string | null;
+            /** Description */
+            description?: string | null;
             /** Account Type */
             account_type?: ("ASSET" | "LIABILITY" | "EQUITY" | "REVENUE" | "EXPENSE") | null;
             /** Parent Id */
@@ -1907,6 +2107,37 @@ export interface components {
             /** Swift Bic */
             swift_bic?: string | null;
         };
+        /**
+         * BarcodeLookupOut
+         * @description The product a scanned barcode resolves to (P2I-37).
+         */
+        BarcodeLookupOut: {
+            /**
+             * Barcode Id
+             * Format: uuid
+             */
+            barcode_id: string;
+            /** Barcode */
+            barcode: string;
+            /** Barcode Uom Id */
+            barcode_uom_id: string | null;
+            /** Is Primary */
+            is_primary: boolean;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Sku */
+            sku: string;
+            /** Description */
+            description: string;
+            /**
+             * Product Uom Id
+             * Format: uuid
+             */
+            product_uom_id: string;
+        };
         /** Body_import_journals_api_v1_journals_import_post */
         Body_import_journals_api_v1_journals_import_post: {
             /**
@@ -2010,6 +2241,33 @@ export interface components {
             missing_files: number;
         };
         /**
+         * CustomerBankDetailsOut
+         * @description Full customer bank details; only returned behind ``partners:banking:view``.
+         */
+        CustomerBankDetailsOut: {
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
+            /** Account Name */
+            account_name: string | null;
+            /** Account Number */
+            account_number: string | null;
+            /** Sort Code */
+            sort_code: string | null;
+            /** Iban */
+            iban: string | null;
+            /** Swift Bic */
+            swift_bic: string | null;
+            /** Version */
+            version: number | null;
+            /** Created At */
+            created_at: string | null;
+            /** Updated At */
+            updated_at: string | null;
+        };
+        /**
          * CustomerCreateRequest
          * @description Create a customer.
          */
@@ -2045,6 +2303,20 @@ export interface components {
             email?: string | null;
             /** Phone */
             phone?: string | null;
+            /** Address Line1 */
+            address_line1?: string | null;
+            /** Address Line2 */
+            address_line2?: string | null;
+            /** City */
+            city?: string | null;
+            /** County */
+            county?: string | null;
+            /** Postcode */
+            postcode?: string | null;
+            /** Country Code */
+            country_code?: string | null;
+            /** Vat Code Id */
+            vat_code_id?: string | null;
             /**
              * Is Active
              * @default true
@@ -2113,7 +2385,7 @@ export interface components {
         };
         /**
          * CustomerOut
-         * @description A customer as returned by the API.
+         * @description A customer as returned by the API; bank data is masked or absent.
          */
         CustomerOut: {
             /**
@@ -2145,6 +2417,27 @@ export interface components {
             email: string | null;
             /** Phone */
             phone: string | null;
+            /** Address Line1 */
+            address_line1: string | null;
+            /** Address Line2 */
+            address_line2: string | null;
+            /** City */
+            city: string | null;
+            /** County */
+            county: string | null;
+            /** Postcode */
+            postcode: string | null;
+            /** Country Code */
+            country_code: string | null;
+            /** Vat Code Id */
+            vat_code_id: string | null;
+            /**
+             * Has Bank Details
+             * @default false
+             */
+            has_bank_details: boolean;
+            /** Account Number Masked */
+            account_number_masked?: string | null;
             /** Version */
             version: number;
             /** Created By */
@@ -2189,6 +2482,20 @@ export interface components {
             email?: string | null;
             /** Phone */
             phone?: string | null;
+            /** Address Line1 */
+            address_line1?: string | null;
+            /** Address Line2 */
+            address_line2?: string | null;
+            /** City */
+            city?: string | null;
+            /** County */
+            county?: string | null;
+            /** Postcode */
+            postcode?: string | null;
+            /** Country Code */
+            country_code?: string | null;
+            /** Vat Code Id */
+            vat_code_id?: string | null;
             /** Is Active */
             is_active?: boolean | null;
         };
@@ -2416,6 +2723,102 @@ export interface components {
             value?: string | null;
         };
         /**
+         * ItemSupplierCreateRequest
+         * @description Link a supplier to a product.
+         */
+        ItemSupplierCreateRequest: {
+            /**
+             * Supplier Id
+             * Format: uuid
+             */
+            supplier_id: string;
+            /** Lead Time Days */
+            lead_time_days?: number | null;
+            /** Unit Cost */
+            unit_cost?: number | string | null;
+            /** Moq */
+            moq?: number | string | null;
+            /** Order Multiple */
+            order_multiple?: number | string | null;
+            /**
+             * Is Default
+             * @default false
+             */
+            is_default: boolean;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+        };
+        /**
+         * ItemSupplierOut
+         * @description A product/supplier link as returned by the API (P2I-36).
+         */
+        ItemSupplierOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /**
+             * Supplier Id
+             * Format: uuid
+             */
+            supplier_id: string;
+            /** Lead Time Days */
+            lead_time_days: number | null;
+            /** Unit Cost */
+            unit_cost: string | null;
+            /** Moq */
+            moq: string | null;
+            /** Order Multiple */
+            order_multiple: string | null;
+            /** Is Default */
+            is_default: boolean;
+            /** Is Active */
+            is_active: boolean;
+            /** Version */
+            version: number;
+            /** Created By */
+            created_by: string;
+            /** Updated By */
+            updated_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * ItemSupplierUpdateRequest
+         * @description Change an editable item-supplier field; omitted fields are unchanged.
+         */
+        ItemSupplierUpdateRequest: {
+            /** Lead Time Days */
+            lead_time_days?: number | null;
+            /** Unit Cost */
+            unit_cost?: number | string | null;
+            /** Moq */
+            moq?: number | string | null;
+            /** Order Multiple */
+            order_multiple?: number | string | null;
+            /** Is Default */
+            is_default?: boolean | null;
+            /** Is Active */
+            is_active?: boolean | null;
+        };
+        /**
          * JobResponse
          * @description Public job record.
          */
@@ -2609,6 +3012,8 @@ export interface components {
             capacity_weight_kg?: number | string | null;
             /** Capacity Volume M3 */
             capacity_volume_m3?: number | string | null;
+            /** Location Type */
+            location_type?: ("STANDARD" | "BULK" | "PICKING" | "STAGING" | "DAMAGED" | "QC_HOLD" | "IN_TRANSIT") | null;
             /**
              * Is Virtual
              * @default false
@@ -2649,6 +3054,11 @@ export interface components {
             capacity_weight_kg: string | null;
             /** Capacity Volume M3 */
             capacity_volume_m3: string | null;
+            /**
+             * Location Type
+             * @enum {string}
+             */
+            location_type: "STANDARD" | "BULK" | "PICKING" | "STAGING" | "DAMAGED" | "QC_HOLD" | "IN_TRANSIT";
             /** Is Virtual */
             is_virtual: boolean;
             /** Is Active */
@@ -2692,6 +3102,8 @@ export interface components {
             capacity_weight_kg?: number | string | null;
             /** Capacity Volume M3 */
             capacity_volume_m3?: number | string | null;
+            /** Location Type */
+            location_type?: ("STANDARD" | "BULK" | "PICKING" | "STAGING" | "DAMAGED" | "QC_HOLD" | "IN_TRANSIT") | null;
             /** Is Virtual */
             is_virtual?: boolean | null;
             /** Is Active */
@@ -2800,6 +3212,12 @@ export interface components {
             data: components["schemas"]["ImportBatchResponse"][];
             pagination: components["schemas"]["PageMeta"];
         };
+        /** Page[ItemSupplierOut] */
+        Page_ItemSupplierOut_: {
+            /** Data */
+            data: components["schemas"]["ItemSupplierOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
         /** Page[JournalOut] */
         Page_JournalOut_: {
             /** Data */
@@ -2812,6 +3230,12 @@ export interface components {
             data: components["schemas"]["LocationOut"][];
             pagination: components["schemas"]["PageMeta"];
         };
+        /** Page[PaymentMethodOut] */
+        Page_PaymentMethodOut_: {
+            /** Data */
+            data: components["schemas"]["PaymentMethodOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
         /** Page[PaymentTermOut] */
         Page_PaymentTermOut_: {
             /** Data */
@@ -2822,6 +3246,12 @@ export interface components {
         Page_PeriodOut_: {
             /** Data */
             data: components["schemas"]["PeriodOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
+        /** Page[ProductBarcodeOut] */
+        Page_ProductBarcodeOut_: {
+            /** Data */
+            data: components["schemas"]["ProductBarcodeOut"][];
             pagination: components["schemas"]["PageMeta"];
         };
         /** Page[ProductCategoryOut] */
@@ -2877,6 +3307,66 @@ export interface components {
             /** Data */
             data: components["schemas"]["WarehouseOut"][];
             pagination: components["schemas"]["PageMeta"];
+        };
+        /**
+         * PaymentMethodCreateRequest
+         * @description Create a payment method.
+         */
+        PaymentMethodCreateRequest: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+        };
+        /**
+         * PaymentMethodOut
+         * @description A payment method as returned by the API (R2R-84).
+         */
+        PaymentMethodOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Version */
+            version: number;
+            /** Created By */
+            created_by: string;
+            /** Updated By */
+            updated_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * PaymentMethodUpdateRequest
+         * @description Change an editable payment-method field; omitted fields are unchanged.
+         */
+        PaymentMethodUpdateRequest: {
+            /** Code */
+            code?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Is Active */
+            is_active?: boolean | null;
         };
         /**
          * PaymentTermCreateRequest
@@ -3015,6 +3505,61 @@ export interface components {
             description: string;
         };
         /**
+         * ProductBarcodeCreateRequest
+         * @description Attach a barcode to a product.
+         */
+        ProductBarcodeCreateRequest: {
+            /** Barcode */
+            barcode: string;
+            /** Uom Id */
+            uom_id?: string | null;
+            /**
+             * Is Primary
+             * @default false
+             */
+            is_primary: boolean;
+        };
+        /**
+         * ProductBarcodeOut
+         * @description A product barcode as returned by the API (P2I-37).
+         */
+        ProductBarcodeOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Barcode */
+            barcode: string;
+            /** Uom Id */
+            uom_id: string | null;
+            /** Is Primary */
+            is_primary: boolean;
+            /** Is Active */
+            is_active: boolean;
+            /** Version */
+            version: number;
+            /** Created By */
+            created_by: string;
+            /** Updated By */
+            updated_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
          * ProductCategoryCreateRequest
          * @description Create a product category.
          */
@@ -3142,6 +3687,17 @@ export interface components {
              */
             serial_tracked: boolean;
             /**
+             * Expiry Tracked
+             * @default false
+             */
+            expiry_tracked: boolean;
+            /** Sales Uom Id */
+            sales_uom_id?: string | null;
+            /** Sales Uom Conversion */
+            sales_uom_conversion?: number | string | null;
+            /** Vat Code Id */
+            vat_code_id?: string | null;
+            /**
              * Is Active
              * @default true
              */
@@ -3202,6 +3758,16 @@ export interface components {
             lot_policy: ("FEFO" | "FIFO") | null;
             /** Serial Tracked */
             serial_tracked: boolean;
+            /** Expiry Tracked */
+            expiry_tracked: boolean;
+            /** Sales Uom Id */
+            sales_uom_id: string | null;
+            /** Sales Uom Conversion */
+            sales_uom_conversion: string | null;
+            /** Vat Code Id */
+            vat_code_id: string | null;
+            /** Default Supplier Id */
+            default_supplier_id?: string | null;
             /** Is Active */
             is_active: boolean;
             /** Version */
@@ -3321,6 +3887,14 @@ export interface components {
             lot_policy?: ("FEFO" | "FIFO") | null;
             /** Serial Tracked */
             serial_tracked?: boolean | null;
+            /** Expiry Tracked */
+            expiry_tracked?: boolean | null;
+            /** Sales Uom Id */
+            sales_uom_id?: string | null;
+            /** Sales Uom Conversion */
+            sales_uom_conversion?: number | string | null;
+            /** Vat Code Id */
+            vat_code_id?: string | null;
             /** Is Active */
             is_active?: boolean | null;
         };
@@ -3339,6 +3913,10 @@ export interface components {
              * Format: uuid
              */
             warehouse_id: string;
+            /** Allow Negative Stock */
+            allow_negative_stock?: boolean | null;
+            /** Default Location Id */
+            default_location_id?: string | null;
         };
         /**
          * ProductWarehouseOut
@@ -3360,6 +3938,12 @@ export interface components {
              * Format: uuid
              */
             warehouse_id: string;
+            /** Allow Negative Stock */
+            allow_negative_stock: boolean;
+            /** Default Location Id */
+            default_location_id: string | null;
+            /** Version */
+            version: number;
             /** Created By */
             created_by: string;
             /** Updated By */
@@ -3374,6 +3958,19 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /**
+         * ProductWarehouseUpdateRequest
+         * @description Change an editable product/warehouse field; omitted fields are unchanged.
+         *
+         *     ``default_location_id`` may be sent as null (with the field present) to
+         *     clear the default location.
+         */
+        ProductWarehouseUpdateRequest: {
+            /** Allow Negative Stock */
+            allow_negative_stock?: boolean | null;
+            /** Default Location Id */
+            default_location_id?: string | null;
         };
         /**
          * QuantityValidationOut
@@ -3582,6 +4179,20 @@ export interface components {
             phone?: string | null;
             /** Lead Time Days */
             lead_time_days?: number | null;
+            /** Address Line1 */
+            address_line1?: string | null;
+            /** Address Line2 */
+            address_line2?: string | null;
+            /** City */
+            city?: string | null;
+            /** County */
+            county?: string | null;
+            /** Postcode */
+            postcode?: string | null;
+            /** Country Code */
+            country_code?: string | null;
+            /** Vat Code Id */
+            vat_code_id?: string | null;
             /**
              * Is Active
              * @default true
@@ -3618,6 +4229,20 @@ export interface components {
             phone: string | null;
             /** Lead Time Days */
             lead_time_days: number | null;
+            /** Address Line1 */
+            address_line1: string | null;
+            /** Address Line2 */
+            address_line2: string | null;
+            /** City */
+            city: string | null;
+            /** County */
+            county: string | null;
+            /** Postcode */
+            postcode: string | null;
+            /** Country Code */
+            country_code: string | null;
+            /** Vat Code Id */
+            vat_code_id: string | null;
             /**
              * Has Bank Details
              * @default false
@@ -3665,6 +4290,20 @@ export interface components {
             phone?: string | null;
             /** Lead Time Days */
             lead_time_days?: number | null;
+            /** Address Line1 */
+            address_line1?: string | null;
+            /** Address Line2 */
+            address_line2?: string | null;
+            /** City */
+            city?: string | null;
+            /** County */
+            county?: string | null;
+            /** Postcode */
+            postcode?: string | null;
+            /** Country Code */
+            country_code?: string | null;
+            /** Vat Code Id */
+            vat_code_id?: string | null;
             /** Is Active */
             is_active?: boolean | null;
         };
@@ -3750,6 +4389,8 @@ export interface components {
         UserCreateRequest: {
             /** Login */
             login: string;
+            /** Email */
+            email?: string | null;
             /** Display Name */
             display_name: string;
             /** Password */
@@ -3779,6 +4420,8 @@ export interface components {
             id: string;
             /** Login */
             login: string;
+            /** Email */
+            email: string | null;
             /** Display Name */
             display_name: string;
             /** Is Active */
@@ -3836,6 +4479,13 @@ export interface components {
         UserUpdateRequest: {
             /** Display Name */
             display_name?: string | null;
+            /** Email */
+            email?: string | null;
+            /**
+             * Clear Email
+             * @default false
+             */
+            clear_email: boolean;
             /** Is Active */
             is_active?: boolean | null;
             /** Location Scope */
@@ -3875,6 +4525,12 @@ export interface components {
              * @enum {string}
              */
             category: "standard" | "reduced" | "zero" | "exempt" | "outside-scope";
+            /**
+             * Applies To
+             * @default BOTH
+             * @enum {string}
+             */
+            applies_to: "SALES" | "PURCHASE" | "BOTH";
             /** Output Account Id */
             output_account_id?: string | null;
             /** Input Account Id */
@@ -3901,6 +4557,11 @@ export interface components {
             name: string;
             /** Category */
             category: string;
+            /**
+             * Applies To
+             * @enum {string}
+             */
+            applies_to: "SALES" | "PURCHASE" | "BOTH";
             /** Output Account Id */
             output_account_id: string | null;
             /** Input Account Id */
@@ -3921,6 +4582,8 @@ export interface components {
             name?: string | null;
             /** Category */
             category?: ("standard" | "reduced" | "zero" | "exempt" | "outside-scope") | null;
+            /** Applies To */
+            applies_to?: ("SALES" | "PURCHASE" | "BOTH") | null;
             /** Output Account Id */
             output_account_id?: string | null;
             /** Input Account Id */
@@ -3966,6 +4629,8 @@ export interface components {
             code: string;
             /** Name */
             name: string;
+            /** Address */
+            address?: string | null;
             /**
              * Is Active
              * @default true
@@ -3986,6 +4651,8 @@ export interface components {
             code: string;
             /** Name */
             name: string;
+            /** Address */
+            address: string | null;
             /** Is Active */
             is_active: boolean;
             /** Version */
@@ -4014,6 +4681,8 @@ export interface components {
             code?: string | null;
             /** Name */
             name?: string | null;
+            /** Address */
+            address?: string | null;
             /** Is Active */
             is_active?: boolean | null;
         };
@@ -6218,6 +6887,45 @@ export interface operations {
             };
         };
     };
+    lookup_product_by_barcode_api_v1_products_by_barcode_get: {
+        parameters: {
+            query: {
+                barcode: string;
+                uom_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BarcodeLookupOut"];
+                };
+            };
+            /** @description No product found for barcode. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_product_api_v1_products__product_id__get: {
         parameters: {
             query?: never;
@@ -6281,6 +6989,295 @@ export interface operations {
                 };
             };
             /** @description Product not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_product_barcodes_api_v1_products__product_id__barcodes_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ProductBarcodeOut_"];
+                };
+            };
+            /** @description Product not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_product_barcode_api_v1_products__product_id__barcodes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductBarcodeCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductBarcodeOut"];
+                };
+            };
+            /** @description Product not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_product_barcode_api_v1_products__product_id__barcodes__barcode_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+                barcode_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Product barcode not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_item_suppliers_api_v1_products__product_id__suppliers_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ItemSupplierOut_"];
+                };
+            };
+            /** @description Product not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_item_supplier_api_v1_products__product_id__suppliers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItemSupplierCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemSupplierOut"];
+                };
+            };
+            /** @description Product not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_item_supplier_api_v1_products__product_id__suppliers__link_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+                link_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItemSupplierUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemSupplierOut"];
+                };
+            };
+            /** @description Item supplier not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deactivate_item_supplier_api_v1_products__product_id__suppliers__link_id__deactivate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+                link_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemSupplierOut"];
+                };
+            };
+            /** @description Item supplier not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -6655,6 +7652,48 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ProductWarehouseOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_product_warehouse_api_v1_product_warehouses__link_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                link_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductWarehouseUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductWarehouseOut"];
+                };
+            };
+            /** @description Product/warehouse link not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -7122,6 +8161,86 @@ export interface operations {
             };
         };
     };
+    get_customer_bank_details_api_v1_customers__customer_id__bank_details_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerBankDetailsOut"];
+                };
+            };
+            /** @description Customer not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_customer_bank_details_api_v1_customers__customer_id__bank_details_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BankDetailsUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerBankDetailsOut"];
+                };
+            };
+            /** @description Customer not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_customer_groups_api_v1_customer_groups_get: {
         parameters: {
             query?: {
@@ -7496,6 +8615,193 @@ export interface operations {
             };
         };
     };
+    list_payment_methods_api_v1_payment_methods_get: {
+        parameters: {
+            query?: {
+                search?: string | null;
+                is_active?: boolean | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_PaymentMethodOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_payment_method_api_v1_payment_methods_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentMethodCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentMethodOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_payment_method_api_v1_payment_methods__method_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                method_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentMethodOut"];
+                };
+            };
+            /** @description Payment method not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_payment_method_api_v1_payment_methods__method_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                method_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentMethodUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentMethodOut"];
+                };
+            };
+            /** @description Payment method not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deactivate_payment_method_api_v1_payment_methods__method_id__deactivate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                method_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentMethodOut"];
+                };
+            };
+            /** @description Payment method not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_accounts_api_v1_accounts_get: {
         parameters: {
             query?: {
@@ -7585,6 +8891,42 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AccountOut"];
                 };
+            };
+            /** @description Account not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_account_api_v1_accounts__account_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Account not found. */
             404: {
@@ -8198,6 +9540,42 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["VatCodeOut"];
                 };
+            };
+            /** @description VAT code not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_vat_code_api_v1_vat_codes__vat_code_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vat_code_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description VAT code not found. */
             404: {

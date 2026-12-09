@@ -20,6 +20,8 @@ import { Select } from "@/components/ui/select";
 import { StatusPill } from "@/components/ui/status-pill";
 import { useToast } from "@/components/ui/toast";
 import type {
+  ItemSupplierRecord,
+  ProductBarcodeRecord,
   ProductCategoryRecord,
   ProductRecord,
   ProductTypeRecord,
@@ -27,11 +29,20 @@ import type {
   ProductWarehouseRecord,
 } from "@/lib/api/catalog";
 import {
+  createItemSupplier,
   createProduct,
+  createProductBarcode,
   createProductWarehouse,
+  deactivateItemSupplier,
   deactivateProduct,
+  deleteProductBarcode,
+  updateItemSupplier,
   updateProduct,
+  updateProductWarehouse,
 } from "@/lib/api/catalog";
+import { VatCodePicker } from "@/features/ledger/vat-code-picker";
+import type { SupplierOut } from "@/features/partners/api";
+import { suppliersQueryOptions } from "@/features/partners/queries";
 import type { WarehouseRecord } from "@/lib/api/warehouse";
 import {
   lotPolicies,
@@ -42,7 +53,10 @@ import {
   isConflict,
 } from "@/features/master-data/errors";
 import {
+  itemSuppliersQueryOptions,
+  locationsQueryOptions,
   masterDataKeys,
+  productBarcodesQueryOptions,
   productCategoriesQueryOptions,
   productQueryOptions,
   productTypesQueryOptions,
@@ -51,7 +65,11 @@ import {
   warehousesQueryOptions,
 } from "@/features/master-data/queries";
 import {
+  barcodeSchema,
+  itemSupplierSchema,
   productSchema,
+  type BarcodeFormValues,
+  type ItemSupplierFormValues,
   type ProductFormValues,
 } from "@/features/master-data/schemas";
 
@@ -60,6 +78,8 @@ export interface ProductFormPageProps {
   canEdit: boolean;
   canViewUoms: boolean;
   canViewWarehouses: boolean;
+  canViewVatCodes: boolean;
+  canViewSuppliers: boolean;
 }
 
 function toThreeDp(value: string): string {
@@ -82,6 +102,10 @@ function toFormValues(product: ProductRecord): ProductFormValues {
     lotTracked: product.lot_tracked,
     lotPolicy: product.lot_policy ?? "",
     serialTracked: product.serial_tracked,
+    salesUomId: product.sales_uom_id ?? "",
+    salesUomConversion: product.sales_uom_conversion ?? "",
+    vatCodeId: product.vat_code_id ?? "",
+    expiryTracked: product.expiry_tracked ?? false,
     isActive: product.is_active,
   };
 }
@@ -100,6 +124,10 @@ const EMPTY_VALUES: ProductFormValues = {
   lotTracked: false,
   lotPolicy: "",
   serialTracked: false,
+  salesUomId: "",
+  salesUomConversion: "",
+  vatCodeId: "",
+  expiryTracked: false,
   isActive: true,
 };
 
@@ -119,6 +147,8 @@ export function ProductFormPage({
   canEdit,
   canViewUoms,
   canViewWarehouses,
+  canViewVatCodes,
+  canViewSuppliers,
 }: ProductFormPageProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -127,9 +157,30 @@ export function ProductFormPage({
   const [formError, setFormError] = useState<string | null>(null);
   const [conflictError, setConflictError] = useState<string | null>(null);
   const [uomPickerOpen, setUomPickerOpen] = useState(false);
+  const [salesUomPickerOpen, setSalesUomPickerOpen] = useState(false);
   const [categoryPickerOpen, setCategoryPickerOpen] = useState(false);
   const [typePickerOpen, setTypePickerOpen] = useState(false);
   const [warehousePickerOpen, setWarehousePickerOpen] = useState(false);
+  const [barcodeUomPickerOpen, setBarcodeUomPickerOpen] = useState(false);
+  const [barcodeUomId, setBarcodeUomId] = useState("");
+  const [barcodeError, setBarcodeError] = useState<string | null>(null);
+  const [itemSupplierError, setItemSupplierError] = useState<string | null>(
+    null,
+  );
+  const [itemSupplierPickerOpen, setItemSupplierPickerOpen] = useState(false);
+  const [editingItemSupplierId, setEditingItemSupplierId] = useState<
+    string | null
+  >(null);
+  const [editingItemSupplierVersion, setEditingItemSupplierVersion] = useState<
+    number | undefined
+  >(undefined);
+  const [pwEditLink, setPwEditLink] = useState<ProductWarehouseRecord | null>(
+    null,
+  );
+  const [pwAllowNegative, setPwAllowNegative] = useState(false);
+  const [pwDefaultLocationId, setPwDefaultLocationId] = useState("");
+  const [pwLocationPickerOpen, setPwLocationPickerOpen] = useState(false);
+  const [pwError, setPwError] = useState<string | null>(null);
   const [deactivateOpen, setDeactivateOpen] = useState(false);
   const [deactivateError, setDeactivateError] = useState<string | null>(null);
 
@@ -158,6 +209,25 @@ export function ProductFormPage({
     }),
     enabled: editing && canViewWarehouses,
   });
+  const barcodesQuery = useQuery({
+    ...productBarcodesQueryOptions(productId ?? ""),
+    enabled: editing,
+  });
+  const itemSuppliersQuery = useQuery({
+    ...itemSuppliersQueryOptions(productId ?? ""),
+    enabled: editing && canViewSuppliers,
+  });
+  const suppliersQuery = useQuery({
+    ...suppliersQueryOptions({ pageSize: 100 }),
+    enabled: editing && canViewSuppliers,
+  });
+  const pwLocationsQuery = useQuery({
+    ...locationsQueryOptions({
+      warehouseId: pwEditLink?.warehouse_id ?? "",
+      pageSize: 100,
+    }),
+    enabled: Boolean(pwEditLink) && canViewWarehouses,
+  });
 
   const {
     register,
@@ -172,18 +242,86 @@ export function ProductFormPage({
     defaultValues: EMPTY_VALUES,
   });
 
+  const {
+    register: registerBarcode,
+    handleSubmit: handleBarcodeSubmit,
+    reset: resetBarcode,
+    formState: { errors: barcodeErrors },
+  } = useForm<BarcodeFormValues>({
+    resolver: zodResolver(barcodeSchema),
+    defaultValues: { barcode: "", uomId: "", isPrimary: false },
+  });
+
+  const {
+    register: registerItemSupplier,
+    handleSubmit: handleItemSupplierSubmit,
+    reset: resetItemSupplier,
+    setValue: setItemSupplierValue,
+    control: itemSupplierControl,
+    formState: { errors: itemSupplierErrors },
+  } = useForm<ItemSupplierFormValues>({
+    resolver: zodResolver(itemSupplierSchema),
+    defaultValues: {
+      supplierId: "",
+      leadTimeDays: "",
+      unitCost: "",
+      moq: "",
+      orderMultiple: "",
+      isDefault: false,
+    },
+  });
+  const selectedItemSupplierId = useWatch({
+    control: itemSupplierControl,
+    name: "supplierId",
+  });
+
   const lotTracked = useWatch({ control, name: "lotTracked" });
   const serialTracked = useWatch({ control, name: "serialTracked" });
   const lotPolicy = useWatch({ control, name: "lotPolicy" });
   const selectedUomId = useWatch({ control, name: "uomId" });
   const selectedCategoryId = useWatch({ control, name: "categoryId" });
   const selectedTypeId = useWatch({ control, name: "typeId" });
+  const selectedSalesUomId = useWatch({ control, name: "salesUomId" });
+  const selectedVatCodeId = useWatch({ control, name: "vatCodeId" });
+  const expiryTracked = useWatch({ control, name: "expiryTracked" });
   const isActive = useWatch({ control, name: "isActive" });
 
   const product = productQuery.data?.data;
   const selectedUom: UomRecord | undefined = uomsQuery.data?.data.find(
     (uom) => uom.id === selectedUomId,
   );
+  const selectedSalesUom: UomRecord | undefined = uomsQuery.data?.data.find(
+    (uom) => uom.id === selectedSalesUomId,
+  );
+  const barcodeUom = (uomsQuery.data?.data ?? []).find(
+    (uom) => uom.id === barcodeUomId,
+  );
+  const supplierById = new Map(
+    (suppliersQuery.data?.data ?? []).map((supplier) => [supplier.id, supplier]),
+  );
+  const selectedItemSupplier = supplierById.get(selectedItemSupplierId);
+  const defaultItemSupplier = (itemSuppliersQuery.data?.data ?? []).find(
+    (row) => row.is_default && row.is_active,
+  );
+  const defaultSupplierLabel = (() => {
+    const supplierId = product?.default_supplier_id ?? defaultItemSupplier?.supplier_id;
+    if (!supplierId) {
+      return "—";
+    }
+    const supplier = supplierById.get(supplierId);
+    if (supplier) {
+      return `${supplier.code} · ${supplier.name}`;
+    }
+    const row = (itemSuppliersQuery.data?.data ?? []).find(
+      (item) => item.supplier_id === supplierId,
+    );
+    if (row?.supplier_code) {
+      return row.supplier_name
+        ? `${row.supplier_code} · ${row.supplier_name}`
+        : row.supplier_code;
+    }
+    return supplierId;
+  })();
   const selectedCategory: ProductCategoryRecord | undefined =
     categoriesQuery.data?.data.find(
       (category) => category.id === selectedCategoryId,
@@ -217,6 +355,7 @@ export function ProductFormPage({
   useEffect(() => {
     if (!lotTracked) {
       setValue("lotPolicy", "");
+      setValue("expiryTracked", false);
     }
   }, [lotTracked, setValue]);
 
@@ -251,6 +390,10 @@ export function ProductFormPage({
           ? (values.lotPolicy as "FEFO" | "FIFO")
           : null,
         serial_tracked: values.serialTracked,
+        sales_uom_id: values.salesUomId || null,
+        sales_uom_conversion: values.salesUomConversion.trim() || null,
+        vat_code_id: values.vatCodeId || null,
+        expiry_tracked: values.expiryTracked,
         is_active: values.isActive,
       };
       if (editing && productId) {
@@ -347,6 +490,165 @@ export function ProductFormPage({
     },
   });
 
+  const addBarcode = useMutation({
+    mutationFn: (values: BarcodeFormValues) => {
+      if (!productId) {
+        throw new Error("SAVE THE PRODUCT BEFORE ADDING A BARCODE.");
+      }
+      return createProductBarcode(productId, {
+        barcode: values.barcode.trim(),
+        uom_id: barcodeUomId || null,
+        is_primary: values.isPrimary,
+      });
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: ["master-data", "product-barcodes"],
+      });
+      showToast("BARCODE ADDED.");
+      resetBarcode({ barcode: "", uomId: "", isPrimary: false });
+      setBarcodeUomId("");
+      setBarcodeError(null);
+    },
+    onError: (error) => {
+      setBarcodeError(apiErrorMessage(error, "THE BARCODE COULD NOT BE ADDED."));
+    },
+  });
+
+  const removeBarcode = useMutation({
+    mutationFn: (barcode: ProductBarcodeRecord) => {
+      if (!productId) {
+        throw new Error("NO PRODUCT SELECTED.");
+      }
+      return deleteProductBarcode(productId, barcode.id);
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: ["master-data", "product-barcodes"],
+      });
+      showToast("BARCODE REMOVED.");
+      setBarcodeError(null);
+    },
+    onError: (error) => {
+      setBarcodeError(
+        apiErrorMessage(error, "THE BARCODE COULD NOT BE REMOVED."),
+      );
+    },
+  });
+
+  const saveItemSupplier = useMutation({
+    mutationFn: (values: ItemSupplierFormValues) => {
+      if (!productId) {
+        throw new Error("SAVE THE PRODUCT BEFORE LINKING A SUPPLIER.");
+      }
+      const fields = {
+        lead_time_days: values.leadTimeDays.trim()
+          ? Number(values.leadTimeDays)
+          : null,
+        unit_cost: values.unitCost.trim() || null,
+        moq: values.moq.trim() || null,
+        order_multiple: values.orderMultiple.trim() || null,
+        is_default: values.isDefault,
+      };
+      if (editingItemSupplierId) {
+        // The update contract has no supplier_id: the link's supplier is fixed.
+        return updateItemSupplier(
+          productId,
+          editingItemSupplierId,
+          fields,
+          editingItemSupplierVersion,
+        );
+      }
+      return createItemSupplier(productId, {
+        supplier_id: values.supplierId,
+        ...fields,
+      });
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: ["master-data", "item-suppliers"],
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ["master-data", "product"],
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ["master-data", "products"],
+      });
+      showToast(
+        editingItemSupplierId ? "SUPPLIER LINK UPDATED." : "SUPPLIER LINKED.",
+      );
+      setEditingItemSupplierId(null);
+      setEditingItemSupplierVersion(undefined);
+      resetItemSupplier({
+        supplierId: "",
+        leadTimeDays: "",
+        unitCost: "",
+        moq: "",
+        orderMultiple: "",
+        isDefault: false,
+      });
+      setItemSupplierError(null);
+    },
+    onError: (error) => {
+      setItemSupplierError(
+        apiErrorMessage(error, "THE SUPPLIER LINK COULD NOT BE SAVED."),
+      );
+    },
+  });
+
+  const deactivateItemSupplierRow = useMutation({
+    mutationFn: (row: ItemSupplierRecord) => {
+      if (!productId) {
+        throw new Error("NO PRODUCT SELECTED.");
+      }
+      return deactivateItemSupplier(productId, row.id);
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: ["master-data", "item-suppliers"],
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ["master-data", "product"],
+      });
+      showToast("SUPPLIER LINK DEACTIVATED.");
+      setItemSupplierError(null);
+    },
+    onError: (error) => {
+      setItemSupplierError(
+        apiErrorMessage(error, "THE SUPPLIER LINK COULD NOT BE DEACTIVATED."),
+      );
+    },
+  });
+
+  const saveProductWarehouseSettings = useMutation({
+    mutationFn: () => {
+      if (!pwEditLink) {
+        throw new Error("NO WAREHOUSE LINK SELECTED.");
+      }
+      return updateProductWarehouse(
+        pwEditLink.id,
+        {
+          allow_negative_stock: pwAllowNegative,
+          default_location_id: pwDefaultLocationId || null,
+        },
+        pwEditLink.version,
+      );
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: ["master-data", "product-warehouses"],
+      });
+      showToast("WAREHOUSE LINK UPDATED.");
+      setPwEditLink(null);
+      setPwError(null);
+    },
+    onError: (error) => {
+      setPwError(
+        apiErrorMessage(error, "THE WAREHOUSE LINK COULD NOT BE UPDATED."),
+      );
+    },
+  });
+
   const deactivate = useMutation({
     mutationFn: () => {
       if (!productId) {
@@ -415,6 +717,29 @@ export function ProductFormPage({
       },
     },
     {
+      key: "allowNegative",
+      header: "NEGATIVE STOCK",
+      render: (link) =>
+        link.allow_negative_stock ? (
+          <StatusPill tone="warning">ALLOWED</StatusPill>
+        ) : (
+          <StatusPill tone="muted">BLOCKED</StatusPill>
+        ),
+    },
+    {
+      key: "defaultLocation",
+      header: "DEFAULT LOCATION",
+      render: (link) => {
+        if (!link.default_location_id) {
+          return "—";
+        }
+        const location = (pwLocationsQuery.data?.data ?? []).find(
+          (row) => row.id === link.default_location_id,
+        );
+        return location ? location.code : link.default_location_id;
+      },
+    },
+    {
       key: "created",
       header: "LINKED",
       render: (link) => formatStamp(link.created_at),
@@ -423,6 +748,175 @@ export function ProductFormPage({
       key: "createdBy",
       header: "BY",
       render: (link) => link.created_by,
+    },
+    {
+      key: "actions",
+      header: "ACTION",
+      render: (link) =>
+        canEdit ? (
+          <button
+            type="button"
+            className="row-action"
+            onClick={() => {
+              setPwEditLink(link);
+              setPwAllowNegative(link.allow_negative_stock ?? false);
+              setPwDefaultLocationId(link.default_location_id ?? "");
+              setPwError(null);
+            }}
+          >
+            [ EDIT ]
+          </button>
+        ) : null,
+    },
+  ];
+
+  const barcodeColumns: DataTableColumn<ProductBarcodeRecord>[] = [
+    {
+      key: "barcode",
+      header: "BARCODE",
+      render: (row) => <span className="sku">{row.barcode}</span>,
+    },
+    {
+      key: "uom",
+      header: "UOM",
+      render: (row) => {
+        if (!row.uom_id) {
+          return "—";
+        }
+        const uom = (uomsQuery.data?.data ?? []).find(
+          (entry) => entry.id === row.uom_id,
+        );
+        return uom ? `${uom.code} · ${uom.description}` : row.uom_id;
+      },
+    },
+    {
+      key: "primary",
+      header: "PRIMARY",
+      render: (row) =>
+        row.is_primary ? (
+          <StatusPill tone="default">PRIMARY</StatusPill>
+        ) : (
+          "—"
+        ),
+    },
+    {
+      key: "actions",
+      header: "ACTION",
+      render: (row) =>
+        canEdit ? (
+          <button
+            type="button"
+            className="row-action"
+            disabled={removeBarcode.isPending}
+            onClick={() => removeBarcode.mutate(row)}
+          >
+            [ REMOVE ]
+          </button>
+        ) : null,
+    },
+  ];
+
+  const itemSupplierColumns: DataTableColumn<ItemSupplierRecord>[] = [
+    {
+      key: "supplier",
+      header: "SUPPLIER",
+      render: (row) => {
+        const supplier = supplierById.get(row.supplier_id);
+        if (supplier) {
+          return (
+            <span>
+              <span className="sku">{supplier.code}</span> · {supplier.name}
+            </span>
+          );
+        }
+        if (row.supplier_code) {
+          return row.supplier_name
+            ? `${row.supplier_code} · ${row.supplier_name}`
+            : row.supplier_code;
+        }
+        return row.supplier_id;
+      },
+    },
+    {
+      key: "leadTime",
+      header: "LEAD (DAYS)",
+      numeric: true,
+      render: (row) => (row.lead_time_days === null ? "—" : `${row.lead_time_days}`),
+    },
+    {
+      key: "unitCost",
+      header: "UNIT COST",
+      numeric: true,
+      render: (row) => row.unit_cost ?? "—",
+    },
+    {
+      key: "moq",
+      header: "MOQ",
+      numeric: true,
+      render: (row) => (row.moq === null ? "—" : `${row.moq}`),
+    },
+    {
+      key: "multiple",
+      header: "ORDER MULTIPLE",
+      numeric: true,
+      render: (row) =>
+        row.order_multiple === null ? "—" : `${row.order_multiple}`,
+    },
+    {
+      key: "default",
+      header: "DEFAULT",
+      render: (row) =>
+        row.is_default ? <StatusPill tone="default">DEFAULT</StatusPill> : "—",
+    },
+    {
+      key: "status",
+      header: "STATUS",
+      render: (row) => (
+        <StatusPill tone={row.is_active ? "default" : "muted"}>
+          {row.is_active ? "ACTIVE" : "INACTIVE"}
+        </StatusPill>
+      ),
+    },
+    {
+      key: "actions",
+      header: "ACTION",
+      render: (row) => (
+        <span className="row-actions">
+          {canEdit ? (
+            <button
+              type="button"
+              className="row-action"
+              onClick={() => {
+                setEditingItemSupplierId(row.id);
+                setEditingItemSupplierVersion(row.version);
+                resetItemSupplier({
+                  supplierId: row.supplier_id,
+                  leadTimeDays:
+                    row.lead_time_days === null ? "" : String(row.lead_time_days),
+                  unitCost: row.unit_cost ?? "",
+                  moq: row.moq === null ? "" : String(row.moq),
+                  orderMultiple:
+                    row.order_multiple === null ? "" : String(row.order_multiple),
+                  isDefault: row.is_default,
+                });
+                setItemSupplierError(null);
+              }}
+            >
+              [ EDIT ]
+            </button>
+          ) : null}
+          {canEdit && row.is_active ? (
+            <button
+              type="button"
+              className="row-action"
+              disabled={deactivateItemSupplierRow.isPending}
+              onClick={() => deactivateItemSupplierRow.mutate(row)}
+            >
+              [ DEACTIVATE ]
+            </button>
+          ) : null}
+        </span>
+      ),
     },
   ];
 
@@ -768,6 +1262,66 @@ export function ProductFormPage({
                     }
                   />
                 </Field>
+                <LookupField
+                  id="product-sales-uom"
+                  label="SALES UNIT OF MEASURE"
+                  value={
+                    selectedSalesUom
+                      ? `${selectedSalesUom.code} · ${selectedSalesUom.description}`
+                      : selectedSalesUomId &&
+                          product?.sales_uom_id === selectedSalesUomId
+                        ? selectedSalesUomId
+                        : canViewUoms && uomsQuery.isPending
+                          ? "LOADING ..."
+                          : ""
+                  }
+                  placeholder="NO SALES UOM"
+                  disabled={!canEdit || !canViewUoms}
+                  hint="OPTIONAL · REQUIRES A CONVERSION TOGETHER"
+                  error={errors.salesUomId?.message}
+                  onBrowse={() => setSalesUomPickerOpen(true)}
+                  onClear={
+                    selectedSalesUomId
+                      ? () =>
+                          setValue("salesUomId", "", { shouldValidate: true })
+                      : undefined
+                  }
+                  browseLabel="Browse sales units of measure"
+                  testId="product-sales-uom-display"
+                />
+                <Field
+                  label="SALES UOM CONVERSION"
+                  htmlFor="product-sales-uom-conversion"
+                  hint="BASE UNITS PER 1 SALES UOM · REQUIRED TOGETHER WITH THE SALES UOM · GREATER THAN ZERO"
+                  error={errors.salesUomConversion?.message}
+                >
+                  <Input
+                    id="product-sales-uom-conversion"
+                    inputMode="decimal"
+                    autoComplete="off"
+                    disabled={!canEdit}
+                    {...register("salesUomConversion")}
+                  />
+                </Field>
+                <VatCodePicker
+                  id="product-vat-code"
+                  label="VAT CODE"
+                  value={selectedVatCodeId}
+                  onChange={(id) =>
+                    setValue("vatCodeId", id, { shouldValidate: true })
+                  }
+                  canViewVatCodes={canViewVatCodes}
+                  disabled={!canEdit}
+                  placeholder="NO VAT CODE"
+                  fallbackLabel={
+                    selectedVatCodeId && product?.vat_code_id === selectedVatCodeId
+                      ? selectedVatCodeId
+                      : undefined
+                  }
+                  error={errors.vatCodeId?.message}
+                  browseLabel="Browse VAT codes"
+                  testId="product-vat-code-display"
+                />
                 <Field
                   label="RETAIL PRICE (GBP)"
                   htmlFor="product-retail"
@@ -924,6 +1478,24 @@ export function ProductFormPage({
                     </span>
                   </label>
                 </Field>
+                <Field
+                  label="EXPIRY TRACKING"
+                  htmlFor="product-expiry"
+                  hint="REQUIRES LOT TRACKING · FEFO PICKS BY EXPIRY"
+                  error={errors.expiryTracked?.message}
+                >
+                  <label className="check-control" htmlFor="product-expiry">
+                    <input
+                      id="product-expiry"
+                      type="checkbox"
+                      disabled={!canEdit || !lotTracked}
+                      {...register("expiryTracked")}
+                    />
+                    <span>
+                      {expiryTracked ? "TRACK EXPIRY" : "NOT EXPIRY TRACKED"}
+                    </span>
+                  </label>
+                </Field>
               </div>
             </section>
 
@@ -989,6 +1561,399 @@ export function ProductFormPage({
                       </Button>
                     ) : null}
                   </PanelFoot>
+                  {pwEditLink ? (
+                    <div className="panel-body" data-testid="product-warehouse-edit">
+                      {pwError ? (
+                        <div className="error-state" role="alert">
+                          [!] {pwError}
+                        </div>
+                      ) : null}
+                      <div className="form-grid">
+                        <Field
+                          label="ALLOW NEGATIVE STOCK"
+                          htmlFor="pw-allow-negative"
+                          hint="THIS WAREHOUSE LINK ONLY"
+                        >
+                          <label className="check-control" htmlFor="pw-allow-negative">
+                            <input
+                              id="pw-allow-negative"
+                              type="checkbox"
+                              disabled={!canEdit || saveProductWarehouseSettings.isPending}
+                              checked={pwAllowNegative}
+                              onChange={(event) =>
+                                setPwAllowNegative(event.target.checked)
+                              }
+                            />
+                            <span>{pwAllowNegative ? "ALLOWED" : "BLOCKED"}</span>
+                          </label>
+                        </Field>
+                        <LookupField
+                          id="pw-default-location"
+                          label="DEFAULT LOCATION"
+                          value={
+                            pwDefaultLocationId
+                              ? (() => {
+                                  const location = (
+                                    pwLocationsQuery.data?.data ?? []
+                                  ).find((row) => row.id === pwDefaultLocationId);
+                                  return location
+                                    ? `${location.code}${location.name ? ` · ${location.name}` : ""}`
+                                    : pwDefaultLocationId;
+                                })()
+                              : ""
+                          }
+                          placeholder="NO DEFAULT LOCATION"
+                          disabled={!canEdit || !canViewWarehouses}
+                          hint={`SCOPED TO ${warehouseNames.get(pwEditLink.warehouse_id)?.code ?? "THIS WAREHOUSE"}`}
+                          onBrowse={() => setPwLocationPickerOpen(true)}
+                          onClear={
+                            pwDefaultLocationId
+                              ? () => setPwDefaultLocationId("")
+                              : undefined
+                          }
+                          browseLabel="Browse locations"
+                          testId="pw-default-location-display"
+                        />
+                      </div>
+                      <div className="form-actions">
+                        <Button
+                          type="button"
+                          variant="primary"
+                          disabled={saveProductWarehouseSettings.isPending}
+                          onClick={() => saveProductWarehouseSettings.mutate()}
+                        >
+                          {saveProductWarehouseSettings.isPending
+                            ? "[ SAVING ... ]"
+                            : "[ SAVE LINK ]"}
+                        </Button>
+                        <Button
+                          type="button"
+                          onClick={() => setPwEditLink(null)}
+                        >
+                          [ CANCEL ]
+                        </Button>
+                      </div>
+                    </div>
+                  ) : null}
+                </>
+              )}
+            </section>
+
+            <section className="form-section" aria-labelledby="product-barcodes">
+              <div className="form-section-head">
+                <span className="ordinal">05</span>
+                <h2 id="product-barcodes">BARCODES</h2>
+                <span className="panel-meta">LOOKUP KEYS</span>
+              </div>
+              {!editing ? (
+                <div className="panel-body">
+                  <div className="empty-state">
+                    <strong>SAVE THE PRODUCT FIRST</strong>
+                    BARCODES BECOME AVAILABLE ONCE THE PRODUCT EXISTS.
+                  </div>
+                </div>
+              ) : barcodesQuery.isPending ? (
+                <div className="panel-body">
+                  <div className="empty-state">LOADING BARCODES ...</div>
+                </div>
+              ) : barcodesQuery.isError ? (
+                <div className="panel-body">
+                  <div className="error-state" role="alert">
+                    [!]{" "}
+                    {apiErrorMessage(
+                      barcodesQuery.error,
+                      "THE BARCODES COULD NOT BE LOADED.",
+                    )}
+                  </div>
+                  <div className="form-actions">
+                    <Button onClick={() => void barcodesQuery.refetch()}>
+                      [ RETRY ]
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <DataTable
+                    columns={barcodeColumns}
+                    rows={barcodesQuery.data?.data ?? []}
+                    getRowKey={(row) => row.id}
+                    caption="Barcodes for this product, with optional unit of measure and primary flag."
+                    emptyTitle="NO BARCODES"
+                    emptyMessage="ADD A BARCODE SO SCANNING RESOLVES TO THIS PRODUCT."
+                  />
+                  {barcodeError ? (
+                    <div className="panel-body">
+                      <div className="error-state" role="alert">
+                        [!] {barcodeError}
+                      </div>
+                    </div>
+                  ) : null}
+                  {canEdit ? (
+                    // Not a <form>: this section lives inside the product form,
+                    // and a nested form's submit would drive the outer form.
+                    <div>
+                      <div className="form-grid">
+                        <Field
+                          label="BARCODE"
+                          htmlFor="product-barcode-value"
+                          required
+                          error={barcodeErrors.barcode?.message}
+                        >
+                          <Input
+                            id="product-barcode-value"
+                            autoComplete="off"
+                            disabled={addBarcode.isPending}
+                            {...registerBarcode("barcode")}
+                          />
+                        </Field>
+                        <LookupField
+                          id="product-barcode-uom"
+                          label="BARCODE UOM"
+                          value={
+                            barcodeUom
+                              ? `${barcodeUom.code} · ${barcodeUom.description}`
+                              : barcodeUomId || ""
+                          }
+                          placeholder="NO UOM"
+                          disabled={!canViewUoms || addBarcode.isPending}
+                          hint={
+                            canViewUoms
+                              ? "OPTIONAL · THE UNIT THIS BARCODE IS SCANNED IN"
+                              : "THE UNIT CATALOGUE REQUIRES catalog:uom:view."
+                          }
+                          onBrowse={() => setBarcodeUomPickerOpen(true)}
+                          onClear={
+                            barcodeUomId
+                              ? () => setBarcodeUomId("")
+                              : undefined
+                          }
+                          browseLabel="Browse barcode units of measure"
+                          testId="product-barcode-uom-display"
+                        />
+                        <Field
+                          label="PRIMARY BARCODE"
+                          htmlFor="product-barcode-primary"
+                          hint="THE DEFAULT SCAN CODE FOR THIS PRODUCT"
+                        >
+                          <label className="check-control" htmlFor="product-barcode-primary">
+                            <input
+                              id="product-barcode-primary"
+                              type="checkbox"
+                              disabled={addBarcode.isPending}
+                              {...registerBarcode("isPrimary")}
+                            />
+                            <span>PRIMARY</span>
+                          </label>
+                        </Field>
+                      </div>
+                      <div className="form-actions">
+                        <Button
+                          type="button"
+                          variant="primary"
+                          disabled={addBarcode.isPending}
+                          onClick={() =>
+                            void handleBarcodeSubmit((values) =>
+                              addBarcode.mutate(values),
+                            )()
+                          }
+                        >
+                          {addBarcode.isPending ? "[ ADDING ... ]" : "[ ADD BARCODE ]"}
+                        </Button>
+                      </div>
+                    </div>
+                  ) : null}
+                </>
+              )}
+            </section>
+
+            <section className="form-section" aria-labelledby="product-item-suppliers">
+              <div className="form-section-head">
+                <span className="ordinal">06</span>
+                <h2 id="product-item-suppliers">SUPPLIERS</h2>
+                <span className="panel-meta">DEFAULT {defaultSupplierLabel !== "—" ? `· ${defaultSupplierLabel}` : ""}</span>
+              </div>
+              {!editing ? (
+                <div className="panel-body">
+                  <div className="empty-state">
+                    <strong>SAVE THE PRODUCT FIRST</strong>
+                    SUPPLIER LINKS BECOME AVAILABLE ONCE THE PRODUCT EXISTS.
+                  </div>
+                </div>
+              ) : !canViewSuppliers ? (
+                <div className="panel-body">
+                  <div className="empty-state" data-testid="item-supplier-scope">
+                    THE SUPPLIER CATALOGUE REQUIRES partners:supplier:view.
+                  </div>
+                </div>
+              ) : itemSuppliersQuery.isPending ? (
+                <div className="panel-body">
+                  <div className="empty-state">LOADING SUPPLIER LINKS ...</div>
+                </div>
+              ) : itemSuppliersQuery.isError ? (
+                <div className="panel-body">
+                  <div className="error-state" role="alert">
+                    [!]{" "}
+                    {apiErrorMessage(
+                      itemSuppliersQuery.error,
+                      "THE SUPPLIER LINKS COULD NOT BE LOADED.",
+                    )}
+                  </div>
+                  <div className="form-actions">
+                    <Button onClick={() => void itemSuppliersQuery.refetch()}>
+                      [ RETRY ]
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <DataTable
+                    columns={itemSupplierColumns}
+                    rows={itemSuppliersQuery.data?.data ?? []}
+                    getRowKey={(row) => row.id}
+                    caption="Suppliers linked to this product, with lead time, unit cost, minimum order quantity, order multiple and default flag."
+                    emptyTitle="NO SUPPLIER LINKS"
+                    emptyMessage="LINK A SUPPLIER TO RECORD LEAD TIME AND COST."
+                  />
+                  {itemSupplierError ? (
+                    <div className="panel-body">
+                      <div className="error-state" role="alert">
+                        [!] {itemSupplierError}
+                      </div>
+                    </div>
+                  ) : null}
+                  {canEdit ? (
+                    // Not a <form> for the same nested-form reason as barcodes.
+                    <div>
+                      <div className="form-grid">
+                        <LookupField
+                          id="item-supplier-supplier"
+                          label="SUPPLIER"
+                          required
+                          value={
+                            selectedItemSupplier
+                              ? `${selectedItemSupplier.code} · ${selectedItemSupplier.name}`
+                              : selectedItemSupplierId || ""
+                          }
+                          placeholder="OPEN THE RECORD PICKER"
+                          disabled={saveItemSupplier.isPending}
+                          hint="FOREIGN KEYS ARE PICKED, NEVER TYPED."
+                          error={itemSupplierErrors.supplierId?.message}
+                          onBrowse={() => setItemSupplierPickerOpen(true)}
+                          browseLabel="Browse suppliers"
+                          testId="item-supplier-display"
+                        />
+                        <Field
+                          label="LEAD TIME (DAYS)"
+                          htmlFor="item-supplier-lead"
+                          hint="OPTIONAL · WHOLE DAYS"
+                          error={itemSupplierErrors.leadTimeDays?.message}
+                        >
+                          <Input
+                            id="item-supplier-lead"
+                            type="number"
+                            min={0}
+                            step={1}
+                            disabled={saveItemSupplier.isPending}
+                            {...registerItemSupplier("leadTimeDays")}
+                          />
+                        </Field>
+                        <Field
+                          label="UNIT COST (GBP)"
+                          htmlFor="item-supplier-cost"
+                          hint="OPTIONAL · DECIMAL STRING, NEVER A FLOAT"
+                          error={itemSupplierErrors.unitCost?.message}
+                        >
+                          <Input
+                            id="item-supplier-cost"
+                            inputMode="decimal"
+                            autoComplete="off"
+                            disabled={saveItemSupplier.isPending}
+                            {...registerItemSupplier("unitCost")}
+                          />
+                        </Field>
+                        <Field
+                          label="MOQ"
+                          htmlFor="item-supplier-moq"
+                          hint="OPTIONAL · MINIMUM ORDER QUANTITY · DECIMAL STRING"
+                          error={itemSupplierErrors.moq?.message}
+                        >
+                          <Input
+                            id="item-supplier-moq"
+                            inputMode="decimal"
+                            autoComplete="off"
+                            disabled={saveItemSupplier.isPending}
+                            {...registerItemSupplier("moq")}
+                          />
+                        </Field>
+                        <Field
+                          label="ORDER MULTIPLE"
+                          htmlFor="item-supplier-multiple"
+                          hint="OPTIONAL · ORDER IN MULTIPLES OF · GREATER THAN ZERO"
+                          error={itemSupplierErrors.orderMultiple?.message}
+                        >
+                          <Input
+                            id="item-supplier-multiple"
+                            inputMode="decimal"
+                            autoComplete="off"
+                            disabled={saveItemSupplier.isPending}
+                            {...registerItemSupplier("orderMultiple")}
+                          />
+                        </Field>
+                        <Field
+                          label="DEFAULT SUPPLIER"
+                          htmlFor="item-supplier-default"
+                          hint="AT MOST ONE DEFAULT PER PRODUCT"
+                        >
+                          <label className="check-control" htmlFor="item-supplier-default">
+                            <input
+                              id="item-supplier-default"
+                              type="checkbox"
+                              disabled={saveItemSupplier.isPending}
+                              {...registerItemSupplier("isDefault")}
+                            />
+                            <span>DEFAULT</span>
+                          </label>
+                        </Field>
+                      </div>
+                      <div className="form-actions">
+                        <Button
+                          type="button"
+                          variant="primary"
+                          disabled={saveItemSupplier.isPending}
+                          onClick={() =>
+                            void handleItemSupplierSubmit((values) =>
+                              saveItemSupplier.mutate(values),
+                            )()
+                          }
+                        >
+                          {saveItemSupplier.isPending
+                            ? "[ SAVING ... ]"
+                            : editingItemSupplierId
+                              ? "[ SAVE SUPPLIER LINK ]"
+                              : "[ ADD SUPPLIER ]"}
+                        </Button>
+                        {editingItemSupplierId ? (
+                          <Button
+                            type="button"
+                            onClick={() => {
+                              setEditingItemSupplierId(null);
+                              setEditingItemSupplierVersion(undefined);
+                              resetItemSupplier({
+                                supplierId: "",
+                                leadTimeDays: "",
+                                unitCost: "",
+                                moq: "",
+                                orderMultiple: "",
+                                isDefault: false,
+                              });
+                            }}
+                          >
+                            [ CANCEL EDIT ]
+                          </Button>
+                        ) : null}
+                      </div>
+                    </div>
+                  ) : null}
                 </>
               )}
             </section>
@@ -1025,6 +1990,12 @@ export function ProductFormPage({
                     <dd>{typeDisplay || "—"}</dd>
                   </div>
                   <div className="kv">
+                    <dt>DEFAULT SUPPLIER</dt>
+                    <dd data-testid="product-default-supplier">
+                      {defaultSupplierLabel}
+                    </dd>
+                  </div>
+                  <div className="kv">
                     <dt>CREATED</dt>
                     <dd>{formatStamp(product?.created_at)}</dd>
                   </div>
@@ -1059,8 +2030,28 @@ export function ProductFormPage({
                     </span>
                   </li>
                   <li>
+                    <span>EXPIRY</span>
+                    <span className={expiryTracked ? "flag-on" : "flag-off"}>
+                      {expiryTracked ? "[ ON ]" : "[ OFF ]"}
+                    </span>
+                  </li>
+                  <li>
                     <span>NEGATIVE STOCK</span>
-                    <span className="flag-off">[ OFF ]</span>
+                    <span
+                      className={
+                        linkedWarehouses.some(
+                          (link) => link.allow_negative_stock,
+                        )
+                          ? "flag-on"
+                          : "flag-off"
+                      }
+                    >
+                      {linkedWarehouses.some(
+                        (link) => link.allow_negative_stock,
+                      )
+                        ? "[ ANY LINK ]"
+                        : "[ OFF ]"}
+                    </span>
                   </li>
                 </ul>
               </PanelBody>
@@ -1194,6 +2185,144 @@ export function ProductFormPage({
         }
         onSelect={(warehouse) => linkWarehouse.mutate(warehouse)}
         onClose={() => setWarehousePickerOpen(false)}
+      />
+
+      <EntityPicker
+        open={salesUomPickerOpen}
+        title="SELECT SALES UNIT OF MEASURE"
+        searchLabel="Search sales units of measure"
+        searchPlaceholder="SEARCH CODE OR DESCRIPTION"
+        caption="Units of measure that can be used as the sales unit."
+        records={uomsQuery.data?.data ?? []}
+        getKey={(uom) => uom.id}
+        getSearchText={(uom) => `${uom.code} ${uom.description}`}
+        columns={uomPickerColumns}
+        loading={uomsQuery.isPending}
+        error={
+          uomsQuery.isError
+            ? "THE UNIT CATALOGUE COULD NOT BE LOADED."
+            : undefined
+        }
+        addedKeys={selectedSalesUomId ? [selectedSalesUomId] : []}
+        onSelect={(uom) => {
+          setValue("salesUomId", uom.id, { shouldValidate: true });
+          setSalesUomPickerOpen(false);
+        }}
+        onClose={() => setSalesUomPickerOpen(false)}
+      />
+
+      <EntityPicker
+        open={barcodeUomPickerOpen}
+        title="SELECT BARCODE UNIT OF MEASURE"
+        searchLabel="Search barcode units of measure"
+        searchPlaceholder="SEARCH CODE OR DESCRIPTION"
+        caption="Units of measure that can be stamped on a barcode."
+        records={uomsQuery.data?.data ?? []}
+        getKey={(uom) => uom.id}
+        getSearchText={(uom) => `${uom.code} ${uom.description}`}
+        columns={uomPickerColumns}
+        loading={uomsQuery.isPending}
+        error={
+          uomsQuery.isError
+            ? "THE UNIT CATALOGUE COULD NOT BE LOADED."
+            : undefined
+        }
+        addedKeys={barcodeUomId ? [barcodeUomId] : []}
+        onSelect={(uom) => {
+          setBarcodeUomId(uom.id);
+          setBarcodeUomPickerOpen(false);
+        }}
+        onClose={() => setBarcodeUomPickerOpen(false)}
+      />
+
+      <EntityPicker<SupplierOut>
+        open={itemSupplierPickerOpen}
+        title="SELECT SUPPLIER"
+        searchLabel="Search suppliers"
+        searchPlaceholder="SEARCH CODE OR NAME"
+        caption="Suppliers that can be linked to this product."
+        records={suppliersQuery.data?.data ?? []}
+        getKey={(supplier) => supplier.id}
+        getSearchText={(supplier) => `${supplier.code} ${supplier.name}`}
+        columns={[
+          {
+            key: "code",
+            header: "CODE",
+            render: (supplier) => <span className="sku">{supplier.code}</span>,
+          },
+          {
+            key: "name",
+            header: "SUPPLIER",
+            render: (supplier) => supplier.name,
+          },
+          {
+            key: "status",
+            header: "STATUS",
+            render: (supplier) =>
+              supplier.is_active ? "ACTIVE" : "INACTIVE",
+          },
+        ]}
+        loading={suppliersQuery.isPending}
+        error={
+          suppliersQuery.isError
+            ? "THE SUPPLIER CATALOGUE COULD NOT BE LOADED."
+            : undefined
+        }
+        addedKeys={selectedItemSupplierId ? [selectedItemSupplierId] : []}
+        onSelect={(supplier) => {
+          setItemSupplierValue("supplierId", supplier.id, {
+            shouldValidate: true,
+          });
+          setItemSupplierPickerOpen(false);
+        }}
+        onClose={() => setItemSupplierPickerOpen(false)}
+      />
+
+      <EntityPicker
+        open={pwLocationPickerOpen}
+        title="SELECT DEFAULT LOCATION"
+        searchLabel="Search locations"
+        searchPlaceholder="SEARCH CODE OR NAME"
+        caption="Locations in the linked warehouse that can be the default location."
+        records={pwLocationsQuery.data?.data ?? []}
+        getKey={(location) => location.id}
+        getSearchText={(location) =>
+          `${location.code} ${location.name ?? ""}`
+        }
+        columns={[
+          {
+            key: "code",
+            header: "CODE",
+            render: (location) => <span className="sku">{location.code}</span>,
+          },
+          {
+            key: "name",
+            header: "LOCATION",
+            render: (location) => location.name ?? "—",
+          },
+          {
+            key: "type",
+            header: "TYPE",
+            render: (location) =>
+              location.location_type
+                ? location.location_type.replaceAll("_", " ")
+                : location.is_virtual
+                  ? "VIRTUAL"
+                  : "SELLABLE",
+          },
+        ]}
+        loading={pwLocationsQuery.isPending && Boolean(pwEditLink)}
+        error={
+          pwLocationsQuery.isError
+            ? "THE LOCATION CATALOGUE COULD NOT BE LOADED."
+            : undefined
+        }
+        addedKeys={pwDefaultLocationId ? [pwDefaultLocationId] : []}
+        onSelect={(location) => {
+          setPwDefaultLocationId(location.id);
+          setPwLocationPickerOpen(false);
+        }}
+        onClose={() => setPwLocationPickerOpen(false)}
       />
 
       <ConfirmDialog

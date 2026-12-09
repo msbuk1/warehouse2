@@ -8,20 +8,123 @@ import {
 import type { components, operations } from "./schema";
 
 type UomPage = components["schemas"]["Page_UomOut_"];
-type ProductPage = components["schemas"]["Page_ProductOut_"];
 type ProductCategoryPage = components["schemas"]["Page_ProductCategoryOut_"];
 type ProductTypePage = components["schemas"]["Page_ProductTypeOut_"];
-type ProductWarehousePage = components["schemas"]["Page_ProductWarehouseOut_"];
+
+/** Page envelope over the extended (amended) record types above. */
+export interface CatalogPage<T> {
+  data: T[];
+  pagination: {
+    page: number;
+    page_size: number;
+    total: number;
+    pages: number;
+  };
+}
 
 export type UomRecord = components["schemas"]["UomOut"];
-export type ProductRecord = components["schemas"]["ProductOut"];
+/**
+ * Post-build amendments (feature 04): sales UoM + conversion (decimal
+ * string), a nullable VAT code FK (code only, never a rate), an
+ * expiry-tracking flag (requires lot tracking) and a derived default
+ * supplier. Modelled here because schema.d.ts is stale for these fields.
+ * `default_supplier_id` is derived server-side from the default
+ * item-supplier row and is never sent on create/update.
+ */
+export type ProductRecord = components["schemas"]["ProductOut"] & {
+  sales_uom_id: string | null;
+  sales_uom_conversion: string | null;
+  vat_code_id: string | null;
+  expiry_tracked: boolean;
+  default_supplier_id: string | null;
+};
 export type ProductCategoryRecord = components["schemas"]["ProductCategoryOut"];
 export type ProductTypeRecord = components["schemas"]["ProductTypeOut"];
-export type ProductWarehouseRecord = components["schemas"]["ProductWarehouseOut"];
+/** Amendment (feature 04): per-warehouse planning keys gain these fields. */
+export type ProductWarehouseRecord = components["schemas"]["ProductWarehouseOut"] & {
+  allow_negative_stock: boolean;
+  default_location_id: string | null;
+  /** Backend returns the aggregate version (sent as If-Match on update). */
+  version?: number;
+};
+type ProductPage = CatalogPage<ProductRecord>;
+type ProductWarehousePage = CatalogPage<ProductWarehouseRecord>;
 export type UomCreateInput = components["schemas"]["UomCreateRequest"];
 export type UomUpdateInput = components["schemas"]["UomUpdateRequest"];
-export type ProductCreateInput = components["schemas"]["ProductCreateRequest"];
-export type ProductUpdateInput = components["schemas"]["ProductUpdateRequest"];
+export type ProductCreateInput = components["schemas"]["ProductCreateRequest"] & {
+  sales_uom_id?: string | null;
+  sales_uom_conversion?: string | null;
+  vat_code_id?: string | null;
+  expiry_tracked?: boolean;
+};
+export type ProductUpdateInput = components["schemas"]["ProductUpdateRequest"] & {
+  sales_uom_id?: string | null;
+  sales_uom_conversion?: string | null;
+  vat_code_id?: string | null;
+  expiry_tracked?: boolean;
+};
+
+/** Post-build amendment (feature 04): a barcode row for a product. */
+export interface ProductBarcodeRecord {
+  id: string;
+  product_id: string;
+  barcode: string;
+  uom_id: string | null;
+  is_primary: boolean;
+}
+
+export interface ProductBarcodeCreateInput {
+  barcode: string;
+  uom_id?: string | null;
+  is_primary?: boolean;
+}
+
+/** Post-build amendment (feature 04): a supplier linked to a product. */
+export interface ItemSupplierRecord {
+  id: string;
+  product_id: string;
+  supplier_id: string;
+  supplier_code?: string | null;
+  supplier_name?: string | null;
+  lead_time_days: number | null;
+  /** Decimal strings end to end — never floats (backend Decimal fields). */
+  unit_cost: string | null;
+  moq: string | null;
+  order_multiple: string | null;
+  is_default: boolean;
+  is_active: boolean;
+  /** Aggregate version, sent back as If-Match on update. */
+  version?: number;
+}
+
+export interface ItemSupplierCreateInput {
+  supplier_id: string;
+  lead_time_days?: number | null;
+  unit_cost?: string | null;
+  moq?: string | null;
+  order_multiple?: string | null;
+  is_default?: boolean;
+}
+
+export interface ItemSupplierUpdateInput {
+  lead_time_days?: number | null;
+  unit_cost?: string | null;
+  moq?: string | null;
+  order_multiple?: string | null;
+  is_default?: boolean;
+}
+
+/** Barcode lookup resolves to this summary (backend BarcodeLookupOut). */
+export interface BarcodeLookupRecord {
+  barcode_id: string;
+  barcode: string;
+  barcode_uom_id: string | null;
+  is_primary: boolean;
+  product_id: string;
+  sku: string;
+  description: string;
+  product_uom_id: string;
+}
 export type ProductCategoryCreateInput =
   components["schemas"]["ProductCategoryCreateRequest"];
 export type ProductCategoryUpdateInput =
@@ -31,7 +134,20 @@ export type ProductTypeCreateInput =
 export type ProductTypeUpdateInput =
   components["schemas"]["ProductTypeUpdateRequest"];
 export type ProductWarehouseCreateInput =
-  components["schemas"]["ProductWarehouseCreateRequest"];
+  components["schemas"]["ProductWarehouseCreateRequest"] & {
+    allow_negative_stock?: boolean;
+    default_location_id?: string | null;
+  };
+
+/**
+ * Hand-written update input for product-warehouse links (amendment):
+ * only the two new fields are editable here. Assumed endpoint is the
+ * house PATCH /product-warehouses/{id} pattern.
+ */
+export interface ProductWarehouseUpdateInput {
+  allow_negative_stock?: boolean;
+  default_location_id?: string | null;
+}
 
 type ProductListQuery = NonNullable<
   operations["list_products_api_v1_products_get"]["parameters"]["query"]
@@ -363,4 +479,144 @@ export function createProductWarehouse(
   return apiMutation<ProductWarehouseRecord>(`${BASE}/product-warehouses`, {
     body: input,
   });
+}
+
+/**
+ * PATCH /product-warehouses/{id} accepting allow_negative_stock +
+ * default_location_id. The backend enforces If-Match against the row
+ * version, so callers pass the version from the loaded link row.
+ */
+export function updateProductWarehouse(
+  linkId: string,
+  input: ProductWarehouseUpdateInput,
+  version?: number,
+): Promise<ProductWarehouseRecord> {
+  return apiMutation<ProductWarehouseRecord>(
+    `${BASE}/product-warehouses/${linkId}`,
+    {
+      method: "PATCH",
+      body: input,
+      headers: version !== undefined ? { "If-Match": `"${version}"` } : undefined,
+    },
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Product barcodes (amendment) — lists tolerate envelope or plain array
+// ---------------------------------------------------------------------------
+
+interface PageEnvelope<T> {
+  data: T[];
+  pagination: {
+    page: number;
+    page_size: number;
+    total: number;
+    pages: number;
+  };
+}
+
+function normalizePage<T>(payload: PageEnvelope<T> | T[]): PageEnvelope<T> {
+  if (Array.isArray(payload)) {
+    return {
+      data: payload,
+      pagination: {
+        page: 1,
+        page_size: payload.length > 0 ? payload.length : 20,
+        total: payload.length,
+        pages: 1,
+      },
+    };
+  }
+  return payload;
+}
+
+export function listProductBarcodes(
+  productId: string,
+  signal?: AbortSignal,
+): Promise<PageEnvelope<ProductBarcodeRecord>> {
+  return apiRequest<PageEnvelope<ProductBarcodeRecord> | ProductBarcodeRecord[]>(
+    `${BASE}/products/${productId}/barcodes`,
+    { signal },
+  ).then(normalizePage);
+}
+
+export function createProductBarcode(
+  productId: string,
+  input: ProductBarcodeCreateInput,
+): Promise<ProductBarcodeRecord> {
+  return apiMutation<ProductBarcodeRecord>(
+    `${BASE}/products/${productId}/barcodes`,
+    { body: input },
+  );
+}
+
+export function deleteProductBarcode(
+  productId: string,
+  barcodeId: string,
+): Promise<void> {
+  return apiMutation<void>(
+    `${BASE}/products/${productId}/barcodes/${barcodeId}`,
+    { method: "DELETE" },
+  );
+}
+
+/** Barcode lookup resolves to the product summary (amendment). */
+export function getProductByBarcode(
+  barcode: string,
+  signal?: AbortSignal,
+): Promise<BarcodeLookupRecord> {
+  return apiRequest<BarcodeLookupRecord>(
+    `${BASE}/products/by-barcode${query({ barcode })}`,
+    { signal },
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Item suppliers (amendment) — lists tolerate envelope or plain array
+// ---------------------------------------------------------------------------
+
+export function listItemSuppliers(
+  productId: string,
+  signal?: AbortSignal,
+): Promise<PageEnvelope<ItemSupplierRecord>> {
+  return apiRequest<PageEnvelope<ItemSupplierRecord> | ItemSupplierRecord[]>(
+    `${BASE}/products/${productId}/suppliers`,
+    { signal },
+  ).then(normalizePage);
+}
+
+export function createItemSupplier(
+  productId: string,
+  input: ItemSupplierCreateInput,
+): Promise<ItemSupplierRecord> {
+  return apiMutation<ItemSupplierRecord>(
+    `${BASE}/products/${productId}/suppliers`,
+    { body: input },
+  );
+}
+
+export function updateItemSupplier(
+  productId: string,
+  linkId: string,
+  input: ItemSupplierUpdateInput,
+  version?: number,
+): Promise<ItemSupplierRecord> {
+  return apiMutation<ItemSupplierRecord>(
+    `${BASE}/products/${productId}/suppliers/${linkId}`,
+    {
+      method: "PATCH",
+      body: input,
+      headers: version !== undefined ? { "If-Match": `"${version}"` } : undefined,
+    },
+  );
+}
+
+export function deactivateItemSupplier(
+  productId: string,
+  linkId: string,
+): Promise<ItemSupplierRecord> {
+  return apiMutation<ItemSupplierRecord>(
+    `${BASE}/products/${productId}/suppliers/${linkId}/deactivate`,
+    { body: {} },
+  );
 }

@@ -10,6 +10,12 @@ export const ACCOUNT_TYPES: { value: AccountType; label: string }[] = [
 
 export const JOURNAL_STATUSES = ["POSTED", "REVERSED"] as const;
 
+export const VAT_APPLIES_TO = [
+  { value: "SALES", label: "SALES" },
+  { value: "PURCHASE", label: "PURCHASE" },
+  { value: "BOTH", label: "BOTH" },
+] as const;
+
 export const VAT_CATEGORIES = [
   "standard",
   "reduced",

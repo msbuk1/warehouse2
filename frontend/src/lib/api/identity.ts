@@ -7,7 +7,23 @@ type SessionRecord =
   | components["schemas"]["MfaRequiredSessionOut"]
   | components["schemas"]["AnonymousSessionOut"]
   | components["schemas"]["ExpiredSessionOut"];
-type UserRecord = components["schemas"]["UserOut"];
+/**
+ * Post-build amendment (feature 03): `email` is nullable, unique
+ * case-insensitive and format-validated server-side; it is used for
+ * alerts/notifications only — login remains the identifier. The generated
+ * schema is stale for this field, so it is modelled here.
+ */
+export type UserRecord = components["schemas"]["UserOut"] & {
+  email: string | null;
+};
+export type UserCreateInput = components["schemas"]["UserCreateRequest"] & {
+  email?: string | null;
+};
+export type UserUpdateInput = components["schemas"]["UserUpdateRequest"] & {
+  email?: string | null;
+  /** Backend clears the email only when this flag is set (mirrors location scope). */
+  clear_email?: boolean;
+};
 type RoleRecord = components["schemas"]["RoleOut"];
 type PermissionRecord = components["schemas"]["PermissionOut"];
 type ApprovalRecord = components["schemas"]["ApprovalOut"];
@@ -26,7 +42,6 @@ export type {
   ReauthenticatedRecord,
   RoleRecord,
   SessionRecord,
-  UserRecord,
 };
 
 export interface PageResponse<T> {
@@ -34,7 +49,7 @@ export interface PageResponse<T> {
   pagination: { page: number; page_size: number; total: number; pages: number };
 }
 
-type UserPage = components["schemas"]["Page_UserOut_"];
+type UserPage = PageResponse<UserRecord>;
 type ApprovalPage = components["schemas"]["Page_ApprovalOut_"];
 type AuditPage = components["schemas"]["Page_AuditEventOut_"];
 
@@ -138,15 +153,13 @@ export function getUser(userId: string, signal?: AbortSignal): Promise<UserRecor
   return apiRequest<UserRecord>(`${BASE}/admin/users/${userId}`, { signal });
 }
 
-export function createUser(
-  body: components["schemas"]["UserCreateRequest"],
-): Promise<UserRecord> {
+export function createUser(body: UserCreateInput): Promise<UserRecord> {
   return apiMutation<UserRecord>(`${BASE}/admin/users`, { body });
 }
 
 export function updateUser(
   userId: string,
-  body: components["schemas"]["UserUpdateRequest"],
+  body: UserUpdateInput,
 ): Promise<UserRecord> {
   return apiMutation<UserRecord>(`${BASE}/admin/users/${userId}`, {
     method: "PATCH",
