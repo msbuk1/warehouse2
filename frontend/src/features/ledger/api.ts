@@ -1234,7 +1234,13 @@ export interface DimensionValueUpdateInput {
   is_active?: boolean;
 }
 
-export type DimensionOwnerType = "customer" | "supplier" | "product" | "warehouse";
+export type DimensionOwnerType =
+  | "customer"
+  | "supplier"
+  | "product"
+  | "warehouse"
+  | "product_category"
+  | "customer_group";
 
 export interface DimensionDefaultEntry {
   dimension_id: string;

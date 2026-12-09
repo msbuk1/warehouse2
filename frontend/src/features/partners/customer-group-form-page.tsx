@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Panel, PanelBody, PanelHead } from "@/components/ui/panel";
 import { StatusPill } from "@/components/ui/status-pill";
 import { useToast } from "@/components/ui/toast";
+import { DimensionDefaultsPanel } from "@/features/ledger/dimension-defaults-panel";
 import {
   createCustomerGroup,
   deactivateCustomerGroup,
@@ -373,6 +374,13 @@ export function CustomerGroupFormPage({
                 </Field>
               </div>
             </section>
+
+            <DimensionDefaultsPanel
+              ownerType="customer_group"
+              ownerId={customerGroupId}
+              canEdit={canEdit}
+              ordinal="02"
+            />
           </div>
 
           <aside className="rail" aria-label="Customer group record rail">

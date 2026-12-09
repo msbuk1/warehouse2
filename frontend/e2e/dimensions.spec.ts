@@ -7,6 +7,7 @@ const ACCOUNT_COGS_ID = "00000000-0000-0000-0000-000000001005";
 const CUSTOMER_ID = "00000000-0000-0000-0000-000000000801";
 const TERM_30_ID = "00000000-0000-0000-0000-000000000901";
 const GROUP_TRADE_ID = "00000000-0000-0000-0000-000000000a01";
+const CATEGORY_BEARINGS_ID = "00000000-0000-0000-0000-000000000501";
 
 const DEPT_DIM_ID = "00000000-0000-0000-0000-000000004001";
 const PROJECT_DIM_ID = "00000000-0000-0000-0000-000000004002";
@@ -547,6 +548,66 @@ async function mockCustomerForm(page: Page) {
           ]),
         ),
       );
+    }
+    return route.fallback();
+  });
+}
+
+const CATEGORY_BEARINGS = {
+  id: CATEGORY_BEARINGS_ID,
+  code: "BEA",
+  name: "Bearings",
+  description: "Rolling and plain bearings",
+  is_active: true,
+  version: 2,
+  created_by: "MSBUK1",
+  updated_by: "MSBUK1",
+  created_at: "2026-01-01T00:00:00Z",
+  updated_at: "2026-01-02T00:00:00Z",
+};
+
+const GROUP_TRADE = {
+  id: GROUP_TRADE_ID,
+  code: "TRADE",
+  name: "Trade",
+  is_active: true,
+  created_at: "2026-01-01T00:00:00Z",
+  updated_at: "2026-01-01T00:00:00Z",
+};
+
+// The dimension-defaults panel on these two forms is gated by the host
+// form's own edit permission (catalog:product:edit /
+// partners:customer-group:edit), mirroring the customer/product mounts.
+const PANEL_PERMISSIONS = [
+  ...FULL_PERMISSIONS,
+  "catalog:product:view",
+  "catalog:product:edit",
+  "partners:customer-group:edit",
+];
+
+async function mockProductCategoryForm(page: Page) {
+  await page.route("**/api/v1/product-categories**", async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (
+      request.method() === "GET" &&
+      url.pathname === `/api/v1/product-categories/${CATEGORY_BEARINGS_ID}`
+    ) {
+      return json(route, CATEGORY_BEARINGS, 200, '"2"');
+    }
+    return route.fallback();
+  });
+}
+
+async function mockCustomerGroupForm(page: Page) {
+  await page.route("**/api/v1/customer-groups**", async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (
+      request.method() === "GET" &&
+      url.pathname === `/api/v1/customer-groups/${GROUP_TRADE_ID}`
+    ) {
+      return json(route, GROUP_TRADE, 200, '"1"');
     }
     return route.fallback();
   });
@@ -1097,4 +1158,86 @@ test("dimensions route denies a session without the view scope", async ({
 
   await expect(page.getByText("NO PERMISSION")).toBeVisible();
   await expect(page.getByText("accounting:dimension:view")).toBeVisible();
+});
+
+test("dimension defaults panel on the product-category form saves the PUT shape", async ({
+  page,
+}) => {
+  const state = seedDimensionState();
+  state.defaults = [{ dimension_id: DEPT_DIM_ID, value_id: OPS_VALUE_ID }];
+  await mockSession(page, PANEL_PERMISSIONS);
+  await mockProductCategoryForm(page);
+  await mockDimensions(page, state);
+  await mockDimensionDefaults(page, state);
+
+  await page.goto(`/master-data/product-categories/${CATEGORY_BEARINGS_ID}`);
+
+  const panel = page.getByTestId("dimension-defaults-panel");
+  await expect(panel).toBeVisible();
+  await expect(
+    panel.getByRole("heading", { name: "DEFAULT DIMENSIONS" }),
+  ).toBeVisible();
+  const deptSelect = panel.getByLabel("Default Department (DEPT)");
+  await expect(deptSelect).toHaveValue(OPS_VALUE_ID);
+
+  await deptSelect.selectOption(SALES_VALUE_ID);
+  await panel.getByRole("button", { name: "[ SAVE DEFAULTS ]" }).click();
+
+  await expect.poll(() => state.defaultsPutBody).not.toBeNull();
+  expect(state.defaultsPutBody).toMatchObject({
+    owner_type: "product_category",
+    owner_id: CATEGORY_BEARINGS_ID,
+  });
+  const defaults = state.defaultsPutBody?.defaults as {
+    dimension_id: string;
+    value_id: string | null;
+  }[];
+  expect(defaults).toEqual(
+    expect.arrayContaining([
+      { dimension_id: DEPT_DIM_ID, value_id: SALES_VALUE_ID },
+      { dimension_id: PROJECT_DIM_ID, value_id: null },
+    ]),
+  );
+  await expect(page.getByTestId("dimension-defaults-saved")).toBeVisible();
+});
+
+test("dimension defaults panel on the customer-group form saves the PUT shape", async ({
+  page,
+}) => {
+  const state = seedDimensionState();
+  state.defaults = [{ dimension_id: DEPT_DIM_ID, value_id: OPS_VALUE_ID }];
+  await mockSession(page, PANEL_PERMISSIONS);
+  await mockCustomerGroupForm(page);
+  await mockDimensions(page, state);
+  await mockDimensionDefaults(page, state);
+
+  await page.goto(`/master-data/customer-groups/${GROUP_TRADE_ID}`);
+
+  const panel = page.getByTestId("dimension-defaults-panel");
+  await expect(panel).toBeVisible();
+  await expect(
+    panel.getByRole("heading", { name: "DEFAULT DIMENSIONS" }),
+  ).toBeVisible();
+  const deptSelect = panel.getByLabel("Default Department (DEPT)");
+  await expect(deptSelect).toHaveValue(OPS_VALUE_ID);
+
+  await deptSelect.selectOption(SALES_VALUE_ID);
+  await panel.getByRole("button", { name: "[ SAVE DEFAULTS ]" }).click();
+
+  await expect.poll(() => state.defaultsPutBody).not.toBeNull();
+  expect(state.defaultsPutBody).toMatchObject({
+    owner_type: "customer_group",
+    owner_id: GROUP_TRADE_ID,
+  });
+  const defaults = state.defaultsPutBody?.defaults as {
+    dimension_id: string;
+    value_id: string | null;
+  }[];
+  expect(defaults).toEqual(
+    expect.arrayContaining([
+      { dimension_id: DEPT_DIM_ID, value_id: SALES_VALUE_ID },
+      { dimension_id: PROJECT_DIM_ID, value_id: null },
+    ]),
+  );
+  await expect(page.getByTestId("dimension-defaults-saved")).toBeVisible();
 });

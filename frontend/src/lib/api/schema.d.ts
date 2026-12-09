@@ -3477,7 +3477,7 @@ export interface components {
              * Owner Type
              * @enum {string}
              */
-            owner_type: "customer" | "supplier" | "product" | "warehouse";
+            owner_type: "customer" | "supplier" | "product" | "warehouse" | "product_category" | "customer_group";
             /**
              * Owner Id
              * Format: uuid
@@ -3513,6 +3513,10 @@ export interface components {
         /**
          * DimensionResolveOut
          * @description The resolved value and its source; ``NONE`` when nothing matched.
+         *
+         *     ``master_owner_type`` names the owner that supplied an enriched MASTER
+         *     value; it is null when no MASTER value won or ``master_value_id`` was
+         *     passed directly.
          */
         DimensionResolveOut: {
             /** Value Id */
@@ -3524,10 +3528,16 @@ export interface components {
              * @enum {string}
              */
             source: "LINE" | "SOURCE_LINE" | "SOURCE_HEADER" | "MASTER" | "DEFAULT" | "NONE";
+            /** Master Owner Type */
+            master_owner_type?: ("customer" | "supplier" | "product" | "warehouse" | "product_category" | "customer_group") | null;
         };
         /**
          * DimensionResolveRequest
          * @description Resolution preview context for one dimension (DIM-04).
+         *
+         *     When ``master_value_id`` is omitted, the optional owner ids enrich the
+         *     MASTER tier (product->category and customer->group inheritance); an
+         *     explicit ``master_value_id`` always beats that enrichment.
          */
         DimensionResolveRequest: {
             /**
@@ -3543,6 +3553,14 @@ export interface components {
             source_header_value_id?: string | null;
             /** Master Value Id */
             master_value_id?: string | null;
+            /** Product Id */
+            product_id?: string | null;
+            /** Customer Id */
+            customer_id?: string | null;
+            /** Supplier Id */
+            supplier_id?: string | null;
+            /** Warehouse Id */
+            warehouse_id?: string | null;
         };
         /**
          * DimensionUpdateRequest

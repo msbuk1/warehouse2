@@ -13,6 +13,7 @@ import { Panel, PanelBody, PanelHead } from "@/components/ui/panel";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/toast";
+import { DimensionDefaultsPanel } from "@/features/ledger/dimension-defaults-panel";
 import { PostingAccountsPanel } from "@/features/ledger/posting-accounts-panel";
 import type { ProductCategoryRecord } from "@/lib/api/catalog";
 import {
@@ -437,6 +438,13 @@ export function ProductCategoryFormPage({
               canView={canViewPostingAccounts ?? false}
               canEdit={canEditPostingAccounts ?? false}
               ordinal="02"
+            />
+
+            <DimensionDefaultsPanel
+              ownerType="product_category"
+              ownerId={categoryId}
+              canEdit={canEdit}
+              ordinal="03"
             />
           </div>
 
