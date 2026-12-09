@@ -747,7 +747,7 @@ function EditRunLinesBody({
           accountsError={accountsError}
           idPrefix="run-line"
           disabled={busy}
-          caption="Suggested run lines with account, description, debit and credit."
+          caption="Suggested run lines with account, description, debit, credit and dimensions."
         />
       </div>
       <div className="dialog-foot">

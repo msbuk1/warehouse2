@@ -8,7 +8,12 @@ import {
   normalizeDecimal,
   sumDecimalStrings,
 } from "./format";
-import type { AccountOut, TemplateLineInput, TemplateLineOut } from "./api";
+import type {
+  AccountOut,
+  DimensionOut,
+  TemplateLineInput,
+  TemplateLineOut,
+} from "./api";
 
 /**
  * Draft-line state and validation shared by the journal line editor.
@@ -25,6 +30,27 @@ export interface DraftJournalLine {
   debit: string;
   credit: string;
   description: string;
+  /** Explicit dimension choices, dimension_id -> value_id. */
+  dimensions: Record<string, string>;
+}
+
+/**
+ * Whether a dimension must be set for a line on this account, mirroring the
+ * journal entry screen: `ALL` always, `PL_ONLY` only for REVENUE/EXPENSE.
+ * Used only for the `*` hint here — required-completeness is enforced at
+ * journal posting, never blocks saving a template or schedule.
+ */
+export function isDimensionRequired(
+  dimension: Pick<DimensionOut, "required_for">,
+  accountType: string | undefined,
+): boolean {
+  if (dimension.required_for === "ALL") {
+    return true;
+  }
+  if (dimension.required_for === "PL_ONLY") {
+    return accountType === "REVENUE" || accountType === "EXPENSE";
+  }
+  return false;
 }
 
 let lineCounter = 0;
@@ -37,6 +63,7 @@ export function blankDraftLine(): DraftJournalLine {
     debit: "",
     credit: "",
     description: "",
+    dimensions: {},
   };
 }
 
@@ -67,6 +94,11 @@ export function draftLinesFromTemplateLines(
         debit: editableAmount(line.debit),
         credit: editableAmount(line.credit),
         description: line.description ?? "",
+        dimensions: Object.fromEntries(
+          (line.dimensions ?? [])
+            .filter((entry) => entry.dimension_id && entry.value_id)
+            .map((entry) => [entry.dimension_id, entry.value_id]),
+        ),
       };
     });
 }
@@ -74,14 +106,22 @@ export function draftLinesFromTemplateLines(
 export function toTemplateLineInputs(
   lines: DraftJournalLine[],
 ): TemplateLineInput[] {
-  return lines.map((line) => ({
-    account_id: line.accountId,
-    debit: normalizeDecimal(line.debit.trim() === "" ? "0" : line.debit.trim()),
-    credit: normalizeDecimal(
-      line.credit.trim() === "" ? "0" : line.credit.trim(),
-    ),
-    description: line.description.trim() || null,
-  }));
+  return lines.map((line) => {
+    const dimensions = Object.entries(line.dimensions ?? {})
+      .filter(([, valueId]) => Boolean(valueId))
+      .map(([dimension_id, value_id]) => ({ dimension_id, value_id }));
+    return {
+      account_id: line.accountId,
+      debit: normalizeDecimal(
+        line.debit.trim() === "" ? "0" : line.debit.trim(),
+      ),
+      credit: normalizeDecimal(
+        line.credit.trim() === "" ? "0" : line.credit.trim(),
+      ),
+      description: line.description.trim() || null,
+      ...(dimensions.length > 0 ? { dimensions } : {}),
+    };
+  });
 }
 
 export interface LineSetCheck {

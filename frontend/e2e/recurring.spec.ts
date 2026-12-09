@@ -16,6 +16,8 @@ const REV_CANCELLED_ID = "00000000-0000-0000-0000-000000004204";
 const EXCEPTION_JOURNAL_ID = "00000000-0000-0000-0000-000000002777";
 const POSTED_JOURNAL_ID = "00000000-0000-0000-0000-000000002500";
 const NEW_JOURNAL_ID = "00000000-0000-0000-0000-000000002501";
+const DEPT_DIM_ID = "00000000-0000-0000-0000-000000004801";
+const OPS_VALUE_ID = "00000000-0000-0000-0000-000000004811";
 
 const FULL_PERMISSIONS = [
   "dashboard:view",
@@ -142,6 +144,50 @@ async function mockAccounts(page: Page) {
     const url = new URL(request.url());
     if (request.method() === "GET" && url.pathname === "/api/v1/accounts") {
       return json(route, JSON.parse(pagePayload(ACCOUNTS)));
+    }
+    return route.fallback();
+  });
+}
+
+async function mockDimensions(page: Page) {
+  await page.route("**/api/v1/dimensions**", async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (request.method() === "GET" && url.pathname === "/api/v1/dimensions") {
+      return json(
+        route,
+        JSON.parse(
+          pagePayload([
+            {
+              id: DEPT_DIM_ID,
+              code: "DEPT",
+              name: "Department",
+              required_for: "PL_ONLY",
+              default_value_id: null,
+              is_active: true,
+            },
+          ]),
+        ),
+      );
+    }
+    if (
+      request.method() === "GET" &&
+      url.pathname === `/api/v1/dimensions/${DEPT_DIM_ID}/values`
+    ) {
+      return json(
+        route,
+        JSON.parse(
+          pagePayload([
+            {
+              id: OPS_VALUE_ID,
+              dimension_id: DEPT_DIM_ID,
+              code: "OPS",
+              name: "Operations",
+              is_active: true,
+            },
+          ]),
+        ),
+      );
     }
     return route.fallback();
   });
@@ -600,6 +646,7 @@ test("recurring form saves frequency, posting day and reversal day", async ({
   const state: RecurringMockState = { postBody: null };
   await mockSession(page, FULL_PERMISSIONS);
   await mockAccounts(page);
+  await mockDimensions(page);
   await mockTemplates(page, { postBody: null });
   await mockRecurring(page, state);
 
@@ -619,6 +666,13 @@ test("recurring form saves frequency, posting day and reversal day", async ({
   await page.locator("#recurring-line-0-debit").fill("250.00");
   await page.locator("#recurring-line-1-credit").fill("250.00");
 
+  await page
+    .locator("#recurring-line-1-dimension-DEPT")
+    .selectOption(OPS_VALUE_ID);
+  await expect(
+    page.getByTestId("recurring-line-1-dimension-chip-DEPT"),
+  ).toContainText("DEPT=OPS");
+
   await expect(page.getByText("[ BALANCED ]")).toBeVisible();
   await expect(page.getByRole("button", { name: "[ SAVE ]" })).toBeEnabled();
 
@@ -632,7 +686,11 @@ test("recurring form saves frequency, posting day and reversal day", async ({
     posting_day: number;
     reversal_day: number;
     start_date: string;
-    lines: { debit: string; credit: string }[];
+    lines: {
+      debit: string;
+      credit: string;
+      dimensions?: { dimension_id: string; value_id: string }[];
+    }[];
   };
   expect(body).toMatchObject({
     name: "Monthly rent",
@@ -643,7 +701,11 @@ test("recurring form saves frequency, posting day and reversal day", async ({
     start_date: "2026-04-01",
   });
   expect(body.lines[0]).toMatchObject({ debit: "250.00", credit: "0.00" });
+  expect(body.lines[0]).not.toHaveProperty("dimensions");
   expect(body.lines[1]).toMatchObject({ debit: "0.00", credit: "250.00" });
+  expect(body.lines[1]?.dimensions).toEqual([
+    { dimension_id: DEPT_DIM_ID, value_id: OPS_VALUE_ID },
+  ]);
   await expect(page).toHaveURL(/\/finance\/recurring$/);
 });
 

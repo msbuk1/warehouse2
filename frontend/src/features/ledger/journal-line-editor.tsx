@@ -1,9 +1,16 @@
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
+
+import { useQueries, useQuery } from "@tanstack/react-query";
 
 import { Button } from "@/components/ui/button";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { Input } from "@/components/ui/input";
-import type { AccountOut, TemplateLineOut } from "./api";
+import { Select } from "@/components/ui/select";
+import type {
+  AccountOut,
+  DimensionValueOut,
+  TemplateLineOut,
+} from "./api";
 import {
   absDifferenceDecimal,
   decimalEquals,
@@ -14,15 +21,26 @@ import {
 import {
   assessDraftLines,
   blankDraftLine,
+  isDimensionRequired,
   isValidLineAmount,
   type DraftJournalLine,
 } from "./journal-line-helpers";
+import {
+  dimensionsQueryOptions,
+  dimensionValuesQueryOptions,
+} from "./queries";
 
 /**
  * Shared editable journal-line set for templates, recurring schedules and
  * suggested-run edits. The journal entry screen keeps its own editor (its
  * behaviour is unchanged); this editor mirrors its validation exactly.
  * Draft state and checks live in journal-line-helpers.ts.
+ *
+ * Dimensions mirror the journal entry cell (active registry, per-dimension
+ * value selects, sr-only labels, `*` hint, inline chip), but a missing
+ * required dimension never disables save here: templates and schedules do
+ * not post, so required-completeness is enforced at journal posting. The
+ * server still validates the correctness of any selection at save.
  */
 export interface JournalLineEditorProps {
   lines: DraftJournalLine[];
@@ -44,9 +62,30 @@ export function JournalLineEditor({
   accountsError = false,
   idPrefix,
   disabled = false,
-  caption = "Journal lines with account, description, debit and credit.",
+  caption = "Journal lines with account, description, debit, credit and dimensions.",
 }: JournalLineEditorProps) {
   const [pickerLineIndex, setPickerLineIndex] = useState<number | null>(null);
+
+  // Same registry load as the journal entry screen. A failed load behaves
+  // like an empty registry (the server still validates on save).
+  const dimensionsQuery = useQuery(dimensionsQueryOptions());
+  const activeDimensions = useMemo(
+    () =>
+      (dimensionsQuery.data?.data ?? []).filter((row) => row.is_active),
+    [dimensionsQuery.data?.data],
+  );
+  const dimensionValuesQueries = useQueries({
+    queries: activeDimensions.map((dimension) =>
+      dimensionValuesQueryOptions(dimension.id),
+    ),
+  });
+  const dimensionValuesById = useMemo(() => {
+    const map = new Map<string, DimensionValueOut[]>();
+    activeDimensions.forEach((dimension, index) => {
+      map.set(dimension.id, dimensionValuesQueries[index]?.data?.data ?? []);
+    });
+    return map;
+  }, [activeDimensions, dimensionValuesQueries]);
 
   const accountById = useMemo(
     () => new Map(accounts.map((row) => [row.id, row])),
@@ -61,6 +100,23 @@ export function JournalLineEditor({
   const updateLine = (index: number, patch: Partial<DraftJournalLine>) => {
     onChange(
       lines.map((line, i) => (i === index ? { ...line, ...patch } : line)),
+    );
+  };
+
+  const updateLineDimension = (
+    index: number,
+    dimensionId: string,
+    valueId: string,
+  ) => {
+    onChange(
+      lines.map((line, i) =>
+        i === index
+          ? {
+              ...line,
+              dimensions: { ...(line.dimensions ?? {}), [dimensionId]: valueId },
+            }
+          : line,
+      ),
     );
   };
 
@@ -85,7 +141,7 @@ export function JournalLineEditor({
   return (
     <>
       <div className="table-scroll">
-        <table className="data-table doc-table doc-edit-table">
+        <table className="data-table doc-table doc-edit-table journal-lines-table">
           <caption className="sr-only">{caption}</caption>
           <thead>
             <tr>
@@ -98,6 +154,9 @@ export function JournalLineEditor({
               </th>
               <th scope="col" className="num col-credit">
                 CREDIT
+              </th>
+              <th scope="col" className="col-dimensions">
+                DIMENSIONS
               </th>
               <th scope="col" className="col-remove">
                 LINE
@@ -187,6 +246,86 @@ export function JournalLineEditor({
                         updateLine(index, { credit: event.target.value })
                       }
                     />
+                  </td>
+                  <td className="col-dimensions">
+                    {activeDimensions.length === 0 ? (
+                      "—"
+                    ) : (
+                      <div className="dimension-cell">
+                        {activeDimensions.map((dimension) => {
+                          const values =
+                            dimensionValuesById.get(dimension.id) ?? [];
+                          const activeValues = values.filter(
+                            (row) => row.is_active,
+                          );
+                          const selectedId =
+                            line.dimensions?.[dimension.id] ?? "";
+                          const selectedValue = values.find(
+                            (row) => row.id === selectedId,
+                          );
+                          const requiredHere = isDimensionRequired(
+                            dimension,
+                            account?.account_type,
+                          );
+                          const selectId = `${idPrefix}-${index}-dimension-${dimension.code}`;
+                          return (
+                            <Fragment key={dimension.id}>
+                              <span className="dimension-control">
+                                <label
+                                  className="sr-only"
+                                  htmlFor={selectId}
+                                >
+                                  {dimension.code}
+                                  {requiredHere ? " *" : ""}
+                                </label>
+                                <Select
+                                  id={selectId}
+                                  aria-label={`${dimension.name} (${dimension.code}) for line ${index + 1}`}
+                                  disabled={disabled}
+                                  value={selectedId}
+                                  onChange={(event) =>
+                                    updateLineDimension(
+                                      index,
+                                      dimension.id,
+                                      event.target.value,
+                                    )
+                                  }
+                                >
+                                  <option value="">NOT SET</option>
+                                  {selectedValue && !selectedValue.is_active ? (
+                                    <option value={selectedValue.id}>
+                                      {selectedValue.code} · {selectedValue.name}{" "}
+                                      (INACTIVE)
+                                    </option>
+                                  ) : null}
+                                  {activeValues.map((row) => (
+                                    <option key={row.id} value={row.id}>
+                                      {row.code} · {row.name}
+                                    </option>
+                                  ))}
+                                </Select>
+                                {requiredHere ? (
+                                  <span
+                                    className="dimension-required"
+                                    aria-hidden="true"
+                                  >
+                                    *
+                                  </span>
+                                ) : null}
+                              </span>
+                              {selectedValue ? (
+                                <span
+                                  className="cell-sub dimension-chip"
+                                  data-testid={`${idPrefix}-${index}-dimension-chip-${dimension.code}`}
+                                >
+                                  {dimension.code}={selectedValue.code}
+                                </span>
+                              ) : null}
+                            </Fragment>
+                          );
+                        })}
+                      </div>
+                    )}
                   </td>
                   <td className="col-remove">
                     <Button
@@ -306,7 +445,7 @@ export function TemplateLinesReadOnly({
   return (
     <>
       <div className="table-scroll">
-        <table className="data-table doc-table">
+        <table className="data-table doc-table journal-lines-table">
           <caption className="sr-only">{caption}</caption>
           <thead>
             <tr>
@@ -319,6 +458,9 @@ export function TemplateLinesReadOnly({
               </th>
               <th scope="col" className="num col-credit">
                 CREDIT
+              </th>
+              <th scope="col" className="col-dimensions">
+                DIMENSIONS
               </th>
             </tr>
           </thead>
@@ -338,6 +480,23 @@ export function TemplateLinesReadOnly({
                   {isZeroDecimal(line.credit)
                     ? ""
                     : formatMoneyGBP(line.credit)}
+                </td>
+                <td className="col-dimensions">
+                  {(line.dimensions ?? []).length > 0 ? (
+                    <span className="dimension-list">
+                      {(line.dimensions ?? []).map((entry) => (
+                        <span
+                          key={entry.dimension_id}
+                          className="cell-sub"
+                          data-testid={`template-line-${index}-dimension-${entry.dimension_code}`}
+                        >
+                          {entry.dimension_code}={entry.value_code}
+                        </span>
+                      ))}
+                    </span>
+                  ) : (
+                    "—"
+                  )}
                 </td>
               </tr>
             ))}

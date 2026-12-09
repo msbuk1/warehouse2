@@ -618,6 +618,14 @@ export function createVatRate(
 // same pattern journal creation uses.
 // ---------------------------------------------------------------------------
 
+/** One dimension value carried on a template / recurring / run line. */
+export interface TemplateLineDimensionOut {
+  dimension_id: string;
+  dimension_code: string;
+  value_id: string;
+  value_code: string;
+}
+
 export interface TemplateLineOut {
   id?: string;
   line_number: number;
@@ -627,8 +635,15 @@ export interface TemplateLineOut {
   description: string | null;
   debit: string;
   credit: string;
+  /** Dimension values saved on the line (absent on pre-change payloads). */
+  dimensions?: TemplateLineDimensionOut[];
 }
 
+/**
+ * Template / recurring / run line input. `dimensions` entries are
+ * `{ dimension_id, value_id }` (see JournalLineDimensionInput); callers omit
+ * the field entirely when a line has no selections, mirroring journal entry.
+ */
 export type TemplateLineInput = JournalLineInput;
 
 export interface JournalTemplateOut {

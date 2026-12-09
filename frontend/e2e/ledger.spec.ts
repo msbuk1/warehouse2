@@ -16,6 +16,8 @@ const IMPORTED_JOURNAL_ID = "00000000-0000-0000-0000-000000002100";
 const FISCAL_YEAR_ID = "00000000-0000-0000-0000-000000003001";
 const TEMPLATE_ACTIVE_ID = "00000000-0000-0000-0000-000000004001";
 const TEMPLATE_INACTIVE_ID = "00000000-0000-0000-0000-000000004002";
+const DEPT_DIM_ID = "00000000-0000-0000-0000-000000004801";
+const OPS_VALUE_ID = "00000000-0000-0000-0000-000000004811";
 
 const FULL_PERMISSIONS = [
   "dashboard:view",
@@ -437,6 +439,14 @@ function templateLines() {
       description: "Accrual revenue",
       debit: "0.0000",
       credit: "5000.0000",
+      dimensions: [
+        {
+          dimension_id: DEPT_DIM_ID,
+          dimension_code: "DEPT",
+          value_id: OPS_VALUE_ID,
+          value_code: "OPS",
+        },
+      ],
     },
   ];
 }
@@ -474,6 +484,50 @@ async function mockJournalTemplates(page: Page) {
     if (request.method() === "GET" && match) {
       const record = TEMPLATES.find((row) => row.id === match[1]) ?? TEMPLATES[0];
       return json(route, record);
+    }
+    return route.fallback();
+  });
+}
+
+async function mockDimRegistry(page: Page) {
+  await page.route("**/api/v1/dimensions**", async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (request.method() === "GET" && url.pathname === "/api/v1/dimensions") {
+      return json(
+        route,
+        JSON.parse(
+          pagePayload([
+            {
+              id: DEPT_DIM_ID,
+              code: "DEPT",
+              name: "Department",
+              required_for: "PL_ONLY",
+              default_value_id: null,
+              is_active: true,
+            },
+          ]),
+        ),
+      );
+    }
+    if (
+      request.method() === "GET" &&
+      url.pathname === `/api/v1/dimensions/${DEPT_DIM_ID}/values`
+    ) {
+      return json(
+        route,
+        JSON.parse(
+          pagePayload([
+            {
+              id: OPS_VALUE_ID,
+              dimension_id: DEPT_DIM_ID,
+              code: "OPS",
+              name: "Operations",
+              is_active: true,
+            },
+          ]),
+        ),
+      );
     }
     return route.fallback();
   });
@@ -906,6 +960,7 @@ test("journal entry loads an active template and posts edited lines", async ({
   await mockAccounts(page);
   await mockJournals(page, state);
   await mockJournalTemplates(page);
+  await mockDimRegistry(page);
 
   await page.goto("/finance/journals/new");
   await expect(
@@ -942,6 +997,14 @@ test("journal entry loads an active template and posts edited lines", async ({
     "Accrual revenue",
   );
   await expect(page.locator("#journal-description")).toHaveValue("");
+  // The template line's dimension carries over selected (and satisfies the
+  // PL_ONLY requirement for the revenue line, so POST stays enabled).
+  await expect(page.locator("#journal-line-1-dimension-DEPT")).toHaveValue(
+    OPS_VALUE_ID,
+  );
+  await expect(
+    page.getByTestId("journal-line-1-dimension-chip-DEPT"),
+  ).toContainText("DEPT=OPS");
   await expect(page.getByText("[ BALANCED ]")).toBeVisible();
   await expect(page.getByRole("button", { name: "[ POST ]" })).toBeEnabled();
 
@@ -951,7 +1014,12 @@ test("journal entry loads an active template and posts edited lines", async ({
 
   await expect.poll(() => state.postBody).not.toBeNull();
   const body = state.postBody as {
-    lines: { account_id: string; debit: string; credit: string }[];
+    lines: {
+      account_id: string;
+      debit: string;
+      credit: string;
+      dimensions?: { dimension_id: string; value_id: string }[];
+    }[];
   };
   expect(body.lines).toHaveLength(2);
   expect(body.lines[0]).toMatchObject({
@@ -959,11 +1027,15 @@ test("journal entry loads an active template and posts edited lines", async ({
     debit: "6000.00",
     credit: "0.00",
   });
+  expect(body.lines[0]).not.toHaveProperty("dimensions");
   expect(body.lines[1]).toMatchObject({
     account_id: ACCOUNT_REVENUE_ID,
     debit: "0.00",
     credit: "6000.00",
   });
+  expect(body.lines[1]?.dimensions).toEqual([
+    { dimension_id: DEPT_DIM_ID, value_id: OPS_VALUE_ID },
+  ]);
   await expect(page).toHaveURL(
     new RegExp(`/finance/journals/${NEW_JOURNAL_ID}$`),
   );

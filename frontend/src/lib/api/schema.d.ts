@@ -5825,6 +5825,26 @@ export interface components {
             is_active?: boolean | null;
         };
         /**
+         * TemplateLineDimensionOut
+         * @description One accounting dimension carried on a template/schedule/run line (06D).
+         */
+        TemplateLineDimensionOut: {
+            /**
+             * Dimension Id
+             * Format: uuid
+             */
+            dimension_id: string;
+            /** Dimension Code */
+            dimension_code: string;
+            /**
+             * Value Id
+             * Format: uuid
+             */
+            value_id: string;
+            /** Value Code */
+            value_code: string;
+        };
+        /**
          * TemplateLineOut
          * @description A template, schedule or run line as returned by the API.
          */
@@ -5851,6 +5871,8 @@ export interface components {
             debit: string;
             /** Credit */
             credit: string;
+            /** Dimensions */
+            dimensions?: components["schemas"]["TemplateLineDimensionOut"][];
         };
         /** ThemePreferenceRequest */
         ThemePreferenceRequest: {

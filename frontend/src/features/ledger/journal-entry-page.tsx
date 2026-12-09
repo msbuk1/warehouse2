@@ -282,8 +282,10 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
       setLines([blankLine(), blankLine()]);
       return;
     }
-    // TemplateLineOut carries no dimensions, so loaded lines start with
-    // none and the user picks any required ones in the editor as usual.
+    // Template dimensions carry over as the line's explicit choices
+    // (dimension_id -> value_id); required-completeness is still checked
+    // below, so a template missing a required dimension blocks posting
+    // until the user picks one.
     setLines(
       templateLines.map((line) => {
         const account = accountById.get(line.account_id);
@@ -296,7 +298,11 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
             line.description && line.description.trim() !== ""
               ? line.description
               : (account?.name ?? line.account_name ?? ""),
-          dimensions: {},
+          dimensions: Object.fromEntries(
+            (line.dimensions ?? [])
+              .filter((entry) => entry.dimension_id && entry.value_id)
+              .map((entry) => [entry.dimension_id, entry.value_id]),
+          ),
         };
       }),
     );

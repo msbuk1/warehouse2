@@ -16,6 +16,7 @@ const ALPHA_VALUE_ID = "00000000-0000-0000-0000-000000004021";
 const NEW_DIM_ID = "00000000-0000-0000-0000-000000004099";
 const NEW_VALUE_ID = "00000000-0000-0000-0000-000000004098";
 const NEW_JOURNAL_ID = "00000000-0000-0000-0000-000000002099";
+const TEMPLATE_DIM_TEST_ID = "00000000-0000-0000-0000-000000004301";
 
 const FULL_PERMISSIONS = [
   "dashboard:view",
@@ -571,6 +572,123 @@ async function selectLineAccount(
   );
 }
 
+async function selectEditorLineAccount(
+  page: Page,
+  idPrefix: string,
+  lineNumber: number,
+  code: string,
+  name: string,
+) {
+  await page
+    .getByRole("button", { name: `Browse account for line ${lineNumber}` })
+    .click();
+  const dialog = page.getByRole("dialog");
+  await expect(
+    dialog.getByRole("heading", { name: "SELECT ACCOUNT" }),
+  ).toBeVisible();
+  await dialog.getByPlaceholder("SEARCH CODE OR NAME").fill(code);
+  await dialog.getByRole("row").filter({ hasText: name }).click();
+  await expect(
+    page.locator(`#${idPrefix}-${lineNumber - 1}-account`),
+  ).toHaveValue(`${code} · ${name}`);
+}
+
+interface DimTemplateLineInput {
+  account_id: string;
+  debit: string;
+  credit: string;
+  description?: string | null;
+  dimensions?: { dimension_id: string; value_id: string }[];
+}
+
+interface DimTemplateMockState {
+  postBody: Record<string, unknown> | null;
+}
+
+function toDimTemplateLines(
+  lines: DimTemplateLineInput[],
+  dimState: DimensionMockState,
+) {
+  const accountById = (id: string) =>
+    ACCOUNTS.find((row) => row.id === id) ?? ACCOUNTS[0];
+  return lines.map((line, index) => ({
+    id: `00000000-0000-0000-0000-000000004901${index}`,
+    line_number: index + 1,
+    account_id: line.account_id,
+    account_code: accountById(line.account_id).code,
+    account_name: accountById(line.account_id).name,
+    description: line.description ?? null,
+    debit: line.debit,
+    credit: line.credit,
+    dimensions: (line.dimensions ?? []).map((entry) => ({
+      dimension_id: entry.dimension_id,
+      dimension_code:
+        dimState.dimensions.find((row) => row.id === entry.dimension_id)
+          ?.code ?? entry.dimension_id,
+      value_id: entry.value_id,
+      value_code:
+        dimState.values.find((row) => row.id === entry.value_id)?.code ??
+        entry.value_id,
+    })),
+  }));
+}
+
+async function mockDimTemplates(
+  page: Page,
+  dimState: DimensionMockState,
+  state: DimTemplateMockState,
+) {
+  let record: Record<string, unknown> | null = null;
+  await page.route("**/api/v1/journal-templates**", async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (
+      request.method() === "GET" &&
+      url.pathname === "/api/v1/journal-templates"
+    ) {
+      return json(route, JSON.parse(pagePayload(record ? [record] : [])));
+    }
+    if (
+      request.method() === "POST" &&
+      url.pathname === "/api/v1/journal-templates"
+    ) {
+      const body = request.postDataJSON() as Record<string, unknown>;
+      state.postBody = body;
+      record = {
+        id: TEMPLATE_DIM_TEST_ID,
+        name: body.name,
+        description: body.description ?? null,
+        is_active: true,
+        lines: toDimTemplateLines(
+          (body.lines ?? []) as DimTemplateLineInput[],
+          dimState,
+        ),
+      };
+      return json(route, record, 201);
+    }
+    const match = url.pathname.match(
+      /^\/api\/v1\/journal-templates\/([^/]+)$/,
+    );
+    if (match && record) {
+      if (request.method() === "GET") {
+        return json(route, record);
+      }
+      if (request.method() === "PATCH") {
+        const body = request.postDataJSON() as Record<string, unknown>;
+        record = {
+          ...record,
+          ...body,
+          lines: body.lines
+            ? toDimTemplateLines(body.lines as DimTemplateLineInput[], dimState)
+            : record.lines,
+        };
+        return json(route, record);
+      }
+    }
+    return route.fallback();
+  });
+}
+
 test("dimensions list renders registry with required-for and default value", async ({
   page,
 }) => {
@@ -883,6 +1001,91 @@ test("journal dimension controls sit inline and aligned with line inputs", async
     Math.abs(debitBox!.y - deptBox!.y),
     `debit input top aligns with dimension selects: ${boxes}`,
   ).toBeLessThanOrEqual(6);
+});
+
+test("template line dimension saves in the payload, reopens selected, and shows on the recurring snapshot", async ({
+  page,
+}) => {
+  const dimState = seedDimensionState();
+  const templateState: DimTemplateMockState = { postBody: null };
+  await mockSession(page, [
+    ...FULL_PERMISSIONS,
+    "accounting:template:view",
+    "accounting:template:edit",
+    "accounting:recurring:view",
+    "accounting:recurring:edit",
+  ]);
+  await mockAccounts(page);
+  await mockDimensions(page, dimState);
+  await mockDimTemplates(page, dimState, templateState);
+
+  await page.goto("/finance/templates/new");
+  await expect(
+    page.getByRole("heading", { name: "NEW TEMPLATE" }),
+  ).toBeVisible();
+
+  await page.locator("#template-name").fill("Dimension accrual");
+  await selectEditorLineAccount(page, "template-line", 1, "1100", "Cash at Bank");
+  await selectEditorLineAccount(
+    page,
+    "template-line",
+    2,
+    "5100",
+    "Cost of Sales",
+  );
+  await page.locator("#template-line-0-debit").fill("100.00");
+  await page.locator("#template-line-1-credit").fill("100.00");
+
+  // DEPT is PL_ONLY and line 2 is an expense, but a missing required
+  // dimension does not block saving a template (enforced at posting).
+  await expect(page.getByText("[ BALANCED ]")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "[ SAVE ]" }),
+  ).toBeEnabled();
+  const deptSelect = page.locator("#template-line-1-dimension-DEPT");
+  await expect(deptSelect).toBeVisible();
+
+  await deptSelect.selectOption(OPS_VALUE_ID);
+  await expect(
+    page.getByTestId("template-line-1-dimension-chip-DEPT"),
+  ).toContainText("DEPT=OPS");
+
+  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await expect.poll(() => templateState.postBody).not.toBeNull();
+  const body = templateState.postBody as {
+    lines: {
+      account_id: string;
+      dimensions?: { dimension_id: string; value_id: string }[];
+    }[];
+  };
+  expect(body.lines[0]).not.toHaveProperty("dimensions");
+  expect(body.lines[1]?.dimensions).toEqual([
+    { dimension_id: DEPT_DIM_ID, value_id: OPS_VALUE_ID },
+  ]);
+  await expect(page).toHaveURL(/\/finance\/templates$/);
+  await expect(page.getByText("Dimension accrual")).toBeVisible();
+
+  // Reopening the template shows the saved selection.
+  await page.getByRole("link", { name: "[ EDIT ]" }).first().click();
+  await expect(page.locator("#template-line-1-dimension-DEPT")).toHaveValue(
+    OPS_VALUE_ID,
+  );
+  await expect(
+    page.getByTestId("template-line-1-dimension-chip-DEPT"),
+  ).toContainText("DEPT=OPS");
+
+  // The recurring template-mode snapshot shows the dimension chip.
+  await page.goto("/finance/recurring/new");
+  await expect(
+    page.getByRole("heading", { name: "NEW RECURRING JOURNAL" }),
+  ).toBeVisible();
+  await page.locator("#recurring-source-template").check();
+  await page
+    .locator("#recurring-template")
+    .selectOption(TEMPLATE_DIM_TEST_ID);
+  await expect(
+    page.getByTestId("template-line-1-dimension-DEPT"),
+  ).toContainText("DEPT=OPS");
 });
 
 test("dimensions route denies a session without the view scope", async ({
