@@ -6,8 +6,9 @@ API can enforce ``If-Match``. Supplier bank details live in a separate
 one-to-one table and are only ever stored encrypted with the shared field
 cipher (X-16); the database check on every bank column refuses plaintext, so
 an unencrypted write cannot land by accident. A customer group's default
-price list arrives with feature 14 (pricing), so there is deliberately no
-price-list foreign key here yet.
+price list (feature 14, ADR-0026) is ``customer_group.default_price_list_id``,
+a nullable FK to ``price_list.id`` by string reference so this module needs
+no import of the pricing models.
 """
 
 from __future__ import annotations
@@ -96,7 +97,7 @@ class PaymentMethod(Base, MasterDataMixin):
 
 
 class CustomerGroup(Base, MasterDataMixin):
-    """A customer group; its default price list arrives in feature 14."""
+    """A customer group with one default price list in v1 (ADR-0026)."""
 
     __tablename__ = "customer_group"
 
@@ -105,12 +106,18 @@ class CustomerGroup(Base, MasterDataMixin):
     )
     code: Mapped[str] = mapped_column(String(30), nullable=False)
     name: Mapped[str] = mapped_column(String(200), nullable=False)
+    default_price_list_id: Mapped[uuid.UUID | None] = mapped_column(
+        PgUUID(as_uuid=True),
+        ForeignKey("price_list.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
 
     __table_args__ = master_data_table_args(
         UniqueConstraint("code", name="uq_customer_group_code"),
         CheckConstraint("length(btrim(code)) BETWEEN 1 AND 30", name="code_present"),
         CheckConstraint("code = upper(code)", name="code_uppercase"),
         CheckConstraint("length(btrim(name)) BETWEEN 1 AND 200", name="name_present"),
+        Index("ix_customer_group_default_price_list_id", "default_price_list_id"),
     )
 
 

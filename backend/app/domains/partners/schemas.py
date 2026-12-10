@@ -101,13 +101,19 @@ class PaymentMethodUpdateRequest(BaseModel):
 
 
 class CustomerGroupOut(BaseModel):
-    """A customer group as returned by the API."""
+    """A customer group as returned by the API.
+
+    ``default_price_list_id`` is the group's one default price list in v1
+    (feature 14, ADR-0026); the name is resolved by the pricing screens
+    from the price-list list, so only the id crosses this API.
+    """
 
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID
     code: str
     name: str
+    default_price_list_id: uuid.UUID | None = None
     is_active: bool
     version: int
     created_by: str
@@ -117,18 +123,24 @@ class CustomerGroupOut(BaseModel):
 
 
 class CustomerGroupCreateRequest(BaseModel):
-    """Create a customer group. The default price list arrives in feature 14."""
+    """Create a customer group, optionally with its default price list."""
 
     code: str = _CODE
     name: str = _NAME
+    default_price_list_id: uuid.UUID | None = None
     is_active: bool = True
 
 
 class CustomerGroupUpdateRequest(BaseModel):
-    """Change an editable customer-group field; omitted fields are unchanged."""
+    """Change an editable customer-group field; omitted fields are unchanged.
+
+    ``default_price_list_id`` may be set to null explicitly (supplied field
+    wins over the omitted-means-unchanged rule, like the charges updates).
+    """
 
     code: str | None = Field(default=None, min_length=1, max_length=30)
     name: str | None = Field(default=None, min_length=1, max_length=200)
+    default_price_list_id: uuid.UUID | None = None
     is_active: bool | None = None
 
 

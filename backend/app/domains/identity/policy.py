@@ -567,6 +567,21 @@ PERMISSION_CATALOGUE: tuple[PermissionDefinition, ...] = (
         "Override location capacity",
         "Receive stock beyond a location's configured weight/volume capacity.",
     ),
+    # Customer pricing scopes (feature 14, O2C-07..15). sales:pricing:edit
+    # manages price lists, customer prices and discounts; the preview is a
+    # view-scope read that writes nothing.
+    PermissionDefinition(
+        "sales:pricing:view",
+        "sales",
+        "View customer pricing",
+        "Read price lists, customer prices and discounts, and preview prices.",
+    ),
+    PermissionDefinition(
+        "sales:pricing:edit",
+        "sales",
+        "Manage customer pricing",
+        "Create, update and deactivate price lists, customer prices and discounts.",
+    ),
     PermissionDefinition(
         "system:admin", "system", "System administration", "Administer system configuration."
     ),
@@ -682,6 +697,8 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "accounting:dimension:value:edit",
             "charges:definition:view",
             "charges:definition:edit",
+            "sales:pricing:view",
+            "sales:pricing:edit",
             "accounting:payment:run",
             "accounting:payment:pay",
             "inventory:stock:view",
@@ -722,6 +739,8 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "sales:order:create",
             "sales:order:confirm",
             "sales:shipment:create",
+            "sales:pricing:view",
+            "sales:pricing:edit",
             "charges:definition:view",
             "partners:view",
             "partners:supplier:view",
@@ -755,6 +774,7 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "stock:post",
             "purchasing:view",
             "sales:view",
+            "sales:pricing:view",
             "partners:view",
             "partners:supplier:view",
             "partners:customer:view",
@@ -791,6 +811,7 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "inventory:stock:view",
             "purchasing:view",
             "sales:view",
+            "sales:pricing:view",
             "partners:view",
             "partners:supplier:view",
             "partners:customer:view",
@@ -863,7 +884,7 @@ ROLE_DEFINITIONS: tuple[dict[str, object], ...] = (
 
 ROLE_PERMISSION_BUNDLES: dict[str, frozenset[str]] = _ROLE_PERMISSIONS
 
-PERMISSION_CATALOGUE_VERSION = "2026-12-09.6"
+PERMISSION_CATALOGUE_VERSION = "2026-12-09.7"
 
 assert {definition.code for definition in PERMISSION_CATALOGUE} >= BREAK_GLASS_WITHHELD_PERMISSIONS
 

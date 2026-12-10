@@ -44,6 +44,12 @@ from app.domains.partners.routes import (
     suppliers_router,
 )
 from app.domains.platform.attachments.routes import router as attachments_router
+from app.domains.sales.pricing.routes import (
+    customer_prices_router,
+    discounts_router,
+    price_lists_router,
+    pricing_router,
+)
 from app.domains.warehouse.routes import (
     locations_router,
     product_warehouses_router,
@@ -85,3 +91,7 @@ router.include_router(charge_definitions_router)
 router.include_router(dimensions_router)
 router.include_router(dimension_defaults_router)
 router.include_router(stock_router)
+router.include_router(price_lists_router)
+router.include_router(customer_prices_router)
+router.include_router(discounts_router)
+router.include_router(pricing_router)

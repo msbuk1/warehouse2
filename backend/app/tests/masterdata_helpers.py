@@ -9,6 +9,10 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
 
 MASTER_DATA_TABLES = (
+    "discount",
+    "customer_price",
+    "price_list_line",
+    "price_list",
     "stock_log",
     "stock_document_line",
     "inventory_balance",

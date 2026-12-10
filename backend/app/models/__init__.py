@@ -78,6 +78,12 @@ if TYPE_CHECKING:
         OutboxMessage,
         document_table_args,
     )
+    from app.domains.sales.pricing.models import (
+        CustomerPrice,
+        Discount,
+        PriceList,
+        PriceListLine,
+    )
     from app.domains.warehouse.models import Location, ProductWarehouse, Warehouse
     from app.models.base import Base, MasterDataMixin, TimestampMixin
 
@@ -95,10 +101,12 @@ __all__ = [
     "Customer",
     "CustomerBankDetails",
     "CustomerGroup",
+    "CustomerPrice",
     "Dimension",
     "DimensionDefault",
     "DimensionValue",
     "DimensionedLineMixin",
+    "Discount",
     "DocumentChargeMixin",
     "DocumentMixin",
     "DocumentSequence",
@@ -119,6 +127,8 @@ __all__ = [
     "PaymentMethod",
     "PaymentTerm",
     "Permission",
+    "PriceList",
+    "PriceListLine",
     "Product",
     "ProductBarcode",
     "ProductCategory",
@@ -164,6 +174,8 @@ _CATALOG_EXPORTS = frozenset(
 )
 
 _WAREHOUSE_EXPORTS = frozenset({"Location", "ProductWarehouse", "Warehouse"})
+
+_PRICING_EXPORTS = frozenset({"CustomerPrice", "Discount", "PriceList", "PriceListLine"})
 
 _PARTNER_EXPORTS = frozenset(
     {
@@ -253,6 +265,10 @@ def __getattr__(name: str) -> Any:
         from app.domains.charges import models as charges_models
 
         return getattr(charges_models, name)
+    if name in _PRICING_EXPORTS:
+        from app.domains.sales.pricing import models as pricing_models
+
+        return getattr(pricing_models, name)
     if name in _DIMENSION_EXPORTS:
         from app.domains.finance.dimensions import models as dimension_models
 

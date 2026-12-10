@@ -24,6 +24,7 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, NotFoundError, UnprocessableError
 from app.core.field_crypto import FieldCipher
+from app.domains.finance.ledger.determination import UNSET, _Unset
 from app.domains.finance.ledger.models import VatCode
 from app.domains.identity.context import ActorContext
 from app.domains.identity.sensitive import (
@@ -571,8 +572,25 @@ class PaymentMethodService:
         }
 
 
+def _require_default_price_list(session: Session, price_list_id: uuid.UUID | None) -> None:
+    """Validate the group default price list exists (feature 14, ADR-0026).
+
+    Imported lazily: ``pricing.models`` imports partner models, and the FK
+    itself is a string reference, so this module stays free of the cycle.
+    """
+
+    if price_list_id is None:
+        return
+    from app.domains.sales.pricing.models import PriceList
+
+    if session.get(PriceList, price_list_id) is None:
+        raise UnprocessableError(
+            "Default price list does not exist.", details={"field": "default_price_list_id"}
+        )
+
+
 class CustomerGroupService:
-    """Customer groups; the default price list arrives in feature 14."""
+    """Customer groups and their one default price list (O2C-07, ADR-0026)."""
 
     def __init__(self, session: Session) -> None:
         self._session = session
@@ -639,11 +657,13 @@ class CustomerGroupService:
         actor: str,
         code: str,
         name: str,
+        default_price_list_id: uuid.UUID | None = None,
         is_active: bool = True,
         request_id: str | None = None,
     ) -> CustomerGroup:
         normalised = _normalise_code(code, field="code")
         clean_name = _text(name, field="name", max_length=200)
+        _require_default_price_list(self._session, default_price_list_id)
         if self.get_by_code(normalised) is not None:
             raise ConflictError(
                 f"Customer group code {normalised!r} already exists.",
@@ -652,6 +672,7 @@ class CustomerGroupService:
         group = CustomerGroup(
             code=normalised,
             name=clean_name,
+            default_price_list_id=default_price_list_id,
             is_active=is_active,
             created_by=actor,
             updated_by=actor,
@@ -676,6 +697,7 @@ class CustomerGroupService:
         group_id: uuid.UUID,
         code: str | None = None,
         name: str | None = None,
+        default_price_list_id: uuid.UUID | _Unset | None = UNSET,
         is_active: bool | None = None,
         request_id: str | None = None,
     ) -> CustomerGroup:
@@ -684,6 +706,9 @@ class CustomerGroupService:
         _check_code_immutable(group.code, code, label="Customer group")
         if name is not None:
             group.name = _text(name, field="name", max_length=200)
+        if not isinstance(default_price_list_id, _Unset):
+            _require_default_price_list(self._session, default_price_list_id)
+            group.default_price_list_id = default_price_list_id
         if is_active is not None:
             group.is_active = is_active
         group.version += 1
@@ -725,6 +750,7 @@ class CustomerGroupService:
         return {
             "code": group.code,
             "name": group.name,
+            "default_price_list_id": group.default_price_list_id,
             "is_active": group.is_active,
             "version": group.version,
         }

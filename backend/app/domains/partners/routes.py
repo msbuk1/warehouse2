@@ -37,6 +37,7 @@ from app.api.deps import (
 from app.core.config import Settings
 from app.core.db import get_db
 from app.core.field_crypto import FieldCipher
+from app.domains.finance.ledger.determination import UNSET
 from app.domains.identity.sensitive import mask_value
 from app.domains.partners.models import Customer, Supplier
 from app.domains.partners.schemas import (
@@ -689,6 +690,7 @@ def create_customer_group(
         actor=actor.login,
         code=payload.code,
         name=payload.name,
+        default_price_list_id=payload.default_price_list_id,
         is_active=payload.is_active,
         request_id=request_id(request),
     )
@@ -745,6 +747,11 @@ def update_customer_group(
         group_id=group_id,
         code=payload.code,
         name=payload.name,
+        default_price_list_id=(
+            payload.default_price_list_id
+            if "default_price_list_id" in payload.model_fields_set
+            else UNSET
+        ),
         is_active=payload.is_active,
         request_id=request_id(request),
     )
