@@ -1,4 +1,4 @@
-"""Warehouse, location and product/warehouse link master data (P2I-26).
+"""Warehouse, location and product/warehouse link master data (P2I-26, P2I-14).
 
 Location codes are unique **per warehouse**, not globally: each warehouse has
 its own layout and may reuse aisle/shelf labels. The database enforces
@@ -117,7 +117,9 @@ class ProductWarehouse(Base, TimestampMixin):
 
     Feature 18 adds reorder point, safety stock, MOQ, order multiple and the
     planning method to this row; this slice creates only the key and its
-    uniqueness.
+    uniqueness. ``on_order_qty`` (feature 09, P2I-14) is maintained
+    transactionally by the purchase-order service only — it is not exposed
+    by the warehouse schemas and cannot be written through this API.
     """
 
     __tablename__ = "product_warehouse"
@@ -137,6 +139,9 @@ class ProductWarehouse(Base, TimestampMixin):
     )
     allow_negative_stock: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    on_order_qty: Mapped[Decimal] = mapped_column(
+        Quantity, nullable=False, default=Decimal("0"), server_default=text("0")
     )
     default_location_id: Mapped[uuid.UUID | None] = mapped_column(
         PgUUID(as_uuid=True),
@@ -160,6 +165,7 @@ class ProductWarehouse(Base, TimestampMixin):
             name="uq_product_warehouse_product_id_warehouse_id",
         ),
         CheckConstraint("version >= 1", name="version_positive"),
+        CheckConstraint("on_order_qty >= 0", name="on_order_qty_non_negative"),
         CheckConstraint("length(btrim(created_by)) > 0", name="created_by_present"),
         CheckConstraint("length(btrim(updated_by)) > 0", name="updated_by_present"),
         Index("ix_product_warehouse_warehouse_id", "warehouse_id"),

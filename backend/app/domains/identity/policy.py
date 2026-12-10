@@ -298,6 +298,20 @@ PERMISSION_CATALOGUE: tuple[PermissionDefinition, ...] = (
     PermissionDefinition(
         "purchasing:order:edit", "purchasing", "Edit purchase orders", "Edit purchase orders."
     ),
+    # Purchase-order lifecycle scopes (feature 09): cancel and close-short are
+    # separate from edit/confirm so they can be granted or withheld on their own.
+    PermissionDefinition(
+        "purchasing:order:cancel",
+        "purchasing",
+        "Cancel purchase orders",
+        "Cancel a purchase order with a reason.",
+    ),
+    PermissionDefinition(
+        "purchasing:order:close",
+        "purchasing",
+        "Close purchase orders short",
+        "Close a purchase order line or order short with a reason.",
+    ),
     PermissionDefinition(
         "purchasing:receipt:view", "purchasing", "View goods receipts", "Read goods receipts."
     ),
@@ -489,8 +503,7 @@ PERMISSION_CATALOGUE: tuple[PermissionDefinition, ...] = (
         "Skip a suggested recurring journal run with a reason.",
     ),
     # Accounting dimension scopes (feature 06D, DIM-01..08). The override
-    # scope is catalogued now for the document-line endpoints; like
-    # charges:override it starts in no role bundle.
+    # scope is granted to OPERATIONS since feature 09 (purchase-order lines).
     PermissionDefinition(
         "accounting:dimension:view",
         "accounting",
@@ -522,9 +535,8 @@ PERMISSION_CATALOGUE: tuple[PermissionDefinition, ...] = (
         "Override a resolved dimension value on a document line, with a reason.",
     ),
     PermissionDefinition("reports:view", "reports", "View reports", "Run read-only reports."),
-    # Document charge scopes (feature 06C, X-28). charges:override has no
-    # route yet: it is catalogued now for the document-charge endpoints of
-    # features 09/11/15/17, but no role bundle below carries it.
+    # Document charge scopes (feature 06C, X-28). charges:override is granted
+    # to OPERATIONS since feature 09 (purchase-order charge overrides).
     PermissionDefinition(
         "charges:definition:view",
         "charges",
@@ -731,8 +743,14 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "stock:transfer",
             "purchasing:view",
             "approvals:request",
+            "purchasing:order:view",
             "purchasing:order:create",
+            "purchasing:order:edit",
             "purchasing:order:confirm",
+            "purchasing:order:cancel",
+            "purchasing:order:close",
+            "accounting:dimension:override",
+            "charges:override",
             "purchasing:planned_po:create",
             "purchasing:receipt:create",
             "sales:view",
@@ -884,7 +902,7 @@ ROLE_DEFINITIONS: tuple[dict[str, object], ...] = (
 
 ROLE_PERMISSION_BUNDLES: dict[str, frozenset[str]] = _ROLE_PERMISSIONS
 
-PERMISSION_CATALOGUE_VERSION = "2026-12-09.7"
+PERMISSION_CATALOGUE_VERSION = "2026-12-09.8"
 
 assert {definition.code for definition in PERMISSION_CATALOGUE} >= BREAK_GLASS_WITHHELD_PERMISSIONS
 

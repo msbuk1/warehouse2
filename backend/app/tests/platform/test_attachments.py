@@ -49,7 +49,10 @@ def _set_actor(app: FastAPI, permissions: frozenset[str]) -> None:
 def _upload(
     client: TestClient,
     *,
-    record_type: str = "purchase_order",
+    # goods_receipt is still existence-unchecked (its checker lands with
+    # feature 10); purchase_order gained a real checker in feature 09, and
+    # the store mechanics exercised here do not need a real order row.
+    record_type: str = "goods_receipt",
     record_id: uuid.UUID | None = None,
     filename: str = "note.pdf",
     content: bytes = _PDF,
@@ -242,7 +245,7 @@ def test_X_32_attachment_requires_record_view_permission(
     assert client.get(f"/api/v1/attachments/{body['id']}").status_code == 403
     assert client.get(f"/api/v1/attachments/{body['id']}/content").status_code == 403
 
-    _set_actor(app, frozenset({"purchasing:order:view"}))
+    _set_actor(app, frozenset({"purchasing:receipt:view"}))
     assert client.get(f"/api/v1/attachments/{body['id']}").status_code == 403
     assert client.get(f"/api/v1/attachments/{body['id']}/content").status_code == 403
 
@@ -338,12 +341,12 @@ def test_X_32_attachment_search_excludes_unviewable_record_types(
     client, _root = attachment_client
     token = uuid.uuid4().hex[:8]
     sales_record = uuid.uuid4()
-    _upload_ok(client, filename=f"{token}-order.pdf", record_type="purchase_order")
+    _upload_ok(client, filename=f"{token}-order.pdf", record_type="goods_receipt")
     _upload_ok(
         client, filename=f"{token}-sale.pdf", record_type="sales_order", record_id=sales_record
     )
 
-    _set_actor(app, frozenset({"documents:attachment:view", "purchasing:order:view"}))
+    _set_actor(app, frozenset({"documents:attachment:view", "purchasing:receipt:view"}))
     searched = client.get("/api/v1/attachments", params={"filename": token})
     assert searched.status_code == 200, searched.text
     names = [row["original_filename"] for row in searched.json()["data"]]
@@ -357,7 +360,7 @@ def test_attachment_search_filters_by_filename_type_and_date(
     attachment_client: tuple[TestClient, Path],
 ) -> None:
     client, _root = attachment_client
-    _upload_ok(client, filename="alpha-invoice.pdf", record_type="purchase_order")
+    _upload_ok(client, filename="alpha-invoice.pdf", record_type="payment")
     _upload_ok(client, filename="beta-receipt.pdf", record_type="goods_receipt")
 
     by_name = client.get("/api/v1/attachments", params={"filename": "ALPHA"})

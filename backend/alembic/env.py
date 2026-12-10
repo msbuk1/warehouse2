@@ -17,6 +17,7 @@ from app.domains.inventory.stock import models as stock_models
 from app.domains.partners import models as partners_models
 from app.domains.platform import models as platform_models
 from app.domains.platform.attachments import models as attachment_models
+from app.domains.purchasing.orders import models as purchase_orders_models
 from app.domains.sales.pricing import models as pricing_models
 from app.domains.warehouse import models as warehouse_models
 from app.models import Base
@@ -34,6 +35,7 @@ _ = charges_models
 _ = dimension_models
 _ = stock_models
 _ = pricing_models
+_ = purchase_orders_models
 
 config = context.config
 

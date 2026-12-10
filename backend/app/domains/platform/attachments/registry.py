@@ -13,9 +13,9 @@ feature 05 and the journal checker by feature 06; the remaining types
 still carry ``None`` and accept record ids unchecked until their tables land.
 
 TODO: wire the remaining existence checkers per ``owner_feature`` when the
-owning feature's table lands (09 purchase orders, 10 goods receipts, 11
-purchase invoices, 15 sales orders, 16 shipments, 17 sales
-invoices/credit notes/receipts, 12 supplier payments, 20 stock counts).
+owning feature's table lands (10 goods receipts, 11 purchase invoices,
+15 sales orders, 16 shipments, 17 sales invoices/credit notes/receipts,
+12 supplier payments, 20 stock counts).
 """
 
 from __future__ import annotations
@@ -79,6 +79,22 @@ def _journal_exists(session: Session, record_id: object) -> bool:
     )
 
 
+def _purchase_order_exists(session: Session, record_id: object) -> bool:
+    """Whether a purchase order row exists (feature 09)."""
+
+    from app.domains.purchasing.orders.models import PurchaseOrder
+
+    order_id = _as_uuid(record_id)
+    if order_id is None:
+        return False
+    return (
+        session.execute(
+            select(PurchaseOrder.id).where(PurchaseOrder.id == order_id)
+        ).scalar_one_or_none()
+        is not None
+    )
+
+
 def _customer_exists(session: Session, record_id: object) -> bool:
     """Whether a customer row exists (feature 05)."""
 
@@ -115,6 +131,7 @@ RECORD_TYPES: dict[str, RecordTypeDefinition] = {
             "purchasing:order:view",
             "purchasing:order:edit",
             "09 - purchase orders",
+            existence_checker=_purchase_order_exists,
         ),
         RecordTypeDefinition(
             "goods_receipt",

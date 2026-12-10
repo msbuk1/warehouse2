@@ -1,0 +1,280 @@
+"""Pydantic request/response models for purchase-order endpoints (feature 09).
+
+Request models forbid extra fields, so a client that sends authoritative
+totals, a `status` on PATCH or any other undeclared field gets a 422: totals
+are always recomputed server-side and status changes only through the named
+commands (enter/confirm/cancel/close-short).
+"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import date, datetime
+from decimal import Decimal
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.api.deps import PageMeta
+from app.domains.purchasing.orders.models import STATUS_LABELS
+
+
+class _StrictModel(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class PurchaseOrderLineRequest(_StrictModel):
+    """One order line; `id` echoes an existing line on PATCH (closed-line matching)."""
+
+    id: uuid.UUID | None = None
+    product_id: uuid.UUID
+    quantity: Decimal = Field(gt=0)
+    unit_cost: Decimal = Field(ge=0)
+    discount_percent: Decimal = Field(default=Decimal("0"), ge=0, le=100)
+    expected_date: date | None = None
+    vat_code_id: uuid.UUID | None = None
+    dimensions: dict[str, Any] | list[dict[str, Any]] | None = None
+
+
+class PurchaseOrderChargeRequest(_StrictModel):
+    """One header charge input, mirroring the charges panel's snapshot contract."""
+
+    charge_definition_id: uuid.UUID
+    override_amount: Decimal | None = Field(default=None, ge=0)
+    override_reason: str | None = Field(default=None, max_length=255)
+    is_overridden: bool | None = None
+
+
+class PurchaseOrderCreateRequest(_StrictModel):
+    """Create a purchase order at 20 Entered (default) or 10 Planned."""
+
+    initial_status: Literal[10, 20] = 20
+    supplier_id: uuid.UUID | None = None
+    warehouse_id: uuid.UUID | None = None
+    order_date: date | None = None
+    payment_term_id: uuid.UUID | None = None
+    reference: str | None = Field(default=None, max_length=100)
+    lines: list[PurchaseOrderLineRequest] = Field(default_factory=list)
+    charges: list[PurchaseOrderChargeRequest] = Field(default_factory=list)
+
+
+class PurchaseOrderUpdateRequest(_StrictModel):
+    """PATCH a purchase order; omitted fields are unchanged, lines/charges replace wholesale."""
+
+    supplier_id: uuid.UUID | None = None
+    warehouse_id: uuid.UUID | None = None
+    order_date: date | None = None
+    payment_term_id: uuid.UUID | None = None
+    reference: str | None = Field(default=None, max_length=100)
+    lines: list[PurchaseOrderLineRequest] | None = None
+    charges: list[PurchaseOrderChargeRequest] | None = None
+
+
+class PurchaseOrderReasonRequest(_StrictModel):
+    """Cancel / close-short body; the service trims and requires non-empty."""
+
+    reason: str = Field(max_length=500)
+
+
+class PurchaseOrderCommandRequest(_StrictModel):
+    """Empty body for enter/confirm commands."""
+
+
+class PurchaseOrderExportRequest(_StrictModel):
+    """Export body: explicit ids win; otherwise the filtered set applies."""
+
+    ids: list[uuid.UUID] | None = None
+    status: int | None = None
+    supplier_id: uuid.UUID | None = None
+    warehouse_id: uuid.UUID | None = None
+    search: str | None = Field(default=None, max_length=100)
+    date_from: date | None = None
+    date_to: date | None = None
+
+
+class PurchaseOrderLineOut(BaseModel):
+    """One order line with its frozen snapshots."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    line_number: int
+    product_id: uuid.UUID
+    product_sku: str
+    product_description: str
+    product_type_code: str
+    uom_id: uuid.UUID
+    uom_code: str
+    gross_weight_kg: Decimal
+    unit_volume_m3: Decimal
+    quantity: Decimal
+    unit_cost: Decimal
+    discount_percent: Decimal
+    expected_date: date | None
+    vat_code_id: uuid.UUID | None
+    vat_rate_pct: Decimal | None
+    net_amount: Decimal
+    vat_amount: Decimal
+    gross_amount: Decimal
+    quantity_received: Decimal
+    quantity_closed: Decimal
+    closed_by: str | None
+    closed_at: datetime | None
+    close_reason: str | None
+    dimensions: dict[str, Any] | list[dict[str, Any]] | None
+    source_document_type: str | None
+    source_document_id: str | None
+    source_line_id: str | None
+
+
+class PurchaseOrderChargeOut(BaseModel):
+    """One snapshotted header charge with its effective amount and VAT."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    line_number: int
+    charge_definition_id: uuid.UUID | None
+    definition_code: str
+    definition_name: str | None
+    side: str
+    basis: str
+    applies_per: str
+    rate: Decimal
+    basis_quantity: Decimal
+    amount: Decimal
+    vat_code_id: uuid.UUID | None
+    vat_rate_pct: Decimal | None
+    account_role: str
+    resolved_account_id: uuid.UUID | None
+    determination_rule_id: uuid.UUID | None
+    override_amount: Decimal | None
+    override_reason: str | None
+    override_by: str | None
+    override_at: datetime | None
+    is_overridden: bool
+    effective_amount: Decimal
+    vat_amount: Decimal
+    gross_amount: Decimal
+
+
+class PurchaseOrderOut(BaseModel):
+    """A purchase order header with lines, charges and recomputed totals."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    document_type: str
+    document_number: str
+    status: int
+    status_label: str
+    version: int
+    currency_code: str
+    supplier_id: uuid.UUID | None
+    supplier_code: str | None
+    supplier_name: str | None
+    supplier_address_line1: str | None
+    supplier_address_line2: str | None
+    supplier_city: str | None
+    supplier_county: str | None
+    supplier_postcode: str | None
+    supplier_country_code: str | None
+    warehouse_id: uuid.UUID | None
+    warehouse_code: str | None
+    warehouse_name: str | None
+    order_date: date
+    payment_term_id: uuid.UUID | None
+    payment_term_code: str | None = None
+    reference: str | None
+    line_net_total: Decimal
+    line_vat_total: Decimal
+    charge_net_total: Decimal
+    charge_vat_total: Decimal
+    grand_total: Decimal
+    received_pct: Decimal = Decimal("0")
+    earliest_expected_date: date | None = None
+    confirmed_by: str | None
+    confirmed_at: datetime | None
+    cancelled_by: str | None
+    cancelled_at: datetime | None
+    cancel_reason: str | None
+    closed_by: str | None
+    closed_at: datetime | None
+    created_by: str
+    created_at: datetime
+    updated_at: datetime
+    lines: list[PurchaseOrderLineOut] = Field(default_factory=list)
+    charges: list[PurchaseOrderChargeOut] = Field(default_factory=list)
+
+
+class PurchaseOrderListOut(BaseModel):
+    """One list row: header, totals and received percentage (no lines)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    document_number: str
+    status: int
+    status_label: str
+    version: int
+    supplier_id: uuid.UUID | None
+    supplier_code: str | None
+    supplier_name: str | None
+    warehouse_id: uuid.UUID | None
+    warehouse_code: str | None
+    warehouse_name: str | None
+    order_date: date
+    payment_term_id: uuid.UUID | None
+    reference: str | None
+    line_net_total: Decimal
+    line_vat_total: Decimal
+    charge_net_total: Decimal
+    charge_vat_total: Decimal
+    grand_total: Decimal
+    received_pct: Decimal = Decimal("0")
+    earliest_expected_date: date | None = None
+    created_at: datetime
+    updated_at: datetime
+
+
+class PurchaseOrderSummaryOut(BaseModel):
+    """Open-order league figures over ALL purchase orders (unfiltered)."""
+
+    open_po_count: int
+    open_warehouse_count: int
+    value_on_order: Decimal
+    late_count: int
+    # Receipt dates do not exist in this slice (feature 10); always zero here.
+    received_this_month_total: Decimal = Decimal("0")
+    received_this_month_count: int = 0
+
+
+class PurchaseOrderPageOut(BaseModel):
+    """List envelope: paged rows plus the all-orders summary."""
+
+    data: list[PurchaseOrderListOut]
+    pagination: PageMeta
+    summary: PurchaseOrderSummaryOut
+
+
+def status_label(status: int) -> str:
+    """Return the display label for a shared order status code (X-25)."""
+    return STATUS_LABELS.get(status, str(status))
+
+
+__all__ = [
+    "PurchaseOrderChargeOut",
+    "PurchaseOrderChargeRequest",
+    "PurchaseOrderCommandRequest",
+    "PurchaseOrderCreateRequest",
+    "PurchaseOrderExportRequest",
+    "PurchaseOrderLineOut",
+    "PurchaseOrderLineRequest",
+    "PurchaseOrderListOut",
+    "PurchaseOrderOut",
+    "PurchaseOrderPageOut",
+    "PurchaseOrderReasonRequest",
+    "PurchaseOrderSummaryOut",
+    "PurchaseOrderUpdateRequest",
+    "status_label",
+]

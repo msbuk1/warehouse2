@@ -78,6 +78,11 @@ if TYPE_CHECKING:
         OutboxMessage,
         document_table_args,
     )
+    from app.domains.purchasing.orders.models import (
+        PurchaseOrder,
+        PurchaseOrderCharge,
+        PurchaseOrderLine,
+    )
     from app.domains.sales.pricing.models import (
         CustomerPrice,
         Discount,
@@ -134,6 +139,9 @@ __all__ = [
     "ProductCategory",
     "ProductType",
     "ProductWarehouse",
+    "PurchaseOrder",
+    "PurchaseOrderCharge",
+    "PurchaseOrderLine",
     "RecurringJournal",
     "RecurringJournalLine",
     "RecurringJournalRun",
@@ -176,6 +184,8 @@ _CATALOG_EXPORTS = frozenset(
 _WAREHOUSE_EXPORTS = frozenset({"Location", "ProductWarehouse", "Warehouse"})
 
 _PRICING_EXPORTS = frozenset({"CustomerPrice", "Discount", "PriceList", "PriceListLine"})
+
+_PURCHASING_EXPORTS = frozenset({"PurchaseOrder", "PurchaseOrderCharge", "PurchaseOrderLine"})
 
 _PARTNER_EXPORTS = frozenset(
     {
@@ -261,6 +271,10 @@ def __getattr__(name: str) -> Any:
         from app.domains.partners import models as partner_models
 
         return getattr(partner_models, name)
+    if name in _PURCHASING_EXPORTS:
+        from app.domains.purchasing.orders import models as purchasing_models
+
+        return getattr(purchasing_models, name)
     if name in _CHARGES_EXPORTS:
         from app.domains.charges import models as charges_models
 
