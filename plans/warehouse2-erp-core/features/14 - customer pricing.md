@@ -30,12 +30,12 @@
 
 ## Acceptance Criteria
 
-- [ ] The resolution order is exactly line override, customer price, header list, group default, retail price.
-- [ ] Quantity breaks choose the highest `min_qty` ≤ ordered quantity; ties resolve by scope then latest validity.
-- [ ] Only active, in-date records apply; dates are read against the document date.
-- [ ] Manual line overrides are sticky, audited and never changed by auto-reprice.
-- [ ] The highest discount applies; discounts do not stack.
-- [ ] Line total is rounded to 2 dp and the header total is the sum of line totals.
-- [ ] Every caller uses the same pricing service; no second resolution path exists.
-- [ ] The price preview shows the resolved source and break.
-- [ ] Quality gates pass, including the migration round trip.
+- [x] The resolution order is exactly line override, customer price, header list, group default, retail price.
+- [x] Quantity breaks choose the highest `min_qty` ≤ ordered quantity; ties resolve by scope then latest validity.
+- [x] Only active, in-date records apply; dates are read against the document date.
+- [x] Manual line overrides are sticky, audited and never changed by auto-reprice.
+- [x] The highest discount applies; discounts do not stack.
+- [x] Line total is rounded to 2 dp and the header total is the sum of line totals. (Header aggregation lands with feature 15; line-total rounding proven here.)
+- [x] Every caller uses the same pricing service; no second resolution path exists.
+- [x] The price preview shows the resolved source and break.
+- [x] Quality gates pass, including the migration round trip.

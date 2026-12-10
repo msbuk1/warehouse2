@@ -7,8 +7,8 @@ Do not port its code or copy its documentation as authority.
 
 ## Current status
 
-Features 01–06, 06A–06D and 27 are implemented. The rest of the plan (features 07–26, plus 00
-go-live) is not started. Status per feature is tracked in
+Features 01–06, 06A–06D, 07, 14 and 27 are implemented. The rest of the plan (features 08–13,
+15–26, plus 00 go-live) is not started. Status per feature is tracked in
 [`plans/warehouse2-erp-core/REQUIREMENTS.md`](plans/warehouse2-erp-core/REQUIREMENTS.md).
 
 - **Done:**
@@ -48,12 +48,20 @@ go-live) is not started. Status per feature is tracked in
   - **06D Accounting dimensions** — generic dimension/value registry, resolution order with
     sources, master defaults, journal-line capture with required-dimension enforcement
     (`backend/app/domains/finance/dimensions/`; Finance → Dimensions).
-  - 23 Alembic revisions (`backend/alembic/versions/`). The backend and Playwright suites
-    pass (491 pytest tests and 308 Playwright tests at the last verified run).
-- **Next:** stage 4 — 07 (stock engine), 09 (purchase orders) and 14 (customer pricing) are
-  unblocked prerequisite-wise now the DEC-07/DEC-22/DEC-29/DEC-30/DEC-31/DEC-33 gates are recorded
-  (ADR-0026–0031); which of 07/09/14 is built first remains the build-order decision. Part of the
-  frontend navigation (purchase and sales sections) is still stubs.
+  - **07 Stock engine** — balances and append-only stock log, one posting service for
+    IN/OUT/MOVE/ADJUST/transfers under row locks, global WAC blended at receipt, negative
+    stock only via the product/warehouse policy (warehouse total never negative),
+    reserve/release allocation primitive, adjustment journals via account determination
+    (`backend/app/domains/inventory/stock/`; screens under `frontend/src/features/inventory/`).
+  - **14 Customer pricing** — price lists with quantity breaks, customer prices, scoped
+    discounts, customer-group default list, one strict resolution service and preview
+    (`backend/app/domains/sales/pricing/`; screens under `frontend/src/features/pricing/`).
+  - 26 Alembic revisions (`backend/alembic/versions/`). The backend and Playwright suites
+    pass (full suites green at the last verified run: 500+ pytest tests and 348 Playwright
+    tests).
+- **Next:** stage 4 continues — 09 (purchase orders) is the next build; 08 (lots/serials)
+  needs DEC-05/DEC-06, 18 (forecasting) needs DEC-08/DEC-12, 20 (stock counts) needs DEC-13.
+  Part of the frontend navigation (purchase and sales sections) is still stubs.
 - **Canonical requirements:** [`docs/00-domain/ERP_DOMAIN_MODEL.md`](docs/00-domain/ERP_DOMAIN_MODEL.md).
 - **Entry point:** [`docs/README.md`](docs/README.md).
 - **Backend:** [`backend/`](backend/) — FastAPI app with the platform, identity, catalog and

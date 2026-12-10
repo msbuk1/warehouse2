@@ -32,13 +32,13 @@
 
 ## Acceptance Criteria
 
-- [ ] Every quantity change writes one `StockLog` row and updates the balance in one transaction; no endpoint edits a balance directly.
-- [ ] An OUT that would breach available stock is rejected unless the policy allows negative stock; the warehouse total never goes negative.
-- [ ] Two concurrent OUTs against the same balance serialize and one fails or retries.
-- [ ] A MOVE writes two logs, changes total value by zero and creates no journal.
-- [ ] An ADJUST requires a reason and posts the variance to Stock Adjustment Expense at WAC using account determination.
-- [ ] WAC is calculated at receipt to 4 dp and is not changed by a purchase invoice.
-- [ ] Inventory valuation uses on-hand × WAC and calls out negative quantities.
-- [ ] The allocation reserve/release primitive changes `allocated` only.
-- [ ] UI matches `DESIGN.md` and shows on-hand, allocated and available separately.
-- [ ] Quality gates pass, including the migration round trip.
+- [x] Every quantity change writes one `StockLog` row and updates the balance in one transaction; no endpoint edits a balance directly.
+- [x] An OUT that would breach available stock is rejected unless the policy allows negative stock; the warehouse total never goes negative.
+- [x] Two concurrent OUTs against the same balance serialize and one fails or retries.
+- [x] A MOVE writes two logs, changes total value by zero and creates no journal.
+- [x] An ADJUST requires a reason and posts the variance to Stock Adjustment Expense at WAC using account determination.
+- [x] WAC is calculated at receipt to 4 dp and is not changed by a purchase invoice. (Invoice-side proof lands with feature 11; engine-side blend/no-reblend proven here.)
+- [x] Inventory valuation uses on-hand × WAC and calls out negative quantities.
+- [x] The allocation reserve/release primitive changes `allocated` only.
+- [x] UI matches `DESIGN.md` and shows on-hand, allocated and available separately.
+- [x] Quality gates pass, including the migration round trip.

@@ -1,7 +1,7 @@
 # Warehouse 2 ERP Core — Domain Slice Plan
 
 - **Initiative:** `warehouse2-erp-core`
-- **Status:** Features 01–06, 06A–06D and 27 are implemented. The remaining features (00, 07–26) are planned, not started.
+- **Status:** Features 01–06, 06A–06D, 07, 14 and 27 are implemented. The remaining features (00, 08–13, 15–26) are planned, not started.
 - **Sources of truth:** [`CONTEXT.md`](../../CONTEXT.md), [`docs/00-domain/ERP_DOMAIN_MODEL.md`](../../docs/00-domain/ERP_DOMAIN_MODEL.md), [`docs/01-requirements/README.md`](../../docs/01-requirements/README.md), ADRs 0001–0031 in [`docs/adr/`](../../docs/adr/).
 - **When this plan and the model disagree:** the model wins. When the model and an ADR disagree, the later ADR wins.
 
@@ -227,14 +227,14 @@ Also required when the OpenAPI contract changes: regenerate the client, typechec
 | 06B | Journal templates and recurring journals | 01, 03, 06 | — | Done | Templates, calendar suggestions, scheduled automatic reversal |
 | 06C | Document charges | 04, 06A | — | Done | Charge definitions, flat/weight/volume calculation, shared charges panel |
 | 06D | Accounting dimensions | 04, 05, 06, 06A | — | Done | Generic registry, defaults, journal capture, document map; built before 07, 09 and 15 |
-| 07 | Stock engine | 04, 06A, 06D | DEC-22 Recorded, DEC-29 Recorded | Not started | Balances, movements, WAC, valuation |
+| 07 | Stock engine | 04, 06A, 06D | DEC-22 Recorded, DEC-29 Recorded | Done | Balances, movements, WAC, valuation |
 | 08 | Lots and serials | 07 | DEC-05, DEC-06 | Not started | Lot master, per-location balances, FEFO/FIFO, traceability |
 | 09 | Purchase orders | 03, 04, 05, 06C, 06D | DEC-30 Recorded | Not started | Parallel with 14; header charges |
 | 10 | Goods receipt and discrepancies | 06A, 06C, 07, 08, 09 | DEC-09 | Not started | GRN, stock IN, GRNI, over/under receipt, receipt charges |
 | 11 | Purchase invoices and three-way match | 06A, 06C, 09, 10 | DEC-25 | Not started | Invoice recording, match, PPV, expensed charges |
 | 12 | Supplier payments, purchase returns and performance | 06A, 11 | DEC-16, DEC-17 | Not started | Builds the shared payment/credit aggregate; feature 24 consumes it |
 | 13 | Bank accounts and reconciliation | 06, 12 | — | Not started | Statement import, matching, reconciliation |
-| 14 | Customer pricing | 04, 05 | DEC-07 Recorded | Not started | Parallel with 09 |
+| 14 | Customer pricing | 04, 05 | DEC-07 Recorded | Done | Parallel with 09 |
 | 15 | Sales orders, credit and acknowledgment | 03, 05, 06C, 06D, 14 | DEC-30 Recorded, DEC-31 Recorded | Not started | SO lifecycle, credit check, confirmation, header charges |
 | 16 | Allocation, picking, packing and shipping | 06A, 06C, 07, 08, 15 | — | Not started | Reservations, pick/pack/ship, COGS at shipment, shipment charges |
 | 17 | Sales invoices, receipts, credit notes and returns | 06A, 06C, 12, 16 | DEC-14, DEC-15, DEC-24, DEC-28 | Not started | Reuses the payment aggregate from 12; charge income |
