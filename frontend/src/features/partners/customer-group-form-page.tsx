@@ -9,10 +9,12 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { Panel, PanelBody, PanelHead } from "@/components/ui/panel";
 import { StatusPill } from "@/components/ui/status-pill";
 import { useToast } from "@/components/ui/toast";
 import { DimensionDefaultsPanel } from "@/features/ledger/dimension-defaults-panel";
+import { priceListsQueryOptions } from "@/features/pricing/queries";
 import {
   createCustomerGroup,
   deactivateCustomerGroup,
@@ -34,6 +36,7 @@ export interface CustomerGroupFormPageProps {
 const EMPTY_VALUES: CustomerGroupFormValues = {
   code: "",
   name: "",
+  defaultPriceListId: "",
   isActive: true,
 };
 
@@ -41,6 +44,8 @@ function toFormValues(group: CustomerGroupOut): CustomerGroupFormValues {
   return {
     code: group.code,
     name: group.name,
+    // Tolerate payloads predating the default price list field.
+    defaultPriceListId: group.default_price_list_id ?? "",
     isActive: group.is_active,
   };
 }
@@ -73,6 +78,14 @@ export function CustomerGroupFormPage({
     ...customerGroupQueryOptions(customerGroupId ?? ""),
     enabled: editing,
   });
+
+  // Default price list options (feature 14). A failed load leaves the
+  // picker with just NONE — saving must not depend on this catalogue.
+  const priceListsQuery = useQuery({
+    ...priceListsQueryOptions({ pageSize: 100 }),
+    retry: false,
+  });
+  const priceLists = priceListsQuery.data?.data ?? [];
 
   const {
     register,
@@ -107,7 +120,11 @@ export function CustomerGroupFormPage({
         }
         return updateCustomerGroup(
           customerGroupId,
-          { name: values.name, is_active: values.isActive },
+          {
+            name: values.name,
+            is_active: values.isActive,
+            default_price_list_id: values.defaultPriceListId || null,
+          },
           currentEtag,
         );
       }
@@ -115,6 +132,7 @@ export function CustomerGroupFormPage({
         code: values.code,
         name: values.name,
         is_active: values.isActive,
+        default_price_list_id: values.defaultPriceListId || null,
       });
     },
     onSuccess: () => {
@@ -352,6 +370,25 @@ export function CustomerGroupFormPage({
                     disabled={!canEdit}
                     {...register("name")}
                   />
+                </Field>
+                <Field
+                  label="DEFAULT PRICE LIST"
+                  htmlFor="customer-group-default-price-list"
+                  hint="PRICES FOR CUSTOMERS IN THIS GROUP WHEN NO CUSTOMER PRICE APPLIES"
+                  error={errors.defaultPriceListId?.message}
+                >
+                  <Select
+                    id="customer-group-default-price-list"
+                    disabled={!canEdit}
+                    {...register("defaultPriceListId")}
+                  >
+                    <option value="">NONE</option>
+                    {priceLists.map((priceList) => (
+                      <option key={priceList.id} value={priceList.id}>
+                        {priceList.name}
+                      </option>
+                    ))}
+                  </Select>
                 </Field>
                 <Field
                   label="ACTIVE"

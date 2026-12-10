@@ -161,6 +161,8 @@ export interface CustomerGroupOut {
   code: string;
   name: string;
   is_active: boolean;
+  /** Feature 14: default price list for the group (null = none set). */
+  default_price_list_id?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -169,11 +171,13 @@ export interface CustomerGroupCreateInput {
   code: string;
   name: string;
   is_active?: boolean;
+  default_price_list_id?: string | null;
 }
 
 export interface CustomerGroupUpdateInput {
   name?: string;
   is_active?: boolean;
+  default_price_list_id?: string | null;
 }
 
 export interface PaymentTermOut {

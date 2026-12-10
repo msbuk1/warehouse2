@@ -184,6 +184,8 @@ export type CustomerFormValues = z.infer<typeof customerSchema>;
 export const customerGroupSchema = z.object({
   code: codeField(20),
   name: nameField(),
+  // Feature 14: default price list id; "" means none selected.
+  defaultPriceListId: z.string(),
   isActive: z.boolean(),
 });
 
