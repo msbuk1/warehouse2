@@ -7,8 +7,8 @@ Do not port its code or copy its documentation as authority.
 
 ## Current status
 
-Features 01–06, 06A–06D, 07, 14 and 27 are implemented. The rest of the plan (features 08–13,
-15–26, plus 00 go-live) is not started. Status per feature is tracked in
+Features 01–06, 06A–06D, 07, 09, 14 and 27 are implemented. The rest of the plan (features 08,
+10–13, 15–26, plus 00 go-live) is not started. Status per feature is tracked in
 [`plans/warehouse2-erp-core/REQUIREMENTS.md`](plans/warehouse2-erp-core/REQUIREMENTS.md).
 
 - **Done:**
@@ -56,12 +56,22 @@ Features 01–06, 06A–06D, 07, 14 and 27 are implemented. The rest of the plan
   - **14 Customer pricing** — price lists with quantity breaks, customer prices, scoped
     discounts, customer-group default list, one strict resolution service and preview
     (`backend/app/domains/sales/pricing/`; screens under `frontend/src/features/pricing/`).
-  - 26 Alembic revisions (`backend/alembic/versions/`). The backend and Playwright suites
-    pass (full suites green at the last verified run: 500+ pytest tests and 348 Playwright
-    tests).
-- **Next:** stage 4 continues — 09 (purchase orders) is the next build; 08 (lots/serials)
-  needs DEC-05/DEC-06, 18 (forecasting) needs DEC-08/DEC-12, 20 (stock counts) needs DEC-13.
-  Part of the frontend navigation (purchase and sales sections) is still stubs.
+  - **09 Purchase orders** — PO header/lines/charges with snapshotted lines (discount %,
+    per-line expected dates, VAT, dimensions) and server-computed totals; Planned (10) is an
+    editable work-in-progress that may be incomplete, Entered (20) and Confirmed (30) are
+    strictly validated and fully editable (confirmed keeps status 30); confirm to the supplier
+    needs no approval and sends no email (record + print only); cancel needs a reason;
+    line- and order-level close-short is built in the backend (screens arrive with receiving);
+    `on_order_qty` is added at confirm and requires an existing product/warehouse link;
+    list screen carries server KPI tiles, received % and CSV export; attachments checker wired
+    (`backend/app/domains/purchasing/orders/`; screens under
+    `frontend/src/features/purchasing/`).
+  - 27 Alembic revisions (`backend/alembic/versions/`). The backend and Playwright suites
+    pass (full suites green at the last verified run, including 387 Playwright tests).
+- **Next:** stage 5 — 15 (sales orders) is the next unblocked build (14 pricing is done);
+  23 (bulk master data import) is independently available. 08 (lots/serials) needs
+  DEC-05/DEC-06, 18 (forecasting) needs DEC-08/DEC-12, 20 (stock counts) needs DEC-13.
+  The sales section of the frontend navigation is still stubs.
 - **Canonical requirements:** [`docs/00-domain/ERP_DOMAIN_MODEL.md`](docs/00-domain/ERP_DOMAIN_MODEL.md).
 - **Entry point:** [`docs/README.md`](docs/README.md).
 - **Backend:** [`backend/`](backend/) — FastAPI app with the platform, identity, catalog and

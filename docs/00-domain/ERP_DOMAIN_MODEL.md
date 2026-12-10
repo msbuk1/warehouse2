@@ -62,7 +62,7 @@ flowchart LR
 | ID | Rule | Tag |
 |---|---|---|
 | X-07 | Business documents follow explicit state machines. A status is changed only by a named command (`enter`, `release`, `acknowledge`, `confirm`, `allocate`, `post`, `receive`, `ship`, `issue`, `close`, `void`, `reverse`), never by a generic status update. | `PROC` |
-| X-08 | Editable documents are editable only in their named editable state: `20 Entered` for purchase and sales orders, `DRAFT` for planning proposals. Event documents (GRNs, stock movements, stock adjustments, journals, invoices and payments) post/issue/record at entry and are immutable immediately. Stock count sessions have their own counting/approval workflow. Corrections use reversal, credit note or return documents. | `INV` |
+| X-08 | Editable documents are editable only in their named editable states: for purchase orders `10 Planned` (work-in-progress; incomplete allowed), `20 Entered` and `30 Confirmed` (editing a confirmed order keeps status 30 and adjusts on-order; re-sending the confirmation is the user's responsibility), locking from `40` onward; `20 Entered` for sales orders; `DRAFT` for planning proposals. Event documents (GRNs, stock movements, stock adjustments, journals, invoices and payments) post/issue/record at entry and are immutable immediately. Stock count sessions have their own counting/approval workflow. Corrections use reversal, credit note or return documents. | `INV` |
 | X-09 | Document numbers are unique, human-readable and never reused: `PREFIX-YYYYMMDD-NNN`, generated per type and day. Creation consumes the number; cancellation does not release it. | `INV` |
 | X-10 | Every command is idempotent. State-changing requests carry an idempotency key; retries return the original result. | `INV` |
 | X-11 | Editable aggregates carry a version/ETag. Concurrent edits fail with `409` rather than overwriting silently. | `INV` |
@@ -90,7 +90,7 @@ flowchart LR
 | X-23 | Reports are read-only, currency-consistent, paginated and generated from posted records only. Long exports are asynchronous jobs. | `PROC` |
 | X-24 | Data retention and backups are defined per record class; financial and audit records are retained according to UK statutory requirements. | `POL` |
 | X-25 | Purchase and sales orders share stable status codes with gaps: `10 Planned`, `20 Entered`, `30 Confirmed/Acknowledged`, `40–70` document-specific fulfilment states, `90 Closed`, `99 Cancelled`. Codes are never renumbered; each document type defines its labels and allowed transitions. | `PROC` |
-| X-26 | Approval is a separate record — pending, approved or rejected, with actor, timestamp, threshold and reason — not a status and not a boolean. It applies only to purchase/sales order confirmation, planned PO release and stock count approval. Event documents (GRNs, stock movements, adjustments, journals, invoices, payments) post on entry and are corrected by reversal; they have no approval gate. | `POL` |
+| X-26 | Approval is a separate record — pending, approved or rejected, with actor, timestamp, threshold and reason — not a status and not a boolean. It applies only to purchase/sales order confirmation, planned PO release and stock count approval. Event documents (GRNs, stock movements, adjustments, journals, invoices, payments) post on entry and are corrected by reversal; they have no approval gate. Purchase-order confirmation currently applies **no approval check**; an approval gate applies only if an approval matrix is introduced later. | `POL` |
 | X-27 | Every generated document line references the source document line it fulfils, bills or corrects, not just the source header. The link is immutable after posting and the child line must belong to the source header. Parent quantity counters are rollups of the child lines, which are authoritative. Reversals, credit notes and returns link to the document they correct; payments link to invoices through allocations. A read-only `document_chain` view exposes upstream and downstream links; it is derived from the typed links, never written directly. | `INV` |
 | X-28 | Sales and purchase orders support header charges. A charge definition sets the side (`SALES`/`PURCHASE`), basis (`FLAT`/`WEIGHT`/`VOLUME`), `applies_per` (`ORDER` or the side’s fulfilment document: `SHIPMENT`/`RECEIPT`), rate, default VAT code and account role. A document charge snapshots the definition and calculates its basis quantity from stock lines (quantity × product unit weight/volume; flat = 1), applies the rate, rounds to 2 dp and carries its own VAT. Order-level charges are billed once; fulfilment-level charges recalculate on the shipped or received quantity. The effective account is resolved through 06A with the charge definition as a dimension and is visible on the definition; the journal snapshots the account and rule trace. | `CALC` |
 | X-29 | Bulk import accepts CSV only (UTF-8, header row; Excel files are saved as CSV). Each file is a batch: the whole file is validated before anything is written, errors carry the row number and field, a dry run reports the outcome without writing, a valid batch commits atomically, and replaying the same checksum is idempotent. Every batch records actor, file name, checksum, row counts and outcome. Nothing is written by loading the database directly; imported rows go through the owning entity's normal commands. | `PROC` |
@@ -601,10 +601,10 @@ flowchart LR
 |---|---|---|
 | P2P-01 | A supplier must be active and have payment terms, tax status and (optionally) banking details. Bank details require `partners:banking:view` to read and `partners:banking:edit` to change. | `INV` |
 | P2P-02 | A purchase order requires an active supplier, a warehouse, at least one line, positive quantity, unit cost and valid UoM/VAT. | `INV` |
-| P2P-03 | PO number is generated when the PO record is created and never reused. Status `20 Entered` is editable; after `30 Confirmed`, changes require a revision or cancellation/reissue. | `PROC` |
-| P2P-04 | PO status: `10 Planned → 20 Entered → 30 Confirmed → 40 Partially Received → 50 Received → 90 Closed`; `99 Cancelled` from 10/20/30 with no receipts. `30 Confirmed` means the confirmation has been sent to the supplier and approval has been granted where required. Invoice matching and payment are tracked on the purchase invoice, not as PO statuses. | `PROC` |
+| P2P-03 | PO number is generated when the PO record is created and never reused. Statuses `10 Planned` (work-in-progress, incomplete allowed), `20 Entered` and `30 Confirmed` are editable; a confirmed order stays at 30 when edited (on-order is adjusted and the change audited; re-sending the confirmation is the user's responsibility) and locks from `40` onward. | `PROC` |
+| P2P-04 | PO status: `10 Planned → 20 Entered → 30 Confirmed → 40 Partially Received → 50 Received → 90 Closed`; `99 Cancelled` from 10/20/30 with no receipts. `30 Confirmed` means confirmation has been recorded (sending/printing is the user's action); no approval check is applied at confirmation in the current slice — approval applies only if an approval matrix is introduced later (X-26). Invoice matching and payment are tracked on the purchase invoice, not as PO statuses. | `PROC` |
 | P2P-05 | A supplier invoice cannot be recorded before receipt has started: the PO must be `40 Partially Received` or `50 Received`. Receiving is the evidence of supply, not the PO itself. Exception for non-stock (`SERVICE`/`CHARGE`) lines: see GLD-08. | `PROC` |
-| P2P-06 | Planned POs are replenishment proposals owned by P2I and are separate records from purchase orders. Releasing a planned PO creates a purchase order at `20 Entered`, records the link and moves the planned PO to `ORDERED` (ADR-0008). A purchase order in `10 Planned` is an order created before entry; it is not a planned PO and cannot be released. | `PROC` |
+| P2P-06 | Planned POs are replenishment proposals owned by P2I and are separate records from purchase orders. Releasing a planned PO creates a purchase order at `20 Entered`, records the link and moves the planned PO to `ORDERED` (ADR-0008). A purchase order in `10 Planned` is an order created before entry; it is not a planned PO and cannot be released. A `10 Planned` purchase order may be incomplete (supplier, warehouse and lines optional) as editable work-in-progress; the `enter` command (10 → 20) applies full validation. | `PROC` |
 | P2P-07 | PO lines snapshot UoM, unit cost, VAT rate and expected date. Receipts compare against the PO line, not the current product master. | `INV` |
 | P2P-08 | The expected total is recomputed from lines; the client does not supply authoritative totals. | `INV` |
 
@@ -643,12 +643,13 @@ flowchart LR
 |---|---|---|---|
 | 10 Planned | enter | 20 Entered | valid supplier and lines |
 | 10 Planned | cancel | 99 Cancelled | — |
-| 20 Entered | confirm | 30 Confirmed | approval granted where required; valid supplier/lines; sends the confirmation |
+| 20 Entered | plan | 10 Planned | demote so incomplete work can be saved; no completeness validation |
+| 20 Entered | confirm | 30 Confirmed | valid supplier/lines; records confirmed_by/at (no approval check in this slice) |
 | 20 Entered | cancel | 99 Cancelled | — |
 | 30 Confirmed | partial receipt | 40 Partially Received | receipt posted |
 | 30 Confirmed / 40 Partially Received | full receipt | 50 Received | all lines received within tolerance |
 | 30 Confirmed | cancel | 99 Cancelled | no receipts |
-| 40 Partially Received | close short | 90 Closed | remaining lines cancelled/waived, reason recorded; no approval |
+| 30 Confirmed / 40 Partially Received | close short (line or order) | 90 Closed when every line is received or closed | whole open remainder per line, reason recorded; no approval |
 | 50 Received | close | 90 Closed | invoices recorded or explicitly waived |
 | 90 / 99 | — | — | terminal |
 
@@ -674,7 +675,7 @@ Created and recorded in one command; no draft or approval state.
 ### 5.8 P2P calculations
 
 ```text
-expected_total = Σ round(qty × unit_cost, 2)
+expected_total (grand) = Σ round(qty × unit_cost × (1 − discount_pct/100), 2) + Σ line VAT + Σ charge effective amounts + Σ charge VAT (line, VAT and charge amounts each rounded to 2 dp HALF_UP; document totals are sums of the rounded amounts, X-03)
 received_status = received_qty vs ordered_qty (with tolerance)
 price_variance = (invoice_unit_cost − po_unit_cost) × invoiced_qty
 on_time = receipt_date ≤ promised_date

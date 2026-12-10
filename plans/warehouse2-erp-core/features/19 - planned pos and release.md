@@ -28,8 +28,9 @@
   `10 Planned`) cannot be released through this feature; release applies only to approved planned
   POs.
 - **On order.** `on_order` is updated transactionally when POs are confirmed, received, cancelled or
-  closed. It is never manually editable except through an audited correction. The release
-  transaction keeps `on_order` consistent with the new PO.
+  closed. It is never manually editable except through an audited correction. Release creates the
+  PO at `20 Entered` and does **not** change `on_order` — the quantity is added when the PO is
+  confirmed, per P2I-14.
 - **UI:** planned-PO list and form, approval panel, release confirmation showing the resulting PO,
   and a link between the proposal and the PO. Show the supplier and warehouse on the header only.
 
@@ -46,8 +47,9 @@
    blocked; choose one and enforce it consistently.
 4. Implement `release(planned_po_id)` as a single transactional command: lock the proposal, verify
    `APPROVED`, create the PO at `20 Entered`, copy header and line snapshots with each PO line
-   storing its source planned-PO line, link both headers, set `ORDERED`, update `on_order`, audit
-   and emit the event. On retry, return the existing PO.
+   storing its source planned-PO line, link both headers, set `ORDERED`, audit and emit the event.
+   Release does not touch `on_order` (it changes at confirm, per P2I-14). On retry, return the
+   existing PO.
 5. Do not add a conversion back from PO to planned PO. Cancellation of the PO leaves the proposal
    `ORDERED` and does not reopen it.
 6. Add permission scopes such as `planning:plannedpo:view/create/edit/approve/release/cancel`.
@@ -63,7 +65,7 @@
    - `test_P2I_12_release_is_idempotent`
    - `test_P2I_13_planned_po_has_header_and_lines_only`
    - `test_P2I_13_multi_product_planned_po_shares_supplier_and_warehouse`
-   - `test_P2I_14_on_order_updated_with_release`
+   - `test_P2I_14_on_order_not_changed_by_release`
    - `test_P2I_14_on_order_is_not_manually_editable`
    - `test_P2P_06_po_in_10_planned_cannot_be_released`
    - `test_X_27_released_po_line_references_planned_po_line`
@@ -80,7 +82,7 @@
       and links both records.
 - [ ] Repeated release is idempotent and never creates a second PO.
 - [ ] A PO in `10 Planned` cannot be released through this feature.
-- [ ] `on_order` stays consistent and is not manually editable.
+- [ ] `on_order` is unchanged by release (it changes at confirm) and is not manually editable.
 - [ ] Released proposals cannot be reopened; cancelling the PO does not reverse the conversion.
 - [ ] UI matches `DESIGN.md`; backend and frontend quality gates pass, including the migration
       round trip.
