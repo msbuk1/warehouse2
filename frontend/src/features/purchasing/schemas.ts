@@ -1,0 +1,315 @@
+import { z } from "zod";
+
+import {
+  compareDecimalStrings,
+  normalizeMoney2dp,
+} from "@/features/ledger/format";
+
+/**
+ * Decimal-string validation and line maths for purchase orders (feature
+ * 09). Quantities and costs allow at most 4 decimal places; every check
+ * and calculation runs on the trimmed text with scaled BigInt integers
+ * (the ledger helpers) — never through a binary float.
+ */
+
+const DECIMAL_TEXT = /^\d+(\.\d{1,4})?$/;
+
+export function isDecimalText(value: string): boolean {
+  return DECIMAL_TEXT.test(value.trim());
+}
+
+export function isValidQuantityText(value: string): boolean {
+  return isDecimalText(value);
+}
+
+export function isPositiveQuantity(value: string): boolean {
+  const text = value.trim();
+  return isDecimalText(text) && compareDecimalStrings(text, "0") > 0;
+}
+
+/** Unit cost: valid text and >= 0 (the unsigned pattern guarantees >= 0). */
+export function isValidUnitCost(value: string): boolean {
+  return isDecimalText(value);
+}
+
+/** Discount percent: valid text between 0 and 100 inclusive. */
+export function isValidDiscountPercent(value: string): boolean {
+  const text = value.trim();
+  return (
+    isDecimalText(text) &&
+    compareDecimalStrings(text, "100") <= 0
+  );
+}
+
+export function isValidDateText(value: string): boolean {
+  return /^\d{4}-\d{2}-\d{2}$/.test(value.trim());
+}
+
+// ---------------------------------------------------------------------------
+// Exact decimal multiplication on scaled BigInt integers (string math).
+// ---------------------------------------------------------------------------
+
+function parseScaled(value: string): { scaled: bigint; scale: number } | null {
+  const match = /^(-?)(\d*)(?:\.(\d*))?$/.exec(value.trim());
+  if (!match) {
+    return null;
+  }
+  const [, sign, integerRaw, fractionRaw = ""] = match;
+  if (integerRaw === "" && fractionRaw === "") {
+    return null;
+  }
+  const digits = `${integerRaw || "0"}${fractionRaw}`.replace(/^0+(?=\d)/, "");
+  const scaled = BigInt(digits === "" ? "0" : digits);
+  return { scaled: sign === "-" ? -scaled : scaled, scale: fractionRaw.length };
+}
+
+function fromScaled(scaled: bigint, scale: number): string {
+  const negative = scaled < 0n;
+  let digits = (negative ? -scaled : scaled).toString();
+  if (scale === 0) {
+    return `${negative ? "-" : ""}${digits}`;
+  }
+  digits = digits.padStart(scale + 1, "0");
+  const integer = digits.slice(0, -scale) || "0";
+  const fraction = digits.slice(-scale);
+  return `${negative ? "-" : ""}${integer}.${fraction}`;
+}
+
+/** Exact product of two decimal strings (no rounding). */
+export function multiplyDecimalStrings(a: string, b: string): string {
+  const left = parseScaled(a);
+  const right = parseScaled(b);
+  if (!left || !right) {
+    return "0";
+  }
+  return fromScaled(left.scaled * right.scaled, left.scale + right.scale);
+}
+
+/**
+ * Discounted line net: qty × unit cost × (1 − discount/100), rounded
+ * half-up to 2dp exactly like the server's round_line_money.
+ */
+export function lineNetAmount(
+  quantity: string,
+  unitCost: string,
+  discountPercent: string,
+): string {
+  const qty = quantity.trim();
+  const cost = unitCost.trim();
+  const disc = discountPercent.trim() || "0";
+  if (!isDecimalText(qty) || !isDecimalText(cost) || !isDecimalText(disc)) {
+    return "0";
+  }
+  const percentRemaining = subtractFrom100(disc);
+  const exact = multiplyDecimalStrings(
+    multiplyDecimalStrings(qty, cost),
+    multiplyDecimalStrings(percentRemaining, "0.01"),
+  );
+  return normalizeMoney2dp(exact);
+}
+
+function subtractFrom100(value: string): string {
+  const parsed = parseScaled(value);
+  if (!parsed) {
+    return "100";
+  }
+  const scale = Math.max(2, parsed.scale);
+  const hundred = 100n * 10n ** BigInt(scale);
+  const scaled = parsed.scaled * 10n ** BigInt(scale - parsed.scale);
+  return fromScaled(hundred - scaled, scale);
+}
+
+/** VAT on a net amount at a percent rate, rounded half-up to 2dp. */
+export function vatAmount(net: string, ratePct: string): string {
+  const exact = multiplyDecimalStrings(
+    multiplyDecimalStrings(net, ratePct),
+    "0.01",
+  );
+  return normalizeMoney2dp(exact);
+}
+
+/** Received % (decimal string) as a 0dp half-up label plus a bar width. */
+export function formatReceivedPercent(value: string): {
+  label: string;
+  width: number;
+} {
+  const parsed = parseScaled(value.trim());
+  if (!parsed || parsed.scaled <= 0n) {
+    return { label: "0%", width: 0 };
+  }
+  const divisor = 10n ** BigInt(parsed.scale);
+  let rounded = parsed.scaled / divisor;
+  const remainder = parsed.scaled % divisor;
+  if (remainder * 2n >= divisor) {
+    rounded += 1n;
+  }
+  const clamped = rounded > 100n ? 100n : rounded;
+  return { label: `${clamped.toString()}%`, width: Number(clamped) };
+}
+
+// ---------------------------------------------------------------------------
+// Document assessment (checks rail + row errors).
+// ---------------------------------------------------------------------------
+
+export interface PurchaseOrderAssessmentLine {
+  productId: string;
+  quantity: string;
+  unitCost: string;
+  discountPercent: string;
+  expectedDate: string;
+}
+
+export interface PurchaseOrderAssessment {
+  supplierOk: boolean;
+  warehouseOk: boolean;
+  linesOk: boolean;
+  quantitiesOk: boolean;
+  expectedOk: boolean;
+  strictOk: boolean;
+  pickedCount: number;
+  lineQuantityError: boolean[];
+  lineCostError: boolean[];
+  lineDiscountError: boolean[];
+  lineExpectedError: boolean[];
+}
+
+export function isPickedLine(line: PurchaseOrderAssessmentLine): boolean {
+  return Boolean(line.productId);
+}
+
+export function assessPurchaseOrder(input: {
+  supplierId: string;
+  warehouseId: string;
+  lines: PurchaseOrderAssessmentLine[];
+}): PurchaseOrderAssessment {
+  const pickedIndexes: number[] = [];
+  const lineQuantityError: boolean[] = [];
+  const lineCostError: boolean[] = [];
+  const lineDiscountError: boolean[] = [];
+  const lineExpectedError: boolean[] = [];
+
+  input.lines.forEach((line, index) => {
+    const picked = isPickedLine(line);
+    if (picked) {
+      pickedIndexes.push(index);
+    }
+    lineQuantityError[index] = picked && !isPositiveQuantity(line.quantity);
+    lineCostError[index] = picked && !isValidUnitCost(line.unitCost);
+    lineDiscountError[index] =
+      picked &&
+      line.discountPercent.trim() !== "" &&
+      !isValidDiscountPercent(line.discountPercent);
+    lineExpectedError[index] =
+      picked && !isValidDateText(line.expectedDate);
+  });
+
+  const supplierOk = Boolean(input.supplierId);
+  const warehouseOk = Boolean(input.warehouseId);
+  const linesOk = pickedIndexes.length > 0;
+  const quantitiesOk =
+    linesOk &&
+    pickedIndexes.every(
+      (index) =>
+        !lineQuantityError[index] &&
+        !lineCostError[index] &&
+        !lineDiscountError[index],
+    );
+  const expectedOk =
+    linesOk && pickedIndexes.every((index) => !lineExpectedError[index]);
+
+  return {
+    supplierOk,
+    warehouseOk,
+    linesOk,
+    quantitiesOk,
+    expectedOk,
+    strictOk: supplierOk && warehouseOk && linesOk && quantitiesOk && expectedOk,
+    pickedCount: pickedIndexes.length,
+    lineQuantityError,
+    lineCostError,
+    lineDiscountError,
+    lineExpectedError,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Zod mirror of the backend rules (strict when the intended status is
+// Entered or Confirmed; Planned tolerates an incomplete header/lines).
+// ---------------------------------------------------------------------------
+
+const lineSchema = z.object({
+  productId: z.string(),
+  quantity: z.string(),
+  unitCost: z.string(),
+  discountPercent: z.string(),
+  expectedDate: z.string(),
+});
+
+export const purchaseOrderFormSchema = z
+  .object({
+    intendedStatus: z.union([z.literal(10), z.literal(20), z.literal(30)]),
+    supplierId: z.string(),
+    warehouseId: z.string(),
+    orderDate: z.string(),
+    lines: z.array(lineSchema),
+  })
+  .superRefine((values, ctx) => {
+    const strict = values.intendedStatus >= 20;
+    if (strict && !values.supplierId) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["supplierId"],
+        message: "SUPPLIER IS REQUIRED.",
+      });
+    }
+    if (strict && !values.warehouseId) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["warehouseId"],
+        message: "WAREHOUSE IS REQUIRED.",
+      });
+    }
+    const picked = values.lines.filter((line) => line.productId);
+    if (strict && picked.length === 0) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["lines"],
+        message: "AT LEAST ONE LINE IS REQUIRED.",
+      });
+    }
+    picked.forEach((line, index) => {
+      if (!isPositiveQuantity(line.quantity)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["lines", index, "quantity"],
+          message: `LINE ${index + 1}: QUANTITY MUST BE GREATER THAN ZERO.`,
+        });
+      }
+      if (!isValidUnitCost(line.unitCost)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["lines", index, "unitCost"],
+          message: `LINE ${index + 1}: UNIT COST MUST BE 0 OR MORE.`,
+        });
+      }
+      if (
+        line.discountPercent.trim() !== "" &&
+        !isValidDiscountPercent(line.discountPercent)
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["lines", index, "discountPercent"],
+          message: `LINE ${index + 1}: DISCOUNT MUST BE BETWEEN 0 AND 100.`,
+        });
+      }
+      if (strict && !isValidDateText(line.expectedDate)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["lines", index, "expectedDate"],
+          message: `LINE ${index + 1}: EXPECTED DATE IS REQUIRED.`,
+        });
+      }
+    });
+  });
+
+export type PurchaseOrderFormValues = z.infer<typeof purchaseOrderFormSchema>;

@@ -2405,6 +2405,167 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/purchase-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List purchase orders */
+        get: operations["list_purchase_orders_api_v1_purchase_orders_get"];
+        put?: never;
+        /** Create a purchase order */
+        post: operations["create_purchase_order_api_v1_purchase_orders_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-orders/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Export purchase orders as CSV
+         * @description CSV of the explicit ids, or of the filtered set when no ids are given.
+         *
+         *     Read-only, so no Idempotency-Key: replaying the same request always
+         *     produces the same file for the same data.
+         */
+        post: operations["export_purchase_orders_api_v1_purchase_orders_export_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-orders/{purchase_order_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one purchase order */
+        get: operations["get_purchase_order_api_v1_purchase_orders__purchase_order_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update a purchase order */
+        patch: operations["update_purchase_order_api_v1_purchase_orders__purchase_order_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/purchase-orders/{purchase_order_id}/enter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Enter a Planned purchase order */
+        post: operations["enter_purchase_order_api_v1_purchase_orders__purchase_order_id__enter_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-orders/{purchase_order_id}/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Return an Entered purchase order to Planned */
+        post: operations["plan_purchase_order_api_v1_purchase_orders__purchase_order_id__plan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-orders/{purchase_order_id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm a purchase order */
+        post: operations["confirm_purchase_order_api_v1_purchase_orders__purchase_order_id__confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-orders/{purchase_order_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel a purchase order */
+        post: operations["cancel_purchase_order_api_v1_purchase_orders__purchase_order_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-orders/{purchase_order_id}/close-short": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close a purchase order short */
+        post: operations["close_short_purchase_order_api_v1_purchase_orders__purchase_order_id__close_short_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-orders/{purchase_order_id}/lines/{line_id}/close-short": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close one purchase order line short */
+        post: operations["close_short_purchase_order_line_api_v1_purchase_orders__purchase_order_id__lines__line_id__close_short_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/price-lists": {
         parameters: {
             query?: never;
@@ -6083,6 +6244,472 @@ export interface components {
             allow_negative_stock?: boolean | null;
             /** Default Location Id */
             default_location_id?: string | null;
+        };
+        /**
+         * PurchaseOrderChargeOut
+         * @description One snapshotted header charge with its effective amount and VAT.
+         */
+        PurchaseOrderChargeOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Line Number */
+            line_number: number;
+            /** Charge Definition Id */
+            charge_definition_id: string | null;
+            /** Definition Code */
+            definition_code: string;
+            /** Definition Name */
+            definition_name: string | null;
+            /** Side */
+            side: string;
+            /** Basis */
+            basis: string;
+            /** Applies Per */
+            applies_per: string;
+            /** Rate */
+            rate: string;
+            /** Basis Quantity */
+            basis_quantity: string;
+            /** Amount */
+            amount: string;
+            /** Vat Code Id */
+            vat_code_id: string | null;
+            /** Vat Rate Pct */
+            vat_rate_pct: string | null;
+            /** Account Role */
+            account_role: string;
+            /** Resolved Account Id */
+            resolved_account_id: string | null;
+            /** Determination Rule Id */
+            determination_rule_id: string | null;
+            /** Override Amount */
+            override_amount: string | null;
+            /** Override Reason */
+            override_reason: string | null;
+            /** Override By */
+            override_by: string | null;
+            /** Override At */
+            override_at: string | null;
+            /** Is Overridden */
+            is_overridden: boolean;
+            /** Effective Amount */
+            effective_amount: string;
+            /** Vat Amount */
+            vat_amount: string;
+            /** Gross Amount */
+            gross_amount: string;
+        };
+        /**
+         * PurchaseOrderChargeRequest
+         * @description One header charge input, mirroring the charges panel's snapshot contract.
+         */
+        PurchaseOrderChargeRequest: {
+            /**
+             * Charge Definition Id
+             * Format: uuid
+             */
+            charge_definition_id: string;
+            /** Override Amount */
+            override_amount?: number | string | null;
+            /** Override Reason */
+            override_reason?: string | null;
+            /** Is Overridden */
+            is_overridden?: boolean | null;
+        };
+        /**
+         * PurchaseOrderCommandRequest
+         * @description Empty body for enter/confirm commands.
+         */
+        PurchaseOrderCommandRequest: Record<string, never>;
+        /**
+         * PurchaseOrderCreateRequest
+         * @description Create a purchase order at 20 Entered (default) or 10 Planned.
+         */
+        PurchaseOrderCreateRequest: {
+            /**
+             * Initial Status
+             * @default 20
+             * @enum {integer}
+             */
+            initial_status: 10 | 20;
+            /** Supplier Id */
+            supplier_id?: string | null;
+            /** Warehouse Id */
+            warehouse_id?: string | null;
+            /** Order Date */
+            order_date?: string | null;
+            /** Payment Term Id */
+            payment_term_id?: string | null;
+            /** Reference */
+            reference?: string | null;
+            /** Lines */
+            lines?: components["schemas"]["PurchaseOrderLineRequest"][];
+            /** Charges */
+            charges?: components["schemas"]["PurchaseOrderChargeRequest"][];
+        };
+        /**
+         * PurchaseOrderExportRequest
+         * @description Export body: explicit ids win; otherwise the filtered set applies.
+         */
+        PurchaseOrderExportRequest: {
+            /** Ids */
+            ids?: string[] | null;
+            /** Status */
+            status?: number | null;
+            /** Supplier Id */
+            supplier_id?: string | null;
+            /** Warehouse Id */
+            warehouse_id?: string | null;
+            /** Search */
+            search?: string | null;
+            /** Date From */
+            date_from?: string | null;
+            /** Date To */
+            date_to?: string | null;
+        };
+        /**
+         * PurchaseOrderLineOut
+         * @description One order line with its frozen snapshots.
+         */
+        PurchaseOrderLineOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Line Number */
+            line_number: number;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Product Sku */
+            product_sku: string;
+            /** Product Description */
+            product_description: string;
+            /** Product Type Code */
+            product_type_code: string;
+            /**
+             * Uom Id
+             * Format: uuid
+             */
+            uom_id: string;
+            /** Uom Code */
+            uom_code: string;
+            /** Gross Weight Kg */
+            gross_weight_kg: string;
+            /** Unit Volume M3 */
+            unit_volume_m3: string;
+            /** Quantity */
+            quantity: string;
+            /** Unit Cost */
+            unit_cost: string;
+            /** Discount Percent */
+            discount_percent: string;
+            /** Expected Date */
+            expected_date: string | null;
+            /** Vat Code Id */
+            vat_code_id: string | null;
+            /** Vat Rate Pct */
+            vat_rate_pct: string | null;
+            /** Net Amount */
+            net_amount: string;
+            /** Vat Amount */
+            vat_amount: string;
+            /** Gross Amount */
+            gross_amount: string;
+            /** Quantity Received */
+            quantity_received: string;
+            /** Quantity Closed */
+            quantity_closed: string;
+            /** Closed By */
+            closed_by: string | null;
+            /** Closed At */
+            closed_at: string | null;
+            /** Close Reason */
+            close_reason: string | null;
+            /** Dimensions */
+            dimensions: {
+                [key: string]: unknown;
+            } | {
+                [key: string]: unknown;
+            }[] | null;
+            /** Source Document Type */
+            source_document_type: string | null;
+            /** Source Document Id */
+            source_document_id: string | null;
+            /** Source Line Id */
+            source_line_id: string | null;
+        };
+        /**
+         * PurchaseOrderLineRequest
+         * @description One order line; `id` echoes an existing line on PATCH (closed-line matching).
+         */
+        PurchaseOrderLineRequest: {
+            /** Id */
+            id?: string | null;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Quantity */
+            quantity: number | string;
+            /** Unit Cost */
+            unit_cost: number | string;
+            /**
+             * Discount Percent
+             * @default 0
+             */
+            discount_percent: number | string;
+            /** Expected Date */
+            expected_date?: string | null;
+            /** Vat Code Id */
+            vat_code_id?: string | null;
+            /** Dimensions */
+            dimensions?: {
+                [key: string]: unknown;
+            } | {
+                [key: string]: unknown;
+            }[] | null;
+        };
+        /**
+         * PurchaseOrderListOut
+         * @description One list row: header, totals and received percentage (no lines).
+         */
+        PurchaseOrderListOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Document Number */
+            document_number: string;
+            /** Status */
+            status: number;
+            /** Status Label */
+            status_label: string;
+            /** Version */
+            version: number;
+            /** Supplier Id */
+            supplier_id: string | null;
+            /** Supplier Code */
+            supplier_code: string | null;
+            /** Supplier Name */
+            supplier_name: string | null;
+            /** Warehouse Id */
+            warehouse_id: string | null;
+            /** Warehouse Code */
+            warehouse_code: string | null;
+            /** Warehouse Name */
+            warehouse_name: string | null;
+            /**
+             * Order Date
+             * Format: date
+             */
+            order_date: string;
+            /** Payment Term Id */
+            payment_term_id: string | null;
+            /** Reference */
+            reference: string | null;
+            /** Line Net Total */
+            line_net_total: string;
+            /** Line Vat Total */
+            line_vat_total: string;
+            /** Charge Net Total */
+            charge_net_total: string;
+            /** Charge Vat Total */
+            charge_vat_total: string;
+            /** Grand Total */
+            grand_total: string;
+            /**
+             * Received Pct
+             * @default 0
+             */
+            received_pct: string;
+            /** Earliest Expected Date */
+            earliest_expected_date?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * PurchaseOrderOut
+         * @description A purchase order header with lines, charges and recomputed totals.
+         */
+        PurchaseOrderOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Document Type */
+            document_type: string;
+            /** Document Number */
+            document_number: string;
+            /** Status */
+            status: number;
+            /** Status Label */
+            status_label: string;
+            /** Version */
+            version: number;
+            /** Currency Code */
+            currency_code: string;
+            /** Supplier Id */
+            supplier_id: string | null;
+            /** Supplier Code */
+            supplier_code: string | null;
+            /** Supplier Name */
+            supplier_name: string | null;
+            /** Supplier Address Line1 */
+            supplier_address_line1: string | null;
+            /** Supplier Address Line2 */
+            supplier_address_line2: string | null;
+            /** Supplier City */
+            supplier_city: string | null;
+            /** Supplier County */
+            supplier_county: string | null;
+            /** Supplier Postcode */
+            supplier_postcode: string | null;
+            /** Supplier Country Code */
+            supplier_country_code: string | null;
+            /** Warehouse Id */
+            warehouse_id: string | null;
+            /** Warehouse Code */
+            warehouse_code: string | null;
+            /** Warehouse Name */
+            warehouse_name: string | null;
+            /**
+             * Order Date
+             * Format: date
+             */
+            order_date: string;
+            /** Payment Term Id */
+            payment_term_id: string | null;
+            /** Payment Term Code */
+            payment_term_code?: string | null;
+            /** Reference */
+            reference: string | null;
+            /** Line Net Total */
+            line_net_total: string;
+            /** Line Vat Total */
+            line_vat_total: string;
+            /** Charge Net Total */
+            charge_net_total: string;
+            /** Charge Vat Total */
+            charge_vat_total: string;
+            /** Grand Total */
+            grand_total: string;
+            /**
+             * Received Pct
+             * @default 0
+             */
+            received_pct: string;
+            /** Earliest Expected Date */
+            earliest_expected_date?: string | null;
+            /** Confirmed By */
+            confirmed_by: string | null;
+            /** Confirmed At */
+            confirmed_at: string | null;
+            /** Cancelled By */
+            cancelled_by: string | null;
+            /** Cancelled At */
+            cancelled_at: string | null;
+            /** Cancel Reason */
+            cancel_reason: string | null;
+            /** Closed By */
+            closed_by: string | null;
+            /** Closed At */
+            closed_at: string | null;
+            /** Created By */
+            created_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Lines */
+            lines?: components["schemas"]["PurchaseOrderLineOut"][];
+            /** Charges */
+            charges?: components["schemas"]["PurchaseOrderChargeOut"][];
+        };
+        /**
+         * PurchaseOrderPageOut
+         * @description List envelope: paged rows plus the all-orders summary.
+         */
+        PurchaseOrderPageOut: {
+            /** Data */
+            data: components["schemas"]["PurchaseOrderListOut"][];
+            pagination: components["schemas"]["PageMeta"];
+            summary: components["schemas"]["PurchaseOrderSummaryOut"];
+        };
+        /**
+         * PurchaseOrderReasonRequest
+         * @description Cancel / close-short body; the service trims and requires non-empty.
+         */
+        PurchaseOrderReasonRequest: {
+            /** Reason */
+            reason: string;
+        };
+        /**
+         * PurchaseOrderSummaryOut
+         * @description Open-order league figures over ALL purchase orders (unfiltered).
+         */
+        PurchaseOrderSummaryOut: {
+            /** Open Po Count */
+            open_po_count: number;
+            /** Open Warehouse Count */
+            open_warehouse_count: number;
+            /** Value On Order */
+            value_on_order: string;
+            /** Late Count */
+            late_count: number;
+            /**
+             * Received This Month Total
+             * @default 0
+             */
+            received_this_month_total: string;
+            /**
+             * Received This Month Count
+             * @default 0
+             */
+            received_this_month_count: number;
+        };
+        /**
+         * PurchaseOrderUpdateRequest
+         * @description PATCH a purchase order; omitted fields are unchanged, lines/charges replace wholesale.
+         */
+        PurchaseOrderUpdateRequest: {
+            /** Supplier Id */
+            supplier_id?: string | null;
+            /** Warehouse Id */
+            warehouse_id?: string | null;
+            /** Order Date */
+            order_date?: string | null;
+            /** Payment Term Id */
+            payment_term_id?: string | null;
+            /** Reference */
+            reference?: string | null;
+            /** Lines */
+            lines?: components["schemas"]["PurchaseOrderLineRequest"][] | null;
+            /** Charges */
+            charges?: components["schemas"]["PurchaseOrderChargeRequest"][] | null;
         };
         /**
          * QuantityValidationOut
@@ -14352,6 +14979,445 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ValuationOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_purchase_orders_api_v1_purchase_orders_get: {
+        parameters: {
+            query?: {
+                status?: number | null;
+                supplier_id?: string | null;
+                warehouse_id?: string | null;
+                search?: string | null;
+                date_from?: string | null;
+                date_to?: string | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOrderPageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_purchase_order_api_v1_purchase_orders_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchaseOrderCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOrderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_purchase_orders_api_v1_purchase_orders_export_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchaseOrderExportRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_purchase_order_api_v1_purchase_orders__purchase_order_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                purchase_order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOrderOut"];
+                };
+            };
+            /** @description Purchase order not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_purchase_order_api_v1_purchase_orders__purchase_order_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                purchase_order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchaseOrderUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOrderOut"];
+                };
+            };
+            /** @description Purchase order not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    enter_purchase_order_api_v1_purchase_orders__purchase_order_id__enter_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                purchase_order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PurchaseOrderCommandRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOrderOut"];
+                };
+            };
+            /** @description Purchase order not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    plan_purchase_order_api_v1_purchase_orders__purchase_order_id__plan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                purchase_order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PurchaseOrderCommandRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOrderOut"];
+                };
+            };
+            /** @description Purchase order not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_purchase_order_api_v1_purchase_orders__purchase_order_id__confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                purchase_order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PurchaseOrderCommandRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOrderOut"];
+                };
+            };
+            /** @description Purchase order not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_purchase_order_api_v1_purchase_orders__purchase_order_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                purchase_order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchaseOrderReasonRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOrderOut"];
+                };
+            };
+            /** @description Purchase order not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    close_short_purchase_order_api_v1_purchase_orders__purchase_order_id__close_short_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                purchase_order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchaseOrderReasonRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOrderOut"];
+                };
+            };
+            /** @description Purchase order not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    close_short_purchase_order_line_api_v1_purchase_orders__purchase_order_id__lines__line_id__close_short_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                purchase_order_id: string;
+                line_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchaseOrderReasonRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOrderOut"];
+                };
+            };
+            /** @description Purchase order or line not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
