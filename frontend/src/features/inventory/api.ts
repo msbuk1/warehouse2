@@ -1,0 +1,293 @@
+import { apiMutation, apiRequest } from "@/lib/api/client";
+
+/**
+ * Hand-written client for feature 07 (stock engine). The generated schema
+ * is stale for these endpoints until the coordinator regenerates it, so the
+ * fixed contract from `backend/app/domains/inventory/stock/{schemas,
+ * routes}.py` is modelled here. Paths are `/api/v1/stock/...`.
+ * Quantities and costs cross the API boundary as decimal strings end to
+ * end — never floats. `apiMutation` sends an `Idempotency-Key` (a fresh
+ * `crypto.randomUUID()` per call, i.e. per submit attempt), as the write
+ * routes require.
+ */
+
+export type StockMovementType = "IN" | "OUT" | "MOVE";
+export type StockLogMovementType = "IN" | "OUT" | "MOVE" | "ADJUST";
+export type MovementFormType = StockLogMovementType | "TRANSFER";
+export type StockDocumentStatus = "POSTED" | "REVERSED";
+
+export interface PageEnvelope<T> {
+  data: T[];
+  pagination: {
+    page: number;
+    page_size: number;
+    total: number;
+    pages: number;
+  };
+}
+
+export interface BalanceOut {
+  product_id: string;
+  sku: string;
+  product_name: string;
+  warehouse_id: string;
+  warehouse_code: string;
+  location_id: string;
+  location_code: string;
+  location_type: string;
+  on_hand: string;
+  allocated: string;
+  available: string;
+}
+
+export interface BalanceListParams {
+  page?: number;
+  pageSize?: number;
+  productId?: string;
+  warehouseId?: string;
+  locationId?: string;
+  negativeOnly?: boolean;
+}
+
+export interface ValuationRowOut {
+  product_id: string;
+  sku: string;
+  warehouse_id: string;
+  warehouse_code: string;
+  location_id: string;
+  location_code: string;
+  location_type: string;
+  on_hand: string;
+  allocated: string;
+  wac: string;
+  value: string;
+  negative_quantity: boolean;
+}
+
+export interface ValuationOut {
+  rows: ValuationRowOut[];
+  total: string;
+}
+
+export interface StockLogOut {
+  id: string;
+  product_id: string;
+  location_id: string;
+  lot_id: string | null;
+  quantity_delta: string;
+  movement_type: StockLogMovementType;
+  stock_document_id: string;
+  stock_document_line_id: string | null;
+  unit_cost: string | null;
+  source_type: string | null;
+  source_id: string | null;
+  created_by: string;
+  created_at: string;
+}
+
+export interface StockLogListParams {
+  page?: number;
+  pageSize?: number;
+  productId?: string;
+  locationId?: string;
+  movementType?: StockLogMovementType | "";
+  dateFrom?: string;
+  dateTo?: string;
+}
+
+export type StockDimensionValue =
+  | string
+  | {
+      dimension_id?: string;
+      dimension_code?: string;
+      value_id?: string;
+      value_code?: string;
+      source?: string;
+      [key: string]: unknown;
+    };
+
+export interface StockDocumentLineOut {
+  id: string;
+  line_number: number;
+  product_id: string;
+  source_location_id: string | null;
+  destination_location_id: string | null;
+  quantity: string;
+  counted_quantity: string | null;
+  unit_cost: string | null;
+  lot_id: string | null;
+  dimensions: StockDimensionValue[] | Record<string, unknown> | null;
+}
+
+export interface StockDocumentOut {
+  id: string;
+  document_number: string;
+  document_type: StockLogMovementType;
+  status: StockDocumentStatus;
+  warehouse_id: string;
+  source_type: string | null;
+  source_id: string | null;
+  reason: string | null;
+  reverses_id: string | null;
+  reversed_by_id: string | null;
+  journal_entry_id: string | null;
+  version: number;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+  lines: StockDocumentLineOut[];
+}
+
+export interface StockMovementLineInput {
+  product_id: string;
+  location_id?: string | null;
+  source_location_id?: string | null;
+  destination_location_id?: string | null;
+  quantity: string;
+  unit_cost?: string | null;
+}
+
+export interface StockMovementInput {
+  movement_type: StockMovementType;
+  warehouse_id: string;
+  lines: StockMovementLineInput[];
+  capacity_override?: boolean;
+}
+
+export interface StockTransferInput {
+  warehouse_id: string;
+  lines: StockMovementLineInput[];
+  capacity_override?: boolean;
+}
+
+export interface StockAdjustmentLineInput {
+  product_id: string;
+  location_id: string;
+  counted_quantity: string;
+}
+
+export interface StockAdjustmentInput {
+  warehouse_id: string;
+  reason: string;
+  lines: StockAdjustmentLineInput[];
+}
+
+const BASE = "/api/v1";
+
+function queryString(
+  params: Record<string, string | number | boolean | undefined | null>,
+): string {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== null && value !== "") {
+      search.set(key, String(value));
+    }
+  }
+  const text = search.toString();
+  return text ? `?${text}` : "";
+}
+
+/** Tolerates either the paginated envelope or a plain array payload. */
+function normalizePage<T>(payload: PageEnvelope<T> | T[]): PageEnvelope<T> {
+  if (Array.isArray(payload)) {
+    return {
+      data: payload,
+      pagination: {
+        page: 1,
+        page_size: payload.length > 0 ? payload.length : 20,
+        total: payload.length,
+        pages: 1,
+      },
+    };
+  }
+  return payload;
+}
+
+export function listBalances(
+  params: BalanceListParams = {},
+  signal?: AbortSignal,
+): Promise<PageEnvelope<BalanceOut>> {
+  const query = queryString({
+    page: params.page,
+    page_size: params.pageSize,
+    product_id: params.productId || undefined,
+    warehouse_id: params.warehouseId || undefined,
+    location_id: params.locationId || undefined,
+    negative_only: params.negativeOnly || undefined,
+  });
+  return apiRequest<PageEnvelope<BalanceOut> | BalanceOut[]>(
+    `${BASE}/stock/balances${query}`,
+    { signal },
+  ).then(normalizePage);
+}
+
+export function getValuation(
+  params: { warehouseId?: string; asOf?: string } = {},
+  signal?: AbortSignal,
+): Promise<ValuationOut> {
+  const query = queryString({
+    warehouse_id: params.warehouseId || undefined,
+    as_of: params.asOf || undefined,
+  });
+  return apiRequest<ValuationOut>(`${BASE}/stock/valuation${query}`, {
+    signal,
+  });
+}
+
+export function listStockLog(
+  params: StockLogListParams = {},
+  signal?: AbortSignal,
+): Promise<PageEnvelope<StockLogOut>> {
+  const query = queryString({
+    page: params.page,
+    page_size: params.pageSize,
+    product_id: params.productId || undefined,
+    location_id: params.locationId || undefined,
+    movement_type: params.movementType || undefined,
+    from: params.dateFrom || undefined,
+    to: params.dateTo || undefined,
+  });
+  return apiRequest<PageEnvelope<StockLogOut> | StockLogOut[]>(
+    `${BASE}/stock/log${query}`,
+    { signal },
+  ).then(normalizePage);
+}
+
+export function getStockDocument(
+  documentId: string,
+  signal?: AbortSignal,
+): Promise<StockDocumentOut> {
+  return apiRequest<StockDocumentOut>(
+    `${BASE}/stock/documents/${documentId}`,
+    { signal },
+  );
+}
+
+export function postMovement(input: StockMovementInput): Promise<StockDocumentOut> {
+  return apiMutation<StockDocumentOut>(`${BASE}/stock/movements`, {
+    body: input,
+  });
+}
+
+export function postTransfer(input: StockTransferInput): Promise<StockDocumentOut> {
+  return apiMutation<StockDocumentOut>(`${BASE}/stock/transfers`, {
+    body: input,
+  });
+}
+
+export function postAdjustment(
+  input: StockAdjustmentInput,
+): Promise<StockDocumentOut> {
+  return apiMutation<StockDocumentOut>(`${BASE}/stock/adjustments`, {
+    body: input,
+  });
+}
+
+export function reverseStockDocument(
+  documentId: string,
+): Promise<StockDocumentOut> {
+  return apiMutation<StockDocumentOut>(
+    `${BASE}/stock/documents/${documentId}/reverse`,
+    { body: {} },
+  );
+}

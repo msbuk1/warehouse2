@@ -1,6 +1,9 @@
 export type NavPath =
   | "/"
   | "/inventory/products"
+  | "/inventory/stock"
+  | "/inventory/movements"
+  | "/inventory/movements/new"
   | "/master-data/uoms"
   | "/master-data/warehouses"
   | "/master-data/locations"
@@ -35,6 +38,8 @@ export type NavPath =
 export interface NavItem {
   label: string;
   to?: NavPath;
+  /** Optional search params for routes that preset from the query string. */
+  search?: Record<string, string>;
   count?: string;
   stub?: boolean;
 }
@@ -63,10 +68,14 @@ export const NAV_GROUPS: NavGroup[] = [
     key: "inventory",
     label: "Inventory",
     items: [
-      { label: "Stock", stub: true },
-      { label: "Movements", stub: true },
+      { label: "Stock", to: "/inventory/stock" },
+      { label: "Movements", to: "/inventory/movements" },
       { label: "Counts", stub: true },
-      { label: "Transfers", stub: true },
+      {
+        label: "Transfers",
+        to: "/inventory/movements/new",
+        search: { type: "TRANSFER" },
+      },
     ],
   },
   {

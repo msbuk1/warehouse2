@@ -2405,6 +2405,185 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/price-lists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List price lists */
+        get: operations["list_price_lists_api_v1_price_lists_get"];
+        put?: never;
+        /** Create a price list */
+        post: operations["create_price_list_api_v1_price_lists_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/price-lists/{price_list_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one price list */
+        get: operations["get_price_list_api_v1_price_lists__price_list_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update a price list */
+        patch: operations["update_price_list_api_v1_price_lists__price_list_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/price-lists/{price_list_id}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Deactivate a price list */
+        post: operations["deactivate_price_list_api_v1_price_lists__price_list_id__deactivate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customer-prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List customer prices */
+        get: operations["list_customer_prices_api_v1_customer_prices_get"];
+        put?: never;
+        /** Create a customer price */
+        post: operations["create_customer_price_api_v1_customer_prices_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customer-prices/{customer_price_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one customer price */
+        get: operations["get_customer_price_api_v1_customer_prices__customer_price_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update a customer price */
+        patch: operations["update_customer_price_api_v1_customer_prices__customer_price_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/customer-prices/{customer_price_id}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Deactivate a customer price */
+        post: operations["deactivate_customer_price_api_v1_customer_prices__customer_price_id__deactivate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/discounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List discounts */
+        get: operations["list_discounts_api_v1_discounts_get"];
+        put?: never;
+        /** Create a discount */
+        post: operations["create_discount_api_v1_discounts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/discounts/{discount_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one discount */
+        get: operations["get_discount_api_v1_discounts__discount_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update a discount */
+        patch: operations["update_discount_api_v1_discounts__discount_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/discounts/{discount_id}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Deactivate a discount */
+        post: operations["deactivate_discount_api_v1_discounts__discount_id__deactivate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pricing/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview a price resolution
+         * @description Resolve one line through ``PricingService`` without writing anything.
+         */
+        post: operations["preview_pricing_api_v1_pricing_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3260,13 +3439,15 @@ export interface components {
         };
         /**
          * CustomerGroupCreateRequest
-         * @description Create a customer group. The default price list arrives in feature 14.
+         * @description Create a customer group, optionally with its default price list.
          */
         CustomerGroupCreateRequest: {
             /** Code */
             code: string;
             /** Name */
             name: string;
+            /** Default Price List Id */
+            default_price_list_id?: string | null;
             /**
              * Is Active
              * @default true
@@ -3276,6 +3457,10 @@ export interface components {
         /**
          * CustomerGroupOut
          * @description A customer group as returned by the API.
+         *
+         *     ``default_price_list_id`` is the group's one default price list in v1
+         *     (feature 14, ADR-0026); the name is resolved by the pricing screens
+         *     from the price-list list, so only the id crosses this API.
          */
         CustomerGroupOut: {
             /**
@@ -3287,6 +3472,8 @@ export interface components {
             code: string;
             /** Name */
             name: string;
+            /** Default Price List Id */
+            default_price_list_id?: string | null;
             /** Is Active */
             is_active: boolean;
             /** Version */
@@ -3309,12 +3496,17 @@ export interface components {
         /**
          * CustomerGroupUpdateRequest
          * @description Change an editable customer-group field; omitted fields are unchanged.
+         *
+         *     ``default_price_list_id`` may be set to null explicitly (supplied field
+         *     wins over the omitted-means-unchanged rule, like the charges updates).
          */
         CustomerGroupUpdateRequest: {
             /** Code */
             code?: string | null;
             /** Name */
             name?: string | null;
+            /** Default Price List Id */
+            default_price_list_id?: string | null;
             /** Is Active */
             is_active?: boolean | null;
         };
@@ -3389,6 +3581,112 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /**
+         * CustomerPriceCreateRequest
+         * @description Create a negotiated customer price.
+         */
+        CustomerPriceCreateRequest: {
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Min Qty */
+            min_qty: number | string;
+            /** Unit Price */
+            unit_price: number | string;
+            /** Valid From */
+            valid_from?: string | null;
+            /** Valid To */
+            valid_to?: string | null;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+        };
+        /**
+         * CustomerPriceOut
+         * @description A negotiated customer price as returned by the API.
+         */
+        CustomerPriceOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
+            /** Customer Code */
+            customer_code: string | null;
+            /** Customer Name */
+            customer_name: string | null;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Product Code */
+            product_code: string | null;
+            /** Product Name */
+            product_name: string | null;
+            /** Min Qty */
+            min_qty: string;
+            /** Unit Price */
+            unit_price: string;
+            /** Valid From */
+            valid_from: string | null;
+            /** Valid To */
+            valid_to: string | null;
+            /** Is Active */
+            is_active: boolean;
+            /** Version */
+            version: number;
+            /** Created By */
+            created_by: string;
+            /** Updated By */
+            updated_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * CustomerPriceUpdateRequest
+         * @description Change editable customer-price fields; omitted fields are unchanged.
+         *
+         *     ``valid_from``/``valid_to`` supplied as null clear the bound.
+         */
+        CustomerPriceUpdateRequest: {
+            /** Customer Id */
+            customer_id?: string | null;
+            /** Product Id */
+            product_id?: string | null;
+            /** Min Qty */
+            min_qty?: number | string | null;
+            /** Unit Price */
+            unit_price?: number | string | null;
+            /** Valid From */
+            valid_from?: string | null;
+            /** Valid To */
+            valid_to?: string | null;
+            /** Is Active */
+            is_active?: boolean | null;
         };
         /**
          * CustomerUpdateRequest
@@ -3803,6 +4101,114 @@ export interface components {
             code?: string | null;
             /** Name */
             name?: string | null;
+            /** Is Active */
+            is_active?: boolean | null;
+        };
+        /**
+         * DiscountCreateRequest
+         * @description Create a discount; exactly the scope's target id must be supplied.
+         */
+        DiscountCreateRequest: {
+            /**
+             * Scope Type
+             * @enum {string}
+             */
+            scope_type: "PRODUCT" | "TYPE" | "CATEGORY";
+            /** Product Id */
+            product_id?: string | null;
+            /** Product Type Id */
+            product_type_id?: string | null;
+            /** Category Id */
+            category_id?: string | null;
+            /** Discount Pct */
+            discount_pct: number | string;
+            /** Valid From */
+            valid_from?: string | null;
+            /** Valid To */
+            valid_to?: string | null;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+        };
+        /**
+         * DiscountOut
+         * @description A percentage discount as returned by the API.
+         */
+        DiscountOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Scope Type
+             * @enum {string}
+             */
+            scope_type: "PRODUCT" | "TYPE" | "CATEGORY";
+            /** Product Id */
+            product_id: string | null;
+            /** Product Code */
+            product_code: string | null;
+            /** Product Name */
+            product_name: string | null;
+            /** Product Type Id */
+            product_type_id: string | null;
+            /** Product Type Name */
+            product_type_name: string | null;
+            /** Category Id */
+            category_id: string | null;
+            /** Category Name */
+            category_name: string | null;
+            /** Discount Pct */
+            discount_pct: string;
+            /** Valid From */
+            valid_from: string | null;
+            /** Valid To */
+            valid_to: string | null;
+            /** Is Active */
+            is_active: boolean;
+            /** Version */
+            version: number;
+            /** Created By */
+            created_by: string;
+            /** Updated By */
+            updated_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * DiscountUpdateRequest
+         * @description Change editable discount fields; omitted fields are unchanged.
+         *
+         *     The resulting (scope_type, target) pair must name exactly one target:
+         *     supply the new scope's id (other target ids clear with the scope) or
+         *     leave the scope untouched.
+         */
+        DiscountUpdateRequest: {
+            /** Scope Type */
+            scope_type?: ("PRODUCT" | "TYPE" | "CATEGORY") | null;
+            /** Product Id */
+            product_id?: string | null;
+            /** Product Type Id */
+            product_type_id?: string | null;
+            /** Category Id */
+            category_id?: string | null;
+            /** Discount Pct */
+            discount_pct?: number | string | null;
+            /** Valid From */
+            valid_from?: string | null;
+            /** Valid To */
+            valid_to?: string | null;
             /** Is Active */
             is_active?: boolean | null;
         };
@@ -4636,6 +5042,12 @@ export interface components {
             data: components["schemas"]["CustomerOut"][];
             pagination: components["schemas"]["PageMeta"];
         };
+        /** Page[CustomerPriceOut] */
+        Page_CustomerPriceOut_: {
+            /** Data */
+            data: components["schemas"]["CustomerPriceOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
         /** Page[DeterminationRuleOut] */
         Page_DeterminationRuleOut_: {
             /** Data */
@@ -4652,6 +5064,12 @@ export interface components {
         Page_DimensionValueOut_: {
             /** Data */
             data: components["schemas"]["DimensionValueOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
+        /** Page[DiscountOut] */
+        Page_DiscountOut_: {
+            /** Data */
+            data: components["schemas"]["DiscountOut"][];
             pagination: components["schemas"]["PageMeta"];
         };
         /** Page[FiscalYearOut] */
@@ -4706,6 +5124,12 @@ export interface components {
         Page_PeriodOut_: {
             /** Data */
             data: components["schemas"]["PeriodOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
+        /** Page[PriceListOut] */
+        Page_PriceListOut_: {
+            /** Data */
+            data: components["schemas"]["PriceListOut"][];
             pagination: components["schemas"]["PageMeta"];
         };
         /** Page[ProductBarcodeOut] */
@@ -4987,6 +5411,206 @@ export interface components {
             name: string;
             /** Description */
             description: string;
+        };
+        /**
+         * PriceListCreateRequest
+         * @description Create a price list with its quantity-break lines.
+         */
+        PriceListCreateRequest: {
+            /** Name */
+            name: string;
+            /** Valid From */
+            valid_from?: string | null;
+            /** Valid To */
+            valid_to?: string | null;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+            /** Lines */
+            lines?: components["schemas"]["PriceListLineInput"][];
+        };
+        /**
+         * PriceListLineInput
+         * @description One quantity-break line supplied on create or wholesale replace.
+         */
+        PriceListLineInput: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Min Qty */
+            min_qty: number | string;
+            /** Unit Price */
+            unit_price: number | string;
+            /** Valid From */
+            valid_from?: string | null;
+            /** Valid To */
+            valid_to?: string | null;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+        };
+        /**
+         * PriceListLineOut
+         * @description One quantity-break line of a price list as returned by the API.
+         */
+        PriceListLineOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Line Number */
+            line_number: number;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Product Code */
+            product_code: string | null;
+            /** Product Name */
+            product_name: string | null;
+            /** Min Qty */
+            min_qty: string;
+            /** Unit Price */
+            unit_price: string;
+            /** Valid From */
+            valid_from: string | null;
+            /** Valid To */
+            valid_to: string | null;
+            /** Is Active */
+            is_active: boolean;
+            /** Version */
+            version: number;
+            /** Created By */
+            created_by: string;
+            /** Updated By */
+            updated_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * PriceListOut
+         * @description A price list as returned by the API; lines ride along (feature 14).
+         */
+        PriceListOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Valid From */
+            valid_from: string | null;
+            /** Valid To */
+            valid_to: string | null;
+            /** Lines */
+            lines: components["schemas"]["PriceListLineOut"][];
+            /** Version */
+            version: number;
+            /** Created By */
+            created_by: string;
+            /** Updated By */
+            updated_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * PriceListUpdateRequest
+         * @description Change editable price-list fields; omitted fields are unchanged.
+         *
+         *     ``lines`` omitted means unchanged; supplied (even empty) replaces the
+         *     lines wholesale. ``valid_from``/``valid_to`` supplied as null clear the
+         *     bound (unbounded).
+         */
+        PriceListUpdateRequest: {
+            /** Name */
+            name?: string | null;
+            /** Valid From */
+            valid_from?: string | null;
+            /** Valid To */
+            valid_to?: string | null;
+            /** Is Active */
+            is_active?: boolean | null;
+            /** Lines */
+            lines?: components["schemas"]["PriceListLineInput"][] | null;
+        };
+        /**
+         * PricingPreviewOut
+         * @description The resolved price, discount and line total as decimal strings.
+         */
+        PricingPreviewOut: {
+            /** Unit Price */
+            unit_price: string;
+            /** Discount Pct */
+            discount_pct: string;
+            /** Line Total */
+            line_total: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "LINE_OVERRIDE" | "CUSTOMER_PRICE" | "HEADER_PRICE_LIST" | "GROUP_DEFAULT_PRICE_LIST" | "RETAIL_PRICE";
+            /** Matched Min Qty */
+            matched_min_qty: string | null;
+            /** Price List Id */
+            price_list_id: string | null;
+            /** Customer Price Id */
+            customer_price_id: string | null;
+        };
+        /**
+         * PricingPreviewRequest
+         * @description Preview one resolution without writing anything (O2C-15).
+         *
+         *     ``quantity`` is the sales-UoM quantity the breaks compare against
+         *     (O2C-38; conversion from stock quantity happens in order entry).
+         */
+        PricingPreviewRequest: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Customer Id */
+            customer_id?: string | null;
+            /** Quantity */
+            quantity: number | string;
+            /** Header Price List Id */
+            header_price_list_id?: string | null;
+            /**
+             * Document Date
+             * Format: date
+             */
+            document_date: string;
+            /** Line Override Price */
+            line_override_price?: number | string | null;
+            /** Line Override Discount Pct */
+            line_override_discount_pct?: number | string | null;
         };
         /**
          * ProductBarcodeCreateRequest
@@ -13728,6 +14352,619 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ValuationOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_price_lists_api_v1_price_lists_get: {
+        parameters: {
+            query?: {
+                search?: string | null;
+                is_active?: boolean | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_PriceListOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_price_list_api_v1_price_lists_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PriceListCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceListOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_price_list_api_v1_price_lists__price_list_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                price_list_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceListOut"];
+                };
+            };
+            /** @description Price list not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_price_list_api_v1_price_lists__price_list_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                price_list_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PriceListUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceListOut"];
+                };
+            };
+            /** @description Price list not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deactivate_price_list_api_v1_price_lists__price_list_id__deactivate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                price_list_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["_DeactivateBody"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceListOut"];
+                };
+            };
+            /** @description Price list not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_customer_prices_api_v1_customer_prices_get: {
+        parameters: {
+            query?: {
+                search?: string | null;
+                is_active?: boolean | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_CustomerPriceOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_customer_price_api_v1_customer_prices_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerPriceCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerPriceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_customer_price_api_v1_customer_prices__customer_price_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer_price_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerPriceOut"];
+                };
+            };
+            /** @description Customer price not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_customer_price_api_v1_customer_prices__customer_price_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer_price_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerPriceUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerPriceOut"];
+                };
+            };
+            /** @description Customer price not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deactivate_customer_price_api_v1_customer_prices__customer_price_id__deactivate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer_price_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["_DeactivateBody"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerPriceOut"];
+                };
+            };
+            /** @description Customer price not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_discounts_api_v1_discounts_get: {
+        parameters: {
+            query?: {
+                search?: string | null;
+                is_active?: boolean | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_DiscountOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_discount_api_v1_discounts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiscountCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_discount_api_v1_discounts__discount_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                discount_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscountOut"];
+                };
+            };
+            /** @description Discount not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_discount_api_v1_discounts__discount_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                discount_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiscountUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscountOut"];
+                };
+            };
+            /** @description Discount not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deactivate_discount_api_v1_discounts__discount_id__deactivate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                discount_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["_DeactivateBody"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscountOut"];
+                };
+            };
+            /** @description Discount not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_pricing_api_v1_pricing_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PricingPreviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PricingPreviewOut"];
+                };
+            };
+            /** @description Product, customer or price list not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

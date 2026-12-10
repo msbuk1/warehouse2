@@ -409,8 +409,21 @@ test("navigation is a single-open accordion and starts closed", async ({ page })
   );
   await expect(page.locator("#nav-panel-purchasing")).not.toContainText("[ 10 ]");
 
+  // Feature 07: Stock, Movements and Transfers are real links now; Counts
+  // is the remaining Inventory stub.
+  const inventoryPanel = page.locator("#nav-panel-inventory .nav-link");
+  await expect(
+    inventoryPanel.filter({ hasText: "Stock" }),
+  ).toHaveAttribute("href", "/inventory/stock");
+  await expect(
+    inventoryPanel.filter({ hasText: "Movements" }),
+  ).toHaveAttribute("href", "/inventory/movements");
+  await expect(
+    inventoryPanel.filter({ hasText: "Transfers" }),
+  ).toHaveAttribute("href", /\/inventory\/movements\/new\?type=TRANSFER/);
+
   const stub = page.locator("#nav-panel-inventory .nav-link.is-stub").first();
-  await expect(stub).toContainText("Stock");
+  await expect(stub).toContainText("Counts");
   await expect(stub).toHaveAttribute("aria-disabled", "true");
   await expect(stub).toHaveJSProperty("tagName", "SPAN");
 

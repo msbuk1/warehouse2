@@ -28,6 +28,7 @@ function navItem(item: NavItem, active: boolean, onNavigate: () => void) {
     <Link
       key={item.label}
       to={item.to}
+      search={item.search}
       className={cn("nav-link", active && "is-active")}
       aria-current={active ? "page" : undefined}
       onClick={onNavigate}

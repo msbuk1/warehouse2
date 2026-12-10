@@ -32,7 +32,9 @@ import { Route as AppFinanceSimulateRouteImport } from './routes/_app/finance/si
 import { Route as AppFinanceTemplatesRouteImport } from './routes/_app/finance/templates'
 import { Route as AppFinanceVatCodesRouteImport } from './routes/_app/finance/vat-codes'
 import { Route as AppFinanceWorkbenchRouteImport } from './routes/_app/finance/workbench'
+import { Route as AppInventoryMovementsRouteImport } from './routes/_app/inventory/movements'
 import { Route as AppInventoryProductsRouteImport } from './routes/_app/inventory/products'
+import { Route as AppInventoryStockRouteImport } from './routes/_app/inventory/stock'
 import { Route as AppMasterDataCustomerGroupsRouteImport } from './routes/_app/master-data/customer-groups'
 import { Route as AppMasterDataCustomersRouteImport } from './routes/_app/master-data/customers'
 import { Route as AppMasterDataLocationsRouteImport } from './routes/_app/master-data/locations'
@@ -74,9 +76,13 @@ import { Route as AppFinanceTemplatesNewRouteImport } from './routes/_app/financ
 import { Route as AppFinanceVatCodesIndexRouteImport } from './routes/_app/finance/vat-codes.index'
 import { Route as AppFinanceVatCodesVatCodeIdRouteImport } from './routes/_app/finance/vat-codes.$vatCodeId'
 import { Route as AppFinanceVatCodesNewRouteImport } from './routes/_app/finance/vat-codes.new'
+import { Route as AppInventoryDocumentsDocumentIdRouteImport } from './routes/_app/inventory/documents.$documentId'
+import { Route as AppInventoryMovementsIndexRouteImport } from './routes/_app/inventory/movements.index'
+import { Route as AppInventoryMovementsNewRouteImport } from './routes/_app/inventory/movements.new'
 import { Route as AppInventoryProductsIndexRouteImport } from './routes/_app/inventory/products.index'
 import { Route as AppInventoryProductsProductIdRouteImport } from './routes/_app/inventory/products.$productId'
 import { Route as AppInventoryProductsNewRouteImport } from './routes/_app/inventory/products.new'
+import { Route as AppInventoryStockIndexRouteImport } from './routes/_app/inventory/stock.index'
 import { Route as AppMasterDataCustomerGroupsIndexRouteImport } from './routes/_app/master-data/customer-groups.index'
 import { Route as AppMasterDataCustomerGroupsCustomerGroupIdRouteImport } from './routes/_app/master-data/customer-groups.$customerGroupId'
 import { Route as AppMasterDataCustomerGroupsNewRouteImport } from './routes/_app/master-data/customer-groups.new'
@@ -231,9 +237,19 @@ const AppFinanceWorkbenchRoute = AppFinanceWorkbenchRouteImport.update({
   path: '/finance/workbench',
   getParentRoute: () => AppRoute,
 } as any)
+const AppInventoryMovementsRoute = AppInventoryMovementsRouteImport.update({
+  id: '/inventory/movements',
+  path: '/inventory/movements',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppInventoryProductsRoute = AppInventoryProductsRouteImport.update({
   id: '/inventory/products',
   path: '/inventory/products',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppInventoryStockRoute = AppInventoryStockRouteImport.update({
+  id: '/inventory/stock',
+  path: '/inventory/stock',
   getParentRoute: () => AppRoute,
 } as any)
 const AppMasterDataCustomerGroupsRoute =
@@ -459,6 +475,24 @@ const AppFinanceVatCodesNewRoute = AppFinanceVatCodesNewRouteImport.update({
   path: '/new',
   getParentRoute: () => AppFinanceVatCodesRoute,
 } as any)
+const AppInventoryDocumentsDocumentIdRoute =
+  AppInventoryDocumentsDocumentIdRouteImport.update({
+    id: '/inventory/documents/$documentId',
+    path: '/inventory/documents/$documentId',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppInventoryMovementsIndexRoute =
+  AppInventoryMovementsIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AppInventoryMovementsRoute,
+  } as any)
+const AppInventoryMovementsNewRoute =
+  AppInventoryMovementsNewRouteImport.update({
+    id: '/new',
+    path: '/new',
+    getParentRoute: () => AppInventoryMovementsRoute,
+  } as any)
 const AppInventoryProductsIndexRoute =
   AppInventoryProductsIndexRouteImport.update({
     id: '/',
@@ -475,6 +509,11 @@ const AppInventoryProductsNewRoute = AppInventoryProductsNewRouteImport.update({
   id: '/new',
   path: '/new',
   getParentRoute: () => AppInventoryProductsRoute,
+} as any)
+const AppInventoryStockIndexRoute = AppInventoryStockIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppInventoryStockRoute,
 } as any)
 const AppMasterDataCustomerGroupsIndexRoute =
   AppMasterDataCustomerGroupsIndexRouteImport.update({
@@ -727,7 +766,9 @@ export interface FileRoutesByFullPath {
   '/finance/templates': typeof AppFinanceTemplatesRouteWithChildren
   '/finance/vat-codes': typeof AppFinanceVatCodesRouteWithChildren
   '/finance/workbench': typeof AppFinanceWorkbenchRoute
+  '/inventory/movements': typeof AppInventoryMovementsRouteWithChildren
   '/inventory/products': typeof AppInventoryProductsRouteWithChildren
+  '/inventory/stock': typeof AppInventoryStockRouteWithChildren
   '/master-data/customer-groups': typeof AppMasterDataCustomerGroupsRouteWithChildren
   '/master-data/customers': typeof AppMasterDataCustomersRouteWithChildren
   '/master-data/locations': typeof AppMasterDataLocationsRouteWithChildren
@@ -760,6 +801,8 @@ export interface FileRoutesByFullPath {
   '/finance/templates/new': typeof AppFinanceTemplatesNewRoute
   '/finance/vat-codes/$vatCodeId': typeof AppFinanceVatCodesVatCodeIdRoute
   '/finance/vat-codes/new': typeof AppFinanceVatCodesNewRoute
+  '/inventory/documents/$documentId': typeof AppInventoryDocumentsDocumentIdRoute
+  '/inventory/movements/new': typeof AppInventoryMovementsNewRoute
   '/inventory/products/$productId': typeof AppInventoryProductsProductIdRoute
   '/inventory/products/new': typeof AppInventoryProductsNewRoute
   '/master-data/customer-groups/$customerGroupId': typeof AppMasterDataCustomerGroupsCustomerGroupIdRoute
@@ -797,7 +840,9 @@ export interface FileRoutesByFullPath {
   '/finance/recurring/': typeof AppFinanceRecurringIndexRoute
   '/finance/templates/': typeof AppFinanceTemplatesIndexRoute
   '/finance/vat-codes/': typeof AppFinanceVatCodesIndexRoute
+  '/inventory/movements/': typeof AppInventoryMovementsIndexRoute
   '/inventory/products/': typeof AppInventoryProductsIndexRoute
+  '/inventory/stock/': typeof AppInventoryStockIndexRoute
   '/master-data/customer-groups/': typeof AppMasterDataCustomerGroupsIndexRoute
   '/master-data/customers/': typeof AppMasterDataCustomersIndexRoute
   '/master-data/locations/': typeof AppMasterDataLocationsIndexRoute
@@ -845,6 +890,8 @@ export interface FileRoutesByTo {
   '/finance/templates/new': typeof AppFinanceTemplatesNewRoute
   '/finance/vat-codes/$vatCodeId': typeof AppFinanceVatCodesVatCodeIdRoute
   '/finance/vat-codes/new': typeof AppFinanceVatCodesNewRoute
+  '/inventory/documents/$documentId': typeof AppInventoryDocumentsDocumentIdRoute
+  '/inventory/movements/new': typeof AppInventoryMovementsNewRoute
   '/inventory/products/$productId': typeof AppInventoryProductsProductIdRoute
   '/inventory/products/new': typeof AppInventoryProductsNewRoute
   '/master-data/customer-groups/$customerGroupId': typeof AppMasterDataCustomerGroupsCustomerGroupIdRoute
@@ -882,7 +929,9 @@ export interface FileRoutesByTo {
   '/finance/recurring': typeof AppFinanceRecurringIndexRoute
   '/finance/templates': typeof AppFinanceTemplatesIndexRoute
   '/finance/vat-codes': typeof AppFinanceVatCodesIndexRoute
+  '/inventory/movements': typeof AppInventoryMovementsIndexRoute
   '/inventory/products': typeof AppInventoryProductsIndexRoute
+  '/inventory/stock': typeof AppInventoryStockIndexRoute
   '/master-data/customer-groups': typeof AppMasterDataCustomerGroupsIndexRoute
   '/master-data/customers': typeof AppMasterDataCustomersIndexRoute
   '/master-data/locations': typeof AppMasterDataLocationsIndexRoute
@@ -922,7 +971,9 @@ export interface FileRoutesById {
   '/_app/finance/templates': typeof AppFinanceTemplatesRouteWithChildren
   '/_app/finance/vat-codes': typeof AppFinanceVatCodesRouteWithChildren
   '/_app/finance/workbench': typeof AppFinanceWorkbenchRoute
+  '/_app/inventory/movements': typeof AppInventoryMovementsRouteWithChildren
   '/_app/inventory/products': typeof AppInventoryProductsRouteWithChildren
+  '/_app/inventory/stock': typeof AppInventoryStockRouteWithChildren
   '/_app/master-data/customer-groups': typeof AppMasterDataCustomerGroupsRouteWithChildren
   '/_app/master-data/customers': typeof AppMasterDataCustomersRouteWithChildren
   '/_app/master-data/locations': typeof AppMasterDataLocationsRouteWithChildren
@@ -955,6 +1006,8 @@ export interface FileRoutesById {
   '/_app/finance/templates/new': typeof AppFinanceTemplatesNewRoute
   '/_app/finance/vat-codes/$vatCodeId': typeof AppFinanceVatCodesVatCodeIdRoute
   '/_app/finance/vat-codes/new': typeof AppFinanceVatCodesNewRoute
+  '/_app/inventory/documents/$documentId': typeof AppInventoryDocumentsDocumentIdRoute
+  '/_app/inventory/movements/new': typeof AppInventoryMovementsNewRoute
   '/_app/inventory/products/$productId': typeof AppInventoryProductsProductIdRoute
   '/_app/inventory/products/new': typeof AppInventoryProductsNewRoute
   '/_app/master-data/customer-groups/$customerGroupId': typeof AppMasterDataCustomerGroupsCustomerGroupIdRoute
@@ -992,7 +1045,9 @@ export interface FileRoutesById {
   '/_app/finance/recurring/': typeof AppFinanceRecurringIndexRoute
   '/_app/finance/templates/': typeof AppFinanceTemplatesIndexRoute
   '/_app/finance/vat-codes/': typeof AppFinanceVatCodesIndexRoute
+  '/_app/inventory/movements/': typeof AppInventoryMovementsIndexRoute
   '/_app/inventory/products/': typeof AppInventoryProductsIndexRoute
+  '/_app/inventory/stock/': typeof AppInventoryStockIndexRoute
   '/_app/master-data/customer-groups/': typeof AppMasterDataCustomerGroupsIndexRoute
   '/_app/master-data/customers/': typeof AppMasterDataCustomersIndexRoute
   '/_app/master-data/locations/': typeof AppMasterDataLocationsIndexRoute
@@ -1032,7 +1087,9 @@ export interface FileRouteTypes {
     | '/finance/templates'
     | '/finance/vat-codes'
     | '/finance/workbench'
+    | '/inventory/movements'
     | '/inventory/products'
+    | '/inventory/stock'
     | '/master-data/customer-groups'
     | '/master-data/customers'
     | '/master-data/locations'
@@ -1065,6 +1122,8 @@ export interface FileRouteTypes {
     | '/finance/templates/new'
     | '/finance/vat-codes/$vatCodeId'
     | '/finance/vat-codes/new'
+    | '/inventory/documents/$documentId'
+    | '/inventory/movements/new'
     | '/inventory/products/$productId'
     | '/inventory/products/new'
     | '/master-data/customer-groups/$customerGroupId'
@@ -1102,7 +1161,9 @@ export interface FileRouteTypes {
     | '/finance/recurring/'
     | '/finance/templates/'
     | '/finance/vat-codes/'
+    | '/inventory/movements/'
     | '/inventory/products/'
+    | '/inventory/stock/'
     | '/master-data/customer-groups/'
     | '/master-data/customers/'
     | '/master-data/locations/'
@@ -1150,6 +1211,8 @@ export interface FileRouteTypes {
     | '/finance/templates/new'
     | '/finance/vat-codes/$vatCodeId'
     | '/finance/vat-codes/new'
+    | '/inventory/documents/$documentId'
+    | '/inventory/movements/new'
     | '/inventory/products/$productId'
     | '/inventory/products/new'
     | '/master-data/customer-groups/$customerGroupId'
@@ -1187,7 +1250,9 @@ export interface FileRouteTypes {
     | '/finance/recurring'
     | '/finance/templates'
     | '/finance/vat-codes'
+    | '/inventory/movements'
     | '/inventory/products'
+    | '/inventory/stock'
     | '/master-data/customer-groups'
     | '/master-data/customers'
     | '/master-data/locations'
@@ -1226,7 +1291,9 @@ export interface FileRouteTypes {
     | '/_app/finance/templates'
     | '/_app/finance/vat-codes'
     | '/_app/finance/workbench'
+    | '/_app/inventory/movements'
     | '/_app/inventory/products'
+    | '/_app/inventory/stock'
     | '/_app/master-data/customer-groups'
     | '/_app/master-data/customers'
     | '/_app/master-data/locations'
@@ -1259,6 +1326,8 @@ export interface FileRouteTypes {
     | '/_app/finance/templates/new'
     | '/_app/finance/vat-codes/$vatCodeId'
     | '/_app/finance/vat-codes/new'
+    | '/_app/inventory/documents/$documentId'
+    | '/_app/inventory/movements/new'
     | '/_app/inventory/products/$productId'
     | '/_app/inventory/products/new'
     | '/_app/master-data/customer-groups/$customerGroupId'
@@ -1296,7 +1365,9 @@ export interface FileRouteTypes {
     | '/_app/finance/recurring/'
     | '/_app/finance/templates/'
     | '/_app/finance/vat-codes/'
+    | '/_app/inventory/movements/'
     | '/_app/inventory/products/'
+    | '/_app/inventory/stock/'
     | '/_app/master-data/customer-groups/'
     | '/_app/master-data/customers/'
     | '/_app/master-data/locations/'
@@ -1482,11 +1553,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppFinanceWorkbenchRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/inventory/movements': {
+      id: '/_app/inventory/movements'
+      path: '/inventory/movements'
+      fullPath: '/inventory/movements'
+      preLoaderRoute: typeof AppInventoryMovementsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/inventory/products': {
       id: '/_app/inventory/products'
       path: '/inventory/products'
       fullPath: '/inventory/products'
       preLoaderRoute: typeof AppInventoryProductsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/inventory/stock': {
+      id: '/_app/inventory/stock'
+      path: '/inventory/stock'
+      fullPath: '/inventory/stock'
+      preLoaderRoute: typeof AppInventoryStockRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/master-data/customer-groups': {
@@ -1776,6 +1861,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppFinanceVatCodesNewRouteImport
       parentRoute: typeof AppFinanceVatCodesRoute
     }
+    '/_app/inventory/documents/$documentId': {
+      id: '/_app/inventory/documents/$documentId'
+      path: '/inventory/documents/$documentId'
+      fullPath: '/inventory/documents/$documentId'
+      preLoaderRoute: typeof AppInventoryDocumentsDocumentIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/inventory/movements/': {
+      id: '/_app/inventory/movements/'
+      path: '/'
+      fullPath: '/inventory/movements/'
+      preLoaderRoute: typeof AppInventoryMovementsIndexRouteImport
+      parentRoute: typeof AppInventoryMovementsRoute
+    }
+    '/_app/inventory/movements/new': {
+      id: '/_app/inventory/movements/new'
+      path: '/new'
+      fullPath: '/inventory/movements/new'
+      preLoaderRoute: typeof AppInventoryMovementsNewRouteImport
+      parentRoute: typeof AppInventoryMovementsRoute
+    }
     '/_app/inventory/products/': {
       id: '/_app/inventory/products/'
       path: '/'
@@ -1796,6 +1902,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/inventory/products/new'
       preLoaderRoute: typeof AppInventoryProductsNewRouteImport
       parentRoute: typeof AppInventoryProductsRoute
+    }
+    '/_app/inventory/stock/': {
+      id: '/_app/inventory/stock/'
+      path: '/'
+      fullPath: '/inventory/stock/'
+      preLoaderRoute: typeof AppInventoryStockIndexRouteImport
+      parentRoute: typeof AppInventoryStockRoute
     }
     '/_app/master-data/customer-groups/': {
       id: '/_app/master-data/customer-groups/'
@@ -2212,6 +2325,21 @@ const AppFinanceVatCodesRouteChildren: AppFinanceVatCodesRouteChildren = {
 const AppFinanceVatCodesRouteWithChildren =
   AppFinanceVatCodesRoute._addFileChildren(AppFinanceVatCodesRouteChildren)
 
+interface AppInventoryMovementsRouteChildren {
+  AppInventoryMovementsNewRoute: typeof AppInventoryMovementsNewRoute
+  AppInventoryMovementsIndexRoute: typeof AppInventoryMovementsIndexRoute
+}
+
+const AppInventoryMovementsRouteChildren: AppInventoryMovementsRouteChildren = {
+  AppInventoryMovementsNewRoute: AppInventoryMovementsNewRoute,
+  AppInventoryMovementsIndexRoute: AppInventoryMovementsIndexRoute,
+}
+
+const AppInventoryMovementsRouteWithChildren =
+  AppInventoryMovementsRoute._addFileChildren(
+    AppInventoryMovementsRouteChildren,
+  )
+
 interface AppInventoryProductsRouteChildren {
   AppInventoryProductsProductIdRoute: typeof AppInventoryProductsProductIdRoute
   AppInventoryProductsNewRoute: typeof AppInventoryProductsNewRoute
@@ -2226,6 +2354,17 @@ const AppInventoryProductsRouteChildren: AppInventoryProductsRouteChildren = {
 
 const AppInventoryProductsRouteWithChildren =
   AppInventoryProductsRoute._addFileChildren(AppInventoryProductsRouteChildren)
+
+interface AppInventoryStockRouteChildren {
+  AppInventoryStockIndexRoute: typeof AppInventoryStockIndexRoute
+}
+
+const AppInventoryStockRouteChildren: AppInventoryStockRouteChildren = {
+  AppInventoryStockIndexRoute: AppInventoryStockIndexRoute,
+}
+
+const AppInventoryStockRouteWithChildren =
+  AppInventoryStockRoute._addFileChildren(AppInventoryStockRouteChildren)
 
 interface AppMasterDataCustomerGroupsRouteChildren {
   AppMasterDataCustomerGroupsCustomerGroupIdRoute: typeof AppMasterDataCustomerGroupsCustomerGroupIdRoute
@@ -2485,7 +2624,9 @@ interface AppRouteChildren {
   AppFinanceTemplatesRoute: typeof AppFinanceTemplatesRouteWithChildren
   AppFinanceVatCodesRoute: typeof AppFinanceVatCodesRouteWithChildren
   AppFinanceWorkbenchRoute: typeof AppFinanceWorkbenchRoute
+  AppInventoryMovementsRoute: typeof AppInventoryMovementsRouteWithChildren
   AppInventoryProductsRoute: typeof AppInventoryProductsRouteWithChildren
+  AppInventoryStockRoute: typeof AppInventoryStockRouteWithChildren
   AppMasterDataCustomerGroupsRoute: typeof AppMasterDataCustomerGroupsRouteWithChildren
   AppMasterDataCustomersRoute: typeof AppMasterDataCustomersRouteWithChildren
   AppMasterDataLocationsRoute: typeof AppMasterDataLocationsRouteWithChildren
@@ -2500,6 +2641,7 @@ interface AppRouteChildren {
   AppSalesDiscountsRoute: typeof AppSalesDiscountsRouteWithChildren
   AppSalesPriceListsRoute: typeof AppSalesPriceListsRouteWithChildren
   AppSystemSettingsRoute: typeof AppSystemSettingsRoute
+  AppInventoryDocumentsDocumentIdRoute: typeof AppInventoryDocumentsDocumentIdRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -2522,7 +2664,9 @@ const AppRouteChildren: AppRouteChildren = {
   AppFinanceTemplatesRoute: AppFinanceTemplatesRouteWithChildren,
   AppFinanceVatCodesRoute: AppFinanceVatCodesRouteWithChildren,
   AppFinanceWorkbenchRoute: AppFinanceWorkbenchRoute,
+  AppInventoryMovementsRoute: AppInventoryMovementsRouteWithChildren,
   AppInventoryProductsRoute: AppInventoryProductsRouteWithChildren,
+  AppInventoryStockRoute: AppInventoryStockRouteWithChildren,
   AppMasterDataCustomerGroupsRoute:
     AppMasterDataCustomerGroupsRouteWithChildren,
   AppMasterDataCustomersRoute: AppMasterDataCustomersRouteWithChildren,
@@ -2540,6 +2684,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppSalesDiscountsRoute: AppSalesDiscountsRouteWithChildren,
   AppSalesPriceListsRoute: AppSalesPriceListsRouteWithChildren,
   AppSystemSettingsRoute: AppSystemSettingsRoute,
+  AppInventoryDocumentsDocumentIdRoute: AppInventoryDocumentsDocumentIdRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
