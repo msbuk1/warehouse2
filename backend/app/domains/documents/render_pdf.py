@@ -195,8 +195,41 @@ def _totals_flowable(block: dict[str, Any], width: float) -> Flowable:
     return table
 
 
+def _column_flowable(block: dict[str, Any], width: float, logo_bytes: bytes | None) -> Flowable:
+    """Single-column table stacking a column's inner row flowables.
+
+    Inner blocks are built at the column width (``width`` is already the
+    column's share of the frame), and inner row grouping/solo offsets recurse
+    via :func:`_row_flowables` with the column width as the frame width, so an
+    inner center/right block offsets within the column.
+    """
+    inner_blocks: list[dict[str, Any]] = [
+        b for b in block.get("blocks", []) if b.get("kind") != "page_break"
+    ]
+    if not inner_blocks:
+        return Spacer(1, 1)
+    inner_flowables = _row_flowables(inner_blocks, width, logo_bytes)
+    if not inner_flowables:
+        return Spacer(1, 1)
+    table = Table([[flowable] for flowable in inner_flowables], colWidths=[width])
+    table.setStyle(
+        TableStyle(
+            [
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+                ("TOPPADDING", (0, 0), (-1, -1), 0),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+            ]
+        )
+    )
+    return table
+
+
 def _block_flowable(block: dict[str, Any], width: float, logo_bytes: bytes | None) -> Flowable:
     kind = block.get("kind")
+    if kind == "column":
+        return _column_flowable(block, width, logo_bytes)
     if kind == "logo":
         return _logo_flowable(block, width, logo_bytes)
     if kind == "text":

@@ -371,74 +371,84 @@ def validate_layout(document_type: str, layout: dict[str, Any]) -> list[dict[str
                 f"{field_def.key!r} (allowed: {allowed})",
             )
 
-    for section in SECTION_NAMES:
-        blocks = sections.get(section, [])
-        for index, block in enumerate(blocks):
-            base = f"sections.{section}[{index}]"
-            block_type = block.get("type")
-            if section in PAGE_SECTIONS and block_type in ("table", "totals", "page_break"):
-                err(base, f"{block_type} blocks are not allowed in {section} (simple blocks only)")
-            if block_type == "field":
-                key = block.get("field")
-                field_def = catalogue.get(str(key))
-                if field_def is None:
-                    err(f"{base}.field", f"unknown field {key!r} for {document_type}")
-                elif field_def.scope not in ("header", "page"):
-                    err(
-                        f"{base}.field",
-                        f"field {key!r} is a {field_def.scope} field and cannot be used "
-                        "as a field block",
-                    )
-                else:
-                    check_format(f"{base}.format", field_def, block.get("format"))
-            elif block_type == "barcode":
-                key = block.get("field")
-                field_def = catalogue.get(str(key))
-                if field_def is None:
-                    err(f"{base}.field", f"unknown field {key!r} for {document_type}")
-                elif field_def.kind != "text" or not field_def.barcode_capable:
-                    err(
-                        f"{base}.field",
-                        f"field {key!r} cannot be used as a barcode "
-                        "(text, barcode-capable fields only)",
-                    )
-            elif block_type == "table":
-                source = block.get("source")
-                if source not in allowed_sources:
-                    allowed = ", ".join(allowed_sources) or "(none for labels)"
-                    err(
-                        f"{base}.source",
-                        f"table source {source!r} is not allowed for {document_type} "
-                        f"(allowed: {allowed})",
-                    )
-                else:
-                    for col_index, column in enumerate(block.get("columns", [])):
-                        col_base = f"{base}.columns[{col_index}]"
-                        key = column.get("field")
-                        field_def = scoped_field(document_type, str(source), str(key))
-                        if field_def is None:
-                            anywhere = catalogue.get(str(key))
-                            if anywhere is not None:
-                                err(
-                                    f"{col_base}.field",
-                                    f"field {key!r} is a {anywhere.scope} field and cannot be used "
-                                    f"in a {source} table",
-                                )
-                            else:
-                                err(
-                                    f"{col_base}.field",
-                                    f"unknown field {key!r} for {document_type}",
-                                )
+    def check_block(section: str, block: dict[str, Any], base: str, *, inside_column: bool) -> None:
+        block_type = block.get("type")
+        if inside_column and block_type in ("column", "page_break"):
+            err(base, f"{block_type} blocks are not allowed inside a column")
+            return
+        if section in PAGE_SECTIONS and block_type in ("table", "totals", "page_break"):
+            err(base, f"{block_type} blocks are not allowed in {section} (simple blocks only)")
+        if block_type == "column":
+            for inner_index, inner in enumerate(block.get("blocks", []) or []):
+                if isinstance(inner, dict):
+                    check_block(section, inner, f"{base}.blocks[{inner_index}]", inside_column=True)
+            return
+        if block_type == "field":
+            key = block.get("field")
+            field_def = catalogue.get(str(key))
+            if field_def is None:
+                err(f"{base}.field", f"unknown field {key!r} for {document_type}")
+            elif field_def.scope not in ("header", "page"):
+                err(
+                    f"{base}.field",
+                    f"field {key!r} is a {field_def.scope} field and cannot be used "
+                    "as a field block",
+                )
+            else:
+                check_format(f"{base}.format", field_def, block.get("format"))
+        elif block_type == "barcode":
+            key = block.get("field")
+            field_def = catalogue.get(str(key))
+            if field_def is None:
+                err(f"{base}.field", f"unknown field {key!r} for {document_type}")
+            elif field_def.kind != "text" or not field_def.barcode_capable:
+                err(
+                    f"{base}.field",
+                    f"field {key!r} cannot be used as a barcode "
+                    "(text, barcode-capable fields only)",
+                )
+        elif block_type == "table":
+            source = block.get("source")
+            if source not in allowed_sources:
+                allowed = ", ".join(allowed_sources) or "(none for labels)"
+                err(
+                    f"{base}.source",
+                    f"table source {source!r} is not allowed for {document_type} "
+                    f"(allowed: {allowed})",
+                )
+            else:
+                for col_index, column in enumerate(block.get("columns", [])):
+                    col_base = f"{base}.columns[{col_index}]"
+                    key = column.get("field")
+                    field_def = scoped_field(document_type, str(source), str(key))
+                    if field_def is None:
+                        anywhere = catalogue.get(str(key))
+                        if anywhere is not None:
+                            err(
+                                f"{col_base}.field",
+                                f"field {key!r} is a {anywhere.scope} field and cannot be used "
+                                f"in a {source} table",
+                            )
                         else:
-                            check_format(f"{col_base}.format", field_def, column.get("format"))
-            elif block_type == "totals":
-                for row_index, key in enumerate(block.get("rows", [])):
-                    if key not in totals_keys:
-                        allowed = ", ".join(sorted(totals_keys)) or "(none for this type)"
-                        err(
-                            f"{base}.rows[{row_index}]",
-                            f"unknown totals key {key!r} for {document_type} (allowed: {allowed})",
-                        )
+                            err(
+                                f"{col_base}.field",
+                                f"unknown field {key!r} for {document_type}",
+                            )
+                    else:
+                        check_format(f"{col_base}.format", field_def, column.get("format"))
+        elif block_type == "totals":
+            for row_index, key in enumerate(block.get("rows", [])):
+                if key not in totals_keys:
+                    allowed = ", ".join(sorted(totals_keys)) or "(none for this type)"
+                    err(
+                        f"{base}.rows[{row_index}]",
+                        f"unknown totals key {key!r} for {document_type} (allowed: {allowed})",
+                    )
+
+    for section in SECTION_NAMES:
+        for index, block in enumerate(sections.get(section, [])):
+            if isinstance(block, dict):
+                check_block(section, block, f"sections.{section}[{index}]", inside_column=False)
 
     if document_type in ORDER_DOCUMENT_TYPES:
         grid_tables = [b for b in sections.get("grid", []) if b.get("type") == "table"]
@@ -476,6 +486,10 @@ def _col(field: str, width: int, **extra: Any) -> dict[str, Any]:
     return {"field": field, "width_pct": width, **extra}
 
 
+def _column(blocks: list[dict[str, Any]], width: int = 50) -> dict[str, Any]:
+    return {"type": "column", "width_pct": width, "blocks": blocks}
+
+
 def _normalise(raw: dict[str, Any]) -> dict[str, Any]:
     return TemplateLayout.model_validate(raw).model_dump(mode="json")
 
@@ -494,14 +508,22 @@ def _po_layout() -> dict[str, Any]:
                     _fld("order_date", 50, format="uk_long"),
                 ],
                 "pre_grid": [
-                    _fld("supplier_name", 50, bold=True),
-                    _fld("warehouse_name", 50),
-                    _fld("supplier_address_line1", 50),
-                    _fld("reference", 50),
-                    _fld("supplier_city", 50),
-                    _fld("payment_term_code", 50),
-                    _fld("supplier_postcode", 50),
-                    _fld("status_label", 50),
+                    _column(
+                        [
+                            _fld("supplier_name", 100, bold=True),
+                            _fld("supplier_address_line1", 100),
+                            _fld("supplier_city", 100),
+                            _fld("supplier_postcode", 100),
+                        ]
+                    ),
+                    _column(
+                        [
+                            _fld("warehouse_name", 100),
+                            _fld("reference", 100),
+                            _fld("payment_term_code", 100),
+                            _fld("status_label", 100),
+                        ]
+                    ),
                 ],
                 "grid": [
                     {
@@ -582,14 +604,22 @@ def _so_layout() -> dict[str, Any]:
                     _fld("order_date", 50, format="uk_long"),
                 ],
                 "pre_grid": [
-                    _fld("customer_name", 50, bold=True),
-                    _fld("warehouse_name", 50),
-                    _fld("delivery_address_line1", 50),
-                    _fld("required_date", 50, format="uk_long"),
-                    _fld("delivery_city", 50),
-                    _fld("payment_term_code", 50),
-                    _fld("delivery_postcode", 50),
-                    _fld("status_label", 50),
+                    _column(
+                        [
+                            _fld("customer_name", 100, bold=True),
+                            _fld("delivery_address_line1", 100),
+                            _fld("delivery_city", 100),
+                            _fld("delivery_postcode", 100),
+                        ]
+                    ),
+                    _column(
+                        [
+                            _fld("warehouse_name", 100),
+                            _fld("required_date", 100, format="uk_long"),
+                            _fld("payment_term_code", 100),
+                            _fld("status_label", 100),
+                        ]
+                    ),
                 ],
                 "grid": [
                     {

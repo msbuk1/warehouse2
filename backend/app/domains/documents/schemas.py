@@ -108,6 +108,25 @@ class PageBreakBlock(_StrictModel):
     type: Literal["page_break"] = "page_break"
 
 
+# Blocks allowed inside a column: no nested column and no page_break (both are
+# rejected structurally because the inner union excludes them).
+InnerBlock = Annotated[
+    LogoBlock | TextBlock | FieldBlock | TableBlock | TotalsBlock | BarcodeBlock | SpacerBlock,
+    Field(discriminator="type"),
+]
+
+
+class ColumnBlock(_PositionedBlock):
+    """A column stack: takes ``width_pct`` of its section row like any other
+    block, and stacks its inner blocks vertically inside it. Inner
+    ``width_pct`` values are relative to the column width. A column carries
+    no font/align of its own."""
+
+    type: Literal["column"] = "column"
+    width_pct: int = Field(default=50, ge=5, le=100)
+    blocks: list[InnerBlock] = Field(default_factory=list)
+
+
 Block = Annotated[
     LogoBlock
     | TextBlock
@@ -116,7 +135,8 @@ Block = Annotated[
     | TotalsBlock
     | BarcodeBlock
     | SpacerBlock
-    | PageBreakBlock,
+    | PageBreakBlock
+    | ColumnBlock,
     Field(discriminator="type"),
 ]
 
@@ -304,6 +324,7 @@ class FieldCatalogueOut(BaseModel):
 __all__ = [
     "BarcodeBlock",
     "Block",
+    "ColumnBlock",
     "CompanyProfileOut",
     "CompanyProfileUpdateRequest",
     "DocumentTypeCatalogueOut",
@@ -311,6 +332,7 @@ __all__ = [
     "FieldCatalogueEntryOut",
     "FieldCatalogueOut",
     "GeneratePdfRequest",
+    "InnerBlock",
     "LayoutSections",
     "LogoBlock",
     "LogoMetaOut",

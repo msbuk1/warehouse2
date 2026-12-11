@@ -17275,6 +17275,78 @@
         "title": "CleanupStatusOut",
         "description": "Most recent completed cleanup run; nulls when it has never run."
       },
+      "ColumnBlock": {
+        "properties": {
+          "width_pct": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 5.0,
+            "title": "Width Pct",
+            "default": 50
+          },
+          "position": {
+            "type": "string",
+            "enum": [
+              "left",
+              "center",
+              "right"
+            ],
+            "title": "Position",
+            "default": "left"
+          },
+          "type": {
+            "type": "string",
+            "const": "column",
+            "title": "Type",
+            "default": "column"
+          },
+          "blocks": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/LogoBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/TextBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/FieldBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/TableBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/TotalsBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/BarcodeBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/SpacerBlock"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "type",
+                "mapping": {
+                  "barcode": "#/components/schemas/BarcodeBlock",
+                  "field": "#/components/schemas/FieldBlock",
+                  "logo": "#/components/schemas/LogoBlock",
+                  "spacer": "#/components/schemas/SpacerBlock",
+                  "table": "#/components/schemas/TableBlock",
+                  "text": "#/components/schemas/TextBlock",
+                  "totals": "#/components/schemas/TotalsBlock"
+                }
+              }
+            },
+            "type": "array",
+            "title": "Blocks"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ColumnBlock",
+        "description": "A column stack: takes ``width_pct`` of its section row like any other\nblock, and stacks its inner blocks vertically inside it. Inner\n``width_pct`` values are relative to the column width. A column carries\nno font/align of its own."
+      },
       "CompanyProfileOut": {
         "properties": {
           "id": {
@@ -22162,12 +22234,16 @@
                 },
                 {
                   "$ref": "#/components/schemas/PageBreakBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/ColumnBlock"
                 }
               ],
               "discriminator": {
                 "propertyName": "type",
                 "mapping": {
                   "barcode": "#/components/schemas/BarcodeBlock",
+                  "column": "#/components/schemas/ColumnBlock",
                   "field": "#/components/schemas/FieldBlock",
                   "logo": "#/components/schemas/LogoBlock",
                   "page_break": "#/components/schemas/PageBreakBlock",
@@ -22207,12 +22283,16 @@
                 },
                 {
                   "$ref": "#/components/schemas/PageBreakBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/ColumnBlock"
                 }
               ],
               "discriminator": {
                 "propertyName": "type",
                 "mapping": {
                   "barcode": "#/components/schemas/BarcodeBlock",
+                  "column": "#/components/schemas/ColumnBlock",
                   "field": "#/components/schemas/FieldBlock",
                   "logo": "#/components/schemas/LogoBlock",
                   "page_break": "#/components/schemas/PageBreakBlock",
@@ -22252,12 +22332,16 @@
                 },
                 {
                   "$ref": "#/components/schemas/PageBreakBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/ColumnBlock"
                 }
               ],
               "discriminator": {
                 "propertyName": "type",
                 "mapping": {
                   "barcode": "#/components/schemas/BarcodeBlock",
+                  "column": "#/components/schemas/ColumnBlock",
                   "field": "#/components/schemas/FieldBlock",
                   "logo": "#/components/schemas/LogoBlock",
                   "page_break": "#/components/schemas/PageBreakBlock",
@@ -22297,12 +22381,16 @@
                 },
                 {
                   "$ref": "#/components/schemas/PageBreakBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/ColumnBlock"
                 }
               ],
               "discriminator": {
                 "propertyName": "type",
                 "mapping": {
                   "barcode": "#/components/schemas/BarcodeBlock",
+                  "column": "#/components/schemas/ColumnBlock",
                   "field": "#/components/schemas/FieldBlock",
                   "logo": "#/components/schemas/LogoBlock",
                   "page_break": "#/components/schemas/PageBreakBlock",
@@ -22342,12 +22430,16 @@
                 },
                 {
                   "$ref": "#/components/schemas/PageBreakBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/ColumnBlock"
                 }
               ],
               "discriminator": {
                 "propertyName": "type",
                 "mapping": {
                   "barcode": "#/components/schemas/BarcodeBlock",
+                  "column": "#/components/schemas/ColumnBlock",
                   "field": "#/components/schemas/FieldBlock",
                   "logo": "#/components/schemas/LogoBlock",
                   "page_break": "#/components/schemas/PageBreakBlock",
@@ -22387,12 +22479,16 @@
                 },
                 {
                   "$ref": "#/components/schemas/PageBreakBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/ColumnBlock"
                 }
               ],
               "discriminator": {
                 "propertyName": "type",
                 "mapping": {
                   "barcode": "#/components/schemas/BarcodeBlock",
+                  "column": "#/components/schemas/ColumnBlock",
                   "field": "#/components/schemas/FieldBlock",
                   "logo": "#/components/schemas/LogoBlock",
                   "page_break": "#/components/schemas/PageBreakBlock",
@@ -22432,12 +22528,16 @@
                 },
                 {
                   "$ref": "#/components/schemas/PageBreakBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/ColumnBlock"
                 }
               ],
               "discriminator": {
                 "propertyName": "type",
                 "mapping": {
                   "barcode": "#/components/schemas/BarcodeBlock",
+                  "column": "#/components/schemas/ColumnBlock",
                   "field": "#/components/schemas/FieldBlock",
                   "logo": "#/components/schemas/LogoBlock",
                   "page_break": "#/components/schemas/PageBreakBlock",

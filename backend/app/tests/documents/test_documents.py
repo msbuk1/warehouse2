@@ -959,7 +959,12 @@ def test_DOC_19_block_position_resolved_po_data_carries_position(
     totals = find_blocks(resolved, "post_grid", "totals")[0]
     assert totals["position"] == "right"
     assert totals["align"] == "right"
-    field_blocks = find_blocks(resolved, "pre_grid", "field")
+    field_blocks = find_blocks(resolved, "pre_grid", "field") + [
+        inner
+        for column in find_blocks(resolved, "pre_grid", "column")
+        for inner in column["blocks"]
+        if inner.get("kind") == "field"
+    ]
     assert field_blocks and all(b["position"] == "left" for b in field_blocks)
     table = find_blocks(resolved, "grid", "table")[0]
     assert table["position"] == "left"
@@ -1017,6 +1022,158 @@ def test_DOC_21_block_position_pdf_with_right_totals_renders(admin_client: TestC
         admin_client, "purchase_order", "Right Totals PDF PO", layout=layout
     )
 
+    response = admin_client.post(
+        f"/api/v1/documents/purchase-orders/{po['id']}/document.pdf",
+        json={"template_id": custom["id"]},
+    )
+    assert response.status_code == 200, response.text
+    assert response.content.startswith(b"%PDF")
+
+
+# ---------------------------------------------------------------------------
+# DOC-22..24 column groups (stacked blocks inside a width_pct column)
+# ---------------------------------------------------------------------------
+
+
+def _column_pre_grid_layout(client: TestClient) -> dict[str, Any]:
+    layout = seeded_layout(client, "purchase_order")
+    layout["sections"]["pre_grid"] = [
+        {
+            "type": "column",
+            "width_pct": 50,
+            "blocks": [
+                {"type": "field", "field": "supplier_name", "width_pct": 100},
+                {"type": "field", "field": "order_date", "width_pct": 100, "format": "uk_long"},
+            ],
+        },
+        {
+            "type": "column",
+            "width_pct": 50,
+            "blocks": [{"type": "field", "field": "warehouse_name", "width_pct": 100}],
+        },
+    ]
+    return layout
+
+
+def test_DOC_22_column_block_validates_resolves_and_seeded_po_has_column(
+    admin_client: TestClient,
+) -> None:
+    seeded = seeded_layout(admin_client, "purchase_order")
+    assert any(b.get("type") == "column" for b in seeded["sections"]["pre_grid"])
+    seeded_so = seeded_layout(admin_client, "sales_order_acknowledgement")
+    assert any(b.get("type") == "column" for b in seeded_so["sections"]["pre_grid"])
+
+    w = world(admin_client)
+    po = standard_po(admin_client, w)
+    detail = get_po(admin_client, po["id"])
+    custom = create_template_ok(
+        admin_client,
+        "purchase_order",
+        "Column PO",
+        layout=_column_pre_grid_layout(admin_client),
+    )
+    created_column = custom["layout"]["sections"]["pre_grid"][0]
+    assert created_column["type"] == "column"
+    assert created_column["width_pct"] == 50
+    assert created_column["blocks"][0]["field"] == "supplier_name"
+
+    response = admin_client.get(
+        f"/api/v1/documents/purchase-orders/{po['id']}/document-data",
+        params={"template_id": custom["id"]},
+    )
+    assert response.status_code == 200, response.text
+    resolved = response.json()
+    columns = find_blocks(resolved, "pre_grid", "column")
+    assert len(columns) == 2
+    assert columns[0]["width_pct"] == 50
+    assert columns[0]["position"] == "left"
+    inner_fields = {b["field"]: b for b in columns[0]["blocks"] if b.get("kind") == "field"}
+    assert inner_fields["supplier_name"]["value"]
+    year, month, day = detail["order_date"].split("-")
+    month_names = [
+        "Jan",
+        "Feb",
+        "Mar",
+        "Apr",
+        "May",
+        "Jun",
+        "Jul",
+        "Aug",
+        "Sep",
+        "Oct",
+        "Nov",
+        "Dec",
+    ]
+    assert inner_fields["order_date"]["value"] == f"{int(day)} {month_names[int(month) - 1]} {year}"
+    assert columns[1]["blocks"][0]["field"] == "warehouse_name"
+
+
+def test_DOC_23_column_rejections(admin_client: TestClient) -> None:
+    # Column inside column is rejected by the strict inner-block union.
+    layout = seeded_layout(admin_client, "purchase_order")
+    layout["sections"]["pre_grid"] = [
+        {
+            "type": "column",
+            "width_pct": 50,
+            "blocks": [{"type": "column", "width_pct": 50, "blocks": []}],
+        }
+    ]
+    response = create_template(admin_client, "purchase_order", "Nested Column PO", layout=layout)
+    assert response.status_code == 422, response.text
+
+    # A table inside a column in page_header is still banned (recursion).
+    layout2 = seeded_layout(admin_client, "purchase_order")
+    layout2["sections"]["page_header"] = [
+        {
+            "type": "column",
+            "width_pct": 50,
+            "blocks": [
+                {
+                    "type": "table",
+                    "source": "lines",
+                    "width_pct": 100,
+                    "columns": [{"field": "product_sku", "width_pct": 100}],
+                }
+            ],
+        }
+    ]
+    response2 = create_template(
+        admin_client, "purchase_order", "Header Column Table PO", layout=layout2
+    )
+    assert response2.status_code == 422, response2.text
+    assert "sections.page_header" in response2.text
+
+    # A lines table only inside a grid column does not satisfy the
+    # required top-level grid table rule.
+    layout3 = seeded_layout(admin_client, "purchase_order")
+    layout3["sections"]["grid"] = [
+        {
+            "type": "column",
+            "width_pct": 100,
+            "blocks": [
+                {
+                    "type": "table",
+                    "source": "lines",
+                    "width_pct": 100,
+                    "columns": [{"field": "product_sku", "width_pct": 100}],
+                }
+            ],
+        }
+    ]
+    response3 = create_template(admin_client, "purchase_order", "Grid Column PO", layout=layout3)
+    assert response3.status_code == 422, response3.text
+    assert "sections.grid" in response3.text
+
+
+def test_DOC_24_column_layout_pdf_renders(admin_client: TestClient) -> None:
+    w = world(admin_client)
+    po = standard_po(admin_client, w)
+    custom = create_template_ok(
+        admin_client,
+        "purchase_order",
+        "Column PDF PO",
+        layout=_column_pre_grid_layout(admin_client),
+    )
     response = admin_client.post(
         f"/api/v1/documents/purchase-orders/{po['id']}/document.pdf",
         json={"template_id": custom["id"]},

@@ -779,6 +779,16 @@ class DocumentDesignService:
         header_map: dict[str, Any],
     ) -> dict[str, Any]:
         kind = block.type
+        if kind == "column":
+            return {
+                "kind": "column",
+                "width_pct": block.width_pct,
+                "position": _position_of(block),
+                "blocks": [
+                    self._resolve_block(document_type, inner, data, flat, header_map)
+                    for inner in block.blocks
+                ],
+            }
         if kind == "logo":
             profile = self.get_profile()
             meta = self._company_meta(profile)
