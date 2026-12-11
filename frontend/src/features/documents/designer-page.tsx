@@ -256,6 +256,140 @@ function draftRowWrapperStyle(block: DraftBlock, row: DraftBlock[]): CSSProperti
   };
 }
 
+/** Pointer distance (px) from a card edge at which drag insertion snaps. */
+const SNAP_THRESHOLD_PX = 10;
+
+interface SnapResolution {
+  /** Snapped insert target, or the untouched fallback target when no snap. */
+  target: InsertTarget;
+  snapped: boolean;
+  /** Snapped boundary x relative to the zone padding box, when snapped. */
+  snappedX: number | null;
+  /** Every guide x (section top-level + inner edges, plus zone edges). */
+  guideXs: number[];
+}
+
+interface SnapCandidate {
+  x: number;
+  index: number;
+  /** Viewport y-band of the measured wrapper, or null for zone edges. */
+  top: number | null;
+  bottom: number | null;
+}
+
+/**
+ * Resolve snap-to-boundary insertion for a dragover/drop inside a zone.
+ *
+ * Candidates are the left/right edges of the measured block wrappers in the
+ * active scope (top-level wrappers for a section target; the hovered
+ * column's inner wrappers for a column target), plus the scope's own left
+ * (index 0) and right (index = count) edges. A left edge maps to insert
+ * BEFORE that block, a right edge to insert AFTER it, using the flat
+ * section/inner index carried in `data-guide-index` — rows are consecutive
+ * slices of that flat order, so in-row boundaries land between the right
+ * neighbours. When several rows share an edge x, candidates whose band
+ * contains the pointer y win, then the nearest x. No candidate within
+ * SNAP_THRESHOLD_PX returns the fallback (today's hovered-card) target.
+ * This never changes any width_pct — it only chooses the insert index.
+ */
+function resolveSnapInsertion(
+  zoneEl: HTMLElement,
+  clientX: number,
+  clientY: number,
+  fallback: InsertTarget,
+  count: number,
+): SnapResolution {
+  const zoneRect = zoneEl.getBoundingClientRect();
+  const styles = getComputedStyle(zoneEl);
+  const borderLeft = parseFloat(styles.borderLeftWidth) || 0;
+  const borderRight = parseFloat(styles.borderRightWidth) || 0;
+  const paddingRight = parseFloat(styles.paddingRight) || 0;
+  // Absolutely positioned guides are relative to the zone padding box.
+  const originX = zoneRect.left + borderLeft;
+  const relX = clientX - originX;
+  const contentRight = zoneRect.right - borderRight - paddingRight - originX;
+
+  const wrappers = [
+    ...zoneEl.querySelectorAll<HTMLElement>("[data-guide-bid]"),
+  ].filter((el) =>
+    fallback.kind === "section"
+      ? el.dataset.guideScope === "section"
+      : el.dataset.guideScope === "column" &&
+        el.dataset.guideColumnBid === fallback.columnBid,
+  );
+
+  const candidates: SnapCandidate[] = [];
+  if (fallback.kind === "column") {
+    const columnEl = zoneEl.querySelector<HTMLElement>(
+      `[data-guide-scope="section"][data-guide-bid="${fallback.columnBid}"]`,
+    );
+    if (columnEl) {
+      const rect = columnEl.getBoundingClientRect();
+      candidates.push(
+        { x: rect.left - originX, index: 0, top: rect.top, bottom: rect.bottom },
+        { x: rect.right - originX, index: count, top: rect.top, bottom: rect.bottom },
+      );
+    }
+  } else {
+    candidates.push(
+      { x: 0, index: 0, top: null, bottom: null },
+      { x: contentRight, index: count, top: null, bottom: null },
+    );
+  }
+  for (const wrapperEl of wrappers) {
+    const index = Number(wrapperEl.dataset.guideIndex ?? NaN);
+    if (!Number.isFinite(index)) continue;
+    const rect = wrapperEl.getBoundingClientRect();
+    candidates.push(
+      { x: rect.left - originX, index, top: rect.top, bottom: rect.bottom },
+      { x: rect.right - originX, index: index + 1, top: rect.top, bottom: rect.bottom },
+    );
+  }
+
+  // Guide overlay shows every top-level and inner edge in the zone.
+  const guideSet = new Set<number>();
+  guideSet.add(0);
+  guideSet.add(contentRight);
+  for (const el of zoneEl.querySelectorAll<HTMLElement>("[data-guide-bid]")) {
+    const rect = el.getBoundingClientRect();
+    guideSet.add(rect.left - originX);
+    guideSet.add(rect.right - originX);
+  }
+  const guideXs = [...guideSet].sort((a, b) => a - b).filter(
+    (x, i, arr) => i === 0 || x - arr[i - 1] > 1,
+  );
+
+  const matches = candidates.filter(
+    (candidate) => Math.abs(relX - candidate.x) <= SNAP_THRESHOLD_PX,
+  );
+  if (matches.length === 0) {
+    return { target: fallback, snapped: false, snappedX: null, guideXs };
+  }
+  const inBand = matches.filter(
+    (candidate) =>
+      candidate.top !== null &&
+      candidate.bottom !== null &&
+      clientY >= candidate.top - 2 &&
+      clientY <= candidate.bottom + 2,
+  );
+  const pool = inBand.length > 0 ? inBand : matches;
+  pool.sort(
+    (a, b) =>
+      Math.abs(relX - a.x) - Math.abs(relX - b.x) || a.index - b.index,
+  );
+  const chosen = pool[0] as SnapCandidate;
+  const index = Math.max(0, Math.min(chosen.index, count));
+  return {
+    target:
+      fallback.kind === "section"
+        ? { kind: "section", section: fallback.section, index }
+        : { kind: "column", columnBid: fallback.columnBid, index },
+    snapped: true,
+    snappedX: chosen.x,
+    guideXs,
+  };
+}
+
 interface FontControlsProps {
   value: FontFields;
   onPatch: (patch: Partial<FontFields>) => void;
@@ -464,6 +598,11 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
   const [recordId, setRecordId] = useState("");
   const [dragBid, setDragBid] = useState<string | null>(null);
   const [insertTarget, setInsertTarget] = useState<InsertTarget | null>(null);
+  // Alignment guides for the section currently hovered during a drag:
+  // guideXs are edge positions relative to that zone's padding box.
+  const [guideSection, setGuideSection] = useState<LayoutSection | null>(null);
+  const [guideXs, setGuideXs] = useState<number[]>([]);
+  const [snappedGuideX, setSnappedGuideX] = useState<number | null>(null);
   const [pageSetupOpen, setPageSetupOpen] = useState(false);
   const [canvasTab, setCanvasTab] = useState<"canvas" | "preview">("canvas");
   const canvasTabRef = useRef<HTMLButtonElement | null>(null);
@@ -805,11 +944,76 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
     patchBlock(locator, { columns } as Partial<DraftBlock>);
   };
 
+  const clearDragGuides = () => {
+    setGuideSection(null);
+    setGuideXs([]);
+    setSnappedGuideX(null);
+  };
+
+  type GuideDragEvent = {
+    clientX: number;
+    clientY: number;
+    currentTarget: EventTarget & Element;
+    preventDefault: () => void;
+    stopPropagation: () => void;
+  };
+
+  const resolveSnapForEvent = (
+    event: GuideDragEvent,
+    fallback: InsertTarget,
+    count: number,
+  ): SnapResolution | null => {
+    const zoneEl = event.currentTarget.closest<HTMLElement>(".designer-zone");
+    if (!zoneEl) return null;
+    return resolveSnapInsertion(zoneEl, event.clientX, event.clientY, fallback, count);
+  };
+
+  /**
+   * Dragover during a drag: show the hovered section's guides and, when the
+   * pointer is within SNAP_THRESHOLD_PX of a boundary, snap the insert
+   * target (and emphasise that guide). Otherwise the fallback target is
+   * today's hovered-card target, unchanged.
+   */
+  const handleGuideDragOver = (
+    event: GuideDragEvent,
+    fallback: InsertTarget,
+    section: LayoutSection,
+    count: number,
+    stopPropagation = false,
+  ) => {
+    event.preventDefault();
+    if (stopPropagation) {
+      event.stopPropagation();
+    }
+    const resolution = resolveSnapForEvent(event, fallback, count);
+    if (!resolution) {
+      setInsertTarget(fallback);
+      return;
+    }
+    setInsertTarget(resolution.target);
+    if (dragBid) {
+      setGuideSection(section);
+      setGuideXs(resolution.guideXs);
+      setSnappedGuideX(resolution.snappedX);
+    }
+  };
+
+  /** Drop-time counterpart: recompute the snap so the drop lands exactly where the emphasised guide was. */
+  const resolveDropTarget = (
+    event: GuideDragEvent,
+    fallback: InsertTarget,
+    count: number,
+  ): InsertTarget => {
+    const resolution = resolveSnapForEvent(event, fallback, count);
+    return resolution ? resolution.target : fallback;
+  };
+
   const dropBlockAt = (target: InsertTarget) => {
     if (!dragBid || !sections) return;
     const cleanup = () => {
       setDragBid(null);
       setInsertTarget(null);
+      clearDragGuides();
     };
     let source: InsertTarget | null = null;
     let movedType: BlockType | null = null;
@@ -1673,16 +1877,46 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                       key={section}
                       className="designer-zone"
                       data-testid={`designer-zone-${section}`}
-                      onDragOver={(event) => {
-                        event.preventDefault();
-                        setInsertTarget({ kind: "section", section, index: blocks.length });
+                      onDragOver={(event) =>
+                        handleGuideDragOver(
+                          event,
+                          { kind: "section", section, index: blocks.length },
+                          section,
+                          blocks.length,
+                        )
+                      }
+                      onDragLeave={() => {
+                        setInsertTarget(null);
+                        clearDragGuides();
                       }}
-                      onDragLeave={() => setInsertTarget(null)}
                       onDrop={(event) => {
                         event.preventDefault();
-                        dropBlockAt({ kind: "section", section, index: blocks.length });
+                        dropBlockAt(
+                          resolveDropTarget(
+                            event,
+                            { kind: "section", section, index: blocks.length },
+                            blocks.length,
+                          ),
+                        );
                       }}
                     >
+                      {dragBid && guideSection === section ? (
+                        <div className="designer-guides" aria-hidden="true">
+                          {guideXs.map((x) => (
+                            <span
+                              key={x}
+                              className="designer-guide-line"
+                              style={{ left: `${x}px` }}
+                            />
+                          ))}
+                          {snappedGuideX !== null ? (
+                            <span
+                              className="designer-guide-line is-snapped"
+                              style={{ left: `${snappedGuideX}px` }}
+                            />
+                          ) : null}
+                        </div>
+                      ) : null}
                       <div className="designer-zone-head">
                         <span>{SECTION_LABELS[section]}</span>
                         <span style={{ display: "flex", gap: "6px" }}>
@@ -1737,6 +1971,9 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                                 <div
                                   key={bid}
                                   style={draftRowWrapperStyle(block, row)}
+                                  data-guide-bid={bid}
+                                  data-guide-scope="section"
+                                  data-guide-index={index}
                                 >
                                   <div
                                     className={`designer-block-card${locatorsEqual(selectedLocator, blockLocator) ? " is-selected" : ""}`}
@@ -1745,23 +1982,25 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                                     data-column-bid={bid}
                                     style={{ flexDirection: "column", alignItems: "stretch" }}
                                     onClick={() => setSelectedLocator(blockLocator)}
-                                    onDragOver={(event) => {
-                                      event.preventDefault();
-                                      event.stopPropagation();
-                                      setInsertTarget({
-                                        kind: "column",
-                                        columnBid: bid,
-                                        index: innerBlocks.length,
-                                      });
-                                    }}
+                                    onDragOver={(event) =>
+                                      handleGuideDragOver(
+                                        event,
+                                        { kind: "column", columnBid: bid, index: innerBlocks.length },
+                                        section,
+                                        innerBlocks.length,
+                                        true,
+                                      )
+                                    }
                                     onDrop={(event) => {
                                       event.preventDefault();
                                       event.stopPropagation();
-                                      dropBlockAt({
-                                        kind: "column",
-                                        columnBid: bid,
-                                        index: innerBlocks.length,
-                                      });
+                                      dropBlockAt(
+                                        resolveDropTarget(
+                                          event,
+                                          { kind: "column", columnBid: bid, index: innerBlocks.length },
+                                          innerBlocks.length,
+                                        ),
+                                      );
                                     }}
                                   >
                                     <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px" }}>
@@ -1779,6 +2018,7 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                                         onDragEnd={() => {
                                           setDragBid(null);
                                           setInsertTarget(null);
+                                          clearDragGuides();
                                         }}
                                       >
                                         DRAG
@@ -1803,7 +2043,7 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                                           const innerIndex = innerBlocks.findIndex((candidate) => candidate._bid === innerBid);
                                           const innerSummary = blockSummary(inner);
                                           return (
-                                            <div key={innerBid} style={draftRowWrapperStyle(inner, innerRow)}>
+                                            <div key={innerBid} style={draftRowWrapperStyle(inner, innerRow)} data-guide-bid={innerBid} data-guide-scope="column" data-guide-column-bid={bid} data-guide-index={innerIndex}>
                                               {insertTarget?.kind === "column" && insertTarget.columnBid === bid && insertTarget.index === innerIndex ? (
                                                 <div className="insertion-line" aria-hidden="true" />
                                               ) : null}
@@ -1812,8 +2052,8 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                                                 data-testid="designer-block"
                                                 data-bid={innerBid}
                                                 onClick={(event) => { event.stopPropagation(); setSelectedLocator(innerLocator); }}
-                                                onDragOver={(event) => { event.preventDefault(); event.stopPropagation(); setInsertTarget({ kind: "column", columnBid: bid, index: innerIndex }); }}
-                                                onDrop={(event) => { event.preventDefault(); event.stopPropagation(); dropBlockAt({ kind: "column", columnBid: bid, index: innerIndex }); }}
+                                                onDragOver={(event) => handleGuideDragOver(event, { kind: "column", columnBid: bid, index: innerIndex }, section, innerBlocks.length, true)}
+                                                onDrop={(event) => { event.preventDefault(); event.stopPropagation(); dropBlockAt(resolveDropTarget(event, { kind: "column", columnBid: bid, index: innerIndex }, innerBlocks.length)); }}
                                               >
                                                 <span
                                                   className="designer-grip"
@@ -1821,7 +2061,7 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                                                   title="Drag to move this block"
                                                   aria-label={`Drag ${innerSummary}`}
                                                   onDragStart={(event) => { setDragBid(innerBid); setSelectedLocator(innerLocator); event.dataTransfer.effectAllowed = "move"; event.dataTransfer.setData("text/plain", innerBid); }}
-                                                  onDragEnd={() => { setDragBid(null); setInsertTarget(null); }}
+                                                  onDragEnd={() => { setDragBid(null); setInsertTarget(null); clearDragGuides(); }}
                                                 >DRAG</span>
                                                 <span className="designer-block-main">
                                                   <strong>{BLOCK_TYPE_LABELS[inner.type]}</strong> <span>{innerSummary}</span>
@@ -1849,6 +2089,9 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                               <div
                                 key={bid}
                                 style={draftRowWrapperStyle(block, row)}
+                                data-guide-bid={bid}
+                                data-guide-scope="section"
+                                data-guide-index={index}
                               >
                             {insertTarget?.kind === "section" &&
                             insertTarget.section === section &&
@@ -1860,15 +2103,25 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                               data-testid="designer-block"
                               data-bid={bid}
                               onClick={() => setSelectedLocator(blockLocator)}
-                              onDragOver={(event) => {
-                                event.preventDefault();
-                                event.stopPropagation();
-                                setInsertTarget({ kind: "section", section, index });
-                              }}
+                              onDragOver={(event) =>
+                                handleGuideDragOver(
+                                  event,
+                                  { kind: "section", section, index },
+                                  section,
+                                  blocks.length,
+                                  true,
+                                )
+                              }
                               onDrop={(event) => {
                                 event.preventDefault();
                                 event.stopPropagation();
-                                dropBlockAt({ kind: "section", section, index });
+                                dropBlockAt(
+                                  resolveDropTarget(
+                                    event,
+                                    { kind: "section", section, index },
+                                    blocks.length,
+                                  ),
+                                );
                               }}
                             >
                               <span
@@ -1885,6 +2138,7 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                                 onDragEnd={() => {
                                   setDragBid(null);
                                   setInsertTarget(null);
+                                  clearDragGuides();
                                 }}
                               >
                                 DRAG

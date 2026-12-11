@@ -1423,6 +1423,32 @@ async function buildInnerAddressLine1InDocumentHeader(page: Page) {
   return inner;
 }
 
+/**
+ * Native HTML5 drag in Playwright: dispatch a real DragEvent (with a
+ * DataTransfer, which the grip handlers call into) and dragover/drop events
+ * carrying client coordinates computed from bounding boxes.
+ */
+async function dispatchDragStart(grip: ReturnType<Page["locator"]>) {
+  await grip.evaluate((el) => {
+    el.dispatchEvent(
+      new DragEvent("dragstart", {
+        bubbles: true,
+        cancelable: true,
+        dataTransfer: new DataTransfer(),
+      }),
+    );
+  });
+}
+
+async function dispatchDragAt(
+  target: ReturnType<Page["locator"]>,
+  type: "dragover" | "drop",
+  clientX: number,
+  clientY: number,
+) {
+  await target.dispatchEvent(type, { clientX, clientY });
+}
+
 function lastPatch(state: MockState): JsonRecord {
   const entry = state.patchBodies[state.patchBodies.length - 1];
   if (!entry) throw new Error("no template PATCH captured");
@@ -2175,4 +2201,174 @@ test("narrow inner block: 10% width card does not spill horizontally", async ({
       );
     }
   }
+});
+
+/** Set the first two pre-grid blocks to 50/50 so they share one known row. */
+async function setPreGridPairTo50(page: Page) {
+  const preGrid = page.getByTestId("designer-zone-pre_grid");
+  await selectBlock(preGrid, "supplier_name");
+  await page.getByLabel("Block width percent").fill("50");
+  await selectBlock(preGrid, "warehouse_name");
+  await page.getByLabel("Block width percent").fill("50");
+  return preGrid;
+}
+
+function blockCard(
+  zone: ReturnType<Page["getByTestId"]>,
+  text: string,
+) {
+  return zone.getByTestId("designer-block").filter({ hasText: text });
+}
+
+test("drag guides appear in the hovered section only while dragging", async ({
+  page,
+}) => {
+  await setup(page);
+  await gotoDesigner(page);
+  const preGrid = page.getByTestId("designer-zone-pre_grid");
+  const supplier = blockCard(preGrid, "supplier_name");
+  await supplier.scrollIntoViewIfNeeded();
+  await dispatchDragStart(supplier.locator(".designer-grip"));
+  const box = await supplier.boundingBox();
+  expect(box).not.toBeNull();
+  if (!box) return;
+  await dispatchDragAt(
+    preGrid,
+    "dragover",
+    box.x + box.width / 2,
+    box.y + box.height / 2,
+  );
+  await expect
+    .poll(() => preGrid.locator(".designer-guide-line").count())
+    .toBeGreaterThan(0);
+  // Only the hovered section shows guides.
+  await expect(
+    page.getByTestId("designer-zone-grid").locator(".designer-guide-line"),
+  ).toHaveCount(0);
+});
+
+test("snap to boundary: drop near the right edge of the first block inserts after it", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  await gotoDesigner(page);
+  const preGrid = await setPreGridPairTo50(page);
+
+  const supplier = blockCard(preGrid, "supplier_name");
+  const reference = blockCard(preGrid, "reference");
+  await supplier.scrollIntoViewIfNeeded();
+  const supplierBox = await supplier.boundingBox();
+  expect(supplierBox).not.toBeNull();
+  if (!supplierBox) return;
+  const rightEdgeX = supplierBox.x + supplierBox.width;
+  const midY = supplierBox.y + supplierBox.height / 2;
+
+  await dispatchDragStart(reference.locator(".designer-grip"));
+  // Pointer 3px left of supplier_name's right edge (within the 10px snap
+  // threshold; the next boundary, warehouse's left edge, is 9px away).
+  await dispatchDragAt(preGrid, "dragover", rightEdgeX - 3, midY);
+  const snapped = preGrid.locator(".designer-guide-line.is-snapped");
+  await expect(snapped).toHaveCount(1);
+  const snappedBox = await snapped.boundingBox();
+  expect(snappedBox).not.toBeNull();
+  if (snappedBox) {
+    expect(Math.abs(snappedBox.x - rightEdgeX)).toBeLessThanOrEqual(3);
+  }
+
+  await dispatchDragAt(preGrid, "drop", rightEdgeX - 3, midY);
+  const cards = preGrid.getByTestId("designer-block");
+  await expect(cards.nth(0)).toContainText("supplier_name");
+  await expect(cards.nth(1)).toContainText("reference");
+  await expect(cards.nth(2)).toContainText("warehouse_name");
+
+  // Saving proves the flat order is [supplier, reference, warehouse] and
+  // that snapping did not mutate the dragged block's width.
+  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await expect.poll(() => state.patchBodies.length).toBeGreaterThan(0);
+  const blocks = layoutOf(lastPatch(state)).pre_grid ?? [];
+  expect(blocks.map((b) => b.field)).toEqual([
+    "supplier_name",
+    "reference",
+    "warehouse_name",
+  ]);
+  expect(blocks.map((b) => b.width_pct)).toEqual([50, 100, 50]);
+});
+
+test("no snap mid-card: no emphasised guide and insertion follows before-card fallback", async ({
+  page,
+}) => {
+  await setup(page);
+  await gotoDesigner(page);
+  const preGrid = await setPreGridPairTo50(page);
+
+  const warehouse = blockCard(preGrid, "warehouse_name");
+  const reference = blockCard(preGrid, "reference");
+  await warehouse.scrollIntoViewIfNeeded();
+  const warehouseBox = await warehouse.boundingBox();
+  expect(warehouseBox).not.toBeNull();
+  if (!warehouseBox) return;
+  const midX = warehouseBox.x + warehouseBox.width / 2;
+  const midY = warehouseBox.y + warehouseBox.height / 2;
+  // The pointer is far from every boundary (edges of a 50% card).
+  expect(warehouseBox.width / 2).toBeGreaterThan(20);
+
+  await dispatchDragStart(reference.locator(".designer-grip"));
+  await dispatchDragAt(warehouse, "dragover", midX, midY);
+  await expect
+    .poll(() => preGrid.locator(".designer-guide-line").count())
+    .toBeGreaterThan(0);
+  await expect(
+    preGrid.locator(".designer-guide-line.is-snapped"),
+  ).toHaveCount(0);
+
+  // Fallback: insert BEFORE the hovered warehouse_name card.
+  await dispatchDragAt(warehouse, "drop", midX, midY);
+  const cards = preGrid.getByTestId("designer-block");
+  await expect(cards.nth(0)).toContainText("supplier_name");
+  await expect(cards.nth(1)).toContainText("reference");
+  await expect(cards.nth(2)).toContainText("warehouse_name");
+});
+
+test("column snap: drop near the right edge of the last inner block moves the dragged inner block after it", async ({
+  page,
+}) => {
+  await setup(page);
+  await gotoDesigner(page);
+  const docHeader = page.getByTestId("designer-zone-document_header");
+  // Column in document_header holding [company_address_line1], then move
+  // order_date into it (prepended): inners become [order_date, address].
+  await buildInnerAddressLine1InDocumentHeader(page);
+  await docHeader
+    .getByRole("button", { name: "Move order_date into following column" })
+    .click();
+  const column = docHeader.getByTestId("designer-column");
+  const inners = column.getByTestId("designer-block");
+  await expect(inners.nth(0)).toContainText("order_date");
+  await expect(inners.nth(1)).toContainText("company_address_line1");
+
+  // Put both inners at 50% so they share one row with a known boundary.
+  await inners.nth(0).locator(".designer-block-main").click();
+  await page.getByLabel("Block width percent").fill("50");
+  await inners.nth(1).locator(".designer-block-main").click();
+  await page.getByLabel("Block width percent").fill("50");
+
+  const firstInner = inners.nth(0);
+  const lastInner = inners.nth(1);
+  await lastInner.scrollIntoViewIfNeeded();
+  const lastBox = await lastInner.boundingBox();
+  expect(lastBox).not.toBeNull();
+  if (!lastBox) return;
+  const rightEdgeX = lastBox.x + lastBox.width;
+  const midY = lastBox.y + lastBox.height / 2;
+
+  await dispatchDragStart(firstInner.locator(".designer-grip"));
+  await dispatchDragAt(lastInner, "dragover", rightEdgeX - 3, midY);
+  await expect(
+    docHeader.locator(".designer-guide-line.is-snapped"),
+  ).toHaveCount(1);
+
+  // Snapped after the last inner block: order_date moves to the end.
+  await dispatchDragAt(lastInner, "drop", rightEdgeX - 3, midY);
+  await expect(inners.nth(0)).toContainText("company_address_line1");
+  await expect(inners.nth(1)).toContainText("order_date");
 });

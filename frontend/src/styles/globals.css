@@ -4682,6 +4682,7 @@ button.list-row:hover .list-row-value {
 }
 
 .designer-zone {
+  position: relative;
   border: 1px dashed var(--line-strong);
   background: var(--screen-deep);
   padding: 6px;
@@ -4689,6 +4690,29 @@ button.list-row:hover .list-row-value {
   flex-direction: column;
   gap: 6px;
   min-height: 34px;
+}
+
+/* Drag alignment guides: overlay only, never layout/flow or pointer target. */
+.designer-guides {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.designer-guide-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  border-left: 1px dashed var(--primary);
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.designer-guide-line.is-snapped {
+  width: 2px;
+  border-left: 2px solid var(--primary);
+  opacity: 1;
 }
 
 .designer-zone-head {
