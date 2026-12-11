@@ -2815,6 +2815,918 @@
         }
       }
     },
+    "/api/v1/documents/company-profile": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Get the company document profile",
+        "operationId": "get_company_profile_api_v1_documents_company_profile_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyProfileOut"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Update the company document profile",
+        "operationId": "patch_company_profile_api_v1_documents_company_profile_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompanyProfileUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyProfileOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/company-profile/logo": {
+      "post": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Upload or replace the company logo",
+        "operationId": "upload_company_logo_api_v1_documents_company_profile_logo_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_company_logo_api_v1_documents_company_profile_logo_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyProfileOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/company-profile/logo/content": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Get the company logo content",
+        "operationId": "get_company_logo_content_api_v1_documents_company_profile_logo_content_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/templates/active": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "List active templates for pickers",
+        "description": "Global templates plus (optionally) one party's templates.",
+        "operationId": "list_active_templates_api_v1_documents_templates_active_get",
+        "parameters": [
+          {
+            "name": "document_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Document Type"
+            }
+          },
+          {
+            "name": "supplier_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Supplier Id"
+            }
+          },
+          {
+            "name": "customer_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Customer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  },
+                  "title": "Response List Active Templates Api V1 Documents Templates Active Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/templates": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "List document templates",
+        "operationId": "list_templates_api_v1_documents_templates_get",
+        "parameters": [
+          {
+            "name": "document_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Document Type"
+            }
+          },
+          {
+            "name": "active_only",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Active Only"
+            }
+          },
+          {
+            "name": "supplier_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Supplier Id"
+            }
+          },
+          {
+            "name": "customer_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Customer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  },
+                  "title": "Response List Templates Api V1 Documents Templates Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Create a document template",
+        "operationId": "create_template_api_v1_documents_templates_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TemplateCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/templates/{template_id}": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Get one document template",
+        "operationId": "get_template_api_v1_documents_templates__template_id__get",
+        "parameters": [
+          {
+            "name": "template_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Template Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Update a document template",
+        "operationId": "patch_template_api_v1_documents_templates__template_id__patch",
+        "parameters": [
+          {
+            "name": "template_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Template Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TemplateUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/templates/{template_id}/activate": {
+      "post": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Activate a document template",
+        "operationId": "activate_template_api_v1_documents_templates__template_id__activate_post",
+        "parameters": [
+          {
+            "name": "template_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Template Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": true
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/templates/{template_id}/deactivate": {
+      "post": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Deactivate a document template",
+        "operationId": "deactivate_template_api_v1_documents_templates__template_id__deactivate_post",
+        "parameters": [
+          {
+            "name": "template_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Template Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": true
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/templates/{template_id}/set-default": {
+      "post": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Set a document template as its scope default",
+        "operationId": "set_default_template_api_v1_documents_templates__template_id__set_default_post",
+        "parameters": [
+          {
+            "name": "template_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Template Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": true
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/field-catalogue": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Get the field catalogue",
+        "operationId": "get_field_catalogue_api_v1_documents_field_catalogue_get",
+        "parameters": [
+          {
+            "name": "document_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Document Type"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FieldCatalogueOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/templates/{template_id}/preview-data": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Resolve designer preview data for a template",
+        "operationId": "get_template_preview_data_api_v1_documents_templates__template_id__preview_data_get",
+        "parameters": [
+          {
+            "name": "template_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Template Id"
+            }
+          },
+          {
+            "name": "record_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Record Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Template Preview Data Api V1 Documents Templates  Template Id  Preview Data Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/purchase-orders/{po_id}/document-data": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Resolved purchase order document data",
+        "operationId": "get_po_document_data_api_v1_documents_purchase_orders__po_id__document_data_get",
+        "parameters": [
+          {
+            "name": "po_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Po Id"
+            }
+          },
+          {
+            "name": "template_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Template Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Po Document Data Api V1 Documents Purchase Orders  Po Id  Document Data Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/purchase-orders/{po_id}/document.pdf": {
+      "post": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Generate a purchase order PDF",
+        "operationId": "generate_po_pdf_api_v1_documents_purchase_orders__po_id__document_pdf_post",
+        "parameters": [
+          {
+            "name": "po_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Po Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/GeneratePdfRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/putaway-labels/{location_id}/document.pdf": {
+      "post": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Download a putaway label PDF",
+        "operationId": "generate_putaway_pdf_api_v1_documents_putaway_labels__location_id__document_pdf_post",
+        "parameters": [
+          {
+            "name": "location_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Location Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/GeneratePdfRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/uoms": {
       "get": {
         "tags": [
@@ -15360,6 +16272,76 @@
         "title": "BankDetailsUpdateRequest",
         "description": "Upsert supplier bank details; omitted fields are unchanged."
       },
+      "BarcodeBlock": {
+        "properties": {
+          "font_family": {
+            "type": "string",
+            "enum": [
+              "sans",
+              "serif",
+              "mono"
+            ],
+            "title": "Font Family",
+            "default": "sans"
+          },
+          "size_pt": {
+            "type": "integer",
+            "maximum": 36.0,
+            "minimum": 6.0,
+            "title": "Size Pt",
+            "default": 10
+          },
+          "bold": {
+            "type": "boolean",
+            "title": "Bold",
+            "default": false
+          },
+          "italic": {
+            "type": "boolean",
+            "title": "Italic",
+            "default": false
+          },
+          "align": {
+            "type": "string",
+            "enum": [
+              "left",
+              "center",
+              "right"
+            ],
+            "title": "Align",
+            "default": "left"
+          },
+          "width_pct": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 5.0,
+            "title": "Width Pct",
+            "default": 100
+          },
+          "type": {
+            "type": "string",
+            "const": "barcode",
+            "title": "Type",
+            "default": "barcode"
+          },
+          "field": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Field"
+          },
+          "human_readable": {
+            "type": "boolean",
+            "title": "Human Readable",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "field"
+        ],
+        "title": "BarcodeBlock"
+      },
       "BarcodeLookupOut": {
         "properties": {
           "barcode_id": {
@@ -15481,6 +16463,21 @@
           "record_id"
         ],
         "title": "Body_upload_attachment_api_v1_attachments_post"
+      },
+      "Body_upload_company_logo_api_v1_documents_company_profile_logo_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_company_logo_api_v1_documents_company_profile_logo_post"
       },
       "BreakGlassOut": {
         "properties": {
@@ -16267,6 +17264,253 @@
         "type": "object",
         "title": "CleanupStatusOut",
         "description": "Most recent completed cleanup run; nulls when it has never run."
+      },
+      "CompanyProfileOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "company_name": {
+            "type": "string",
+            "title": "Company Name"
+          },
+          "address_line1": {
+            "type": "string",
+            "title": "Address Line1"
+          },
+          "address_line2": {
+            "type": "string",
+            "title": "Address Line2"
+          },
+          "city": {
+            "type": "string",
+            "title": "City"
+          },
+          "county": {
+            "type": "string",
+            "title": "County"
+          },
+          "postcode": {
+            "type": "string",
+            "title": "Postcode"
+          },
+          "country_code": {
+            "type": "string",
+            "title": "Country Code"
+          },
+          "vat_registration_number": {
+            "type": "string",
+            "title": "Vat Registration Number"
+          },
+          "phone": {
+            "type": "string",
+            "title": "Phone"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "logo_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Id"
+          },
+          "has_logo": {
+            "type": "boolean",
+            "title": "Has Logo"
+          },
+          "logo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LogoMetaOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "created_by": {
+            "type": "string",
+            "title": "Created By"
+          },
+          "updated_by": {
+            "type": "string",
+            "title": "Updated By"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "company_name",
+          "address_line1",
+          "address_line2",
+          "city",
+          "county",
+          "postcode",
+          "country_code",
+          "vat_registration_number",
+          "phone",
+          "email",
+          "logo_id",
+          "has_logo",
+          "logo",
+          "version",
+          "created_by",
+          "updated_by",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "CompanyProfileOut"
+      },
+      "CompanyProfileUpdateRequest": {
+        "properties": {
+          "company_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company Name"
+          },
+          "address_line1": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address Line1"
+          },
+          "address_line2": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address Line2"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "county": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "County"
+          },
+          "postcode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Postcode"
+          },
+          "country_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Code"
+          },
+          "vat_registration_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vat Registration Number"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 30
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "CompanyProfileUpdateRequest",
+        "description": "PATCH body for the singleton profile; omitted fields are unchanged."
       },
       "CustomerBankDetailsOut": {
         "properties": {
@@ -19135,6 +20379,51 @@
         "title": "DiscountUpdateRequest",
         "description": "Change editable discount fields; omitted fields are unchanged.\n\nThe resulting (scope_type, target) pair must name exactly one target:\nsupply the new scope's id (other target ids clear with the scope) or\nleave the scope untouched."
       },
+      "DocumentTypeCatalogueOut": {
+        "properties": {
+          "document_type": {
+            "type": "string",
+            "title": "Document Type"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/FieldCatalogueEntryOut"
+            },
+            "type": "array",
+            "title": "Fields"
+          },
+          "totals": {
+            "items": {
+              "$ref": "#/components/schemas/TotalsEntryOut"
+            },
+            "type": "array",
+            "title": "Totals"
+          },
+          "allowed_table_sources": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Allowed Table Sources"
+          },
+          "sections": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sections"
+          }
+        },
+        "type": "object",
+        "required": [
+          "document_type",
+          "fields",
+          "totals",
+          "allowed_table_sources",
+          "sections"
+        ],
+        "title": "DocumentTypeCatalogueOut"
+      },
       "EffectiveAccountOut": {
         "properties": {
           "account_id": {
@@ -19281,6 +20570,167 @@
         "type": "object",
         "title": "ExpiredSessionOut"
       },
+      "FieldBlock": {
+        "properties": {
+          "font_family": {
+            "type": "string",
+            "enum": [
+              "sans",
+              "serif",
+              "mono"
+            ],
+            "title": "Font Family",
+            "default": "sans"
+          },
+          "size_pt": {
+            "type": "integer",
+            "maximum": 36.0,
+            "minimum": 6.0,
+            "title": "Size Pt",
+            "default": 10
+          },
+          "bold": {
+            "type": "boolean",
+            "title": "Bold",
+            "default": false
+          },
+          "italic": {
+            "type": "boolean",
+            "title": "Italic",
+            "default": false
+          },
+          "align": {
+            "type": "string",
+            "enum": [
+              "left",
+              "center",
+              "right"
+            ],
+            "title": "Align",
+            "default": "left"
+          },
+          "width_pct": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 5.0,
+            "title": "Width Pct",
+            "default": 100
+          },
+          "type": {
+            "type": "string",
+            "const": "field",
+            "title": "Type",
+            "default": "field"
+          },
+          "field": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Field"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "show_label": {
+            "type": "boolean",
+            "title": "Show Label",
+            "default": true
+          },
+          "format": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 30
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Format"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "field"
+        ],
+        "title": "FieldBlock"
+      },
+      "FieldCatalogueEntryOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "group": {
+            "type": "string",
+            "title": "Group"
+          },
+          "scope": {
+            "type": "string",
+            "title": "Scope"
+          },
+          "barcode_capable": {
+            "type": "boolean",
+            "title": "Barcode Capable"
+          },
+          "formats": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Formats"
+          },
+          "default_format": {
+            "type": "string",
+            "title": "Default Format"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "kind",
+          "group",
+          "scope",
+          "barcode_capable",
+          "formats",
+          "default_format"
+        ],
+        "title": "FieldCatalogueEntryOut"
+      },
+      "FieldCatalogueOut": {
+        "properties": {
+          "document_types": {
+            "items": {
+              "$ref": "#/components/schemas/DocumentTypeCatalogueOut"
+            },
+            "type": "array",
+            "title": "Document Types"
+          }
+        },
+        "type": "object",
+        "required": [
+          "document_types"
+        ],
+        "title": "FieldCatalogueOut"
+      },
       "FiscalYearCloseRequest": {
         "properties": {},
         "type": "object",
@@ -19363,6 +20813,26 @@
         ],
         "title": "FiscalYearOut",
         "description": "A fiscal year with its 12 periods."
+      },
+      "GeneratePdfRequest": {
+        "properties": {
+          "template_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "GeneratePdfRequest",
+        "description": "Optional body for PDF generation; empty means the resolved default."
       },
       "HTTPValidationError": {
         "properties": {
@@ -20644,6 +22114,338 @@
         "title": "JournalTemplateUpdateRequest",
         "description": "Change template fields; supplied lines replace the set wholesale."
       },
+      "LayoutSections": {
+        "properties": {
+          "page_header": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/LogoBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/TextBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/FieldBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/TableBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/TotalsBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/BarcodeBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/SpacerBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/PageBreakBlock"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "type",
+                "mapping": {
+                  "barcode": "#/components/schemas/BarcodeBlock",
+                  "field": "#/components/schemas/FieldBlock",
+                  "logo": "#/components/schemas/LogoBlock",
+                  "page_break": "#/components/schemas/PageBreakBlock",
+                  "spacer": "#/components/schemas/SpacerBlock",
+                  "table": "#/components/schemas/TableBlock",
+                  "text": "#/components/schemas/TextBlock",
+                  "totals": "#/components/schemas/TotalsBlock"
+                }
+              }
+            },
+            "type": "array",
+            "title": "Page Header"
+          },
+          "document_header": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/LogoBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/TextBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/FieldBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/TableBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/TotalsBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/BarcodeBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/SpacerBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/PageBreakBlock"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "type",
+                "mapping": {
+                  "barcode": "#/components/schemas/BarcodeBlock",
+                  "field": "#/components/schemas/FieldBlock",
+                  "logo": "#/components/schemas/LogoBlock",
+                  "page_break": "#/components/schemas/PageBreakBlock",
+                  "spacer": "#/components/schemas/SpacerBlock",
+                  "table": "#/components/schemas/TableBlock",
+                  "text": "#/components/schemas/TextBlock",
+                  "totals": "#/components/schemas/TotalsBlock"
+                }
+              }
+            },
+            "type": "array",
+            "title": "Document Header"
+          },
+          "pre_grid": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/LogoBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/TextBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/FieldBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/TableBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/TotalsBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/BarcodeBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/SpacerBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/PageBreakBlock"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "type",
+                "mapping": {
+                  "barcode": "#/components/schemas/BarcodeBlock",
+                  "field": "#/components/schemas/FieldBlock",
+                  "logo": "#/components/schemas/LogoBlock",
+                  "page_break": "#/components/schemas/PageBreakBlock",
+                  "spacer": "#/components/schemas/SpacerBlock",
+                  "table": "#/components/schemas/TableBlock",
+                  "text": "#/components/schemas/TextBlock",
+                  "totals": "#/components/schemas/TotalsBlock"
+                }
+              }
+            },
+            "type": "array",
+            "title": "Pre Grid"
+          },
+          "grid": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/LogoBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/TextBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/FieldBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/TableBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/TotalsBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/BarcodeBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/SpacerBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/PageBreakBlock"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "type",
+                "mapping": {
+                  "barcode": "#/components/schemas/BarcodeBlock",
+                  "field": "#/components/schemas/FieldBlock",
+                  "logo": "#/components/schemas/LogoBlock",
+                  "page_break": "#/components/schemas/PageBreakBlock",
+                  "spacer": "#/components/schemas/SpacerBlock",
+                  "table": "#/components/schemas/TableBlock",
+                  "text": "#/components/schemas/TextBlock",
+                  "totals": "#/components/schemas/TotalsBlock"
+                }
+              }
+            },
+            "type": "array",
+            "title": "Grid"
+          },
+          "post_grid": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/LogoBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/TextBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/FieldBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/TableBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/TotalsBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/BarcodeBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/SpacerBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/PageBreakBlock"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "type",
+                "mapping": {
+                  "barcode": "#/components/schemas/BarcodeBlock",
+                  "field": "#/components/schemas/FieldBlock",
+                  "logo": "#/components/schemas/LogoBlock",
+                  "page_break": "#/components/schemas/PageBreakBlock",
+                  "spacer": "#/components/schemas/SpacerBlock",
+                  "table": "#/components/schemas/TableBlock",
+                  "text": "#/components/schemas/TextBlock",
+                  "totals": "#/components/schemas/TotalsBlock"
+                }
+              }
+            },
+            "type": "array",
+            "title": "Post Grid"
+          },
+          "document_footer": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/LogoBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/TextBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/FieldBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/TableBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/TotalsBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/BarcodeBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/SpacerBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/PageBreakBlock"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "type",
+                "mapping": {
+                  "barcode": "#/components/schemas/BarcodeBlock",
+                  "field": "#/components/schemas/FieldBlock",
+                  "logo": "#/components/schemas/LogoBlock",
+                  "page_break": "#/components/schemas/PageBreakBlock",
+                  "spacer": "#/components/schemas/SpacerBlock",
+                  "table": "#/components/schemas/TableBlock",
+                  "text": "#/components/schemas/TextBlock",
+                  "totals": "#/components/schemas/TotalsBlock"
+                }
+              }
+            },
+            "type": "array",
+            "title": "Document Footer"
+          },
+          "page_footer": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/LogoBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/TextBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/FieldBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/TableBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/TotalsBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/BarcodeBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/SpacerBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/PageBreakBlock"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "type",
+                "mapping": {
+                  "barcode": "#/components/schemas/BarcodeBlock",
+                  "field": "#/components/schemas/FieldBlock",
+                  "logo": "#/components/schemas/LogoBlock",
+                  "page_break": "#/components/schemas/PageBreakBlock",
+                  "spacer": "#/components/schemas/SpacerBlock",
+                  "table": "#/components/schemas/TableBlock",
+                  "text": "#/components/schemas/TextBlock",
+                  "totals": "#/components/schemas/TotalsBlock"
+                }
+              }
+            },
+            "type": "array",
+            "title": "Page Footer"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "page_header",
+          "document_header",
+          "pre_grid",
+          "grid",
+          "post_grid",
+          "document_footer",
+          "page_footer"
+        ],
+        "title": "LayoutSections",
+        "description": "All seven sections, required on save (they may be empty lists)."
+      },
       "LocationCreateRequest": {
         "properties": {
           "warehouse_id": {
@@ -21071,6 +22873,76 @@
         "title": "LocationUpdateRequest",
         "description": "Change an editable location field; omitted fields are unchanged.\n\n``code`` may be sent unchanged, but a different code is rejected with 409\nbecause location codes are immutable after creation."
       },
+      "LogoBlock": {
+        "properties": {
+          "width_pct": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 5.0,
+            "title": "Width Pct",
+            "default": 100
+          },
+          "type": {
+            "type": "string",
+            "const": "logo",
+            "title": "Type",
+            "default": "logo"
+          },
+          "align": {
+            "type": "string",
+            "enum": [
+              "left",
+              "center",
+              "right"
+            ],
+            "title": "Align",
+            "default": "left"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "LogoBlock"
+      },
+      "LogoMetaOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "sha256": {
+            "type": "string",
+            "title": "Sha256"
+          },
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "mime_type": {
+            "type": "string",
+            "title": "Mime Type"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "title": "Size Bytes"
+          },
+          "uploaded_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Uploaded At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "sha256",
+          "filename",
+          "mime_type",
+          "size_bytes",
+          "uploaded_at"
+        ],
+        "title": "LogoMetaOut"
+      },
       "MfaCodeRequest": {
         "properties": {
           "code": {
@@ -21163,6 +23035,19 @@
           "code"
         ],
         "title": "MfaVerifyRequest"
+      },
+      "PageBreakBlock": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "page_break",
+            "title": "Type",
+            "default": "page_break"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "PageBreakBlock"
       },
       "PageMeta": {
         "properties": {
@@ -26883,6 +28768,40 @@
         "title": "SimulateRequest",
         "description": "Simulate one resolution without writing a posting (GLD-10)."
       },
+      "SpacerBlock": {
+        "properties": {
+          "width_pct": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 5.0,
+            "title": "Width Pct",
+            "default": 100
+          },
+          "type": {
+            "type": "string",
+            "const": "spacer",
+            "title": "Type",
+            "default": "spacer"
+          },
+          "height_mm": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 500.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Height Mm",
+            "default": "5"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "SpacerBlock"
+      },
       "StockAdjustmentLineRequest": {
         "properties": {
           "product_id": {
@@ -28263,6 +30182,249 @@
         "title": "SupplierUpdateRequest",
         "description": "Change an editable supplier field; omitted fields are unchanged."
       },
+      "TableBlock": {
+        "properties": {
+          "width_pct": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 5.0,
+            "title": "Width Pct",
+            "default": 100
+          },
+          "type": {
+            "type": "string",
+            "const": "table",
+            "title": "Type",
+            "default": "table"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "lines",
+              "charges"
+            ],
+            "title": "Source"
+          },
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/TableColumn"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "minItems": 1,
+            "title": "Columns"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source",
+          "columns"
+        ],
+        "title": "TableBlock"
+      },
+      "TableColumn": {
+        "properties": {
+          "font_family": {
+            "type": "string",
+            "enum": [
+              "sans",
+              "serif",
+              "mono"
+            ],
+            "title": "Font Family",
+            "default": "sans"
+          },
+          "size_pt": {
+            "type": "integer",
+            "maximum": 36.0,
+            "minimum": 6.0,
+            "title": "Size Pt",
+            "default": 10
+          },
+          "bold": {
+            "type": "boolean",
+            "title": "Bold",
+            "default": false
+          },
+          "italic": {
+            "type": "boolean",
+            "title": "Italic",
+            "default": false
+          },
+          "align": {
+            "type": "string",
+            "enum": [
+              "left",
+              "center",
+              "right"
+            ],
+            "title": "Align",
+            "default": "left"
+          },
+          "width_pct": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 5.0,
+            "title": "Width Pct",
+            "default": 100
+          },
+          "field": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Field"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "format": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 30
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Format"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "field"
+        ],
+        "title": "TableColumn"
+      },
+      "TemplateCreateRequest": {
+        "properties": {
+          "document_type": {
+            "type": "string",
+            "enum": [
+              "purchase_order",
+              "sales_order_acknowledgement",
+              "putaway_label",
+              "package_label"
+            ],
+            "title": "Document Type"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Name"
+          },
+          "supplier_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Id"
+          },
+          "customer_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Id"
+          },
+          "page_width_mm": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Page Width Mm"
+          },
+          "page_height_mm": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Page Height Mm"
+          },
+          "margin_mm": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 200.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Margin Mm",
+            "default": "10"
+          },
+          "layout": {
+            "$ref": "#/components/schemas/TemplateLayout"
+          },
+          "is_default": {
+            "type": "boolean",
+            "title": "Is Default",
+            "default": false
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "document_type",
+          "name",
+          "page_width_mm",
+          "page_height_mm",
+          "layout"
+        ],
+        "title": "TemplateCreateRequest"
+      },
+      "TemplateLayout": {
+        "properties": {
+          "sections": {
+            "$ref": "#/components/schemas/LayoutSections"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sections"
+        ],
+        "title": "TemplateLayout"
+      },
       "TemplateLineDimensionOut": {
         "properties": {
           "dimension_id": {
@@ -28359,6 +30521,281 @@
         "title": "TemplateLineOut",
         "description": "A template, schedule or run line as returned by the API."
       },
+      "TemplateOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "document_type": {
+            "type": "string",
+            "title": "Document Type"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "supplier_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Id"
+          },
+          "customer_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Id"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "is_default": {
+            "type": "boolean",
+            "title": "Is Default"
+          },
+          "page_width_mm": {
+            "type": "string",
+            "title": "Page Width Mm"
+          },
+          "page_height_mm": {
+            "type": "string",
+            "title": "Page Height Mm"
+          },
+          "margin_mm": {
+            "type": "string",
+            "title": "Margin Mm"
+          },
+          "layout": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Layout"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "created_by": {
+            "type": "string",
+            "title": "Created By"
+          },
+          "updated_by": {
+            "type": "string",
+            "title": "Updated By"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "document_type",
+          "name",
+          "supplier_id",
+          "customer_id",
+          "is_active",
+          "is_default",
+          "page_width_mm",
+          "page_height_mm",
+          "margin_mm",
+          "layout",
+          "version",
+          "created_by",
+          "updated_by",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "TemplateOut"
+      },
+      "TemplateUpdateRequest": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "supplier_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Id"
+          },
+          "customer_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Id"
+          },
+          "page_width_mm": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Width Mm"
+          },
+          "page_height_mm": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Height Mm"
+          },
+          "margin_mm": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 200.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin Mm"
+          },
+          "layout": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TemplateLayout"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "TemplateUpdateRequest",
+        "description": "PATCH body; party-scope fields are accepted only so changes can be rejected."
+      },
+      "TextBlock": {
+        "properties": {
+          "font_family": {
+            "type": "string",
+            "enum": [
+              "sans",
+              "serif",
+              "mono"
+            ],
+            "title": "Font Family",
+            "default": "sans"
+          },
+          "size_pt": {
+            "type": "integer",
+            "maximum": 36.0,
+            "minimum": 6.0,
+            "title": "Size Pt",
+            "default": 10
+          },
+          "bold": {
+            "type": "boolean",
+            "title": "Bold",
+            "default": false
+          },
+          "italic": {
+            "type": "boolean",
+            "title": "Italic",
+            "default": false
+          },
+          "align": {
+            "type": "string",
+            "enum": [
+              "left",
+              "center",
+              "right"
+            ],
+            "title": "Align",
+            "default": "left"
+          },
+          "width_pct": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 5.0,
+            "title": "Width Pct",
+            "default": 100
+          },
+          "type": {
+            "type": "string",
+            "const": "text",
+            "title": "Type",
+            "default": "text"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "TextBlock"
+      },
       "ThemePreferenceRequest": {
         "properties": {
           "theme": {
@@ -28397,6 +30834,93 @@
         },
         "type": "object",
         "title": "ThemePreferenceRequest"
+      },
+      "TotalsBlock": {
+        "properties": {
+          "font_family": {
+            "type": "string",
+            "enum": [
+              "sans",
+              "serif",
+              "mono"
+            ],
+            "title": "Font Family",
+            "default": "sans"
+          },
+          "size_pt": {
+            "type": "integer",
+            "maximum": 36.0,
+            "minimum": 6.0,
+            "title": "Size Pt",
+            "default": 10
+          },
+          "bold": {
+            "type": "boolean",
+            "title": "Bold",
+            "default": false
+          },
+          "italic": {
+            "type": "boolean",
+            "title": "Italic",
+            "default": false
+          },
+          "align": {
+            "type": "string",
+            "enum": [
+              "left",
+              "center",
+              "right"
+            ],
+            "title": "Align",
+            "default": "right"
+          },
+          "width_pct": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 5.0,
+            "title": "Width Pct",
+            "default": 100
+          },
+          "type": {
+            "type": "string",
+            "const": "totals",
+            "title": "Type",
+            "default": "totals"
+          },
+          "rows": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "minItems": 1,
+            "title": "Rows"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "rows"
+        ],
+        "title": "TotalsBlock"
+      },
+      "TotalsEntryOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label"
+        ],
+        "title": "TotalsEntryOut"
       },
       "UomCreateRequest": {
         "properties": {

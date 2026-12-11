@@ -1,0 +1,1264 @@
+"""Document designer use cases (DOC-01..07; feature 28).
+
+The single write path for company profiles, logos and templates, and the one
+resolver both renderers consume. Template resolution is party-aware:
+explicit ``template_id`` wins, then the party default (supplier for purchase
+orders, customer for sales-order acknowledgements), then the doctype global
+default.
+"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import date
+from decimal import Decimal
+from typing import Any, BinaryIO
+
+from sqlalchemy import or_, select
+from sqlalchemy.orm import Session
+
+from app.core.errors import ConflictError, NotFoundError, UnprocessableError
+from app.domains.documents import fields as fields_mod
+from app.domains.documents.models import (
+    CompanyDocumentProfile,
+    DocumentLogo,
+    DocumentTemplate,
+)
+from app.domains.documents.render_pdf import render_pdf
+from app.domains.documents.schemas import TemplateLayout
+from app.domains.identity.context import ActorContext
+from app.domains.partners.models import Customer, PaymentTerm, Supplier
+from app.domains.platform.attachments.service import AttachmentService
+from app.domains.platform.attachments.storage import (
+    AttachmentStorage,
+    sanitise_filename,
+    validate_file_type,
+)
+from app.domains.platform.audit import AuditService
+from app.domains.platform.money import ZERO, line_vat, round_line_money
+from app.domains.purchasing.orders.models import STATUS_LABELS, PurchaseOrder
+from app.domains.warehouse.models import Location, Warehouse
+
+UNSET: Any = object()
+
+_PROFILE_FIELDS = (
+    "company_name",
+    "address_line1",
+    "address_line2",
+    "city",
+    "county",
+    "postcode",
+    "country_code",
+    "vat_registration_number",
+    "phone",
+    "email",
+)
+
+_LOCATION_TYPE_LABELS = {
+    "STANDARD": "Standard",
+    "BULK": "Bulk",
+    "PICKING": "Picking",
+    "STAGING": "Staging",
+    "DAMAGED": "Damaged",
+    "QC_HOLD": "QC Hold",
+    "IN_TRANSIT": "In Transit",
+}
+
+_LOGO_EXTENSIONS = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg"}
+
+
+def _mm(value: Decimal) -> str:
+    return format(value.normalize(), "f")
+
+
+def _font_dict(block: Any) -> dict[str, Any]:
+    return {
+        "font_family": block.font_family,
+        "size_pt": block.size_pt,
+        "bold": block.bold,
+        "italic": block.italic,
+        "align": block.align,
+        "width_pct": block.width_pct,
+    }
+
+
+class DocumentDesignService:
+    """Owns every document-designer write/read path (DOC-01..07)."""
+
+    def __init__(
+        self,
+        session: Session,
+        storage: AttachmentStorage,
+        *,
+        max_bytes: int,
+        max_per_record: int,
+    ) -> None:
+        self._session = session
+        self._storage = storage
+        self._max_bytes = max_bytes
+        self._max_per_record = max_per_record
+
+    # -- profile and logo ------------------------------------------------------
+
+    def get_profile(self) -> CompanyDocumentProfile:
+        """Return the singleton profile, creating the empty seed row if absent."""
+        profile = self._session.get(CompanyDocumentProfile, 1)
+        if profile is None:
+            profile = CompanyDocumentProfile(id=1)
+            self._session.add(profile)
+            self._session.flush()
+        return profile
+
+    def update_profile(
+        self,
+        actor: ActorContext,
+        fields: dict[str, Any],
+        *,
+        expected_version: int,
+        request_id: str | None = None,
+    ) -> CompanyDocumentProfile:
+        profile = self.get_profile()
+        if profile.version != expected_version:
+            raise ConflictError(
+                "The company profile has changed since it was loaded.",
+                details={"expected_version": expected_version, "current_version": profile.version},
+            )
+        before: dict[str, Any] = {}
+        after: dict[str, Any] = {}
+        for name in _PROFILE_FIELDS:
+            if name in fields and fields[name] is not UNSET:
+                before[name] = getattr(profile, name)
+                setattr(profile, name, fields[name])
+                after[name] = fields[name]
+        profile.version += 1
+        profile.updated_by = actor.login
+        self._session.flush()
+        AuditService(self._session).record(
+            actor=actor.login,
+            action="document.profile_updated",
+            entity_type="COMPANY_DOCUMENT_PROFILE",
+            entity_id="1",
+            before=before,
+            after=after,
+            request_id=request_id,
+        )
+        return profile
+
+    def upload_logo(
+        self,
+        actor: ActorContext,
+        *,
+        filename: str | None,
+        content_type: str | None,
+        stream: BinaryIO,
+        request_id: str | None = None,
+    ) -> CompanyDocumentProfile:
+        """Store a PNG/JPEG logo content-addressed and point the profile at it (DOC-02)."""
+        safe_name = sanitise_filename(filename)
+        suffix = "." + safe_name.rsplit(".", 1)[-1].lower() if "." in safe_name else ""
+        if suffix not in _LOGO_EXTENSIONS:
+            raise UnprocessableError(
+                "Company logo must be a PNG or JPEG image "
+                f"(extension {suffix or '(none)'!r} is not allowed)."
+            )
+        mime_type = validate_file_type(safe_name, content_type)
+        stored = self._storage.store_stream(stream, max_bytes=self._max_bytes)
+        logo = self._session.execute(
+            select(DocumentLogo).where(DocumentLogo.sha256 == stored.sha256)
+        ).scalar_one_or_none()
+        if logo is None:
+            logo = DocumentLogo(
+                sha256=stored.sha256,
+                filename=safe_name,
+                mime_type=mime_type,
+                size_bytes=stored.byte_size,
+                uploaded_by=actor.user_id,
+            )
+            self._session.add(logo)
+            self._session.flush()
+        profile = self.get_profile()
+        profile.logo_id = logo.id
+        profile.version += 1
+        profile.updated_by = actor.login
+        self._session.flush()
+        self._session.refresh(profile)
+        AuditService(self._session).record(
+            actor=actor.login,
+            action="document.logo_uploaded",
+            entity_type="COMPANY_DOCUMENT_PROFILE",
+            entity_id="1",
+            after={
+                "logo_id": str(logo.id),
+                "sha256": logo.sha256,
+                "filename": logo.filename,
+                "mime_type": logo.mime_type,
+                "size_bytes": logo.size_bytes,
+            },
+            request_id=request_id,
+        )
+        return profile
+
+    def logo_content(self) -> tuple[DocumentLogo, bytes]:
+        """Return the current logo row and its stored bytes."""
+        profile = self.get_profile()
+        if profile.logo_id is None:
+            raise NotFoundError("No company logo has been uploaded.")
+        logo = self._session.get(DocumentLogo, profile.logo_id)
+        if logo is None:
+            raise NotFoundError("No company logo has been uploaded.")
+        try:
+            data = self._storage.read(logo.sha256)
+        except FileNotFoundError as exc:
+            raise NotFoundError("Company logo content is missing on disk.") from exc
+        return logo, data
+
+    def _logo_bytes(self, profile: CompanyDocumentProfile) -> bytes | None:
+        if profile.logo_id is None:
+            return None
+        logo = self._session.get(DocumentLogo, profile.logo_id)
+        if logo is None:
+            return None
+        try:
+            return self._storage.read(logo.sha256)
+        except FileNotFoundError:
+            return None
+
+    def _company_meta(self, profile: CompanyDocumentProfile) -> dict[str, Any]:
+        logo = (
+            self._session.get(DocumentLogo, profile.logo_id)
+            if profile.logo_id is not None
+            else None
+        )
+        return {
+            "has_logo": logo is not None,
+            "logo_sha256": logo.sha256 if logo is not None else None,
+        }
+
+    def _company_fields(self, profile: CompanyDocumentProfile) -> dict[str, Any]:
+        return {
+            "company_name": profile.company_name,
+            "company_address_line1": profile.address_line1,
+            "company_address_line2": profile.address_line2,
+            "company_city": profile.city,
+            "company_county": profile.county,
+            "company_postcode": profile.postcode,
+            "company_country_code": profile.country_code,
+            "company_vat_registration_number": profile.vat_registration_number,
+            "company_phone": profile.phone,
+            "company_email": profile.email,
+        }
+
+    # -- template validation helpers --------------------------------------------
+
+    @staticmethod
+    def _validate_party_scope(
+        document_type: str,
+        supplier_id: uuid.UUID | None,
+        customer_id: uuid.UUID | None,
+    ) -> None:
+        if supplier_id is not None and customer_id is not None:
+            raise UnprocessableError(
+                "A template can be scoped to a supplier or a customer, not both.",
+                details={"supplier_id": str(supplier_id), "customer_id": str(customer_id)},
+            )
+        if document_type == "purchase_order" and customer_id is not None:
+            raise UnprocessableError(
+                "Purchase order templates cannot be customer-scoped.",
+                details={"customer_id": str(customer_id)},
+            )
+        if document_type == "sales_order_acknowledgement" and supplier_id is not None:
+            raise UnprocessableError(
+                "Sales order acknowledgement templates cannot be supplier-scoped.",
+                details={"supplier_id": str(supplier_id)},
+            )
+        if document_type in ("putaway_label", "package_label") and (
+            supplier_id is not None or customer_id is not None
+        ):
+            raise UnprocessableError(
+                "Label templates cannot be party-scoped.",
+                details={
+                    "supplier_id": str(supplier_id) if supplier_id is not None else None,
+                    "customer_id": str(customer_id) if customer_id is not None else None,
+                },
+            )
+
+    def _validate_party_exists(
+        self, supplier_id: uuid.UUID | None, customer_id: uuid.UUID | None
+    ) -> None:
+        if supplier_id is not None and self._session.get(Supplier, supplier_id) is None:
+            raise UnprocessableError(
+                "Unknown supplier for template scope.",
+                details={"supplier_id": str(supplier_id)},
+            )
+        if customer_id is not None and self._session.get(Customer, customer_id) is None:
+            raise UnprocessableError(
+                "Unknown customer for template scope.",
+                details={"customer_id": str(customer_id)},
+            )
+
+    @staticmethod
+    def _validate_layout_or_raise(document_type: str, layout: TemplateLayout) -> None:
+        errors = fields_mod.validate_layout(document_type, layout.model_dump(mode="json"))
+        if errors:
+            raise UnprocessableError(
+                "The document layout is invalid for this document type.",
+                details={"errors": errors},
+            )
+
+    @staticmethod
+    def _validate_page(width_mm: Decimal, height_mm: Decimal, margin_mm: Decimal) -> None:
+        if margin_mm * 2 >= width_mm or margin_mm * 2 >= height_mm:
+            raise UnprocessableError(
+                "The page margin must leave room for content on the page.",
+                details={
+                    "page_width_mm": str(width_mm),
+                    "page_height_mm": str(height_mm),
+                    "margin_mm": str(margin_mm),
+                },
+            )
+
+    def _scope_default(
+        self,
+        document_type: str,
+        supplier_id: uuid.UUID | None,
+        customer_id: uuid.UUID | None,
+        *,
+        active_only: bool = True,
+    ) -> DocumentTemplate | None:
+        stmt = select(DocumentTemplate).where(
+            DocumentTemplate.document_type == document_type,
+            DocumentTemplate.is_default.is_(True),
+            DocumentTemplate.supplier_id.is_(supplier_id)
+            if supplier_id is None
+            else DocumentTemplate.supplier_id == supplier_id,
+            DocumentTemplate.customer_id.is_(customer_id)
+            if customer_id is None
+            else DocumentTemplate.customer_id == customer_id,
+        )
+        if active_only:
+            stmt = stmt.where(DocumentTemplate.is_active.is_(True))
+        return self._session.execute(stmt).scalar_one_or_none()
+
+    def _demote_scope_defaults(
+        self,
+        document_type: str,
+        supplier_id: uuid.UUID | None,
+        customer_id: uuid.UUID | None,
+        *,
+        actor_login: str,
+        except_id: uuid.UUID | None = None,
+    ) -> None:
+        stmt = select(DocumentTemplate).where(
+            DocumentTemplate.document_type == document_type,
+            DocumentTemplate.is_default.is_(True),
+        )
+        if supplier_id is None:
+            stmt = stmt.where(DocumentTemplate.supplier_id.is_(None))
+        else:
+            stmt = stmt.where(DocumentTemplate.supplier_id == supplier_id)
+        if customer_id is None:
+            stmt = stmt.where(DocumentTemplate.customer_id.is_(None))
+        else:
+            stmt = stmt.where(DocumentTemplate.customer_id == customer_id)
+        rows = list(self._session.execute(stmt).scalars().all())
+        for row in rows:
+            if except_id is not None and row.id == except_id:
+                continue
+            row.is_default = False
+            row.version += 1
+            row.updated_by = actor_login
+        if rows:
+            self._session.flush()
+
+    # -- template CRUD and commands ----------------------------------------------
+
+    def get_template(self, template_id: uuid.UUID) -> DocumentTemplate:
+        template = self._session.get(DocumentTemplate, template_id)
+        if template is None:
+            raise NotFoundError("Document template not found.")
+        return template
+
+    def list_templates(
+        self,
+        *,
+        document_type: str | None = None,
+        active_only: bool = False,
+        supplier_id: uuid.UUID | None = None,
+        customer_id: uuid.UUID | None = None,
+        party_fallback: bool = False,
+    ) -> list[DocumentTemplate]:
+        stmt = select(DocumentTemplate)
+        if document_type is not None:
+            stmt = stmt.where(DocumentTemplate.document_type == document_type)
+        if active_only:
+            stmt = stmt.where(DocumentTemplate.is_active.is_(True))
+        if party_fallback and supplier_id is not None:
+            stmt = stmt.where(
+                DocumentTemplate.customer_id.is_(None),
+                or_(
+                    DocumentTemplate.supplier_id.is_(None),
+                    DocumentTemplate.supplier_id == supplier_id,
+                ),
+            )
+        elif party_fallback and customer_id is not None:
+            stmt = stmt.where(
+                DocumentTemplate.supplier_id.is_(None),
+                or_(
+                    DocumentTemplate.customer_id.is_(None),
+                    DocumentTemplate.customer_id == customer_id,
+                ),
+            )
+        else:
+            if supplier_id is not None:
+                stmt = stmt.where(DocumentTemplate.supplier_id == supplier_id)
+            if customer_id is not None:
+                stmt = stmt.where(DocumentTemplate.customer_id == customer_id)
+        stmt = stmt.order_by(DocumentTemplate.document_type, DocumentTemplate.name)
+        return list(self._session.execute(stmt).scalars().all())
+
+    def create_template(
+        self,
+        actor: ActorContext,
+        *,
+        document_type: str,
+        name: str,
+        supplier_id: uuid.UUID | None,
+        customer_id: uuid.UUID | None,
+        page_width_mm: Decimal,
+        page_height_mm: Decimal,
+        margin_mm: Decimal,
+        layout: TemplateLayout,
+        is_default: bool,
+        is_active: bool,
+        request_id: str | None = None,
+    ) -> DocumentTemplate:
+        self._validate_party_scope(document_type, supplier_id, customer_id)
+        self._validate_party_exists(supplier_id, customer_id)
+        self._validate_layout_or_raise(document_type, layout)
+        self._validate_page(page_width_mm, page_height_mm, margin_mm)
+        cleaned_name = name.strip()
+        if not cleaned_name:
+            raise UnprocessableError("Template name is required.")
+        duplicate = self._session.execute(
+            select(DocumentTemplate).where(
+                DocumentTemplate.document_type == document_type,
+                DocumentTemplate.name == cleaned_name,
+            )
+        ).scalar_one_or_none()
+        if duplicate is not None:
+            raise ConflictError(
+                "A template with this name already exists for this document type.",
+                details={"document_type": document_type, "name": cleaned_name},
+            )
+        effective_default = bool(is_default and is_active)
+        # First active template in this scope becomes its default.
+        if (
+            not effective_default
+            and is_active
+            and self._scope_default(document_type, supplier_id, customer_id) is None
+        ):
+            effective_default = True
+        if effective_default:
+            self._demote_scope_defaults(
+                document_type, supplier_id, customer_id, actor_login=actor.login
+            )
+        template = DocumentTemplate(
+            document_type=document_type,
+            name=cleaned_name,
+            supplier_id=supplier_id,
+            customer_id=customer_id,
+            is_default=effective_default,
+            is_active=is_active,
+            page_width_mm=page_width_mm,
+            page_height_mm=page_height_mm,
+            margin_mm=margin_mm,
+            layout=layout.model_dump(mode="json"),
+            created_by=actor.login,
+            updated_by=actor.login,
+        )
+        self._session.add(template)
+        self._session.flush()
+        AuditService(self._session).record(
+            actor=actor.login,
+            action="document.template_created",
+            entity_type="DOCUMENT_TEMPLATE",
+            entity_id=str(template.id),
+            after={
+                "document_type": document_type,
+                "name": cleaned_name,
+                "supplier_id": str(supplier_id) if supplier_id is not None else None,
+                "customer_id": str(customer_id) if customer_id is not None else None,
+                "is_default": effective_default,
+                "is_active": is_active,
+            },
+            request_id=request_id,
+        )
+        return template
+
+    def update_template(
+        self,
+        actor: ActorContext,
+        template_id: uuid.UUID,
+        *,
+        expected_version: int,
+        name: Any = UNSET,
+        supplier_id: Any = UNSET,
+        customer_id: Any = UNSET,
+        page_width_mm: Any = UNSET,
+        page_height_mm: Any = UNSET,
+        margin_mm: Any = UNSET,
+        layout: Any = UNSET,
+        request_id: str | None = None,
+    ) -> DocumentTemplate:
+        template = self.get_template(template_id)
+        if template.version != expected_version:
+            raise ConflictError(
+                "The template has changed since it was loaded.",
+                details={"expected_version": expected_version, "current_version": template.version},
+            )
+        if supplier_id is not UNSET and supplier_id != template.supplier_id:
+            raise UnprocessableError(
+                "Template party scope is immutable after creation.",
+                details={"field": "supplier_id"},
+            )
+        if customer_id is not UNSET and customer_id != template.customer_id:
+            raise UnprocessableError(
+                "Template party scope is immutable after creation.",
+                details={"field": "customer_id"},
+            )
+        if name is not UNSET and name is not None:
+            cleaned = str(name).strip()
+            if not cleaned:
+                raise UnprocessableError("Template name is required.")
+            if cleaned != template.name:
+                duplicate = self._session.execute(
+                    select(DocumentTemplate).where(
+                        DocumentTemplate.document_type == template.document_type,
+                        DocumentTemplate.name == cleaned,
+                        DocumentTemplate.id != template.id,
+                    )
+                ).scalar_one_or_none()
+                if duplicate is not None:
+                    raise ConflictError(
+                        "A template with this name already exists for this document type.",
+                        details={"name": cleaned},
+                    )
+                template.name = cleaned
+        final_width = template.page_width_mm if page_width_mm is UNSET else page_width_mm
+        final_height = template.page_height_mm if page_height_mm is UNSET else page_height_mm
+        final_margin = template.margin_mm if margin_mm is UNSET else margin_mm
+        self._validate_page(
+            Decimal(str(final_width)), Decimal(str(final_height)), Decimal(str(final_margin))
+        )
+        if page_width_mm is not UNSET and page_width_mm is not None:
+            template.page_width_mm = page_width_mm
+        if page_height_mm is not UNSET and page_height_mm is not None:
+            template.page_height_mm = page_height_mm
+        if margin_mm is not UNSET and margin_mm is not None:
+            template.margin_mm = margin_mm
+        if layout is not UNSET and layout is not None:
+            self._validate_layout_or_raise(template.document_type, layout)
+            template.layout = layout.model_dump(mode="json")
+        template.version += 1
+        template.updated_by = actor.login
+        self._session.flush()
+        AuditService(self._session).record(
+            actor=actor.login,
+            action="document.template_updated",
+            entity_type="DOCUMENT_TEMPLATE",
+            entity_id=str(template.id),
+            after={"name": template.name, "version": template.version},
+            request_id=request_id,
+        )
+        return template
+
+    def activate_template(
+        self, actor: ActorContext, template_id: uuid.UUID, *, request_id: str | None = None
+    ) -> DocumentTemplate:
+        template = self.get_template(template_id)
+        template.is_active = True
+        template.version += 1
+        template.updated_by = actor.login
+        self._session.flush()
+        AuditService(self._session).record(
+            actor=actor.login,
+            action="document.template_activated",
+            entity_type="DOCUMENT_TEMPLATE",
+            entity_id=str(template.id),
+            after={"is_active": True},
+            request_id=request_id,
+        )
+        return template
+
+    def deactivate_template(
+        self, actor: ActorContext, template_id: uuid.UUID, *, request_id: str | None = None
+    ) -> DocumentTemplate:
+        template = self.get_template(template_id)
+        template.is_active = False
+        template.is_default = False
+        template.version += 1
+        template.updated_by = actor.login
+        self._session.flush()
+        AuditService(self._session).record(
+            actor=actor.login,
+            action="document.template_deactivated",
+            entity_type="DOCUMENT_TEMPLATE",
+            entity_id=str(template.id),
+            after={"is_active": False},
+            request_id=request_id,
+        )
+        return template
+
+    def set_default_template(
+        self, actor: ActorContext, template_id: uuid.UUID, *, request_id: str | None = None
+    ) -> DocumentTemplate:
+        template = self.get_template(template_id)
+        self._demote_scope_defaults(
+            template.document_type,
+            template.supplier_id,
+            template.customer_id,
+            actor_login=actor.login,
+            except_id=template.id,
+        )
+        template.is_active = True
+        template.is_default = True
+        template.version += 1
+        template.updated_by = actor.login
+        self._session.flush()
+        AuditService(self._session).record(
+            actor=actor.login,
+            action="document.template_default_set",
+            entity_type="DOCUMENT_TEMPLATE",
+            entity_id=str(template.id),
+            after={
+                "document_type": template.document_type,
+                "supplier_id": str(template.supplier_id) if template.supplier_id else None,
+                "customer_id": str(template.customer_id) if template.customer_id else None,
+                "is_default": True,
+            },
+            request_id=request_id,
+        )
+        return template
+
+    # -- catalogue -----------------------------------------------------------------
+
+    def catalogue(self, document_type: str | None = None) -> dict[str, Any]:
+        types = [document_type] if document_type is not None else list(fields_mod.CATALOGUES)
+        out_types: list[dict[str, Any]] = []
+        for dtype in types:
+            entries = fields_mod.CATALOGUES[dtype]
+            out_types.append(
+                {
+                    "document_type": dtype,
+                    "fields": [
+                        {
+                            "key": f.key,
+                            "label": f.label,
+                            "kind": f.kind,
+                            "group": f.group,
+                            "scope": f.scope,
+                            "barcode_capable": f.barcode_capable,
+                            "formats": list(fields_mod.FORMATS_BY_KIND[f.kind]),
+                            "default_format": fields_mod.DEFAULT_FORMAT_BY_KIND[f.kind],
+                        }
+                        for f in entries
+                        if f.scope != "totals"
+                    ],
+                    "totals": [
+                        {"key": f.key, "label": f.label} for f in fields_mod.totals_for(dtype)
+                    ],
+                    "allowed_table_sources": list(fields_mod.ALLOWED_TABLE_SOURCES[dtype]),
+                    "sections": list(fields_mod.SECTION_NAMES),
+                }
+            )
+        return {"document_types": out_types}
+
+    # -- resolution ------------------------------------------------------------------
+
+    def resolve_template(
+        self,
+        document_type: str,
+        *,
+        template_id: uuid.UUID | None = None,
+        supplier_id: uuid.UUID | None = None,
+        customer_id: uuid.UUID | None = None,
+    ) -> DocumentTemplate:
+        """Explicit template → party default → doctype global default → 422."""
+        if template_id is not None:
+            template = self.get_template(template_id)
+            if template.document_type != document_type:
+                raise UnprocessableError(
+                    "The template is for a different document type.",
+                    details={
+                        "template_id": str(template.id),
+                        "template_document_type": template.document_type,
+                        "document_type": document_type,
+                    },
+                )
+            if not template.is_active:
+                raise UnprocessableError(
+                    "The template is inactive.",
+                    details={"template_id": str(template.id)},
+                )
+            if template.supplier_id is not None and template.supplier_id != supplier_id:
+                raise UnprocessableError(
+                    "The template is scoped to a different supplier.",
+                    details={
+                        "template_id": str(template.id),
+                        "template_supplier_id": str(template.supplier_id),
+                        "supplier_id": str(supplier_id) if supplier_id is not None else None,
+                    },
+                )
+            if template.customer_id is not None and template.customer_id != customer_id:
+                raise UnprocessableError(
+                    "The template is scoped to a different customer.",
+                    details={
+                        "template_id": str(template.id),
+                        "template_customer_id": str(template.customer_id),
+                        "customer_id": str(customer_id) if customer_id is not None else None,
+                    },
+                )
+            return template
+        if supplier_id is not None:
+            party_default = self._scope_default(document_type, supplier_id, None)
+            if party_default is not None:
+                return party_default
+        if customer_id is not None:
+            party_default = self._scope_default(document_type, None, customer_id)
+            if party_default is not None:
+                return party_default
+        global_default = self._scope_default(document_type, None, None)
+        if global_default is not None:
+            return global_default
+        raise UnprocessableError(
+            f"No default document template is configured for {document_type}.",
+            details={"document_type": document_type},
+        )
+
+    def resolve(
+        self, template: DocumentTemplate, data: dict[str, Any], *, sample: bool
+    ) -> dict[str, Any]:
+        """Resolve one template against one data assembly (DOC-01)."""
+        profile = self.get_profile()
+        layout = TemplateLayout.model_validate(template.layout)
+        flat: dict[str, Any] = data.get("fields", {})
+        header_map = fields_mod.field_map(template.document_type)
+        resolved_sections: dict[str, list[dict[str, Any]]] = {}
+        for section_name in fields_mod.SECTION_NAMES:
+            blocks = getattr(layout.sections, section_name)
+            resolved_sections[section_name] = [
+                self._resolve_block(template.document_type, block, data, flat, header_map)
+                for block in blocks
+            ]
+        return {
+            "document_type": template.document_type,
+            "template_id": str(template.id),
+            "template_version": template.version,
+            "template_name": template.name,
+            "page": {
+                "width_mm": _mm(template.page_width_mm),
+                "height_mm": _mm(template.page_height_mm),
+                "margin_mm": _mm(template.margin_mm),
+            },
+            "sample": sample,
+            "company": self._company_meta(profile),
+            "sections": resolved_sections,
+        }
+
+    def _resolve_block(
+        self,
+        document_type: str,
+        block: Any,
+        data: dict[str, Any],
+        flat: dict[str, Any],
+        header_map: dict[str, Any],
+    ) -> dict[str, Any]:
+        kind = block.type
+        if kind == "logo":
+            profile = self.get_profile()
+            meta = self._company_meta(profile)
+            return {
+                "kind": "logo",
+                "width_pct": block.width_pct,
+                "align": block.align,
+                "has_logo": meta["has_logo"],
+                "logo_sha256": meta["logo_sha256"],
+            }
+        if kind == "text":
+            return {"kind": "text", "text": block.text, **_font_dict(block)}
+        if kind == "field":
+            key = block.field
+            if key == "page_number":
+                return {
+                    "kind": "field",
+                    "field": key,
+                    "label": None,
+                    "value": fields_mod.PAGE_NUMBER_MARKER,
+                    "format": "plain",
+                    **_font_dict(block),
+                }
+            field_def = header_map.get(key)
+            raw = flat.get(key)
+            fmt = block.format or (
+                fields_mod.default_format(field_def.kind) if field_def else "plain"
+            )
+            if field_def is None:
+                field_def = fields_mod.scoped_field(document_type, "header", key)
+            value_kind = field_def.kind if field_def is not None else "text"
+            if field_def is None:
+                fmt_value = "" if raw is None else str(raw)
+            else:
+                fmt_value = fields_mod.format_value(value_kind, fmt, raw)
+            label = None
+            if block.show_label:
+                label = block.label or (field_def.label if field_def is not None else key)
+            return {
+                "kind": "field",
+                "field": key,
+                "label": label,
+                "value": fmt_value,
+                "format": fmt,
+                **_font_dict(block),
+            }
+        if kind == "table":
+            source = block.source
+            rows_data: list[dict[str, Any]] = data.get(source, [])
+            columns_out: list[dict[str, Any]] = []
+            rows_out: list[list[str]] = []
+            for column in block.columns:
+                col_def = fields_mod.scoped_field(document_type, source, column.field)
+                col_fmt = column.format or (
+                    fields_mod.default_format(col_def.kind) if col_def else "plain"
+                )
+                columns_out.append(
+                    {
+                        "field": column.field,
+                        "label": column.label
+                        or (col_def.label if col_def is not None else column.field),
+                        "format": col_fmt,
+                        **_font_dict(column),
+                    }
+                )
+            for row in rows_data:
+                formatted_row: list[str] = []
+                for column, col_out in zip(block.columns, columns_out, strict=True):
+                    col_def = fields_mod.scoped_field(document_type, source, column.field)
+                    raw = row.get(column.field)
+                    if col_def is None:
+                        formatted_row.append("" if raw is None else str(raw))
+                    else:
+                        formatted_row.append(
+                            fields_mod.format_value(col_def.kind, col_out["format"], raw)
+                        )
+                rows_out.append(formatted_row)
+            return {
+                "kind": "table",
+                "source": source,
+                "width_pct": block.width_pct,
+                "columns": columns_out,
+                "rows": rows_out,
+            }
+        if kind == "totals":
+            totals_map = {f.key: f for f in fields_mod.totals_for(document_type)}
+            totals_data: dict[str, Any] = data.get("totals", {})
+            rows_out_totals = []
+            for key in block.rows:
+                total_def = totals_map.get(key)
+                label = total_def.label if total_def is not None else key
+                value = fields_mod.format_value("money", "gbp_2dp", totals_data.get(key))
+                rows_out_totals.append({"key": key, "label": label, "value": value})
+            return {
+                "kind": "totals",
+                "width_pct": block.width_pct,
+                "font_family": block.font_family,
+                "size_pt": block.size_pt,
+                "bold": block.bold,
+                "italic": block.italic,
+                "align": block.align,
+                "rows": rows_out_totals,
+            }
+        if kind == "barcode":
+            raw = flat.get(block.field)
+            return {
+                "kind": "barcode",
+                "field": block.field,
+                "value": "" if raw is None else str(raw),
+                "human_readable": block.human_readable,
+                **_font_dict(block),
+            }
+        if kind == "spacer":
+            return {
+                "kind": "spacer",
+                "height_mm": _mm(Decimal(str(block.height_mm))),
+                "width_pct": block.width_pct,
+            }
+        if kind == "page_break":
+            return {"kind": "page_break"}
+        return {"kind": str(kind)}
+
+    # -- data assembly ---------------------------------------------------------------
+
+    def po_data(self, po_id: uuid.UUID) -> tuple[dict[str, Any], PurchaseOrder]:
+        order = self._session.get(PurchaseOrder, po_id)
+        if order is None:
+            raise NotFoundError("Purchase order not found.")
+        profile = self.get_profile()
+        term_code: str | None = None
+        if order.payment_term_id is not None:
+            term = self._session.get(PaymentTerm, order.payment_term_id)
+            term_code = term.code if term is not None else None
+        flat: dict[str, Any] = {
+            **self._company_fields(profile),
+            "document_number": order.document_number,
+            "order_date": order.order_date,
+            "reference": order.reference,
+            "currency_code": order.currency_code,
+            "payment_term_code": term_code,
+            "confirmed_by": order.confirmed_by,
+            "confirmed_at": order.confirmed_at,
+            "status_label": STATUS_LABELS.get(order.status, str(order.status)),
+            "supplier_code": order.supplier_code,
+            "supplier_name": order.supplier_name,
+            "supplier_address_line1": order.supplier_address_line1,
+            "supplier_address_line2": order.supplier_address_line2,
+            "supplier_city": order.supplier_city,
+            "supplier_county": order.supplier_county,
+            "supplier_postcode": order.supplier_postcode,
+            "supplier_country_code": order.supplier_country_code,
+            "warehouse_code": order.warehouse_code,
+            "warehouse_name": order.warehouse_name,
+        }
+        lines = [
+            {
+                "line_number": Decimal(line.line_number),
+                "product_sku": line.product_sku,
+                "product_description": line.product_description,
+                "quantity": line.quantity,
+                "uom_code": line.uom_code,
+                "unit_cost": line.unit_cost,
+                "discount_percent": line.discount_percent,
+                "net_amount": line.net_amount,
+                "vat_amount": line.vat_amount,
+                "gross_amount": line.gross_amount,
+                "expected_date": line.expected_date,
+                "vat_rate_pct": line.vat_rate_pct,
+            }
+            for line in order.lines
+        ]
+        charges = []
+        for charge in order.charges:
+            vat_amount = (
+                line_vat(charge.effective_amount, charge.vat_rate_pct)
+                if charge.vat_rate_pct is not None
+                else ZERO
+            )
+            charges.append(
+                {
+                    "definition_code": charge.definition_code,
+                    "definition_name": charge.definition_name,
+                    "basis_quantity": charge.basis_quantity,
+                    "rate": charge.rate,
+                    "amount": charge.amount,
+                    "effective_amount": charge.effective_amount,
+                    "vat_rate_pct": charge.vat_rate_pct,
+                    "vat_amount": vat_amount,
+                    "gross_amount": round_line_money(charge.effective_amount + vat_amount),
+                }
+            )
+        totals = {
+            "line_net_total": order.line_net_total,
+            "line_vat_total": order.line_vat_total,
+            "charge_net_total": order.charge_net_total,
+            "charge_vat_total": order.charge_vat_total,
+            "grand_total": order.grand_total,
+        }
+        return {"fields": flat, "lines": lines, "charges": charges, "totals": totals}, order
+
+    def putaway_data(self, location_id: uuid.UUID) -> tuple[dict[str, Any], Location, Warehouse]:
+        location = self._session.get(Location, location_id)
+        if location is None:
+            raise NotFoundError("Location not found.")
+        warehouse = self._session.get(Warehouse, location.warehouse_id)
+        if warehouse is None:  # pragma: no cover - FK guarantees existence
+            raise NotFoundError("Warehouse not found.")
+        profile = self.get_profile()
+        flat: dict[str, Any] = {
+            **self._company_fields(profile),
+            "location_code": location.code,
+            "location_name": location.name,
+            "warehouse_code": warehouse.code,
+            "warehouse_name": warehouse.name,
+            "location_type_code": location.location_type,
+            "location_type_name": _LOCATION_TYPE_LABELS.get(
+                location.location_type, location.location_type.title()
+            ),
+        }
+        return {"fields": flat, "lines": [], "charges": [], "totals": {}}, location, warehouse
+
+    def sample_data(self, document_type: str) -> dict[str, Any]:
+        """Worst-case sample assembly per type (real data for PO/putaway elsewhere)."""
+        profile = self.get_profile()
+        company = self._company_fields(profile)
+        sample_date = date(2026, 12, 11)
+        if document_type == "purchase_order":
+            flat = {
+                **company,
+                "document_number": "PO-20261211-042",
+                "order_date": sample_date,
+                "reference": "REF-EXAMPLE-LONG-REFERENCE-001",
+                "currency_code": "GBP",
+                "payment_term_code": "30 DAYS FROM INVOICE",
+                "confirmed_by": "example.buyer-with-a-long-login-name",
+                "confirmed_at": sample_date,
+                "status_label": "Confirmed",
+                "supplier_code": "SUP-EXAMPLE-001",
+                "supplier_name": "Example Supplier With A Particularly Long Trading Name Limited",
+                "supplier_address_line1": "Unit 12 Example Industrial Estate",
+                "supplier_address_line2": "Example Road",
+                "supplier_city": "Exampleton",
+                "supplier_county": "Exampleshire",
+                "supplier_postcode": "EX1 2AM",
+                "supplier_country_code": "GB",
+                "warehouse_code": "MAIN-WAREHOUSE-01",
+                "warehouse_name": "Main Warehouse (Example) Limited",
+            }
+            lines = [
+                {
+                    "line_number": Decimal(1),
+                    "product_sku": "EXAMPLE-SKU-WITH-A-VERY-LONG-CODE-001",
+                    "product_description": "Example product with a deliberately long description "
+                    "for layout testing purposes",
+                    "quantity": Decimal("1234.500"),
+                    "uom_code": "EA",
+                    "unit_cost": Decimal("1234.5600"),
+                    "discount_percent": Decimal("12.5"),
+                    "net_amount": Decimal("1234567.89"),
+                    "vat_amount": Decimal("246913.58"),
+                    "gross_amount": Decimal("1481481.47"),
+                    "expected_date": sample_date,
+                    "vat_rate_pct": Decimal("20"),
+                }
+            ]
+            charges = [
+                {
+                    "definition_code": "FRT-EX",
+                    "definition_name": "Example freight charge with a long name",
+                    "basis_quantity": Decimal("1234.500"),
+                    "rate": Decimal("2.5000"),
+                    "amount": Decimal("3086.25"),
+                    "effective_amount": Decimal("3086.25"),
+                    "vat_rate_pct": Decimal("20"),
+                    "vat_amount": Decimal("617.25"),
+                    "gross_amount": Decimal("3703.50"),
+                }
+            ]
+            totals = {
+                "line_net_total": Decimal("1234567.89"),
+                "line_vat_total": Decimal("246913.58"),
+                "charge_net_total": Decimal("3086.25"),
+                "charge_vat_total": Decimal("617.25"),
+                "grand_total": Decimal("1485184.72"),
+            }
+            return {"fields": flat, "lines": lines, "charges": charges, "totals": totals}
+        if document_type == "sales_order_acknowledgement":
+            flat = {
+                **company,
+                "document_number": "SO-20261211-042",
+                "order_date": sample_date,
+                "required_date": sample_date,
+                "status_label": "Acknowledged",
+                "payment_term_code": "30 DAYS FROM INVOICE",
+                "acknowledged_by": "example.seller-with-a-long-login-name",
+                "acknowledged_at": sample_date,
+                "customer_code": "CUS-EXAMPLE-001",
+                "customer_name": "Example Customer With A Particularly Long Trading Name Limited",
+                "customer_address_line1": "1 Example Street",
+                "customer_address_line2": "Example District",
+                "customer_city": "Exampleton",
+                "customer_county": "Exampleshire",
+                "customer_postcode": "EX1 2AM",
+                "customer_country_code": "GB",
+                "delivery_address_line1": "Unit 9 Example Logistics Park",
+                "delivery_address_line2": "Example Avenue",
+                "delivery_city": "Deliverton",
+                "delivery_county": "Deliveryshire",
+                "delivery_postcode": "DE2 3LI",
+                "delivery_country_code": "GB",
+                "warehouse_code": "MAIN-WAREHOUSE-01",
+                "warehouse_name": "Main Warehouse (Example) Limited",
+            }
+            lines = [
+                {
+                    "line_number": Decimal(1),
+                    "product_sku": "EXAMPLE-SKU-WITH-A-VERY-LONG-CODE-001",
+                    "product_description": "Example product with a deliberately long description "
+                    "for layout testing purposes",
+                    "quantity": Decimal("987.250"),
+                    "uom_code": "EA",
+                    "unit_price": Decimal("999.9900"),
+                    "discount_percent": Decimal("7.5"),
+                    "vat_rate_pct": Decimal("20"),
+                    "net_amount": Decimal("987654.32"),
+                    "vat_amount": Decimal("197530.86"),
+                    "gross_amount": Decimal("1185185.18"),
+                }
+            ]
+            charges = [
+                {
+                    "definition_code": "DEL-EX",
+                    "definition_name": "Example delivery charge with a long name",
+                    "basis_quantity": Decimal("987.250"),
+                    "rate": Decimal("1.5000"),
+                    "amount": Decimal("1480.88"),
+                    "effective_amount": Decimal("1480.88"),
+                    "vat_rate_pct": Decimal("20"),
+                    "vat_amount": Decimal("296.18"),
+                    "gross_amount": Decimal("1777.06"),
+                }
+            ]
+            totals = {
+                "net_total": Decimal("987654.32"),
+                "vat_total": Decimal("197530.86"),
+                "charge_net_total": Decimal("1480.88"),
+                "charge_vat_total": Decimal("296.18"),
+                "grand_total": Decimal("1186962.24"),
+            }
+            return {"fields": flat, "lines": lines, "charges": charges, "totals": totals}
+        if document_type == "putaway_label":
+            flat = {
+                **company,
+                "location_code": "MAIN-WH1-AISLE-07-BAY-023-SHELF-04",
+                "location_name": "Aisle 7 Bay 23 Shelf 4 (overflow/example)",
+                "warehouse_code": "MAIN-WAREHOUSE-01",
+                "warehouse_name": "Main Warehouse (Example) Limited",
+                "location_type_code": "STANDARD",
+                "location_type_name": "Standard",
+            }
+            return {"fields": flat, "lines": [], "charges": [], "totals": {}}
+        flat_package = {
+            **company,
+            "shipment_number": "SHP-20261211-042",
+            "carrier_name": "Example Carrier With A Long Name Limited",
+            "tracking_number": "1Z-EXAMPLE-TRACKING-NUMBER-00042",
+            "package_number": "PKG-00042-OF-00012",
+            "delivery_customer_name": "Example Customer With A Particularly Long Trading Name "
+            "Limited",
+            "delivery_address_line1": "Unit 9 Example Logistics Park",
+            "delivery_address_line2": "Example Avenue",
+            "delivery_city": "Deliverton",
+            "delivery_county": "Deliveryshire",
+            "delivery_postcode": "DE2 3LI",
+            "delivery_country_code": "GB",
+            "warehouse_code": "MAIN-WAREHOUSE-01",
+            "warehouse_name": "Main Warehouse (Example) Limited",
+            "weight_kg": Decimal("123.456"),
+            "dimensions_text": "1200 x 1000 x 900 mm (example)",
+            "number_of_packages": Decimal(12),
+        }
+        return {"fields": flat_package, "lines": [], "charges": [], "totals": {}}
+
+    # -- previews and generation -------------------------------------------------------
+
+    def preview_data(
+        self, template: DocumentTemplate, *, record_id: uuid.UUID | None
+    ) -> dict[str, Any]:
+        """Designer preview: real record when given (PO/putaway), else sample."""
+        if record_id is None:
+            return self.resolve(template, self.sample_data(template.document_type), sample=True)
+        if template.document_type == "sales_order_acknowledgement":
+            raise UnprocessableError(
+                "Real sales order data is available when feature 15 lands.",
+                details={"document_type": template.document_type, "deferred_to": "feature 15"},
+            )
+        if template.document_type == "package_label":
+            raise UnprocessableError(
+                "Real package data is available when feature 16 lands.",
+                details={"document_type": template.document_type, "deferred_to": "feature 16"},
+            )
+        if template.document_type == "purchase_order":
+            data, order = self.po_data(record_id)
+            resolved_template = self.resolve_template(
+                "purchase_order",
+                template_id=template.id,
+                supplier_id=order.supplier_id,
+            )
+            return self.resolve(resolved_template, data, sample=False)
+        data, _location, _warehouse = self.putaway_data(record_id)
+        resolved_template = self.resolve_template("putaway_label", template_id=template.id)
+        return self.resolve(resolved_template, data, sample=False)
+
+    def po_document_data(
+        self, po_id: uuid.UUID, *, template_id: uuid.UUID | None = None
+    ) -> dict[str, Any]:
+        data, order = self.po_data(po_id)
+        template = self.resolve_template(
+            "purchase_order", template_id=template_id, supplier_id=order.supplier_id
+        )
+        return self.resolve(template, data, sample=False)
+
+    def generate_po_pdf(
+        self,
+        actor: ActorContext,
+        po_id: uuid.UUID,
+        *,
+        template_id: uuid.UUID | None = None,
+        request_id: str | None = None,
+    ) -> tuple[bytes, PurchaseOrder, DocumentTemplate]:
+        """Generate, store as a PO attachment, audit, then return bytes (DOC-06)."""
+        data, order = self.po_data(po_id)
+        template = self.resolve_template(
+            "purchase_order", template_id=template_id, supplier_id=order.supplier_id
+        )
+        resolved = self.resolve(template, data, sample=False)
+        profile = self.get_profile()
+        pdf_bytes = render_pdf(resolved, self._logo_bytes(profile))
+        attachments = AttachmentService(
+            self._session,
+            self._storage,
+            max_bytes=self._max_bytes,
+            max_per_record=self._max_per_record,
+        )
+        import io as _io
+
+        result = attachments.upload(
+            actor=actor,
+            record_type="purchase_order",
+            record_id=order.id,
+            filename=f"{order.document_number}.pdf",
+            content_type="application/pdf",
+            stream=_io.BytesIO(pdf_bytes),
+            request_id=request_id,
+            generated=True,
+        )
+        AuditService(self._session).record(
+            actor=actor.login,
+            action="document.pdf_generated",
+            entity_type="PURCHASE_ORDER",
+            entity_id=str(order.id),
+            source_document_type="PURCHASE_ORDER",
+            source_document_id=str(order.id),
+            after={
+                "template_id": str(template.id),
+                "template_version": template.version,
+                "template_name": template.name,
+                "sha256": result.attachment.sha256,
+                "attachment_id": str(result.attachment.id),
+                "filename": result.attachment.original_filename,
+            },
+            request_id=request_id,
+        )
+        return pdf_bytes, order, template
+
+    def generate_putaway_pdf(
+        self, location_id: uuid.UUID, *, template_id: uuid.UUID | None = None
+    ) -> tuple[bytes, Location, DocumentTemplate]:
+        """Download-only putaway label PDF; never stored (DOC-06)."""
+        data, location, _warehouse = self.putaway_data(location_id)
+        template = self.resolve_template("putaway_label", template_id=template_id)
+        resolved = self.resolve(template, data, sample=False)
+        profile = self.get_profile()
+        pdf_bytes = render_pdf(resolved, self._logo_bytes(profile))
+        return pdf_bytes, location, template
+
+
+__all__ = ["UNSET", "DocumentDesignService"]

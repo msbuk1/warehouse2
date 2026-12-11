@@ -10,6 +10,7 @@ from sqlalchemy import create_engine, pool
 from app.core.config import get_settings
 from app.domains.catalog import models as catalog_models
 from app.domains.charges import models as charges_models
+from app.domains.documents import models as documents_models
 from app.domains.finance.dimensions import models as dimension_models
 from app.domains.finance.ledger import models as ledger_models
 from app.domains.identity import models as identity_models
@@ -36,6 +37,7 @@ _ = dimension_models
 _ = stock_models
 _ = pricing_models
 _ = purchase_orders_models
+_ = documents_models
 
 config = context.config
 

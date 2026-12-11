@@ -168,20 +168,29 @@ class AttachmentService:
         content_type: str | None,
         stream: BinaryIO,
         request_id: str | None = None,
+        generated: bool = False,
     ) -> UploadResult:
         """Store a file and link it to a record (X-31, X-32).
 
         The same hash already ACTIVE on the same record returns the existing
         row with ``created=False``; on another record it creates a new link
         row reusing the stored file.
+
+        ``generated=True`` is the internal bypass used by feature 28 for
+        server-generated PDFs: the caller has already performed its own
+        permission check (purchase-order view), so the manual-upload
+        permission pair and the per-record manual cap are skipped —
+        generated snapshots must never be blocked by the 20-attachment
+        manual-upload limit. Type/size/existence validation still applies.
         """
 
         definition = get_record_type(record_type)
-        self._require_upload(actor, definition)
+        if not generated:
+            self._require_upload(actor, definition)
         self._check_existence(definition, record_id)
         safe_name = sanitise_filename(filename)
         mime_type = validate_file_type(safe_name, content_type)
-        if self._active_count(record_type, record_id) >= self._max_per_record:
+        if not generated and self._active_count(record_type, record_id) >= self._max_per_record:
             raise UnprocessableError(
                 f"Record already has the maximum of {self._max_per_record} attachments."
             )
@@ -426,6 +435,13 @@ class AttachmentService:
 
         referenced = set(
             self._session.execute(select(Attachment.sha256).distinct()).scalars().all()
+        )
+        # Feature 28 logos share this storage but keep their own metadata
+        # table; a logo file must never be cleaned up as an orphan.
+        from app.domains.documents.models import DocumentLogo
+
+        referenced.update(
+            self._session.execute(select(DocumentLogo.sha256).distinct()).scalars().all()
         )
         on_disk = set(self._storage.iter_hashes())
         removed = 0

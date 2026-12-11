@@ -400,6 +400,13 @@ PERMISSION_CATALOGUE: tuple[PermissionDefinition, ...] = (
         "Upload attachments",
         "Upload and supersede attachments with the record edit permission.",
     ),
+    # Document designer scope (feature 28, DOC-01..07).
+    PermissionDefinition(
+        "documents:design:edit",
+        "documents",
+        "Design documents",
+        "Manage the company document profile, logo and print templates.",
+    ),
     # Ledger core scopes (feature 06). accounting:journal:view/create,
     # accounting:journal:post/reverse and accounting:period:close already
     # exist above; the account, settings, fiscal-year and VAT pairs plus
@@ -902,7 +909,7 @@ ROLE_DEFINITIONS: tuple[dict[str, object], ...] = (
 
 ROLE_PERMISSION_BUNDLES: dict[str, frozenset[str]] = _ROLE_PERMISSIONS
 
-PERMISSION_CATALOGUE_VERSION = "2026-12-09.8"
+PERMISSION_CATALOGUE_VERSION = "2026-12-09.9"
 
 assert {definition.code for definition in PERMISSION_CATALOGUE} >= BREAK_GLASS_WITHHELD_PERMISSIONS
 

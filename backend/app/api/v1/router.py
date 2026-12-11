@@ -12,6 +12,7 @@ from app.domains.catalog.routes import (
     uoms_router,
 )
 from app.domains.charges.routes import router as charge_definitions_router
+from app.domains.documents.routes import router as documents_design_router
 from app.domains.finance.dimensions.routes import (
     dimension_defaults_router,
     dimensions_router,
@@ -64,6 +65,7 @@ router.include_router(jobs.router)
 router.include_router(documents.router)
 router.include_router(imports.router)
 router.include_router(attachments_router)
+router.include_router(documents_design_router)
 router.include_router(uoms_router)
 router.include_router(product_categories_router)
 router.include_router(product_types_router)

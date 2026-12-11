@@ -22,6 +22,11 @@ if TYPE_CHECKING:
         Uom,
     )
     from app.domains.charges.models import ChargeDefinition, DocumentChargeMixin
+    from app.domains.documents.models import (
+        CompanyDocumentProfile,
+        DocumentLogo,
+        DocumentTemplate,
+    )
     from app.domains.finance.dimensions.models import (
         Dimension,
         DimensionDefault,
@@ -103,6 +108,7 @@ __all__ = [
     "Base",
     "ChargeDefinition",
     "CompanyAccountingSetting",
+    "CompanyDocumentProfile",
     "Customer",
     "CustomerBankDetails",
     "CustomerGroup",
@@ -113,8 +119,10 @@ __all__ = [
     "DimensionedLineMixin",
     "Discount",
     "DocumentChargeMixin",
+    "DocumentLogo",
     "DocumentMixin",
     "DocumentSequence",
+    "DocumentTemplate",
     "FiscalYear",
     "IdempotencyKey",
     "ImportBatch",
@@ -232,6 +240,8 @@ _LEDGER_EXPORTS = frozenset(
     }
 )
 
+_DOCUMENTS_EXPORTS = frozenset({"CompanyDocumentProfile", "DocumentLogo", "DocumentTemplate"})
+
 _PLATFORM_EXPORTS = frozenset(
     {
         "AuditEvent",
@@ -251,6 +261,10 @@ def __getattr__(name: str) -> Any:
         from app.models import base
 
         return getattr(base, name)
+    if name in _DOCUMENTS_EXPORTS:
+        from app.domains.documents import models as documents_models
+
+        return getattr(documents_models, name)
     if name in _PLATFORM_EXPORTS:
         from app.domains.platform import models as platform_models
 
