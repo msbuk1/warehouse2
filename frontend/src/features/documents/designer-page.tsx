@@ -892,10 +892,11 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
     const next = cloneSections(sections);
     const [moved] = next[section].splice(index, 1);
     if (!moved) return;
-    const movedBlock = { ...moved, width_pct: 100 } as DraftBlock;
+    // width_pct travels with the block unchanged (it is relative to its
+    // new container); moves never reset/rescale it.
     const targetColumn = next[section].find((b) => b._bid === columnBlock._bid);
     if (targetColumn?.type !== "column") return;
-    targetColumn.blocks = [movedBlock as unknown as InnerBlock, ...(targetColumn.blocks ?? [])];
+    targetColumn.blocks = [moved as unknown as InnerBlock, ...(targetColumn.blocks ?? [])];
     setSections(next);
     if (moved._bid) {
       setSelectedLocator({ section, columnBid: columnBlock._bid, bid: moved._bid });
@@ -1078,10 +1079,10 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
         const columnBlock = next[section].find((b) => b._bid === target.columnBid);
         if (columnBlock?.type === "column") {
           const blocks = [...innerBlocksOf(columnBlock)];
-          const toInsert =
-            "width_pct" in moved ? { ...moved, width_pct: 100 } : moved;
+          // width_pct is preserved exactly on every move path (relative to
+          // the new container, never reset to 100 or rescaled).
           insertAt = Math.max(0, Math.min(insertAt, blocks.length));
-          blocks.splice(insertAt, 0, toInsert as DraftInnerBlock);
+          blocks.splice(insertAt, 0, moved as DraftInnerBlock);
           columnBlock.blocks = blocks as InnerBlock[];
           break;
         }
@@ -1261,6 +1262,73 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
       !selected.columnBid && isRequiredGridTable(section, block, documentType);
     const patch = (next: Partial<DraftBlock>) => patchBlock(locator, next);
     const fontValue = block as FontFields;
+    const summary = blockSummary(block);
+
+    // MOVE controls: cards carry no buttons (drag is the primary reorder
+    // path); these panel buttons are the touch/keyboard equivalent. The
+    // locator is keyed by section/columnBid/bid — never by index — so the
+    // selection (and these controls) stay attached to the same block after
+    // a move reorders it within its container.
+    const containerLength = selected.columnBid
+      ? innerBlocksOf(sections[section][selected.columnIndex ?? -1] as DraftBlock).length
+      : sections[section].length;
+    const hasFollowingColumn =
+      !selected.columnBid &&
+      block.type !== "column" &&
+      sections[section].some(
+        (candidate, candidateIndex) =>
+          candidateIndex > index && candidate.type === "column",
+      );
+    const moveControls = (
+      <div className="form-actions">
+        <Button
+          size="sm"
+          aria-label={`Move ${summary} up`}
+          disabled={index === 0}
+          onClick={() => {
+            if (selected.columnBid) {
+              moveInnerBlock(selected.columnBid, index, -1);
+            } else {
+              moveBlock(section, index, -1);
+            }
+          }}
+        >
+          [ ↑ ]
+        </Button>
+        <Button
+          size="sm"
+          aria-label={`Move ${summary} down`}
+          disabled={index === containerLength - 1}
+          onClick={() => {
+            if (selected.columnBid) {
+              moveInnerBlock(selected.columnBid, index, 1);
+            } else {
+              moveBlock(section, index, 1);
+            }
+          }}
+        >
+          [ ↓ ]
+        </Button>
+        {selected.columnBid ? (
+          <Button
+            size="sm"
+            aria-label={`Move ${summary} out of column`}
+            onClick={() => moveInnerBlockOut(selected.columnBid as string, index)}
+          >
+            [ ← OUT ]
+          </Button>
+        ) : null}
+        {hasFollowingColumn && block.type !== "page_break" ? (
+          <Button
+            size="sm"
+            aria-label={`Move ${summary} into following column`}
+            onClick={() => moveBlockIntoFollowingColumn(section, index)}
+          >
+            [ → COL ]
+          </Button>
+        ) : null}
+      </div>
+    );
 
     if (block.type === "column") {
       const columnBlock = block as ColumnBlock;
@@ -1270,6 +1338,7 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
             {BLOCK_TYPE_LABELS[block.type]} · {section.toUpperCase()} [{index + 1}]
           </p>
           <p className="cell-sub">Columns stack their blocks vertically.</p>
+          {moveControls}
           <Field
             label="POSITION"
             htmlFor="block-position"
@@ -1312,6 +1381,7 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
         {required ? (
           <p className="cell-sub">GRID LINES TABLE — REQUIRED, CANNOT BE REMOVED.</p>
         ) : null}
+        {moveControls}
 
         {block.type === "text" ? (
           <Field label="TEXT" htmlFor="block-text">
@@ -1960,10 +2030,6 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                             );
                             const required = isRequiredGridTable(section, block, documentType);
                             const summary = blockSummary(block);
-                            const hasFollowingColumn = blocks.some(
-                              (candidate, candidateIndex) =>
-                                candidateIndex > index && candidate.type === "column",
-                            );
                             if (block.type === "column") {
                               const columnBlock = block as ColumnBlock;
                               const innerBlocks = innerBlocksOf(block);
@@ -2026,11 +2092,6 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                                       <span className="designer-block-main">
                                         <strong>COLUMN</strong> <span>{`${columnBlock.width_pct}%`}</span>
                                       </span>
-                                      <span className="designer-block-actions">
-                                        <Button size="sm" aria-label={`Move ${summary} up`} disabled={index === 0} onClick={(event) => { event.stopPropagation(); setSelectedLocator(blockLocator); moveBlock(section, index, -1); }}>[ ↑ ]</Button>
-                                        <Button size="sm" aria-label={`Move ${summary} down`} disabled={index === blocks.length - 1} onClick={(event) => { event.stopPropagation(); setSelectedLocator(blockLocator); moveBlock(section, index, 1); }}>[ ↓ ]</Button>
-                                        <Button size="sm" aria-label={`Remove ${summary}`} onClick={(event) => { event.stopPropagation(); removeBlock(blockLocator); }}>[ X ]</Button>
-                                      </span>
                                     </div>
                                     {innerBlocks.length === 0 ? (
                                       <p className="cell-sub">EMPTY COLUMN — DROP BLOCKS HERE.</p>
@@ -2065,12 +2126,6 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                                                 >DRAG</span>
                                                 <span className="designer-block-main">
                                                   <strong>{BLOCK_TYPE_LABELS[inner.type]}</strong> <span>{innerSummary}</span>
-                                                </span>
-                                                <span className="designer-block-actions">
-                                                  <Button size="sm" aria-label={`Move ${innerSummary} up`} disabled={innerIndex === 0} onClick={(event) => { event.stopPropagation(); setSelectedLocator(innerLocator); moveInnerBlock(bid, innerIndex, -1); }}>[ ↑ ]</Button>
-                                                  <Button size="sm" aria-label={`Move ${innerSummary} down`} disabled={innerIndex === innerBlocks.length - 1} onClick={(event) => { event.stopPropagation(); setSelectedLocator(innerLocator); moveInnerBlock(bid, innerIndex, 1); }}>[ ↓ ]</Button>
-                                                  <Button size="sm" aria-label={`Move ${innerSummary} out of column`} onClick={(event) => { event.stopPropagation(); moveInnerBlockOut(bid, innerIndex); }}>[ ← OUT ]</Button>
-                                                  <Button size="sm" aria-label={`Remove ${innerSummary}`} onClick={(event) => { event.stopPropagation(); removeBlock(innerLocator); }}>[ X ]</Button>
                                                 </span>
                                               </div>
                                             </div>
@@ -2152,56 +2207,6 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                                     GRID LINES TABLE — REQUIRED.
                                   </span>
                                 ) : null}
-                              </span>
-                              <span className="designer-block-actions">
-                                <Button
-                                  size="sm"
-                                  aria-label={`Move ${summary} up`}
-                                  disabled={index === 0}
-                                  onClick={(event) => {
-                                    event.stopPropagation();
-                                    setSelectedLocator(blockLocator);
-                                    moveBlock(section, index, -1);
-                                  }}
-                                >
-                                  [ ↑ ]
-                                </Button>
-                                <Button
-                                  size="sm"
-                                  aria-label={`Move ${summary} down`}
-                                  disabled={index === blocks.length - 1}
-                                  onClick={(event) => {
-                                    event.stopPropagation();
-                                    setSelectedLocator(blockLocator);
-                                    moveBlock(section, index, 1);
-                                  }}
-                                >
-                                  [ ↓ ]
-                                </Button>
-                                {hasFollowingColumn && block.type !== "page_break" ? (
-                                  <Button
-                                    size="sm"
-                                    aria-label={`Move ${summary} into following column`}
-                                    onClick={(event) => {
-                                      event.stopPropagation();
-                                      moveBlockIntoFollowingColumn(section, index);
-                                    }}
-                                  >
-                                    [ → COL ]
-                                  </Button>
-                                ) : null}
-                                <Button
-                                  size="sm"
-                                  aria-label={`Remove ${summary}`}
-                                  disabled={required}
-                                  title={required ? "THE GRID LINES TABLE IS REQUIRED" : undefined}
-                                  onClick={(event) => {
-                                    event.stopPropagation();
-                                    removeBlock(blockLocator);
-                                  }}
-                                >
-                                  [ X ]
-                                </Button>
                               </span>
                             </div>
                               </div>

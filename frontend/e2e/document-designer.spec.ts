@@ -1411,7 +1411,10 @@ async function buildInnerAddressLine1InDocumentHeader(page: Page) {
     .getByLabel("Field", { exact: true })
     .selectOption("company_address_line1");
   await page.getByTestId("add-column-document_header").click();
-  await docHeader
+  // Cards no longer carry action buttons: select the block, then use the
+  // properties-panel →COL button.
+  await selectBlock(docHeader, "company_address_line1");
+  await page
     .getByRole("button", {
       name: "Move company_address_line1 into following column",
     })
@@ -1533,12 +1536,18 @@ test("keyboard move swaps block order and save patches the layout", async ({
   const state = await setup(page);
   await gotoDesigner(page);
   const preGrid = page.getByTestId("designer-zone-pre_grid");
-  await preGrid
-    .getByRole("button", { name: "Move warehouse_name up" })
-    .click();
+  // Panel-only move: select the card first, then use the properties ↑.
+  await selectBlock(preGrid, "warehouse_name");
+  await page.getByRole("button", { name: "Move warehouse_name up" }).click();
   await expect(preGrid.getByTestId("designer-block").first()).toContainText(
     "warehouse_name",
   );
+  // Selection followed the block: the panel still edits warehouse_name
+  // (now first, so its ↑ is disabled and its width control is shown).
+  await expect(
+    page.getByRole("button", { name: "Move warehouse_name up" }),
+  ).toBeDisabled();
+  await expect(page.getByLabel("Block width percent")).toBeVisible();
   await page.getByRole("button", { name: "[ SAVE ]" }).click();
   await expect.poll(() => state.patchBodies.length).toBeGreaterThan(0);
   const fields = (layoutOf(lastPatch(state)).pre_grid ?? []).map((b) => b.field);
@@ -1836,12 +1845,24 @@ test("column in page header: +COLUMN then arrow-COL moves address line 1 into th
 
   await pageHeader.getByTestId("add-column-page_header").click();
   await expect(pageHeader.getByTestId("designer-column")).toBeVisible();
-  await pageHeader
+  // Give the block a non-default width first: →COL must preserve it exactly
+  // (previously entering a column reset width_pct to 100).
+  await selectBlock(pageHeader, "company_address_line1");
+  await page.getByLabel("Block width percent").fill("45");
+  await page
     .getByRole("button", { name: "Move company_address_line1 into following column" })
     .click();
   await expect(pageHeader.getByTestId("designer-column")).toContainText(
     "company_address_line1",
   );
+  const innerCard = pageHeader
+    .getByTestId("designer-column")
+    .getByTestId("designer-block")
+    .filter({ hasText: "company_address_line1" });
+  const innerBasis = await innerCard.evaluate(
+    (el) => (el.parentElement as HTMLElement).style.flexBasis,
+  );
+  expect(innerBasis).toContain("45%");
 
   await page.getByRole("button", { name: "[ SAVE ]" }).click();
   await expect.poll(() => state.patchBodies.length).toBeGreaterThan(0);
@@ -1853,7 +1874,7 @@ test("column in page header: +COLUMN then arrow-COL moves address line 1 into th
   expect(inner[0]).toMatchObject({
     type: "field",
     field: "company_address_line1",
-    width_pct: 100,
+    width_pct: 45,
   });
   expect(header.some((b) => b.type === "field" && b.field === "company_address_line1")).toBe(
     false,
@@ -1876,14 +1897,17 @@ test("column in page header: arrow-OUT moves the address back to top level and s
   const pageHeader = page.getByTestId("designer-zone-page_header");
 
   await pageHeader.getByTestId("add-column-page_header").click();
-  await pageHeader
+  await selectBlock(pageHeader, "company_address_line1");
+  await page
     .getByRole("button", { name: "Move company_address_line1 into following column" })
     .click();
   await expect(pageHeader.getByTestId("designer-column")).toContainText(
     "company_address_line1",
   );
 
-  await pageHeader
+  // Select the inner card, then use the panel ←OUT button.
+  await selectBlock(pageHeader, "company_address_line1");
+  await page
     .getByRole("button", { name: "Move company_address_line1 out of column" })
     .click();
   await expect(pageHeader.getByTestId("designer-column")).not.toContainText(
@@ -2176,30 +2200,27 @@ test("narrow inner block: 10% width card does not spill horizontally", async ({
   });
   // At mobile width 10% of the 50% column is ~14px — narrower than the
   // card's own horizontal padding + borders, so scrollWidth (which includes
-  // padding) cannot fit the wrapper there; the column-containment check
-  // below still applies at every viewport.
+  // padding) cannot fit the wrapper there. The card itself (grip + summary
+  // only — action buttons now live in the properties panel) must still not
+  // spill past the column wrapper at any viewport.
   if (metrics.clientWidth > 24) {
     expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.clientWidth + 2);
   }
-
-  // And every action button stays inside the column wrapper.
+  await expect(
+    page.locator(".designer-sheet .designer-block-actions"),
+  ).toHaveCount(0);
   const column = page
     .getByTestId("designer-zone-document_header")
     .getByTestId("designer-column");
   const columnBox = await column.boundingBox();
   expect(columnBox).not.toBeNull();
-  const buttons = inner.locator(".designer-block-actions .btn");
-  const count = await buttons.count();
-  expect(count).toBeGreaterThan(0);
-  for (let i = 0; i < count; i += 1) {
-    const box = await buttons.nth(i).boundingBox();
-    expect(box).not.toBeNull();
-    if (box && columnBox) {
-      expect(box.x).toBeGreaterThanOrEqual(columnBox.x - 2);
-      expect(box.x + box.width).toBeLessThanOrEqual(
-        columnBox.x + columnBox.width + 2,
-      );
-    }
+  const gripBox = await inner.locator(".designer-grip").boundingBox();
+  expect(gripBox).not.toBeNull();
+  if (gripBox && columnBox) {
+    expect(gripBox.x).toBeGreaterThanOrEqual(columnBox.x - 2);
+    expect(gripBox.x + gripBox.width).toBeLessThanOrEqual(
+      columnBox.x + columnBox.width + 2,
+    );
   }
 });
 
@@ -2256,6 +2277,9 @@ test("snap to boundary: drop near the right edge of the first block inserts afte
 
   const supplier = blockCard(preGrid, "supplier_name");
   const reference = blockCard(preGrid, "reference");
+  // Give the dragged block a distinctive width: the drop must preserve it.
+  await selectBlock(preGrid, "reference");
+  await page.getByLabel("Block width percent").fill("45");
   await supplier.scrollIntoViewIfNeeded();
   const supplierBox = await supplier.boundingBox();
   expect(supplierBox).not.toBeNull();
@@ -2291,7 +2315,7 @@ test("snap to boundary: drop near the right edge of the first block inserts afte
     "reference",
     "warehouse_name",
   ]);
-  expect(blocks.map((b) => b.width_pct)).toEqual([50, 100, 50]);
+  expect(blocks.map((b) => b.width_pct)).toEqual([50, 45, 50]);
 });
 
 test("no snap mid-card: no emphasised guide and insertion follows before-card fallback", async ({
@@ -2332,13 +2356,14 @@ test("no snap mid-card: no emphasised guide and insertion follows before-card fa
 test("column snap: drop near the right edge of the last inner block moves the dragged inner block after it", async ({
   page,
 }) => {
-  await setup(page);
+  const state = await setup(page);
   await gotoDesigner(page);
   const docHeader = page.getByTestId("designer-zone-document_header");
   // Column in document_header holding [company_address_line1], then move
   // order_date into it (prepended): inners become [order_date, address].
   await buildInnerAddressLine1InDocumentHeader(page);
-  await docHeader
+  await selectBlock(docHeader, "order_date");
+  await page
     .getByRole("button", { name: "Move order_date into following column" })
     .click();
   const column = docHeader.getByTestId("designer-column");
@@ -2371,4 +2396,143 @@ test("column snap: drop near the right edge of the last inner block moves the dr
   await dispatchDragAt(lastInner, "drop", rightEdgeX - 3, midY);
   await expect(inners.nth(0)).toContainText("company_address_line1");
   await expect(inners.nth(1)).toContainText("order_date");
+
+  // Within-column drag must not reset the dragged block's width to 100.
+  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await expect.poll(() => state.patchBodies.length).toBeGreaterThan(0);
+  const columnLayout = (layoutOf(lastPatch(state)).document_header ?? []).find(
+    (b) => b.type === "column",
+  );
+  const savedInners = (columnLayout?.blocks as JsonRecord[]) ?? [];
+  expect(savedInners.map((b) => b.field)).toEqual([
+    "company_address_line1",
+    "order_date",
+  ]);
+  expect(savedInners.map((b) => b.width_pct)).toEqual([50, 50]);
+});
+
+test("cards carry no action buttons; panel-only flow reorders, moves out, and removes an inner block", async ({
+  page,
+}) => {
+  await setup(page);
+  await gotoDesigner(page);
+
+  // (a) No card-level ↑/↓/×/→COL/←OUT controls anywhere on the sheet.
+  const sheet = page.locator(".designer-sheet");
+  await expect(sheet.locator(".designer-block-actions")).toHaveCount(0);
+  await expect(
+    sheet.getByRole("button", { name: /^Move .+ (up|down)$/ }),
+  ).toHaveCount(0);
+  await expect(
+    sheet.getByRole("button", { name: /^Remove .+/ }),
+  ).toHaveCount(0);
+  await expect(
+    sheet.getByRole("button", { name: /into following column|out of column/ }),
+  ).toHaveCount(0);
+
+  // (b) Panel-only flow on an inner block, without any drag.
+  const docHeader = page.getByTestId("designer-zone-document_header");
+  await buildInnerAddressLine1InDocumentHeader(page);
+  await selectBlock(docHeader, "order_date");
+  await page
+    .getByRole("button", { name: "Move order_date into following column" })
+    .click();
+  const column = docHeader.getByTestId("designer-column");
+  const inners = column.getByTestId("designer-block");
+  await expect(inners).toHaveCount(2);
+  await expect(inners.nth(0)).toContainText("order_date");
+  await expect(inners.nth(1)).toContainText("company_address_line1");
+
+  // Select the second inner block and move it up within the column.
+  await inners.nth(1).locator(".designer-block-main").click();
+  await page
+    .getByRole("button", { name: "Move company_address_line1 up" })
+    .click();
+  await expect(inners.nth(0)).toContainText("company_address_line1");
+  await expect(inners.nth(1)).toContainText("order_date");
+  // Selection followed the block: still attached (now first — ↑ disabled).
+  await expect(
+    page.getByRole("button", { name: "Move company_address_line1 up" }),
+  ).toBeDisabled();
+  await expect(page.getByLabel("Block width percent")).toBeVisible();
+
+  // Move it back out to the top level via the panel.
+  await page
+    .getByRole("button", { name: "Move company_address_line1 out of column" })
+    .click();
+  await expect(inners).toHaveCount(1);
+  await expect(inners.nth(0)).toContainText("order_date");
+  await expect(
+    docHeader
+      .getByTestId("designer-block")
+      .filter({ hasText: "company_address_line1" }),
+  ).toHaveCount(1);
+  // Selection followed the block out of the column (panel still attached).
+  await expect(
+    page.getByRole("button", { name: "Move company_address_line1 up" }),
+  ).toBeEnabled();
+  // Its width_pct travelled unchanged through →COL and ←OUT: created at
+  // 50%, still 50% (the old move paths reset it to 100).
+  await expect(page.getByLabel("Block width percent")).toHaveValue("50");
+
+  // Remove it from the panel; the block is gone from the section.
+  await page.getByRole("button", { name: "[ REMOVE BLOCK ]" }).click();
+  await expect(
+    docHeader
+      .getByTestId("designer-block")
+      .filter({ hasText: "company_address_line1" }),
+  ).toHaveCount(0);
+  await expect(page.getByText("NO BLOCK SELECTED")).toBeVisible();
+});
+
+test("drag into a column preserves width_pct exactly", async ({ page }) => {
+  const state = await setup(page);
+  await gotoDesigner(page);
+  const pageHeader = page.getByTestId("designer-zone-page_header");
+
+  // company_address_line1 at 45% in page_header, column appended after it.
+  await selectBlock(pageHeader, "company_address_line1");
+  await page.getByLabel("Block width percent").fill("45");
+  await pageHeader.getByTestId("add-column-page_header").click();
+  const column = pageHeader.getByTestId("designer-column");
+  await expect(column).toBeVisible();
+
+  const dragged = blockCard(pageHeader, "company_address_line1");
+  await column.scrollIntoViewIfNeeded();
+  const columnBox = await column.boundingBox();
+  expect(columnBox).not.toBeNull();
+  if (!columnBox) return;
+  const dropX = columnBox.x + columnBox.width / 2;
+  const dropY = columnBox.y + columnBox.height / 2;
+
+  await dispatchDragStart(dragged.locator(".designer-grip"));
+  await dispatchDragAt(column, "dragover", dropX, dropY);
+  await expect
+    .poll(() => pageHeader.locator(".designer-guide-line").count())
+    .toBeGreaterThan(0);
+  await dispatchDragAt(column, "drop", dropX, dropY);
+
+  // Draft wrapper keeps the 45% basis inside the column...
+  await expect(column).toContainText("company_address_line1");
+  const innerCard = column
+    .getByTestId("designer-block")
+    .filter({ hasText: "company_address_line1" });
+  const innerBasis = await innerCard.evaluate(
+    (el) => (el.parentElement as HTMLElement).style.flexBasis,
+  );
+  expect(innerBasis).toContain("45%");
+
+  // ...and so does the saved layout (previously reset to 100 on drop).
+  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await expect.poll(() => state.patchBodies.length).toBeGreaterThan(0);
+  const columnLayout = (layoutOf(lastPatch(state)).page_header ?? []).find(
+    (b) => b.type === "column",
+  );
+  const savedInners = (columnLayout?.blocks as JsonRecord[]) ?? [];
+  expect(savedInners).toHaveLength(1);
+  expect(savedInners[0]).toMatchObject({
+    type: "field",
+    field: "company_address_line1",
+    width_pct: 45,
+  });
 });

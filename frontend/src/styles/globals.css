@@ -4779,22 +4779,6 @@ button.list-row:hover .list-row-value {
   font-size: 12px;
 }
 
-.designer-block-actions {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  min-width: 0;
-  max-width: 100%;
-}
-
-/* On narrow cards the action buttons wrap/clip inside the card instead of
-   spilling past its wrapper (the card/main already wrap and ellipsis). */
-.designer-block-actions .btn {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 .insertion-line {
   height: 2px;
   background: var(--ink-bright);
