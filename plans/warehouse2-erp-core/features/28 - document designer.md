@@ -73,6 +73,15 @@ orders and locations. Real sales-order and package data arrive with features
   page header/footer: the browser renderer composes "Page X of Y" itself and
   resolved data carries the marker value `Page — of —`; the PDF renderer
   draws real page numbers from those blocks (documented asymmetry).
+- **Block position.** Logo, text, field, table, totals and barcode blocks
+  carry `position: "left" | "center" | "right"` (default `"left"`; stored
+  layouts without the key validate and render as left). Position places the
+  block within its section row and is distinct from `align`, which aligns
+  content inside the block. A non-left block is isolated in its own row in
+  both renderers — center offsets by `(100 - width_pct) / 2 %`, right by
+  `(100 - width_pct) %` — while left blocks keep the cumulative-width
+  row grouping. Spacer and page-break blocks have no `position` key.
+  Seeded order templates place their totals block at `position: "right"`.
 - **Resolve once, render twice.** `resolve()` turns a template plus a data
   assembler's flat fields/lines/charges/totals into one JSON structure:
   formatted field values, table columns/rows of formatted strings, totals
@@ -187,3 +196,9 @@ orders and locations. Real sales-order and package data arrive with features
       label/party scope misuse is rejected, and scope is immutable on PATCH.
 - [x] Quality gates pass, including the migration round trip from empty and
       from revision 0027.
+- [x] Block `position` places a block in its row (distinct from content
+      `align`): non-left blocks isolate in their own row and offset in both
+      the browser and PDF renderers; spacer/page-break reject `position`,
+      invalid values are rejected, legacy layouts without the key render as
+      left, and migration 0029 sets seeded totals blocks to
+      `position: "right"` reversibly (tests DOC-18…DOC-21).
