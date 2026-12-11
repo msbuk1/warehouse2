@@ -1373,7 +1373,7 @@ async function gotoDesigner(page: Page) {
   });
 }
 
-/** Preview controls and renderer live in the PREVIEW tab since the rework. */
+/** Tabs + preview toolbar live in the sticky bar; renderer in the PREVIEW tabpanel. */
 async function openPreviewTab(page: Page) {
   await page.getByRole("tab", { name: /PREVIEW/ }).click();
   await expect(page.getByTestId("designer-preview-pane")).toBeVisible();
@@ -1940,4 +1940,78 @@ test("canvas/preview tabs: canvas default, preview replaces sheet, draft preserv
   await expect(previewTab).toHaveAttribute("aria-selected", "true");
   await expect(previewTab).toBeFocused();
   await expect(page.getByTestId("designer-preview-pane")).toBeVisible();
+});
+
+test("sticky tabs and preview toolbar work from page bottom in both tabs", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  await gotoDesigner(page);
+  const canvasTab = page.getByRole("tab", { name: /CANVAS/ });
+  const previewTab = page.getByRole("tab", { name: /PREVIEW/ });
+  const viewport = page.viewportSize();
+  expect(viewport).not.toBeNull();
+
+  const expectInViewport = async (
+    locator: ReturnType<Page["getByRole"]>,
+  ) => {
+    const box = await locator.boundingBox();
+    expect(box).not.toBeNull();
+    if (box && viewport) {
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);
+    }
+  };
+
+  // Draft edits that must survive the tab round trips below.
+  await page.locator("#designer-template-name").fill("Renamed draft template");
+  await selectBlock(page.getByTestId("designer-zone-pre_grid"), "supplier_name");
+  await expect(page.getByLabel("Block width percent")).toBeVisible();
+
+  // CANVAS at page bottom: the tablist is pinned in the sticky bar.
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await expect(canvasTab).toBeVisible();
+  await expect(previewTab).toBeVisible();
+  await expectInViewport(canvasTab);
+  await expectInViewport(previewTab);
+
+  await previewTab.click();
+  await expect(previewTab).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByTestId("designer-preview-pane")).toBeVisible();
+  await expect(page.getByTestId("designer-zone-grid")).toBeHidden();
+  await expect(page.getByTestId("document-renderer")).toContainText(
+    "PO-20261211-042",
+    { timeout: 15000 },
+  );
+
+  // PREVIEW at page bottom: the toolbar is pinned too; switch sample -> real there.
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  const realRecordButton = page.getByRole("button", { name: "REAL RECORD" });
+  const recordSelect = page.locator("#designer-preview-record");
+  await expect(realRecordButton).toBeVisible();
+  await expect(recordSelect).toBeVisible();
+  await expectInViewport(realRecordButton);
+  await expectInViewport(recordSelect);
+  await realRecordButton.click();
+  await recordSelect.selectOption(PO_ONE_ID);
+  await expect(page.getByTestId("document-renderer")).toContainText(
+    "PO-20261205-001",
+  );
+  await expect
+    .poll(() =>
+      state.previewRequests.some(
+        (r) => r.templateId === T_PO_DEFAULT && r.recordId === PO_ONE_ID,
+      ),
+    )
+    .toBe(true);
+
+  // Back to CANVAS from the bottom (still scrolled down): sheet and draft return.
+  await canvasTab.click();
+  await expect(canvasTab).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByTestId("designer-zone-grid")).toBeVisible();
+  await expect(page.locator("#designer-template-name")).toHaveValue(
+    "Renamed draft template",
+  );
+  // Selection survived: properties still edit the supplier_name block.
+  await expect(page.getByLabel("Block width percent")).toBeVisible();
 });

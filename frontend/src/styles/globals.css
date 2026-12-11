@@ -4775,8 +4775,9 @@ button.list-row:hover .list-row-value {
   gap: 8px;
 }
 
-/* Sticky designer bar: PageHeader + template identity + errors + page-setup
-   disclosure. Offset matches the app topbar (--topbar-h, 58px) on desktop;
+/* Sticky designer bar: PageHeader + template identity + errors + canvas /
+   preview tabs (+ preview toolbar in preview mode) + page-setup disclosure.
+   Offset matches the app topbar (--topbar-h, 58px) on desktop;
    the topbar is static at <=760px so the bar sticks to the viewport top
    there. z-index 29 sits below the topbar (30) and above canvas cards. */
 .designer-sticky-bar {
@@ -4844,15 +4845,19 @@ button.list-row:hover .list-row-value {
   border-bottom: 0;
 }
 
-/* Canvas / preview tabs at the top of the canvas panel */
+/* Canvas / preview tabs live in the sticky bar (own row under the identity
+   row) so they stay visible at any scroll position in both tabs. */
+.designer-sticky-bar .designer-tab-bar {
+  margin-top: 8px;
+  border: 1px solid var(--line-strong);
+}
+
 .designer-tab-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: stretch;
   min-height: 30px;
   background: var(--screen-deep);
-  border-bottom: 1px solid var(--line-strong);
-  scroll-margin-top: calc(var(--topbar-h) + 220px);
 }
 
 .designer-tab-list {
@@ -4878,7 +4883,6 @@ button.list-row:hover .list-row-value {
   line-height: 1.2;
   text-transform: uppercase;
   white-space: nowrap;
-  scroll-margin-top: calc(var(--topbar-h) + 220px);
 }
 
 .designer-tab:hover {
@@ -4918,6 +4922,11 @@ button.list-row:hover .list-row-value {
   margin-bottom: 8px;
 }
 
+/* In preview mode the toolbar renders inside the sticky bar under the tabs */
+.designer-sticky-bar .designer-preview-toolbar {
+  margin-top: 8px;
+}
+
 .designer-preview-toolbar .field {
   flex: 1 1 220px;
   min-width: 0;
@@ -4932,11 +4941,12 @@ button.list-row:hover .list-row-value {
   margin-bottom: 8px;
 }
 
-/* Keep canvas targets clear of the sticky bar when scrolled into view */
+/* Keep canvas targets clear of the sticky bar when scrolled into view.
+   The bar grew by the tab row, hence 260px (was 220px). */
 .designer-zone,
 .designer-block-card,
 .designer-grip {
-  scroll-margin-top: calc(var(--topbar-h) + 220px);
+  scroll-margin-top: calc(var(--topbar-h) + 260px);
 }
 
 @media (max-width: 760px) {
@@ -4945,12 +4955,10 @@ button.list-row:hover .list-row-value {
     padding: 6px 8px 8px;
   }
 
-  .designer-tab-bar,
-  .designer-tab,
   .designer-zone,
   .designer-block-card,
   .designer-grip {
-    scroll-margin-top: 340px;
+    scroll-margin-top: 400px;
   }
 
   .designer-tab-meta {
