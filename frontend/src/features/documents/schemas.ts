@@ -45,7 +45,8 @@ export type BlockType =
   | "totals"
   | "barcode"
   | "spacer"
-  | "page_break";
+  | "page_break"
+  | "column";
 
 export type TableSource = "lines" | "charges";
 
@@ -121,18 +122,30 @@ export interface PageBreakBlock {
   type: "page_break";
 }
 
-export type Block =
+/** Blocks allowed inside a column: no nested column, no page break. */
+export type InnerBlock =
   | LogoBlock
   | TextBlock
   | FieldBlock
   | TableBlock
   | TotalsBlock
   | BarcodeBlock
-  | SpacerBlock
-  | PageBreakBlock;
+  | SpacerBlock;
+
+export interface ColumnBlock {
+  type: "column";
+  width_pct: number;
+  position: Position;
+  blocks: InnerBlock[];
+}
+
+export type Block = InnerBlock | PageBreakBlock | ColumnBlock;
 
 /** A draft block carries a client-only stable id, stripped before save. */
 export type DraftBlock = Block & { _bid?: string };
+
+/** A draft inner block (inside a column) with its client-only stable id. */
+export type DraftInnerBlock = InnerBlock & { _bid?: string };
 
 export interface LayoutSections {
   page_header: Block[];
@@ -337,15 +350,23 @@ export interface ResolvedPageBreakBlock {
   kind: "page_break";
 }
 
-export type ResolvedBlock =
+export type ResolvedInnerBlock =
   | ResolvedLogoBlock
   | ResolvedTextBlock
   | ResolvedFieldBlock
   | ResolvedTableBlock
   | ResolvedTotalsBlock
   | ResolvedBarcodeBlock
-  | ResolvedSpacerBlock
-  | ResolvedPageBreakBlock;
+  | ResolvedSpacerBlock;
+
+export interface ResolvedColumnBlock {
+  kind: "column";
+  width_pct: number;
+  position: Position;
+  blocks: ResolvedInnerBlock[];
+}
+
+export type ResolvedBlock = ResolvedInnerBlock | ResolvedPageBreakBlock | ResolvedColumnBlock;
 
 export interface ResolvedDocument {
   document_type: DocumentType;
@@ -380,56 +401,84 @@ export const tableColumnSchema = z.object({
   ...fontFieldsSchema,
 });
 
+const logoBlockSchema = z.object({
+  type: z.literal("logo"),
+  width_pct: widthSchema,
+  align: alignSchema,
+  position: positionSchema,
+});
+const textBlockSchema = z.object({
+  type: z.literal("text"),
+  text: z.string().max(2000),
+  position: positionSchema,
+  ...fontFieldsSchema,
+});
+const fieldBlockSchema = z.object({
+  type: z.literal("field"),
+  field: z.string().min(1).max(100),
+  label: z.string().max(100).nullable(),
+  show_label: z.boolean(),
+  format: z.string().max(30).nullable(),
+  position: positionSchema,
+  ...fontFieldsSchema,
+});
+// Strict: no position (or any other extra key) on spacer/page_break,
+// mirroring the backend extra=forbid schemas.
+const tableBlockSchema = z.object({
+  type: z.literal("table"),
+  source: z.enum(["lines", "charges"]),
+  width_pct: widthSchema,
+  position: positionSchema,
+  columns: z.array(tableColumnSchema).min(1).max(30),
+});
+const totalsBlockSchema = z.object({
+  type: z.literal("totals"),
+  rows: z.array(z.string()).min(1).max(30),
+  position: positionSchema,
+  ...fontFieldsSchema,
+});
+const barcodeBlockSchema = z.object({
+  type: z.literal("barcode"),
+  field: z.string().min(1).max(100),
+  human_readable: z.boolean(),
+  position: positionSchema,
+  ...fontFieldsSchema,
+});
+const spacerBlockSchema = z.strictObject({
+  type: z.literal("spacer"),
+  height_mm: z.union([z.string(), z.number()]),
+  width_pct: widthSchema,
+});
+const pageBreakBlockSchema = z.strictObject({ type: z.literal("page_break") });
+
+/** Inner blocks: no nested column and no page break inside a column. */
+export const innerBlockSchema = z.discriminatedUnion("type", [
+  logoBlockSchema,
+  textBlockSchema,
+  fieldBlockSchema,
+  tableBlockSchema,
+  totalsBlockSchema,
+  barcodeBlockSchema,
+  spacerBlockSchema,
+]);
+
+const columnBlockSchema = z.object({
+  type: z.literal("column"),
+  width_pct: widthSchema,
+  position: positionSchema,
+  blocks: z.array(innerBlockSchema),
+});
+
 export const blockSchema = z.discriminatedUnion("type", [
-  z.object({
-    type: z.literal("logo"),
-    width_pct: widthSchema,
-    align: alignSchema,
-    position: positionSchema,
-  }),
-  z.object({
-    type: z.literal("text"),
-    text: z.string().max(2000),
-    position: positionSchema,
-    ...fontFieldsSchema,
-  }),
-  z.object({
-    type: z.literal("field"),
-    field: z.string().min(1).max(100),
-    label: z.string().max(100).nullable(),
-    show_label: z.boolean(),
-    format: z.string().max(30).nullable(),
-    position: positionSchema,
-    ...fontFieldsSchema,
-  }),
-  z.object({
-    type: z.literal("table"),
-    source: z.enum(["lines", "charges"]),
-    width_pct: widthSchema,
-    position: positionSchema,
-    columns: z.array(tableColumnSchema).min(1).max(30),
-  }),
-  z.object({
-    type: z.literal("totals"),
-    rows: z.array(z.string()).min(1).max(30),
-    position: positionSchema,
-    ...fontFieldsSchema,
-  }),
-  z.object({
-    type: z.literal("barcode"),
-    field: z.string().min(1).max(100),
-    human_readable: z.boolean(),
-    position: positionSchema,
-    ...fontFieldsSchema,
-  }),
-  // Strict: no position (or any other extra key) on spacer/page_break,
-  // mirroring the backend extra=forbid schemas.
-  z.strictObject({
-    type: z.literal("spacer"),
-    height_mm: z.union([z.string(), z.number()]),
-    width_pct: widthSchema,
-  }),
-  z.strictObject({ type: z.literal("page_break") }),
+  logoBlockSchema,
+  textBlockSchema,
+  fieldBlockSchema,
+  tableBlockSchema,
+  totalsBlockSchema,
+  barcodeBlockSchema,
+  spacerBlockSchema,
+  pageBreakBlockSchema,
+  columnBlockSchema,
 ]);
 
 export const layoutSectionsSchema = z.object({
@@ -474,19 +523,26 @@ export function validateLayout(
     }
   };
 
-  for (const section of SECTION_ORDER) {
-    const blocks = layout.sections[section] ?? [];
-    blocks.forEach((block, index) => {
-      const where = `SECTIONS.${section.toUpperCase()}[${index + 1}]`;
-      if (
-        PAGE_SECTIONS.includes(section) &&
-        (block.type === "table" || block.type === "totals" || block.type === "page_break")
-      ) {
-        errors.push(`${where}: ${block.type.toUpperCase()} BLOCKS ARE NOT ALLOWED IN ${section.toUpperCase()}.`);
-      }
-      if ("width_pct" in block && (block.width_pct < 5 || block.width_pct > 100)) {
-        errors.push(`${where}: WIDTH MUST BE BETWEEN 5 AND 100.`);
-      }
+  const checkBlock = (block: Block, where: string, section: LayoutSection, insideColumn: boolean) => {
+    if (insideColumn && (block.type === "column" || block.type === "page_break")) {
+      errors.push(`${where}: ${block.type.toUpperCase()} BLOCKS ARE NOT ALLOWED INSIDE A COLUMN.`);
+      return;
+    }
+    if (
+      PAGE_SECTIONS.includes(section) &&
+      (block.type === "table" || block.type === "totals" || block.type === "page_break")
+    ) {
+      errors.push(`${where}: ${block.type.toUpperCase()} BLOCKS ARE NOT ALLOWED IN ${section.toUpperCase()}.`);
+    }
+    if ("width_pct" in block && (block.width_pct < 5 || block.width_pct > 100)) {
+      errors.push(`${where}: WIDTH MUST BE BETWEEN 5 AND 100.`);
+    }
+    if (block.type === "column") {
+      block.blocks.forEach((inner, innerIndex) => {
+        checkBlock(inner, `${where}.BLOCKS[${innerIndex + 1}]`, section, true);
+      });
+      return;
+    }
       if (block.type === "field") {
         const entry = headerCapable(block.field);
         if (!entry) {
@@ -525,12 +581,25 @@ export function validateLayout(
           }
         }
       }
+  };
+
+  for (const section of SECTION_ORDER) {
+    const blocks = layout.sections[section] ?? [];
+    blocks.forEach((block, index) => {
+      checkBlock(block, `SECTIONS.${section.toUpperCase()}[${index + 1}]`, section, false);
     });
   }
 
   if (isLabelDocumentType(documentType)) {
+    const sectionHasTableOrTotals = (section: LayoutSection) =>
+      layout.sections[section].some(
+        (b) =>
+          b.type === "table" ||
+          b.type === "totals" ||
+          (b.type === "column" && b.blocks.some((inner) => inner.type === "table" || inner.type === "totals")),
+      );
     for (const section of SECTION_ORDER) {
-      if (layout.sections[section].some((b) => b.type === "table" || b.type === "totals")) {
+      if (sectionHasTableOrTotals(section)) {
         errors.push(`${section.toUpperCase()}: LABELS HAVE NO TABLES OR TOTALS.`);
         break;
       }
@@ -710,6 +779,10 @@ export function seedLayoutFor(documentType: DocumentType): TemplateLayout {
   return layout;
 }
 
+export function newColumnBlock(): ColumnBlock {
+  return { type: "column", width_pct: 50, position: "left", blocks: [] };
+}
+
 export function defaultBlockFor(
   type: BlockType,
   catalogue: DocumentTypeCatalogue | undefined,
@@ -776,6 +849,8 @@ export function defaultBlockFor(
       return { type: "spacer", height_mm: "5", width_pct: 100 };
     case "page_break":
       return { type: "page_break" };
+    case "column":
+      return newColumnBlock();
   }
 }
 
@@ -834,6 +909,13 @@ export function normaliseBlock(raw: Block): Block {
       return { type: "spacer", height_mm: raw.height_mm ?? "5", width_pct: raw.width_pct ?? 100 };
     case "page_break":
       return { type: "page_break" };
+    case "column":
+      return {
+        type: "column",
+        width_pct: raw.width_pct ?? 50,
+        position: raw.position ?? "left",
+        blocks: (raw.blocks ?? []).map((inner) => normaliseBlock(inner) as InnerBlock),
+      };
   }
 }
 
@@ -861,6 +943,13 @@ export function stripDraftLayout(sections: LayoutSections): TemplateLayout {
         ...table,
         columns: table.columns.map((column) => ({ ...column })),
       };
+    }
+    if (rest.type === "column") {
+      const column = rest as ColumnBlock;
+      return {
+        ...column,
+        blocks: column.blocks.map((inner) => clean(inner as DraftBlock)),
+      } as ColumnBlock;
     }
     return rest as Block;
   };
@@ -895,5 +984,7 @@ export function blockSummary(block: Block): string {
       return `${decimalString(block.height_mm)} MM`;
     case "page_break":
       return "PAGE BREAK";
+    case "column":
+      return `COLUMN ${block.width_pct}% · ${block.blocks.length} BLOCKS`;
   }
 }

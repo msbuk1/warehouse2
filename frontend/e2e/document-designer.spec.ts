@@ -104,6 +104,8 @@ function poDefaultLayout(): JsonRecord {
     page_header: [
       { type: "logo", width_pct: 25, align: "left", position: "left" },
       fld("company_name", 75, { show_label: false, bold: true, size_pt: 14 }),
+      fld("company_address_line1", 50, { show_label: false }),
+      fld("company_address_line2", 50, { show_label: false }),
     ],
     document_header: [
       {
@@ -232,6 +234,7 @@ function catField(
 const PO_CATALOGUE_FIELDS: JsonRecord[] = [
   catField("company_name", "Company name", "text", "company"),
   catField("company_address_line1", "Company address line 1", "text", "company"),
+  catField("company_address_line2", "Company address line 2", "text", "company"),
   catField("document_number", "Document number"),
   catField("order_date", "Order date", "date"),
   catField("reference", "Reference"),
@@ -321,6 +324,7 @@ for (const entry of PO_CATALOGUE_FIELDS) {
 const SAMPLE_VALUES: Record<string, string> = {
   company_name: "Example Company Ltd",
   company_address_line1: "1 Example Street",
+  company_address_line2: "Example District",
   document_number: "PO-20261211-042",
   order_date: "11/12/2026",
   reference: "REF-EXAMPLE-001",
@@ -397,6 +401,15 @@ function resolveBlock(block: JsonRecord, values: Record<string, string>): JsonRe
     ...extra,
   });
   switch (block.type) {
+    case "column":
+      return {
+        kind: "column",
+        width_pct: width,
+        position,
+        blocks: ((block.blocks as JsonRecord[]) ?? []).map((inner) =>
+          resolveBlock(inner, values),
+        ),
+      };
     case "logo":
       return {
         kind: "logo",
@@ -1742,4 +1755,77 @@ test("block position right on totals saves and previews offset; logo centre offs
   );
   // Chromium simplifies calc((100% - 25%)/2) to calc(37.5%).
   expect(logoMargin).toContain("37.5%");
+});
+
+test("column in page header: +COLUMN then arrow-COL moves address line 1 into the column and saves", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  await gotoDesigner(page);
+  const pageHeader = page.getByTestId("designer-zone-page_header");
+
+  await pageHeader.getByTestId("add-column-page_header").click();
+  await expect(pageHeader.getByTestId("designer-column")).toBeVisible();
+  await pageHeader
+    .getByRole("button", { name: "Move company_address_line1 into following column" })
+    .click();
+  await expect(pageHeader.getByTestId("designer-column")).toContainText(
+    "company_address_line1",
+  );
+
+  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await expect.poll(() => state.patchBodies.length).toBeGreaterThan(0);
+  const header = layoutOf(lastPatch(state)).page_header ?? [];
+  const column = header.find((b) => b.type === "column");
+  expect(column).toMatchObject({ type: "column", width_pct: 50 });
+  const inner = (column?.blocks as JsonRecord[]) ?? [];
+  expect(inner).toHaveLength(1);
+  expect(inner[0]).toMatchObject({
+    type: "field",
+    field: "company_address_line1",
+    width_pct: 100,
+  });
+  expect(header.some((b) => b.type === "field" && b.field === "company_address_line1")).toBe(
+    false,
+  );
+
+  const columnWrapper = page
+    .getByTestId("document-renderer")
+    .locator('[data-kind="column"]')
+    .first();
+  await expect(columnWrapper).toBeVisible({ timeout: 15000 });
+  await expect(columnWrapper).toContainText("1 Example Street");
+});
+
+test("column in page header: arrow-OUT moves the address back to top level and saves", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  await gotoDesigner(page);
+  const pageHeader = page.getByTestId("designer-zone-page_header");
+
+  await pageHeader.getByTestId("add-column-page_header").click();
+  await pageHeader
+    .getByRole("button", { name: "Move company_address_line1 into following column" })
+    .click();
+  await expect(pageHeader.getByTestId("designer-column")).toContainText(
+    "company_address_line1",
+  );
+
+  await pageHeader
+    .getByRole("button", { name: "Move company_address_line1 out of column" })
+    .click();
+  await expect(pageHeader.getByTestId("designer-column")).not.toContainText(
+    "company_address_line1",
+  );
+
+  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await expect.poll(() => state.patchBodies.length).toBeGreaterThan(0);
+  const header = layoutOf(lastPatch(state)).page_header ?? [];
+  const column = header.find((b) => b.type === "column");
+  expect(column).toMatchObject({ type: "column", width_pct: 50 });
+  expect((column?.blocks as JsonRecord[]) ?? []).toHaveLength(0);
+  expect(header.some((b) => b.type === "field" && b.field === "company_address_line1")).toBe(
+    true,
+  );
 });

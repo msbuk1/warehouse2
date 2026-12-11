@@ -101,6 +101,7 @@ export const BLOCK_TYPE_LABELS: Record<BlockType, string> = {
   barcode: "BARCODE",
   spacer: "SPACER",
   page_break: "PAGE BREAK",
+  column: "COLUMN",
 };
 
 /** Block types the picker may offer per section (backend layout rules). */

@@ -3820,6 +3820,33 @@ export interface components {
              */
             missing_files: number;
         };
+        /**
+         * ColumnBlock
+         * @description A column stack: takes ``width_pct`` of its section row like any other
+         *     block, and stacks its inner blocks vertically inside it. Inner
+         *     ``width_pct`` values are relative to the column width. A column carries
+         *     no font/align of its own.
+         */
+        ColumnBlock: {
+            /**
+             * Width Pct
+             * @default 50
+             */
+            width_pct: number;
+            /**
+             * Position
+             * @default left
+             * @enum {string}
+             */
+            position: "left" | "center" | "right";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "column";
+            /** Blocks */
+            blocks?: (components["schemas"]["LogoBlock"] | components["schemas"]["TextBlock"] | components["schemas"]["FieldBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["TotalsBlock"] | components["schemas"]["BarcodeBlock"] | components["schemas"]["SpacerBlock"])[];
+        };
         /** CompanyProfileOut */
         CompanyProfileOut: {
             /** Id */
@@ -5464,19 +5491,19 @@ export interface components {
          */
         LayoutSections: {
             /** Page Header */
-            page_header: (components["schemas"]["LogoBlock"] | components["schemas"]["TextBlock"] | components["schemas"]["FieldBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["TotalsBlock"] | components["schemas"]["BarcodeBlock"] | components["schemas"]["SpacerBlock"] | components["schemas"]["PageBreakBlock"])[];
+            page_header: (components["schemas"]["LogoBlock"] | components["schemas"]["TextBlock"] | components["schemas"]["FieldBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["TotalsBlock"] | components["schemas"]["BarcodeBlock"] | components["schemas"]["SpacerBlock"] | components["schemas"]["PageBreakBlock"] | components["schemas"]["ColumnBlock"])[];
             /** Document Header */
-            document_header: (components["schemas"]["LogoBlock"] | components["schemas"]["TextBlock"] | components["schemas"]["FieldBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["TotalsBlock"] | components["schemas"]["BarcodeBlock"] | components["schemas"]["SpacerBlock"] | components["schemas"]["PageBreakBlock"])[];
+            document_header: (components["schemas"]["LogoBlock"] | components["schemas"]["TextBlock"] | components["schemas"]["FieldBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["TotalsBlock"] | components["schemas"]["BarcodeBlock"] | components["schemas"]["SpacerBlock"] | components["schemas"]["PageBreakBlock"] | components["schemas"]["ColumnBlock"])[];
             /** Pre Grid */
-            pre_grid: (components["schemas"]["LogoBlock"] | components["schemas"]["TextBlock"] | components["schemas"]["FieldBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["TotalsBlock"] | components["schemas"]["BarcodeBlock"] | components["schemas"]["SpacerBlock"] | components["schemas"]["PageBreakBlock"])[];
+            pre_grid: (components["schemas"]["LogoBlock"] | components["schemas"]["TextBlock"] | components["schemas"]["FieldBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["TotalsBlock"] | components["schemas"]["BarcodeBlock"] | components["schemas"]["SpacerBlock"] | components["schemas"]["PageBreakBlock"] | components["schemas"]["ColumnBlock"])[];
             /** Grid */
-            grid: (components["schemas"]["LogoBlock"] | components["schemas"]["TextBlock"] | components["schemas"]["FieldBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["TotalsBlock"] | components["schemas"]["BarcodeBlock"] | components["schemas"]["SpacerBlock"] | components["schemas"]["PageBreakBlock"])[];
+            grid: (components["schemas"]["LogoBlock"] | components["schemas"]["TextBlock"] | components["schemas"]["FieldBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["TotalsBlock"] | components["schemas"]["BarcodeBlock"] | components["schemas"]["SpacerBlock"] | components["schemas"]["PageBreakBlock"] | components["schemas"]["ColumnBlock"])[];
             /** Post Grid */
-            post_grid: (components["schemas"]["LogoBlock"] | components["schemas"]["TextBlock"] | components["schemas"]["FieldBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["TotalsBlock"] | components["schemas"]["BarcodeBlock"] | components["schemas"]["SpacerBlock"] | components["schemas"]["PageBreakBlock"])[];
+            post_grid: (components["schemas"]["LogoBlock"] | components["schemas"]["TextBlock"] | components["schemas"]["FieldBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["TotalsBlock"] | components["schemas"]["BarcodeBlock"] | components["schemas"]["SpacerBlock"] | components["schemas"]["PageBreakBlock"] | components["schemas"]["ColumnBlock"])[];
             /** Document Footer */
-            document_footer: (components["schemas"]["LogoBlock"] | components["schemas"]["TextBlock"] | components["schemas"]["FieldBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["TotalsBlock"] | components["schemas"]["BarcodeBlock"] | components["schemas"]["SpacerBlock"] | components["schemas"]["PageBreakBlock"])[];
+            document_footer: (components["schemas"]["LogoBlock"] | components["schemas"]["TextBlock"] | components["schemas"]["FieldBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["TotalsBlock"] | components["schemas"]["BarcodeBlock"] | components["schemas"]["SpacerBlock"] | components["schemas"]["PageBreakBlock"] | components["schemas"]["ColumnBlock"])[];
             /** Page Footer */
-            page_footer: (components["schemas"]["LogoBlock"] | components["schemas"]["TextBlock"] | components["schemas"]["FieldBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["TotalsBlock"] | components["schemas"]["BarcodeBlock"] | components["schemas"]["SpacerBlock"] | components["schemas"]["PageBreakBlock"])[];
+            page_footer: (components["schemas"]["LogoBlock"] | components["schemas"]["TextBlock"] | components["schemas"]["FieldBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["TotalsBlock"] | components["schemas"]["BarcodeBlock"] | components["schemas"]["SpacerBlock"] | components["schemas"]["PageBreakBlock"] | components["schemas"]["ColumnBlock"])[];
         };
         /**
          * LocationCreateRequest

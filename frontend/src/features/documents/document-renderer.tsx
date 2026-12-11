@@ -155,6 +155,45 @@ function BlockView({
   mode: "print" | "preview";
 }) {
   switch (block.kind) {
+    case "column":
+      return (
+        <div
+          data-kind="column"
+          data-position={block.position}
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            width: "100%",
+          }}
+        >
+          {groupBlocks(block.blocks).map((row, rowIndex) => (
+            <div
+              key={rowIndex}
+              style={{
+                display: "flex",
+                flexWrap: "nowrap",
+                alignItems: "flex-start",
+                width: "100%",
+              }}
+            >
+              {row.map((inner, innerIndex) => (
+                <div
+                  key={innerIndex}
+                  data-position={blockPosition(inner)}
+                  data-block-kind={inner.kind}
+                  style={{
+                    width: `${blockWidth(inner)}%`,
+                    flexShrink: 0,
+                    marginLeft: row.length === 1 ? soloMarginLeft(inner) : undefined,
+                  }}
+                >
+                  <BlockView block={inner} mode={mode} />
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+      );
     case "logo": {
       if (!block.has_logo) {
         if (mode === "print") {
