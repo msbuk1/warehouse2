@@ -40,10 +40,17 @@ import {
   locationSchema,
   type LocationFormValues,
 } from "@/features/master-data/schemas";
+import {
+  downloadPdfBlob,
+  generatePutawayLabelPdf,
+} from "@/features/documents/api";
+import { activeTemplatesQueryOptions } from "@/features/documents/queries";
 
 export interface LocationFormPageProps {
   locationId?: string;
   canEdit: boolean;
+  /** warehouse:location:view — gates the putaway label PDF panel. */
+  canViewLocation?: boolean;
 }
 
 const EMPTY_VALUES: LocationFormValues = {
@@ -101,6 +108,7 @@ function formatStamp(value: string | undefined): string {
 export function LocationFormPage({
   locationId,
   canEdit,
+  canViewLocation = false,
 }: LocationFormPageProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -111,12 +119,54 @@ export function LocationFormPage({
   const [pickerOpen, setPickerOpen] = useState(false);
   const [deactivateOpen, setDeactivateOpen] = useState(false);
   const [deactivateError, setDeactivateError] = useState<string | null>(null);
+  const [labelTemplateChoice, setLabelTemplateChoice] = useState<string | null>(null);
+  const [labelBusy, setLabelBusy] = useState(false);
+  const [labelError, setLabelError] = useState<string | null>(null);
 
   const locationQuery = useQuery({
     ...locationQueryOptions(locationId ?? ""),
     enabled: editing,
   });
   const warehousesQuery = useQuery(warehousesQueryOptions({ pageSize: 100 }));
+
+  const labelTemplatesQuery = useQuery({
+    ...activeTemplatesQueryOptions({ documentType: "putaway_label" }),
+    enabled: editing && canViewLocation,
+  });
+  const labelTemplates = useMemo(
+    () => labelTemplatesQuery.data ?? [],
+    [labelTemplatesQuery.data],
+  );
+
+  const labelTemplateId =
+    labelTemplateChoice ??
+    (labelTemplates.find((row) => row.is_default) ?? labelTemplates[0])?.id ??
+    "";
+
+  const downloadLabelPdf = async () => {
+    if (!locationId || labelBusy) {
+      return;
+    }
+    setLabelBusy(true);
+    setLabelError(null);
+    try {
+      const blob = await generatePutawayLabelPdf(
+        locationId,
+        labelTemplateId || undefined,
+      );
+      downloadPdfBlob(
+        blob,
+        `putaway-${location?.code ?? "label"}.pdf`,
+      );
+      showToast("PUTAWAY LABEL PDF GENERATED.");
+    } catch (error) {
+      setLabelError(
+        apiErrorMessage(error, "THE PUTAWAY LABEL PDF COULD NOT BE GENERATED."),
+      );
+    } finally {
+      setLabelBusy(false);
+    }
+  };
 
   const {
     register,
@@ -679,6 +729,50 @@ export function LocationFormPage({
                 </ul>
               </PanelBody>
             </Panel>
+
+            {editing && canViewLocation ? (
+              <Panel aria-labelledby="location-label-title">
+                <PanelHead
+                  title="PUTAWAY LABEL"
+                  id="location-label-title"
+                  meta="PDF"
+                />
+                <PanelBody>
+                  <Field
+                    label="LABEL TEMPLATE"
+                    htmlFor="location-label-template"
+                    hint="PDF AT EXACT LABEL SIZE — DOWNLOAD ONLY, NEVER STORED."
+                    error={labelError ?? undefined}
+                  >
+                    <Select
+                      id="location-label-template"
+                      aria-label="Label template"
+                      value={labelTemplateId}
+                      disabled={labelTemplatesQuery.isPending}
+                      onChange={(event) => setLabelTemplateChoice(event.target.value)}
+                    >
+                      {labelTemplates.length === 0 ? (
+                        <option value="">NO ACTIVE TEMPLATE</option>
+                      ) : null}
+                      {labelTemplates.map((template) => (
+                        <option key={template.id} value={template.id}>
+                          {template.name}
+                          {template.is_default ? " (standard default)" : ""}
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
+                  <div className="form-actions">
+                    <Button
+                      disabled={labelBusy || labelTemplates.length === 0}
+                      onClick={() => void downloadLabelPdf()}
+                    >
+                      {labelBusy ? "[ LABEL PDF ... ]" : "[ LABEL PDF ]"}
+                    </Button>
+                  </div>
+                </PanelBody>
+              </Panel>
+            ) : null}
 
             {editing && canEdit && location?.is_active ? (
               <Panel aria-labelledby="location-danger-title">

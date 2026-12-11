@@ -1,6 +1,7 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 
 import { PageHeader } from "@/components/layout/page-header";
+import { CompanyProfileSection } from "@/features/documents/company-profile-section";
 import { AccountingSettingsForm } from "@/features/ledger/accounting-settings-form";
 
 export const Route = createFileRoute("/_app/system/settings")({
@@ -35,6 +36,9 @@ function SettingsRoute() {
           "accounting:settings:edit",
         )}
       />
+      {auth.hasPermission(session, "documents:design:edit") ? (
+        <CompanyProfileSection />
+      ) : null}
     </>
   );
 }

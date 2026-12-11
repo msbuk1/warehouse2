@@ -1527,7 +1527,7 @@ test("export selected downloads the CSV for the ticked rows", async ({ page }) =
   expect(csv).not.toContain("PO-20261204-003");
 });
 
-test("print emulation shows the supplier address block and hides the rail", async ({
+test("PRINT opens the designed print route instead of window.print", async ({
   page,
 }) => {
   await setup(page);
@@ -1536,11 +1536,14 @@ test("print emulation shows the supplier address block and hides the rail", asyn
     page.getByRole("heading", { name: "PO-20261205-001" }),
   ).toBeVisible();
 
-  await page.emulateMedia({ media: "print" });
-  const printBlock = page.getByTestId("po-print-supplier");
-  await expect(printBlock).toBeVisible();
-  await expect(printBlock).toContainText("Northwind Components");
-  await expect(printBlock).toContainText("Unit 4, Canal Works");
-  await expect(printBlock).toContainText("LS1 1AA");
-  await expect(page.locator(".rail")).toBeHidden();
+  // Feature 28: printing goes through /print (designed template), not the
+  // browser form print. The document-data coverage lives in
+  // e2e/document-designer.spec.ts; here we assert the navigation contract.
+  await page.getByRole("button", { name: "[ PRINT ]" }).click();
+  await expect(page).toHaveURL(
+    new RegExp(`/purchasing/purchase-orders/${ORDER_A_ID}/print`),
+  );
+  await expect(
+    page.getByRole("heading", { name: "PURCHASE ORDER" }),
+  ).toBeVisible();
 });

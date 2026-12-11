@@ -1,0 +1,849 @@
+import { z } from "zod";
+
+import {
+  isLabelDocumentType,
+  isOrderDocumentType,
+  PAGE_SECTIONS,
+  SECTION_ORDER,
+} from "./constants";
+
+/**
+ * Types mirror `backend/app/domains/documents/schemas.py` exactly. Money-free
+ * decimal quantities (page sizes, spacer heights) cross the API as strings;
+ * the stored layout may carry numbers for spacer heights after a JSON
+ * round-trip, so those fields accept `string | number` on read.
+ */
+
+export type FontFamily = "sans" | "serif" | "mono";
+export type Align = "left" | "center" | "right";
+export type DocumentType =
+  | "purchase_order"
+  | "sales_order_acknowledgement"
+  | "putaway_label"
+  | "package_label";
+
+export type LayoutSection =
+  | "page_header"
+  | "document_header"
+  | "pre_grid"
+  | "grid"
+  | "post_grid"
+  | "document_footer"
+  | "page_footer";
+
+export type BlockType =
+  | "logo"
+  | "text"
+  | "field"
+  | "table"
+  | "totals"
+  | "barcode"
+  | "spacer"
+  | "page_break";
+
+export type TableSource = "lines" | "charges";
+
+export interface FontFields {
+  font_family: FontFamily;
+  size_pt: number;
+  bold: boolean;
+  italic: boolean;
+  align: Align;
+}
+
+export interface LogoBlock {
+  type: "logo";
+  width_pct: number;
+  align: Align;
+}
+
+export interface TextBlock extends FontFields {
+  type: "text";
+  text: string;
+  width_pct: number;
+}
+
+export interface FieldBlock extends FontFields {
+  type: "field";
+  field: string;
+  label: string | null;
+  show_label: boolean;
+  format: string | null;
+  width_pct: number;
+}
+
+export interface TableColumn extends FontFields {
+  field: string;
+  label: string | null;
+  format: string | null;
+  width_pct: number;
+}
+
+export interface TableBlock {
+  type: "table";
+  source: TableSource;
+  width_pct: number;
+  columns: TableColumn[];
+}
+
+export interface TotalsBlock extends FontFields {
+  type: "totals";
+  rows: string[];
+  width_pct: number;
+}
+
+export interface BarcodeBlock extends FontFields {
+  type: "barcode";
+  field: string;
+  human_readable: boolean;
+  width_pct: number;
+}
+
+export interface SpacerBlock {
+  type: "spacer";
+  height_mm: string | number;
+  width_pct: number;
+}
+
+export interface PageBreakBlock {
+  type: "page_break";
+}
+
+export type Block =
+  | LogoBlock
+  | TextBlock
+  | FieldBlock
+  | TableBlock
+  | TotalsBlock
+  | BarcodeBlock
+  | SpacerBlock
+  | PageBreakBlock;
+
+/** A draft block carries a client-only stable id, stripped before save. */
+export type DraftBlock = Block & { _bid?: string };
+
+export interface LayoutSections {
+  page_header: Block[];
+  document_header: Block[];
+  pre_grid: Block[];
+  grid: Block[];
+  post_grid: Block[];
+  document_footer: Block[];
+  page_footer: Block[];
+}
+
+export interface TemplateLayout {
+  sections: LayoutSections;
+}
+
+export interface TemplateOut {
+  id: string;
+  document_type: DocumentType;
+  name: string;
+  supplier_id: string | null;
+  customer_id: string | null;
+  is_active: boolean;
+  is_default: boolean;
+  page_width_mm: string | number;
+  page_height_mm: string | number;
+  margin_mm: string | number;
+  layout: TemplateLayout;
+  version: number;
+  created_by: string;
+  updated_by: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TemplateCreateInput {
+  document_type: DocumentType;
+  name: string;
+  supplier_id?: string | null;
+  customer_id?: string | null;
+  page_width_mm: string;
+  page_height_mm: string;
+  margin_mm: string;
+  layout: TemplateLayout;
+  is_default?: boolean;
+  is_active?: boolean;
+}
+
+export interface TemplateUpdateInput {
+  name?: string;
+  page_width_mm?: string;
+  page_height_mm?: string;
+  margin_mm?: string;
+  layout?: TemplateLayout;
+}
+
+export interface LogoMetaOut {
+  id: string;
+  sha256: string;
+  filename: string;
+  mime_type: string;
+  size_bytes: number;
+  uploaded_at: string;
+}
+
+export interface CompanyProfileOut {
+  id: number;
+  company_name: string;
+  address_line1: string;
+  address_line2: string;
+  city: string;
+  county: string;
+  postcode: string;
+  country_code: string;
+  vat_registration_number: string;
+  phone: string;
+  email: string;
+  logo_id: string | null;
+  has_logo: boolean;
+  logo: LogoMetaOut | null;
+  version: number;
+  created_by: string;
+  updated_by: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CompanyProfileUpdateInput {
+  company_name?: string;
+  address_line1?: string;
+  address_line2?: string;
+  city?: string;
+  county?: string;
+  postcode?: string;
+  country_code?: string;
+  vat_registration_number?: string;
+  phone?: string;
+  email?: string;
+}
+
+// -- field catalogue ----------------------------------------------------------
+
+export interface FieldCatalogueEntry {
+  key: string;
+  label: string;
+  kind: string;
+  group: string;
+  scope: string;
+  barcode_capable: boolean;
+  formats: string[];
+  default_format: string;
+}
+
+export interface TotalsEntry {
+  key: string;
+  label: string;
+}
+
+export interface DocumentTypeCatalogue {
+  document_type: DocumentType;
+  fields: FieldCatalogueEntry[];
+  totals: TotalsEntry[];
+  allowed_table_sources: string[];
+  sections: string[];
+}
+
+export interface FieldCatalogueOut {
+  document_types: DocumentTypeCatalogue[];
+}
+
+// -- resolved render data -----------------------------------------------------
+
+export interface ResolvedFontBlock extends FontFields {
+  width_pct: number;
+}
+
+export interface ResolvedLogoBlock {
+  kind: "logo";
+  width_pct: number;
+  align: Align;
+  has_logo: boolean;
+  logo_sha256: string | null;
+}
+
+export interface ResolvedTextBlock extends ResolvedFontBlock {
+  kind: "text";
+  text: string;
+}
+
+export interface ResolvedFieldBlock extends ResolvedFontBlock {
+  kind: "field";
+  field: string;
+  label: string | null;
+  value: string;
+  format: string | null;
+}
+
+export interface ResolvedTableColumn extends ResolvedFontBlock {
+  field: string;
+  label: string;
+  format: string | null;
+}
+
+export interface ResolvedTableBlock {
+  kind: "table";
+  source: TableSource;
+  width_pct: number;
+  columns: ResolvedTableColumn[];
+  rows: string[][];
+}
+
+export interface ResolvedTotalsRow {
+  key: string;
+  label: string;
+  value: string;
+}
+
+export interface ResolvedTotalsBlock extends ResolvedFontBlock {
+  kind: "totals";
+  rows: ResolvedTotalsRow[];
+}
+
+export interface ResolvedBarcodeBlock extends ResolvedFontBlock {
+  kind: "barcode";
+  field: string;
+  value: string;
+  human_readable: boolean;
+}
+
+export interface ResolvedSpacerBlock {
+  kind: "spacer";
+  height_mm: string | number;
+  width_pct: number;
+}
+
+export interface ResolvedPageBreakBlock {
+  kind: "page_break";
+}
+
+export type ResolvedBlock =
+  | ResolvedLogoBlock
+  | ResolvedTextBlock
+  | ResolvedFieldBlock
+  | ResolvedTableBlock
+  | ResolvedTotalsBlock
+  | ResolvedBarcodeBlock
+  | ResolvedSpacerBlock
+  | ResolvedPageBreakBlock;
+
+export interface ResolvedDocument {
+  document_type: DocumentType;
+  template_id: string;
+  template_version: number;
+  template_name: string;
+  page: { width_mm: string; height_mm: string; margin_mm: string };
+  sample: boolean;
+  company: { has_logo: boolean; logo_sha256: string | null };
+  sections: Record<LayoutSection, ResolvedBlock[]>;
+}
+
+// -- zod structural validation --------------------------------------------------
+
+const fontFamilySchema = z.enum(["sans", "serif", "mono"]);
+const alignSchema = z.enum(["left", "center", "right"]);
+const widthSchema = z.number().int().min(5).max(100);
+const fontFieldsSchema = {
+  font_family: fontFamilySchema,
+  size_pt: z.number().int().min(6).max(36),
+  bold: z.boolean(),
+  italic: z.boolean(),
+  align: alignSchema,
+  width_pct: widthSchema,
+};
+
+export const tableColumnSchema = z.object({
+  field: z.string().min(1).max(100),
+  label: z.string().max(100).nullable(),
+  format: z.string().max(30).nullable(),
+  ...fontFieldsSchema,
+});
+
+export const blockSchema = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("logo"),
+    width_pct: widthSchema,
+    align: alignSchema,
+  }),
+  z.object({
+    type: z.literal("text"),
+    text: z.string().max(2000),
+    ...fontFieldsSchema,
+  }),
+  z.object({
+    type: z.literal("field"),
+    field: z.string().min(1).max(100),
+    label: z.string().max(100).nullable(),
+    show_label: z.boolean(),
+    format: z.string().max(30).nullable(),
+    ...fontFieldsSchema,
+  }),
+  z.object({
+    type: z.literal("table"),
+    source: z.enum(["lines", "charges"]),
+    width_pct: widthSchema,
+    columns: z.array(tableColumnSchema).min(1).max(30),
+  }),
+  z.object({
+    type: z.literal("totals"),
+    rows: z.array(z.string()).min(1).max(30),
+    ...fontFieldsSchema,
+  }),
+  z.object({
+    type: z.literal("barcode"),
+    field: z.string().min(1).max(100),
+    human_readable: z.boolean(),
+    ...fontFieldsSchema,
+  }),
+  z.object({
+    type: z.literal("spacer"),
+    height_mm: z.union([z.string(), z.number()]),
+    width_pct: widthSchema,
+  }),
+  z.object({ type: z.literal("page_break") }),
+]);
+
+export const layoutSectionsSchema = z.object({
+  page_header: z.array(blockSchema),
+  document_header: z.array(blockSchema),
+  pre_grid: z.array(blockSchema),
+  grid: z.array(blockSchema),
+  post_grid: z.array(blockSchema),
+  document_footer: z.array(blockSchema),
+  page_footer: z.array(blockSchema),
+});
+
+export const templateLayoutSchema = z.object({
+  sections: layoutSectionsSchema,
+});
+
+// -- semantic validation (mirrors backend fields.validate_layout) -------------
+
+export function validateLayout(
+  layout: TemplateLayout,
+  catalogue: DocumentTypeCatalogue | undefined,
+  documentType: DocumentType,
+): string[] {
+  const errors: string[] = [];
+  if (!catalogue) {
+    return ["FIELD CATALOGUE IS NOT LOADED YET."];
+  }
+  const byKeyScope = (scope: string, key: string) =>
+    catalogue.fields.find((entry) => entry.scope === scope && entry.key === key);
+  const headerCapable = (key: string) =>
+    catalogue.fields.find(
+      (entry) =>
+        entry.key === key && (entry.scope === "header" || entry.scope === "page"),
+    );
+  const totalsKeys = new Set(catalogue.totals.map((entry) => entry.key));
+
+  const checkFormat = (where: string, entry: FieldCatalogueEntry, format: string | null) => {
+    if (format !== null && !entry.formats.includes(format)) {
+      errors.push(
+        `${where}: FORMAT ${format} IS NOT VALID FOR ${entry.kind.toUpperCase()} FIELD ${entry.key} (ALLOWED: ${entry.formats.join(", ")}).`,
+      );
+    }
+  };
+
+  for (const section of SECTION_ORDER) {
+    const blocks = layout.sections[section] ?? [];
+    blocks.forEach((block, index) => {
+      const where = `SECTIONS.${section.toUpperCase()}[${index + 1}]`;
+      if (
+        PAGE_SECTIONS.includes(section) &&
+        (block.type === "table" || block.type === "totals" || block.type === "page_break")
+      ) {
+        errors.push(`${where}: ${block.type.toUpperCase()} BLOCKS ARE NOT ALLOWED IN ${section.toUpperCase()}.`);
+      }
+      if ("width_pct" in block && (block.width_pct < 5 || block.width_pct > 100)) {
+        errors.push(`${where}: WIDTH MUST BE BETWEEN 5 AND 100.`);
+      }
+      if (block.type === "field") {
+        const entry = headerCapable(block.field);
+        if (!entry) {
+          errors.push(`${where}: UNKNOWN FIELD ${block.field} FOR THIS DOCUMENT TYPE.`);
+        } else {
+          checkFormat(`${where}.FORMAT`, entry, block.format);
+        }
+      } else if (block.type === "barcode") {
+        const entry = catalogue.fields.find((candidate) => candidate.key === block.field);
+        if (!entry || entry.kind !== "text" || !entry.barcode_capable) {
+          errors.push(`${where}: FIELD ${block.field} CANNOT BE USED AS A BARCODE.`);
+        }
+      } else if (block.type === "table") {
+        if (!catalogue.allowed_table_sources.includes(block.source)) {
+          errors.push(`${where}: TABLE SOURCE ${block.source.toUpperCase()} IS NOT ALLOWED FOR THIS DOCUMENT TYPE.`);
+        }
+        if (block.columns.length === 0) {
+          errors.push(`${where}: A TABLE NEEDS AT LEAST ONE COLUMN.`);
+        }
+        block.columns.forEach((column, columnIndex) => {
+          const colWhere = `${where}.COLUMNS[${columnIndex + 1}]`;
+          const entry = byKeyScope(block.source, column.field);
+          if (!entry) {
+            errors.push(`${colWhere}: FIELD ${column.field} IS NOT A ${block.source.toUpperCase()} FIELD.`);
+          } else {
+            checkFormat(colWhere, entry, column.format);
+          }
+        });
+      } else if (block.type === "totals") {
+        if (block.rows.length === 0) {
+          errors.push(`${where}: A TOTALS BLOCK NEEDS AT LEAST ONE ROW.`);
+        }
+        for (const key of block.rows) {
+          if (!totalsKeys.has(key)) {
+            errors.push(`${where}: UNKNOWN TOTALS KEY ${key}.`);
+          }
+        }
+      }
+    });
+  }
+
+  if (isLabelDocumentType(documentType)) {
+    for (const section of SECTION_ORDER) {
+      if (layout.sections[section].some((b) => b.type === "table" || b.type === "totals")) {
+        errors.push(`${section.toUpperCase()}: LABELS HAVE NO TABLES OR TOTALS.`);
+        break;
+      }
+    }
+  }
+
+  if (isOrderDocumentType(documentType)) {
+    const gridTables = layout.sections.grid.filter((b) => b.type === "table");
+    if (gridTables.length !== 1) {
+      errors.push("SECTIONS.GRID: ORDER DOCUMENTS MUST CONTAIN EXACTLY ONE TABLE BLOCK (LINES).");
+    } else if (gridTables[0]?.type === "table" && gridTables[0].source !== "lines") {
+      errors.push("SECTIONS.GRID: THE GRID TABLE MUST USE SOURCE LINES.");
+    }
+  }
+
+  return errors;
+}
+
+// -- defaults, seeds and normalisation ----------------------------------------
+
+export const FONT_DEFAULTS: FontFields = {
+  font_family: "sans",
+  size_pt: 10,
+  bold: false,
+  italic: false,
+  align: "left",
+};
+
+export function emptyLayout(): TemplateLayout {
+  return {
+    sections: {
+      page_header: [],
+      document_header: [],
+      pre_grid: [],
+      grid: [],
+      post_grid: [],
+      document_footer: [],
+      page_footer: [],
+    },
+  };
+}
+
+export function decimalString(value: string | number | undefined): string {
+  if (value === undefined) {
+    return "0";
+  }
+  return String(value);
+}
+
+export function pageDefaultsFor(documentType: DocumentType): {
+  widthMm: string;
+  heightMm: string;
+  marginMm: string;
+} {
+  switch (documentType) {
+    case "putaway_label":
+      return { widthMm: "50", heightMm: "30", marginMm: "5" };
+    case "package_label":
+      return { widthMm: "102", heightMm: "152", marginMm: "10" };
+    default:
+      return { widthMm: "210", heightMm: "297", marginMm: "10" };
+  }
+}
+
+function col(field: string, width: number, extra: Partial<TableColumn> = {}): TableColumn {
+  return {
+    field,
+    label: null,
+    format: null,
+    width_pct: width,
+    ...FONT_DEFAULTS,
+    ...extra,
+  };
+}
+
+function fld(field: string, width = 100, extra: Partial<FieldBlock> = {}): FieldBlock {
+  return {
+    type: "field",
+    field,
+    label: null,
+    show_label: true,
+    format: null,
+    width_pct: width,
+    ...FONT_DEFAULTS,
+    ...extra,
+  };
+}
+
+export function defaultLinesColumns(documentType: DocumentType): TableColumn[] {
+  if (documentType === "sales_order_acknowledgement") {
+    return [
+      col("product_sku", 12),
+      col("product_description", 28),
+      col("quantity", 10, { align: "right" }),
+      col("uom_code", 8),
+      col("unit_price", 12, { align: "right" }),
+      col("net_amount", 12, { align: "right" }),
+    ];
+  }
+  return [
+    col("product_sku", 12),
+    col("product_description", 28),
+    col("quantity", 10, { align: "right" }),
+    col("uom_code", 8),
+    col("unit_cost", 12, { align: "right" }),
+    col("net_amount", 12, { align: "right" }),
+    col("expected_date", 10),
+  ];
+}
+
+export function seedLayoutFor(documentType: DocumentType): TemplateLayout {
+  const layout = emptyLayout();
+  if (documentType === "purchase_order" || documentType === "sales_order_acknowledgement") {
+    layout.sections.document_header = [
+      fld("document_number", 50, { show_label: false, bold: true, size_pt: 12 }),
+      fld("order_date", 50, { format: "uk_long" }),
+    ];
+    layout.sections.grid = [
+      {
+        type: "table",
+        source: "lines",
+        width_pct: 100,
+        columns: defaultLinesColumns(documentType),
+      },
+    ];
+    layout.sections.post_grid = [
+      {
+        type: "totals",
+        rows:
+          documentType === "purchase_order"
+            ? ["line_net_total", "line_vat_total", "grand_total"]
+            : ["net_total", "vat_total", "grand_total"],
+        width_pct: 50,
+        ...FONT_DEFAULTS,
+        bold: true,
+        align: "right",
+      },
+    ];
+    return layout;
+  }
+  if (documentType === "putaway_label") {
+    layout.sections.document_header = [
+      fld("warehouse_name", 100, { show_label: false, bold: true, align: "center" }),
+    ];
+    layout.sections.document_footer = [
+      {
+        type: "barcode",
+        field: "location_code",
+        human_readable: true,
+        width_pct: 100,
+        ...FONT_DEFAULTS,
+        align: "center",
+      },
+      fld("location_code", 100, { show_label: false, bold: true, align: "center", size_pt: 12 }),
+    ];
+    return layout;
+  }
+  layout.sections.document_header = [
+    fld("shipment_number", 50),
+    fld("package_number", 50),
+  ];
+  layout.sections.pre_grid = [
+    {
+      type: "barcode",
+      field: "tracking_number",
+      human_readable: true,
+      width_pct: 100,
+      ...FONT_DEFAULTS,
+      align: "center",
+    },
+  ];
+  return layout;
+}
+
+export function defaultBlockFor(
+  type: BlockType,
+  catalogue: DocumentTypeCatalogue | undefined,
+  documentType: DocumentType,
+  section: LayoutSection,
+): Block {
+  const headerFields =
+    catalogue?.fields.filter((f) => f.scope === "header" || f.scope === "page") ?? [];
+  const pickField = (...preferred: string[]) => {
+    for (const key of preferred) {
+      if (headerFields.some((f) => f.key === key)) return key;
+    }
+    return headerFields[0]?.key ?? "document_number";
+  };
+  switch (type) {
+    case "logo":
+      return { type: "logo", width_pct: 25, align: "left" };
+    case "text":
+      return { type: "text", text: "TEXT", width_pct: 100, ...FONT_DEFAULTS };
+    case "field":
+      return fld(pickField("document_number", "company_name", "reference"), 50);
+    case "barcode": {
+      const capable = catalogue?.fields.find((f) => f.barcode_capable);
+      return {
+        type: "barcode",
+        field: capable?.key ?? pickField("location_code", "tracking_number"),
+        human_readable: true,
+        width_pct: 100,
+        ...FONT_DEFAULTS,
+        align: "center",
+      };
+    }
+    case "table": {
+      const source: TableSource = section === "grid" ? "lines" : "charges";
+      if (source === "lines") {
+        return {
+          type: "table",
+          source,
+          width_pct: 100,
+          columns: defaultLinesColumns(documentType),
+        };
+      }
+      return {
+        type: "table",
+        source,
+        width_pct: 100,
+        columns: [col("definition_name", 60), col("amount", 40, { align: "right" })],
+      };
+    }
+    case "totals":
+      return {
+        type: "totals",
+        rows: catalogue?.totals[0] ? [catalogue.totals[0].key] : ["grand_total"],
+        width_pct: 50,
+        ...FONT_DEFAULTS,
+        bold: true,
+        align: "right",
+      };
+    case "spacer":
+      return { type: "spacer", height_mm: "5", width_pct: 100 };
+    case "page_break":
+      return { type: "page_break" };
+  }
+}
+
+/** Fill backend defaults on a block read from the API (defensive). */
+export function normaliseBlock(raw: Block): Block {
+  switch (raw.type) {
+    case "logo":
+      return { width_pct: raw.width_pct ?? 100, align: raw.align ?? "left", type: "logo" };
+    case "text":
+      return { ...FONT_DEFAULTS, ...raw, width_pct: raw.width_pct ?? 100 };
+    case "field":
+      return {
+        ...FONT_DEFAULTS,
+        ...raw,
+        label: raw.label ?? null,
+        show_label: raw.show_label ?? true,
+        format: raw.format ?? null,
+        width_pct: raw.width_pct ?? 100,
+      };
+    case "table":
+      return {
+        ...raw,
+        width_pct: raw.width_pct ?? 100,
+        columns: (raw.columns ?? []).map((column) => ({
+          ...FONT_DEFAULTS,
+          ...column,
+          label: column.label ?? null,
+          format: column.format ?? null,
+          width_pct: column.width_pct ?? 20,
+        })),
+      };
+    case "totals":
+      return { ...FONT_DEFAULTS, ...raw, width_pct: raw.width_pct ?? 100, rows: raw.rows ?? [] };
+    case "barcode":
+      return {
+        ...FONT_DEFAULTS,
+        ...raw,
+        human_readable: raw.human_readable ?? true,
+        width_pct: raw.width_pct ?? 100,
+      };
+    case "spacer":
+      return { type: "spacer", height_mm: raw.height_mm ?? "5", width_pct: raw.width_pct ?? 100 };
+    case "page_break":
+      return { type: "page_break" };
+  }
+}
+
+export function normaliseLayout(layout: TemplateLayout | undefined): LayoutSections {
+  const empty = emptyLayout().sections;
+  if (!layout?.sections) {
+    return empty;
+  }
+  const out = {} as LayoutSections;
+  for (const section of SECTION_ORDER) {
+    const blocks = layout.sections[section];
+    out[section] = Array.isArray(blocks) ? blocks.map(normaliseBlock) : [];
+  }
+  return out;
+}
+
+/** Remove client-only draft ids before the layout crosses the API. */
+export function stripDraftLayout(sections: LayoutSections): TemplateLayout {
+  const clean = (block: DraftBlock): Block => {
+    const { _bid: _ignored, ...rest } = block;
+    void _ignored;
+    if (rest.type === "table") {
+      const table = rest as TableBlock;
+      return {
+        ...table,
+        columns: table.columns.map((column) => ({ ...column })),
+      };
+    }
+    return rest as Block;
+  };
+  return {
+    sections: {
+      page_header: sections.page_header.map((b) => clean(b as DraftBlock)),
+      document_header: sections.document_header.map((b) => clean(b as DraftBlock)),
+      pre_grid: sections.pre_grid.map((b) => clean(b as DraftBlock)),
+      grid: sections.grid.map((b) => clean(b as DraftBlock)),
+      post_grid: sections.post_grid.map((b) => clean(b as DraftBlock)),
+      document_footer: sections.document_footer.map((b) => clean(b as DraftBlock)),
+      page_footer: sections.page_footer.map((b) => clean(b as DraftBlock)),
+    },
+  };
+}
+
+export function blockSummary(block: Block): string {
+  switch (block.type) {
+    case "logo":
+      return `LOGO ${block.width_pct}%`;
+    case "text":
+      return block.text.length > 40 ? `${block.text.slice(0, 40)}...` : block.text || "TEXT";
+    case "field":
+      return block.field;
+    case "table":
+      return `${block.source} · ${block.columns.length} COLUMNS`;
+    case "totals":
+      return `${block.rows.length} ROWS`;
+    case "barcode":
+      return block.field;
+    case "spacer":
+      return `${decimalString(block.height_mm)} MM`;
+    case "page_break":
+      return "PAGE BREAK";
+  }
+}

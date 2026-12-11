@@ -1,0 +1,135 @@
+import { useMemo, useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+import { Field } from "@/components/ui/field";
+import { Select } from "@/components/ui/select";
+import { useToast } from "@/components/ui/toast";
+import { apiErrorMessage, setDefaultTemplate } from "./api";
+import { invalidateDocumentQueries, templatesQueryOptions } from "./queries";
+
+export interface PartyDesignSectionProps {
+  partyKind: "supplier" | "customer";
+  partyId?: string;
+  ordinal?: string;
+}
+
+/**
+ * Party-scoped purchase-order / acknowledgement design (DOC connection
+ * model). Changing the select calls set-default; there is no unset-default
+ * on the backend, so the placeholder option (shown when no party design is
+ * the default) is deliberately not selectable — picking it is a no-op.
+ */
+export function PartyDesignSection({ partyKind, partyId, ordinal = "08" }: PartyDesignSectionProps) {
+  const queryClient = useQueryClient();
+  const { showToast } = useToast();
+  const [chosenId, setChosenId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const documentType =
+    partyKind === "supplier" ? "purchase_order" : "sales_order_acknowledgement";
+  const title = partyKind === "supplier" ? "PURCHASE ORDER DESIGN" : "ACKNOWLEDGEMENT DESIGN";
+  const standardLabel =
+    partyKind === "supplier"
+      ? "NO PARTY DESIGN — STANDARD PO TEMPLATE IS USED"
+      : "NO PARTY DESIGN — STANDARD ACKNOWLEDGEMENT TEMPLATE IS USED";
+
+  const templatesQuery = useQuery({
+    ...templatesQueryOptions({
+      documentType,
+      activeOnly: true,
+      ...(partyKind === "supplier" ? { supplierId: partyId } : { customerId: partyId }),
+    }),
+    enabled: Boolean(partyId),
+  });
+
+  const templates = useMemo(
+    () => templatesQuery.data ?? [],
+    [templatesQuery.data],
+  );
+  const partyDefaultId = useMemo(
+    () =>
+      templates.find(
+        (row) =>
+          row.is_default &&
+          (partyKind === "supplier"
+            ? row.supplier_id === partyId
+            : row.customer_id === partyId),
+      )?.id ?? "",
+    [partyId, partyKind, templates],
+  );
+  const selectedId = chosenId ?? partyDefaultId;
+
+  const setDefault = useMutation({
+    mutationFn: (templateId: string) => setDefaultTemplate(templateId),
+    onSuccess: () => {
+      setError(null);
+      showToast("PARTY DESIGN DEFAULT UPDATED.");
+      invalidateDocumentQueries(queryClient);
+    },
+    onError: (err) => {
+      setError(apiErrorMessage(err, "THE PARTY DESIGN DEFAULT COULD NOT BE SET."));
+    },
+  });
+
+  if (!partyId) {
+    return null;
+  }
+
+  return (
+    <section className="form-section" aria-labelledby={`party-design-${partyKind}`}>
+      <div className="form-section-head">
+        <span className="ordinal">{ordinal}</span>
+        <h2 id={`party-design-${partyKind}`}>{title}</h2>
+        <span className="panel-meta">DOCUMENT DESIGNER</span>
+      </div>
+      <div className="form-grid">
+        <Field
+          label={partyKind === "supplier" ? "PO TEMPLATE" : "ACKNOWLEDGEMENT TEMPLATE"}
+          htmlFor={`party-design-${partyKind}-template`}
+          hint={
+            templates.length === 0
+              ? standardLabel
+              : "SETTING A TEMPLATE MAKES IT THIS PARTY'S DEFAULT DESIGN."
+          }
+          error={error ?? undefined}
+        >
+          <Select
+            id={`party-design-${partyKind}-template`}
+            aria-label={title}
+            value={selectedId}
+            disabled={templatesQuery.isPending || setDefault.isPending}
+            onChange={(event) => {
+              const next = event.target.value;
+              if (!next) {
+                return;
+              }
+              setChosenId(next);
+              setDefault.mutate(next);
+            }}
+          >
+            <option value="" disabled>
+              {standardLabel}
+            </option>
+            {templates.map((template) => (
+              <option key={template.id} value={template.id}>
+                {template.name}
+                {template.is_default ? " [ DEFAULT ]" : ""}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <div>
+          <Link className="btn" to="/system/document-designer">
+            [ OPEN DOCUMENT DESIGNER ]
+          </Link>
+          {templatesQuery.isError ? (
+            <p className="field-error" role="alert">
+              [!] {apiErrorMessage(templatesQuery.error, "TEMPLATES COULD NOT BE LOADED.")}
+            </p>
+          ) : null}
+        </div>
+      </div>
+    </section>
+  );
+}

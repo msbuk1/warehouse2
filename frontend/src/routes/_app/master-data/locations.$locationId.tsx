@@ -15,6 +15,7 @@ function EditLocationRoute() {
     <LocationFormPage
       locationId={locationId}
       canEdit={auth.hasPermission(session, "warehouse:location:edit")}
+      canViewLocation={auth.hasPermission(session, "warehouse:location:view")}
     />
   );
 }

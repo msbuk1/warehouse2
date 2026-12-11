@@ -15,6 +15,7 @@ import { formatMoneyGBP, normalizeMoney2dp } from "@/features/ledger/format";
 import { VatCodePicker } from "@/features/ledger/vat-code-picker";
 import { PostingAccountsPanel } from "@/features/ledger/posting-accounts-panel";
 import { DimensionDefaultsPanel } from "@/features/ledger/dimension-defaults-panel";
+import { PartyDesignSection } from "@/features/documents/party-design-section";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { LookupField } from "@/components/ui/lookup-field";
@@ -51,6 +52,8 @@ export interface CustomerFormPageProps {
   canViewPostingAccounts?: boolean;
   /** accounting:determination:edit — gates CHANGE on the panel. */
   canEditPostingAccounts?: boolean;
+  /** documents:design:edit — gates the party acknowledgement design section. */
+  canDesignDocuments?: boolean;
 }
 
 const EMPTY_VALUES: CustomerFormValues = {
@@ -162,6 +165,7 @@ export function CustomerFormPage({
   canViewVatCodes,
   canViewPostingAccounts,
   canEditPostingAccounts,
+  canDesignDocuments = false,
 }: CustomerFormPageProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -765,6 +769,14 @@ export function CustomerFormPage({
               canEdit={canEdit}
               ordinal="07"
             />
+
+            {editing && canDesignDocuments ? (
+              <PartyDesignSection
+                partyKind="customer"
+                partyId={customerId}
+                ordinal="08"
+              />
+            ) : null}
           </div>
 
           <aside className="rail" aria-label="Customer record rail">

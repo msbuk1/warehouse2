@@ -36,6 +36,10 @@ function EditSupplierRoute() {
         session,
         "accounting:determination:edit",
       )}
+      canDesignDocuments={auth.hasPermission(
+        session,
+        "documents:design:edit",
+      )}
     />
   );
 }

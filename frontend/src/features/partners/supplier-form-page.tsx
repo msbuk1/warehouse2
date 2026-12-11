@@ -20,6 +20,7 @@ import { useToast } from "@/components/ui/toast";
 import { VatCodePicker } from "@/features/ledger/vat-code-picker";
 import { PostingAccountsPanel } from "@/features/ledger/posting-accounts-panel";
 import { DimensionDefaultsPanel } from "@/features/ledger/dimension-defaults-panel";
+import { PartyDesignSection } from "@/features/documents/party-design-section";
 import { BankDetailsSection } from "./bank-details-section";
 import {
   createSupplier,
@@ -44,6 +45,8 @@ export interface SupplierFormPageProps {
   canViewPostingAccounts?: boolean;
   /** accounting:determination:edit — gates CHANGE on the panel. */
   canEditPostingAccounts?: boolean;
+  /** documents:design:edit — gates the party PO design section. */
+  canDesignDocuments?: boolean;
 }
 
 const EMPTY_VALUES: SupplierFormValues = {
@@ -133,6 +136,7 @@ export function SupplierFormPage({
   canViewVatCodes,
   canViewPostingAccounts,
   canEditPostingAccounts,
+  canDesignDocuments = false,
 }: SupplierFormPageProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -661,6 +665,14 @@ export function SupplierFormPage({
               canEdit={canEdit}
               ordinal="07"
             />
+
+            {editing && canDesignDocuments ? (
+              <PartyDesignSection
+                partyKind="supplier"
+                partyId={supplierId}
+                ordinal="08"
+              />
+            ) : null}
           </div>
 
           <aside className="rail" aria-label="Supplier record rail">

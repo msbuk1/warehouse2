@@ -126,6 +126,9 @@ import { Route as AppSalesDiscountsNewRouteImport } from './routes/_app/sales/di
 import { Route as AppSalesPriceListsIndexRouteImport } from './routes/_app/sales/price-lists.index'
 import { Route as AppSalesPriceListsPriceListIdRouteImport } from './routes/_app/sales/price-lists.$priceListId'
 import { Route as AppSalesPriceListsNewRouteImport } from './routes/_app/sales/price-lists.new'
+import { Route as AppSystemDocumentDesignerIndexRouteImport } from './routes/_app/system/document-designer.index'
+import { Route as AppSystemDocumentDesignerTemplateIdRouteImport } from './routes/_app/system/document-designer.$templateId'
+import { Route as AppPurchasingPurchaseOrdersPurchaseOrderIdPrintRouteImport } from './routes/_app/purchasing/purchase-orders.$purchaseOrderId_.print'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -770,6 +773,28 @@ const AppSalesPriceListsNewRoute = AppSalesPriceListsNewRouteImport.update({
   path: '/new',
   getParentRoute: () => AppSalesPriceListsRoute,
 } as any)
+const AppSystemDocumentDesignerIndexRoute =
+  AppSystemDocumentDesignerIndexRouteImport.update({
+    id: '/system/document-designer/',
+    path: '/system/document-designer/',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppSystemDocumentDesignerTemplateIdRoute =
+  AppSystemDocumentDesignerTemplateIdRouteImport.update({
+    id: '/system/document-designer/$templateId',
+    path: '/system/document-designer/$templateId',
+    getParentRoute: () => AppRoute,
+  } as any).lazy(() =>
+    import('./routes/_app/system/document-designer.$templateId.lazy').then(
+      (d) => d.Route,
+    ),
+  )
+const AppPurchasingPurchaseOrdersPurchaseOrderIdPrintRoute =
+  AppPurchasingPurchaseOrdersPurchaseOrderIdPrintRouteImport.update({
+    id: '/$purchaseOrderId_/print',
+    path: '/$purchaseOrderId/print',
+    getParentRoute: () => AppPurchasingPurchaseOrdersRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
@@ -862,6 +887,7 @@ export interface FileRoutesByFullPath {
   '/sales/discounts/new': typeof AppSalesDiscountsNewRoute
   '/sales/price-lists/$priceListId': typeof AppSalesPriceListsPriceListIdRoute
   '/sales/price-lists/new': typeof AppSalesPriceListsNewRoute
+  '/system/document-designer/$templateId': typeof AppSystemDocumentDesignerTemplateIdRoute
   '/admin/users/': typeof AppAdminUsersIndexRoute
   '/finance/accounts/': typeof AppFinanceAccountsIndexRoute
   '/finance/charges/': typeof AppFinanceChargesIndexRoute
@@ -888,6 +914,8 @@ export interface FileRoutesByFullPath {
   '/sales/customer-prices/': typeof AppSalesCustomerPricesIndexRoute
   '/sales/discounts/': typeof AppSalesDiscountsIndexRoute
   '/sales/price-lists/': typeof AppSalesPriceListsIndexRoute
+  '/system/document-designer/': typeof AppSystemDocumentDesignerIndexRoute
+  '/purchasing/purchase-orders/$purchaseOrderId/print': typeof AppPurchasingPurchaseOrdersPurchaseOrderIdPrintRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
@@ -954,6 +982,7 @@ export interface FileRoutesByTo {
   '/sales/discounts/new': typeof AppSalesDiscountsNewRoute
   '/sales/price-lists/$priceListId': typeof AppSalesPriceListsPriceListIdRoute
   '/sales/price-lists/new': typeof AppSalesPriceListsNewRoute
+  '/system/document-designer/$templateId': typeof AppSystemDocumentDesignerTemplateIdRoute
   '/admin/users': typeof AppAdminUsersIndexRoute
   '/finance/accounts': typeof AppFinanceAccountsIndexRoute
   '/finance/charges': typeof AppFinanceChargesIndexRoute
@@ -980,6 +1009,8 @@ export interface FileRoutesByTo {
   '/sales/customer-prices': typeof AppSalesCustomerPricesIndexRoute
   '/sales/discounts': typeof AppSalesDiscountsIndexRoute
   '/sales/price-lists': typeof AppSalesPriceListsIndexRoute
+  '/system/document-designer': typeof AppSystemDocumentDesignerIndexRoute
+  '/purchasing/purchase-orders/$purchaseOrderId/print': typeof AppPurchasingPurchaseOrdersPurchaseOrderIdPrintRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -1074,6 +1105,7 @@ export interface FileRoutesById {
   '/_app/sales/discounts/new': typeof AppSalesDiscountsNewRoute
   '/_app/sales/price-lists/$priceListId': typeof AppSalesPriceListsPriceListIdRoute
   '/_app/sales/price-lists/new': typeof AppSalesPriceListsNewRoute
+  '/_app/system/document-designer/$templateId': typeof AppSystemDocumentDesignerTemplateIdRoute
   '/_app/admin/users/': typeof AppAdminUsersIndexRoute
   '/_app/finance/accounts/': typeof AppFinanceAccountsIndexRoute
   '/_app/finance/charges/': typeof AppFinanceChargesIndexRoute
@@ -1100,6 +1132,8 @@ export interface FileRoutesById {
   '/_app/sales/customer-prices/': typeof AppSalesCustomerPricesIndexRoute
   '/_app/sales/discounts/': typeof AppSalesDiscountsIndexRoute
   '/_app/sales/price-lists/': typeof AppSalesPriceListsIndexRoute
+  '/_app/system/document-designer/': typeof AppSystemDocumentDesignerIndexRoute
+  '/_app/purchasing/purchase-orders/$purchaseOrderId_/print': typeof AppPurchasingPurchaseOrdersPurchaseOrderIdPrintRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -1194,6 +1228,7 @@ export interface FileRouteTypes {
     | '/sales/discounts/new'
     | '/sales/price-lists/$priceListId'
     | '/sales/price-lists/new'
+    | '/system/document-designer/$templateId'
     | '/admin/users/'
     | '/finance/accounts/'
     | '/finance/charges/'
@@ -1220,6 +1255,8 @@ export interface FileRouteTypes {
     | '/sales/customer-prices/'
     | '/sales/discounts/'
     | '/sales/price-lists/'
+    | '/system/document-designer/'
+    | '/purchasing/purchase-orders/$purchaseOrderId/print'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
@@ -1286,6 +1323,7 @@ export interface FileRouteTypes {
     | '/sales/discounts/new'
     | '/sales/price-lists/$priceListId'
     | '/sales/price-lists/new'
+    | '/system/document-designer/$templateId'
     | '/admin/users'
     | '/finance/accounts'
     | '/finance/charges'
@@ -1312,6 +1350,8 @@ export interface FileRouteTypes {
     | '/sales/customer-prices'
     | '/sales/discounts'
     | '/sales/price-lists'
+    | '/system/document-designer'
+    | '/purchasing/purchase-orders/$purchaseOrderId/print'
   id:
     | '__root__'
     | '/_app'
@@ -1405,6 +1445,7 @@ export interface FileRouteTypes {
     | '/_app/sales/discounts/new'
     | '/_app/sales/price-lists/$priceListId'
     | '/_app/sales/price-lists/new'
+    | '/_app/system/document-designer/$templateId'
     | '/_app/admin/users/'
     | '/_app/finance/accounts/'
     | '/_app/finance/charges/'
@@ -1431,6 +1472,8 @@ export interface FileRouteTypes {
     | '/_app/sales/customer-prices/'
     | '/_app/sales/discounts/'
     | '/_app/sales/price-lists/'
+    | '/_app/system/document-designer/'
+    | '/_app/purchasing/purchase-orders/$purchaseOrderId_/print'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -2261,6 +2304,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSalesPriceListsNewRouteImport
       parentRoute: typeof AppSalesPriceListsRoute
     }
+    '/_app/system/document-designer/': {
+      id: '/_app/system/document-designer/'
+      path: '/system/document-designer'
+      fullPath: '/system/document-designer/'
+      preLoaderRoute: typeof AppSystemDocumentDesignerIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/system/document-designer/$templateId': {
+      id: '/_app/system/document-designer/$templateId'
+      path: '/system/document-designer/$templateId'
+      fullPath: '/system/document-designer/$templateId'
+      preLoaderRoute: typeof AppSystemDocumentDesignerTemplateIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/purchasing/purchase-orders/$purchaseOrderId_/print': {
+      id: '/_app/purchasing/purchase-orders/$purchaseOrderId_/print'
+      path: '/$purchaseOrderId/print'
+      fullPath: '/purchasing/purchase-orders/$purchaseOrderId/print'
+      preLoaderRoute: typeof AppPurchasingPurchaseOrdersPurchaseOrderIdPrintRouteImport
+      parentRoute: typeof AppPurchasingPurchaseOrdersRoute
+    }
   }
 }
 
@@ -2637,6 +2701,7 @@ interface AppPurchasingPurchaseOrdersRouteChildren {
   AppPurchasingPurchaseOrdersPurchaseOrderIdRoute: typeof AppPurchasingPurchaseOrdersPurchaseOrderIdRoute
   AppPurchasingPurchaseOrdersNewRoute: typeof AppPurchasingPurchaseOrdersNewRoute
   AppPurchasingPurchaseOrdersIndexRoute: typeof AppPurchasingPurchaseOrdersIndexRoute
+  AppPurchasingPurchaseOrdersPurchaseOrderIdPrintRoute: typeof AppPurchasingPurchaseOrdersPurchaseOrderIdPrintRoute
 }
 
 const AppPurchasingPurchaseOrdersRouteChildren: AppPurchasingPurchaseOrdersRouteChildren =
@@ -2646,6 +2711,8 @@ const AppPurchasingPurchaseOrdersRouteChildren: AppPurchasingPurchaseOrdersRoute
     AppPurchasingPurchaseOrdersNewRoute: AppPurchasingPurchaseOrdersNewRoute,
     AppPurchasingPurchaseOrdersIndexRoute:
       AppPurchasingPurchaseOrdersIndexRoute,
+    AppPurchasingPurchaseOrdersPurchaseOrderIdPrintRoute:
+      AppPurchasingPurchaseOrdersPurchaseOrderIdPrintRoute,
   }
 
 const AppPurchasingPurchaseOrdersRouteWithChildren =
@@ -2741,6 +2808,8 @@ interface AppRouteChildren {
   AppSalesPriceListsRoute: typeof AppSalesPriceListsRouteWithChildren
   AppSystemSettingsRoute: typeof AppSystemSettingsRoute
   AppInventoryDocumentsDocumentIdRoute: typeof AppInventoryDocumentsDocumentIdRoute
+  AppSystemDocumentDesignerTemplateIdRoute: typeof AppSystemDocumentDesignerTemplateIdRoute
+  AppSystemDocumentDesignerIndexRoute: typeof AppSystemDocumentDesignerIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -2786,6 +2855,9 @@ const AppRouteChildren: AppRouteChildren = {
   AppSalesPriceListsRoute: AppSalesPriceListsRouteWithChildren,
   AppSystemSettingsRoute: AppSystemSettingsRoute,
   AppInventoryDocumentsDocumentIdRoute: AppInventoryDocumentsDocumentIdRoute,
+  AppSystemDocumentDesignerTemplateIdRoute:
+    AppSystemDocumentDesignerTemplateIdRoute,
+  AppSystemDocumentDesignerIndexRoute: AppSystemDocumentDesignerIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

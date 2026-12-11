@@ -789,6 +789,250 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/documents/company-profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the company document profile */
+        get: operations["get_company_profile_api_v1_documents_company_profile_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update the company document profile */
+        patch: operations["patch_company_profile_api_v1_documents_company_profile_patch"];
+        trace?: never;
+    };
+    "/api/v1/documents/company-profile/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload or replace the company logo */
+        post: operations["upload_company_logo_api_v1_documents_company_profile_logo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents/company-profile/logo/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the company logo content */
+        get: operations["get_company_logo_content_api_v1_documents_company_profile_logo_content_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents/templates/active": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List active templates for pickers
+         * @description Global templates plus (optionally) one party's templates.
+         */
+        get: operations["list_active_templates_api_v1_documents_templates_active_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List document templates */
+        get: operations["list_templates_api_v1_documents_templates_get"];
+        put?: never;
+        /** Create a document template */
+        post: operations["create_template_api_v1_documents_templates_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents/templates/{template_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one document template */
+        get: operations["get_template_api_v1_documents_templates__template_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update a document template */
+        patch: operations["patch_template_api_v1_documents_templates__template_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/documents/templates/{template_id}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Activate a document template */
+        post: operations["activate_template_api_v1_documents_templates__template_id__activate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents/templates/{template_id}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Deactivate a document template */
+        post: operations["deactivate_template_api_v1_documents_templates__template_id__deactivate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents/templates/{template_id}/set-default": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Set a document template as its scope default */
+        post: operations["set_default_template_api_v1_documents_templates__template_id__set_default_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents/field-catalogue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the field catalogue */
+        get: operations["get_field_catalogue_api_v1_documents_field_catalogue_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents/templates/{template_id}/preview-data": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Resolve designer preview data for a template */
+        get: operations["get_template_preview_data_api_v1_documents_templates__template_id__preview_data_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents/purchase-orders/{po_id}/document-data": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Resolved purchase order document data */
+        get: operations["get_po_document_data_api_v1_documents_purchase_orders__po_id__document_data_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents/purchase-orders/{po_id}/document.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Generate a purchase order PDF */
+        post: operations["generate_po_pdf_api_v1_documents_purchase_orders__po_id__document_pdf_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents/putaway-labels/{location_id}/document.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Download a putaway label PDF */
+        post: operations["generate_putaway_pdf_api_v1_documents_putaway_labels__location_id__document_pdf_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/uoms": {
         parameters: {
             query?: never;
@@ -3187,6 +3431,53 @@ export interface components {
             /** Swift Bic */
             swift_bic?: string | null;
         };
+        /** BarcodeBlock */
+        BarcodeBlock: {
+            /**
+             * Font Family
+             * @default sans
+             * @enum {string}
+             */
+            font_family: "sans" | "serif" | "mono";
+            /**
+             * Size Pt
+             * @default 10
+             */
+            size_pt: number;
+            /**
+             * Bold
+             * @default false
+             */
+            bold: boolean;
+            /**
+             * Italic
+             * @default false
+             */
+            italic: boolean;
+            /**
+             * Align
+             * @default left
+             * @enum {string}
+             */
+            align: "left" | "center" | "right";
+            /**
+             * Width Pct
+             * @default 100
+             */
+            width_pct: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "barcode";
+            /** Field */
+            field: string;
+            /**
+             * Human Readable
+             * @default true
+             */
+            human_readable: boolean;
+        };
         /**
          * BarcodeLookupOut
          * @description The product a scanned barcode resolves to (P2I-37).
@@ -3250,6 +3541,14 @@ export interface components {
              * Format: uuid
              */
             record_id: string;
+        };
+        /** Body_upload_company_logo_api_v1_documents_company_profile_logo_post */
+        Body_upload_company_logo_api_v1_documents_company_profile_logo_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
         };
         /** BreakGlassOut */
         BreakGlassOut: {
@@ -3514,6 +3813,78 @@ export interface components {
              * @default 0
              */
             missing_files: number;
+        };
+        /** CompanyProfileOut */
+        CompanyProfileOut: {
+            /** Id */
+            id: number;
+            /** Company Name */
+            company_name: string;
+            /** Address Line1 */
+            address_line1: string;
+            /** Address Line2 */
+            address_line2: string;
+            /** City */
+            city: string;
+            /** County */
+            county: string;
+            /** Postcode */
+            postcode: string;
+            /** Country Code */
+            country_code: string;
+            /** Vat Registration Number */
+            vat_registration_number: string;
+            /** Phone */
+            phone: string;
+            /** Email */
+            email: string;
+            /** Logo Id */
+            logo_id: string | null;
+            /** Has Logo */
+            has_logo: boolean;
+            logo: components["schemas"]["LogoMetaOut"] | null;
+            /** Version */
+            version: number;
+            /** Created By */
+            created_by: string;
+            /** Updated By */
+            updated_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * CompanyProfileUpdateRequest
+         * @description PATCH body for the singleton profile; omitted fields are unchanged.
+         */
+        CompanyProfileUpdateRequest: {
+            /** Company Name */
+            company_name?: string | null;
+            /** Address Line1 */
+            address_line1?: string | null;
+            /** Address Line2 */
+            address_line2?: string | null;
+            /** City */
+            city?: string | null;
+            /** County */
+            county?: string | null;
+            /** Postcode */
+            postcode?: string | null;
+            /** Country Code */
+            country_code?: string | null;
+            /** Vat Registration Number */
+            vat_registration_number?: string | null;
+            /** Phone */
+            phone?: string | null;
+            /** Email */
+            email?: string | null;
         };
         /**
          * CustomerBankDetailsOut
@@ -4373,6 +4744,19 @@ export interface components {
             /** Is Active */
             is_active?: boolean | null;
         };
+        /** DocumentTypeCatalogueOut */
+        DocumentTypeCatalogueOut: {
+            /** Document Type */
+            document_type: string;
+            /** Fields */
+            fields: components["schemas"]["FieldCatalogueEntryOut"][];
+            /** Totals */
+            totals: components["schemas"]["TotalsEntryOut"][];
+            /** Allowed Table Sources */
+            allowed_table_sources: string[];
+            /** Sections */
+            sections: string[];
+        };
         /**
          * EffectiveAccountOut
          * @description The effective account for a role/dimension set (GLD-03).
@@ -4428,6 +4812,81 @@ export interface components {
              */
             status: "expired";
         };
+        /** FieldBlock */
+        FieldBlock: {
+            /**
+             * Font Family
+             * @default sans
+             * @enum {string}
+             */
+            font_family: "sans" | "serif" | "mono";
+            /**
+             * Size Pt
+             * @default 10
+             */
+            size_pt: number;
+            /**
+             * Bold
+             * @default false
+             */
+            bold: boolean;
+            /**
+             * Italic
+             * @default false
+             */
+            italic: boolean;
+            /**
+             * Align
+             * @default left
+             * @enum {string}
+             */
+            align: "left" | "center" | "right";
+            /**
+             * Width Pct
+             * @default 100
+             */
+            width_pct: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "field";
+            /** Field */
+            field: string;
+            /** Label */
+            label?: string | null;
+            /**
+             * Show Label
+             * @default true
+             */
+            show_label: boolean;
+            /** Format */
+            format?: string | null;
+        };
+        /** FieldCatalogueEntryOut */
+        FieldCatalogueEntryOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Kind */
+            kind: string;
+            /** Group */
+            group: string;
+            /** Scope */
+            scope: string;
+            /** Barcode Capable */
+            barcode_capable: boolean;
+            /** Formats */
+            formats: string[];
+            /** Default Format */
+            default_format: string;
+        };
+        /** FieldCatalogueOut */
+        FieldCatalogueOut: {
+            /** Document Types */
+            document_types: components["schemas"]["DocumentTypeCatalogueOut"][];
+        };
         /**
          * FiscalYearCloseRequest
          * @description Run the user-initiated year-end close.
@@ -4469,6 +4928,14 @@ export interface components {
             status: string;
             /** Periods */
             periods: components["schemas"]["PeriodOut"][];
+        };
+        /**
+         * GeneratePdfRequest
+         * @description Optional body for PDF generation; empty means the resolved default.
+         */
+        GeneratePdfRequest: {
+            /** Template Id */
+            template_id?: string | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -4980,6 +5447,26 @@ export interface components {
             lines?: components["schemas"]["JournalLineRequest"][] | null;
         };
         /**
+         * LayoutSections
+         * @description All seven sections, required on save (they may be empty lists).
+         */
+        LayoutSections: {
+            /** Page Header */
+            page_header: (components["schemas"]["LogoBlock"] | components["schemas"]["TextBlock"] | components["schemas"]["FieldBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["TotalsBlock"] | components["schemas"]["BarcodeBlock"] | components["schemas"]["SpacerBlock"] | components["schemas"]["PageBreakBlock"])[];
+            /** Document Header */
+            document_header: (components["schemas"]["LogoBlock"] | components["schemas"]["TextBlock"] | components["schemas"]["FieldBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["TotalsBlock"] | components["schemas"]["BarcodeBlock"] | components["schemas"]["SpacerBlock"] | components["schemas"]["PageBreakBlock"])[];
+            /** Pre Grid */
+            pre_grid: (components["schemas"]["LogoBlock"] | components["schemas"]["TextBlock"] | components["schemas"]["FieldBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["TotalsBlock"] | components["schemas"]["BarcodeBlock"] | components["schemas"]["SpacerBlock"] | components["schemas"]["PageBreakBlock"])[];
+            /** Grid */
+            grid: (components["schemas"]["LogoBlock"] | components["schemas"]["TextBlock"] | components["schemas"]["FieldBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["TotalsBlock"] | components["schemas"]["BarcodeBlock"] | components["schemas"]["SpacerBlock"] | components["schemas"]["PageBreakBlock"])[];
+            /** Post Grid */
+            post_grid: (components["schemas"]["LogoBlock"] | components["schemas"]["TextBlock"] | components["schemas"]["FieldBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["TotalsBlock"] | components["schemas"]["BarcodeBlock"] | components["schemas"]["SpacerBlock"] | components["schemas"]["PageBreakBlock"])[];
+            /** Document Footer */
+            document_footer: (components["schemas"]["LogoBlock"] | components["schemas"]["TextBlock"] | components["schemas"]["FieldBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["TotalsBlock"] | components["schemas"]["BarcodeBlock"] | components["schemas"]["SpacerBlock"] | components["schemas"]["PageBreakBlock"])[];
+            /** Page Footer */
+            page_footer: (components["schemas"]["LogoBlock"] | components["schemas"]["TextBlock"] | components["schemas"]["FieldBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["TotalsBlock"] | components["schemas"]["BarcodeBlock"] | components["schemas"]["SpacerBlock"] | components["schemas"]["PageBreakBlock"])[];
+        };
+        /**
          * LocationCreateRequest
          * @description Create a location inside a warehouse.
          */
@@ -5100,6 +5587,46 @@ export interface components {
             /** Is Active */
             is_active?: boolean | null;
         };
+        /** LogoBlock */
+        LogoBlock: {
+            /**
+             * Width Pct
+             * @default 100
+             */
+            width_pct: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "logo";
+            /**
+             * Align
+             * @default left
+             * @enum {string}
+             */
+            align: "left" | "center" | "right";
+        };
+        /** LogoMetaOut */
+        LogoMetaOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Sha256 */
+            sha256: string;
+            /** Filename */
+            filename: string;
+            /** Mime Type */
+            mime_type: string;
+            /** Size Bytes */
+            size_bytes: number;
+            /**
+             * Uploaded At
+             * Format: date-time
+             */
+            uploaded_at: string;
+        };
         /** MfaCodeRequest */
         MfaCodeRequest: {
             /** Code */
@@ -5140,6 +5667,14 @@ export interface components {
             challenge_id: string;
             /** Code */
             code: string;
+        };
+        /** PageBreakBlock */
+        PageBreakBlock: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "page_break";
         };
         /**
          * PageMeta
@@ -7128,6 +7663,24 @@ export interface components {
             /** On Date */
             on_date?: string | null;
         };
+        /** SpacerBlock */
+        SpacerBlock: {
+            /**
+             * Width Pct
+             * @default 100
+             */
+            width_pct: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "spacer";
+            /**
+             * Height Mm
+             * @default 5
+             */
+            height_mm: number | string;
+        };
         /**
          * StockAdjustmentLineRequest
          * @description One adjustment line carrying an absolute counted quantity.
@@ -7547,6 +8100,105 @@ export interface components {
             /** Is Active */
             is_active?: boolean | null;
         };
+        /** TableBlock */
+        TableBlock: {
+            /**
+             * Width Pct
+             * @default 100
+             */
+            width_pct: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "table";
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "lines" | "charges";
+            /** Columns */
+            columns: components["schemas"]["TableColumn"][];
+        };
+        /** TableColumn */
+        TableColumn: {
+            /**
+             * Font Family
+             * @default sans
+             * @enum {string}
+             */
+            font_family: "sans" | "serif" | "mono";
+            /**
+             * Size Pt
+             * @default 10
+             */
+            size_pt: number;
+            /**
+             * Bold
+             * @default false
+             */
+            bold: boolean;
+            /**
+             * Italic
+             * @default false
+             */
+            italic: boolean;
+            /**
+             * Align
+             * @default left
+             * @enum {string}
+             */
+            align: "left" | "center" | "right";
+            /**
+             * Width Pct
+             * @default 100
+             */
+            width_pct: number;
+            /** Field */
+            field: string;
+            /** Label */
+            label?: string | null;
+            /** Format */
+            format?: string | null;
+        };
+        /** TemplateCreateRequest */
+        TemplateCreateRequest: {
+            /**
+             * Document Type
+             * @enum {string}
+             */
+            document_type: "purchase_order" | "sales_order_acknowledgement" | "putaway_label" | "package_label";
+            /** Name */
+            name: string;
+            /** Supplier Id */
+            supplier_id?: string | null;
+            /** Customer Id */
+            customer_id?: string | null;
+            /** Page Width Mm */
+            page_width_mm: number | string;
+            /** Page Height Mm */
+            page_height_mm: number | string;
+            /**
+             * Margin Mm
+             * @default 10
+             */
+            margin_mm: number | string;
+            layout: components["schemas"]["TemplateLayout"];
+            /**
+             * Is Default
+             * @default false
+             */
+            is_default: boolean;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+        };
+        /** TemplateLayout */
+        TemplateLayout: {
+            sections: components["schemas"]["LayoutSections"];
+        };
         /**
          * TemplateLineDimensionOut
          * @description One accounting dimension carried on a template/schedule/run line (06D).
@@ -7597,12 +8249,168 @@ export interface components {
             /** Dimensions */
             dimensions?: components["schemas"]["TemplateLineDimensionOut"][];
         };
+        /** TemplateOut */
+        TemplateOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Document Type */
+            document_type: string;
+            /** Name */
+            name: string;
+            /** Supplier Id */
+            supplier_id: string | null;
+            /** Customer Id */
+            customer_id: string | null;
+            /** Is Active */
+            is_active: boolean;
+            /** Is Default */
+            is_default: boolean;
+            /** Page Width Mm */
+            page_width_mm: string;
+            /** Page Height Mm */
+            page_height_mm: string;
+            /** Margin Mm */
+            margin_mm: string;
+            /** Layout */
+            layout: {
+                [key: string]: unknown;
+            };
+            /** Version */
+            version: number;
+            /** Created By */
+            created_by: string;
+            /** Updated By */
+            updated_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * TemplateUpdateRequest
+         * @description PATCH body; party-scope fields are accepted only so changes can be rejected.
+         */
+        TemplateUpdateRequest: {
+            /** Name */
+            name?: string | null;
+            /** Supplier Id */
+            supplier_id?: string | null;
+            /** Customer Id */
+            customer_id?: string | null;
+            /** Page Width Mm */
+            page_width_mm?: number | string | null;
+            /** Page Height Mm */
+            page_height_mm?: number | string | null;
+            /** Margin Mm */
+            margin_mm?: number | string | null;
+            layout?: components["schemas"]["TemplateLayout"] | null;
+        };
+        /** TextBlock */
+        TextBlock: {
+            /**
+             * Font Family
+             * @default sans
+             * @enum {string}
+             */
+            font_family: "sans" | "serif" | "mono";
+            /**
+             * Size Pt
+             * @default 10
+             */
+            size_pt: number;
+            /**
+             * Bold
+             * @default false
+             */
+            bold: boolean;
+            /**
+             * Italic
+             * @default false
+             */
+            italic: boolean;
+            /**
+             * Align
+             * @default left
+             * @enum {string}
+             */
+            align: "left" | "center" | "right";
+            /**
+             * Width Pct
+             * @default 100
+             */
+            width_pct: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "text";
+            /** Text */
+            text: string;
+        };
         /** ThemePreferenceRequest */
         ThemePreferenceRequest: {
             /** Theme */
             theme?: ("as400" | "classic" | "nord" | "gruvbox" | "solarized") | null;
             /** Theme Mode */
             theme_mode?: ("light" | "dark") | null;
+        };
+        /** TotalsBlock */
+        TotalsBlock: {
+            /**
+             * Font Family
+             * @default sans
+             * @enum {string}
+             */
+            font_family: "sans" | "serif" | "mono";
+            /**
+             * Size Pt
+             * @default 10
+             */
+            size_pt: number;
+            /**
+             * Bold
+             * @default false
+             */
+            bold: boolean;
+            /**
+             * Italic
+             * @default false
+             */
+            italic: boolean;
+            /**
+             * Align
+             * @default right
+             * @enum {string}
+             */
+            align: "left" | "center" | "right";
+            /**
+             * Width Pct
+             * @default 100
+             */
+            width_pct: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "totals";
+            /** Rows */
+            rows: string[];
+        };
+        /** TotalsEntryOut */
+        TotalsEntryOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
         };
         /**
          * UomCreateRequest
@@ -9671,6 +10479,564 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_company_profile_api_v1_documents_company_profile_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyProfileOut"];
+                };
+            };
+        };
+    };
+    patch_company_profile_api_v1_documents_company_profile_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompanyProfileUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyProfileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_company_logo_api_v1_documents_company_profile_logo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_company_logo_api_v1_documents_company_profile_logo_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyProfileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_company_logo_content_api_v1_documents_company_profile_logo_content_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    list_active_templates_api_v1_documents_templates_active_get: {
+        parameters: {
+            query?: {
+                document_type?: string | null;
+                supplier_id?: string | null;
+                customer_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_templates_api_v1_documents_templates_get: {
+        parameters: {
+            query?: {
+                document_type?: string | null;
+                active_only?: boolean;
+                supplier_id?: string | null;
+                customer_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_template_api_v1_documents_templates_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TemplateCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_template_api_v1_documents_templates__template_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    patch_template_api_v1_documents_templates__template_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TemplateUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    activate_template_api_v1_documents_templates__template_id__activate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                } | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deactivate_template_api_v1_documents_templates__template_id__deactivate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                } | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_default_template_api_v1_documents_templates__template_id__set_default_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                } | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_field_catalogue_api_v1_documents_field_catalogue_get: {
+        parameters: {
+            query?: {
+                document_type?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldCatalogueOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_template_preview_data_api_v1_documents_templates__template_id__preview_data_get: {
+        parameters: {
+            query?: {
+                record_id?: string | null;
+            };
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_po_document_data_api_v1_documents_purchase_orders__po_id__document_data_get: {
+        parameters: {
+            query?: {
+                template_id?: string | null;
+            };
+            header?: never;
+            path: {
+                po_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    generate_po_pdf_api_v1_documents_purchase_orders__po_id__document_pdf_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                po_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["GeneratePdfRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    generate_putaway_pdf_api_v1_documents_putaway_labels__location_id__document_pdf_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                location_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["GeneratePdfRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

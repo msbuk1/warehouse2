@@ -40,6 +40,10 @@ function EditCustomerRoute() {
         session,
         "accounting:determination:edit",
       )}
+      canDesignDocuments={auth.hasPermission(
+        session,
+        "documents:design:edit",
+      )}
     />
   );
 }

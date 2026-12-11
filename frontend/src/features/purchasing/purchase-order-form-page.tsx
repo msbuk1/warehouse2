@@ -39,6 +39,11 @@ import {
   vatCodesQueryOptions,
 } from "@/features/ledger/queries";
 import { ReasonDialog } from "@/features/ledger/reason-dialog";
+import {
+  downloadPdfBlob,
+  generatePurchaseOrderPdf,
+} from "@/features/documents/api";
+import { activeTemplatesQueryOptions } from "@/features/documents/queries";
 import type { ProductRecord } from "@/lib/api/catalog";
 import type { ApiResult } from "@/lib/api/client";
 import {
@@ -313,9 +318,13 @@ export function PurchaseOrderFormPage({
   const [cancelOpen, setCancelOpen] = useState(false);
   const [cancelBusy, setCancelBusy] = useState(false);
   const [cancelError, setCancelError] = useState<string | null>(null);
+  const [documentTemplateId, setDocumentTemplateId] = useState("");
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const [pdfError, setPdfError] = useState<string | null>(null);
 
   const initializedRef = useRef<string | null>(null);
   const termsTouchedRef = useRef(false);
+  const documentTemplateTouchedRef = useRef(false);
 
   const applyResult = useCallback(
     (
@@ -436,6 +445,37 @@ export function PurchaseOrderFormPage({
   const showCancelAction =
     !isNew && status !== null && EDITABLE_STATUSES.includes(status) && canCancel;
   const canPrint = status !== null && PRINT_STATUSES.includes(status);
+
+  const documentTemplatesQuery = useQuery({
+    ...activeTemplatesQueryOptions({
+      documentType: "purchase_order",
+      supplierId: detail?.supplier_id ?? undefined,
+    }),
+    enabled: canPrint && detail !== null,
+  });
+  const documentTemplates = useMemo(
+    () => documentTemplatesQuery.data ?? [],
+    [documentTemplatesQuery.data],
+  );
+
+  useEffect(() => {
+    if (documentTemplateTouchedRef.current || documentTemplates.length === 0) {
+      return;
+    }
+    const supplierDefault = documentTemplates.find(
+      (row) =>
+        row.is_default &&
+        row.supplier_id !== null &&
+        row.supplier_id === detail?.supplier_id,
+    );
+    const globalDefault = documentTemplates.find(
+      (row) =>
+        row.is_default && row.supplier_id === null && row.customer_id === null,
+    );
+    setDocumentTemplateId(
+      (supplierDefault ?? globalDefault ?? documentTemplates[0])?.id ?? "",
+    );
+  }, [detail?.supplier_id, documentTemplates]);
 
   const assessment = useMemo(
     () =>
@@ -773,6 +813,26 @@ export function PurchaseOrderFormPage({
     }
   };
 
+  const handleDownloadPdf = async () => {
+    if (!detail || pdfBusy) return;
+    setPdfBusy(true);
+    setPdfError(null);
+    try {
+      const blob = await generatePurchaseOrderPdf(
+        detail.id,
+        documentTemplateId || undefined,
+      );
+      downloadPdfBlob(blob, `${detail.document_number}.pdf`);
+      showToast("PURCHASE ORDER PDF GENERATED.");
+    } catch (error) {
+      setPdfError(
+        poErrorMessage(error, "THE PURCHASE ORDER PDF COULD NOT BE GENERATED."),
+      );
+    } finally {
+      setPdfBusy(false);
+    }
+  };
+
   // Line editing --------------------------------------------------------------
   const updateLine = (index: number, patch: Partial<DraftLine>) => {
     setLines((current) =>
@@ -1031,20 +1091,6 @@ export function PurchaseOrderFormPage({
       ? { id: paymentTermId, code: detail.payment_term_code ?? "", name: "" }
       : null;
 
-  const printSupplierLines = [
-    detail?.supplier_name ?? liveSupplier?.name ?? null,
-    detail?.supplier_address_line1 ?? liveSupplier?.address_line1 ?? null,
-    detail?.supplier_address_line2 ?? liveSupplier?.address_line2 ?? null,
-    [
-      detail?.supplier_city ?? liveSupplier?.city ?? null,
-      detail?.supplier_county ?? liveSupplier?.county ?? null,
-    ]
-      .filter(Boolean)
-      .join(" ") || null,
-    detail?.supplier_postcode ?? liveSupplier?.postcode ?? null,
-    detail?.supplier_country_code ?? liveSupplier?.country_code ?? null,
-  ].filter((value): value is string => Boolean(value));
-
   const auditEntries: Array<{ label: string; when: string; actor: string | null }> = [];
   if (detail) {
     if (detail.closed_at) {
@@ -1106,10 +1152,59 @@ export function PurchaseOrderFormPage({
             <Link className="btn" to="/purchasing/purchase-orders">
               [ BACK ]
             </Link>
-            {canPrint ? (
-              <Button type="button" onClick={() => window.print()}>
-                [ PRINT ]
-              </Button>
+            {canPrint && detail ? (
+              <>
+                <label className="sr-only" htmlFor="po-document-template">
+                  Document template
+                </label>
+                <Select
+                  id="po-document-template"
+                  aria-label="Document template"
+                  value={documentTemplateId}
+                  disabled={documentTemplatesQuery.isPending}
+                  onChange={(event) => {
+                    documentTemplateTouchedRef.current = true;
+                    setDocumentTemplateId(event.target.value);
+                  }}
+                >
+                  {documentTemplates.length === 0 ? (
+                    <option value="">NO ACTIVE TEMPLATE</option>
+                  ) : null}
+                  {documentTemplates.map((template) => (
+                    <option key={template.id} value={template.id}>
+                      {template.name}
+                      {template.supplier_id
+                        ? template.is_default
+                          ? " (supplier default)"
+                          : " (supplier)"
+                        : template.is_default
+                          ? " (standard default)"
+                          : ""}
+                    </option>
+                  ))}
+                </Select>
+                <Button
+                  type="button"
+                  onClick={() =>
+                    void navigate({
+                      to: "/purchasing/purchase-orders/$purchaseOrderId/print",
+                      params: { purchaseOrderId: detail.id },
+                      search: {
+                        template_id: documentTemplateId || undefined,
+                      },
+                    })
+                  }
+                >
+                  [ PRINT ]
+                </Button>
+                <Button
+                  type="button"
+                  disabled={pdfBusy}
+                  onClick={() => void handleDownloadPdf()}
+                >
+                  {pdfBusy ? "[ PDF ... ]" : "[ PDF ]"}
+                </Button>
+              </>
             ) : null}
             {editable ? (
               <Button
@@ -1154,22 +1249,16 @@ export function PurchaseOrderFormPage({
           ) : null}
         </div>
       ) : null}
+      {pdfError ? (
+        <div className="error-state" role="alert" data-testid="po-pdf-error">
+          [!] {pdfError}
+        </div>
+      ) : null}
 
       <WorkflowStrip steps={workflowSteps} label="Purchase order workflow" />
 
       <div className="document-layout">
         <div className="stack">
-          {printSupplierLines.length > 0 ? (
-            <div className="print-only" data-testid="po-print-supplier">
-              <p>
-                <strong>SUPPLIER</strong>
-              </p>
-              {printSupplierLines.map((value, index) => (
-                <p key={`${value}-${index}`}>{value}</p>
-              ))}
-            </div>
-          ) : null}
-
           <section className="form-section" aria-labelledby="po-header-title">
             <div className="form-section-head">
               <span className="ordinal">01</span>

@@ -21,6 +21,7 @@ export type NavPath =
   | "/audit"
   | "/files"
   | "/system/settings"
+  | "/system/document-designer"
   | "/finance/accounts"
   | "/finance/journals"
   | "/finance/periods"
@@ -150,6 +151,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: "Break Glass", to: "/admin/break-glass" },
       { label: "Audit", to: "/audit" },
       { label: "Settings", to: "/system/settings" },
+      { label: "Document Designer", to: "/system/document-designer" },
     ],
   },
 ];

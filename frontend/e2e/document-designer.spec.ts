@@ -1,0 +1,1671 @@
+import { expect, test, type Page, type Route } from "@playwright/test";
+
+/**
+ * Feature 28 e2e: self-contained mocks with the real backend shapes from
+ * `backend/app/domains/documents/{schemas,fields,routes}.py`. One catch-all
+ * API handler dispatches by pathname so no request escapes to the dev proxy.
+ */
+
+const USER_ID = "00000000-0000-0000-0000-000000000001";
+const SUPPLIER_NORTH_ID = "00000000-0000-0000-0000-000000000101";
+const SUPPLIER_HYDRA_ID = "00000000-0000-0000-0000-000000000102";
+const CUSTOMER_ACME_ID = "00000000-0000-0000-0000-000000000201";
+const CUSTOMER_BETA_ID = "00000000-0000-0000-0000-000000000202";
+const WAREHOUSE_MAIN_ID = "00000000-0000-0000-0000-000000005001";
+const LOCATION_ONE_ID = "00000000-0000-0000-0000-000000006001";
+const LOCATION_TWO_ID = "00000000-0000-0000-0000-000000006002";
+const PRODUCT_ID = "00000000-0000-0000-0000-000000000301";
+const UOM_EA_ID = "00000000-0000-0000-0000-000000000801";
+const VAT_ID = "00000000-0000-0000-0000-000000000501";
+const PO_ONE_ID = "00000000-0000-0000-0000-000000001001";
+const PO_TWO_ID = "00000000-0000-0000-0000-000000001002";
+const LOGO_SHA = "abc123sha";
+
+const T_PO_DEFAULT = "00000000-0000-0000-0000-00000000a001";
+const T_PO_NORTH_DEFAULT = "00000000-0000-0000-0000-00000000a002";
+const T_PO_NORTH_ALT = "00000000-0000-0000-0000-00000000a003";
+const T_PO_GLOBAL_ALT = "00000000-0000-0000-0000-00000000a004";
+const T_SO_DEFAULT = "00000000-0000-0000-0000-00000000b001";
+const T_PUTAWAY_DEFAULT = "00000000-0000-0000-0000-00000000c001";
+const T_PACKAGE_DEFAULT = "00000000-0000-0000-0000-00000000d001";
+const T_CREATED = "00000000-0000-0000-0000-00000000a099";
+
+const FULL_PERMISSIONS = [
+  "identity:self",
+  "dashboard:view",
+  "documents:design:edit",
+  "purchasing:order:view",
+  "purchasing:order:create",
+  "purchasing:order:edit",
+  "purchasing:order:confirm",
+  "purchasing:order:cancel",
+  "warehouse:location:view",
+  "warehouse:location:edit",
+  "warehouse:warehouse:view",
+  "partners:supplier:view",
+  "partners:supplier:edit",
+  "partners:customer:view",
+  "partners:customer:edit",
+  "partners:payment-term:view",
+  "accounting:settings:view",
+  "accounting:settings:edit",
+  "accounting:vat:view",
+  "charges:override",
+];
+
+const SECTION_NAMES = [
+  "page_header",
+  "document_header",
+  "pre_grid",
+  "grid",
+  "post_grid",
+  "document_footer",
+  "page_footer",
+] as const;
+
+type JsonRecord = Record<string, unknown>;
+
+const FONT = {
+  font_family: "sans",
+  size_pt: 10,
+  bold: false,
+  italic: false,
+  align: "left",
+};
+
+function fld(field: string, width = 100, extra: JsonRecord = {}): JsonRecord {
+  return {
+    type: "field",
+    field,
+    label: null,
+    show_label: true,
+    format: null,
+    width_pct: width,
+    ...FONT,
+    ...extra,
+  };
+}
+
+function col(field: string, width: number, extra: JsonRecord = {}): JsonRecord {
+  return { field, label: null, format: null, width_pct: width, ...FONT, ...extra };
+}
+
+function emptySections(extra: Partial<Record<string, JsonRecord[]>> = {}): JsonRecord {
+  const sections: Record<string, JsonRecord[]> = {};
+  for (const name of SECTION_NAMES) {
+    sections[name] = extra[name] ?? [];
+  }
+  return { sections };
+}
+
+function poDefaultLayout(): JsonRecord {
+  return emptySections({
+    page_header: [
+      { type: "logo", width_pct: 25, align: "left" },
+      fld("company_name", 75, { show_label: false, bold: true, size_pt: 14 }),
+    ],
+    document_header: [
+      {
+        type: "text",
+        text: "Purchase Order",
+        width_pct: 100,
+        ...FONT,
+        font_family: "serif",
+        bold: true,
+        size_pt: 16,
+      },
+      fld("document_number", 50, { show_label: false, bold: true, size_pt: 12 }),
+      fld("order_date", 50, { format: "uk_long" }),
+    ],
+    pre_grid: [
+      fld("supplier_name", 100, { bold: true }),
+      fld("warehouse_name", 100),
+      fld("reference", 100),
+    ],
+    grid: [
+      {
+        type: "table",
+        source: "lines",
+        width_pct: 100,
+        columns: [
+          col("product_sku", 12),
+          col("product_description", 28),
+          col("quantity", 10, { align: "right" }),
+          col("uom_code", 8),
+          col("unit_cost", 12, { align: "right", format: "gbp_2dp" }),
+          col("net_amount", 12, { align: "right" }),
+          col("expected_date", 10),
+        ],
+      },
+    ],
+    post_grid: [
+      {
+        type: "totals",
+        rows: ["line_net_total", "grand_total"],
+        width_pct: 50,
+        ...FONT,
+        bold: true,
+        align: "right",
+      },
+    ],
+    page_footer: [
+      fld("document_number", 50, { show_label: false, size_pt: 8 }),
+      fld("page_number", 50, { show_label: false, align: "right", size_pt: 8 }),
+    ],
+  });
+}
+
+function minimalOrderLayout(): JsonRecord {
+  return emptySections({
+    grid: [
+      {
+        type: "table",
+        source: "lines",
+        width_pct: 100,
+        columns: [col("product_sku", 20), col("quantity", 20, { align: "right" })],
+      },
+    ],
+  });
+}
+
+function templateRecord(overrides: JsonRecord): JsonRecord {
+  return {
+    document_type: "purchase_order",
+    name: "Template",
+    supplier_id: null,
+    customer_id: null,
+    is_active: true,
+    is_default: false,
+    page_width_mm: "210",
+    page_height_mm: "297",
+    margin_mm: "10",
+    layout: minimalOrderLayout(),
+    version: 1,
+    created_by: "MSBUK1",
+    updated_by: "MSBUK1",
+    created_at: "2026-01-01T00:00:00Z",
+    updated_at: "2026-01-02T00:00:00Z",
+    ...overrides,
+  };
+}
+
+const FORMATS: Record<string, string[]> = {
+  text: ["plain"],
+  money: ["gbp_2dp", "plain_2dp", "plain_0dp"],
+  quantity: ["trimmed", "fixed_0", "fixed_1", "fixed_2", "fixed_3"],
+  date: ["uk_short", "uk_long", "iso"],
+  percent: ["pct_1dp", "pct_2dp"],
+};
+const DEFAULT_FORMAT: Record<string, string> = {
+  text: "plain",
+  money: "gbp_2dp",
+  quantity: "trimmed",
+  date: "uk_short",
+  percent: "pct_1dp",
+};
+
+function catField(
+  key: string,
+  label: string,
+  kind = "text",
+  group = "document",
+  scope = "header",
+  barcode = false,
+): JsonRecord {
+  return {
+    key,
+    label,
+    kind,
+    group,
+    scope,
+    barcode_capable: barcode,
+    formats: FORMATS[kind],
+    default_format: DEFAULT_FORMAT[kind],
+  };
+}
+
+const PO_CATALOGUE_FIELDS: JsonRecord[] = [
+  catField("company_name", "Company name", "text", "company"),
+  catField("company_address_line1", "Company address line 1", "text", "company"),
+  catField("document_number", "Document number"),
+  catField("order_date", "Order date", "date"),
+  catField("reference", "Reference"),
+  catField("currency_code", "Currency"),
+  catField("payment_term_code", "Payment term"),
+  catField("status_label", "Status"),
+  catField("supplier_code", "Supplier code", "text", "supplier"),
+  catField("supplier_name", "Supplier name", "text", "supplier"),
+  catField("supplier_city", "Supplier city", "text", "supplier"),
+  catField("supplier_postcode", "Supplier postcode", "text", "supplier"),
+  catField("warehouse_code", "Warehouse code", "text", "warehouse"),
+  catField("warehouse_name", "Warehouse name", "text", "warehouse"),
+  catField("line_number", "Line", "quantity", "lines", "lines"),
+  catField("product_sku", "SKU", "text", "lines", "lines"),
+  catField("product_description", "Description", "text", "lines", "lines"),
+  catField("quantity", "Qty", "quantity", "lines", "lines"),
+  catField("uom_code", "UoM", "text", "lines", "lines"),
+  catField("unit_cost", "Unit cost", "money", "lines", "lines"),
+  catField("unit_price", "Unit price", "money", "lines", "lines"),
+  catField("discount_percent", "Discount %", "percent", "lines", "lines"),
+  catField("net_amount", "Net", "money", "lines", "lines"),
+  catField("vat_amount", "VAT", "money", "lines", "lines"),
+  catField("gross_amount", "Gross", "money", "lines", "lines"),
+  catField("expected_date", "Expected", "date", "lines", "lines"),
+  catField("vat_rate_pct", "VAT %", "percent", "lines", "lines"),
+  catField("definition_code", "Charge code", "text", "charges", "charges"),
+  catField("definition_name", "Charge", "text", "charges", "charges"),
+  catField("basis_quantity", "Basis qty", "quantity", "charges", "charges"),
+  catField("rate", "Rate", "money", "charges", "charges"),
+  catField("amount", "Amount", "money", "charges", "charges"),
+  catField("effective_amount", "Effective amount", "money", "charges", "charges"),
+  catField("location_code", "Location code", "text", "document", "header", true),
+  catField("location_name", "Location name"),
+  catField("tracking_number", "Tracking number", "text", "shipment", "header", true),
+  catField("shipment_number", "Shipment number", "text", "shipment"),
+  catField("package_number", "Package number", "text", "package"),
+  catField("page_number", "Page", "text", "page", "page"),
+];
+
+const PO_TOTALS = [
+  { key: "line_net_total", label: "Line net total" },
+  { key: "line_vat_total", label: "Line VAT total" },
+  { key: "charge_net_total", label: "Charges net total" },
+  { key: "charge_vat_total", label: "Charges VAT total" },
+  { key: "grand_total", label: "Grand total" },
+];
+
+function catalogueFor(documentType: string): JsonRecord {
+  if (documentType === "purchase_order") {
+    return {
+      document_type: documentType,
+      fields: PO_CATALOGUE_FIELDS,
+      totals: PO_TOTALS,
+      allowed_table_sources: ["lines", "charges"],
+      sections: [...SECTION_NAMES],
+    };
+  }
+  if (documentType === "sales_order_acknowledgement") {
+    return {
+      document_type: documentType,
+      fields: PO_CATALOGUE_FIELDS,
+      totals: [
+        { key: "net_total", label: "Net total" },
+        { key: "vat_total", label: "VAT total" },
+        { key: "grand_total", label: "Grand total" },
+      ],
+      allowed_table_sources: ["lines", "charges"],
+      sections: [...SECTION_NAMES],
+    };
+  }
+  return {
+    document_type: documentType,
+    fields: PO_CATALOGUE_FIELDS.filter(
+      (f) => f.scope === "header" || f.scope === "page",
+    ),
+    totals: [],
+    allowed_table_sources: [],
+    sections: [...SECTION_NAMES],
+  };
+}
+
+const FIELD_LABELS: Record<string, string> = {};
+for (const entry of PO_CATALOGUE_FIELDS) {
+  FIELD_LABELS[String(entry.key)] = String(entry.label);
+}
+
+const SAMPLE_VALUES: Record<string, string> = {
+  company_name: "Example Company Ltd",
+  company_address_line1: "1 Example Street",
+  document_number: "PO-20261211-042",
+  order_date: "11/12/2026",
+  reference: "REF-EXAMPLE-001",
+  currency_code: "GBP",
+  payment_term_code: "NET30",
+  status_label: "Confirmed",
+  supplier_code: "SUP-001",
+  supplier_name: "Example Supplier With A Long Name",
+  supplier_city: "Exampleton",
+  supplier_postcode: "EX1 2AM",
+  warehouse_code: "MAIN",
+  warehouse_name: "Main Warehouse",
+  location_code: "MAIN-A7-B23-S4",
+  location_name: "Aisle 7 Bay 23 Shelf 4",
+  tracking_number: "1Z-EXAMPLE-TRACK",
+  shipment_number: "SHP-20261211-042",
+  package_number: "PKG-00042",
+};
+
+const REAL_VALUES: Record<string, string> = {
+  ...SAMPLE_VALUES,
+  document_number: "PO-20261205-001",
+  order_date: "05/12/2026",
+  supplier_name: "Northwind Components",
+  supplier_code: "NW-001",
+  supplier_address_line1: "Unit 4, Canal Works",
+  supplier_city: "Leeds",
+  supplier_postcode: "LS1 1AA",
+  location_code: "A-01-01",
+};
+
+const CELL_VALUES: Record<string, string> = {
+  line_number: "1",
+  product_sku: "FG-001-01",
+  product_description: "Industrial Bearing 6204",
+  quantity: "10",
+  uom_code: "EA",
+  unit_cost: "£4.82",
+  unit_price: "£9.99",
+  discount_percent: "0.0%",
+  net_amount: "£48.20",
+  vat_amount: "£9.64",
+  gross_amount: "£57.84",
+  expected_date: "20/12/2026",
+  vat_rate_pct: "20.0%",
+  definition_code: "FR-IN",
+  definition_name: "Inbound freight",
+  basis_quantity: "1",
+  rate: "£5.00",
+  amount: "£5.00",
+  effective_amount: "£5.00",
+};
+
+const TOTAL_VALUES: Record<string, string> = {
+  line_net_total: "£48.20",
+  line_vat_total: "£9.64",
+  charge_net_total: "£5.00",
+  charge_vat_total: "£1.00",
+  grand_total: "£63.84",
+  net_total: "£48.20",
+  vat_total: "£9.64",
+};
+
+function resolveBlock(block: JsonRecord, values: Record<string, string>): JsonRecord {
+  const width = Number(block.width_pct ?? 100);
+  const font = (extra: JsonRecord = {}) => ({
+    font_family: block.font_family ?? "sans",
+    size_pt: block.size_pt ?? 10,
+    bold: block.bold ?? false,
+    italic: block.italic ?? false,
+    align: block.align ?? "left",
+    width_pct: width,
+    ...extra,
+  });
+  switch (block.type) {
+    case "logo":
+      return {
+        kind: "logo",
+        width_pct: width,
+        align: block.align ?? "left",
+        has_logo: true,
+        logo_sha256: LOGO_SHA,
+      };
+    case "text":
+      return { kind: "text", text: block.text ?? "", ...font() };
+    case "field": {
+      const key = String(block.field);
+      if (key === "page_number") {
+        return {
+          kind: "field",
+          field: key,
+          label: null,
+          value: "Page — of —",
+          format: "plain",
+          ...font(),
+        };
+      }
+      return {
+        kind: "field",
+        field: key,
+        label: block.show_label
+          ? ((block.label as string | null) ?? FIELD_LABELS[key] ?? key)
+          : null,
+        value: values[key] ?? "",
+        format: block.format ?? "plain",
+        ...font(),
+      };
+    }
+    case "table": {
+      const columns = (block.columns as JsonRecord[]).map((column) => ({
+        field: column.field,
+        label: (column.label as string | null) ?? FIELD_LABELS[String(column.field)] ?? String(column.field),
+        format: column.format ?? "plain",
+        font_family: column.font_family ?? "sans",
+        size_pt: column.size_pt ?? 10,
+        bold: column.bold ?? false,
+        italic: column.italic ?? false,
+        align: column.align ?? "left",
+        width_pct: column.width_pct ?? 20,
+      }));
+      const rows = [
+        columns.map((column) => CELL_VALUES[String(column.field)] ?? ""),
+      ];
+      return { kind: "table", source: block.source, width_pct: width, columns, rows };
+    }
+    case "totals":
+      return {
+        kind: "totals",
+        ...font(),
+        rows: ((block.rows as string[]) ?? []).map((key) => ({
+          key,
+          label: PO_TOTALS.find((t) => t.key === key)?.label ?? key,
+          value: TOTAL_VALUES[key] ?? "£0.00",
+        })),
+      };
+    case "barcode":
+      return {
+        kind: "barcode",
+        field: block.field,
+        value: values[String(block.field)] ?? "",
+        human_readable: block.human_readable ?? true,
+        ...font(),
+      };
+    case "spacer":
+      return { kind: "spacer", height_mm: String(block.height_mm ?? "5"), width_pct: width };
+    case "page_break":
+      return { kind: "page_break" };
+    default:
+      return { kind: String(block.type) };
+  }
+}
+
+function resolveTemplate(template: JsonRecord, mode: "sample" | "real"): JsonRecord {
+  const values = mode === "real" ? REAL_VALUES : SAMPLE_VALUES;
+  const layoutSections = (template.layout as JsonRecord).sections as Record<
+    string,
+    JsonRecord[]
+  >;
+  const sections: Record<string, JsonRecord[]> = {};
+  for (const name of SECTION_NAMES) {
+    sections[name] = (layoutSections[name] ?? []).map((block) =>
+      resolveBlock(block, values),
+    );
+  }
+  return {
+    document_type: template.document_type,
+    template_id: template.id,
+    template_version: template.version,
+    template_name: template.name,
+    page: {
+      width_mm: String(template.page_width_mm),
+      height_mm: String(template.page_height_mm),
+      margin_mm: String(template.margin_mm),
+    },
+    sample: mode === "sample",
+    company: { has_logo: true, logo_sha256: LOGO_SHA },
+    sections,
+  };
+}
+
+const SUPPLIERS: JsonRecord[] = [
+  {
+    id: SUPPLIER_NORTH_ID,
+    code: "NW-001",
+    name: "Northwind Components",
+    is_active: true,
+    payment_term_id: null,
+    vat_registration_number: "GB100200300",
+    tax_status: null,
+    vat_code_id: VAT_ID,
+    currency: "GBP",
+    email: "orders@northwind.example",
+    phone: "0113 496 0000",
+    lead_time_days: 7,
+    has_bank_details: false,
+    account_number_masked: null,
+    address_line1: "Unit 4, Canal Works",
+    address_line2: "Armley",
+    city: "Leeds",
+    county: "West Yorkshire",
+    postcode: "LS1 1AA",
+    country_code: "GB",
+    created_at: "2026-01-01T00:00:00Z",
+    updated_at: "2026-01-01T00:00:00Z",
+  },
+  {
+    id: SUPPLIER_HYDRA_ID,
+    code: "HYD-002",
+    name: "HydraFlow Ltd",
+    is_active: true,
+    payment_term_id: null,
+    vat_registration_number: null,
+    tax_status: null,
+    vat_code_id: VAT_ID,
+    currency: "GBP",
+    email: null,
+    phone: null,
+    lead_time_days: 5,
+    has_bank_details: false,
+    account_number_masked: null,
+    address_line1: "Pier 9",
+    address_line2: null,
+    city: "Manchester",
+    county: null,
+    postcode: "M1 1AA",
+    country_code: "GB",
+    created_at: "2026-01-01T00:00:00Z",
+    updated_at: "2026-01-01T00:00:00Z",
+  },
+];
+
+const CUSTOMERS: JsonRecord[] = [
+  {
+    id: CUSTOMER_ACME_ID,
+    code: "ACM-001",
+    name: "Acme Manufacturing",
+    is_active: true,
+    credit_limit: "10000.00",
+    credit_hold: false,
+    currency: "GBP",
+    payment_term_id: null,
+    customer_group_id: null,
+    vat_code_id: VAT_ID,
+    vat_registration_number: "GB200300400",
+    tax_status: null,
+    email: "buy@acme.example",
+    phone: null,
+    has_bank_details: false,
+    account_number_masked: null,
+    address_line1: "1 Mill Lane",
+    address_line2: null,
+    city: "Leeds",
+    county: null,
+    postcode: "LS2 2BB",
+    country_code: "GB",
+    created_at: "2026-01-01T00:00:00Z",
+    updated_at: "2026-01-01T00:00:00Z",
+  },
+  {
+    id: CUSTOMER_BETA_ID,
+    code: "BET-002",
+    name: "Beta Retail Group",
+    is_active: true,
+    credit_limit: "5000.00",
+    credit_hold: false,
+    currency: "GBP",
+    payment_term_id: null,
+    customer_group_id: null,
+    vat_code_id: VAT_ID,
+    vat_registration_number: null,
+    tax_status: null,
+    email: null,
+    phone: null,
+    has_bank_details: false,
+    account_number_masked: null,
+    address_line1: null,
+    address_line2: null,
+    city: "York",
+    county: null,
+    postcode: "YO1 1AA",
+    country_code: "GB",
+    created_at: "2026-01-01T00:00:00Z",
+    updated_at: "2026-01-01T00:00:00Z",
+  },
+];
+
+const LOCATIONS: JsonRecord[] = [
+  {
+    id: LOCATION_ONE_ID,
+    warehouse_id: WAREHOUSE_MAIN_ID,
+    code: "A-01-01",
+    name: "Aisle 1 Rack 1 Shelf 1",
+    zone: "A",
+    rack: "01",
+    shelf: "01",
+    capacity_weight_kg: null,
+    capacity_volume_m3: null,
+    location_type: "STANDARD",
+    is_virtual: false,
+    is_active: true,
+    version: 1,
+    created_by: "MSBUK1",
+    updated_by: "MSBUK1",
+    created_at: "2026-01-01T00:00:00Z",
+    updated_at: "2026-01-01T00:00:00Z",
+  },
+  {
+    id: LOCATION_TWO_ID,
+    warehouse_id: WAREHOUSE_MAIN_ID,
+    code: "B-02-02",
+    name: "Aisle 2 Rack 2 Shelf 2",
+    zone: "B",
+    rack: "02",
+    shelf: "02",
+    capacity_weight_kg: null,
+    capacity_volume_m3: null,
+    location_type: "STANDARD",
+    is_virtual: false,
+    is_active: true,
+    version: 1,
+    created_by: "MSBUK1",
+    updated_by: "MSBUK1",
+    created_at: "2026-01-01T00:00:00Z",
+    updated_at: "2026-01-01T00:00:00Z",
+  },
+];
+
+function poOrder(id: string, number: string, supplierId: string): JsonRecord {
+  const supplier = SUPPLIERS.find((s) => s.id === supplierId) ?? SUPPLIERS[0];
+  return {
+    id,
+    document_type: "PURCHASE_ORDER",
+    document_number: number,
+    status: 30,
+    status_label: "Confirmed",
+    version: 3,
+    currency_code: "GBP",
+    supplier_id: supplier?.id ?? null,
+    supplier_code: supplier?.code ?? null,
+    supplier_name: supplier?.name ?? null,
+    supplier_address_line1: supplier?.address_line1 ?? null,
+    supplier_address_line2: supplier?.address_line2 ?? null,
+    supplier_city: supplier?.city ?? null,
+    supplier_county: supplier?.county ?? null,
+    supplier_postcode: supplier?.postcode ?? null,
+    supplier_country_code: supplier?.country_code ?? null,
+    warehouse_id: WAREHOUSE_MAIN_ID,
+    warehouse_code: "MAIN",
+    warehouse_name: "Main Warehouse",
+    order_date: "2026-12-05",
+    payment_term_id: null,
+    payment_term_code: "NET30",
+    reference: "REF-1",
+    line_net_total: "48.20",
+    line_vat_total: "9.64",
+    charge_net_total: "0.00",
+    charge_vat_total: "0.00",
+    grand_total: "57.84",
+    received_pct: "0.00",
+    earliest_expected_date: "2026-12-20",
+    confirmed_by: "MSBUK1",
+    confirmed_at: "2026-12-06T09:00:00Z",
+    cancelled_by: null,
+    cancelled_at: null,
+    cancel_reason: null,
+    closed_by: null,
+    closed_at: null,
+    created_by: "MSBUK1",
+    created_at: "2026-12-05T08:00:00Z",
+    updated_at: "2026-12-06T09:00:00Z",
+    lines: [
+      {
+        id: "00000000-0000-0000-0000-000000002001",
+        line_number: 1,
+        product_id: PRODUCT_ID,
+        product_sku: "FG-001-01",
+        product_description: "Industrial Bearing 6204",
+        product_type_code: "FIN",
+        uom_id: UOM_EA_ID,
+        uom_code: "EA",
+        gross_weight_kg: "0.150",
+        unit_volume_m3: "0.001",
+        quantity: "10.0000",
+        unit_cost: "4.8200",
+        discount_percent: "0.0000",
+        expected_date: "2026-12-20",
+        vat_code_id: VAT_ID,
+        vat_rate_pct: "20.0000",
+        net_amount: "48.20",
+        vat_amount: "9.64",
+        gross_amount: "57.84",
+        quantity_received: "0.0000",
+        quantity_closed: "0.0000",
+        closed_by: null,
+        closed_at: null,
+        close_reason: null,
+        dimensions: [],
+        source_document_type: null,
+        source_document_id: null,
+        source_line_id: null,
+      },
+    ],
+    charges: [],
+  };
+}
+
+interface MockState {
+  templates: JsonRecord[];
+  profile: JsonRecord;
+  patchBodies: Array<{ id: string; body: JsonRecord }>;
+  createBodies: JsonRecord[];
+  setDefaultIds: string[];
+  pdfRequests: Array<{ kind: string; id: string; body: JsonRecord }>;
+  documentDataRequests: Array<{ poId: string; templateId: string | null }>;
+  previewRequests: Array<{ templateId: string; recordId: string | null }>;
+  profilePatchBodies: JsonRecord[];
+  logoUploads: number;
+}
+
+function newState(): MockState {
+  const profile: JsonRecord = {
+    id: 1,
+    company_name: "Example Company Ltd",
+    address_line1: "1 Example Street",
+    address_line2: "",
+    city: "Exampleton",
+    county: "Exampleshire",
+    postcode: "EX1 2AM",
+    country_code: "GB",
+    vat_registration_number: "GB999888777",
+    phone: "0113 496 0100",
+    email: "docs@example.co.uk",
+    logo_id: "00000000-0000-0000-0000-000000007001",
+    has_logo: true,
+    logo: {
+      id: "00000000-0000-0000-0000-000000007001",
+      sha256: LOGO_SHA,
+      filename: "logo.png",
+      mime_type: "image/png",
+      size_bytes: 68,
+      uploaded_at: "2026-01-01T00:00:00Z",
+    },
+    version: 1,
+    created_by: "MSBUK1",
+    updated_by: "MSBUK1",
+    created_at: "2026-01-01T00:00:00Z",
+    updated_at: "2026-01-01T00:00:00Z",
+  };
+  return {
+    templates: [
+      templateRecord({
+        id: T_PO_DEFAULT,
+        document_type: "purchase_order",
+        name: "Default purchase order",
+        is_default: true,
+        version: 3,
+        layout: poDefaultLayout(),
+      }),
+      templateRecord({
+        id: T_PO_GLOBAL_ALT,
+        document_type: "purchase_order",
+        name: "Classic purchase order",
+        version: 1,
+      }),
+      templateRecord({
+        id: T_PO_NORTH_DEFAULT,
+        document_type: "purchase_order",
+        name: "Northwind PO design",
+        supplier_id: SUPPLIER_NORTH_ID,
+        is_default: true,
+        version: 2,
+      }),
+      templateRecord({
+        id: T_PO_NORTH_ALT,
+        document_type: "purchase_order",
+        name: "Northwind Classic PO",
+        supplier_id: SUPPLIER_NORTH_ID,
+        version: 1,
+      }),
+      templateRecord({
+        id: T_SO_DEFAULT,
+        document_type: "sales_order_acknowledgement",
+        name: "Default sales order acknowledgement",
+        is_default: true,
+        layout: minimalOrderLayout(),
+      }),
+      templateRecord({
+        id: T_PUTAWAY_DEFAULT,
+        document_type: "putaway_label",
+        name: "Default putaway label",
+        is_default: true,
+        page_width_mm: "50",
+        page_height_mm: "30",
+        margin_mm: "5",
+        layout: emptySections({
+          document_header: [fld("warehouse_name", 100, { show_label: false })],
+          document_footer: [
+            {
+              type: "barcode",
+              field: "location_code",
+              human_readable: true,
+              width_pct: 100,
+              ...FONT,
+            },
+          ],
+        }),
+      }),
+      templateRecord({
+        id: T_PACKAGE_DEFAULT,
+        document_type: "package_label",
+        name: "Default package label",
+        is_default: true,
+        page_width_mm: "102",
+        page_height_mm: "152",
+        layout: emptySections(),
+      }),
+    ],
+    profile,
+    patchBodies: [],
+    createBodies: [],
+    setDefaultIds: [],
+    pdfRequests: [],
+    documentDataRequests: [],
+    previewRequests: [],
+    profilePatchBodies: [],
+    logoUploads: 0,
+  };
+}
+
+function wireUser(permissions: string[]): JsonRecord {
+  return {
+    id: USER_ID,
+    login: "MSBUK1",
+    display_name: "MSBUK1",
+    role: "ADMINISTRATOR",
+    roles: ["ADMINISTRATOR"],
+    permissions,
+    explicit_permissions: [],
+    location_scope: null,
+    theme: "as400",
+    theme_mode: "dark",
+    break_glass: [],
+    reauthenticated_until: null,
+  };
+}
+
+function sessionBody(permissions: string[]): string {
+  return JSON.stringify({ status: "authenticated", user: wireUser(permissions) });
+}
+
+function json(route: Route, body: unknown, status = 200, etag?: string) {
+  return route.fulfill({
+    status,
+    contentType: "application/json",
+    headers: etag ? { ETag: etag } : undefined,
+    body: JSON.stringify(body),
+  });
+}
+
+function pageEnvelope<T>(data: T[]): JsonRecord {
+  return {
+    data,
+    pagination: { page: 1, page_size: 100, total: data.length, pages: 1 },
+  };
+}
+
+const TINY_PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=",
+  "base64",
+);
+const PDF_BYTES = "%PDF-1.4\n% mock document designer pdf\n";
+
+async function mockApi(page: Page, permissions: string[]): Promise<MockState> {
+  const state = newState();
+  await page.route("**/api/v1/**", async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const path = url.pathname;
+    const method = request.method();
+
+    const fulfillJson = (body: unknown, status = 200, etag?: string) =>
+      json(route, body, status, etag);
+
+    if (path === "/api/v1/health") {
+      return fulfillJson({ status: "ok", service: "mock", version: "test", environment: "test" });
+    }
+    if (path === "/api/v1/auth/session" || path === "/api/v1/auth/preferences") {
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: sessionBody(permissions),
+      });
+    }
+    if (path === "/api/v1/auth/sign-out") {
+      return route.fulfill({ status: 204, body: "" });
+    }
+
+    // -- company profile ------------------------------------------------------
+    if (path === "/api/v1/documents/company-profile") {
+      if (method === "GET") {
+        return fulfillJson(state.profile, 200, `"${String(state.profile.version)}"`);
+      }
+      if (method === "PATCH") {
+        const body = request.postDataJSON() as JsonRecord;
+        state.profilePatchBodies.push(body);
+        Object.assign(state.profile, body);
+        state.profile.version = Number(state.profile.version) + 1;
+        return fulfillJson(state.profile, 200, `"${String(state.profile.version)}"`);
+      }
+    }
+    if (path === "/api/v1/documents/company-profile/logo" && method === "POST") {
+      state.logoUploads += 1;
+      state.profile.has_logo = true;
+      state.profile.version = Number(state.profile.version) + 1;
+      return fulfillJson(state.profile, 200, `"${String(state.profile.version)}"`);
+    }
+    if (path === "/api/v1/documents/company-profile/logo/content" && method === "GET") {
+      return route.fulfill({
+        status: 200,
+        contentType: "image/png",
+        headers: { ETag: `"${LOGO_SHA}"` },
+        body: TINY_PNG,
+      });
+    }
+
+    // -- templates ------------------------------------------------------------
+    const templatesMatch = path.match(
+      /^\/api\/v1\/documents\/templates(?:\/([^/]+))?(?:\/(.+))?$/,
+    );
+    if (templatesMatch) {
+      const templateId = templatesMatch[1];
+      const rest = templatesMatch[2];
+      if (!templateId) {
+        if (method === "GET") {
+          let rows = state.templates;
+          const docType = url.searchParams.get("document_type");
+          const supplierId = url.searchParams.get("supplier_id");
+          const customerId = url.searchParams.get("customer_id");
+          const activeOnly = url.searchParams.get("active_only");
+          if (docType) rows = rows.filter((r) => r.document_type === docType);
+          if (supplierId) rows = rows.filter((r) => r.supplier_id === supplierId);
+          if (customerId) rows = rows.filter((r) => r.customer_id === customerId);
+          if (activeOnly === "true") rows = rows.filter((r) => r.is_active);
+          return fulfillJson(rows);
+        }
+        if (method === "POST") {
+          const body = request.postDataJSON() as JsonRecord;
+          state.createBodies.push(body);
+          const created = templateRecord({
+            ...body,
+            id: T_CREATED,
+            version: 1,
+            created_at: "2026-12-11T09:00:00Z",
+            updated_at: "2026-12-11T09:00:00Z",
+          });
+          state.templates.push(created);
+          return fulfillJson(created, 201, '"1"');
+        }
+      } else if (templateId === "active" && method === "GET") {
+        let rows = state.templates.filter((r) => r.is_active);
+        const docType = url.searchParams.get("document_type");
+        const supplierId = url.searchParams.get("supplier_id");
+        const customerId = url.searchParams.get("customer_id");
+        if (docType) rows = rows.filter((r) => r.document_type === docType);
+        if (supplierId) {
+          rows = rows.filter(
+            (r) => r.supplier_id === null || r.supplier_id === supplierId,
+          );
+        }
+        if (customerId) {
+          rows = rows.filter(
+            (r) => r.customer_id === null || r.customer_id === customerId,
+          );
+        }
+        return fulfillJson(rows);
+      } else if (!rest) {
+        const found = state.templates.find((r) => r.id === templateId);
+        if (!found) {
+          return fulfillJson(
+            { error: { code: "not_found", message: "Template not found.", details: null, request_id: null } },
+            404,
+          );
+        }
+        if (method === "GET") {
+          return fulfillJson(found, 200, `"${String(found.version)}"`);
+        }
+        if (method === "PATCH") {
+          const body = request.postDataJSON() as JsonRecord;
+          state.patchBodies.push({ id: templateId, body });
+          if (body.name !== undefined) found.name = body.name;
+          if (body.page_width_mm !== undefined) found.page_width_mm = body.page_width_mm;
+          if (body.page_height_mm !== undefined) found.page_height_mm = body.page_height_mm;
+          if (body.margin_mm !== undefined) found.margin_mm = body.margin_mm;
+          if (body.layout !== undefined) found.layout = body.layout;
+          found.version = Number(found.version) + 1;
+          found.updated_at = "2026-12-11T10:00:00Z";
+          return fulfillJson(found, 200, `"${String(found.version)}"`);
+        }
+      } else if (rest === "preview-data" && method === "GET") {
+        const found = state.templates.find((r) => r.id === templateId);
+        if (!found) {
+          return fulfillJson(
+            { error: { code: "not_found", message: "Template not found.", details: null, request_id: null } },
+            404,
+          );
+        }
+        const recordId = url.searchParams.get("record_id");
+        state.previewRequests.push({ templateId, recordId });
+        return fulfillJson(resolveTemplate(found, recordId ? "real" : "sample"));
+      } else if (
+        (rest === "activate" || rest === "deactivate" || rest === "set-default") &&
+        method === "POST"
+      ) {
+        const found = state.templates.find((r) => r.id === templateId);
+        if (!found) {
+          return fulfillJson(
+            { error: { code: "not_found", message: "Template not found.", details: null, request_id: null } },
+            404,
+          );
+        }
+        if (rest === "activate") {
+          found.is_active = true;
+        } else if (rest === "deactivate") {
+          found.is_active = false;
+          found.is_default = false;
+        } else {
+          state.setDefaultIds.push(templateId);
+          for (const row of state.templates) {
+            if (
+              row.document_type === found.document_type &&
+              row.supplier_id === found.supplier_id &&
+              row.customer_id === found.customer_id &&
+              row.id !== templateId
+            ) {
+              row.is_default = false;
+            }
+          }
+          found.is_active = true;
+          found.is_default = true;
+        }
+        found.version = Number(found.version) + 1;
+        return fulfillJson(found, 200, `"${String(found.version)}"`);
+      }
+    }
+
+    if (path === "/api/v1/documents/field-catalogue" && method === "GET") {
+      const docType = url.searchParams.get("document_type");
+      const types = docType
+        ? [catalogueFor(docType)]
+        : ["purchase_order", "sales_order_acknowledgement", "putaway_label", "package_label"].map(
+            catalogueFor,
+          );
+      return fulfillJson({ document_types: types });
+    }
+
+    const poDocMatch = path.match(
+      /^\/api\/v1\/documents\/purchase-orders\/([^/]+)\/(document-data|document\.pdf)$/,
+    );
+    if (poDocMatch) {
+      const poId = poDocMatch[1] ?? "";
+      if (poDocMatch[2] === "document-data") {
+        const templateId = url.searchParams.get("template_id");
+        state.documentDataRequests.push({ poId, templateId });
+        const template =
+          state.templates.find((r) => r.id === templateId) ??
+          state.templates.find(
+            (r) =>
+              r.document_type === "purchase_order" &&
+              r.is_default &&
+              r.supplier_id === SUPPLIER_NORTH_ID,
+          ) ??
+          state.templates.find(
+            (r) => r.document_type === "purchase_order" && r.is_default,
+          ) ??
+          state.templates[0];
+        return fulfillJson(resolveTemplate(template as JsonRecord, "real"));
+      }
+      const body = (request.postDataJSON() ?? {}) as JsonRecord;
+      state.pdfRequests.push({ kind: "po", id: poId, body });
+      return route.fulfill({
+        status: 200,
+        contentType: "application/pdf",
+        headers: { "Content-Disposition": 'attachment; filename="po.pdf"' },
+        body: PDF_BYTES,
+      });
+    }
+
+    const putawayMatch = path.match(
+      /^\/api\/v1\/documents\/putaway-labels\/([^/]+)\/document\.pdf$/,
+    );
+    if (putawayMatch && method === "POST") {
+      const body = (request.postDataJSON() ?? {}) as JsonRecord;
+      state.pdfRequests.push({
+        kind: "putaway",
+        id: putawayMatch[1] ?? "",
+        body,
+      });
+      return route.fulfill({
+        status: 200,
+        contentType: "application/pdf",
+        headers: { "Content-Disposition": 'attachment; filename="putaway.pdf"' },
+        body: PDF_BYTES,
+      });
+    }
+
+    // -- master / partner data ---------------------------------------------------
+    if (path === "/api/v1/suppliers" && method === "GET") {
+      return fulfillJson(pageEnvelope(SUPPLIERS));
+    }
+    const supplierMatch = path.match(/^\/api\/v1\/suppliers\/([^/]+)$/);
+    if (supplierMatch && method === "GET") {
+      const row = SUPPLIERS.find((s) => s.id === supplierMatch[1]) ?? SUPPLIERS[0];
+      return fulfillJson(row, 200, '"2"');
+    }
+    if (path === "/api/v1/customers" && method === "GET") {
+      return fulfillJson(pageEnvelope(CUSTOMERS));
+    }
+    const customerMatch = path.match(/^\/api\/v1\/customers\/([^/]+)$/);
+    if (customerMatch && method === "GET") {
+      const row = CUSTOMERS.find((c) => c.id === customerMatch[1]) ?? CUSTOMERS[0];
+      return fulfillJson(row, 200, '"2"');
+    }
+    if (path === "/api/v1/payment-terms" && method === "GET") {
+      return fulfillJson(pageEnvelope([]));
+    }
+    if (path === "/api/v1/vat-codes" && method === "GET") {
+      return fulfillJson(
+        pageEnvelope([
+          {
+            id: VAT_ID,
+            code: "STD",
+            name: "Standard",
+            category: "standard",
+            output_account_id: null,
+            input_account_id: null,
+            is_active: true,
+            applies_to: "BOTH",
+            rates: [
+              {
+                id: "00000000-0000-0000-0000-000000000502",
+                rate_pct: "20.0000",
+                valid_from: null,
+                valid_to: null,
+              },
+            ],
+          },
+        ]),
+      );
+    }
+    if (path === "/api/v1/warehouses" && method === "GET") {
+      return fulfillJson(
+        pageEnvelope([
+          {
+            id: WAREHOUSE_MAIN_ID,
+            code: "MAIN",
+            name: "Main Warehouse",
+            address: null,
+            is_active: true,
+            version: 1,
+            created_by: "MSBUK1",
+            updated_by: "MSBUK1",
+            created_at: "2026-01-01T00:00:00Z",
+            updated_at: "2026-01-01T00:00:00Z",
+          },
+        ]),
+      );
+    }
+    if (path === "/api/v1/products" && method === "GET") {
+      return fulfillJson(
+        pageEnvelope([
+          {
+            id: PRODUCT_ID,
+            sku: "FG-001-01",
+            description: "Industrial Bearing 6204",
+            category_id: "00000000-0000-0000-0000-000000000601",
+            category_code: "BEA",
+            category_name: "Bearings",
+            type_id: "00000000-0000-0000-0000-000000000701",
+            type_code: "FIN",
+            type_name: "Finished",
+            uom_id: UOM_EA_ID,
+            retail_price: "6.95",
+            wac: "4.8200",
+            lead_time_days: 7,
+            net_weight_kg: "0.120",
+            gross_weight_kg: "0.150",
+            unit_volume_m3: "0.001",
+            lot_tracked: false,
+            lot_policy: null,
+            serial_tracked: false,
+            sales_uom_id: null,
+            sales_uom_conversion: null,
+            vat_code_id: VAT_ID,
+            expiry_tracked: false,
+            default_supplier_id: SUPPLIER_NORTH_ID,
+            is_active: true,
+            version: 3,
+            created_by: "MSBUK1",
+            updated_by: "MSBUK1",
+            created_at: "2026-01-02T09:00:00Z",
+            updated_at: "2026-01-03T14:22:00Z",
+          },
+        ]),
+      );
+    }
+    if (path === "/api/v1/uoms" && method === "GET") {
+      return fulfillJson(
+        pageEnvelope([
+          {
+            id: UOM_EA_ID,
+            code: "EA",
+            description: "Each",
+            precision: 4,
+            base_uom_id: null,
+            conversion_factor: null,
+            is_active: true,
+            version: 1,
+            created_by: "MSBUK1",
+            updated_by: "MSBUK1",
+            created_at: "2026-01-01T00:00:00Z",
+            updated_at: "2026-01-01T00:00:00Z",
+          },
+        ]),
+      );
+    }
+    if (path === "/api/v1/locations" && method === "GET") {
+      return fulfillJson(pageEnvelope(LOCATIONS));
+    }
+    const locationMatch = path.match(/^\/api\/v1\/locations\/([^/]+)$/);
+    if (locationMatch && method === "GET") {
+      const row =
+        LOCATIONS.find((l) => l.id === locationMatch[1]) ?? LOCATIONS[0];
+      return fulfillJson(row, 200, '"1"');
+    }
+    if (path === "/api/v1/purchase-orders" && method === "GET") {
+      const orders = [
+        poOrder(PO_ONE_ID, "PO-20261205-001", SUPPLIER_NORTH_ID),
+        poOrder(PO_TWO_ID, "PO-20261204-002", SUPPLIER_HYDRA_ID),
+      ];
+      const rows = orders.map(({ lines: _lines, charges: _charges, ...rest }) => {
+        void _lines;
+        void _charges;
+        return rest;
+      });
+      return fulfillJson({
+        data: rows,
+        pagination: { page: 1, page_size: 20, total: rows.length, pages: 1 },
+        summary: {
+          open_po_count: 2,
+          open_warehouse_count: 1,
+          value_on_order: "115.68",
+          late_count: 0,
+          received_this_month_total: "0.00",
+          received_this_month_count: 0,
+        },
+      });
+    }
+    const poMatch = path.match(/^\/api\/v1\/purchase-orders\/([^/]+)$/);
+    if (poMatch && method === "GET") {
+      const order =
+        poMatch[1] === PO_TWO_ID
+          ? poOrder(PO_TWO_ID, "PO-20261204-002", SUPPLIER_HYDRA_ID)
+          : poOrder(PO_ONE_ID, "PO-20261205-001", SUPPLIER_NORTH_ID);
+      return fulfillJson(order, 200, '"3"');
+    }
+    if (path === "/api/v1/dimensions" && method === "GET") {
+      return fulfillJson(pageEnvelope([]));
+    }
+    if (path === "/api/v1/dimension-defaults" && method === "GET") {
+      return fulfillJson({
+        owner_type: url.searchParams.get("owner_type"),
+        owner_id: url.searchParams.get("owner_id"),
+        defaults: [],
+      });
+    }
+    if (path === "/api/v1/charge-definitions" && method === "GET") {
+      return fulfillJson(pageEnvelope([]));
+    }
+    if (path === "/api/v1/accounting-settings") {
+      if (method === "GET") {
+        return fulfillJson({
+          fiscal_year_start_month: 4,
+          ap_cutoff_days: 5,
+          grni_account_id: null,
+          vat_clearing_account_id: null,
+          year_end_clearing_account_id: null,
+          payment_run_sun: null,
+          originating_sort_code: null,
+          originating_account_number: null,
+        });
+      }
+      if (method === "PATCH") {
+        return fulfillJson(request.postDataJSON() ?? {});
+      }
+    }
+    if (path === "/api/v1/accounts" && method === "GET") {
+      return fulfillJson(pageEnvelope([]));
+    }
+    const bankMatch = path.match(
+      /^\/api\/v1\/(suppliers|customers)\/([^/]+)\/bank-details$/,
+    );
+    if (bankMatch && method === "GET") {
+      return fulfillJson({
+        account_name: null,
+        account_number: null,
+        sort_code: null,
+        iban: null,
+        swift_bic: null,
+      });
+    }
+
+    if (method === "GET") {
+      return fulfillJson(pageEnvelope([]));
+    }
+    return fulfillJson({});
+  });
+  return state;
+}
+
+async function setup(page: Page, permissions: string[] = FULL_PERMISSIONS) {
+  return mockApi(page, permissions);
+}
+
+async function gotoDesigner(page: Page) {
+  await page.goto(`/system/document-designer/${T_PO_DEFAULT}`);
+  await expect(
+    page.getByRole("heading", { name: "DOCUMENT DESIGNER" }),
+  ).toBeVisible({ timeout: 20000 });
+  await expect(page.getByTestId("designer-zone-grid")).toBeVisible({
+    timeout: 20000,
+  });
+}
+
+/** Click the block summary (not the card centre, which can hit an action button). */
+async function selectBlock(
+  zone: ReturnType<Page["getByTestId"]>,
+  text?: string,
+) {
+  const card = text
+    ? zone.getByTestId("designer-block").filter({ hasText: text })
+    : zone.getByTestId("designer-block");
+  await card.locator(".designer-block-main").click();
+}
+
+function lastPatch(state: MockState): JsonRecord {
+  const entry = state.patchBodies[state.patchBodies.length - 1];
+  if (!entry) throw new Error("no template PATCH captured");
+  return entry.body;
+}
+
+function layoutOf(body: JsonRecord): Record<string, JsonRecord[]> {
+  return (body.layout as JsonRecord).sections as Record<string, JsonRecord[]>;
+}
+
+test("template list renders grouped defaults and scopes", async ({ page }) => {
+  await setup(page);
+  await page.goto("/system/document-designer");
+  await expect(
+    page.getByRole("heading", { name: "DOCUMENT DESIGNER" }),
+  ).toBeVisible();
+  await expect(page.getByText("Default purchase order")).toBeVisible();
+  await expect(page.getByText("[ DEFAULT ]").first()).toBeVisible();
+  await expect(page.getByText("Northwind PO design")).toBeVisible();
+  await expect(page.getByText("[ PARTY DEFAULT ]")).toBeVisible();
+  await expect(
+    page.getByText("SUPPLIER: NW-001 · Northwind Components").first(),
+  ).toBeVisible();
+  await expect(page.getByText("Default putaway label")).toBeVisible();
+});
+
+test("template list redirects to denied without design permission", async ({
+  page,
+}) => {
+  await setup(page, ["dashboard:view", "identity:self"]);
+  await page.goto("/system/document-designer");
+  await expect(page).toHaveURL(/\/denied\?scope=documents%3Adesign%3Aedit/);
+  await expect(
+    page.getByRole("heading", { name: "ACCESS DENIED" }),
+  ).toBeVisible();
+});
+
+test("new template dialog assigns a supplier and opens the designer", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  await page.goto("/system/document-designer");
+  await page.getByRole("button", { name: "[ NEW TEMPLATE ]" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Template name").fill("Northwind overflow PO");
+  await dialog.getByLabel("Supplier assignment").selectOption(SUPPLIER_NORTH_ID);
+  await dialog.getByRole("button", { name: "[ CREATE ]" }).click();
+  await expect(page).toHaveURL(
+    new RegExp(`/system/document-designer/${T_CREATED}`),
+  );
+  await expect.poll(() => state.createBodies.length).toBe(1);
+  expect(state.createBodies[0]).toMatchObject({
+    document_type: "purchase_order",
+    name: "Northwind overflow PO",
+    supplier_id: SUPPLIER_NORTH_ID,
+  });
+  const createdLayout = state.createBodies[0]?.layout as JsonRecord;
+  const createdSections = createdLayout.sections as Record<string, JsonRecord[]>;
+  expect(createdSections.grid?.[0]).toMatchObject({ type: "table", source: "lines" });
+});
+
+test("canvas renders seven sections with seeded blocks", async ({ page }) => {
+  await setup(page);
+  await gotoDesigner(page);
+  for (const section of SECTION_NAMES) {
+    await expect(page.getByTestId(`designer-zone-${section}`)).toBeVisible();
+  }
+  const preGrid = page.getByTestId("designer-zone-pre_grid");
+  await expect(preGrid.getByTestId("designer-block")).toHaveCount(3);
+  await expect(preGrid.getByText("supplier_name")).toBeVisible();
+  await expect(
+    page.getByTestId("designer-zone-grid").getByText("lines · 7 COLUMNS"),
+  ).toBeVisible();
+  await expect(
+    page.getByTestId("designer-zone-page_footer").getByText("page_number"),
+  ).toBeVisible();
+});
+
+test("keyboard move swaps block order and save patches the layout", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  await gotoDesigner(page);
+  const preGrid = page.getByTestId("designer-zone-pre_grid");
+  await preGrid
+    .getByRole("button", { name: "Move warehouse_name up" })
+    .click();
+  await expect(preGrid.getByTestId("designer-block").first()).toContainText(
+    "warehouse_name",
+  );
+  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await expect.poll(() => state.patchBodies.length).toBeGreaterThan(0);
+  const fields = (layoutOf(lastPatch(state)).pre_grid ?? []).map((b) => b.field);
+  expect(fields).toEqual(["warehouse_name", "supplier_name", "reference"]);
+});
+
+test("adding a text block with size and bold saves the new block", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  await gotoDesigner(page);
+  await page.getByTestId("add-block-document_footer").click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "+ TEXT" }).click();
+  await page.getByLabel("Block text").fill("HELLO DESIGNER");
+  await page.getByLabel("Size (pt)").fill("14");
+  await page.getByRole("button", { name: "[ BOLD ]" }).click();
+  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await expect.poll(() => state.patchBodies.length).toBeGreaterThan(0);
+  const footer = layoutOf(lastPatch(state)).document_footer ?? [];
+  expect(footer[0]).toMatchObject({
+    type: "text",
+    text: "HELLO DESIGNER",
+    size_pt: 14,
+    bold: true,
+  });
+});
+
+test("table column format change saves plain_2dp for unit_cost", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  await gotoDesigner(page);
+  await selectBlock(page.getByTestId("designer-zone-grid"));
+  await page.getByLabel("Format for column unit_cost").selectOption("plain_2dp");
+  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await expect.poll(() => state.patchBodies.length).toBeGreaterThan(0);
+  const grid = layoutOf(lastPatch(state)).grid ?? [];
+  const table = grid.find((b) => b.type === "table");
+  const columns = (table?.columns as JsonRecord[]) ?? [];
+  expect(columns.find((c) => c.field === "unit_cost")?.format).toBe("plain_2dp");
+});
+
+test("table column remove and add keeps exactly one lines table", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  await gotoDesigner(page);
+  await selectBlock(page.getByTestId("designer-zone-grid"));
+  await page.getByRole("button", { name: "Remove column expected_date" }).click();
+  await page.getByRole("button", { name: "[ ADD COLUMN ]" }).click();
+  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await expect.poll(() => state.patchBodies.length).toBeGreaterThan(0);
+  const grid = layoutOf(lastPatch(state)).grid ?? [];
+  const tables = grid.filter((b) => b.type === "table");
+  expect(tables).toHaveLength(1);
+  expect(tables[0]).toMatchObject({ source: "lines" });
+  const columns = (tables[0]?.columns as JsonRecord[]) ?? [];
+  expect(columns.map((c) => c.field)).not.toContain("expected_date");
+  expect(columns).toHaveLength(7);
+});
+
+test("width controls set two pre-grid blocks to 50 percent", async ({ page }) => {
+  const state = await setup(page);
+  await gotoDesigner(page);
+  const preGrid = page.getByTestId("designer-zone-pre_grid");
+  await selectBlock(preGrid, "supplier_name");
+  await page.getByLabel("Block width percent").fill("50");
+  await selectBlock(preGrid, "warehouse_name");
+  await page.getByLabel("Block width percent").fill("50");
+  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await expect.poll(() => state.patchBodies.length).toBeGreaterThan(0);
+  const blocks = layoutOf(lastPatch(state)).pre_grid ?? [];
+  expect(blocks[0]?.width_pct).toBe(50);
+  expect(blocks[1]?.width_pct).toBe(50);
+});
+
+test("preview switches from sample to a real purchase order", async ({ page }) => {
+  const state = await setup(page);
+  await gotoDesigner(page);
+  const renderer = page.getByTestId("document-renderer");
+  await expect(renderer).toContainText("PO-20261211-042", { timeout: 15000 });
+  await page.getByRole("button", { name: "REAL RECORD" }).click();
+  await page.locator("#designer-preview-record").selectOption(PO_ONE_ID);
+  await expect(renderer).toContainText("PO-20261205-001");
+  await expect
+    .poll(() =>
+      state.previewRequests.some(
+        (r) => r.templateId === T_PO_DEFAULT && r.recordId === PO_ONE_ID,
+      ),
+    )
+    .toBe(true);
+});
+
+test("company profile saves and shows the logo preview", async ({ page }) => {
+  const state = await setup(page);
+  await page.goto("/system/settings");
+  await expect(
+    page.getByRole("heading", { name: "COMPANY DOCUMENT PROFILE" }),
+  ).toBeVisible();
+  await page.locator("#company-profile-name").fill("Acme Widgets Ltd");
+  await page.getByRole("button", { name: "[ SAVE ]", exact: true }).click();
+  await expect.poll(() => state.profilePatchBodies.length).toBeGreaterThan(0);
+  expect(state.profilePatchBodies[0]).toMatchObject({
+    company_name: "Acme Widgets Ltd",
+    country_code: "GB",
+  });
+  const logo = page.getByTestId("company-logo-preview");
+  await expect(logo).toBeVisible();
+  await expect(logo).toHaveAttribute(
+    "src",
+    new RegExp(`/api/v1/documents/company-profile/logo/content\\?sha=${LOGO_SHA}`),
+  );
+});
+
+test("PO print page renders the designed document without form controls", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  await page.goto(
+    `/purchasing/purchase-orders/${PO_ONE_ID}/print?template_id=${T_PO_DEFAULT}`,
+  );
+  const renderer = page.getByTestId("document-renderer");
+  await expect(renderer).toContainText("PO-20261205-001", { timeout: 15000 });
+  await expect(renderer).toContainText("Northwind Components");
+  await expect(renderer.locator("input, select, textarea")).toHaveCount(0);
+  await expect(renderer.locator("button")).toHaveCount(0);
+  await expect(
+    page.locator('[data-doc-section="page_footer"]'),
+  ).toContainText("Page — of —");
+  await expect(
+    page.locator("[data-doc-section='page_footer']"),
+  ).toBeVisible();
+  const pageStyle = await page
+    .locator("style[data-document-print-page]")
+    .textContent();
+  expect(pageStyle).toContain("@page");
+  expect(state.documentDataRequests).toContainEqual({
+    poId: PO_ONE_ID,
+    templateId: T_PO_DEFAULT,
+  });
+});
+
+test("PO print navigation carries the selected template_id", async ({ page }) => {
+  const state = await setup(page);
+  await page.goto(`/purchasing/purchase-orders/${PO_ONE_ID}`);
+  await expect(page.locator("#po-document-template")).toBeVisible();
+  await page
+    .locator("#po-document-template")
+    .selectOption(T_PO_GLOBAL_ALT);
+  await page.getByRole("button", { name: "[ PRINT ]" }).click();
+  await expect(page).toHaveURL(
+    new RegExp(
+      `/purchasing/purchase-orders/${PO_ONE_ID}/print\\?template_id=${T_PO_GLOBAL_ALT}`,
+    ),
+  );
+  await expect
+    .poll(() =>
+      state.documentDataRequests.some(
+        (r) => r.poId === PO_ONE_ID && r.templateId === T_PO_GLOBAL_ALT,
+      ),
+    )
+    .toBe(true);
+});
+
+test("PO PDF posts the selected template and downloads the file", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  await page.goto(`/purchasing/purchase-orders/${PO_ONE_ID}`);
+  await expect(page.locator("#po-document-template")).toBeVisible();
+  await page
+    .locator("#po-document-template")
+    .selectOption(T_PO_GLOBAL_ALT);
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "[ PDF ]" }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe("PO-20261205-001.pdf");
+  await expect.poll(() => state.pdfRequests.length).toBe(1);
+  expect(state.pdfRequests[0]).toMatchObject({
+    kind: "po",
+    id: PO_ONE_ID,
+    body: { template_id: T_PO_GLOBAL_ALT },
+  });
+});
+
+test("supplier form party design section sets the party default", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  await page.goto(`/master-data/suppliers/${SUPPLIER_NORTH_ID}`);
+  await expect(
+    page.getByRole("heading", { name: "PURCHASE ORDER DESIGN" }),
+  ).toBeVisible();
+  const select = page.locator("#party-design-supplier-template");
+  await expect(select).toHaveValue(T_PO_NORTH_DEFAULT);
+  await select.selectOption(T_PO_NORTH_ALT);
+  await expect.poll(() => state.setDefaultIds).toContain(T_PO_NORTH_ALT);
+});
+
+test("putaway label PDF posts the location and downloads the label", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  await page.goto(`/master-data/locations/${LOCATION_ONE_ID}`);
+  await expect(
+    page.getByRole("heading", { name: "PUTAWAY LABEL" }),
+  ).toBeVisible();
+  await expect(page.locator("#location-label-template")).toBeVisible();
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "[ LABEL PDF ]" }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe("putaway-A-01-01.pdf");
+  await expect.poll(() => state.pdfRequests.length).toBe(1);
+  expect(state.pdfRequests[0]).toMatchObject({
+    kind: "putaway",
+    id: LOCATION_ONE_ID,
+  });
+});
