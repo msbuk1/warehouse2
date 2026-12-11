@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -69,10 +69,12 @@ import {
   type TableColumn,
 } from "./schemas";
 
-let bidCounter = 0;
 function nextBid(): string {
-  bidCounter += 1;
-  return `block-${bidCounter}`;
+  const cryptoObject = globalThis.crypto;
+  if (cryptoObject && typeof cryptoObject.randomUUID === "function") {
+    return `block-${cryptoObject.randomUUID()}`;
+  }
+  return `block-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
 type DraftSections = Record<LayoutSection, DraftBlock[]>;
@@ -97,6 +99,52 @@ function withBids(sections: Record<LayoutSection, Block[]>): DraftSections {
 type InsertTarget =
   | { kind: "section"; section: LayoutSection; index: number }
   | { kind: "column"; columnBid: string; index: number };
+
+/**
+ * Exact location of a block: its section, its parent column (when nested
+ * inside a column), and its bid. Selection, property patching/removal and
+ * the selected highlight all match on the whole locator — never on a
+ * global bid scan — so two blocks can never be edited/highlighted together.
+ * Bids are UUIDs (see nextBid), so drag-source searches by bid are safe.
+ */
+interface BlockLocator {
+  section: LayoutSection;
+  columnBid?: string;
+  bid: string;
+}
+
+function locatorsEqual(
+  a: BlockLocator | null | undefined,
+  b: BlockLocator,
+): boolean {
+  return (
+    a !== null &&
+    a !== undefined &&
+    a.section === b.section &&
+    a.columnBid === b.columnBid &&
+    a.bid === b.bid
+  );
+}
+
+function findBlockLocator(
+  sections: DraftSections,
+  bid: string,
+): BlockLocator | null {
+  for (const section of SECTION_ORDER) {
+    for (const block of sections[section]) {
+      if (block._bid === bid) {
+        return { section, bid };
+      }
+      if (block.type === "column" && block._bid) {
+        const inner = innerBlocksOf(block).find((candidate) => candidate._bid === bid);
+        if (inner) {
+          return { section, columnBid: block._bid, bid };
+        }
+      }
+    }
+  }
+  return null;
+}
 
 function cloneSections(sections: DraftSections): DraftSections {
   return JSON.parse(JSON.stringify(sections)) as DraftSections;
@@ -181,6 +229,31 @@ function draftSoloMarginLeft(block: DraftBlock, row: DraftBlock[]): string | und
     return `calc(100% - ${width}%)`;
   }
   return undefined;
+}
+
+/** Gap between canvas row items (matches the inline `gap: 6px` row style). */
+const ROW_GAP_PX = 6;
+
+/**
+ * Wrapper style for one canvas row item. groupDraftBlocks packs a row so
+ * widths sum to <= 100%, but the row's 6px gaps come on top of those
+ * percentages: with `width: X%` + `flexShrink: 0` a 40/20/40 row totals
+ * 100% + 12px and the last item clips off the sheet. Deducting each item's
+ * share of the gaps — (n-1)/n * 6px — makes bases + gaps exactly the
+ * summed percentages, so a <=100% row always fits on one line.
+ * (Document renderer rows have no gap and stay unchanged.)
+ */
+function draftRowWrapperStyle(block: DraftBlock, row: DraftBlock[]): CSSProperties {
+  const width = draftBlockWidth(block);
+  const count = row.length;
+  const gapShare = count > 1 ? ((count - 1) / count) * ROW_GAP_PX : 0;
+  return {
+    flexBasis: `calc(${width}% - ${gapShare}px)`,
+    flexGrow: 0,
+    flexShrink: 1,
+    minWidth: 0,
+    marginLeft: draftSoloMarginLeft(block, row),
+  };
 }
 
 interface FontControlsProps {
@@ -384,7 +457,7 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
   const [pageHeight, setPageHeight] = useState("297");
   const [margin, setMargin] = useState("10");
   const [savedJson, setSavedJson] = useState<string | null>(null);
-  const [selectedBid, setSelectedBid] = useState<string | null>(null);
+  const [selectedLocator, setSelectedLocator] = useState<BlockLocator | null>(null);
   const [pickerSection, setPickerSection] = useState<LayoutSection | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [previewMode, setPreviewMode] = useState<"sample" | "real">("sample");
@@ -455,36 +528,43 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
     JSON.stringify(strippedLayout) !== savedJson;
 
   const selected = (() => {
-    if (!sections || !selectedBid) {
+    if (!sections || !selectedLocator) {
       return null;
     }
-    for (const section of SECTION_ORDER) {
-      const index = sections[section].findIndex((b) => b._bid === selectedBid);
-      if (index >= 0) {
-        return {
-          section,
-          index,
-          block: sections[section][index] as DraftBlock,
-          columnBid: undefined as string | undefined,
-          columnIndex: undefined as number | undefined,
-        };
+    const { section, columnBid, bid } = selectedLocator;
+    if (columnBid) {
+      const columnIndex = sections[section].findIndex(
+        (b) => b._bid === columnBid && b.type === "column",
+      );
+      if (columnIndex < 0) {
+        return null;
       }
-      for (let columnIndex = 0; columnIndex < sections[section].length; columnIndex += 1) {
-        const columnBlock = sections[section][columnIndex] as DraftBlock;
-        if (columnBlock.type !== "column") continue;
-        const innerIndex = innerBlocksOf(columnBlock).findIndex((b) => b._bid === selectedBid);
-        if (innerIndex >= 0) {
-          return {
-            section,
-            index: innerIndex,
-            block: innerBlocksOf(columnBlock)[innerIndex] as DraftBlock,
-            columnBid: columnBlock._bid,
-            columnIndex,
-          };
-        }
+      const columnBlock = sections[section][columnIndex] as DraftBlock;
+      const innerIndex = innerBlocksOf(columnBlock).findIndex((b) => b._bid === bid);
+      if (innerIndex < 0) {
+        return null;
       }
+      return {
+        section,
+        index: innerIndex,
+        block: innerBlocksOf(columnBlock)[innerIndex] as DraftBlock,
+        columnBid,
+        columnIndex,
+        locator: selectedLocator,
+      };
     }
-    return null;
+    const index = sections[section].findIndex((b) => b._bid === bid);
+    if (index < 0) {
+      return null;
+    }
+    return {
+      section,
+      index,
+      block: sections[section][index] as DraftBlock,
+      columnBid: undefined as string | undefined,
+      columnIndex: undefined as number | undefined,
+      locator: selectedLocator,
+    };
   })();
 
   // Preview records -----------------------------------------------------------
@@ -536,77 +616,94 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
   };
 
   // Block mutation helpers ------------------------------------------------------
-  const mapBlocks = (current: DraftSections, bid: string, patch: Partial<DraftBlock>): DraftSections => {
+  /**
+   * Patch exactly the located block: the named section only, and for an
+   * inner block only inside the named parent column. Never a global bid
+   * scan, so a block can never be edited together with a lookalike elsewhere.
+   */
+  const patchLocatedBlock = (
+    current: DraftSections,
+    locator: BlockLocator,
+    patch: Partial<DraftBlock>,
+  ): DraftSections => {
     const next = { ...current };
-    for (const section of SECTION_ORDER) {
-      next[section] = next[section].map((block) => {
-        if (block._bid === bid) {
-          return { ...block, ...patch } as DraftBlock;
-        }
-        if (block.type === "column") {
-          return {
-            ...block,
-            blocks: innerBlocksOf(block).map((inner) =>
-              inner._bid === bid ? ({ ...inner, ...patch } as DraftInnerBlock) : inner,
-            ),
-          } as DraftBlock;
-        }
-        return block;
-      });
+    if (locator.columnBid) {
+      next[locator.section] = current[locator.section].map((block) =>
+        block.type === "column" && block._bid === locator.columnBid
+          ? ({
+              ...block,
+              blocks: innerBlocksOf(block).map((inner) =>
+                inner._bid === locator.bid
+                  ? ({ ...inner, ...patch } as DraftInnerBlock)
+                  : inner,
+              ),
+            } as DraftBlock)
+          : block,
+      );
+    } else {
+      next[locator.section] = current[locator.section].map((block) =>
+        block._bid === locator.bid ? ({ ...block, ...patch } as DraftBlock) : block,
+      );
     }
     return next;
   };
 
-  const patchBlock = (bid: string, patch: Partial<DraftBlock>) => {
-    setSections((current) => (current ? mapBlocks(current, bid, patch) : current));
+  const patchBlock = (locator: BlockLocator, patch: Partial<DraftBlock>) => {
+    setSections((current) => (current ? patchLocatedBlock(current, locator, patch) : current));
   };
 
-  const patchBlockFont = (bid: string, patch: Partial<FontFields>) => {
+  const patchBlockFont = (locator: BlockLocator, patch: Partial<FontFields>) => {
     setSections((current) =>
-      current ? mapBlocks(current, bid, patch as Partial<DraftBlock>) : current,
+      current ? patchLocatedBlock(current, locator, patch as Partial<DraftBlock>) : current,
     );
   };
 
-  const removeBlock = (bid: string) => {
+  const removeBlock = (locator: BlockLocator) => {
     if (!sections || !documentType) return;
-    const located = (() => {
-      for (const section of SECTION_ORDER) {
-        const index = sections[section].findIndex((b) => b._bid === bid);
-        if (index >= 0) return { section, block: sections[section][index] as DraftBlock, topLevel: true };
-        for (const block of sections[section]) {
-          if (block.type === "column") {
-            const inner = innerBlocksOf(block).find((b) => b._bid === bid);
-            if (inner) return { section, block: inner as DraftBlock, topLevel: false };
-          }
-        }
+    const locatedBlock = (() => {
+      if (locator.columnBid) {
+        const columnBlock = sections[locator.section].find(
+          (b) => b._bid === locator.columnBid && b.type === "column",
+        );
+        if (!columnBlock) return null;
+        return (
+          (innerBlocksOf(columnBlock).find((b) => b._bid === locator.bid) as DraftBlock | undefined) ??
+          null
+        );
       }
-      return null;
+      return (
+        (sections[locator.section].find((b) => b._bid === locator.bid) as DraftBlock | undefined) ??
+        null
+      );
     })();
     if (
-      !located ||
-      (located.topLevel && isRequiredGridTable(located.section, located.block, documentType))
+      !locatedBlock ||
+      (!locator.columnBid &&
+        isRequiredGridTable(locator.section, locatedBlock, documentType))
     ) {
       return;
     }
     setSections((current) => {
       if (!current) return current;
       const next = { ...current };
-      for (const section of SECTION_ORDER) {
-        next[section] = next[section]
-          .filter((b) => b._bid !== bid)
-          .map((block) =>
-            block.type === "column"
-              ? ({
-                  ...block,
-                  blocks: innerBlocksOf(block).filter((inner) => inner._bid !== bid),
-                } as DraftBlock)
-              : block,
-          );
+      if (locator.columnBid) {
+        next[locator.section] = current[locator.section].map((block) =>
+          block.type === "column" && block._bid === locator.columnBid
+            ? ({
+                ...block,
+                blocks: innerBlocksOf(block).filter((inner) => inner._bid !== locator.bid),
+              } as DraftBlock)
+            : block,
+        );
+      } else {
+        next[locator.section] = current[locator.section].filter(
+          (b) => b._bid !== locator.bid,
+        );
       }
       return next;
     });
-    if (selectedBid === bid) {
-      setSelectedBid(null);
+    if (locatorsEqual(selectedLocator, locator)) {
+      setSelectedLocator(null);
     }
   };
 
@@ -661,7 +758,9 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
     if (targetColumn?.type !== "column") return;
     targetColumn.blocks = [movedBlock as unknown as InnerBlock, ...(targetColumn.blocks ?? [])];
     setSections(next);
-    setSelectedBid(moved._bid ?? null);
+    if (moved._bid) {
+      setSelectedLocator({ section, columnBid: columnBlock._bid, bid: moved._bid });
+    }
   };
 
   /** Move an inner block back to its section, immediately after its column. */
@@ -679,7 +778,9 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
       columnBlock.blocks = blocks as InnerBlock[];
       next[section].splice(columnIndex + 1, 0, moved as DraftBlock);
       setSections(next);
-      setSelectedBid(moved._bid ?? null);
+      if (moved._bid) {
+        setSelectedLocator({ section, bid: moved._bid });
+      }
       return;
     }
   };
@@ -688,10 +789,12 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
     if (!sections) return;
     const column = { ...newColumnBlock(), _bid: nextBid() } as DraftBlock;
     setSections({ ...sections, [section]: [...sections[section], column] });
-    setSelectedBid(column._bid ?? null);
+    if (column._bid) {
+      setSelectedLocator({ section, bid: column._bid });
+    }
   };
 
-  const moveColumn = (bid: string, columnIndex: number, direction: -1 | 1) => {
+  const moveColumn = (locator: BlockLocator, columnIndex: number, direction: -1 | 1) => {
     if (!selected || selected.block.type !== "table") return;
     const table = selected.block as TableBlock;
     const columns = [...table.columns];
@@ -699,7 +802,7 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
     if (target < 0 || target >= columns.length) return;
     const [moved] = columns.splice(columnIndex, 1);
     columns.splice(target, 0, moved as TableColumn);
-    patchBlock(bid, { columns } as Partial<DraftBlock>);
+    patchBlock(locator, { columns } as Partial<DraftBlock>);
   };
 
   const dropBlockAt = (target: InsertTarget) => {
@@ -781,7 +884,12 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
       }
     }
     setSections(next);
-    setSelectedBid(dragBid);
+    // Drag source was found by bid above — safe with UUID bids — but the
+    // resulting selection stores the exact post-drop locator.
+    const droppedLocator = findBlockLocator(next, dragBid);
+    if (droppedLocator) {
+      setSelectedLocator(droppedLocator);
+    }
     cleanup();
   };
 
@@ -925,7 +1033,9 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
     const block = defaultBlockFor(type, catalogue, documentType, pickerSection);
     const withId = { ...block, _bid: nextBid() } as DraftBlock;
     setSections({ ...sections, [pickerSection]: [...sections[pickerSection], withId] });
-    setSelectedBid(withId._bid ?? null);
+    if (withId._bid) {
+      setSelectedLocator({ section: pickerSection, bid: withId._bid });
+    }
     setPickerSection(null);
   };
 
@@ -942,11 +1052,10 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
         </div>
       );
     }
-    const { block, section, index } = selected;
-    const bid = block._bid ?? "";
+    const { block, section, index, locator } = selected;
     const required =
       !selected.columnBid && isRequiredGridTable(section, block, documentType);
-    const patch = (next: Partial<DraftBlock>) => patchBlock(bid, next);
+    const patch = (next: Partial<DraftBlock>) => patchBlock(locator, next);
     const fontValue = block as FontFields;
 
     if (block.type === "column") {
@@ -983,7 +1092,7 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
             onChange={(next) => patch({ width_pct: next } as Partial<DraftBlock>)}
           />
           <div className="form-actions">
-            <Button variant="danger" size="sm" onClick={() => removeBlock(bid)}>
+            <Button variant="danger" size="sm" onClick={() => removeBlock(locator)}>
               [ REMOVE BLOCK ]
             </Button>
           </div>
@@ -1111,7 +1220,7 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
             allowedSources={catalogue?.allowed_table_sources ?? []}
             sourceLocked={section === "grid" && isOrderDocumentType(documentType)}
             onPatch={patch}
-            onMoveColumn={(columnIndex, direction) => moveColumn(bid, columnIndex, direction)}
+            onMoveColumn={(columnIndex, direction) => moveColumn(locator, columnIndex, direction)}
           />
         ) : null}
 
@@ -1161,7 +1270,7 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
         ) : null}
 
         {block.type !== "page_break" && block.type !== "spacer" && block.type !== "logo" ? (
-          <FontControls value={fontValue} onPatch={(p) => patchBlockFont(bid, p)} idPrefix="block" />
+          <FontControls value={fontValue} onPatch={(p) => patchBlockFont(locator, p)} idPrefix="block" />
         ) : null}
 
         {block.type === "logo" ? (
@@ -1221,7 +1330,7 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
             size="sm"
             disabled={required}
             title={required ? "THE GRID LINES TABLE IS REQUIRED" : undefined}
-            onClick={() => removeBlock(bid)}
+            onClick={() => removeBlock(locator)}
           >
             [ REMOVE BLOCK ]
           </Button>
@@ -1611,6 +1720,7 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                         >
                           {row.map((block) => {
                             const bid = block._bid ?? "";
+                            const blockLocator: BlockLocator = { section, bid };
                             const index = blocks.findIndex(
                               (candidate) => candidate._bid === bid,
                             );
@@ -1626,19 +1736,15 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                               return (
                                 <div
                                   key={bid}
-                                  style={{
-                                    width: `${draftBlockWidth(block)}%`,
-                                    flexShrink: 0,
-                                    marginLeft: draftSoloMarginLeft(block, row),
-                                  }}
+                                  style={draftRowWrapperStyle(block, row)}
                                 >
                                   <div
-                                    className={`designer-block-card${bid === selectedBid ? " is-selected" : ""}`}
+                                    className={`designer-block-card${locatorsEqual(selectedLocator, blockLocator) ? " is-selected" : ""}`}
                                     data-testid="designer-column"
                                     data-bid={bid}
                                     data-column-bid={bid}
                                     style={{ flexDirection: "column", alignItems: "stretch" }}
-                                    onClick={() => setSelectedBid(bid)}
+                                    onClick={() => setSelectedLocator(blockLocator)}
                                     onDragOver={(event) => {
                                       event.preventDefault();
                                       event.stopPropagation();
@@ -1666,7 +1772,7 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                                         aria-label={`Drag ${summary}`}
                                         onDragStart={(event) => {
                                           setDragBid(bid);
-                                          setSelectedBid(bid);
+                                          setSelectedLocator(blockLocator);
                                           event.dataTransfer.effectAllowed = "move";
                                           event.dataTransfer.setData("text/plain", bid);
                                         }}
@@ -1681,9 +1787,9 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                                         <strong>COLUMN</strong> <span>{`${columnBlock.width_pct}%`}</span>
                                       </span>
                                       <span className="designer-block-actions">
-                                        <Button size="sm" aria-label={`Move ${summary} up`} disabled={index === 0} onClick={(event) => { event.stopPropagation(); setSelectedBid(bid); moveBlock(section, index, -1); }}>[ ↑ ]</Button>
-                                        <Button size="sm" aria-label={`Move ${summary} down`} disabled={index === blocks.length - 1} onClick={(event) => { event.stopPropagation(); setSelectedBid(bid); moveBlock(section, index, 1); }}>[ ↓ ]</Button>
-                                        <Button size="sm" aria-label={`Remove ${summary}`} onClick={(event) => { event.stopPropagation(); removeBlock(bid); }}>[ X ]</Button>
+                                        <Button size="sm" aria-label={`Move ${summary} up`} disabled={index === 0} onClick={(event) => { event.stopPropagation(); setSelectedLocator(blockLocator); moveBlock(section, index, -1); }}>[ ↑ ]</Button>
+                                        <Button size="sm" aria-label={`Move ${summary} down`} disabled={index === blocks.length - 1} onClick={(event) => { event.stopPropagation(); setSelectedLocator(blockLocator); moveBlock(section, index, 1); }}>[ ↓ ]</Button>
+                                        <Button size="sm" aria-label={`Remove ${summary}`} onClick={(event) => { event.stopPropagation(); removeBlock(blockLocator); }}>[ X ]</Button>
                                       </span>
                                     </div>
                                     {innerBlocks.length === 0 ? (
@@ -1693,18 +1799,19 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                                       <div key={innerRowIndex} style={{ display: "flex", flexWrap: "nowrap", alignItems: "flex-start", gap: "6px", width: "100%" }}>
                                         {innerRow.map((inner) => {
                                           const innerBid = inner._bid ?? "";
+                                          const innerLocator: BlockLocator = { section, columnBid: bid, bid: innerBid };
                                           const innerIndex = innerBlocks.findIndex((candidate) => candidate._bid === innerBid);
                                           const innerSummary = blockSummary(inner);
                                           return (
-                                            <div key={innerBid} style={{ width: `${draftBlockWidth(inner)}%`, flexShrink: 0, marginLeft: draftSoloMarginLeft(inner, innerRow) }}>
+                                            <div key={innerBid} style={draftRowWrapperStyle(inner, innerRow)}>
                                               {insertTarget?.kind === "column" && insertTarget.columnBid === bid && insertTarget.index === innerIndex ? (
                                                 <div className="insertion-line" aria-hidden="true" />
                                               ) : null}
                                               <div
-                                                className={`designer-block-card${innerBid === selectedBid ? " is-selected" : ""}`}
+                                                className={`designer-block-card${locatorsEqual(selectedLocator, innerLocator) ? " is-selected" : ""}`}
                                                 data-testid="designer-block"
                                                 data-bid={innerBid}
-                                                onClick={(event) => { event.stopPropagation(); setSelectedBid(innerBid); }}
+                                                onClick={(event) => { event.stopPropagation(); setSelectedLocator(innerLocator); }}
                                                 onDragOver={(event) => { event.preventDefault(); event.stopPropagation(); setInsertTarget({ kind: "column", columnBid: bid, index: innerIndex }); }}
                                                 onDrop={(event) => { event.preventDefault(); event.stopPropagation(); dropBlockAt({ kind: "column", columnBid: bid, index: innerIndex }); }}
                                               >
@@ -1713,17 +1820,17 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                                                   draggable
                                                   title="Drag to move this block"
                                                   aria-label={`Drag ${innerSummary}`}
-                                                  onDragStart={(event) => { setDragBid(innerBid); setSelectedBid(innerBid); event.dataTransfer.effectAllowed = "move"; event.dataTransfer.setData("text/plain", innerBid); }}
+                                                  onDragStart={(event) => { setDragBid(innerBid); setSelectedLocator(innerLocator); event.dataTransfer.effectAllowed = "move"; event.dataTransfer.setData("text/plain", innerBid); }}
                                                   onDragEnd={() => { setDragBid(null); setInsertTarget(null); }}
                                                 >DRAG</span>
                                                 <span className="designer-block-main">
                                                   <strong>{BLOCK_TYPE_LABELS[inner.type]}</strong> <span>{innerSummary}</span>
                                                 </span>
                                                 <span className="designer-block-actions">
-                                                  <Button size="sm" aria-label={`Move ${innerSummary} up`} disabled={innerIndex === 0} onClick={(event) => { event.stopPropagation(); setSelectedBid(innerBid); moveInnerBlock(bid, innerIndex, -1); }}>[ ↑ ]</Button>
-                                                  <Button size="sm" aria-label={`Move ${innerSummary} down`} disabled={innerIndex === innerBlocks.length - 1} onClick={(event) => { event.stopPropagation(); setSelectedBid(innerBid); moveInnerBlock(bid, innerIndex, 1); }}>[ ↓ ]</Button>
+                                                  <Button size="sm" aria-label={`Move ${innerSummary} up`} disabled={innerIndex === 0} onClick={(event) => { event.stopPropagation(); setSelectedLocator(innerLocator); moveInnerBlock(bid, innerIndex, -1); }}>[ ↑ ]</Button>
+                                                  <Button size="sm" aria-label={`Move ${innerSummary} down`} disabled={innerIndex === innerBlocks.length - 1} onClick={(event) => { event.stopPropagation(); setSelectedLocator(innerLocator); moveInnerBlock(bid, innerIndex, 1); }}>[ ↓ ]</Button>
                                                   <Button size="sm" aria-label={`Move ${innerSummary} out of column`} onClick={(event) => { event.stopPropagation(); moveInnerBlockOut(bid, innerIndex); }}>[ ← OUT ]</Button>
-                                                  <Button size="sm" aria-label={`Remove ${innerSummary}`} onClick={(event) => { event.stopPropagation(); removeBlock(innerBid); }}>[ X ]</Button>
+                                                  <Button size="sm" aria-label={`Remove ${innerSummary}`} onClick={(event) => { event.stopPropagation(); removeBlock(innerLocator); }}>[ X ]</Button>
                                                 </span>
                                               </div>
                                             </div>
@@ -1741,11 +1848,7 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                             return (
                               <div
                                 key={bid}
-                                style={{
-                                  width: `${draftBlockWidth(block)}%`,
-                                  flexShrink: 0,
-                                  marginLeft: draftSoloMarginLeft(block, row),
-                                }}
+                                style={draftRowWrapperStyle(block, row)}
                               >
                             {insertTarget?.kind === "section" &&
                             insertTarget.section === section &&
@@ -1753,10 +1856,10 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                               <div className="insertion-line" aria-hidden="true" />
                             ) : null}
                             <div
-                              className={`designer-block-card${bid === selectedBid ? " is-selected" : ""}`}
+                              className={`designer-block-card${locatorsEqual(selectedLocator, blockLocator) ? " is-selected" : ""}`}
                               data-testid="designer-block"
                               data-bid={bid}
-                              onClick={() => setSelectedBid(bid)}
+                              onClick={() => setSelectedLocator(blockLocator)}
                               onDragOver={(event) => {
                                 event.preventDefault();
                                 event.stopPropagation();
@@ -1775,7 +1878,7 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                                 aria-label={`Drag ${summary}`}
                                 onDragStart={(event) => {
                                   setDragBid(bid);
-                                  setSelectedBid(bid);
+                                  setSelectedLocator(blockLocator);
                                   event.dataTransfer.effectAllowed = "move";
                                   event.dataTransfer.setData("text/plain", bid);
                                 }}
@@ -1803,7 +1906,7 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                                   disabled={index === 0}
                                   onClick={(event) => {
                                     event.stopPropagation();
-                                    setSelectedBid(bid);
+                                    setSelectedLocator(blockLocator);
                                     moveBlock(section, index, -1);
                                   }}
                                 >
@@ -1815,7 +1918,7 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                                   disabled={index === blocks.length - 1}
                                   onClick={(event) => {
                                     event.stopPropagation();
-                                    setSelectedBid(bid);
+                                    setSelectedLocator(blockLocator);
                                     moveBlock(section, index, 1);
                                   }}
                                 >
@@ -1840,7 +1943,7 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                                   title={required ? "THE GRID LINES TABLE IS REQUIRED" : undefined}
                                   onClick={(event) => {
                                     event.stopPropagation();
-                                    removeBlock(bid);
+                                    removeBlock(blockLocator);
                                   }}
                                 >
                                   [ X ]

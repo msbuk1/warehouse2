@@ -4708,6 +4708,8 @@ button.list-row:hover .list-row-value {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  min-width: 0;
+  max-width: 100%;
   border: 1px solid var(--line-strong);
   background: var(--screen-soft);
   color: var(--ink);
@@ -4724,6 +4726,10 @@ button.list-row:hover .list-row-value {
 .designer-grip {
   border: 1px solid var(--line-strong);
   padding: 3px 6px;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: 9.5px;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -4751,8 +4757,18 @@ button.list-row:hover .list-row-value {
 
 .designer-block-actions {
   display: inline-flex;
+  flex-wrap: wrap;
   gap: 4px;
-  white-space: nowrap;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* On narrow cards the action buttons wrap/clip inside the card instead of
+   spilling past its wrapper (the card/main already wrap and ellipsis). */
+.designer-block-actions .btn {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .insertion-line {

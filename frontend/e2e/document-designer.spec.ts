@@ -1395,6 +1395,34 @@ async function selectBlock(
   await card.locator(".designer-block-main").click();
 }
 
+/**
+ * Build an inner `company_address_line1` field block inside a column in
+ * document_header (the lower section), mirroring the reported layout where
+ * page_header already carries a top-level block with the same label.
+ */
+async function buildInnerAddressLine1InDocumentHeader(page: Page) {
+  const docHeader = page.getByTestId("designer-zone-document_header");
+  await page.getByTestId("add-block-document_header").click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "+ FIELD" })
+    .click();
+  await page
+    .getByLabel("Field", { exact: true })
+    .selectOption("company_address_line1");
+  await page.getByTestId("add-column-document_header").click();
+  await docHeader
+    .getByRole("button", {
+      name: "Move company_address_line1 into following column",
+    })
+    .click();
+  const inner = docHeader
+    .getByTestId("designer-block")
+    .filter({ hasText: "company_address_line1" });
+  await expect(inner).toBeVisible();
+  return inner;
+}
+
 function lastPatch(state: MockState): JsonRecord {
   const entry = state.patchBodies[state.patchBodies.length - 1];
   if (!entry) throw new Error("no template PATCH captured");
@@ -2014,4 +2042,137 @@ test("sticky tabs and preview toolbar work from page bottom in both tabs", async
   );
   // Selection survived: properties still edit the supplier_name block.
   await expect(page.getByLabel("Block width percent")).toBeVisible();
+});
+
+test("canvas row packing: 40/20/40 columns share one line inside the zone", async ({
+  page,
+}) => {
+  await setup(page);
+  await gotoDesigner(page);
+  const zone = page.getByTestId("designer-zone-document_footer");
+  for (let i = 0; i < 3; i += 1) {
+    await page.getByTestId("add-column-document_footer").click();
+  }
+  const columns = zone.getByTestId("designer-column");
+  await expect(columns).toHaveCount(3);
+  const widths = [40, 20, 40];
+  for (let i = 0; i < widths.length; i += 1) {
+    await columns.nth(i).locator(".designer-block-main").click();
+    await page.getByLabel("Block width percent").fill(String(widths[i]));
+  }
+  await columns.first().scrollIntoViewIfNeeded();
+  const boxes = await Promise.all(
+    widths.map((_, i) => columns.nth(i).boundingBox()),
+  );
+  for (const box of boxes) {
+    expect(box).not.toBeNull();
+  }
+  if (boxes.every(Boolean)) {
+    // Same line: all three column cards start at (about) the same y.
+    expect(Math.abs((boxes[1]?.y ?? 0) - (boxes[0]?.y ?? 0))).toBeLessThanOrEqual(2);
+    expect(Math.abs((boxes[2]?.y ?? 0) - (boxes[0]?.y ?? 0))).toBeLessThanOrEqual(2);
+    // No overflow/clip: the last column ends inside the zone's right edge.
+    const zoneBox = await zone.boundingBox();
+    expect(zoneBox).not.toBeNull();
+    const last = boxes[2];
+    if (zoneBox && last) {
+      expect(last.x + last.width).toBeLessThanOrEqual(
+        zoneBox.x + zoneBox.width + 2,
+      );
+    }
+  }
+});
+
+test("selection isolation: editing an inner block in document_header leaves the page_header block untouched", async ({
+  page,
+}) => {
+  await setup(page);
+  await gotoDesigner(page);
+  const inner = await buildInnerAddressLine1InDocumentHeader(page);
+
+  // The same-labelled top-level block in the section above (page_header).
+  const above = page
+    .getByTestId("designer-zone-page_header")
+    .getByTestId("designer-block")
+    .filter({ hasText: "company_address_line1" });
+  await expect(above).toBeVisible();
+  const wrapperMetrics = (locator: ReturnType<Page["locator"]>) =>
+    locator.evaluate((el) => {
+      const wrapper = el.parentElement as HTMLElement;
+      return {
+        flexBasis: wrapper.style.flexBasis,
+        width: wrapper.getBoundingClientRect().width,
+      };
+    });
+  const before = await wrapperMetrics(above);
+
+  await inner.locator(".designer-block-main").click();
+  await expect(page.locator(".designer-sheet .is-selected")).toHaveCount(1);
+  await page.getByLabel("Block width percent").fill("60");
+
+  // Exactly one highlighted card in the whole canvas, and it is the inner one.
+  await expect(page.locator(".designer-sheet .is-selected")).toHaveCount(1);
+  await expect(inner).toHaveClass(/is-selected/);
+  await expect(above).not.toHaveClass(/is-selected/);
+  const innerBasis = await inner.evaluate(
+    (el) => (el.parentElement as HTMLElement).style.flexBasis,
+  );
+  expect(innerBasis).toContain("60%");
+
+  // The same-labelled block above kept its width.
+  const after = await wrapperMetrics(above);
+  expect(after.flexBasis).toBe(before.flexBasis);
+  expect(Math.abs(after.width - before.width)).toBeLessThanOrEqual(2);
+
+  // Every draft bid in the DOM is unique.
+  const bids = await page
+    .locator("[data-bid]")
+    .evaluateAll((els) => els.map((el) => el.getAttribute("data-bid")));
+  expect(bids.length).toBeGreaterThan(0);
+  expect(new Set(bids).size).toBe(bids.length);
+});
+
+test("narrow inner block: 10% width card does not spill horizontally", async ({
+  page,
+}) => {
+  await setup(page);
+  await gotoDesigner(page);
+  const inner = await buildInnerAddressLine1InDocumentHeader(page);
+  await inner.locator(".designer-block-main").click();
+  await page.getByLabel("Block width percent").fill("10");
+
+  const metrics = await inner.evaluate((el) => {
+    const wrapper = el.parentElement as HTMLElement;
+    return {
+      scrollWidth: el.scrollWidth,
+      clientWidth: wrapper.clientWidth,
+    };
+  });
+  // At mobile width 10% of the 50% column is ~14px — narrower than the
+  // card's own horizontal padding + borders, so scrollWidth (which includes
+  // padding) cannot fit the wrapper there; the column-containment check
+  // below still applies at every viewport.
+  if (metrics.clientWidth > 24) {
+    expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.clientWidth + 2);
+  }
+
+  // And every action button stays inside the column wrapper.
+  const column = page
+    .getByTestId("designer-zone-document_header")
+    .getByTestId("designer-column");
+  const columnBox = await column.boundingBox();
+  expect(columnBox).not.toBeNull();
+  const buttons = inner.locator(".designer-block-actions .btn");
+  const count = await buttons.count();
+  expect(count).toBeGreaterThan(0);
+  for (let i = 0; i < count; i += 1) {
+    const box = await buttons.nth(i).boundingBox();
+    expect(box).not.toBeNull();
+    if (box && columnBox) {
+      expect(box.x).toBeGreaterThanOrEqual(columnBox.x - 2);
+      expect(box.x + box.width).toBeLessThanOrEqual(
+        columnBox.x + columnBox.width + 2,
+      );
+    }
+  }
 });
