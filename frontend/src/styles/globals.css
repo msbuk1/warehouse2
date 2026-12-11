@@ -4785,6 +4785,25 @@ button.list-row:hover .list-row-value {
   margin: 2px 0;
 }
 
+/* Beside-drop indicator: vertical line on the target card's edge. */
+.insertion-line-vertical {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--ink-bright);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.insertion-line-vertical.is-before {
+  left: -1px;
+}
+
+.insertion-line-vertical.is-after {
+  right: -1px;
+}
+
 .designer-props {
   display: flex;
   flex-direction: column;

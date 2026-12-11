@@ -2536,3 +2536,221 @@ test("drag into a column preserves width_pct exactly", async ({ page }) => {
     width_pct: 45,
   });
 });
+
+test("beside drop into right column fits width to remaining space (screenshot scenario)", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  await gotoDesigner(page);
+  const zone = page.getByTestId("designer-zone-document_footer");
+
+  // LEFT TEXT (100%) starts as a top-level block, then moves into column 1.
+  await page.getByTestId("add-block-document_footer").click();
+  await page.getByRole("dialog").getByRole("button", { name: "+ TEXT" }).click();
+  await page.getByLabel("Block text").fill("LEFT TEXT");
+  await page.getByTestId("add-column-document_footer").click();
+  await selectBlock(zone, "LEFT TEXT");
+  await page
+    .getByRole("button", { name: "Move LEFT TEXT into following column" })
+    .click();
+
+  // Two fields at top level: addr at 60%, warehouse at 100%.
+  await page.getByTestId("add-block-document_footer").click();
+  await page.getByRole("dialog").getByRole("button", { name: "+ FIELD" }).click();
+  await page
+    .getByLabel("Field", { exact: true })
+    .selectOption("company_address_line1");
+  await page.getByLabel("Block width percent").fill("60");
+  await page.getByTestId("add-block-document_footer").click();
+  await page.getByRole("dialog").getByRole("button", { name: "+ FIELD" }).click();
+  await page
+    .getByLabel("Field", { exact: true })
+    .selectOption("warehouse_name");
+  await page.getByLabel("Block width percent").fill("100");
+
+  // Column 2 after both fields; move warehouse first, then addr on top of it.
+  await page.getByTestId("add-column-document_footer").click();
+  await selectBlock(zone, "warehouse_name");
+  await page
+    .getByRole("button", { name: "Move warehouse_name into following column" })
+    .click();
+  await selectBlock(zone, "company_address_line1");
+  await page
+    .getByRole("button", { name: "Move company_address_line1 into following column" })
+    .click();
+  const columns = zone.getByTestId("designer-column");
+  await expect(columns).toHaveCount(2);
+  await expect(
+    columns.nth(1).getByTestId("designer-block").nth(0),
+  ).toContainText("company_address_line1");
+
+  // Left column 40%, right column 60%. (The column header summary is the
+  // first .designer-block-main in DOM order; inner mains follow it.)
+  await columns.nth(0).locator(".designer-block-main").first().click();
+  await page.getByLabel("Block width percent").fill("40");
+  await columns.nth(1).locator(".designer-block-main").first().click();
+  await page.getByLabel("Block width percent").fill("60");
+
+  // Drag LEFT TEXT onto the right edge of the FIELD in the right column.
+  const textCard = columns
+    .nth(0)
+    .getByTestId("designer-block")
+    .filter({ hasText: "LEFT TEXT" });
+  const fieldCard = columns
+    .nth(1)
+    .getByTestId("designer-block")
+    .filter({ hasText: "company_address_line1" });
+  await fieldCard.scrollIntoViewIfNeeded();
+  const fieldBox = await fieldCard.boundingBox();
+  expect(fieldBox).not.toBeNull();
+  if (!fieldBox) return;
+  const rightEdgeX = fieldBox.x + fieldBox.width;
+  const midY = fieldBox.y + fieldBox.height / 2;
+
+  await dispatchDragStart(textCard.locator(".designer-grip"));
+  await dispatchDragAt(fieldCard, "dragover", rightEdgeX - 2, midY);
+  // Beside-after: vertical insertion line + emphasised snapped guide coincide.
+  await expect(
+    zone.locator(".insertion-line-vertical.is-after"),
+  ).toHaveCount(1);
+  await expect(zone.locator(".designer-guide-line.is-snapped")).toHaveCount(1);
+
+  await dispatchDragAt(fieldCard, "drop", rightEdgeX - 2, midY);
+  const rightInners = columns.nth(1).getByTestId("designer-block");
+  await expect(rightInners).toHaveCount(3);
+  await expect(rightInners.nth(0)).toContainText("company_address_line1");
+  await expect(rightInners.nth(1)).toContainText("LEFT TEXT");
+  await expect(rightInners.nth(2)).toContainText("warehouse_name");
+  await expect(
+    columns.nth(0).getByTestId("designer-block"),
+  ).toHaveCount(0);
+
+  // TEXT shares the FIELD's row in the canvas, at fitted width 40.
+  const newTextBox = await rightInners.nth(1).boundingBox();
+  const newFieldBox = await rightInners.nth(0).boundingBox();
+  expect(newTextBox).not.toBeNull();
+  expect(newFieldBox).not.toBeNull();
+  if (newTextBox && newFieldBox) {
+    expect(Math.abs(newTextBox.y - newFieldBox.y)).toBeLessThanOrEqual(2);
+    expect(newTextBox.x).toBeGreaterThan(newFieldBox.x);
+  }
+  const fittedBasis = await rightInners.nth(1).evaluate(
+    (el) => (el.parentElement as HTMLElement).style.flexBasis,
+  );
+  expect(fittedBasis).toContain("40%");
+
+  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await expect.poll(() => state.patchBodies.length).toBeGreaterThan(0);
+  const savedColumns = (layoutOf(lastPatch(state)).document_footer ?? []).filter(
+    (b) => b.type === "column",
+  );
+  expect(savedColumns).toHaveLength(2);
+  expect((savedColumns[0]?.blocks as JsonRecord[]) ?? []).toHaveLength(0);
+  const rightBlocks = (savedColumns[1]?.blocks as JsonRecord[]) ?? [];
+  expect(rightBlocks.map((b) => [b.type, b.field ?? b.text, b.width_pct])).toEqual([
+    ["field", "company_address_line1", 60],
+    ["text", "LEFT TEXT", 40],
+    ["field", "warehouse_name", 100],
+  ]);
+});
+
+test("beside-before: drop on the left edge of a 60% block inserts before it at width 40", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  await gotoDesigner(page);
+  const preGrid = page.getByTestId("designer-zone-pre_grid");
+  await selectBlock(preGrid, "warehouse_name");
+  await page.getByLabel("Block width percent").fill("60");
+
+  const supplier = blockCard(preGrid, "supplier_name");
+  const warehouse = blockCard(preGrid, "warehouse_name");
+  await warehouse.scrollIntoViewIfNeeded();
+  const warehouseBox = await warehouse.boundingBox();
+  expect(warehouseBox).not.toBeNull();
+  if (!warehouseBox) return;
+  const midY = warehouseBox.y + warehouseBox.height / 2;
+
+  await dispatchDragStart(supplier.locator(".designer-grip"));
+  await dispatchDragAt(warehouse, "dragover", warehouseBox.x + 3, midY);
+  await expect(
+    preGrid.locator(".insertion-line-vertical.is-before"),
+  ).toHaveCount(1);
+  await dispatchDragAt(warehouse, "drop", warehouseBox.x + 3, midY);
+
+  const cards = preGrid.getByTestId("designer-block");
+  await expect(cards.nth(0)).toContainText("supplier_name");
+  await expect(cards.nth(1)).toContainText("warehouse_name");
+  await expect(cards.nth(2)).toContainText("reference");
+  const supplierBox = await cards.nth(0).boundingBox();
+  const newWarehouseBox = await cards.nth(1).boundingBox();
+  expect(supplierBox).not.toBeNull();
+  expect(newWarehouseBox).not.toBeNull();
+  if (supplierBox && newWarehouseBox) {
+    expect(Math.abs(supplierBox.y - newWarehouseBox.y)).toBeLessThanOrEqual(2);
+  }
+
+  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await expect.poll(() => state.patchBodies.length).toBeGreaterThan(0);
+  const blocks = layoutOf(lastPatch(state)).pre_grid ?? [];
+  expect(blocks.map((b) => b.field)).toEqual([
+    "supplier_name",
+    "warehouse_name",
+    "reference",
+  ]);
+  expect(blocks.map((b) => b.width_pct)).toEqual([40, 60, 100]);
+});
+
+test("beside drop onto an isolated (position=right) target un-isolates both blocks", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  await gotoDesigner(page);
+  const postGrid = page.getByTestId("designer-zone-post_grid");
+
+  // Totals (50%) isolated on the right; a 100% text block below it.
+  await selectBlock(postGrid);
+  await page.getByLabel("Block position").selectOption("right");
+  await page.getByTestId("add-block-post_grid").click();
+  await page.getByRole("dialog").getByRole("button", { name: "+ TEXT" }).click();
+  await page.getByLabel("Block text").fill("BESIDE ME");
+
+  const totals = postGrid.getByTestId("designer-block").nth(0);
+  const text = blockCard(postGrid, "BESIDE ME");
+  await totals.scrollIntoViewIfNeeded();
+  const totalsBox = await totals.boundingBox();
+  expect(totalsBox).not.toBeNull();
+  if (!totalsBox) return;
+  const midY = totalsBox.y + totalsBox.height / 2;
+
+  await dispatchDragStart(text.locator(".designer-grip"));
+  await dispatchDragAt(totals, "dragover", totalsBox.x + 3, midY);
+  await expect(
+    postGrid.locator(".insertion-line-vertical.is-before"),
+  ).toHaveCount(1);
+  await dispatchDragAt(totals, "drop", totalsBox.x + 3, midY);
+
+  const cards = postGrid.getByTestId("designer-block");
+  await expect(cards.nth(0)).toContainText("BESIDE ME");
+  await expect(cards.nth(1)).toContainText("2 ROWS");
+  const textBox = await cards.nth(0).boundingBox();
+  const newTotalsBox = await cards.nth(1).boundingBox();
+  expect(textBox).not.toBeNull();
+  expect(newTotalsBox).not.toBeNull();
+  if (textBox && newTotalsBox) {
+    expect(Math.abs(textBox.y - newTotalsBox.y)).toBeLessThanOrEqual(2);
+  }
+
+  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await expect.poll(() => state.patchBodies.length).toBeGreaterThan(0);
+  const blocks = layoutOf(lastPatch(state)).post_grid ?? [];
+  const totalsBlock = blocks.find((b) => b.type === "totals");
+  const textBlock = blocks.find((b) => b.type === "text");
+  // Target un-isolated to left; dragged block fitted to the remaining 50.
+  expect(totalsBlock).toMatchObject({ position: "left", width_pct: 50 });
+  expect(textBlock).toMatchObject({
+    text: "BESIDE ME",
+    position: "left",
+    width_pct: 50,
+  });
+});

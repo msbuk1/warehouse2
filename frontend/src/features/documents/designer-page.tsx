@@ -96,9 +96,28 @@ function withBids(sections: Record<LayoutSection, Block[]>): DraftSections {
   return out;
 }
 
+/**
+ * Where a dragged block will land. `index` is the flat insertion index in
+ * the destination container. On a beside drop, `beside`/`targetBid` record
+ * the block it lands beside (index = that block's index for "before",
+ * index+1 for "after"); beside is the ONLY drop mode allowed to fit the
+ * dragged block's width_pct / reset isolated positions (see dropBlockAt).
+ */
 type InsertTarget =
-  | { kind: "section"; section: LayoutSection; index: number }
-  | { kind: "column"; columnBid: string; index: number };
+  | {
+      kind: "section";
+      section: LayoutSection;
+      index: number;
+      beside?: "before" | "after";
+      targetBid?: string;
+    }
+  | {
+      kind: "column";
+      columnBid: string;
+      index: number;
+      beside?: "before" | "after";
+      targetBid?: string;
+    };
 
 /**
  * Exact location of a block: its section, its parent column (when nested
@@ -275,6 +294,18 @@ interface SnapCandidate {
   /** Viewport y-band of the measured wrapper, or null for zone edges. */
   top: number | null;
   bottom: number | null;
+  /** Boundary side: left edges insert before their block, right edges after. */
+  side: "before" | "after";
+  /** Block this boundary belongs to; null for zone/column container edges. */
+  bid: string | null;
+}
+
+/** The card a dragover is directly over, for edge-zone (beside) detection. */
+interface HoveredCard {
+  bid: string;
+  index: number;
+  scope: "section" | "column";
+  columnBid?: string;
 }
 
 /**
@@ -288,9 +319,15 @@ interface SnapCandidate {
  * section/inner index carried in `data-guide-index` — rows are consecutive
  * slices of that flat order, so in-row boundaries land between the right
  * neighbours. When several rows share an edge x, candidates whose band
- * contains the pointer y win, then the nearest x. No candidate within
- * SNAP_THRESHOLD_PX returns the fallback (today's hovered-card) target.
- * This never changes any width_pct — it only chooses the insert index.
+ * contains the pointer y win, then the nearest x.
+ *
+ * Beside drops: a snapped CARD boundary resolves to a beside target
+ * (left edge = beside-before, right edge = beside-after that block).
+ * Failing a card-boundary snap, the hovered card's edge thirds classify
+ * as beside-before/beside-after (centre third = the fallback target).
+ * Container-edge snaps (zone/column edges) stay plain index inserts.
+ * This resolver only chooses the target; width fitting for beside drops
+ * happens in dropBlockAt.
  */
 function resolveSnapInsertion(
   zoneEl: HTMLElement,
@@ -298,6 +335,8 @@ function resolveSnapInsertion(
   clientY: number,
   fallback: InsertTarget,
   count: number,
+  section: LayoutSection,
+  hovered?: HoveredCard,
 ): SnapResolution {
   const zoneRect = zoneEl.getBoundingClientRect();
   const styles = getComputedStyle(zoneEl);
@@ -326,23 +365,24 @@ function resolveSnapInsertion(
     if (columnEl) {
       const rect = columnEl.getBoundingClientRect();
       candidates.push(
-        { x: rect.left - originX, index: 0, top: rect.top, bottom: rect.bottom },
-        { x: rect.right - originX, index: count, top: rect.top, bottom: rect.bottom },
+        { x: rect.left - originX, index: 0, top: rect.top, bottom: rect.bottom, side: "before", bid: null },
+        { x: rect.right - originX, index: count, top: rect.top, bottom: rect.bottom, side: "after", bid: null },
       );
     }
   } else {
     candidates.push(
-      { x: 0, index: 0, top: null, bottom: null },
-      { x: contentRight, index: count, top: null, bottom: null },
+      { x: 0, index: 0, top: null, bottom: null, side: "before", bid: null },
+      { x: contentRight, index: count, top: null, bottom: null, side: "after", bid: null },
     );
   }
   for (const wrapperEl of wrappers) {
     const index = Number(wrapperEl.dataset.guideIndex ?? NaN);
     if (!Number.isFinite(index)) continue;
+    const bid = wrapperEl.dataset.guideBid ?? null;
     const rect = wrapperEl.getBoundingClientRect();
     candidates.push(
-      { x: rect.left - originX, index, top: rect.top, bottom: rect.bottom },
-      { x: rect.right - originX, index: index + 1, top: rect.top, bottom: rect.bottom },
+      { x: rect.left - originX, index, top: rect.top, bottom: rect.bottom, side: "before", bid },
+      { x: rect.right - originX, index: index + 1, top: rect.top, bottom: rect.bottom, side: "after", bid },
     );
   }
 
@@ -362,32 +402,104 @@ function resolveSnapInsertion(
   const matches = candidates.filter(
     (candidate) => Math.abs(relX - candidate.x) <= SNAP_THRESHOLD_PX,
   );
-  if (matches.length === 0) {
-    return { target: fallback, snapped: false, snappedX: null, guideXs };
-  }
-  const inBand = matches.filter(
-    (candidate) =>
-      candidate.top !== null &&
-      candidate.bottom !== null &&
-      clientY >= candidate.top - 2 &&
-      clientY <= candidate.bottom + 2,
-  );
-  const pool = inBand.length > 0 ? inBand : matches;
-  pool.sort(
-    (a, b) =>
-      Math.abs(relX - a.x) - Math.abs(relX - b.x) || a.index - b.index,
-  );
-  const chosen = pool[0] as SnapCandidate;
-  const index = Math.max(0, Math.min(chosen.index, count));
-  return {
-    target:
-      fallback.kind === "section"
-        ? { kind: "section", section: fallback.section, index }
-        : { kind: "column", columnBid: fallback.columnBid, index },
-    snapped: true,
-    snappedX: chosen.x,
-    guideXs,
+  const pickNearest = (pool: SnapCandidate[]): SnapCandidate | undefined => {
+    const inBand = pool.filter(
+      (candidate) =>
+        candidate.top !== null &&
+        candidate.bottom !== null &&
+        clientY >= candidate.top - 2 &&
+        clientY <= candidate.bottom + 2,
+    );
+    const effective = inBand.length > 0 ? inBand : pool;
+    effective.sort(
+      (a, b) =>
+        Math.abs(relX - a.x) - Math.abs(relX - b.x) || a.index - b.index,
+    );
+    return effective[0];
   };
+  const snappedTarget = (chosen: SnapCandidate): InsertTarget => {
+    const index = Math.max(0, Math.min(chosen.index, count));
+    const base =
+      fallback.kind === "section"
+        ? { kind: "section" as const, section: fallback.section, index }
+        : { kind: "column" as const, columnBid: fallback.columnBid, index };
+    return chosen.bid
+      ? { ...base, beside: chosen.side, targetBid: chosen.bid }
+      : base;
+  };
+
+  // 1) A snapped card boundary wins: beside-before/after that card. The
+  // emphasised guide (snappedX) and the vertical insertion line coincide.
+  const cardChosen = pickNearest(matches.filter((c) => c.bid !== null));
+  if (cardChosen) {
+    return {
+      target: snappedTarget(cardChosen),
+      snapped: true,
+      snappedX: cardChosen.x,
+      guideXs,
+    };
+  }
+
+  // 2) Edge zones on the hovered card: left third = beside-before,
+  // right third = beside-after; centre third falls through to fallback.
+  if (hovered) {
+    const hoveredEl = [
+      ...zoneEl.querySelectorAll<HTMLElement>(
+        `[data-guide-bid="${hovered.bid}"]`,
+      ),
+    ].find(
+      (el) =>
+        el.dataset.guideScope === hovered.scope &&
+        (hovered.scope === "section" ||
+          el.dataset.guideColumnBid === hovered.columnBid),
+    );
+    if (hoveredEl) {
+      const rect = hoveredEl.getBoundingClientRect();
+      if (rect.width > 0) {
+        const fraction = (clientX - rect.left) / rect.width;
+        const side: "before" | "after" | null =
+          fraction <= 1 / 3 ? "before" : fraction >= 2 / 3 ? "after" : null;
+        if (side) {
+          const index = side === "before" ? hovered.index : hovered.index + 1;
+          return {
+            target:
+              hovered.scope === "section"
+                ? {
+                    kind: "section",
+                    section,
+                    index,
+                    beside: side,
+                    targetBid: hovered.bid,
+                  }
+                : {
+                    kind: "column",
+                    columnBid: hovered.columnBid as string,
+                    index,
+                    beside: side,
+                    targetBid: hovered.bid,
+                  },
+            snapped: false,
+            snappedX: null,
+            guideXs,
+          };
+        }
+      }
+    }
+  }
+
+  // 3) Container-edge snap (zone/column edges): plain snapped index.
+  const chosen = pickNearest(matches);
+  if (chosen) {
+    return {
+      target: snappedTarget(chosen),
+      snapped: true,
+      snappedX: chosen.x,
+      guideXs,
+    };
+  }
+
+  // 4) No snap, no beside zone: today's hovered-card fallback, unchanged.
+  return { target: fallback, snapped: false, snappedX: null, guideXs };
 }
 
 interface FontControlsProps {
@@ -963,10 +1075,20 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
     event: GuideDragEvent,
     fallback: InsertTarget,
     count: number,
+    section: LayoutSection,
+    hovered?: HoveredCard,
   ): SnapResolution | null => {
     const zoneEl = event.currentTarget.closest<HTMLElement>(".designer-zone");
     if (!zoneEl) return null;
-    return resolveSnapInsertion(zoneEl, event.clientX, event.clientY, fallback, count);
+    return resolveSnapInsertion(
+      zoneEl,
+      event.clientX,
+      event.clientY,
+      fallback,
+      count,
+      section,
+      hovered,
+    );
   };
 
   /**
@@ -981,12 +1103,13 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
     section: LayoutSection,
     count: number,
     stopPropagation = false,
+    hovered?: HoveredCard,
   ) => {
     event.preventDefault();
     if (stopPropagation) {
       event.stopPropagation();
     }
-    const resolution = resolveSnapForEvent(event, fallback, count);
+    const resolution = resolveSnapForEvent(event, fallback, count, section, hovered);
     if (!resolution) {
       setInsertTarget(fallback);
       return;
@@ -1004,8 +1127,10 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
     event: GuideDragEvent,
     fallback: InsertTarget,
     count: number,
+    section: LayoutSection,
+    hovered?: HoveredCard,
   ): InsertTarget => {
-    const resolution = resolveSnapForEvent(event, fallback, count);
+    const resolution = resolveSnapForEvent(event, fallback, count, section, hovered);
     return resolution ? resolution.target : fallback;
   };
 
@@ -1063,12 +1188,52 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
       cleanup();
       return;
     }
+    /**
+     * Beside drops ONLY: fit the dragged block into the destination row's
+     * remaining width and un-isolate centre/right positions so the pair
+     * shares a row. `container` is the destination list AFTER the dragged
+     * block was removed from its source. Every other drop/move preserves
+     * width_pct and position exactly.
+     */
+    const applyBesideFit = (container: DraftBlock[]) => {
+      if (!target.beside || !target.targetBid || target.targetBid === dragBid) {
+        return;
+      }
+      const targetBlock = container.find((b) => b._bid === target.targetBid);
+      if (!targetBlock) return;
+      const row = groupDraftBlocks(container).find((candidateRow) =>
+        candidateRow.some((b) => b._bid === target.targetBid),
+      );
+      if (!row) return;
+      const remaining =
+        100 - row.reduce((sum, b) => sum + draftBlockWidth(b), 0);
+      const movedRecord = moved as unknown as {
+        width_pct?: number;
+        position?: string;
+      };
+      if (
+        typeof movedRecord.width_pct === "number" &&
+        movedRecord.width_pct > remaining &&
+        remaining >= 5
+      ) {
+        movedRecord.width_pct = Math.floor(remaining);
+      }
+      if ("position" in movedRecord) {
+        movedRecord.position = "left";
+      }
+      const targetRecord = targetBlock as unknown as { position?: string };
+      if (targetRecord.position === "center" || targetRecord.position === "right") {
+        targetRecord.position = "left";
+      }
+    };
+
     if (target.kind === "section") {
       let insertAt = target.index;
       if (source.kind === "section" && source.section === target.section && source.index < target.index) {
         insertAt -= 1;
       }
       insertAt = Math.max(0, Math.min(insertAt, next[target.section].length));
+      applyBesideFit(next[target.section] as DraftBlock[]);
       next[target.section].splice(insertAt, 0, moved as DraftBlock);
     } else {
       let insertAt = target.index;
@@ -1079,9 +1244,11 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
         const columnBlock = next[section].find((b) => b._bid === target.columnBid);
         if (columnBlock?.type === "column") {
           const blocks = [...innerBlocksOf(columnBlock)];
-          // width_pct is preserved exactly on every move path (relative to
-          // the new container, never reset to 100 or rescaled).
+          // Non-beside drops preserve width_pct exactly (relative to the
+          // column, never reset to 100 or rescaled); beside drops fit via
+          // applyBesideFit above.
           insertAt = Math.max(0, Math.min(insertAt, blocks.length));
+          applyBesideFit(blocks as unknown as DraftBlock[]);
           blocks.splice(insertAt, 0, moved as DraftInnerBlock);
           columnBlock.blocks = blocks as InnerBlock[];
           break;
@@ -1966,6 +2133,7 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                             event,
                             { kind: "section", section, index: blocks.length },
                             blocks.length,
+                            section,
                           ),
                         );
                       }}
@@ -2033,14 +2201,27 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                             if (block.type === "column") {
                               const columnBlock = block as ColumnBlock;
                               const innerBlocks = innerBlocksOf(block);
+                              const besideColumn =
+                                insertTarget?.kind === "section" &&
+                                insertTarget.targetBid === bid &&
+                                Boolean(insertTarget.beside);
                               return (
                                 <div
                                   key={bid}
-                                  style={draftRowWrapperStyle(block, row)}
+                                  style={{
+                                    ...draftRowWrapperStyle(block, row),
+                                    ...(besideColumn ? { position: "relative" as const } : {}),
+                                  }}
                                   data-guide-bid={bid}
                                   data-guide-scope="section"
                                   data-guide-index={index}
                                 >
+                                  {besideColumn ? (
+                                    <div
+                                      className={`insertion-line-vertical${insertTarget?.beside === "before" ? " is-before" : " is-after"}`}
+                                      aria-hidden="true"
+                                    />
+                                  ) : null}
                                   <div
                                     className={`designer-block-card${locatorsEqual(selectedLocator, blockLocator) ? " is-selected" : ""}`}
                                     data-testid="designer-column"
@@ -2055,6 +2236,7 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                                         section,
                                         innerBlocks.length,
                                         true,
+                                        { bid, index, scope: "section" },
                                       )
                                     }
                                     onDrop={(event) => {
@@ -2065,6 +2247,8 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                                           event,
                                           { kind: "column", columnBid: bid, index: innerBlocks.length },
                                           innerBlocks.length,
+                                          section,
+                                          { bid, index, scope: "section" },
                                         ),
                                       );
                                     }}
@@ -2103,9 +2287,16 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                                           const innerLocator: BlockLocator = { section, columnBid: bid, bid: innerBid };
                                           const innerIndex = innerBlocks.findIndex((candidate) => candidate._bid === innerBid);
                                           const innerSummary = blockSummary(inner);
+                                          const besideInner =
+                                            insertTarget?.kind === "column" &&
+                                            insertTarget.columnBid === bid &&
+                                            insertTarget.targetBid === innerBid &&
+                                            Boolean(insertTarget.beside);
                                           return (
-                                            <div key={innerBid} style={draftRowWrapperStyle(inner, innerRow)} data-guide-bid={innerBid} data-guide-scope="column" data-guide-column-bid={bid} data-guide-index={innerIndex}>
-                                              {insertTarget?.kind === "column" && insertTarget.columnBid === bid && insertTarget.index === innerIndex ? (
+                                            <div key={innerBid} style={{ ...draftRowWrapperStyle(inner, innerRow), ...(besideInner ? { position: "relative" as const } : {}) }} data-guide-bid={innerBid} data-guide-scope="column" data-guide-column-bid={bid} data-guide-index={innerIndex}>
+                                              {besideInner ? (
+                                                <div className={`insertion-line-vertical${insertTarget?.beside === "before" ? " is-before" : " is-after"}`} aria-hidden="true" />
+                                              ) : insertTarget?.kind === "column" && insertTarget.columnBid === bid && insertTarget.index === innerIndex && !insertTarget.beside ? (
                                                 <div className="insertion-line" aria-hidden="true" />
                                               ) : null}
                                               <div
@@ -2113,8 +2304,8 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                                                 data-testid="designer-block"
                                                 data-bid={innerBid}
                                                 onClick={(event) => { event.stopPropagation(); setSelectedLocator(innerLocator); }}
-                                                onDragOver={(event) => handleGuideDragOver(event, { kind: "column", columnBid: bid, index: innerIndex }, section, innerBlocks.length, true)}
-                                                onDrop={(event) => { event.preventDefault(); event.stopPropagation(); dropBlockAt(resolveDropTarget(event, { kind: "column", columnBid: bid, index: innerIndex }, innerBlocks.length)); }}
+                                                onDragOver={(event) => handleGuideDragOver(event, { kind: "column", columnBid: bid, index: innerIndex }, section, innerBlocks.length, true, { bid: innerBid, index: innerIndex, scope: "column", columnBid: bid })}
+                                                onDrop={(event) => { event.preventDefault(); event.stopPropagation(); dropBlockAt(resolveDropTarget(event, { kind: "column", columnBid: bid, index: innerIndex }, innerBlocks.length, section, { bid: innerBid, index: innerIndex, scope: "column", columnBid: bid })); }}
                                               >
                                                 <span
                                                   className="designer-grip"
@@ -2133,24 +2324,37 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                                         })}
                                       </div>
                                     ))}
-                                    {insertTarget?.kind === "column" && insertTarget.columnBid === bid && insertTarget.index === innerBlocks.length && innerBlocks.length > 0 ? (
+                                    {insertTarget?.kind === "column" && insertTarget.columnBid === bid && insertTarget.index === innerBlocks.length && innerBlocks.length > 0 && !insertTarget.beside ? (
                                       <div className="insertion-line" aria-hidden="true" />
                                     ) : null}
                                   </div>
                                 </div>
                               );
                             }
+                            const besideTop =
+                              insertTarget?.kind === "section" &&
+                              insertTarget.targetBid === bid &&
+                              Boolean(insertTarget.beside);
                             return (
                               <div
                                 key={bid}
-                                style={draftRowWrapperStyle(block, row)}
+                                style={{
+                                  ...draftRowWrapperStyle(block, row),
+                                  ...(besideTop ? { position: "relative" as const } : {}),
+                                }}
                                 data-guide-bid={bid}
                                 data-guide-scope="section"
                                 data-guide-index={index}
                               >
-                            {insertTarget?.kind === "section" &&
+                            {besideTop ? (
+                              <div
+                                className={`insertion-line-vertical${insertTarget?.beside === "before" ? " is-before" : " is-after"}`}
+                                aria-hidden="true"
+                              />
+                            ) : insertTarget?.kind === "section" &&
                             insertTarget.section === section &&
-                            insertTarget.index === index ? (
+                            insertTarget.index === index &&
+                            !insertTarget.beside ? (
                               <div className="insertion-line" aria-hidden="true" />
                             ) : null}
                             <div
@@ -2165,6 +2369,7 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                                   section,
                                   blocks.length,
                                   true,
+                                  { bid, index, scope: "section" },
                                 )
                               }
                               onDrop={(event) => {
@@ -2175,6 +2380,8 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                                     event,
                                     { kind: "section", section, index },
                                     blocks.length,
+                                    section,
+                                    { bid, index, scope: "section" },
                                   ),
                                 );
                               }}
@@ -2217,7 +2424,8 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                       {insertTarget?.kind === "section" &&
                       insertTarget.section === section &&
                       insertTarget.index === blocks.length &&
-                      blocks.length > 0 ? (
+                      blocks.length > 0 &&
+                      !insertTarget.beside ? (
                         <div className="insertion-line" aria-hidden="true" />
                       ) : null}
                     </div>
