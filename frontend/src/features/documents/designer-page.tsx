@@ -391,6 +391,10 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
   const [recordId, setRecordId] = useState("");
   const [dragBid, setDragBid] = useState<string | null>(null);
   const [insertTarget, setInsertTarget] = useState<InsertTarget | null>(null);
+  const [pageSetupOpen, setPageSetupOpen] = useState(false);
+  const [canvasTab, setCanvasTab] = useState<"canvas" | "preview">("canvas");
+  const canvasTabRef = useRef<HTMLButtonElement | null>(null);
+  const previewTabRef = useRef<HTMLButtonElement | null>(null);
 
   const initializedRef = useRef<string | null>(null);
 
@@ -498,6 +502,38 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
       previewMode === "real" && recordId ? recordId : undefined,
     ),
   );
+
+  // Canvas/preview tabs: automatic activation, arrow-key navigation wraps.
+  const handleTabKeyDown = (event: {
+    key: string;
+    preventDefault: () => void;
+  }) => {
+    const tabs = [
+      { value: "canvas" as const, ref: canvasTabRef },
+      { value: "preview" as const, ref: previewTabRef },
+    ];
+    const currentIndex = tabs.findIndex((tab) => tab.value === canvasTab);
+    let nextIndex: number | null = null;
+    if (event.key === "ArrowRight") {
+      nextIndex = (currentIndex + 1) % tabs.length;
+    } else if (event.key === "ArrowLeft") {
+      nextIndex = (currentIndex - 1 + tabs.length) % tabs.length;
+    } else if (event.key === "Home") {
+      nextIndex = 0;
+    } else if (event.key === "End") {
+      nextIndex = tabs.length - 1;
+    }
+    if (nextIndex === null) {
+      return;
+    }
+    event.preventDefault();
+    const next = tabs[nextIndex];
+    if (!next) {
+      return;
+    }
+    setCanvasTab(next.value);
+    next.ref.current?.focus();
+  };
 
   // Block mutation helpers ------------------------------------------------------
   const mapBlocks = (current: DraftSections, bid: string, patch: Partial<DraftBlock>): DraftSections => {
@@ -1199,27 +1235,36 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
 
   return (
     <>
-      <PageHeader
-        title="DOCUMENT DESIGNER"
-        subtitle={`${DOCUMENT_TYPE_LABELS[documentType]} · ${scopeText}`}
-        breadcrumbs={[
-          { label: "SYSTEM" },
-          { label: "DOCUMENT DESIGNER", to: "/system/document-designer" },
-          { label: "DESIGNER" },
-        ]}
-        unsaved={isDirty}
-        actions={
-          <>
-            <Link className="btn" to="/system/document-designer">
-              [ BACK ]
-            </Link>
-            <Button
-              variant="primary"
-              disabled={validationErrors.length > 0 || save.isPending}
-              onClick={() => save.mutate()}
-            >
-              {save.isPending ? "[ SAVING ... ]" : "[ SAVE ]"}
-            </Button>
+      <div className="designer-sticky-bar">
+        <PageHeader
+          title="DOCUMENT DESIGNER"
+          subtitle={`${DOCUMENT_TYPE_LABELS[documentType]} · ${scopeText}`}
+          breadcrumbs={[
+            { label: "SYSTEM" },
+            { label: "DOCUMENT DESIGNER", to: "/system/document-designer" },
+            { label: "DESIGNER" },
+          ]}
+          unsaved={isDirty}
+          actions={
+            <>
+              <Link className="btn" to="/system/document-designer">
+                [ BACK ]
+              </Link>
+              <Button
+                id="designer-page-setup-toggle"
+                aria-expanded={pageSetupOpen}
+                aria-controls="designer-page-setup-panel"
+                onClick={() => setPageSetupOpen((open) => !open)}
+              >
+                [ PAGE SETUP ]
+              </Button>
+              <Button
+                variant="primary"
+                disabled={validationErrors.length > 0 || save.isPending}
+                onClick={() => save.mutate()}
+              >
+                {save.isPending ? "[ SAVING ... ]" : "[ SAVE ]"}
+              </Button>
             {template.is_active ? (
               <Button
                 disabled={commandMutation.isPending}
@@ -1266,10 +1311,8 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
         </div>
       ) : null}
 
-      <Panel aria-labelledby="designer-template-title">
-        <PanelHead title="TEMPLATE" id="designer-template-title" meta={`VERSION ${template.version}`} />
-        <PanelBody>
-          <div className="form-grid">
+        <div className="designer-identity-row">
+          <div className="designer-identity-field">
             <Field label="TEMPLATE NAME" htmlFor="designer-template-name" required>
               <Input
                 id="designer-template-name"
@@ -1280,24 +1323,27 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                 onChange={(event) => setName(event.target.value)}
               />
             </Field>
-            <div>
-              <p className="cell-sub">
-                {DOCUMENT_TYPE_LABELS[documentType]} · {scopeText} · VERSION {template.version}
-              </p>
-              <p>
-                {template.is_active ? "[ ACTIVE ]" : "[ INACTIVE ]"}{" "}
-                {template.is_default ? "[ DEFAULT ]" : "[ NOT DEFAULT ]"}
-              </p>
-              <p className="cell-sub">ASSIGNMENT IS FIXED AT CREATION — PARTY SCOPE CANNOT CHANGE.</p>
-            </div>
           </div>
-        </PanelBody>
-      </Panel>
+          <div className="designer-identity-meta">
+            <p className="cell-sub">
+              {DOCUMENT_TYPE_LABELS[documentType]} · {scopeText} · VERSION {template.version}
+            </p>
+            <p>
+              {template.is_active ? "[ ACTIVE ]" : "[ INACTIVE ]"}{" "}
+              {template.is_default ? "[ DEFAULT ]" : "[ NOT DEFAULT ]"}
+            </p>
+            <p className="cell-sub">ASSIGNMENT IS FIXED AT CREATION — PARTY SCOPE CANNOT CHANGE.</p>
+          </div>
+        </div>
 
-      <Panel aria-labelledby="designer-page-setup-title">
-        <PanelHead title="PAGE SETUP" id="designer-page-setup-title" meta="MILLIMETRES" />
-        <PanelBody>
-          <div className="form-grid">
+        {pageSetupOpen ? (
+          <div
+            id="designer-page-setup-panel"
+            className="designer-setup-panel"
+            role="region"
+            aria-labelledby="designer-page-setup-toggle"
+          >
+            <div className="designer-setup-grid">
             <Field label="PAGE PRESET" htmlFor="designer-page-preset">
               <Select
                 id="designer-page-preset"
@@ -1369,88 +1415,63 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                 />
               </span>
             </Field>
+            </div>
           </div>
-        </PanelBody>
-      </Panel>
-
-      <Panel aria-labelledby="designer-preview-title">
-        <PanelHead title="PREVIEW" id="designer-preview-title" meta={previewQuery.data?.sample ? "SAMPLE DATA" : "REAL RECORD"} />
-        <PanelBody>
-          <div className="form-grid">
-            <Field label="PREVIEW DATA" htmlFor="designer-preview-mode">
-              <SegmentedControl
-                label="Preview data"
-                options={[
-                  { value: "sample", label: "SAMPLE DATA" },
-                  { value: "real", label: "REAL RECORD" },
-                ]}
-                value={previewMode}
-                onChange={(value) => setPreviewMode(value === "real" ? "real" : "sample")}
-              />
-            </Field>
-            {documentType === "purchase_order" ? (
-              <Field label="PURCHASE ORDER" htmlFor="designer-preview-record">
-                <Select
-                  id="designer-preview-record"
-                  aria-label="Preview purchase order"
-                  value={recordId}
-                  disabled={previewMode !== "real" || poRecordsQuery.isPending}
-                  onChange={(event) => setRecordId(event.target.value)}
-                >
-                  <option value="">SELECT PURCHASE ORDER</option>
-                  {(poRecordsQuery.data?.data ?? []).map((order) => (
-                    <option key={order.id} value={order.id}>
-                      {order.document_number} · {order.supplier_name ?? ""}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-            ) : documentType === "putaway_label" ? (
-              <Field label="LOCATION" htmlFor="designer-preview-record">
-                <Select
-                  id="designer-preview-record"
-                  aria-label="Preview location"
-                  value={recordId}
-                  disabled={previewMode !== "real" || locationRecordsQuery.isPending}
-                  onChange={(event) => setRecordId(event.target.value)}
-                >
-                  <option value="">SELECT LOCATION</option>
-                  {(locationRecordsQuery.data?.data ?? []).map((location) => (
-                    <option key={location.id} value={location.id}>
-                      {location.code}
-                      {location.name ? ` · ${location.name}` : ""}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-            ) : (
-              <Field label="REAL RECORD" htmlFor="designer-preview-record">
-                <Select
-                  id="designer-preview-record"
-                  aria-label="Preview record"
-                  value=""
-                  disabled
-                >
-                  <option value="">SAMPLE ONLY</option>
-                </Select>
-              </Field>
-            )}
-          </div>
-          {realPreviewUnsupported ? (
-            <p className="cell-sub">SAMPLE ONLY UNTIL FEATURE 15/16.</p>
-          ) : null}
-          {isDirty ? (
-            <p className="cell-sub" role="note">
-              PREVIEW SHOWS SAVED LAYOUT — SAVE TO UPDATE.
-            </p>
-          ) : null}
-        </PanelBody>
-      </Panel>
+        ) : null}
+      </div>
 
       <div className="designer-layout">
         <div className="stack">
-          <Panel aria-labelledby="designer-canvas-title">
-            <PanelHead title="CANVAS" id="designer-canvas-title" meta={isLabelDocumentType(documentType) ? "LABEL" : "ORDER DOCUMENT"} />
+          <Panel>
+            <div className="designer-tab-bar">
+              <div
+                className="designer-tab-list"
+                role="tablist"
+                aria-label="Designer view"
+                onKeyDown={handleTabKeyDown}
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  id="designer-tab-canvas"
+                  className="designer-tab"
+                  aria-selected={canvasTab === "canvas"}
+                  aria-controls="designer-panel-canvas"
+                  tabIndex={canvasTab === "canvas" ? 0 : -1}
+                  ref={canvasTabRef}
+                  onClick={() => setCanvasTab("canvas")}
+                >
+                  [ CANVAS ]
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  id="designer-tab-preview"
+                  className="designer-tab"
+                  aria-selected={canvasTab === "preview"}
+                  aria-controls="designer-panel-preview"
+                  tabIndex={canvasTab === "preview" ? 0 : -1}
+                  ref={previewTabRef}
+                  onClick={() => setCanvasTab("preview")}
+                >
+                  [ PREVIEW ]
+                </button>
+              </div>
+              <span className="designer-tab-meta" aria-hidden="true">
+                {canvasTab === "canvas"
+                  ? isLabelDocumentType(documentType)
+                    ? "LABEL"
+                    : "ORDER DOCUMENT"
+                  : (previewQuery.data?.template_name ?? "PREVIEW — SAVED LAYOUT")}
+              </span>
+            </div>
+            <div
+              role="tabpanel"
+              id="designer-panel-canvas"
+              aria-labelledby="designer-tab-canvas"
+              tabIndex={0}
+              hidden={canvasTab !== "canvas"}
+            >
             <PanelBody>
               <div
                 className="designer-sheet"
@@ -1764,15 +1785,89 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                 })}
               </div>
             </PanelBody>
-          </Panel>
+            </div>
 
-          <Panel aria-labelledby="designer-preview-pane-title">
-            <PanelHead
-              title="PREVIEW — SAVED LAYOUT"
-              id="designer-preview-pane-title"
-              meta={previewQuery.data?.template_name ?? ""}
-            />
+            <div
+              role="tabpanel"
+              id="designer-panel-preview"
+              aria-labelledby="designer-tab-preview"
+              tabIndex={0}
+              hidden={canvasTab !== "preview"}
+              data-testid="designer-preview-pane"
+            >
             <PanelBody>
+              <div className="designer-preview-toolbar">
+                <Field label="PREVIEW DATA" htmlFor="designer-preview-mode">
+                  <SegmentedControl
+                    label="Preview data"
+                    options={[
+                      { value: "sample", label: "SAMPLE DATA" },
+                      { value: "real", label: "REAL RECORD" },
+                    ]}
+                    value={previewMode}
+                    onChange={(value) => setPreviewMode(value === "real" ? "real" : "sample")}
+                  />
+                </Field>
+                {documentType === "purchase_order" ? (
+                  <Field label="PURCHASE ORDER" htmlFor="designer-preview-record">
+                    <Select
+                      id="designer-preview-record"
+                      aria-label="Preview purchase order"
+                      value={recordId}
+                      disabled={previewMode !== "real" || poRecordsQuery.isPending}
+                      onChange={(event) => setRecordId(event.target.value)}
+                    >
+                      <option value="">SELECT PURCHASE ORDER</option>
+                      {(poRecordsQuery.data?.data ?? []).map((order) => (
+                        <option key={order.id} value={order.id}>
+                          {order.document_number} · {order.supplier_name ?? ""}
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
+                ) : documentType === "putaway_label" ? (
+                  <Field label="LOCATION" htmlFor="designer-preview-record">
+                    <Select
+                      id="designer-preview-record"
+                      aria-label="Preview location"
+                      value={recordId}
+                      disabled={previewMode !== "real" || locationRecordsQuery.isPending}
+                      onChange={(event) => setRecordId(event.target.value)}
+                    >
+                      <option value="">SELECT LOCATION</option>
+                      {(locationRecordsQuery.data?.data ?? []).map((location) => (
+                        <option key={location.id} value={location.id}>
+                          {location.code}
+                          {location.name ? ` · ${location.name}` : ""}
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
+                ) : (
+                  <Field label="REAL RECORD" htmlFor="designer-preview-record">
+                    <Select
+                      id="designer-preview-record"
+                      aria-label="Preview record"
+                      value=""
+                      disabled
+                    >
+                      <option value="">SAMPLE ONLY</option>
+                    </Select>
+                  </Field>
+                )}
+              </div>
+              {realPreviewUnsupported || isDirty ? (
+                <div className="designer-preview-notes">
+                  {realPreviewUnsupported ? (
+                    <p className="cell-sub">SAMPLE ONLY UNTIL FEATURE 15/16.</p>
+                  ) : null}
+                  {isDirty ? (
+                    <p className="cell-sub" role="note">
+                      PREVIEW SHOWS SAVED LAYOUT — SAVE TO UPDATE.
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
               {previewQuery.isPending ? (
                 <p className="cell-sub">LOADING PREVIEW ...</p>
               ) : previewQuery.isError ? (
@@ -1783,6 +1878,7 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                 <DocumentRenderer data={previewQuery.data} mode="preview" scaleToFit />
               ) : null}
             </PanelBody>
+            </div>
           </Panel>
         </div>
 

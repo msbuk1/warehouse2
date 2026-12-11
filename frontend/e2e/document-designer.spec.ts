@@ -1373,6 +1373,17 @@ async function gotoDesigner(page: Page) {
   });
 }
 
+/** Preview controls and renderer live in the PREVIEW tab since the rework. */
+async function openPreviewTab(page: Page) {
+  await page.getByRole("tab", { name: /PREVIEW/ }).click();
+  await expect(page.getByTestId("designer-preview-pane")).toBeVisible();
+}
+
+async function openCanvasTab(page: Page) {
+  await page.getByRole("tab", { name: /CANVAS/ }).click();
+  await expect(page.getByTestId("designer-zone-grid")).toBeVisible();
+}
+
 /** Click the block summary (not the card centre, which can hit an action button). */
 async function selectBlock(
   zone: ReturnType<Page["getByTestId"]>,
@@ -1554,6 +1565,8 @@ test("width controls set two pre-grid blocks to 50 percent", async ({ page }) =>
 test("preview switches from sample to a real purchase order", async ({ page }) => {
   const state = await setup(page);
   await gotoDesigner(page);
+  await openPreviewTab(page);
+  await expect(page.getByTestId("designer-zone-grid")).toBeHidden();
   const renderer = page.getByTestId("document-renderer");
   await expect(renderer).toContainText("PO-20261211-042", { timeout: 15000 });
   await page.getByRole("button", { name: "REAL RECORD" }).click();
@@ -1713,6 +1726,7 @@ test("block position right on totals saves and previews offset; logo centre offs
   );
   expect(totals).toMatchObject({ position: "right", align: "right", width_pct: 50 });
 
+  await openPreviewTab(page);
   const renderer = page.getByTestId("document-renderer");
   const totalsWrapper = renderer.locator('[data-position="right"][data-block-kind="totals"]');
   await expect(totalsWrapper).toBeVisible({ timeout: 15000 });
@@ -1732,6 +1746,7 @@ test("block position right on totals saves and previews offset; logo centre offs
 
   // Logo centre case: select the logo card by its grip (its main label is
   // squeezed at 25% width on the canvas), set POSITION=CENTER, save again.
+  await openCanvasTab(page);
   const patchCountBefore = state.patchBodies.length;
   await page
     .getByTestId("designer-zone-page_header")
@@ -1747,6 +1762,7 @@ test("block position right on totals saves and previews offset; logo centre offs
   );
   expect(logo).toMatchObject({ position: "center" });
 
+  await openPreviewTab(page);
   const logoWrapper = renderer.locator('[data-position="center"][data-block-kind="logo"]');
   await expect(logoWrapper).toBeVisible({ timeout: 15000 });
   await expect(logoWrapper).toHaveAttribute("data-position", "center");
@@ -1789,6 +1805,7 @@ test("column in page header: +COLUMN then arrow-COL moves address line 1 into th
     false,
   );
 
+  await openPreviewTab(page);
   const columnWrapper = page
     .getByTestId("document-renderer")
     .locator('[data-kind="column"]')
@@ -1828,4 +1845,99 @@ test("column in page header: arrow-OUT moves the address back to top level and s
   expect(header.some((b) => b.type === "field" && b.field === "company_address_line1")).toBe(
     true,
   );
+});
+
+test("sticky bar keeps SAVE and template name visible and clickable at page bottom", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  await gotoDesigner(page);
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  const saveButton = page.getByRole("button", { name: "[ SAVE ]" });
+  const nameInput = page.locator("#designer-template-name");
+  await expect(saveButton).toBeVisible();
+  await expect(nameInput).toBeVisible();
+  const viewport = page.viewportSize();
+  expect(viewport).not.toBeNull();
+  for (const locator of [saveButton, nameInput]) {
+    const box = await locator.boundingBox();
+    expect(box).not.toBeNull();
+    if (box && viewport) {
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);
+    }
+  }
+  await expect(saveButton).toBeEnabled();
+  // Clicking proves it receives events (not obscured by scrolling content).
+  await saveButton.click();
+  await expect.poll(() => state.patchBodies.length).toBeGreaterThan(0);
+});
+
+test("page setup button toggles the panel with a plain label, reachable while scrolled down", async ({
+  page,
+}) => {
+  await setup(page);
+  await gotoDesigner(page);
+  const toggle = page.getByRole("button", { name: /PAGE SETUP/ });
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(toggle).toHaveText("[ PAGE SETUP ]");
+  await expect(page.locator("#designer-page-preset")).toBeHidden();
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect(page.locator("#designer-page-preset")).toBeVisible();
+  await page.locator("#designer-width-mm").fill("180");
+  await expect(toggle).toHaveText("[ PAGE SETUP ]");
+
+  // While scrolled to the bottom the sticky toggle still opens/closes it.
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await expect(toggle).toBeVisible();
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(page.locator("#designer-width-mm")).toBeHidden();
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect(page.locator("#designer-width-mm")).toBeVisible();
+  await expect(page.locator("#designer-width-mm")).toHaveValue("180");
+});
+
+test("canvas/preview tabs: canvas default, preview replaces sheet, draft preserved, arrow key activates preview", async ({
+  page,
+}) => {
+  await setup(page);
+  await gotoDesigner(page);
+  const canvasTab = page.getByRole("tab", { name: /CANVAS/ });
+  const previewTab = page.getByRole("tab", { name: /PREVIEW/ });
+  await expect(canvasTab).toHaveAttribute("aria-selected", "true");
+  await expect(previewTab).toHaveAttribute("aria-selected", "false");
+  await expect(page.getByTestId("designer-zone-grid")).toBeVisible();
+  await expect(page.getByTestId("designer-preview-pane")).toBeHidden();
+
+  // Draft edits: rename the template and select a block (width control shows).
+  await page.locator("#designer-template-name").fill("Renamed draft template");
+  await selectBlock(page.getByTestId("designer-zone-pre_grid"), "supplier_name");
+  await expect(page.getByLabel("Block width percent")).toBeVisible();
+
+  await previewTab.click();
+  await expect(previewTab).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByTestId("designer-preview-pane")).toBeVisible();
+  await expect(page.getByTestId("designer-zone-grid")).toBeHidden();
+  await expect(page.getByTestId("document-renderer")).toContainText(
+    "PO-20261211-042",
+    { timeout: 15000 },
+  );
+
+  await canvasTab.click();
+  await expect(canvasTab).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByTestId("designer-zone-grid")).toBeVisible();
+  await expect(page.locator("#designer-template-name")).toHaveValue(
+    "Renamed draft template",
+  );
+  // Selection survived the round trip: properties still edit supplier_name.
+  await expect(page.getByLabel("Block width percent")).toBeVisible();
+
+  await canvasTab.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(previewTab).toHaveAttribute("aria-selected", "true");
+  await expect(previewTab).toBeFocused();
+  await expect(page.getByTestId("designer-preview-pane")).toBeVisible();
 });
