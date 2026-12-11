@@ -4705,6 +4705,7 @@ button.list-row:hover .list-row-value {
 
 .designer-block-card {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   border: 1px solid var(--line-strong);

@@ -4,6 +4,7 @@ import type {
   DocumentType,
   FontFamily,
   LayoutSection,
+  Position,
 } from "./schemas";
 
 export const DESIGN_PERMISSION = "documents:design:edit";
@@ -86,6 +87,8 @@ export const FONT_FAMILY_LABELS: Record<FontFamily, string> = {
 };
 
 export const ALIGNS: readonly Align[] = ["left", "center", "right"];
+
+export const POSITIONS: readonly Position[] = ["left", "center", "right"];
 
 export const WIDTH_PRESETS: readonly number[] = [25, 33, 50, 75, 100];
 

@@ -81,6 +81,7 @@ function fld(field: string, width = 100, extra: JsonRecord = {}): JsonRecord {
     show_label: true,
     format: null,
     width_pct: width,
+    position: "left",
     ...FONT,
     ...extra,
   };
@@ -101,7 +102,7 @@ function emptySections(extra: Partial<Record<string, JsonRecord[]>> = {}): JsonR
 function poDefaultLayout(): JsonRecord {
   return emptySections({
     page_header: [
-      { type: "logo", width_pct: 25, align: "left" },
+      { type: "logo", width_pct: 25, align: "left", position: "left" },
       fld("company_name", 75, { show_label: false, bold: true, size_pt: 14 }),
     ],
     document_header: [
@@ -109,6 +110,7 @@ function poDefaultLayout(): JsonRecord {
         type: "text",
         text: "Purchase Order",
         width_pct: 100,
+        position: "left",
         ...FONT,
         font_family: "serif",
         bold: true,
@@ -127,6 +129,7 @@ function poDefaultLayout(): JsonRecord {
         type: "table",
         source: "lines",
         width_pct: 100,
+        position: "left",
         columns: [
           col("product_sku", 12),
           col("product_description", 28),
@@ -143,6 +146,7 @@ function poDefaultLayout(): JsonRecord {
         type: "totals",
         rows: ["line_net_total", "grand_total"],
         width_pct: 50,
+        position: "left",
         ...FONT,
         bold: true,
         align: "right",
@@ -162,6 +166,7 @@ function minimalOrderLayout(): JsonRecord {
         type: "table",
         source: "lines",
         width_pct: 100,
+        position: "left",
         columns: [col("product_sku", 20), col("quantity", 20, { align: "right" })],
       },
     ],
@@ -381,6 +386,7 @@ const TOTAL_VALUES: Record<string, string> = {
 
 function resolveBlock(block: JsonRecord, values: Record<string, string>): JsonRecord {
   const width = Number(block.width_pct ?? 100);
+  const position = block.position ?? "left";
   const font = (extra: JsonRecord = {}) => ({
     font_family: block.font_family ?? "sans",
     size_pt: block.size_pt ?? 10,
@@ -396,11 +402,12 @@ function resolveBlock(block: JsonRecord, values: Record<string, string>): JsonRe
         kind: "logo",
         width_pct: width,
         align: block.align ?? "left",
+        position,
         has_logo: true,
         logo_sha256: LOGO_SHA,
       };
     case "text":
-      return { kind: "text", text: block.text ?? "", ...font() };
+      return { kind: "text", text: block.text ?? "", position, ...font() };
     case "field": {
       const key = String(block.field);
       if (key === "page_number") {
@@ -410,6 +417,7 @@ function resolveBlock(block: JsonRecord, values: Record<string, string>): JsonRe
           label: null,
           value: "Page — of —",
           format: "plain",
+          position,
           ...font(),
         };
       }
@@ -421,6 +429,7 @@ function resolveBlock(block: JsonRecord, values: Record<string, string>): JsonRe
           : null,
         value: values[key] ?? "",
         format: block.format ?? "plain",
+        position,
         ...font(),
       };
     }
@@ -439,11 +448,12 @@ function resolveBlock(block: JsonRecord, values: Record<string, string>): JsonRe
       const rows = [
         columns.map((column) => CELL_VALUES[String(column.field)] ?? ""),
       ];
-      return { kind: "table", source: block.source, width_pct: width, columns, rows };
+      return { kind: "table", source: block.source, width_pct: width, position, columns, rows };
     }
     case "totals":
       return {
         kind: "totals",
+        position,
         ...font(),
         rows: ((block.rows as string[]) ?? []).map((key) => ({
           key,
@@ -457,6 +467,7 @@ function resolveBlock(block: JsonRecord, values: Record<string, string>): JsonRe
         field: block.field,
         value: values[String(block.field)] ?? "",
         human_readable: block.human_readable ?? true,
+        position,
         ...font(),
       };
     case "spacer":
@@ -1668,4 +1679,67 @@ test("putaway label PDF posts the location and downloads the label", async ({
     kind: "putaway",
     id: LOCATION_ONE_ID,
   });
+});
+
+test("block position right on totals saves and previews offset; logo centre offsets too", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  await gotoDesigner(page);
+
+  // Totals: POSITION=RIGHT (align stays right, as content alignment).
+  await selectBlock(page.getByTestId("designer-zone-post_grid"));
+  await expect(
+    page.getByText("Places the block in its row; ALIGN aligns text inside it."),
+  ).toBeVisible();
+  await page.getByLabel("Block position").selectOption("right");
+  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await expect.poll(() => state.patchBodies.length).toBeGreaterThan(0);
+  const totals = (layoutOf(lastPatch(state)).post_grid ?? []).find(
+    (b) => b.type === "totals",
+  );
+  expect(totals).toMatchObject({ position: "right", align: "right", width_pct: 50 });
+
+  const renderer = page.getByTestId("document-renderer");
+  const totalsWrapper = renderer.locator('[data-position="right"][data-block-kind="totals"]');
+  await expect(totalsWrapper).toBeVisible({ timeout: 15000 });
+  await expect(totalsWrapper).toHaveAttribute("data-position", "right");
+  const totalsMargin = await totalsWrapper.evaluate(
+    (el) => (el as HTMLElement).style.marginLeft,
+  );
+  // Chromium simplifies calc(100% - 50%) to calc(50%) in the inline style.
+  expect(totalsMargin).toMatch(/calc\((100% - 50%|50%)\)/);
+  const totalsBox = await totalsWrapper.boundingBox();
+  const rendererBox = await renderer.boundingBox();
+  expect(totalsBox).not.toBeNull();
+  expect(rendererBox).not.toBeNull();
+  if (totalsBox && rendererBox) {
+    expect(totalsBox.x).toBeGreaterThan(rendererBox.x + 80);
+  }
+
+  // Logo centre case: select the logo card by its grip (its main label is
+  // squeezed at 25% width on the canvas), set POSITION=CENTER, save again.
+  const patchCountBefore = state.patchBodies.length;
+  await page
+    .getByTestId("designer-zone-page_header")
+    .getByTestId("designer-block")
+    .first()
+    .locator(".designer-grip")
+    .click();
+  await page.getByLabel("Block position").selectOption("center");
+  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await expect.poll(() => state.patchBodies.length).toBeGreaterThan(patchCountBefore);
+  const logo = (layoutOf(lastPatch(state)).page_header ?? []).find(
+    (b) => b.type === "logo",
+  );
+  expect(logo).toMatchObject({ position: "center" });
+
+  const logoWrapper = renderer.locator('[data-position="center"][data-block-kind="logo"]');
+  await expect(logoWrapper).toBeVisible({ timeout: 15000 });
+  await expect(logoWrapper).toHaveAttribute("data-position", "center");
+  const logoMargin = await logoWrapper.evaluate(
+    (el) => (el as HTMLElement).style.marginLeft,
+  );
+  // Chromium simplifies calc((100% - 25%)/2) to calc(37.5%).
+  expect(logoMargin).toContain("37.5%");
 });

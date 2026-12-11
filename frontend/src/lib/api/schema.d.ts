@@ -3466,6 +3466,12 @@ export interface components {
              */
             width_pct: number;
             /**
+             * Position
+             * @default left
+             * @enum {string}
+             */
+            position: "left" | "center" | "right";
+            /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
@@ -4847,6 +4853,12 @@ export interface components {
              */
             width_pct: number;
             /**
+             * Position
+             * @default left
+             * @enum {string}
+             */
+            position: "left" | "center" | "right";
+            /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
@@ -5594,6 +5606,12 @@ export interface components {
              * @default 100
              */
             width_pct: number;
+            /**
+             * Position
+             * @default left
+             * @enum {string}
+             */
+            position: "left" | "center" | "right";
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -8108,6 +8126,12 @@ export interface components {
              */
             width_pct: number;
             /**
+             * Position
+             * @default left
+             * @enum {string}
+             */
+            position: "left" | "center" | "right";
+            /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
@@ -8349,6 +8373,12 @@ export interface components {
              */
             width_pct: number;
             /**
+             * Position
+             * @default left
+             * @enum {string}
+             */
+            position: "left" | "center" | "right";
+            /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
@@ -8397,6 +8427,12 @@ export interface components {
              * @default 100
              */
             width_pct: number;
+            /**
+             * Position
+             * @default left
+             * @enum {string}
+             */
+            position: "left" | "center" | "right";
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}

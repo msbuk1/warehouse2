@@ -11,6 +11,7 @@ import { companyLogoUrl } from "./api";
 import type {
   FontFamily,
   LayoutSection,
+  Position,
   ResolvedBlock,
   ResolvedDocument,
   ResolvedFontBlock,
@@ -43,12 +44,58 @@ function blockWidth(block: ResolvedBlock): number {
   return block.width_pct;
 }
 
-/** Group consecutive blocks while cumulative width stays at or under 100%. */
+function blockPosition(block: ResolvedBlock): Position | undefined {
+  return "position" in block ? block.position : undefined;
+}
+
+function isIsolatedPosition(block: ResolvedBlock): boolean {
+  const position = blockPosition(block);
+  return position === "center" || position === "right";
+}
+
+/** Margin-left for a solo-row block: centre/right placement (row semantics
+ * mirror the PDF renderer: a non-left block is isolated in its own row). */
+function soloMarginLeft(block: ResolvedBlock): string | undefined {
+  const position = blockPosition(block);
+  const width = blockWidth(block);
+  if (position === "center") {
+    return `calc((100% - ${width}%)/2)`;
+  }
+  if (position === "right") {
+    return `calc(100% - ${width}%)`;
+  }
+  return undefined;
+}
+
+/**
+ * Group consecutive blocks while cumulative width stays at or under 100%.
+ * A block with position center/right is isolated in its own row (break
+ * before and after); position places the block in its row, while `align`
+ * aligns content inside it.
+ */
 function groupBlocks(blocks: ResolvedBlock[]): ResolvedBlock[][] {
   const rows: ResolvedBlock[][] = [];
   let current: ResolvedBlock[] = [];
   let used = 0;
   for (const block of blocks) {
+    if (block.kind === "page_break") {
+      if (current.length > 0) {
+        rows.push(current);
+        current = [];
+        used = 0;
+      }
+      rows.push([block]);
+      continue;
+    }
+    if (isIsolatedPosition(block)) {
+      if (current.length > 0) {
+        rows.push(current);
+        current = [];
+        used = 0;
+      }
+      rows.push([block]);
+      continue;
+    }
     const width = blockWidth(block);
     if (current.length > 0 && used + width > 100) {
       rows.push(current);
@@ -57,11 +104,6 @@ function groupBlocks(blocks: ResolvedBlock[]): ResolvedBlock[][] {
     }
     current.push(block);
     used += width;
-    if (block.kind === "page_break") {
-      rows.push(current);
-      current = [];
-      used = 0;
-    }
   }
   if (current.length > 0) {
     rows.push(current);
@@ -91,7 +133,7 @@ function BarcodeBlockView({ block }: { block: Extract<ResolvedBlock, { kind: "ba
   }, [block.value, block.human_readable]);
 
   return (
-    <div style={{ width: `${block.width_pct}%`, ...fontStyle(block) }}>
+    <div style={{ width: "100%", ...fontStyle(block) }}>
       {block.value ? (
         <svg
           ref={ref}
@@ -116,12 +158,12 @@ function BlockView({
     case "logo": {
       if (!block.has_logo) {
         if (mode === "print") {
-          return <div style={{ width: `${block.width_pct}%` }} aria-hidden="true" />;
+          return <div style={{ width: "100%" }} aria-hidden="true" />;
         }
         return (
           <div
             style={{
-              width: `${block.width_pct}%`,
+              width: "100%",
               textAlign: block.align,
             }}
           >
@@ -141,7 +183,7 @@ function BlockView({
         );
       }
       return (
-        <div style={{ width: `${block.width_pct}%`, textAlign: block.align }}>
+        <div style={{ width: "100%", textAlign: block.align }}>
           <img
             src={companyLogoUrl(block.logo_sha256)}
             alt="Company logo"
@@ -152,13 +194,13 @@ function BlockView({
     }
     case "text":
       return (
-        <div style={{ width: `${block.width_pct}%`, whiteSpace: "pre-wrap", ...fontStyle(block) }}>
+        <div style={{ width: "100%", whiteSpace: "pre-wrap", ...fontStyle(block) }}>
           {block.text}
         </div>
       );
     case "field":
       return (
-        <div style={{ width: `${block.width_pct}%`, ...fontStyle(block) }}>
+        <div style={{ width: "100%", ...fontStyle(block) }}>
           {block.label ? (
             <div style={{ fontSize: "0.85em" }}>{block.label}</div>
           ) : null}
@@ -167,7 +209,7 @@ function BlockView({
       );
     case "table":
       return (
-        <div style={{ width: `${block.width_pct}%` }}>
+        <div style={{ width: "100%" }}>
           <table
             style={{
               width: "100%",
@@ -227,7 +269,7 @@ function BlockView({
       );
     case "totals":
       return (
-        <div style={{ width: `${block.width_pct}%`, ...fontStyle(block) }}>
+        <div style={{ width: "100%", ...fontStyle(block) }}>
           {block.rows.map((row) => (
             <div
               key={row.key}
@@ -255,7 +297,7 @@ function BlockView({
         <div
           aria-hidden="true"
           style={{
-            width: `${block.width_pct}%`,
+            width: "100%",
             height: `${Number(block.height_mm) * MM_TO_PX}px`,
           }}
         />
@@ -307,7 +349,18 @@ function SectionFlow({
           }}
         >
           {row.map((block, blockIndex) => (
-            <BlockView key={blockIndex} block={block} mode={mode} />
+            <div
+              key={blockIndex}
+              data-position={blockPosition(block)}
+              data-block-kind={block.kind}
+              style={{
+                width: `${blockWidth(block)}%`,
+                flexShrink: 0,
+                marginLeft: row.length === 1 ? soloMarginLeft(block) : undefined,
+              }}
+            >
+              <BlockView block={block} mode={mode} />
+            </div>
           ))}
         </div>
       ))}

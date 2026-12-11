@@ -16,6 +16,12 @@ import {
 
 export type FontFamily = "sans" | "serif" | "mono";
 export type Align = "left" | "center" | "right";
+/**
+ * Row position of a block within its section row. Distinct from `Align`,
+ * which aligns content inside the block. A non-left block is isolated in
+ * its own row by both renderers.
+ */
+export type Position = "left" | "center" | "right";
 export type DocumentType =
   | "purchase_order"
   | "sales_order_acknowledgement"
@@ -55,12 +61,14 @@ export interface LogoBlock {
   type: "logo";
   width_pct: number;
   align: Align;
+  position: Position;
 }
 
 export interface TextBlock extends FontFields {
   type: "text";
   text: string;
   width_pct: number;
+  position: Position;
 }
 
 export interface FieldBlock extends FontFields {
@@ -70,6 +78,7 @@ export interface FieldBlock extends FontFields {
   show_label: boolean;
   format: string | null;
   width_pct: number;
+  position: Position;
 }
 
 export interface TableColumn extends FontFields {
@@ -83,6 +92,7 @@ export interface TableBlock {
   type: "table";
   source: TableSource;
   width_pct: number;
+  position: Position;
   columns: TableColumn[];
 }
 
@@ -90,6 +100,7 @@ export interface TotalsBlock extends FontFields {
   type: "totals";
   rows: string[];
   width_pct: number;
+  position: Position;
 }
 
 export interface BarcodeBlock extends FontFields {
@@ -97,6 +108,7 @@ export interface BarcodeBlock extends FontFields {
   field: string;
   human_readable: boolean;
   width_pct: number;
+  position: Position;
 }
 
 export interface SpacerBlock {
@@ -260,6 +272,7 @@ export interface ResolvedLogoBlock {
   kind: "logo";
   width_pct: number;
   align: Align;
+  position: Position;
   has_logo: boolean;
   logo_sha256: string | null;
 }
@@ -267,6 +280,7 @@ export interface ResolvedLogoBlock {
 export interface ResolvedTextBlock extends ResolvedFontBlock {
   kind: "text";
   text: string;
+  position: Position;
 }
 
 export interface ResolvedFieldBlock extends ResolvedFontBlock {
@@ -275,6 +289,7 @@ export interface ResolvedFieldBlock extends ResolvedFontBlock {
   label: string | null;
   value: string;
   format: string | null;
+  position: Position;
 }
 
 export interface ResolvedTableColumn extends ResolvedFontBlock {
@@ -287,6 +302,7 @@ export interface ResolvedTableBlock {
   kind: "table";
   source: TableSource;
   width_pct: number;
+  position: Position;
   columns: ResolvedTableColumn[];
   rows: string[][];
 }
@@ -299,6 +315,7 @@ export interface ResolvedTotalsRow {
 
 export interface ResolvedTotalsBlock extends ResolvedFontBlock {
   kind: "totals";
+  position: Position;
   rows: ResolvedTotalsRow[];
 }
 
@@ -307,6 +324,7 @@ export interface ResolvedBarcodeBlock extends ResolvedFontBlock {
   field: string;
   value: string;
   human_readable: boolean;
+  position: Position;
 }
 
 export interface ResolvedSpacerBlock {
@@ -344,6 +362,7 @@ export interface ResolvedDocument {
 
 const fontFamilySchema = z.enum(["sans", "serif", "mono"]);
 const alignSchema = z.enum(["left", "center", "right"]);
+const positionSchema = z.enum(["left", "center", "right"]);
 const widthSchema = z.number().int().min(5).max(100);
 const fontFieldsSchema = {
   font_family: fontFamilySchema,
@@ -366,10 +385,12 @@ export const blockSchema = z.discriminatedUnion("type", [
     type: z.literal("logo"),
     width_pct: widthSchema,
     align: alignSchema,
+    position: positionSchema,
   }),
   z.object({
     type: z.literal("text"),
     text: z.string().max(2000),
+    position: positionSchema,
     ...fontFieldsSchema,
   }),
   z.object({
@@ -378,31 +399,37 @@ export const blockSchema = z.discriminatedUnion("type", [
     label: z.string().max(100).nullable(),
     show_label: z.boolean(),
     format: z.string().max(30).nullable(),
+    position: positionSchema,
     ...fontFieldsSchema,
   }),
   z.object({
     type: z.literal("table"),
     source: z.enum(["lines", "charges"]),
     width_pct: widthSchema,
+    position: positionSchema,
     columns: z.array(tableColumnSchema).min(1).max(30),
   }),
   z.object({
     type: z.literal("totals"),
     rows: z.array(z.string()).min(1).max(30),
+    position: positionSchema,
     ...fontFieldsSchema,
   }),
   z.object({
     type: z.literal("barcode"),
     field: z.string().min(1).max(100),
     human_readable: z.boolean(),
+    position: positionSchema,
     ...fontFieldsSchema,
   }),
-  z.object({
+  // Strict: no position (or any other extra key) on spacer/page_break,
+  // mirroring the backend extra=forbid schemas.
+  z.strictObject({
     type: z.literal("spacer"),
     height_mm: z.union([z.string(), z.number()]),
     width_pct: widthSchema,
   }),
-  z.object({ type: z.literal("page_break") }),
+  z.strictObject({ type: z.literal("page_break") }),
 ]);
 
 export const layoutSectionsSchema = z.object({
@@ -587,6 +614,7 @@ function fld(field: string, width = 100, extra: Partial<FieldBlock> = {}): Field
     show_label: true,
     format: null,
     width_pct: width,
+    position: "left",
     ...FONT_DEFAULTS,
     ...extra,
   };
@@ -626,6 +654,7 @@ export function seedLayoutFor(documentType: DocumentType): TemplateLayout {
         type: "table",
         source: "lines",
         width_pct: 100,
+        position: "left",
         columns: defaultLinesColumns(documentType),
       },
     ];
@@ -637,6 +666,7 @@ export function seedLayoutFor(documentType: DocumentType): TemplateLayout {
             ? ["line_net_total", "line_vat_total", "grand_total"]
             : ["net_total", "vat_total", "grand_total"],
         width_pct: 50,
+        position: "right",
         ...FONT_DEFAULTS,
         bold: true,
         align: "right",
@@ -654,6 +684,7 @@ export function seedLayoutFor(documentType: DocumentType): TemplateLayout {
         field: "location_code",
         human_readable: true,
         width_pct: 100,
+        position: "left",
         ...FONT_DEFAULTS,
         align: "center",
       },
@@ -671,6 +702,7 @@ export function seedLayoutFor(documentType: DocumentType): TemplateLayout {
       field: "tracking_number",
       human_readable: true,
       width_pct: 100,
+      position: "left",
       ...FONT_DEFAULTS,
       align: "center",
     },
@@ -694,9 +726,9 @@ export function defaultBlockFor(
   };
   switch (type) {
     case "logo":
-      return { type: "logo", width_pct: 25, align: "left" };
+      return { type: "logo", width_pct: 25, align: "left", position: "left" };
     case "text":
-      return { type: "text", text: "TEXT", width_pct: 100, ...FONT_DEFAULTS };
+      return { type: "text", text: "TEXT", width_pct: 100, position: "left", ...FONT_DEFAULTS };
     case "field":
       return fld(pickField("document_number", "company_name", "reference"), 50);
     case "barcode": {
@@ -706,6 +738,7 @@ export function defaultBlockFor(
         field: capable?.key ?? pickField("location_code", "tracking_number"),
         human_readable: true,
         width_pct: 100,
+        position: "left",
         ...FONT_DEFAULTS,
         align: "center",
       };
@@ -717,6 +750,7 @@ export function defaultBlockFor(
           type: "table",
           source,
           width_pct: 100,
+          position: "left",
           columns: defaultLinesColumns(documentType),
         };
       }
@@ -724,6 +758,7 @@ export function defaultBlockFor(
         type: "table",
         source,
         width_pct: 100,
+        position: "left",
         columns: [col("definition_name", 60), col("amount", 40, { align: "right" })],
       };
     }
@@ -732,6 +767,7 @@ export function defaultBlockFor(
         type: "totals",
         rows: catalogue?.totals[0] ? [catalogue.totals[0].key] : ["grand_total"],
         width_pct: 50,
+        position: "right",
         ...FONT_DEFAULTS,
         bold: true,
         align: "right",
@@ -747,13 +783,19 @@ export function defaultBlockFor(
 export function normaliseBlock(raw: Block): Block {
   switch (raw.type) {
     case "logo":
-      return { width_pct: raw.width_pct ?? 100, align: raw.align ?? "left", type: "logo" };
+      return {
+        width_pct: raw.width_pct ?? 100,
+        align: raw.align ?? "left",
+        position: raw.position ?? "left",
+        type: "logo",
+      };
     case "text":
-      return { ...FONT_DEFAULTS, ...raw, width_pct: raw.width_pct ?? 100 };
+      return { ...FONT_DEFAULTS, ...raw, position: raw.position ?? "left", width_pct: raw.width_pct ?? 100 };
     case "field":
       return {
         ...FONT_DEFAULTS,
         ...raw,
+        position: raw.position ?? "left",
         label: raw.label ?? null,
         show_label: raw.show_label ?? true,
         format: raw.format ?? null,
@@ -762,6 +804,7 @@ export function normaliseBlock(raw: Block): Block {
     case "table":
       return {
         ...raw,
+        position: raw.position ?? "left",
         width_pct: raw.width_pct ?? 100,
         columns: (raw.columns ?? []).map((column) => ({
           ...FONT_DEFAULTS,
@@ -772,11 +815,18 @@ export function normaliseBlock(raw: Block): Block {
         })),
       };
     case "totals":
-      return { ...FONT_DEFAULTS, ...raw, width_pct: raw.width_pct ?? 100, rows: raw.rows ?? [] };
+      return {
+        ...FONT_DEFAULTS,
+        ...raw,
+        position: raw.position ?? "left",
+        width_pct: raw.width_pct ?? 100,
+        rows: raw.rows ?? [],
+      };
     case "barcode":
       return {
         ...FONT_DEFAULTS,
         ...raw,
+        position: raw.position ?? "left",
         human_readable: raw.human_readable ?? true,
         width_pct: raw.width_pct ?? 100,
       };

@@ -33,6 +33,7 @@ import {
   isOrderDocumentType,
   MARGIN_PRESETS,
   PAGE_PRESETS,
+  POSITIONS,
   SECTION_LABELS,
   SECTION_ORDER,
   WIDTH_PRESETS,
@@ -90,6 +91,74 @@ function isRequiredGridTable(section: LayoutSection, block: Block, documentType:
     block.type === "table" &&
     block.source === "lines"
   );
+}
+
+function draftBlockWidth(block: DraftBlock): number {
+  return "width_pct" in block ? block.width_pct : 100;
+}
+
+function draftBlockPosition(block: DraftBlock): string {
+  return "position" in block ? block.position : "left";
+}
+
+/**
+ * Canvas grouping mirrors both document renderers: blocks group by
+ * cumulative width_pct <= 100, except a center/right block is isolated in
+ * its own row. Position places the block in its row; ALIGN aligns content
+ * inside it.
+ */
+function groupDraftBlocks(blocks: DraftBlock[]): DraftBlock[][] {
+  const rows: DraftBlock[][] = [];
+  let current: DraftBlock[] = [];
+  let used = 0;
+  for (const block of blocks) {
+    if (block.type === "page_break") {
+      if (current.length > 0) {
+        rows.push(current);
+        current = [];
+        used = 0;
+      }
+      rows.push([block]);
+      continue;
+    }
+    const position = draftBlockPosition(block);
+    if (position === "center" || position === "right") {
+      if (current.length > 0) {
+        rows.push(current);
+        current = [];
+        used = 0;
+      }
+      rows.push([block]);
+      continue;
+    }
+    const width = draftBlockWidth(block);
+    if (current.length > 0 && used + width > 100) {
+      rows.push(current);
+      current = [];
+      used = 0;
+    }
+    current.push(block);
+    used += width;
+  }
+  if (current.length > 0) {
+    rows.push(current);
+  }
+  return rows;
+}
+
+function draftSoloMarginLeft(block: DraftBlock, row: DraftBlock[]): string | undefined {
+  if (row.length !== 1) {
+    return undefined;
+  }
+  const width = draftBlockWidth(block);
+  const position = draftBlockPosition(block);
+  if (position === "center") {
+    return `calc((100% - ${width}%)/2)`;
+  }
+  if (position === "right") {
+    return `calc(100% - ${width}%)`;
+  }
+  return undefined;
 }
 
 interface FontControlsProps {
@@ -855,6 +924,29 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
           </Field>
         ) : null}
 
+        {"position" in block ? (
+          <Field
+            label="POSITION"
+            htmlFor="block-position"
+            hint="Places the block in its row; ALIGN aligns text inside it."
+          >
+            <Select
+              id="block-position"
+              aria-label="Block position"
+              value={block.position}
+              onChange={(event) =>
+                patch({ position: event.target.value } as Partial<DraftBlock>)
+              }
+            >
+              {POSITIONS.map((position) => (
+                <option key={position} value={position}>
+                  {position.toUpperCase()}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        ) : null}
+
         {block.type !== "page_break" && "width_pct" in block ? (
           <WidthControls
             idPrefix="block"
@@ -1173,12 +1265,33 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                       {blocks.length === 0 ? (
                         <p className="cell-sub">EMPTY — NO BLOCKS.</p>
                       ) : null}
-                      {blocks.map((block, index) => {
-                        const bid = block._bid ?? "";
-                        const required = isRequiredGridTable(section, block, documentType);
-                        const summary = blockSummary(block);
-                        return (
-                          <div key={bid}>
+                      {groupDraftBlocks(blocks).map((row, rowIndex) => (
+                        <div
+                          key={rowIndex}
+                          style={{
+                            display: "flex",
+                            flexWrap: "nowrap",
+                            alignItems: "flex-start",
+                            gap: "6px",
+                            width: "100%",
+                          }}
+                        >
+                          {row.map((block) => {
+                            const bid = block._bid ?? "";
+                            const index = blocks.findIndex(
+                              (candidate) => candidate._bid === bid,
+                            );
+                            const required = isRequiredGridTable(section, block, documentType);
+                            const summary = blockSummary(block);
+                            return (
+                              <div
+                                key={bid}
+                                style={{
+                                  width: `${draftBlockWidth(block)}%`,
+                                  flexShrink: 0,
+                                  marginLeft: draftSoloMarginLeft(block, row),
+                                }}
+                              >
                             {insertTarget?.section === section &&
                             insertTarget.index === index ? (
                               <div className="insertion-line" aria-hidden="true" />
@@ -1266,9 +1379,11 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                                 </Button>
                               </span>
                             </div>
-                          </div>
-                        );
-                      })}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      ))}
                       {insertTarget?.section === section &&
                       insertTarget.index === blocks.length &&
                       blocks.length > 0 ? (
