@@ -349,6 +349,8 @@ def validate_layout(document_type: str, layout: dict[str, Any]) -> list[dict[str
     Returns ``[{path, message}]`` with dotted paths such as
     ``sections.grid[0].columns[1].field``; an empty list means valid.
     Structural checks (extra keys, ranges) already ran in Pydantic.
+    ``position`` needs no semantic check here: Pydantic allows it only on
+    logo/text/field/table/totals/barcode blocks and forbids it elsewhere.
     """
     errors: list[dict[str, str]] = []
 
@@ -545,6 +547,9 @@ def _po_layout() -> dict[str, Any]:
                         ],
                         "width_pct": 50,
                         "bold": True,
+                        # Position (row placement) is right; align (content
+                        # inside the block) stays at its "right" default.
+                        "position": "right",
                     },
                 ],
                 "document_footer": [
@@ -630,6 +635,9 @@ def _so_layout() -> dict[str, Any]:
                         ],
                         "width_pct": 50,
                         "bold": True,
+                        # Position (row placement) is right; align (content
+                        # inside the block) stays at its "right" default.
+                        "position": "right",
                     },
                 ],
                 "document_footer": [

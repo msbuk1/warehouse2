@@ -877,3 +877,149 @@ def test_DOC_17_template_party_scope_immutable_on_patch(admin_client: TestClient
     )
     assert renamed["name"] == "Immutable Scope PO Renamed"
     assert renamed["supplier_id"] == w["supplier"]["id"]
+
+
+# ---------------------------------------------------------------------------
+# DOC-18..21 block position (row placement, distinct from align)
+# ---------------------------------------------------------------------------
+
+
+def _totals_block(layout: dict[str, Any]) -> dict[str, Any]:
+    for block in layout["sections"]["post_grid"]:
+        if block.get("type") == "totals":
+            totals: dict[str, Any] = block
+            return totals
+    raise AssertionError("no totals block in layout")
+
+
+def test_DOC_18_block_position_schema_accepts_applicable_and_rejects_spacer(
+    admin_client: TestClient,
+) -> None:
+    layout = seeded_layout(admin_client, "purchase_order")
+    # Applicable blocks accept each value; omitted position defaults to left.
+    text_block = layout["sections"]["document_header"][0]
+    text_block["position"] = "center"
+    _totals_block(layout)["position"] = "right"
+    created = create_template_ok(admin_client, "purchase_order", "Positioned PO", layout=layout)
+    created_text = created["layout"]["sections"]["document_header"][0]
+    assert created_text["position"] == "center"
+    assert _totals_block(created["layout"])["position"] == "right"
+    # Seeded logo stays left (explicit/default) and a field without the key
+    # comes back as the left default after validation.
+    assert created["layout"]["sections"]["page_header"][0]["position"] == "left"
+    assert created["layout"]["sections"]["pre_grid"][0]["position"] == "left"
+
+    # spacer and page_break have no position key (strict extra=forbid).
+    spacer_layout = seeded_layout(admin_client, "purchase_order")
+    spacer = next(b for b in spacer_layout["sections"]["post_grid"] if b["type"] == "spacer")
+    spacer["position"] = "right"
+    spacer_response = create_template(
+        admin_client, "purchase_order", "Spacer Position PO", layout=spacer_layout
+    )
+    assert spacer_response.status_code == 422, spacer_response.text
+
+    break_layout = seeded_layout(admin_client, "purchase_order")
+    break_layout["sections"]["document_footer"].append({"type": "page_break", "position": "left"})
+    break_response = create_template(
+        admin_client, "purchase_order", "Break Position PO", layout=break_layout
+    )
+    assert break_response.status_code == 422, break_response.text
+
+    # Invalid position values are rejected.
+    invalid_layout = seeded_layout(admin_client, "purchase_order")
+    invalid_layout["sections"]["pre_grid"][0]["position"] = "middle"
+    invalid_response = create_template(
+        admin_client, "purchase_order", "Invalid Position PO", layout=invalid_layout
+    )
+    assert invalid_response.status_code == 422, invalid_response.text
+
+
+def test_DOC_19_block_position_resolved_po_data_carries_position(
+    admin_client: TestClient,
+) -> None:
+    w = world(admin_client)
+    po = standard_po(admin_client, w)
+    layout = seeded_layout(admin_client, "purchase_order")
+    layout["sections"]["page_header"][0]["position"] = "center"  # logo
+    _totals_block(layout)["position"] = "right"
+    custom = create_template_ok(
+        admin_client, "purchase_order", "Resolved Position PO", layout=layout
+    )
+
+    response = admin_client.get(
+        f"/api/v1/documents/purchase-orders/{po['id']}/document-data",
+        params={"template_id": custom["id"]},
+    )
+    assert response.status_code == 200, response.text
+    resolved = response.json()
+
+    logo = find_blocks(resolved, "page_header", "logo")[0]
+    assert logo["position"] == "center"
+    assert logo["align"] == "left"  # align is content alignment, unchanged
+    totals = find_blocks(resolved, "post_grid", "totals")[0]
+    assert totals["position"] == "right"
+    assert totals["align"] == "right"
+    field_blocks = find_blocks(resolved, "pre_grid", "field")
+    assert field_blocks and all(b["position"] == "left" for b in field_blocks)
+    table = find_blocks(resolved, "grid", "table")[0]
+    assert table["position"] == "left"
+    text_block = find_blocks(resolved, "document_header", "text")[0]
+    assert text_block["position"] == "left"
+    spacer = find_blocks(resolved, "post_grid", "spacer")[0]
+    assert "position" not in spacer
+
+
+def test_DOC_20_block_position_grouping_helper_isolates_non_left_and_offsets() -> None:
+    from app.domains.documents.render_pdf import _group_rows, _solo_offset_pct
+
+    def blk(kind: str, width: int, position: str | None = None) -> dict[str, Any]:
+        block: dict[str, Any] = {"kind": kind, "width_pct": width}
+        if position is not None:
+            block["position"] = position
+        return block
+
+    rows = _group_rows(
+        [
+            blk("field", 50),
+            blk("field", 50),
+            blk("totals", 50, "right"),
+            blk("field", 50),
+            blk("text", 40, "center"),
+            blk("text", 60),
+        ]
+    )
+    assert [[b["kind"] for b in row] for row in rows] == [
+        ["field", "field"],
+        ["totals"],
+        ["field"],
+        ["text"],
+        ["text"],
+    ]
+
+    # Legacy blocks without a position key group as left and offset by zero.
+    legacy_rows = _group_rows([blk("field", 50), blk("field", 50)])
+    assert len(legacy_rows) == 1
+    assert _solo_offset_pct(blk("field", 50)) == 0.0
+    assert _solo_offset_pct(blk("field", 50, "left")) == 0.0
+    assert _solo_offset_pct(blk("totals", 50, "right")) == 50.0
+    assert _solo_offset_pct(blk("text", 40, "center")) == 30.0
+    assert _solo_offset_pct(blk("text", 100, "right")) == 0.0
+
+
+def test_DOC_21_block_position_pdf_with_right_totals_renders(admin_client: TestClient) -> None:
+    w = world(admin_client)
+    po = standard_po(admin_client, w)
+    layout = seeded_layout(admin_client, "purchase_order")
+    totals = _totals_block(layout)
+    totals["position"] = "right"
+    totals["width_pct"] = 50
+    custom = create_template_ok(
+        admin_client, "purchase_order", "Right Totals PDF PO", layout=layout
+    )
+
+    response = admin_client.post(
+        f"/api/v1/documents/purchase-orders/{po['id']}/document.pdf",
+        json={"template_id": custom["id"]},
+    )
+    assert response.status_code == 200, response.text
+    assert response.content.startswith(b"%PDF")

@@ -82,6 +82,11 @@ def _font_dict(block: Any) -> dict[str, Any]:
     }
 
 
+def _position_of(block: Any) -> str:
+    """Row position of a resolved block (``left`` when absent/legacy)."""
+    return str(getattr(block, "position", "left") or "left")
+
+
 class DocumentDesignService:
     """Owns every document-designer write/read path (DOC-01..07)."""
 
@@ -781,11 +786,17 @@ class DocumentDesignService:
                 "kind": "logo",
                 "width_pct": block.width_pct,
                 "align": block.align,
+                "position": _position_of(block),
                 "has_logo": meta["has_logo"],
                 "logo_sha256": meta["logo_sha256"],
             }
         if kind == "text":
-            return {"kind": "text", "text": block.text, **_font_dict(block)}
+            return {
+                "kind": "text",
+                "text": block.text,
+                "position": _position_of(block),
+                **_font_dict(block),
+            }
         if kind == "field":
             key = block.field
             if key == "page_number":
@@ -795,6 +806,7 @@ class DocumentDesignService:
                     "label": None,
                     "value": fields_mod.PAGE_NUMBER_MARKER,
                     "format": "plain",
+                    "position": _position_of(block),
                     **_font_dict(block),
                 }
             field_def = header_map.get(key)
@@ -818,6 +830,7 @@ class DocumentDesignService:
                 "label": label,
                 "value": fmt_value,
                 "format": fmt,
+                "position": _position_of(block),
                 **_font_dict(block),
             }
         if kind == "table":
@@ -855,6 +868,7 @@ class DocumentDesignService:
                 "kind": "table",
                 "source": source,
                 "width_pct": block.width_pct,
+                "position": _position_of(block),
                 "columns": columns_out,
                 "rows": rows_out,
             }
@@ -870,6 +884,7 @@ class DocumentDesignService:
             return {
                 "kind": "totals",
                 "width_pct": block.width_pct,
+                "position": _position_of(block),
                 "font_family": block.font_family,
                 "size_pt": block.size_pt,
                 "bold": block.bold,
@@ -884,6 +899,7 @@ class DocumentDesignService:
                 "field": block.field,
                 "value": "" if raw is None else str(raw),
                 "human_readable": block.human_readable,
+                "position": _position_of(block),
                 **_font_dict(block),
             }
         if kind == "spacer":

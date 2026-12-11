@@ -11,6 +11,7 @@ Built-in Helvetica/Times/Courier faces only.
 
 from __future__ import annotations
 
+import contextlib
 import io
 import itertools
 from decimal import Decimal
@@ -219,13 +220,57 @@ def _is_page_number_field(block: dict[str, Any]) -> bool:
     return block.get("kind") == "field" and block.get("field") == "page_number"
 
 
+def _block_position(block: dict[str, Any]) -> str:
+    """Row position of a resolved block (``left`` when absent/legacy)."""
+    return str(block.get("position") or "left")
+
+
+def _is_isolated_position(block: dict[str, Any]) -> bool:
+    """True when a block must sit alone in its row because of its position.
+
+    Row semantics (identical in the browser renderer): blocks group by
+    cumulative ``width_pct`` <= 100, except a block with position
+    ``center``/``right`` is isolated in its own row (break before and after).
+    ``position`` places the block in its row; the separate ``align`` aligns
+    content inside the block and is unaffected here.
+    """
+    return _block_position(block) in ("center", "right")
+
+
+def _solo_offset_pct(block: dict[str, Any]) -> float:
+    """Left offset, as a percentage of the frame width, for a solo-row block.
+
+    ``left`` -> 0, ``center`` -> (100 - width_pct) / 2, ``right`` ->
+    100 - width_pct. Only meaningful for a block alone in its row; blocks
+    sharing a multi-block row are ``left`` by the grouping rule above.
+    """
+    width = int(block.get("width_pct", 100))
+    position = _block_position(block)
+    if position == "center":
+        return (100 - width) / 2
+    if position == "right":
+        return float(100 - width)
+    return 0.0
+
+
 def _group_rows(blocks: list[dict[str, Any]]) -> list[list[dict[str, Any]]]:
-    """Group consecutive blocks whose width_pct sums to at most 100."""
+    """Group consecutive blocks whose width_pct sums to at most 100.
+
+    A block with a non-left ``position`` is isolated in its own row (see
+    :func:`_is_isolated_position`); ``page_break`` blocks are always alone.
+    """
     rows: list[list[dict[str, Any]]] = []
     current: list[dict[str, Any]] = []
     running = 0
     for block in blocks:
         if block.get("kind") == "page_break":
+            if current:
+                rows.append(current)
+                current = []
+                running = 0
+            rows.append([block])
+            continue
+        if _is_isolated_position(block):
             if current:
                 rows.append(current)
                 current = []
@@ -255,7 +300,33 @@ def _row_flowables(
         if len(row) == 1:
             block = row[0]
             width = frame_width * int(block.get("width_pct", 100)) / 100.0
-            flowables.append(_block_flowable(block, width, logo_bytes))
+            inner = _block_flowable(block, width, logo_bytes)
+            offset_pct = _solo_offset_pct(block)
+            if offset_pct <= 0:
+                flowables.append(inner)
+                continue
+            # Positioned solo row: place the inner block (already sized to
+            # width_pct) in the middle column of a full-width wrapper table,
+            # so the offset column implements center/right placement while
+            # the inner flowable still wraps at its own width. ``align``
+            # (content inside the block) is untouched by this placement.
+            offset = frame_width * offset_pct / 100.0
+            remainder = max(0.0, frame_width - offset - width)
+            with contextlib.suppress(Exception):  # pragma: no cover - exotic flowables
+                inner.hAlign = "LEFT"
+            wrapper = Table([[None, inner, None]], colWidths=[offset, width, remainder])
+            wrapper.setStyle(
+                TableStyle(
+                    [
+                        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                        ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                        ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+                        ("TOPPADDING", (0, 0), (-1, -1), 0),
+                        ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+                    ]
+                )
+            )
+            flowables.append(wrapper)
             continue
         col_widths = [frame_width * int(b.get("width_pct", 100)) / 100.0 for b in row]
         cells: list[Any] = [

@@ -19,6 +19,10 @@ from app.domains.documents.models import DOCUMENT_TYPES
 
 FontFamily = Literal["sans", "serif", "mono"]
 Align = Literal["left", "center", "right"]
+# Block position places the block within its section row; it is distinct from
+# ``align``, which aligns content *inside* the block. A non-left block is
+# isolated in its own row by both renderers (see ``render_pdf``).
+Position = Literal["left", "center", "right"]
 DocumentType = Literal[
     "purchase_order", "sales_order_acknowledgement", "putaway_label", "package_label"
 ]
@@ -39,6 +43,12 @@ class _BlockBase(_StrictModel):
     width_pct: int = Field(default=100, ge=5, le=100)
 
 
+class _PositionedBlock(_BlockBase):
+    """Blocks that carry a row ``position`` (all types except spacer/page_break)."""
+
+    position: Position = "left"
+
+
 class _FontFields(_StrictModel):
     font_family: FontFamily = "sans"
     size_pt: int = Field(default=10, ge=6, le=36)
@@ -47,17 +57,17 @@ class _FontFields(_StrictModel):
     align: Align = "left"
 
 
-class LogoBlock(_BlockBase):
+class LogoBlock(_PositionedBlock):
     type: Literal["logo"] = "logo"
     align: Align = "left"
 
 
-class TextBlock(_BlockBase, _FontFields):
+class TextBlock(_PositionedBlock, _FontFields):
     type: Literal["text"] = "text"
     text: str = Field(max_length=2000)
 
 
-class FieldBlock(_BlockBase, _FontFields):
+class FieldBlock(_PositionedBlock, _FontFields):
     type: Literal["field"] = "field"
     field: str = Field(max_length=100)
     label: str | None = Field(default=None, max_length=100)
@@ -71,19 +81,19 @@ class TableColumn(_BlockBase, _FontFields):
     format: str | None = Field(default=None, max_length=30)
 
 
-class TableBlock(_BlockBase):
+class TableBlock(_PositionedBlock):
     type: Literal["table"] = "table"
     source: Literal["lines", "charges"]
     columns: list[TableColumn] = Field(min_length=1, max_length=30)
 
 
-class TotalsBlock(_BlockBase, _FontFields):
+class TotalsBlock(_PositionedBlock, _FontFields):
     type: Literal["totals"] = "totals"
     rows: list[str] = Field(min_length=1, max_length=30)
     align: Align = "right"
 
 
-class BarcodeBlock(_BlockBase, _FontFields):
+class BarcodeBlock(_PositionedBlock, _FontFields):
     type: Literal["barcode"] = "barcode"
     field: str = Field(max_length=100)
     human_readable: bool = True
@@ -305,6 +315,7 @@ __all__ = [
     "LogoBlock",
     "LogoMetaOut",
     "PageBreakBlock",
+    "Position",
     "SpacerBlock",
     "TableBlock",
     "TableColumn",

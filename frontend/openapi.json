@@ -16318,6 +16318,16 @@
             "title": "Width Pct",
             "default": 100
           },
+          "position": {
+            "type": "string",
+            "enum": [
+              "left",
+              "center",
+              "right"
+            ],
+            "title": "Position",
+            "default": "left"
+          },
           "type": {
             "type": "string",
             "const": "barcode",
@@ -20616,6 +20626,16 @@
             "title": "Width Pct",
             "default": 100
           },
+          "position": {
+            "type": "string",
+            "enum": [
+              "left",
+              "center",
+              "right"
+            ],
+            "title": "Position",
+            "default": "left"
+          },
           "type": {
             "type": "string",
             "const": "field",
@@ -22881,6 +22901,16 @@
             "minimum": 5.0,
             "title": "Width Pct",
             "default": 100
+          },
+          "position": {
+            "type": "string",
+            "enum": [
+              "left",
+              "center",
+              "right"
+            ],
+            "title": "Position",
+            "default": "left"
           },
           "type": {
             "type": "string",
@@ -30191,6 +30221,16 @@
             "title": "Width Pct",
             "default": 100
           },
+          "position": {
+            "type": "string",
+            "enum": [
+              "left",
+              "center",
+              "right"
+            ],
+            "title": "Position",
+            "default": "left"
+          },
           "type": {
             "type": "string",
             "const": "table",
@@ -30777,6 +30817,16 @@
             "title": "Width Pct",
             "default": 100
           },
+          "position": {
+            "type": "string",
+            "enum": [
+              "left",
+              "center",
+              "right"
+            ],
+            "title": "Position",
+            "default": "left"
+          },
           "type": {
             "type": "string",
             "const": "text",
@@ -30880,6 +30930,16 @@
             "minimum": 5.0,
             "title": "Width Pct",
             "default": 100
+          },
+          "position": {
+            "type": "string",
+            "enum": [
+              "left",
+              "center",
+              "right"
+            ],
+            "title": "Position",
+            "default": "left"
           },
           "type": {
             "type": "string",
