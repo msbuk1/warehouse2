@@ -221,3 +221,11 @@ orders and locations. Real sales-order and package data arrive with features
       can add/move blocks in and out of columns (drag or →COL/←OUT), and
       migration 0030 reseeds PO/SO templates with columns reversibly
       (tests DOC-22…DOC-24).
+- [x] Beside drops in the designer canvas fit the dragged block's
+      `width_pct` to the destination row's remaining space (100 minus the
+      row's widths after removal; only when at least 5 remains, integer
+      result) and reset centre/right positions to left so the pair shares
+      a row; edge-third and snapped-boundary drops onto cards/columns
+      classify as beside-before/beside-after with a vertical insertion
+      line, while every non-beside drop/move preserves `width_pct` and
+      `position` exactly.
