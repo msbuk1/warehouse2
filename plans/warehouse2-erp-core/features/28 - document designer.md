@@ -82,6 +82,18 @@ orders and locations. Real sales-order and package data arrive with features
   `(100 - width_pct) %` — while left blocks keep the cumulative-width
   row grouping. Spacer and page-break blocks have no `position` key.
   Seeded order templates place their totals block at `position: "right"`.
+- **Column groups.** A `column` block (`width_pct` 5–100, default 50,
+  `position` left/center/right, no font/align of its own) is a normal block
+  in its section row and stacks its inner blocks vertically inside it;
+  inner `width_pct` is relative to the column and inner non-left positions
+  isolate/offset within the column. Inner blocks may be logo/text/field/
+  table/totals/barcode/spacer only — no nested column and no page break
+  inside a column (422). Page header/footer restrictions apply inside
+  columns too, and the required order grid lines table must be a top-level
+  grid block (a lines table inside a column does not satisfy it). Existing
+  layouts without columns remain valid (no schema change). Seeded purchase
+  order and sales-order acknowledgement pre-grids are two 50% columns
+  (left stack + right stack).
 - **Resolve once, render twice.** `resolve()` turns a template plus a data
   assembler's flat fields/lines/charges/totals into one JSON structure:
   formatted field values, table columns/rows of formatted strings, totals
@@ -202,3 +214,10 @@ orders and locations. Real sales-order and package data arrive with features
       invalid values are rejected, legacy layouts without the key render as
       left, and migration 0029 sets seeded totals blocks to
       `position: "right"` reversibly (tests DOC-18…DOC-21).
+- [x] Column groups stack inner blocks vertically within a `width_pct`
+      column in both renderers: column-in-column and page-break-in-column
+      are rejected, page header/footer table/totals bans apply inside
+      columns, the order grid lines table must stay top-level, the designer
+      can add/move blocks in and out of columns (drag or →COL/←OUT), and
+      migration 0030 reseeds PO/SO templates with columns reversibly
+      (tests DOC-22…DOC-24).

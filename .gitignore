@@ -13,6 +13,9 @@ venv/
 .ruff_cache/
 .coverage
 htmlcov/
+
+# Local runtime data (attachment file store)
+backend/data/
 *.egg-info/
 
 # Node
