@@ -101,6 +101,18 @@ flowchart LR
 | X-34 | `app_user.email` is optional, unique case-insensitively, and used for alerts/notifications. Login remains the sign-in identifier; email is not a login credential in this system. | `POL` |
 | X-35 | Company settings are typed fields on singleton settings records owned by their domain, audited (X-19) and permission-gated. There is no generic key-value settings table. | `INV` |
 
+### 2.5 Document designer
+
+| ID | Rule | Tag |
+|---|---|---|
+| DOC-01 | Printed customer/supplier documents are produced from structured templates owned by the document-designer domain (feature 28), never from free-form HTML. A layout is seven sections (`page_header`, `document_header`, `pre_grid`, `grid`, `post_grid`, `document_footer`, `page_footer`) of typed blocks (logo, text, field, table, totals, barcode, spacer, page break). All value formatting goes through one formatter shared by the browser designer and the server PDF renderer, so a value shows identically in preview and print. | `INV` |
+| DOC-02 | Company identity for documents lives on one singleton profile record (`company_document_profile`, id = 1): legal/display name, postal address (alpha-2 country), VAT registration number, phone, email and at most one logo. Empty strings mean unset. The profile and templates are permission-gated (`documents:design:edit`) and audited like other singleton settings (X-35). | `INV` |
+| DOC-03 | A template may reference only catalogue fields for its document type (purchase order, sales-order acknowledgement, putaway label, package label), each with a kind (text/money/quantity/date/percent), an allowlisted format for that kind, and a scope (header, lines, charges, totals, page). Line/charge fields are usable only in tables of that source; totals blocks select catalogue total keys; barcodes (Code128) use only barcode-capable text fields. Unknown fields, formats or sources are rejected at save time. No catalogue field exists without a data source in the resolver. | `INV` |
+| DOC-04 | Defaults are unique per scope: one global default per document type plus an optional party override default per supplier (purchase orders) or customer (sales-order acknowledgements); labels are never party-scoped. Resolution at render/print time is explicit template → party default → doctype global default → error (no silent fallback beyond that chain; a deactivated party default falls through to the global). Templates are deactivated, never deleted, and a template's party scope is immutable after creation. | `INV` |
+| DOC-05 | Page header/footer sections repeat on every page and accept simple blocks only (no tables or totals), so the browser preview and the PDF renderer repeat them identically. Order documents (purchase orders, sales-order acknowledgements) must carry exactly one lines table in the grid section; labels carry no tables. | `INV` |
+| DOC-06 | A stored generated PDF is a snapshot of the document and template at generation time (purchase-order PDFs are stored as attachments and audited with template id/version and content hash). Later template or master-data edits never alter a stored PDF. Download-only labels (putaway) are not stored. | `INV` |
+| DOC-07 | Machine-readable financial outputs are not designer-controlled: BACS payment files (feature 24) and the VAT CSV (R2R-81) keep their fixed formats regardless of document templates. Real sales-order and package render data arrive with features 15/16; until then those catalogues resolve sample data only. | `POL` |
+
 ## 3. Record to Report (R2R)
 
 ### 3.1 Outcome and boundaries

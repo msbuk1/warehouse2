@@ -1,7 +1,7 @@
 # Warehouse 2 ERP Core — Domain Slice Plan
 
 - **Initiative:** `warehouse2-erp-core`
-- **Status:** Features 01–06, 06A–06D, 07, 09, 14 and 27 are implemented. The remaining features (00, 08, 10–13, 15–26) are planned, not started.
+- **Status:** Features 01–06, 06A–06D, 07, 09, 14, 27 and 28 are implemented. The remaining features (00, 08, 10–13, 15–26) are planned, not started.
 - **Sources of truth:** [`CONTEXT.md`](../../CONTEXT.md), [`docs/00-domain/ERP_DOMAIN_MODEL.md`](../../docs/00-domain/ERP_DOMAIN_MODEL.md), [`docs/01-requirements/README.md`](../../docs/01-requirements/README.md), ADRs 0001–0031 in [`docs/adr/`](../../docs/adr/).
 - **When this plan and the model disagree:** the model wins. When the model and an ADR disagree, the later ADR wins.
 
@@ -248,6 +248,7 @@ Also required when the OpenAPI contract changes: regenerate the client, typechec
 | 25 | Customer statements and credit control | 17, 21 | — | Not started | Statements, reminder policies and suggestions, disputes, promises, credit holds, customer history |
 | 26 | Budgets and budget-vs-actual | 06, 06D, 21 | — | Not started | Versioned budgets by account, period and dimension; spread, copy, import and variance |
 | 27 | Attachments and document files | 01, 02, 03 | — | Done | Content-addressed store, allowlisted links, shared panel, supersede, cleanup, metadata search |
+| 28 | Document designer | 01, 02, 03, 04, 05, 06C, 09, 27 | — | Done | Company profile/logo, structured block templates (sections, drag canvas), browser print + ReportLab PDF, party-scoped defaults; real SO/package data plugs in at 15/16 |
 
 Feature 02 is the UI prerequisite for every feature that ships screens. Backend work can start before the shell is finished, but a feature is not done until its screens use the shell and the generated client.
 
@@ -260,6 +261,7 @@ Feature 02 is the UI prerequisite for every feature that ships screens. Backend 
 | 3 | 04, 05, 06 | 03 |
 | 3a | 06A, 06B, 06C, 06D | 06A needs 04+05+06; 06B needs 06; 06C needs 04+06A; 06D needs 04+05+06A; 06D before 07, 09 and 15 |
 | 3b | 27 | 01+02+03; independent of the ledger and master-data chain |
+| 3c | 28 | 01+02+03+04+05+06C+09+27; cross-cutting, buildable now (real SO/package data plugs in at 15/16) |
 | 4 | 07, 09, 14 | 07 needs 06A+06D; 09 needs 06C+06D; 14 needs 04+05 |
 | 5 | 08, 15, 18 | 08 needs 07; 15 needs 14+06C; 18 needs 07+09 |
 | 5a | 23 | 04+05+06C+14; independent of the order slices |
@@ -346,6 +348,7 @@ Safe parallel groups once stage 3a is complete: P2P (09–13) and O2C pricing/or
 | P2I-40 | 04, 07 |
 | GLD-01…GLD-12 | 06A |
 | QRY-01…QRY-08 | 22 |
+| DOC-01…DOC-07 | 28 |
 | DEC-01…DEC-31 | Sign-off register above; no rule test needed beyond the feature gates. |
 
 ## Out of scope for this plan

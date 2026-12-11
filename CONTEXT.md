@@ -7,7 +7,7 @@ Do not port its code or copy its documentation as authority.
 
 ## Current status
 
-Features 01–06, 06A–06D, 07, 09, 14 and 27 are implemented. The rest of the plan (features 08,
+Features 01–06, 06A–06D, 07, 09, 14, 27 and 28 are implemented. The rest of the plan (features 08,
 10–13, 15–26, plus 00 go-live) is not started. Status per feature is tracked in
 [`plans/warehouse2-erp-core/REQUIREMENTS.md`](plans/warehouse2-erp-core/REQUIREMENTS.md).
 
@@ -66,8 +66,17 @@ Features 01–06, 06A–06D, 07, 09, 14 and 27 are implemented. The rest of the 
     list screen carries server KPI tiles, received % and CSV export; attachments checker wired
     (`backend/app/domains/purchasing/orders/`; screens under
     `frontend/src/features/purchasing/`).
-  - 27 Alembic revisions (`backend/alembic/versions/`). The backend and Playwright suites
-    pass (full suites green at the last verified run, including 387 Playwright tests).
+  - **28 Document designer** — company-level profile (name, address, VAT number, contact,
+    PNG/JPG logo) in Settings, plus structured block templates per document type (page
+    header/footer, document header/footer, pre-grid, grid, post-grid) with per-element
+    font/size/alignment and per-field formats; drag-to-reorder canvas with sample and
+    real-record preview; browser print page and server ReportLab PDF from the same blocks;
+    PO PDFs stored on the order; putaway labels printable from the location screen;
+    templates may carry a supplier/customer party default over the doctype default;
+    sales-acknowledgement and package-label types are sample-only until features 15/16
+    (`backend/app/domains/documents/`; screens under `frontend/src/features/documents/`).
+  - 28 Alembic revisions (`backend/alembic/versions/`). The backend and Playwright suites
+    pass (full suites green at the last verified run, including 435 Playwright tests).
 - **Next:** stage 5 — 15 (sales orders) is the next unblocked build (14 pricing is done);
   23 (bulk master data import) is independently available. 08 (lots/serials) needs
   DEC-05/DEC-06, 18 (forecasting) needs DEC-08/DEC-12, 20 (stock counts) needs DEC-13.

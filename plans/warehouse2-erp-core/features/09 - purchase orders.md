@@ -14,6 +14,7 @@
 > `30 Confirmed` are both editable (30 stays 30; re-sending the confirmation
 > after an edit is the user's responsibility); the order locks from 40 onward.
 > There is no `25` status and no DELETE endpoint.
+> Print: the confirmation PRINT path is superseded by feature 28 (document designer) when its frontend lands.
 
 ## Requirements
 

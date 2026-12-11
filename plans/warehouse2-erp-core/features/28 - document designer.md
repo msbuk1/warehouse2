@@ -1,0 +1,189 @@
+# Feature 28 — Document Designer
+
+**Depends on:** 01, 02, 03, 04, 05, 06C, 09, 27
+**Goal:** Let a permitted designer maintain the company document profile and
+structured print templates, resolve them against real or sample data, and
+generate stored PDF snapshots for purchase orders (plus download-only putaway
+labels).
+
+**Rules:** DOC-01…DOC-07 (canonical model, "Document designer")
+**Gates:** none. Cross-cutting infrastructure; buildable now against purchase
+orders and locations. Real sales-order and package data arrive with features
+15/16.
+
+## Requirements
+
+- **Company profile.** One singleton row (`company_document_profile`, id = 1,
+  seeded with empty strings): company name, postal address, country code
+  (alpha-2), VAT registration number, phone, email and an optional logo. Empty
+  strings mean "unset". Only `documents:design:edit` may read or change the
+  profile through the designer API; the logo bytes are served to any
+  authenticated user so documents and previews can render them.
+- **Logo.** PNG/JPEG only (extension and MIME type must agree, like
+  attachments), at most the attachments size limit
+  (`WAREHOUSE2_ATTACHMENT_MAX_BYTES`, default 20 MB). Bytes are stored through
+  the shared content-addressed `AttachmentStorage`; metadata lives on a
+  dedicated `document_logo` row (unique SHA-256), not in the feature-27
+  attachment aggregate, so logos are exempt from the per-record attachment cap
+  and registry. Replacing the logo points the profile at a new row; old rows
+  and files remain (content-addressed).
+- **Templates.** `document_template` rows per document type
+  (`purchase_order`, `sales_order_acknowledgement`, `putaway_label`,
+  `package_label`): page size and margin (mm), a structured JSONB layout,
+  name unique per type, active flag, version/ETag. No DELETE: templates are
+  deactivated; activate/deactivate/set-default are named commands.
+- **Connection model (party overrides).** Templates connect at doctype level
+  by default, with an OPTIONAL party override: a template may be assigned to
+  one supplier (purchase orders) or one customer (sales-order
+  acknowledgements) as that party's default for the type; labels are never
+  party-scoped. Defaults are unique PER SCOPE (global, per supplier, per
+  customer — three partial unique indexes) and global and party defaults
+  coexist. Scope is immutable after creation (PATCH changing it → 422).
+  Resolution at render/print time: explicit `template_id` → party default →
+  doctype global default → 422 no usable template. An explicit template
+  scoped to a different party than the document's party is a 422 naming the
+  mismatch; a deactivated party default falls through to the global one.
+  Creating the first active template in a scope makes it that scope's
+  default; set-default swaps only within its own scope.
+- **Layout is structured blocks only — never HTML.** All seven sections are
+  required on save (they may be empty): `page_header`, `document_header`,
+  `pre_grid`, `grid`, `post_grid`, `document_footer`, `page_footer`. Block
+  types: `logo`, `text`, `field`, `table`, `totals`, `barcode` (Code128),
+  `spacer`, `page_break`, discriminated by `type`, strict (extra keys
+  rejected), `width_pct` 5–100, font sizes 6–36 pt, fonts mapped to the
+  built-in Helvetica/Times/Courier families. Page header/footer sections
+  accept simple blocks only (no `table`/`totals`/`page_break`) so both
+  renderers can repeat them on every page. For purchase orders and sales-order
+  acknowledgements the `grid` section must contain exactly one `table` block
+  with `source: "lines"`; a second table may use `source: "charges"` in
+  `post_grid`. Labels (`putaway_label`, `package_label`) have no tables or
+  totals and may leave `grid` empty.
+- **Field catalogue.** Every field a template can use comes from a per-type
+  catalogue (`fields.py`): key, label, kind (`text`/`money`/`quantity`/
+  `date`/`percent`), group, scope (header/lines/charges/totals/page) and
+  barcode capability (text fields only). Formats per kind: money
+  `gbp_2dp`/`plain_2dp`/`plain_0dp`; quantity `trimmed`/`fixed_0`–`fixed_3`;
+  date `uk_short`/`uk_long`/`iso`; percent `pct_1dp`/`pct_2dp`; text `plain`.
+  Line/charge fields are usable only inside tables of that source; totals
+  blocks select catalogue total keys. Unknown fields, formats, barcode
+  fields, table sources or totals keys are rejected at template save time
+  with a 422 naming the dotted layout path. No catalogue field exists without
+  a data source in the resolver (sample data counts for sales orders and
+  packages in this slice). A `page_number` pseudo-field is available for
+  page header/footer: the browser renderer composes "Page X of Y" itself and
+  resolved data carries the marker value `Page — of —`; the PDF renderer
+  draws real page numbers from those blocks (documented asymmetry).
+- **Resolve once, render twice.** `resolve()` turns a template plus a data
+  assembler's flat fields/lines/charges/totals into one JSON structure:
+  formatted field values, table columns/rows of formatted strings, totals
+  rows, raw barcode values and style data. The browser designer renders that
+  structure; the ReportLab PDF renderer consumes the same structure, using
+  the same single formatter (`format_value`) for every value.
+- **Real data.** Purchase orders assemble from the snapshotted PO header,
+  lines and charges; putaway labels from the real location/warehouse. Sales
+  order acknowledgements and package labels resolve against sample data
+  (worst-case long strings) until features 15/16 land, when their real
+  assemblers plug in behind the same catalogue keys. Asking for real
+  sales-order/package data returns 422 naming the feature that supplies it.
+- **PDF generation.** ReportLab Platypus with built-in fonts only. Page
+  header/footer repeat on every page; body blocks flow in order, consecutive
+  blocks whose `width_pct` sums to at most 100 share a row. A generated
+  purchase-order PDF is stored through the attachments aggregate (filename
+  `<PO-number>.pdf`, so it appears in the PO attachments panel) and audited
+  (`document.pdf_generated` with template id/version and SHA-256). Stored
+  PDFs are snapshots: later template or document edits never change them.
+  Generation is not blocked by the 20-attachment manual cap (internal bypass
+  on the attachment write path). Putaway-label PDFs are download-only and
+  are never stored.
+- **Permissions.** `documents:design:edit` manages the profile, logo,
+  templates, catalogue and designer previews. Pickers use
+  `GET /documents/templates/active` (any of `documents:design:edit`,
+  `purchasing:order:view`, `warehouse:warehouse:view`,
+  `warehouse:location:view`). Purchase-order document data/PDF need
+  `purchasing:order:view`; putaway-label PDFs need
+  `warehouse:location:view`. Machine formats (BACS payment files, VAT CSV)
+  are not designer-controlled and are unaffected.
+- **Seeded defaults.** The migration seeds one active default template per
+  document type (deterministic UUIDs): A4 purchase order (logo + company name
+  in the page header, title/number header, supplier/warehouse/dates pre-grid,
+  lines table, charges table + totals post-grid, footer with PO number and
+  page numbers), a mirrored sales-order acknowledgement, a 50×30 mm putaway
+  label with a Code128 barcode of the location code, and a 102×152 mm package
+  label. The profile singleton is seeded empty.
+
+## Deferred (explicitly not in 28)
+
+- Emailing documents → feature 25 (statements/remittances plug their own
+  templates in at features 24/25).
+- Real sales-order render data → feature 15; real package render data →
+  feature 16.
+- QR codes → deferred (barcodes are Code128 only in v1).
+- Template version history UI → deferred (the version counter and audit
+  trail exist; there is no history screen).
+- Multiple images per template → deferred (one company logo only).
+
+## Technical Implementation Steps
+
+1. Add `reportlab` to the backend runtime dependencies (built-in fonts only).
+2. Create `backend/app/domains/documents/` (models, schemas, fields, services,
+   render_pdf, routes). One write path: routes call services only; both
+   renderers consume the resolved structure.
+3. Add models `CompanyDocumentProfile` (singleton, `CHECK id = 1`, version),
+   `DocumentLogo` (content-addressed via `AttachmentStorage`) and
+   `DocumentTemplate` (JSONB layout, partial unique default index).
+4. One reversible Alembic revision (`20261209_0028_document_designer`)
+   seeding the profile row and the four default templates.
+5. Implement the field catalogue and the single `format_value` formatter;
+   validate layouts semantically (catalogue, sections, table sources) at
+   save time with dotted paths in the 422 details.
+6. Implement `DocumentDesignService`: profile/logo, template CRUD + commands,
+   catalogue, resolve, real assemblers (purchase order, putaway label) and
+   sample assemblers, PDF generation (purchase-order PDFs stored as
+   attachments with an internal cap bypass; putaway PDFs download-only).
+7. Add endpoints under `/api/v1/documents`: company profile + logo,
+   template list/get/create/patch/activate/deactivate/set-default, active
+   picker list, field catalogue, designer preview data, purchase-order
+   document data + PDF, putaway-label PDF. No DELETE anywhere.
+8. Add `documents:design:edit` to the permission catalogue (bump the
+   catalogue version; the ADMINISTRATOR bundle picks it up automatically).
+9. Add tests named for DOC-01…DOC-12 (profile/logo, template defaults and
+   validation, seeded templates, render formatting, stored PO PDF,
+   inactive/wrong-type rejection, download-only putaway PDF, sample-only
+   previews, permissions, no DELETE).
+
+## Acceptance Criteria
+
+- [x] The company profile is a seeded singleton; PATCH enforces If-Match
+      (409 when missing/stale) and alpha-2 country codes.
+- [x] A PNG/JPEG logo uploads and replaces through the content-addressed
+      store; SVG and mismatched MIME types are rejected; logo content is
+      served to any authenticated user.
+- [x] Exactly one active default template exists per document type; the
+      first created becomes default, set-default demotes the previous one,
+      and deactivating the default makes rendering that type fail with 422
+      until another default is set.
+- [x] Layouts with unknown fields/formats, tables in page header/footer, or
+      a wrong grid table for orders/labels are rejected at save time (422).
+- [x] The migration seeds non-empty defaults for all four document types.
+- [x] Resolved purchase-order data formats money, dates, quantities and
+      percents through the single formatter; lines, charges and totals rows
+      carry the snapshotted values.
+- [x] Generating a purchase-order PDF returns `%PDF` bytes, stores an
+      attachment named `<PO-number>.pdf` on the order, and audits the
+      template id/version and content hash; generation is not blocked by
+      the manual attachment cap.
+- [x] Inactive or wrong-type templates are rejected for render/PDF calls.
+- [x] A putaway-label PDF renders the real location (barcode value equals
+      the location code) and stores nothing.
+- [x] Sales-order acknowledgement and package previews resolve sample data;
+      requesting real records returns 422 naming features 15/16.
+- [x] Design actions require `documents:design:edit`; a purchase-order
+      viewer can read document data and generate PDFs but cannot design;
+      without `purchasing:order:view` the PO PDF endpoints return 403.
+- [x] There is no DELETE endpoint for templates or the profile.
+- [x] Party-scoped defaults coexist with the global default: a supplier's
+      purchase orders render with that supplier's template, other suppliers
+      use the global one; explicit cross-party templates are rejected (422),
+      label/party scope misuse is rejected, and scope is immutable on PATCH.
+- [x] Quality gates pass, including the migration round trip from empty and
+      from revision 0027.
