@@ -329,6 +329,29 @@ export function cancelPurchaseOrder(
   );
 }
 
+/** Feature 10 screens: close every open line short (30/40 only). */
+export function closeShortPurchaseOrder(
+  purchaseOrderId: string,
+  reason: string,
+): Promise<ApiResult<PurchaseOrderOut>> {
+  return apiMutationWithMeta<PurchaseOrderOut>(
+    `${BASE}/purchase-orders/${purchaseOrderId}/close-short`,
+    { method: "POST", body: { reason } },
+  );
+}
+
+/** Feature 10 screens: close one line's open remainder short (30/40 only). */
+export function closeShortPurchaseOrderLine(
+  purchaseOrderId: string,
+  lineId: string,
+  reason: string,
+): Promise<ApiResult<PurchaseOrderOut>> {
+  return apiMutationWithMeta<PurchaseOrderOut>(
+    `${BASE}/purchase-orders/${purchaseOrderId}/lines/${lineId}/close-short`,
+    { method: "POST", body: { reason } },
+  );
+}
+
 /**
  * CSV export (ids win over filters server-side). Read-only, so no
  * Idempotency-Key; the shared client always parses JSON, so this fetch

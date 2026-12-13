@@ -20,9 +20,14 @@ import { AttachmentsPanel } from "@/features/attachments/attachments-panel";
 import { SharedChargesPanel } from "@/features/charges/charges-panel";
 import { trimDecimalZeros } from "@/features/charges/constants";
 import type { DocumentChargeSnapshot } from "@/features/charges/api";
-import { formatQuantity, formatTimestamp } from "@/features/inventory/format";
+import {
+  formatQuantity,
+  formatTimestamp,
+  subtractDecimalStrings,
+} from "@/features/inventory/format";
 import {
   addDecimalStrings,
+  compareDecimalStrings,
   formatMoneyGBP,
   sumDecimalStrings,
   todayISODate,
@@ -69,14 +74,19 @@ import { apiErrorMessage as poErrorMessage, isUnauthenticated } from "./errors";
 import { supplierLabel, supplierPickerColumns } from "./picker-columns";
 import {
   assessPurchaseOrder,
+  formatReceivedPercent,
   isPositiveQuantity,
   isValidDiscountPercent,
   isValidUnitCost,
   lineNetAmount,
   vatAmount,
 } from "./schemas";
+import { grnStatusLabel } from "./receiving-constants";
+import { goodsReceiptsQueryOptions } from "./receiving-queries";
 import {
   cancelPurchaseOrderAndInvalidate,
+  closeShortPurchaseOrderAndInvalidate,
+  closeShortPurchaseOrderLineAndInvalidate,
   confirmPurchaseOrderAndInvalidate,
   createPurchaseOrderAndInvalidate,
   enterPurchaseOrderAndInvalidate,
@@ -91,6 +101,12 @@ export interface PurchaseOrderFormPageProps {
   canConfirm: boolean;
   canCancel: boolean;
   canOverrideCharges: boolean;
+  /** Feature 10: `purchasing:receipt:create` — shows RECEIVE GOODS at 30/40. */
+  canReceive: boolean;
+  /** Feature 10: `purchasing:order:close` — shows close-short actions. */
+  canClose: boolean;
+  /** Feature 10: `purchasing:receipt:view` — loads related GRNs in the rail. */
+  canViewReceipts: boolean;
   buyerLabel?: string;
 }
 
@@ -281,6 +297,9 @@ export function PurchaseOrderFormPage({
   canConfirm,
   canCancel,
   canOverrideCharges,
+  canReceive,
+  canClose,
+  canViewReceipts,
   buyerLabel,
 }: PurchaseOrderFormPageProps) {
   const isNew = purchaseOrderId === undefined;
@@ -318,6 +337,11 @@ export function PurchaseOrderFormPage({
   const [cancelOpen, setCancelOpen] = useState(false);
   const [cancelBusy, setCancelBusy] = useState(false);
   const [cancelError, setCancelError] = useState<string | null>(null);
+  const [closeTarget, setCloseTarget] = useState<
+    { type: "order" } | { type: "line"; index: number } | null
+  >(null);
+  const [closeBusy, setCloseBusy] = useState(false);
+  const [closeError, setCloseError] = useState<string | null>(null);
   const [documentTemplateId, setDocumentTemplateId] = useState("");
   const [pdfBusy, setPdfBusy] = useState(false);
   const [pdfError, setPdfError] = useState<string | null>(null);
@@ -445,6 +469,32 @@ export function PurchaseOrderFormPage({
   const showCancelAction =
     !isNew && status !== null && EDITABLE_STATUSES.includes(status) && canCancel;
   const canPrint = status !== null && PRINT_STATUSES.includes(status);
+  // Feature 10: receiving is open only at Confirmed/Partially Received.
+  const showReceiveAction =
+    detail !== null && (status === 30 || status === 40) && canReceive;
+  const showCloseOrderAction =
+    detail !== null && (status === 30 || status === 40) && canClose && !isDirty;
+  // Line-level close-short is offered on the read-only (40) progress view;
+  // at 30 the order-level CLOSE SHORT covers closing before receipt starts.
+  const showLineCloseAction =
+    detail !== null && status === 40 && canClose && !isDirty;
+  const showReceivingProgress =
+    detail !== null && (status === 40 || status === 50 || status === 90);
+
+  const relatedReceiptsQuery = useQuery({
+    ...goodsReceiptsQueryOptions({
+      purchaseOrderId: detail?.id ?? "",
+      pageSize: 20,
+    }),
+    enabled:
+      canViewReceipts &&
+      detail !== null &&
+      (status === 30 || status === 40 || status === 50 || status === 90),
+  });
+  const relatedReceipts = useMemo(
+    () => relatedReceiptsQuery.data?.data ?? [],
+    [relatedReceiptsQuery.data?.data],
+  );
 
   const documentTemplatesQuery = useQuery({
     ...activeTemplatesQueryOptions({
@@ -810,6 +860,36 @@ export function PurchaseOrderFormPage({
       );
     } finally {
       setCancelBusy(false);
+    }
+  };
+
+  const handleCloseConfirm = async (reason: string) => {
+    if (!detail || closeTarget === null) return;
+    setCloseBusy(true);
+    setCloseError(null);
+    try {
+      const closed =
+        closeTarget.type === "order"
+          ? await closeShortPurchaseOrderAndInvalidate(
+              queryClient,
+              detail.id,
+              reason,
+            )
+          : await closeShortPurchaseOrderLineAndInvalidate(
+              queryClient,
+              detail.id,
+              lines[closeTarget.index]?.id ?? "",
+              reason,
+            );
+      applyResult(closed);
+      setCloseTarget(null);
+      showToast("PURCHASE ORDER CLOSED SHORT.");
+    } catch (error) {
+      setCloseError(
+        apiErrorMessage(error, "THE PURCHASE ORDER COULD NOT BE CLOSED SHORT."),
+      );
+    } finally {
+      setCloseBusy(false);
     }
   };
 
@@ -1206,6 +1286,28 @@ export function PurchaseOrderFormPage({
                 </Button>
               </>
             ) : null}
+            {showReceiveAction && detail ? (
+              <Link
+                className="btn btn-primary"
+                to="/purchasing/goods-receipts/new"
+                search={{ purchaseOrderId: detail.id }}
+              >
+                [ RECEIVE GOODS ]
+              </Link>
+            ) : null}
+            {showCloseOrderAction ? (
+              <Button
+                type="button"
+                variant="danger"
+                disabled={busyAction !== null}
+                onClick={() => {
+                  setCloseError(null);
+                  setCloseTarget({ type: "order" });
+                }}
+              >
+                [ CLOSE SHORT ]
+              </Button>
+            ) : null}
             {editable ? (
               <Button
                 type="button"
@@ -1433,7 +1535,16 @@ export function PurchaseOrderFormPage({
                     <th scope="col" className="num col-total">LINE TOTAL</th>
                     <th scope="col">EXPECTED</th>
                     <th scope="col">VAT</th>
-                    {readOnly ? <th scope="col" className="num">RECEIVED</th> : null}
+                    {readOnly ? (
+                      <>
+                        <th scope="col" className="num">RECEIVED</th>
+                        <th scope="col" className="num">CLOSED</th>
+                        <th scope="col" className="num">OPEN</th>
+                      </>
+                    ) : null}
+                    {showLineCloseAction ? (
+                      <th scope="col" className="col-remove">CLOSE</th>
+                    ) : null}
                     {activeDimensions.length > 0 ? (
                       <th scope="col" className="col-dimensions">DIMENSIONS</th>
                     ) : null}
@@ -1451,6 +1562,13 @@ export function PurchaseOrderFormPage({
                     const costError = Boolean(assessment.lineCostError[index]);
                     const discError = Boolean(assessment.lineDiscountError[index]);
                     const expectedError = Boolean(assessment.lineExpectedError[index]);
+                    const openQty = subtractDecimalStrings(
+                      subtractDecimalStrings(
+                        line.quantity,
+                        line.quantityReceived,
+                      ),
+                      line.quantityClosed,
+                    );
                     const resolvedVat = resolveVatForLine(line);
                     const vatLabel = line.vatRatePct
                       ? `${resolvedVat?.code ?? vatCodeById.get(line.vatCodeId ?? "")?.code ?? "—"} · ${trimDecimalZeros(line.vatRatePct)}%`
@@ -1591,8 +1709,33 @@ export function PurchaseOrderFormPage({
                         </td>
                         <td>{vatLabel}</td>
                         {readOnly ? (
-                          <td className="num">
-                            {formatQuantity(line.quantityReceived)}
+                          <>
+                            <td className="num">
+                              {formatQuantity(line.quantityReceived)}
+                            </td>
+                            <td className="num">
+                              {formatQuantity(line.quantityClosed)}
+                            </td>
+                            <td className="num">{formatQuantity(openQty)}</td>
+                          </>
+                        ) : null}
+                        {showLineCloseAction ? (
+                          <td className="col-remove">
+                            {compareDecimalStrings(openQty, "0") > 0 ? (
+                              <Button
+                                type="button"
+                                size="sm"
+                                aria-label={`Close line ${index + 1} short`}
+                                onClick={() => {
+                                  setCloseError(null);
+                                  setCloseTarget({ type: "line", index });
+                                }}
+                              >
+                                [ CLOSE ]
+                              </Button>
+                            ) : (
+                              "—"
+                            )}
                           </td>
                         ) : null}
                         {activeDimensions.length > 0 ? (
@@ -1686,6 +1829,22 @@ export function PurchaseOrderFormPage({
                   </strong>{" "}
                   LINES · ALL PRICES GBP
                 </p>
+                {showReceivingProgress && detail ? (
+                  <p className="doc-summary-note" data-testid="po-received-pct">
+                    RECEIVING PROGRESS: RECEIVED{" "}
+                    {formatReceivedPercent(detail.received_pct).label} ·{" "}
+                    {formatQuantity(
+                      sumDecimalStrings(
+                        lines.map((line) => line.quantityReceived),
+                      ),
+                    )}{" "}
+                    RECEIVED ·{" "}
+                    {formatQuantity(
+                      sumDecimalStrings(lines.map((line) => line.quantityClosed)),
+                    )}{" "}
+                    CLOSED SHORT
+                  </p>
+                ) : null}
               </div>
               <div className="doc-totals">
                 <dl className="totals-list">
@@ -1815,7 +1974,22 @@ export function PurchaseOrderFormPage({
           <Panel aria-labelledby="po-related-title">
             <PanelHead title="RELATED DOCUMENTS" id="po-related-title" meta="P2P" />
             <PanelBody>
-              <p className="cell-sub">[ NONE ]</p>
+              {canViewReceipts && relatedReceipts.length > 0 ? (
+                relatedReceipts.map((receipt) => (
+                  <p key={receipt.id}>
+                    <Link
+                      className="row-link"
+                      to="/purchasing/goods-receipts/$goodsReceiptId"
+                      params={{ goodsReceiptId: receipt.id }}
+                    >
+                      [ {receipt.document_number} ·{" "}
+                      {grnStatusLabel(receipt.status)} ]
+                    </Link>
+                  </p>
+                ))
+              ) : (
+                <p className="cell-sub">[ NONE ]</p>
+              )}
             </PanelBody>
           </Panel>
 
@@ -1938,6 +2112,30 @@ export function PurchaseOrderFormPage({
         }}
         onClose={() => setRemoveIndex(null)}
       />
+
+      {detail ? (
+        <ReasonDialog
+          open={closeTarget !== null}
+          title="CLOSE SHORT"
+          subject={
+            closeTarget?.type === "line"
+              ? `${detail.document_number} · LINE ${closeTarget.index + 1}${lines[closeTarget.index]?.productSku ? ` · ${lines[closeTarget.index].productSku}` : ""}`
+              : `${detail.document_number} · ${statusLabel(detail.status)}`
+          }
+          note="THE OPEN QUANTITY IS CLOSED SHORT AND CANNOT BE RECEIVED AGAIN. THE ORDER MAY MOVE TO CLOSED."
+          confirmLabel="[ CLOSE SHORT ]"
+          busyLabel="[ CLOSING ... ]"
+          busy={closeBusy}
+          error={closeError}
+          onConfirm={(reason) => void handleCloseConfirm(reason)}
+          onClose={() => {
+            if (!closeBusy) {
+              setCloseTarget(null);
+              setCloseError(null);
+            }
+          }}
+        />
+      ) : null}
 
       {detail ? (
         <ReasonDialog

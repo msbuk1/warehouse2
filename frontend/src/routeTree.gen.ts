@@ -47,7 +47,9 @@ import { Route as AppMasterDataProductTypesRouteImport } from './routes/_app/mas
 import { Route as AppMasterDataSuppliersRouteImport } from './routes/_app/master-data/suppliers'
 import { Route as AppMasterDataUomsRouteImport } from './routes/_app/master-data/uoms'
 import { Route as AppMasterDataWarehousesRouteImport } from './routes/_app/master-data/warehouses'
+import { Route as AppPurchasingGoodsReceiptsRouteImport } from './routes/_app/purchasing/goods-receipts'
 import { Route as AppPurchasingPurchaseOrdersRouteImport } from './routes/_app/purchasing/purchase-orders'
+import { Route as AppPurchasingReceivingDiscrepanciesRouteImport } from './routes/_app/purchasing/receiving-discrepancies'
 import { Route as AppSalesCustomerPricesRouteImport } from './routes/_app/sales/customer-prices'
 import { Route as AppSalesDiscountsRouteImport } from './routes/_app/sales/discounts'
 import { Route as AppSalesPriceListsRouteImport } from './routes/_app/sales/price-lists'
@@ -118,6 +120,9 @@ import { Route as AppMasterDataUomsNewRouteImport } from './routes/_app/master-d
 import { Route as AppMasterDataWarehousesIndexRouteImport } from './routes/_app/master-data/warehouses.index'
 import { Route as AppMasterDataWarehousesWarehouseIdRouteImport } from './routes/_app/master-data/warehouses.$warehouseId'
 import { Route as AppMasterDataWarehousesNewRouteImport } from './routes/_app/master-data/warehouses.new'
+import { Route as AppPurchasingGoodsReceiptsIndexRouteImport } from './routes/_app/purchasing/goods-receipts.index'
+import { Route as AppPurchasingGoodsReceiptsGoodsReceiptIdRouteImport } from './routes/_app/purchasing/goods-receipts.$goodsReceiptId'
+import { Route as AppPurchasingGoodsReceiptsNewRouteImport } from './routes/_app/purchasing/goods-receipts.new'
 import { Route as AppPurchasingPurchaseOrdersIndexRouteImport } from './routes/_app/purchasing/purchase-orders.index'
 import { Route as AppPurchasingPurchaseOrdersPurchaseOrderIdRouteImport } from './routes/_app/purchasing/purchase-orders.$purchaseOrderId'
 import { Route as AppPurchasingPurchaseOrdersNewRouteImport } from './routes/_app/purchasing/purchase-orders.new'
@@ -328,10 +333,22 @@ const AppMasterDataWarehousesRoute = AppMasterDataWarehousesRouteImport.update({
   path: '/master-data/warehouses',
   getParentRoute: () => AppRoute,
 } as any)
+const AppPurchasingGoodsReceiptsRoute =
+  AppPurchasingGoodsReceiptsRouteImport.update({
+    id: '/purchasing/goods-receipts',
+    path: '/purchasing/goods-receipts',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppPurchasingPurchaseOrdersRoute =
   AppPurchasingPurchaseOrdersRouteImport.update({
     id: '/purchasing/purchase-orders',
     path: '/purchasing/purchase-orders',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppPurchasingReceivingDiscrepanciesRoute =
+  AppPurchasingReceivingDiscrepanciesRouteImport.update({
+    id: '/purchasing/receiving-discrepancies',
+    path: '/purchasing/receiving-discrepancies',
     getParentRoute: () => AppRoute,
   } as any)
 const AppSalesCustomerPricesRoute = AppSalesCustomerPricesRouteImport.update({
@@ -729,6 +746,24 @@ const AppMasterDataWarehousesNewRoute =
     path: '/new',
     getParentRoute: () => AppMasterDataWarehousesRoute,
   } as any)
+const AppPurchasingGoodsReceiptsIndexRoute =
+  AppPurchasingGoodsReceiptsIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AppPurchasingGoodsReceiptsRoute,
+  } as any)
+const AppPurchasingGoodsReceiptsGoodsReceiptIdRoute =
+  AppPurchasingGoodsReceiptsGoodsReceiptIdRouteImport.update({
+    id: '/$goodsReceiptId',
+    path: '/$goodsReceiptId',
+    getParentRoute: () => AppPurchasingGoodsReceiptsRoute,
+  } as any)
+const AppPurchasingGoodsReceiptsNewRoute =
+  AppPurchasingGoodsReceiptsNewRouteImport.update({
+    id: '/new',
+    path: '/new',
+    getParentRoute: () => AppPurchasingGoodsReceiptsRoute,
+  } as any)
 const AppPurchasingPurchaseOrdersIndexRoute =
   AppPurchasingPurchaseOrdersIndexRouteImport.update({
     id: '/',
@@ -858,7 +893,9 @@ export interface FileRoutesByFullPath {
   '/master-data/suppliers': typeof AppMasterDataSuppliersRouteWithChildren
   '/master-data/uoms': typeof AppMasterDataUomsRouteWithChildren
   '/master-data/warehouses': typeof AppMasterDataWarehousesRouteWithChildren
+  '/purchasing/goods-receipts': typeof AppPurchasingGoodsReceiptsRouteWithChildren
   '/purchasing/purchase-orders': typeof AppPurchasingPurchaseOrdersRouteWithChildren
+  '/purchasing/receiving-discrepancies': typeof AppPurchasingReceivingDiscrepanciesRoute
   '/sales/customer-prices': typeof AppSalesCustomerPricesRouteWithChildren
   '/sales/discounts': typeof AppSalesDiscountsRouteWithChildren
   '/sales/price-lists': typeof AppSalesPriceListsRouteWithChildren
@@ -906,6 +943,8 @@ export interface FileRoutesByFullPath {
   '/master-data/uoms/new': typeof AppMasterDataUomsNewRoute
   '/master-data/warehouses/$warehouseId': typeof AppMasterDataWarehousesWarehouseIdRoute
   '/master-data/warehouses/new': typeof AppMasterDataWarehousesNewRoute
+  '/purchasing/goods-receipts/$goodsReceiptId': typeof AppPurchasingGoodsReceiptsGoodsReceiptIdRoute
+  '/purchasing/goods-receipts/new': typeof AppPurchasingGoodsReceiptsNewRoute
   '/purchasing/purchase-orders/$purchaseOrderId': typeof AppPurchasingPurchaseOrdersPurchaseOrderIdRoute
   '/purchasing/purchase-orders/new': typeof AppPurchasingPurchaseOrdersNewRoute
   '/sales/customer-prices/$customerPriceId': typeof AppSalesCustomerPricesCustomerPriceIdRoute
@@ -938,6 +977,7 @@ export interface FileRoutesByFullPath {
   '/master-data/suppliers/': typeof AppMasterDataSuppliersIndexRoute
   '/master-data/uoms/': typeof AppMasterDataUomsIndexRoute
   '/master-data/warehouses/': typeof AppMasterDataWarehousesIndexRoute
+  '/purchasing/goods-receipts/': typeof AppPurchasingGoodsReceiptsIndexRoute
   '/purchasing/purchase-orders/': typeof AppPurchasingPurchaseOrdersIndexRoute
   '/sales/customer-prices/': typeof AppSalesCustomerPricesIndexRoute
   '/sales/discounts/': typeof AppSalesDiscountsIndexRoute
@@ -960,6 +1000,7 @@ export interface FileRoutesByTo {
   '/finance/simulate': typeof AppFinanceSimulateRoute
   '/finance/workbench': typeof AppFinanceWorkbenchRoute
   '/inventory/serials': typeof AppInventorySerialsRoute
+  '/purchasing/receiving-discrepancies': typeof AppPurchasingReceivingDiscrepanciesRoute
   '/system/settings': typeof AppSystemSettingsRoute
   '/admin/users/$userId': typeof AppAdminUsersUserIdRoute
   '/admin/users/new': typeof AppAdminUsersNewRoute
@@ -1004,6 +1045,8 @@ export interface FileRoutesByTo {
   '/master-data/uoms/new': typeof AppMasterDataUomsNewRoute
   '/master-data/warehouses/$warehouseId': typeof AppMasterDataWarehousesWarehouseIdRoute
   '/master-data/warehouses/new': typeof AppMasterDataWarehousesNewRoute
+  '/purchasing/goods-receipts/$goodsReceiptId': typeof AppPurchasingGoodsReceiptsGoodsReceiptIdRoute
+  '/purchasing/goods-receipts/new': typeof AppPurchasingGoodsReceiptsNewRoute
   '/purchasing/purchase-orders/$purchaseOrderId': typeof AppPurchasingPurchaseOrdersPurchaseOrderIdRoute
   '/purchasing/purchase-orders/new': typeof AppPurchasingPurchaseOrdersNewRoute
   '/sales/customer-prices/$customerPriceId': typeof AppSalesCustomerPricesCustomerPriceIdRoute
@@ -1036,6 +1079,7 @@ export interface FileRoutesByTo {
   '/master-data/suppliers': typeof AppMasterDataSuppliersIndexRoute
   '/master-data/uoms': typeof AppMasterDataUomsIndexRoute
   '/master-data/warehouses': typeof AppMasterDataWarehousesIndexRoute
+  '/purchasing/goods-receipts': typeof AppPurchasingGoodsReceiptsIndexRoute
   '/purchasing/purchase-orders': typeof AppPurchasingPurchaseOrdersIndexRoute
   '/sales/customer-prices': typeof AppSalesCustomerPricesIndexRoute
   '/sales/discounts': typeof AppSalesDiscountsIndexRoute
@@ -1083,7 +1127,9 @@ export interface FileRoutesById {
   '/_app/master-data/suppliers': typeof AppMasterDataSuppliersRouteWithChildren
   '/_app/master-data/uoms': typeof AppMasterDataUomsRouteWithChildren
   '/_app/master-data/warehouses': typeof AppMasterDataWarehousesRouteWithChildren
+  '/_app/purchasing/goods-receipts': typeof AppPurchasingGoodsReceiptsRouteWithChildren
   '/_app/purchasing/purchase-orders': typeof AppPurchasingPurchaseOrdersRouteWithChildren
+  '/_app/purchasing/receiving-discrepancies': typeof AppPurchasingReceivingDiscrepanciesRoute
   '/_app/sales/customer-prices': typeof AppSalesCustomerPricesRouteWithChildren
   '/_app/sales/discounts': typeof AppSalesDiscountsRouteWithChildren
   '/_app/sales/price-lists': typeof AppSalesPriceListsRouteWithChildren
@@ -1131,6 +1177,8 @@ export interface FileRoutesById {
   '/_app/master-data/uoms/new': typeof AppMasterDataUomsNewRoute
   '/_app/master-data/warehouses/$warehouseId': typeof AppMasterDataWarehousesWarehouseIdRoute
   '/_app/master-data/warehouses/new': typeof AppMasterDataWarehousesNewRoute
+  '/_app/purchasing/goods-receipts/$goodsReceiptId': typeof AppPurchasingGoodsReceiptsGoodsReceiptIdRoute
+  '/_app/purchasing/goods-receipts/new': typeof AppPurchasingGoodsReceiptsNewRoute
   '/_app/purchasing/purchase-orders/$purchaseOrderId': typeof AppPurchasingPurchaseOrdersPurchaseOrderIdRoute
   '/_app/purchasing/purchase-orders/new': typeof AppPurchasingPurchaseOrdersNewRoute
   '/_app/sales/customer-prices/$customerPriceId': typeof AppSalesCustomerPricesCustomerPriceIdRoute
@@ -1163,6 +1211,7 @@ export interface FileRoutesById {
   '/_app/master-data/suppliers/': typeof AppMasterDataSuppliersIndexRoute
   '/_app/master-data/uoms/': typeof AppMasterDataUomsIndexRoute
   '/_app/master-data/warehouses/': typeof AppMasterDataWarehousesIndexRoute
+  '/_app/purchasing/goods-receipts/': typeof AppPurchasingGoodsReceiptsIndexRoute
   '/_app/purchasing/purchase-orders/': typeof AppPurchasingPurchaseOrdersIndexRoute
   '/_app/sales/customer-prices/': typeof AppSalesCustomerPricesIndexRoute
   '/_app/sales/discounts/': typeof AppSalesDiscountsIndexRoute
@@ -1210,7 +1259,9 @@ export interface FileRouteTypes {
     | '/master-data/suppliers'
     | '/master-data/uoms'
     | '/master-data/warehouses'
+    | '/purchasing/goods-receipts'
     | '/purchasing/purchase-orders'
+    | '/purchasing/receiving-discrepancies'
     | '/sales/customer-prices'
     | '/sales/discounts'
     | '/sales/price-lists'
@@ -1258,6 +1309,8 @@ export interface FileRouteTypes {
     | '/master-data/uoms/new'
     | '/master-data/warehouses/$warehouseId'
     | '/master-data/warehouses/new'
+    | '/purchasing/goods-receipts/$goodsReceiptId'
+    | '/purchasing/goods-receipts/new'
     | '/purchasing/purchase-orders/$purchaseOrderId'
     | '/purchasing/purchase-orders/new'
     | '/sales/customer-prices/$customerPriceId'
@@ -1290,6 +1343,7 @@ export interface FileRouteTypes {
     | '/master-data/suppliers/'
     | '/master-data/uoms/'
     | '/master-data/warehouses/'
+    | '/purchasing/goods-receipts/'
     | '/purchasing/purchase-orders/'
     | '/sales/customer-prices/'
     | '/sales/discounts/'
@@ -1312,6 +1366,7 @@ export interface FileRouteTypes {
     | '/finance/simulate'
     | '/finance/workbench'
     | '/inventory/serials'
+    | '/purchasing/receiving-discrepancies'
     | '/system/settings'
     | '/admin/users/$userId'
     | '/admin/users/new'
@@ -1356,6 +1411,8 @@ export interface FileRouteTypes {
     | '/master-data/uoms/new'
     | '/master-data/warehouses/$warehouseId'
     | '/master-data/warehouses/new'
+    | '/purchasing/goods-receipts/$goodsReceiptId'
+    | '/purchasing/goods-receipts/new'
     | '/purchasing/purchase-orders/$purchaseOrderId'
     | '/purchasing/purchase-orders/new'
     | '/sales/customer-prices/$customerPriceId'
@@ -1388,6 +1445,7 @@ export interface FileRouteTypes {
     | '/master-data/suppliers'
     | '/master-data/uoms'
     | '/master-data/warehouses'
+    | '/purchasing/goods-receipts'
     | '/purchasing/purchase-orders'
     | '/sales/customer-prices'
     | '/sales/discounts'
@@ -1434,7 +1492,9 @@ export interface FileRouteTypes {
     | '/_app/master-data/suppliers'
     | '/_app/master-data/uoms'
     | '/_app/master-data/warehouses'
+    | '/_app/purchasing/goods-receipts'
     | '/_app/purchasing/purchase-orders'
+    | '/_app/purchasing/receiving-discrepancies'
     | '/_app/sales/customer-prices'
     | '/_app/sales/discounts'
     | '/_app/sales/price-lists'
@@ -1482,6 +1542,8 @@ export interface FileRouteTypes {
     | '/_app/master-data/uoms/new'
     | '/_app/master-data/warehouses/$warehouseId'
     | '/_app/master-data/warehouses/new'
+    | '/_app/purchasing/goods-receipts/$goodsReceiptId'
+    | '/_app/purchasing/goods-receipts/new'
     | '/_app/purchasing/purchase-orders/$purchaseOrderId'
     | '/_app/purchasing/purchase-orders/new'
     | '/_app/sales/customer-prices/$customerPriceId'
@@ -1514,6 +1576,7 @@ export interface FileRouteTypes {
     | '/_app/master-data/suppliers/'
     | '/_app/master-data/uoms/'
     | '/_app/master-data/warehouses/'
+    | '/_app/purchasing/goods-receipts/'
     | '/_app/purchasing/purchase-orders/'
     | '/_app/sales/customer-prices/'
     | '/_app/sales/discounts/'
@@ -1797,11 +1860,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppMasterDataWarehousesRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/purchasing/goods-receipts': {
+      id: '/_app/purchasing/goods-receipts'
+      path: '/purchasing/goods-receipts'
+      fullPath: '/purchasing/goods-receipts'
+      preLoaderRoute: typeof AppPurchasingGoodsReceiptsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/purchasing/purchase-orders': {
       id: '/_app/purchasing/purchase-orders'
       path: '/purchasing/purchase-orders'
       fullPath: '/purchasing/purchase-orders'
       preLoaderRoute: typeof AppPurchasingPurchaseOrdersRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/purchasing/receiving-discrepancies': {
+      id: '/_app/purchasing/receiving-discrepancies'
+      path: '/purchasing/receiving-discrepancies'
+      fullPath: '/purchasing/receiving-discrepancies'
+      preLoaderRoute: typeof AppPurchasingReceivingDiscrepanciesRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/sales/customer-prices': {
@@ -2294,6 +2371,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppMasterDataWarehousesNewRouteImport
       parentRoute: typeof AppMasterDataWarehousesRoute
     }
+    '/_app/purchasing/goods-receipts/': {
+      id: '/_app/purchasing/goods-receipts/'
+      path: '/'
+      fullPath: '/purchasing/goods-receipts/'
+      preLoaderRoute: typeof AppPurchasingGoodsReceiptsIndexRouteImport
+      parentRoute: typeof AppPurchasingGoodsReceiptsRoute
+    }
+    '/_app/purchasing/goods-receipts/$goodsReceiptId': {
+      id: '/_app/purchasing/goods-receipts/$goodsReceiptId'
+      path: '/$goodsReceiptId'
+      fullPath: '/purchasing/goods-receipts/$goodsReceiptId'
+      preLoaderRoute: typeof AppPurchasingGoodsReceiptsGoodsReceiptIdRouteImport
+      parentRoute: typeof AppPurchasingGoodsReceiptsRoute
+    }
+    '/_app/purchasing/goods-receipts/new': {
+      id: '/_app/purchasing/goods-receipts/new'
+      path: '/new'
+      fullPath: '/purchasing/goods-receipts/new'
+      preLoaderRoute: typeof AppPurchasingGoodsReceiptsNewRouteImport
+      parentRoute: typeof AppPurchasingGoodsReceiptsRoute
+    }
     '/_app/purchasing/purchase-orders/': {
       id: '/_app/purchasing/purchase-orders/'
       path: '/'
@@ -2784,6 +2882,25 @@ const AppMasterDataWarehousesRouteWithChildren =
     AppMasterDataWarehousesRouteChildren,
   )
 
+interface AppPurchasingGoodsReceiptsRouteChildren {
+  AppPurchasingGoodsReceiptsGoodsReceiptIdRoute: typeof AppPurchasingGoodsReceiptsGoodsReceiptIdRoute
+  AppPurchasingGoodsReceiptsNewRoute: typeof AppPurchasingGoodsReceiptsNewRoute
+  AppPurchasingGoodsReceiptsIndexRoute: typeof AppPurchasingGoodsReceiptsIndexRoute
+}
+
+const AppPurchasingGoodsReceiptsRouteChildren: AppPurchasingGoodsReceiptsRouteChildren =
+  {
+    AppPurchasingGoodsReceiptsGoodsReceiptIdRoute:
+      AppPurchasingGoodsReceiptsGoodsReceiptIdRoute,
+    AppPurchasingGoodsReceiptsNewRoute: AppPurchasingGoodsReceiptsNewRoute,
+    AppPurchasingGoodsReceiptsIndexRoute: AppPurchasingGoodsReceiptsIndexRoute,
+  }
+
+const AppPurchasingGoodsReceiptsRouteWithChildren =
+  AppPurchasingGoodsReceiptsRoute._addFileChildren(
+    AppPurchasingGoodsReceiptsRouteChildren,
+  )
+
 interface AppPurchasingPurchaseOrdersRouteChildren {
   AppPurchasingPurchaseOrdersPurchaseOrderIdRoute: typeof AppPurchasingPurchaseOrdersPurchaseOrderIdRoute
   AppPurchasingPurchaseOrdersNewRoute: typeof AppPurchasingPurchaseOrdersNewRoute
@@ -2891,7 +3008,9 @@ interface AppRouteChildren {
   AppMasterDataSuppliersRoute: typeof AppMasterDataSuppliersRouteWithChildren
   AppMasterDataUomsRoute: typeof AppMasterDataUomsRouteWithChildren
   AppMasterDataWarehousesRoute: typeof AppMasterDataWarehousesRouteWithChildren
+  AppPurchasingGoodsReceiptsRoute: typeof AppPurchasingGoodsReceiptsRouteWithChildren
   AppPurchasingPurchaseOrdersRoute: typeof AppPurchasingPurchaseOrdersRouteWithChildren
+  AppPurchasingReceivingDiscrepanciesRoute: typeof AppPurchasingReceivingDiscrepanciesRoute
   AppSalesCustomerPricesRoute: typeof AppSalesCustomerPricesRouteWithChildren
   AppSalesDiscountsRoute: typeof AppSalesDiscountsRouteWithChildren
   AppSalesPriceListsRoute: typeof AppSalesPriceListsRouteWithChildren
@@ -2939,8 +3058,11 @@ const AppRouteChildren: AppRouteChildren = {
   AppMasterDataSuppliersRoute: AppMasterDataSuppliersRouteWithChildren,
   AppMasterDataUomsRoute: AppMasterDataUomsRouteWithChildren,
   AppMasterDataWarehousesRoute: AppMasterDataWarehousesRouteWithChildren,
+  AppPurchasingGoodsReceiptsRoute: AppPurchasingGoodsReceiptsRouteWithChildren,
   AppPurchasingPurchaseOrdersRoute:
     AppPurchasingPurchaseOrdersRouteWithChildren,
+  AppPurchasingReceivingDiscrepanciesRoute:
+    AppPurchasingReceivingDiscrepanciesRoute,
   AppSalesCustomerPricesRoute: AppSalesCustomerPricesRouteWithChildren,
   AppSalesDiscountsRoute: AppSalesDiscountsRouteWithChildren,
   AppSalesPriceListsRoute: AppSalesPriceListsRouteWithChildren,

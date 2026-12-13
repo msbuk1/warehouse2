@@ -33,6 +33,7 @@ from sqlalchemy.orm import Mapped, mapped_column, object_session, relationship
 
 from app.domains.finance.dimensions.models import Dimension, DimensionValue, read_dimension_map
 from app.domains.platform.money import Money
+from app.domains.platform.quantity import Quantity
 from app.models.base import Base, MasterDataMixin, TimestampMixin, master_data_table_args
 
 if TYPE_CHECKING:
@@ -278,6 +279,16 @@ class CompanyAccountingSetting(Base, TimestampMixin):
         ),
         nullable=True,
     )
+    # Goods-receipt over-receipt tolerance (P2P-11, ADR-0034; feature 10 owns
+    # this home/default): a cumulative received quantity may exceed the
+    # ordered-minus-closed quantity by more than both values before a
+    # quantity discrepancy is raised. The receipt still posts either way.
+    over_receipt_tolerance_percent: Mapped[Decimal] = mapped_column(
+        Money, nullable=False, default=Decimal("0"), server_default=text("0")
+    )
+    over_receipt_tolerance_quantity: Mapped[Decimal] = mapped_column(
+        Quantity, nullable=False, default=Decimal("0"), server_default=text("0")
+    )
     # Payment-run origin details (X-35, consumed by feature 24).
     payment_run_sun: Mapped[str | None] = mapped_column(String(10), nullable=True)
     originating_sort_code: Mapped[str | None] = mapped_column(String(20), nullable=True)
@@ -296,6 +307,13 @@ class CompanyAccountingSetting(Base, TimestampMixin):
         CheckConstraint("id = 1", name="singleton_row"),
         CheckConstraint("fiscal_year_start_month BETWEEN 1 AND 12", name="start_month_range"),
         CheckConstraint("ap_cutoff_days >= 0", name="ap_cutoff_days_non_negative"),
+        CheckConstraint(
+            "over_receipt_tolerance_percent >= 0", name="over_receipt_tolerance_percent_range"
+        ),
+        CheckConstraint(
+            "over_receipt_tolerance_quantity >= 0",
+            name="over_receipt_tolerance_quantity_non_negative",
+        ),
         CheckConstraint("version >= 1", name="version_positive"),
         CheckConstraint("length(btrim(created_by)) > 0", name="created_by_present"),
         CheckConstraint("length(btrim(updated_by)) > 0", name="updated_by_present"),

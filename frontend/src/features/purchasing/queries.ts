@@ -2,6 +2,8 @@ import { queryOptions, type QueryClient } from "@tanstack/react-query";
 
 import {
   cancelPurchaseOrder,
+  closeShortPurchaseOrder,
+  closeShortPurchaseOrderLine,
   confirmPurchaseOrder,
   createPurchaseOrder,
   enterPurchaseOrder,
@@ -122,6 +124,29 @@ export async function cancelPurchaseOrderAndInvalidate(
   queryClient.setQueryData(purchasingKeys.detail(purchaseOrderId), cancelled);
   invalidatePurchasing(queryClient, purchaseOrderId);
   return cancelled;
+}
+
+export async function closeShortPurchaseOrderAndInvalidate(
+  queryClient: QueryClient,
+  purchaseOrderId: string,
+  reason: string,
+): Promise<ApiResult<PurchaseOrderOut>> {
+  const closed = await closeShortPurchaseOrder(purchaseOrderId, reason);
+  queryClient.setQueryData(purchasingKeys.detail(purchaseOrderId), closed);
+  invalidatePurchasing(queryClient, purchaseOrderId);
+  return closed;
+}
+
+export async function closeShortPurchaseOrderLineAndInvalidate(
+  queryClient: QueryClient,
+  purchaseOrderId: string,
+  lineId: string,
+  reason: string,
+): Promise<ApiResult<PurchaseOrderOut>> {
+  const closed = await closeShortPurchaseOrderLine(purchaseOrderId, lineId, reason);
+  queryClient.setQueryData(purchasingKeys.detail(purchaseOrderId), closed);
+  invalidatePurchasing(queryClient, purchaseOrderId);
+  return closed;
 }
 
 export { etagFor };

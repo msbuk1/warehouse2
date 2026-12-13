@@ -991,6 +991,157 @@ class PurchaseOrderService:
         self._session.flush()
         return self._load(order.id)
 
+    # -- goods receipt progress (feature 10, P2P-09..12) ------------------------------
+    #
+    # Feature 10 posting must never write ``purchase_order*`` rows or
+    # ``product_warehouse.on_order_qty`` directly (one aggregate, one write
+    # path, X-12). It locks the order through ``lock_for_receipt`` for
+    # validation, posts stock and the GRNI journal, then calls
+    # ``record_receipt_progress`` inside the same transaction: this method is
+    # the only place receipt quantities move the PO counters, on-order
+    # quantities and the 30/40/50 status.
+
+    def lock_for_receipt(
+        self, purchase_order_id: uuid.UUID
+    ) -> tuple[PurchaseOrder, builtins.list[PurchaseOrderLine], builtins.list[PurchaseOrderCharge]]:
+        """Row-lock an order's header/lines/charges for a goods receipt."""
+
+        return self._lock(purchase_order_id)
+
+    def record_receipt_progress(
+        self,
+        actor: str | ActorContext,
+        purchase_order_id: uuid.UUID,
+        *,
+        deltas: dict[uuid.UUID, Decimal],
+        request_id: str | None = None,
+        goods_receipt_number: str | None = None,
+    ) -> PurchaseOrder:
+        """Apply signed received-quantity deltas and roll the order status.
+
+        Positive deltas record a receipt (feature 10 posting); negative
+        deltas record its reversal. On-order quantities for stock lines move
+        by the change in open quantity (``quantity`` minus received minus
+        closed-short), capped at zero open, so an over-receipt never drives
+        on-order negative and a reversal never restores more than the open
+        quantity it reopens. The status becomes 50 when every line's
+        received plus closed-short meets the ordered quantity, 40 while any
+        received quantity remains, and otherwise returns to 30.
+        """
+
+        login, _user_id, _permissions = _actor_parts(self._session, actor)
+        order, lines, _charges = self._lock(purchase_order_id)
+        if order.status not in (30, 40, 50):
+            raise ConflictError(
+                f"A purchase order at status {order.status} ({order.status_label}) cannot "
+                "record receipt progress.",
+                details={"field": "status", "reason": "not_receivable"},
+            )
+        assert order.warehouse_id is not None
+        previous_status = order.status
+        by_id = {line.id: line for line in lines}
+        on_order_deltas: dict[tuple[uuid.UUID, uuid.UUID], Decimal] = {}
+        applied: builtins.list[dict[str, Any]] = []
+        for line_id in sorted(
+            deltas, key=lambda value: by_id[value].line_number if value in by_id else 0
+        ):
+            delta = deltas[line_id]
+            if delta == 0:
+                continue
+            line = by_id.get(line_id)
+            if line is None:
+                raise NotFoundError("Purchase order line not found.")
+            before_received = line.quantity_received
+            after_received = before_received + delta
+            if after_received < 0:
+                raise UnprocessableError(
+                    f"Purchase order line {line.line_number}: received quantity would go "
+                    f"negative ({before_received} + {delta}).",
+                    details={"field": "quantity_received", "reason": "received_negative"},
+                )
+            if line.is_stock_line:
+                if delta > 0:
+                    moved = min(delta, max(line.open_quantity, ZERO))
+                    if moved:
+                        key = (line.product_id, order.warehouse_id)
+                        on_order_deltas[key] = on_order_deltas.get(key, ZERO) - moved
+                else:
+                    open_after = line.quantity - after_received - line.quantity_closed
+                    moved = min(-delta, max(open_after, ZERO))
+                    if moved:
+                        key = (line.product_id, order.warehouse_id)
+                        on_order_deltas[key] = on_order_deltas.get(key, ZERO) + moved
+            line.quantity_received = after_received
+            applied.append(
+                {
+                    "line_id": str(line.id),
+                    "line_number": line.line_number,
+                    "quantity_received_before": str(before_received),
+                    "quantity_received_after": str(after_received),
+                    "delta": str(delta),
+                }
+            )
+        if lines and all(
+            line.quantity_received + line.quantity_closed >= line.quantity for line in lines
+        ):
+            order.status = 50
+        elif any(line.quantity_received > 0 for line in lines):
+            order.status = 40
+        else:
+            order.status = 30
+        if on_order_deltas:
+            self._apply_on_order_deltas(on_order_deltas, login=login)
+        order.version += 1
+        order.updated_by = login
+        self._session.flush()
+        self._audit.record(
+            actor=login,
+            action="purchase_order.receipt_recorded"
+            if any(item["delta"].startswith("-") is False for item in applied)
+            else "purchase_order.receipt_reversed",
+            entity_type="purchase_order",
+            entity_id=str(order.id),
+            before={"status": previous_status},
+            after={
+                "status": order.status,
+                "goods_receipt_number": goods_receipt_number,
+                "lines": applied,
+            },
+            source_document_type="GOODS_RECEIPT" if goods_receipt_number else None,
+            source_document_id=goods_receipt_number,
+            request_id=request_id,
+        )
+        if order.status != previous_status:
+            self._audit.record_state_change(
+                actor=login,
+                entity_type="purchase_order",
+                entity_id=str(order.id),
+                from_status=previous_status,
+                to_status=order.status,
+                action="purchase_order.receipt_status_changed",
+                source_document_type="GOODS_RECEIPT" if goods_receipt_number else None,
+                source_document_id=goods_receipt_number,
+                request_id=request_id,
+            )
+        self._outbox.add(
+            event_type="PurchaseOrderReceiptProgress",
+            aggregate_type="purchase_order",
+            aggregate_id=str(order.id),
+            payload={
+                "document_number": order.document_number,
+                "status": order.status,
+                "goods_receipt_number": goods_receipt_number,
+                "lines": applied,
+            },
+            deduplication_key=(
+                f"purchase-order-receipt-progress:{goods_receipt_number}:{order.id}:{order.version}"
+                if goods_receipt_number
+                else f"purchase-order-receipt-progress:{order.id}:{order.version}"
+            ),
+        )
+        self._session.flush()
+        return self._load(order.id)
+
     # -- internal: loading / locking ---------------------------------------------------
 
     def _load(self, purchase_order_id: uuid.UUID) -> PurchaseOrder:

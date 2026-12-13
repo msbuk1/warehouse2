@@ -318,6 +318,14 @@ PERMISSION_CATALOGUE: tuple[PermissionDefinition, ...] = (
     PermissionDefinition(
         "purchasing:receipt:edit", "purchasing", "Edit goods receipts", "Edit goods receipts."
     ),
+    # Goods-receipt reversal (feature 10, P2P-15): posted receipts are never
+    # edited or deleted, so reversal is its own scope beside view/create.
+    PermissionDefinition(
+        "purchasing:receipt:reverse",
+        "purchasing",
+        "Reverse goods receipts",
+        "Reverse a posted goods receipt, its stock IN and GRNI journal.",
+    ),
     PermissionDefinition(
         "purchasing:invoice:view",
         "purchasing",
@@ -751,6 +759,7 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "inventory:stock:adjust",
             "inventory:lot:view",
             "purchasing:view",
+            "purchasing:receipt:view",
             "purchasing:invoice:create",
             "reports:view",
         }
@@ -789,7 +798,9 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "accounting:dimension:override",
             "charges:override",
             "purchasing:planned_po:create",
+            "purchasing:receipt:view",
             "purchasing:receipt:create",
+            "purchasing:receipt:reverse",
             "sales:view",
             "sales:order:create",
             "sales:order:confirm",
@@ -827,6 +838,8 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "inventory:lot:view",
             "inventory:lot:edit",
             "inventory:lot:override",
+            "purchasing:receipt:view",
+            "purchasing:receipt:reverse",
             "approvals:view",
             "approvals:decide",
             "stock:post",
@@ -869,6 +882,7 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "inventory:stock:view",
             "inventory:lot:view",
             "purchasing:view",
+            "purchasing:receipt:view",
             "sales:view",
             "sales:pricing:view",
             "partners:view",
@@ -943,7 +957,7 @@ ROLE_DEFINITIONS: tuple[dict[str, object], ...] = (
 
 ROLE_PERMISSION_BUNDLES: dict[str, frozenset[str]] = _ROLE_PERMISSIONS
 
-PERMISSION_CATALOGUE_VERSION = "2026-12-13.1"
+PERMISSION_CATALOGUE_VERSION = "2026-12-13.2"
 
 assert {definition.code for definition in PERMISSION_CATALOGUE} >= BREAK_GLASS_WITHHELD_PERMISSIONS
 

@@ -224,6 +224,8 @@ class AccountingSettingsOut(BaseModel):
     payment_run_sun: str | None
     originating_sort_code: str | None
     originating_account_number: str | None
+    over_receipt_tolerance_percent: Decimal = Decimal("0")
+    over_receipt_tolerance_quantity: Decimal = Decimal("0")
 
 
 class AccountingSettingsUpdateRequest(BaseModel):
@@ -237,6 +239,8 @@ class AccountingSettingsUpdateRequest(BaseModel):
     payment_run_sun: str | None = Field(default=None, max_length=10)
     originating_sort_code: str | None = Field(default=None, max_length=20)
     originating_account_number: str | None = Field(default=None, max_length=30)
+    over_receipt_tolerance_percent: Decimal | None = Field(default=None, ge=0)
+    over_receipt_tolerance_quantity: Decimal | None = Field(default=None, ge=0)
 
 
 class PeriodReopenRequest(BaseModel):

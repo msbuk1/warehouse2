@@ -22,6 +22,9 @@ function NewPurchaseOrderRoute() {
       canConfirm={auth.hasPermission(session, "purchasing:order:confirm")}
       canCancel={auth.hasPermission(session, "purchasing:order:cancel")}
       canOverrideCharges={auth.hasPermission(session, "charges:override")}
+      canReceive={false}
+      canClose={false}
+      canViewReceipts={false}
       buyerLabel={session.user.displayName || session.user.login}
     />
   );

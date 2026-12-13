@@ -166,6 +166,9 @@ export interface AccountingSettingsOut {
   payment_run_sun: string | null;
   originating_sort_code: string | null;
   originating_account_number: string | null;
+  /** Feature 10: over-receipt tolerance (P2P-11), decimal strings. */
+  over_receipt_tolerance_percent?: string;
+  over_receipt_tolerance_quantity?: string;
 }
 
 export interface AccountingSettingsUpdateInput {
@@ -177,6 +180,8 @@ export interface AccountingSettingsUpdateInput {
   payment_run_sun?: string | null;
   originating_sort_code?: string | null;
   originating_account_number?: string | null;
+  over_receipt_tolerance_percent?: string | null;
+  over_receipt_tolerance_quantity?: string | null;
 }
 
 export interface VatRateOut {

@@ -20,6 +20,7 @@ from app.domains.partners import models as partners_models
 from app.domains.platform import models as platform_models
 from app.domains.platform.attachments import models as attachment_models
 from app.domains.purchasing.orders import models as purchase_orders_models
+from app.domains.purchasing.receiving import models as receiving_models
 from app.domains.sales.pricing import models as pricing_models
 from app.domains.warehouse import models as warehouse_models
 from app.models import Base
@@ -39,6 +40,7 @@ _ = stock_models
 _ = lot_models
 _ = pricing_models
 _ = purchase_orders_models
+_ = receiving_models
 _ = documents_models
 
 config = context.config

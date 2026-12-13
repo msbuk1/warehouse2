@@ -88,6 +88,12 @@ if TYPE_CHECKING:
         PurchaseOrderCharge,
         PurchaseOrderLine,
     )
+    from app.domains.purchasing.receiving.models import (
+        GoodsReceipt,
+        GoodsReceiptCharge,
+        GoodsReceiptLine,
+        ReceivingDiscrepancy,
+    )
     from app.domains.sales.pricing.models import (
         CustomerPrice,
         Discount,
@@ -124,6 +130,9 @@ __all__ = [
     "DocumentSequence",
     "DocumentTemplate",
     "FiscalYear",
+    "GoodsReceipt",
+    "GoodsReceiptCharge",
+    "GoodsReceiptLine",
     "IdempotencyKey",
     "ImportBatch",
     "ItemSupplier",
@@ -150,6 +159,7 @@ __all__ = [
     "PurchaseOrder",
     "PurchaseOrderCharge",
     "PurchaseOrderLine",
+    "ReceivingDiscrepancy",
     "RecurringJournal",
     "RecurringJournalLine",
     "RecurringJournalRun",
@@ -194,6 +204,10 @@ _WAREHOUSE_EXPORTS = frozenset({"Location", "ProductWarehouse", "Warehouse"})
 _PRICING_EXPORTS = frozenset({"CustomerPrice", "Discount", "PriceList", "PriceListLine"})
 
 _PURCHASING_EXPORTS = frozenset({"PurchaseOrder", "PurchaseOrderCharge", "PurchaseOrderLine"})
+
+_RECEIVING_EXPORTS = frozenset(
+    {"GoodsReceipt", "GoodsReceiptCharge", "GoodsReceiptLine", "ReceivingDiscrepancy"}
+)
 
 _PARTNER_EXPORTS = frozenset(
     {
@@ -285,6 +299,10 @@ def __getattr__(name: str) -> Any:
         from app.domains.partners import models as partner_models
 
         return getattr(partner_models, name)
+    if name in _RECEIVING_EXPORTS:
+        from app.domains.purchasing.receiving import models as receiving_models
+
+        return getattr(receiving_models, name)
     if name in _PURCHASING_EXPORTS:
         from app.domains.purchasing.orders import models as purchasing_models
 

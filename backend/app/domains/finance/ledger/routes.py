@@ -608,6 +608,8 @@ def update_accounting_settings(
             if "originating_account_number" in payload.model_fields_set
             else UNSET
         ),
+        over_receipt_tolerance_percent=payload.over_receipt_tolerance_percent,
+        over_receipt_tolerance_quantity=payload.over_receipt_tolerance_quantity,
         request_id=request_id(request),
     )
     result = AccountingSettingsOut.model_validate(row)

@@ -2897,6 +2897,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/goods-receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List goods receipts */
+        get: operations["list_goods_receipts_api_v1_goods_receipts_get"];
+        put?: never;
+        /** Post a goods receipt */
+        post: operations["create_goods_receipt_api_v1_goods_receipts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/goods-receipts/{goods_receipt_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one goods receipt */
+        get: operations["get_goods_receipt_api_v1_goods_receipts__goods_receipt_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/goods-receipts/{goods_receipt_id}/reverse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reverse a posted goods receipt */
+        post: operations["reverse_goods_receipt_api_v1_goods_receipts__goods_receipt_id__reverse_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/receiving-discrepancies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List receiving discrepancies */
+        get: operations["list_receiving_discrepancies_api_v1_receiving_discrepancies_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/price-lists": {
         parameters: {
             query?: never;
@@ -3186,6 +3255,16 @@ export interface components {
             originating_sort_code: string | null;
             /** Originating Account Number */
             originating_account_number: string | null;
+            /**
+             * Over Receipt Tolerance Percent
+             * @default 0
+             */
+            over_receipt_tolerance_percent: string;
+            /**
+             * Over Receipt Tolerance Quantity
+             * @default 0
+             */
+            over_receipt_tolerance_quantity: string;
         };
         /**
          * AccountingSettingsUpdateRequest
@@ -3208,6 +3287,10 @@ export interface components {
             originating_sort_code?: string | null;
             /** Originating Account Number */
             originating_account_number?: string | null;
+            /** Over Receipt Tolerance Percent */
+            over_receipt_tolerance_percent?: number | string | null;
+            /** Over Receipt Tolerance Quantity */
+            over_receipt_tolerance_quantity?: number | string | null;
         };
         /** ActiveBreakGlassOut */
         ActiveBreakGlassOut: {
@@ -5063,6 +5146,315 @@ export interface components {
             /** Template Id */
             template_id?: string | null;
         };
+        /**
+         * GoodsReceiptChargeOut
+         * @description One recalculated receipt-level charge (stored, not posted).
+         */
+        GoodsReceiptChargeOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Line Number */
+            line_number: number;
+            /** Charge Definition Id */
+            charge_definition_id: string | null;
+            /** Definition Code */
+            definition_code: string;
+            /** Definition Name */
+            definition_name: string | null;
+            /** Side */
+            side: string;
+            /** Basis */
+            basis: string;
+            /** Applies Per */
+            applies_per: string;
+            /** Rate */
+            rate: string;
+            /** Basis Quantity */
+            basis_quantity: string;
+            /** Amount */
+            amount: string;
+            /** Vat Code Id */
+            vat_code_id: string | null;
+            /** Vat Rate Pct */
+            vat_rate_pct: string | null;
+            /** Account Role */
+            account_role: string;
+            /** Resolved Account Id */
+            resolved_account_id: string | null;
+            /** Determination Rule Id */
+            determination_rule_id: string | null;
+            /** Source Charge Id */
+            source_charge_id: string | null;
+            /** Source Purchase Order Charge Id */
+            source_purchase_order_charge_id?: string | null;
+            /** Source Fulfilment Type */
+            source_fulfilment_type: string | null;
+            /** Source Fulfilment Id */
+            source_fulfilment_id: string | null;
+            /** Is Overridden */
+            is_overridden: boolean;
+            /** Effective Amount */
+            effective_amount: string;
+            /** Vat Amount */
+            vat_amount: string;
+            /** Gross Amount */
+            gross_amount: string;
+        };
+        /**
+         * GoodsReceiptCreateRequest
+         * @description Post a goods receipt against one confirmed/partial PO.
+         */
+        GoodsReceiptCreateRequest: {
+            /**
+             * Purchase Order Id
+             * Format: uuid
+             */
+            purchase_order_id: string;
+            /** Receipt Date */
+            receipt_date?: string | null;
+            /** Reference */
+            reference?: string | null;
+            /** Lines */
+            lines: components["schemas"]["GoodsReceiptLineRequest"][];
+        };
+        /**
+         * GoodsReceiptLineOut
+         * @description One received line with its PO-line lineage and cost snapshot.
+         */
+        GoodsReceiptLineOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Line Number */
+            line_number: number;
+            /**
+             * Purchase Order Line Id
+             * Format: uuid
+             */
+            purchase_order_line_id: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Product Sku */
+            product_sku: string;
+            /** Product Description */
+            product_description: string;
+            /** Product Type Code */
+            product_type_code: string;
+            /**
+             * Uom Id
+             * Format: uuid
+             */
+            uom_id: string;
+            /** Uom Code */
+            uom_code: string;
+            /** Quantity */
+            quantity: string;
+            /** Unit Cost */
+            unit_cost: string;
+            /** Line Net Amount */
+            line_net_amount: string;
+            /** Ordered Quantity */
+            ordered_quantity: string;
+            /** Quantity Received Before */
+            quantity_received_before: string;
+            /** Quantity Received After */
+            quantity_received_after: string;
+            /** Is Stock Line */
+            is_stock_line: boolean;
+            /** Location Id */
+            location_id: string | null;
+            /** Lot Id */
+            lot_id: string | null;
+            /** Lot Number */
+            lot_number: string | null;
+            /** Expiry Date */
+            expiry_date: string | null;
+            /** Serial Number */
+            serial_number: string | null;
+            /** Stock Document Line Id */
+            stock_document_line_id: string | null;
+        };
+        /**
+         * GoodsReceiptLineRequest
+         * @description One received line against a PO line (lot/serial per feature 08).
+         */
+        GoodsReceiptLineRequest: {
+            /**
+             * Purchase Order Line Id
+             * Format: uuid
+             */
+            purchase_order_line_id: string;
+            /** Quantity */
+            quantity: number | string;
+            /** Location Id */
+            location_id?: string | null;
+            /** Unit Cost */
+            unit_cost?: number | string | null;
+            /** Lot Number */
+            lot_number?: string | null;
+            /** Expiry Date */
+            expiry_date?: string | null;
+            /** Serial Number */
+            serial_number?: string | null;
+            /** Discrepancy Type */
+            discrepancy_type?: ("CONDITION" | "WRONG_ITEM") | null;
+            /** Discrepancy Notes */
+            discrepancy_notes?: string | null;
+            /** Evidence Reference */
+            evidence_reference?: string | null;
+        };
+        /**
+         * GoodsReceiptListOut
+         * @description One list row: header and totals (no lines).
+         */
+        GoodsReceiptListOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Document Number */
+            document_number: string;
+            /** Status */
+            status: number;
+            /** Status Label */
+            status_label: string;
+            /** Version */
+            version: number;
+            /**
+             * Purchase Order Id
+             * Format: uuid
+             */
+            purchase_order_id: string;
+            /** Purchase Order Number */
+            purchase_order_number?: string | null;
+            /** Supplier Id */
+            supplier_id: string | null;
+            /** Warehouse Id */
+            warehouse_id: string | null;
+            /**
+             * Receipt Date
+             * Format: date
+             */
+            receipt_date: string;
+            /** Reference */
+            reference: string | null;
+            /** Stock Document Id */
+            stock_document_id: string | null;
+            /** Journal Entry Id */
+            journal_entry_id: string | null;
+            /** Total Quantity */
+            total_quantity: string;
+            /** Receipt Net Total */
+            receipt_net_total: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * GoodsReceiptOut
+         * @description A posted goods receipt with lines, charges and discrepancies.
+         */
+        GoodsReceiptOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Document Type */
+            document_type: string;
+            /** Document Number */
+            document_number: string;
+            /** Status */
+            status: number;
+            /** Status Label */
+            status_label: string;
+            /** Version */
+            version: number;
+            /** Currency Code */
+            currency_code: string;
+            /**
+             * Purchase Order Id
+             * Format: uuid
+             */
+            purchase_order_id: string;
+            /** Purchase Order Number */
+            purchase_order_number?: string | null;
+            /** Supplier Id */
+            supplier_id: string | null;
+            /** Warehouse Id */
+            warehouse_id: string | null;
+            /**
+             * Receipt Date
+             * Format: date
+             */
+            receipt_date: string;
+            /** Reference */
+            reference: string | null;
+            /** Stock Document Id */
+            stock_document_id: string | null;
+            /** Journal Entry Id */
+            journal_entry_id: string | null;
+            /** Reversal Stock Document Id */
+            reversal_stock_document_id: string | null;
+            /** Reversal Journal Entry Id */
+            reversal_journal_entry_id: string | null;
+            /** Reversed By */
+            reversed_by: string | null;
+            /** Reversed At */
+            reversed_at: string | null;
+            /** Total Quantity */
+            total_quantity: string;
+            /** Receipt Net Total */
+            receipt_net_total: string;
+            /** Created By */
+            created_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Lines */
+            lines?: components["schemas"]["GoodsReceiptLineOut"][];
+            /** Charges */
+            charges?: components["schemas"]["GoodsReceiptChargeOut"][];
+            /** Discrepancies */
+            discrepancies?: components["schemas"]["ReceivingDiscrepancyOut"][];
+        };
+        /**
+         * GoodsReceiptPageOut
+         * @description List envelope for goods receipts.
+         */
+        GoodsReceiptPageOut: {
+            /** Data */
+            data: components["schemas"]["GoodsReceiptListOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
+        /**
+         * GoodsReceiptReverseRequest
+         * @description Empty body for the reverse command.
+         */
+        GoodsReceiptReverseRequest: Record<string, never>;
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -7624,6 +8016,73 @@ export interface components {
              * Format: date-time
              */
             reauthenticated_until: string;
+        };
+        /**
+         * ReceivingDiscrepancyOut
+         * @description One informational receiving discrepancy (P2P-14).
+         */
+        ReceivingDiscrepancyOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Goods Receipt Id
+             * Format: uuid
+             */
+            goods_receipt_id: string;
+            /** Goods Receipt Number */
+            goods_receipt_number?: string | null;
+            /** Goods Receipt Status */
+            goods_receipt_status?: number | null;
+            /** Goods Receipt Line Id */
+            goods_receipt_line_id: string | null;
+            /**
+             * Purchase Order Id
+             * Format: uuid
+             */
+            purchase_order_id: string;
+            /** Purchase Order Number */
+            purchase_order_number?: string | null;
+            /** Purchase Order Line Id */
+            purchase_order_line_id: string | null;
+            /** Product Id */
+            product_id: string | null;
+            /** Discrepancy Type */
+            discrepancy_type: string;
+            /** Status */
+            status: string;
+            /** Ordered Quantity */
+            ordered_quantity: string | null;
+            /** Received Quantity */
+            received_quantity: string | null;
+            /** Quantity Variance */
+            quantity_variance: string | null;
+            /** Expected Unit Cost */
+            expected_unit_cost: string | null;
+            /** Recorded Unit Cost */
+            recorded_unit_cost: string | null;
+            /** Notes */
+            notes: string;
+            /** Evidence Reference */
+            evidence_reference: string | null;
+            /** Recorded By */
+            recorded_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * ReceivingDiscrepancyPageOut
+         * @description List envelope for receiving discrepancies.
+         */
+        ReceivingDiscrepancyPageOut: {
+            /** Data */
+            data: components["schemas"]["ReceivingDiscrepancyOut"][];
+            pagination: components["schemas"]["PageMeta"];
         };
         /**
          * ReconciliationOut
@@ -17532,6 +17991,199 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_goods_receipts_api_v1_goods_receipts_get: {
+        parameters: {
+            query?: {
+                purchase_order_id?: string | null;
+                supplier_id?: string | null;
+                warehouse_id?: string | null;
+                status?: number | null;
+                search?: string | null;
+                date_from?: string | null;
+                date_to?: string | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoodsReceiptPageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_goods_receipt_api_v1_goods_receipts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoodsReceiptCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoodsReceiptOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_goods_receipt_api_v1_goods_receipts__goods_receipt_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                goods_receipt_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoodsReceiptOut"];
+                };
+            };
+            /** @description Goods receipt not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reverse_goods_receipt_api_v1_goods_receipts__goods_receipt_id__reverse_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                goods_receipt_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["GoodsReceiptReverseRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoodsReceiptOut"];
+                };
+            };
+            /** @description Goods receipt not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_receiving_discrepancies_api_v1_receiving_discrepancies_get: {
+        parameters: {
+            query?: {
+                status?: string | null;
+                discrepancy_type?: string | null;
+                purchase_order_id?: string | null;
+                date_from?: string | null;
+                date_to?: string | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceivingDiscrepancyPageOut"];
+                };
             };
             /** @description Validation Error */
             422: {

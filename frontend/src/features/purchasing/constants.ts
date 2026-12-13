@@ -14,6 +14,7 @@ export const PO_CREATE_PERMISSION = "purchasing:order:create";
 export const PO_EDIT_PERMISSION = "purchasing:order:edit";
 export const PO_CONFIRM_PERMISSION = "purchasing:order:confirm";
 export const PO_CANCEL_PERMISSION = "purchasing:order:cancel";
+export const PO_CLOSE_PERMISSION = "purchasing:order:close";
 
 export type PurchaseOrderStatus = 10 | 20 | 30 | 40 | 50 | 90 | 99;
 
