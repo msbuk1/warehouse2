@@ -896,7 +896,7 @@ sequenceDiagram
 | DEC-13 | Stock count direct adjustment vs approval workflow | Planning plan vs requirements | Count session with submit/approve/post; no direct balance edit. Recorded in ADR-0037. | Controls |
 | DEC-14 | Invoice only after ship vs partial invoicing | Accounting plan | Invoice per shipment; track `quantity_invoiced`; no over-invoice. Recorded in ADR-0038. | Revenue |
 | DEC-15 | Close after ship vs after payment | Current code vs AR reality | Close after fully shipped and invoiced; payment status is separate. Recorded in ADR-0039. | Operations |
-| DEC-16 | Overpayment / unapplied credit model | Accounting plan text vs no model | Payment may be partially unallocated; hold as party credit; apply later. | AR/AP |
+| DEC-16 | Overpayment / unapplied credit model | Accounting plan text vs no model | Payment may be partially unallocated; hold as party credit; apply later. Recorded in ADR-0040. | AR/AP |
 | DEC-17 | Credit note auto-allocation vs separate step | Accounting open question | Auto-apply to original invoice up to balance; excess as party credit. | AR |
 | DEC-18 | Multi-currency reserved vs required | Accounting plan currency fields | GBP only v1; currency fields reserved; no FX. | Scope |
 | DEC-19 | Integer quantities vs decimal UoM | Current models vs KG/volume UoM | Decimal quantities with UoM precision; EA precision 0. | Data model |
@@ -996,6 +996,10 @@ The following decisions are recorded as decided and are no longer open gates.
 - **DEC-15 operational close:** an order closes when every line is shipped
   or service-completed and invoiced; payment status is tracked separately
   and never reopens the order. Recorded in ADR-0039.
+- **DEC-16 unapplied credit:** a payment may post partially unallocated;
+  the excess is held as unapplied credit on the party and applied later,
+  reducing credit exposure and netting in payment runs (R2R-27, R2R-31).
+  Recorded in ADR-0040.
 - **DEC-19 quantity precision:** quantities are exact decimals governed by UoM
   precision (EA = 0, KG = 3), applied by the platform quantity primitive and
   stored as `NUMERIC(18,4)`; implemented in feature 01

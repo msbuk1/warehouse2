@@ -4,7 +4,7 @@
 **Goal:** Pay supplier invoices with allocations and credits, handle purchase returns and debit notes, and report supplier performance from posted records.
 
 **Rules:** P2P-21…P2P-24; R2R-26…R2R-34 (AP side), R2R-48, R2R-52…R2R-54; X-27
-**Gates:** DEC-16 (unapplied payment/credit model), DEC-17 (credit auto-application)
+**Gates:** DEC-17 (credit auto-application). DEC-16 (overpayments held as unapplied party credit) is recorded in ADR-0040.
 
 ## Requirements
 
