@@ -892,7 +892,7 @@ sequenceDiagram
 | DEC-09 | Over-receipt allowed vs rejected | Requirements vs current code | Configurable tolerance; outside tolerance the receipt still posts and a `ReceivingDiscrepancy` is recorded for review; no approval gate (ADR-0007). Recorded in ADR-0034. | Receiving |
 | DEC-10 | Sales cancellation “at any point” vs before shipment | Glossary vs workflow | Cancel only in `10 Planned`, `20 Entered` or `30 Acknowledged` before shipment; after `60 Shipped` use return/credit. | Audit |
 | DEC-11 | Planned PO statuses and duplicated head/line fields | Planning docs vs current model | Header+lines only; `DRAFT → APPROVED → ORDERED`, plus `CANCELLED`; release creates a PO at `20 Entered`. | Planning |
-| DEC-12 | Forecast unique product+period vs product+warehouse+period | Planning plan vs multi-warehouse need | Include warehouse in uniqueness and reporting. | Forecasting |
+| DEC-12 | Forecast unique product+period vs product+warehouse+period | Planning plan vs multi-warehouse need | Include warehouse in uniqueness and reporting. Recorded in ADR-0036. | Forecasting |
 | DEC-13 | Stock count direct adjustment vs approval workflow | Planning plan vs requirements | Count session with submit/approve/post; no direct balance edit. | Controls |
 | DEC-14 | Invoice only after ship vs partial invoicing | Accounting plan | Invoice per shipment; track `quantity_invoiced`; no over-invoice. | Revenue |
 | DEC-15 | Close after ship vs after payment | Current code vs AR reality | Close after fully shipped and invoiced; payment status is separate. | Operations |
@@ -974,6 +974,9 @@ The following decisions are recorded as decided and are no longer open gates.
   the recommended quantity is the gap to the reorder point, and safety
   stock is never added a second time (P2I-04, P2I-05, P2I-09). Recorded in
   ADR-0035.
+- **DEC-12 forecast scope:** a forecast is unique per product + warehouse +
+  period (P2I-01); company-wide demand is a roll-up, never a separate
+  maintained figure. Recorded in ADR-0036.
 - **DEC-09 over-receipt:** receipts post on entry; quantities over a
   configurable tolerance (percentage and/or absolute) raise a
   `ReceivingDiscrepancy` for review without blocking posting or invoicing,
