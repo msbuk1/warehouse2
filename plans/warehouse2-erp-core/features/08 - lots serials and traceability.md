@@ -4,7 +4,7 @@
 **Goal:** Add the lot master, per-location lot balances, serial tracking, FEFO/FIFO consumption and forward/backward traceability on top of the stock engine.
 
 **Rules:** P2I-27…P2I-34
-**Gates:** DEC-06 (always decrement balance and lot balance together). DEC-05 (lot number unique per product; one lot can split across locations) is recorded in ADR-0032, and DEC-04 (FEFO/FIFO) is recorded in `CONTEXT.md`.
+**Gates:** none. DEC-05 (lot number unique per product; one lot can split across locations) is recorded in ADR-0032, DEC-06 (always decrement balance and lot balance together) in ADR-0033, and DEC-04 (FEFO/FIFO) is recorded in `CONTEXT.md`.
 
 ## Requirements
 

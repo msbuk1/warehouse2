@@ -886,7 +886,7 @@ sequenceDiagram
 | DEC-03 | COGS at shipment vs invoice issue | Accounting plan Slice 5 vs open question | **COGS at shipment**, revenue at invoice issue. Auto-invoice at shipment may align timing. | Month-end cut-off |
 | DEC-04 | FIFO vs FEFO | `batch_tracking.md` FIFO; `batch-serial-design.md` FEFO | FEFO where expiry is tracked; FIFO otherwise; configurable per product. | Lot picking |
 | DEC-05 | Batch uniqueness per product vs per location | Batch docs vs multi-location reality | Lot master unique per product; lot balances per location. Recorded in ADR-0032. | Data model |
-| DEC-06 | Decrement InventoryBalance only when batch reaches zero | `batch_tracking.md` | Always decrement InventoryBalance on issue; keep lot balances in sync. | Stock accuracy |
+| DEC-06 | Decrement InventoryBalance only when batch reaches zero | `batch_tracking.md` | Always decrement InventoryBalance on issue; keep lot balances in sync. Recorded in ADR-0033. | Stock accuracy |
 | DEC-07 | Customer group has one price list vs multiple lists with shortest window | `CONTEXT.md` vs pricing plan | v1: one default price list per group; header override. Multiple lists deferred. Recorded in ADR-0026. | Pricing |
 | DEC-08 | Safety stock added twice in reorder formula | Planning code and docs | Reorder point includes safety stock; recommended qty = ROP − position; do not add safety again. | Replenishment |
 | DEC-09 | Over-receipt allowed vs rejected | Requirements vs current code | Configurable tolerance; outside tolerance the receipt still posts and a `ReceivingDiscrepancy` is recorded for review; no approval gate (ADR-0007). | Receiving |
@@ -967,6 +967,9 @@ The following decisions are recorded as decided and are no longer open gates.
 - **DEC-05 lot uniqueness:** a lot number is unique per product; one lot can
   be split across multiple locations, with quantities held on per-location
   lot balances (P2I-27, P2I-28). Recorded in ADR-0032.
+- **DEC-06 paired decrement:** every lot-tracked stock movement updates the
+  inventory balance and the lot balance together, in one transaction through
+  the single stock write path (P2I-34). Recorded in ADR-0033.
 - **DEC-07 pricing model:** one default price list per customer group in v1;
   an order-header list overrides it for that order only, and the O2C-08
   resolution chain is unchanged. Implemented in feature 14. Recorded in
@@ -1012,14 +1015,12 @@ The following decisions are recorded as decided and are no longer open gates.
 
 The remaining open gates are listed once:
 
-1. **DEC-06 lot consumption:** always decrement the inventory balance and
-   the lot balance together. (DEC-05 lot uniqueness is recorded in ADR-0032.)
-2. **DEC-09 over-receipt tolerance and discrepancy recording.**
-3. **DEC-15 operational close:** close after shipped and invoiced vs paid.
-4. **DEC-17/23 credit/overpayment handling and invoice status names.**
-5. **DEC-18 multi-currency timing and scope.**
-6. **DEC-24 returns disposition.**
-7. **DEC-28 tax point policy:** invoice date vs dispatch date for VAT.
+1. **DEC-09 over-receipt tolerance and discrepancy recording.**
+2. **DEC-15 operational close:** close after shipped and invoiced vs paid.
+3. **DEC-17/23 credit/overpayment handling and invoice status names.**
+4. **DEC-18 multi-currency timing and scope.**
+5. **DEC-24 returns disposition.**
+6. **DEC-28 tax point policy:** invoice date vs dispatch date for VAT.
 
 ---
 
