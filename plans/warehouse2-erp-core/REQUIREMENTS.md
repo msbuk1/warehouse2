@@ -2,7 +2,7 @@
 
 - **Initiative:** `warehouse2-erp-core`
 - **Status:** Features 01–06, 06A–06D, 07, 09, 14, 27 and 28 are implemented. The remaining features (00, 08, 10–13, 15–26) are planned, not started.
-- **Sources of truth:** [`CONTEXT.md`](../../CONTEXT.md), [`docs/00-domain/ERP_DOMAIN_MODEL.md`](../../docs/00-domain/ERP_DOMAIN_MODEL.md), [`docs/01-requirements/README.md`](../../docs/01-requirements/README.md), ADRs 0001–0043 in [`docs/adr/`](../../docs/adr/).
+- **Sources of truth:** [`CONTEXT.md`](../../CONTEXT.md), [`docs/00-domain/ERP_DOMAIN_MODEL.md`](../../docs/00-domain/ERP_DOMAIN_MODEL.md), [`docs/01-requirements/README.md`](../../docs/01-requirements/README.md), ADRs 0001–0044 in [`docs/adr/`](../../docs/adr/).
 - **When this plan and the model disagree:** the model wins. When the model and an ADR disagree, the later ADR wins.
 
 ## Overview
@@ -80,14 +80,14 @@ Open decisions must be signed off before the affected feature starts. A gate is 
 | DEC-25 | Recorded (ADR-0043) | Price variance to PPV; capitalisation only by policy (none in v1) | 11 |
 | DEC-26 | Recorded | No implicit god mode | — |
 | DEC-27 | Recorded | Session timeout, MFA, re-authentication | — |
-| DEC-28 | Open | Invoice date is the tax point in v1 | 17, 21 |
+| DEC-28 | Recorded (ADR-0044) | Invoice date is the tax point in v1 | 17, 21 |
 | DEC-29 | Recorded | Global product WAC in v1 | — |
 | DEC-30 | Recorded | Approval applies only to commitments, planned POs and counts; thresholds configured per document type | — |
 | DEC-31 | Recorded | Credit limit blocks by default; permissioned override with reason | — |
 | DEC-32 | Recorded | Payment-run output: BACS Standard 18 | — |
 | DEC-33 | Recorded | VAT default priority: product vs partner default VAT code | — |
 
-ADR-0009, ADR-0010, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017, ADR-0018, ADR-0019, ADR-0020, ADR-0021, ADR-0022, ADR-0023, ADR-0024, ADR-0025, ADR-0026, ADR-0027, ADR-0028, ADR-0029, ADR-0030, ADR-0031, ADR-0032, ADR-0033, ADR-0034, ADR-0035, ADR-0036, ADR-0037, ADR-0038, ADR-0039, ADR-0040, ADR-0041, ADR-0042 and ADR-0043 are recorded policies, not open gates.
+ADR-0009, ADR-0010, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017, ADR-0018, ADR-0019, ADR-0020, ADR-0021, ADR-0022, ADR-0023, ADR-0024, ADR-0025, ADR-0026, ADR-0027, ADR-0028, ADR-0029, ADR-0030, ADR-0031, ADR-0032, ADR-0033, ADR-0034, ADR-0035, ADR-0036, ADR-0037, ADR-0038, ADR-0039, ADR-0040, ADR-0041, ADR-0042, ADR-0043 and ADR-0044 are recorded policies, not open gates.
 
 ## Stack
 
@@ -237,11 +237,11 @@ Also required when the OpenAPI contract changes: regenerate the client, typechec
 | 14 | Customer pricing | 04, 05 | DEC-07 Recorded | Done | Parallel with 09 |
 | 15 | Sales orders, credit and acknowledgment | 03, 05, 06C, 06D, 14 | DEC-30 Recorded, DEC-31 Recorded | Not started | SO lifecycle, credit check, confirmation, header charges |
 | 16 | Allocation, picking, packing and shipping | 06A, 06C, 07, 08, 15 | — | Not started | Reservations, pick/pack/ship, COGS at shipment, shipment charges |
-| 17 | Sales invoices, receipts, credit notes and returns | 06A, 06C, 12, 16 | DEC-28 | Not started | Reuses the payment aggregate from 12; charge income; DEC-14/15/17/24 recorded (ADR-0038/0039/0041/0042) |
+| 17 | Sales invoices, receipts, credit notes and returns | 06A, 06C, 12, 16 | — | Not started | Reuses the payment aggregate from 12; charge income; DEC-14/15/17/24/28 recorded (ADR-0038/0039/0041/0042/0044) |
 | 18 | Forecasting and reorder suggestions | 04, 07, 09 | — | Not started | Forecast per product + warehouse (DEC-12, ADR-0036), ROP with safety stock included (DEC-08, ADR-0035), suggestions |
 | 19 | Planned POs and release | 09, 18 | DEC-30 Recorded | Not started | Separate aggregate; release creates a PO |
 | 20 | Stock counts | 03, 06A, 07 | — | Not started | Count session, approval before posting (DEC-13 recorded, ADR-0037; DEC-30 recorded, ADR-0029), adjustment posting |
-| 21 | Reporting and dashboard | 06, 06A, 07, 11, 12, 13, 17, 18, 19, 20 | DEC-28 | Not started | Read-only; posted records only; async exports; DEC-15 recorded (ADR-0039) |
+| 21 | Reporting and dashboard | 06, 06A, 07, 11, 12, 13, 17, 18, 19, 20 | — | Not started | Read-only; posted records only; async exports; DEC-15/28 recorded (ADR-0039/0044) |
 | 22 | Query report writer | 01, 03, 21 | — | Not started | Dedicated reporting role; visual + raw SQL; read-only; timeout, row cap, audit |
 | 23 | Bulk master data import | 01, 04, 05, 06C, 14 | — | Not started | Templates, dry run, per-row errors, create/update, import centre; master data only |
 | 24 | Payment runs | 12, 13 | DEC-16, DEC-32 | Not started | Proposal, review, confirm, bank file and remittances; reuses the payment aggregate |

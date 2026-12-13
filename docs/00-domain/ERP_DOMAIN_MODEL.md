@@ -908,7 +908,7 @@ sequenceDiagram
 | DEC-25 | Supplier invoice WAC/inventory capitalisation | Accounting plan vs standard costing | Within tolerance → PPV; approved capitalisation only by policy. Recorded in ADR-0043. | Valuation |
 | DEC-26 | `SYSALL` god mode documented vs least privilege | `CONTEXT.md` vs security baseline | No implicit god mode. A time-bound, reason-required break-glass admin role may exist, fully audited. | Security |
 | DEC-27 | Session timeout, MFA and critical-action re-auth documented vs absent in current code | `CONTEXT.md` vs current auth | Implement session timeout, MFA for admin/finance, and re-authentication for critical actions. | Security |
-| DEC-28 | Tax point at invoice date vs dispatch date | Accounting plan VAT rules vs UK VAT | v1 uses invoice date as tax point; make it configurable if dispatch-date VAT is required. | VAT |
+| DEC-28 | Tax point at invoice date vs dispatch date | Accounting plan VAT rules vs UK VAT | v1 uses invoice date as tax point; make it configurable if dispatch-date VAT is required. Recorded in ADR-0044. | VAT |
 | DEC-29 | Inventory valuation global product WAC vs per warehouse | Accounting plan global WAC vs multi-warehouse operations | Global product WAC in v1; per-warehouse WAC is a future policy toggle. Recorded in ADR-0028. | Valuation |
 | DEC-30 | Approval thresholds for order confirmation, planned PO release and stock counts | Requirements vs no central policy | Configure per document type with defaults; approvals are permissioned, reason-required and audited. Event documents post on entry and are corrected by reversal; no approval gate (ADR-0007). Recorded in ADR-0029. | Controls |
 | DEC-31 | Credit-limit enforcement policy | Requirements vs current unimplemented field | Block by default at confirmation; allow a permissioned override with reason; optionally warn-only per customer. Recorded in ADR-0030. | Credit |
@@ -1013,6 +1013,10 @@ The following decisions are recorded as decided and are no longer open gates.
   the P&L (flagged, not blocking); inventory/WAC is not adjusted at invoice
   unless an approved capitalisation policy exists — none in v1 (R2R-24,
   R2R-25). Recorded in ADR-0043.
+- **DEC-28 VAT tax point:** the document (invoice) date is the tax point in
+  v1, driving VAT period and effective-dated reference data; the accounting
+  date separately drives posting period and cutoffs (R2R-12, R2R-54).
+  Recorded in ADR-0044.
 - **DEC-19 quantity precision:** quantities are exact decimals governed by UoM
   precision (EA = 0, KG = 3), applied by the platform quantity primitive and
   stored as `NUMERIC(18,4)`; implemented in feature 01
@@ -1055,7 +1059,6 @@ The following decisions are recorded as decided and are no longer open gates.
 The remaining open gates are listed once:
 
 1. **DEC-18 multi-currency timing and scope.**
-2. **DEC-28 tax point policy:** invoice date vs dispatch date for VAT.
 
 ---
 
