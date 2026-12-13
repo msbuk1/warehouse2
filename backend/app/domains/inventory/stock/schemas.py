@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any, Literal
 
@@ -24,11 +24,21 @@ class StockMovementLineRequest(BaseModel):
     quantity: Decimal = Field(gt=0)
     unit_cost: Decimal | None = Field(default=None, ge=0)
     lot_id: uuid.UUID | None = None
+    lot_number: str | None = Field(default=None, max_length=100)
+    expiry_date: date | None = None
+    serial_number: str | None = Field(default=None, max_length=100)
+    supplier_id: uuid.UUID | None = None
+    received_date: date | None = None
     dimensions: dict[str, Any] | list[dict[str, Any]] | None = None
 
 
 class StockMovementRequest(BaseModel):
-    """Post an IN, OUT or intra-warehouse MOVE document."""
+    """Post an IN, OUT or intra-warehouse MOVE document.
+
+    ``lot_override`` with ``lot_override_reason`` requests the audited
+    supervisor override for issuing a blocked lot (P2I-32); the caller
+    must hold ``inventory:lot:override`` and the reason is mandatory.
+    """
 
     movement_type: MovementType
     warehouse_id: uuid.UUID
@@ -36,6 +46,8 @@ class StockMovementRequest(BaseModel):
     source_id: str | None = Field(default=None, max_length=100)
     lines: list[StockMovementLineRequest] = Field(min_length=1)
     capacity_override: bool = Field(default=False)
+    lot_override: bool = Field(default=False)
+    lot_override_reason: str | None = Field(default=None, max_length=255)
 
 
 class StockTransferRequest(BaseModel):

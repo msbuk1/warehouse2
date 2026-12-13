@@ -5,12 +5,12 @@ written by ``StockPostingService`` in the same transaction as the matching
 ``StockLog`` row (P2I-17). ``StockLog`` is append-only: migration 0024 adds a
 database trigger blocking UPDATE/DELETE (mirroring the ``audit_event``
 trigger from migration 0004) and the ORM listeners below block the same
-writes through SQLAlchemy. Its ``lot_id`` is a plain UUID with no foreign
-key until feature 08 adds the lot table. ``StockDocument`` rows are posted
+writes through SQLAlchemy. Its ``lot_id`` is a RESTRICT foreign key to
+``inventory_lot`` (feature 08); non-tracked movements leave it NULL.
+``StockDocument`` rows are posted
 on entry and immutable; corrections post a linked reversal document
 (P2I-18), mirroring journals. Lines carry the 06D dimension map via
-``DimensionedLineMixin``; ``lot_id`` on a line is likewise a plain UUID for
-now.
+``DimensionedLineMixin`` and the same lot foreign key.
 
 Quantities use the shared ``Quantity`` type (``NUMERIC(18,4)``, X-04) and
 money the shared ``Money`` type (``NUMERIC(18,4)``). Document lines store
@@ -203,8 +203,12 @@ class StockDocumentLine(Base, DimensionedLineMixin, TimestampMixin):
     quantity: Mapped[Decimal] = mapped_column(Quantity, nullable=False)
     counted_quantity: Mapped[Decimal | None] = mapped_column(Quantity, nullable=True)
     unit_cost: Mapped[Decimal | None] = mapped_column(Money, nullable=True)
-    # Plain UUID with no FK until feature 08 adds the lot table.
-    lot_id: Mapped[uuid.UUID | None] = mapped_column(PgUUID(as_uuid=True), nullable=True)
+    # Feature 08: FK to the lot master (RESTRICT); NULL for untracked stock.
+    lot_id: Mapped[uuid.UUID | None] = mapped_column(
+        PgUUID(as_uuid=True),
+        ForeignKey("inventory_lot.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
 
     document: Mapped[StockDocument] = relationship(back_populates="lines")
 
@@ -222,6 +226,7 @@ class StockDocumentLine(Base, DimensionedLineMixin, TimestampMixin):
         Index("ix_stock_document_line_product_id", "product_id"),
         Index("ix_stock_document_line_source_location_id", "source_location_id"),
         Index("ix_stock_document_line_destination_location_id", "destination_location_id"),
+        Index("ix_stock_document_line_lot_id", "lot_id"),
     )
 
 
@@ -248,8 +253,12 @@ class StockLog(Base):
         ForeignKey("location.id", ondelete="RESTRICT"),
         nullable=False,
     )
-    # Plain UUID with no FK until feature 08 adds the lot table.
-    lot_id: Mapped[uuid.UUID | None] = mapped_column(PgUUID(as_uuid=True), nullable=True)
+    # Feature 08: FK to the lot master (RESTRICT); NULL for untracked stock.
+    lot_id: Mapped[uuid.UUID | None] = mapped_column(
+        PgUUID(as_uuid=True),
+        ForeignKey("inventory_lot.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
     quantity_delta: Mapped[Decimal] = mapped_column(Quantity, nullable=False)
     movement_type: Mapped[str] = mapped_column(String(10), nullable=False)
     stock_document_id: Mapped[uuid.UUID] = mapped_column(
@@ -280,6 +289,7 @@ class StockLog(Base):
         Index("ix_stock_log_location_id", "location_id"),
         Index("ix_stock_log_stock_document_id", "stock_document_id"),
         Index("ix_stock_log_stock_document_line_id", "stock_document_line_id"),
+        Index("ix_stock_log_lot_id", "lot_id"),
         Index("ix_stock_log_created_at", "created_at"),
     )
 

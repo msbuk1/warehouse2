@@ -17,6 +17,21 @@ determination (P2I-21, R2R-46); goods receipt blends the global product
 WAC at 4 dp and the purchase invoice never re-blends it (DEC-02,
 ADR-0028); valuation is on-hand x WAC with negative rows called out
 (R2R-43).
+
+Feature 08 (P2I-27..34): for lot-tracked products a receipt creates or
+reuses the one lot row per ``(product, lot_number)`` and requires an
+expiry date exactly when the product is expiry-tracked; issue consumes
+lot balances FEFO/FIFO per the product policy (DEC-04), move transfers
+them, and adjust pins one lot and sets its absolute counted quantity.
+Serial-tracked products move one serialised unit per line (quantity 1)
+and serial numbers are never reused (P2I-30). Every tracked movement
+updates the generic balance and the lot balance together in this
+transaction (DEC-06, ADR-0033); an issue split across lots expands into
+one document line and log row per lot slice. Expired or blocked lots
+are excluded from issue unless the caller passes the audited supervisor
+override (``inventory:lot:override`` plus a reason, P2I-32). Tracked
+products never take a location balance negative through issue: lot
+stock is the floor. Non-tracked products behave exactly as before.
 """
 
 from __future__ import annotations
@@ -46,6 +61,7 @@ from app.domains.finance.ledger.models import JournalEntry
 from app.domains.finance.ledger.service import JournalPostingService
 from app.domains.identity.context import ActorContext
 from app.domains.identity.models import AppUser
+from app.domains.inventory.lots.models import InventoryLot, InventoryLotBalance
 from app.domains.inventory.stock.models import (
     MOVEMENT_TYPES,
     InventoryBalance,
@@ -53,6 +69,7 @@ from app.domains.inventory.stock.models import (
     StockDocumentLine,
     StockLog,
 )
+from app.domains.partners.models import Supplier
 from app.domains.platform.audit import AuditService
 from app.domains.platform.documents import DocumentNumberService, register_document_prefix
 from app.domains.platform.money import ZERO, round_line_money, to_money
@@ -71,6 +88,7 @@ register_document_prefix("STOCK_MOVE", "STM")
 register_document_prefix("STOCK_ADJUST", "STA")
 
 CAPACITY_OVERRIDE_PERMISSION = "inventory:stock:capacity_override"
+LOT_OVERRIDE_PERMISSION = "inventory:lot:override"
 
 _DOCUMENT_NUMBER_TYPES: dict[str, str] = {
     "IN": "STOCK_IN",
@@ -108,6 +126,11 @@ class MovementLine:
     destination_location_id: uuid.UUID | None = None
     unit_cost: Decimal | None = None
     lot_id: uuid.UUID | None = None
+    lot_number: str | None = None
+    expiry_date: date | None = None
+    serial_number: str | None = None
+    supplier_id: uuid.UUID | None = None
+    received_date: date | None = None
     dimensions: Any = None
 
 
@@ -195,6 +218,7 @@ class _PreparedAdjustment:
     location: Location
     counted: Decimal
     dimension_map: dict[str, str] | None = None
+    lot: InventoryLot | None = None
 
 
 class StockPostingService:
@@ -279,8 +303,20 @@ class StockPostingService:
                     after={"wac": str(new_wac)},
                     request_id=request_id,
                 )
+            # Tracked receipt: create-or-reuse the lot (or the serial unit)
+            # and credit its lot balance in this same transaction (DEC-06).
+            lot: InventoryLot | None = None
+            if item.product.lot_tracked or item.product.serial_tracked:
+                lot = self._resolve_receipt_lot(
+                    item, index=index, actor_login=login, document_date=document_date
+                )
             balance.on_hand = balance.on_hand + item.quantity
             self._touch_balance(balance, actor_login=login)
+            if lot is not None:
+                lot_balance = self._lock_lot_balance(lot.id, item.location.id, actor_login=login)
+                lot_balance.qty = lot_balance.qty + item.quantity
+                self._touch_lot_balance(lot_balance, actor_login=login)
+            resolved_lot_id = lot.id if lot is not None else item.line.lot_id
             line_row = self._add_line(
                 document=document,
                 line_number=index,
@@ -290,14 +326,14 @@ class StockPostingService:
                 quantity=item.quantity,
                 counted_quantity=None,
                 unit_cost=item.line.unit_cost,
-                lot_id=item.line.lot_id,
+                lot_id=resolved_lot_id,
                 dimension_map=item.dimension_map,
             )
             self._write_log(
                 actor_login=login,
                 product_id=item.product.id,
                 location_id=item.location.id,
-                lot_id=item.line.lot_id,
+                lot_id=resolved_lot_id,
                 delta=item.quantity,
                 movement_type="IN",
                 document=document,
@@ -319,13 +355,33 @@ class StockPostingService:
         lines: Sequence[MovementLine],
         source_type: str | None = None,
         source_id: str | None = None,
+        lot_override: bool = False,
+        lot_override_reason: str | None = None,
         request_id: str | None = None,
         today: date | None = None,
     ) -> StockDocument:
-        """Post an issue: on-hand down at the product's current WAC (P2I-19)."""
+        """Post an issue: on-hand down at the product's current WAC (P2I-19).
+
+        Tracked products consume lot balances per their FEFO/FIFO policy
+        (P2I-29), expanding into one line and log per lot slice; expired or
+        blocked lots join the pool only when ``lot_override`` is set with a
+        reason (the route enforces the ``inventory:lot:override`` scope),
+        and every blocked lot actually consumed is audited (P2I-32).
+        """
 
         login, _user_id = _actor_parts(self._session, actor)
         document_date = today or date.today()
+        clean_override_reason = lot_override_reason.strip() if lot_override_reason else ""
+        if lot_override and not clean_override_reason:
+            raise UnprocessableError(
+                "A reason is required to override a blocked lot (P2I-32).",
+                details={"field": "lot_override_reason", "reason": "override_reason_required"},
+            )
+        if len(clean_override_reason) > 255:
+            raise UnprocessableError(
+                "lot_override_reason must be at most 255 characters.",
+                details={"field": "lot_override_reason"},
+            )
         self._require_warehouse(warehouse_id)
         prepared = self._prepare_movements(lines, warehouse_id=warehouse_id, kind="OUT")
         balances = self._lock_balances(
@@ -340,22 +396,49 @@ class StockPostingService:
             source_id=source_id,
             document_date=document_date,
         )
+        line_number = 0
+        override_used: builtins.list[dict[str, Any]] = []
         for index, item in enumerate(prepared, start=1):
             assert item.location is not None
             balance = balances[(item.product.id, item.location.id)]
             available = balance.on_hand - balance.allocated
+            tracked = item.product.lot_tracked or item.product.serial_tracked
+            if item.quantity > available and (
+                tracked or not self._allow_negative_stock(item.product.id, warehouse_id)
+            ):
+                raise UnprocessableError(
+                    f"Line {index}: insufficient available stock at this location "
+                    f"(available {available}, requested {item.quantity}).",
+                    details={
+                        "field": "quantity",
+                        "line": index,
+                        "available": str(available),
+                        "reason": "insufficient_available_stock",
+                    },
+                )
+            slices: Sequence[tuple[InventoryLot | None, Decimal]]
+            if tracked:
+                slices = self._consumption_slices(
+                    item.product,
+                    item.location.id,
+                    item.quantity,
+                    index=index,
+                    today=document_date,
+                    allow_blocked=lot_override,
+                    pin_lot_id=item.line.lot_id,
+                    pin_lot_number=_clean_ref(item.line.lot_number),
+                    pin_serial_number=_clean_ref(item.line.serial_number),
+                )
+            else:
+                slices = [(None, item.quantity)]
+            lot_balances: dict[tuple[uuid.UUID, uuid.UUID], InventoryLotBalance] = {}
+            if tracked:
+                lot_balances = self._lock_lot_balances(
+                    [(lot.id, item.location.id) for lot, _qty in slices if lot is not None],
+                    actor_login=login,
+                )
             if item.quantity > available:
-                if not self._allow_negative_stock(item.product.id, warehouse_id):
-                    raise UnprocessableError(
-                        f"Line {index}: insufficient available stock at this location "
-                        f"(available {available}, requested {item.quantity}).",
-                        details={
-                            "field": "quantity",
-                            "line": index,
-                            "available": str(available),
-                            "reason": "insufficient_available_stock",
-                        },
-                    )
+                # Untracked negative-stock branch (P2I-19, ADR-0027).
                 balance.on_hand = balance.on_hand - item.quantity
                 self._touch_balance(balance, actor_login=login)
                 self._session.flush()
@@ -377,31 +460,74 @@ class StockPostingService:
             else:
                 balance.on_hand = balance.on_hand - item.quantity
                 self._touch_balance(balance, actor_login=login)
-            line_row = self._add_line(
-                document=document,
-                line_number=index,
-                product_id=item.product.id,
-                source_location_id=item.location.id,
-                destination_location_id=None,
-                quantity=item.quantity,
-                counted_quantity=None,
-                unit_cost=item.product.wac,
-                lot_id=item.line.lot_id,
-                dimension_map=item.dimension_map,
-            )
-            self._write_log(
-                actor_login=login,
-                product_id=item.product.id,
-                location_id=item.location.id,
-                lot_id=item.line.lot_id,
-                delta=-item.quantity,
-                movement_type="OUT",
-                document=document,
-                line=line_row,
-                unit_cost=item.product.wac,
-            )
+            for lot, slice_quantity in slices:
+                if lot is not None:
+                    lot_balance = lot_balances[(lot.id, item.location.id)]
+                    lot_balance.qty = lot_balance.qty - slice_quantity
+                    self._touch_lot_balance(lot_balance, actor_login=login)
+                    if not lot.is_sellable(document_date):
+                        override_used.append(
+                            {
+                                "lot_id": str(lot.id),
+                                "lot_number": lot.lot_number,
+                                "serial_number": lot.serial_number,
+                                "status": lot.status,
+                                "expiry_date": lot.expiry_date.isoformat()
+                                if lot.expiry_date
+                                else None,
+                                "quantity": str(slice_quantity),
+                            }
+                        )
+                        self._audit.record(
+                            actor=login,
+                            action="stock.lot_override_used",
+                            entity_type="inventory_lot",
+                            entity_id=str(lot.id),
+                            after={
+                                "document_number": document.document_number,
+                                "quantity": str(slice_quantity),
+                                "status": lot.status,
+                                "expiry_date": lot.expiry_date.isoformat()
+                                if lot.expiry_date
+                                else None,
+                                "reason": clean_override_reason,
+                            },
+                            request_id=request_id,
+                            privileged=True,
+                        )
+                line_number += 1
+                line_row = self._add_line(
+                    document=document,
+                    line_number=line_number,
+                    product_id=item.product.id,
+                    source_location_id=item.location.id,
+                    destination_location_id=None,
+                    quantity=slice_quantity,
+                    counted_quantity=None,
+                    unit_cost=item.product.wac,
+                    lot_id=lot.id if lot is not None else item.line.lot_id,
+                    dimension_map=item.dimension_map,
+                )
+                self._write_log(
+                    actor_login=login,
+                    product_id=item.product.id,
+                    location_id=item.location.id,
+                    lot_id=lot.id if lot is not None else item.line.lot_id,
+                    delta=-slice_quantity,
+                    movement_type="OUT",
+                    document=document,
+                    line=line_row,
+                    unit_cost=item.product.wac,
+                )
+        extra_after: dict[str, Any] = {}
+        if override_used:
+            extra_after = {
+                "lot_override": True,
+                "lot_override_reason": clean_override_reason,
+                "lot_override_lots": override_used,
+            }
         self._record_posted(
-            actor_login=login, document=document, request_id=request_id, extra_after={}
+            actor_login=login, document=document, request_id=request_id, extra_after=extra_after
         )
         return document
 
@@ -450,6 +576,7 @@ class StockPostingService:
         )
         pending_weight: dict[uuid.UUID, Decimal] = {}
         pending_volume: dict[uuid.UUID, Decimal] = {}
+        line_number = 0
         for index, item in enumerate(prepared, start=1):
             assert item.source_location is not None and item.destination_location is not None
             source_balance = balances[(item.product.id, item.source_location.id)]
@@ -478,44 +605,80 @@ class StockPostingService:
                 line_number=index,
             )
             destination_balance = balances[(item.product.id, item.destination_location.id)]
+            tracked = item.product.lot_tracked or item.product.serial_tracked
+            slices: Sequence[tuple[InventoryLot | None, Decimal]]
+            lot_balances: dict[tuple[uuid.UUID, uuid.UUID], InventoryLotBalance] = {}
+            if tracked:
+                # Moves are not blocked by lot status (P2I-32 blocks issue):
+                # moving a held lot into QC is a normal operation.
+                slices = self._consumption_slices(
+                    item.product,
+                    item.source_location.id,
+                    item.quantity,
+                    index=index,
+                    today=document_date,
+                    allow_blocked=True,
+                    pin_lot_id=item.line.lot_id,
+                    pin_lot_number=_clean_ref(item.line.lot_number),
+                    pin_serial_number=_clean_ref(item.line.serial_number),
+                )
+                slice_keys = [
+                    (lot.id, item.source_location.id) for lot, _qty in slices if lot is not None
+                ] + [
+                    (lot.id, item.destination_location.id)
+                    for lot, _qty in slices
+                    if lot is not None
+                ]
+                lot_balances = self._lock_lot_balances(slice_keys, actor_login=login)
+            else:
+                slices = [(None, item.quantity)]
             source_balance.on_hand = source_balance.on_hand - item.quantity
             self._touch_balance(source_balance, actor_login=login)
             destination_balance.on_hand = destination_balance.on_hand + item.quantity
             self._touch_balance(destination_balance, actor_login=login)
-            line_row = self._add_line(
-                document=document,
-                line_number=index,
-                product_id=item.product.id,
-                source_location_id=item.source_location.id,
-                destination_location_id=item.destination_location.id,
-                quantity=item.quantity,
-                counted_quantity=None,
-                unit_cost=item.product.wac,
-                lot_id=item.line.lot_id,
-                dimension_map=item.dimension_map,
-            )
-            self._write_log(
-                actor_login=login,
-                product_id=item.product.id,
-                location_id=item.source_location.id,
-                lot_id=item.line.lot_id,
-                delta=-item.quantity,
-                movement_type="MOVE",
-                document=document,
-                line=line_row,
-                unit_cost=item.product.wac,
-            )
-            self._write_log(
-                actor_login=login,
-                product_id=item.product.id,
-                location_id=item.destination_location.id,
-                lot_id=item.line.lot_id,
-                delta=item.quantity,
-                movement_type="MOVE",
-                document=document,
-                line=line_row,
-                unit_cost=item.product.wac,
-            )
+            for lot, slice_quantity in slices:
+                if lot is not None:
+                    source_lot_balance = lot_balances[(lot.id, item.source_location.id)]
+                    source_lot_balance.qty = source_lot_balance.qty - slice_quantity
+                    self._touch_lot_balance(source_lot_balance, actor_login=login)
+                    destination_lot_balance = lot_balances[(lot.id, item.destination_location.id)]
+                    destination_lot_balance.qty = destination_lot_balance.qty + slice_quantity
+                    self._touch_lot_balance(destination_lot_balance, actor_login=login)
+                line_number += 1
+                line_row = self._add_line(
+                    document=document,
+                    line_number=line_number,
+                    product_id=item.product.id,
+                    source_location_id=item.source_location.id,
+                    destination_location_id=item.destination_location.id,
+                    quantity=slice_quantity,
+                    counted_quantity=None,
+                    unit_cost=item.product.wac,
+                    lot_id=lot.id if lot is not None else item.line.lot_id,
+                    dimension_map=item.dimension_map,
+                )
+                self._write_log(
+                    actor_login=login,
+                    product_id=item.product.id,
+                    location_id=item.source_location.id,
+                    lot_id=lot.id if lot is not None else item.line.lot_id,
+                    delta=-slice_quantity,
+                    movement_type="MOVE",
+                    document=document,
+                    line=line_row,
+                    unit_cost=item.product.wac,
+                )
+                self._write_log(
+                    actor_login=login,
+                    product_id=item.product.id,
+                    location_id=item.destination_location.id,
+                    lot_id=lot.id if lot is not None else item.line.lot_id,
+                    delta=slice_quantity,
+                    movement_type="MOVE",
+                    document=document,
+                    line=line_row,
+                    unit_cost=item.product.wac,
+                )
         self._record_posted(
             actor_login=login,
             document=document,
@@ -580,6 +743,24 @@ class StockPostingService:
                 product, line.counted_quantity, field="counted_quantity", allow_zero=True
             )
             dimension_map = self._validated_dimensions(f"Line {index}", line.dimensions)
+            lot: InventoryLot | None = None
+            if product.lot_tracked or product.serial_tracked:
+                # P2I-31: an adjustment of tracked stock preserves lot
+                # identity -- the counted quantity is the lot's own quantity
+                # at the location, and the mandatory reason (P2I-21) covers
+                # the disposition of any variance.
+                lot = self._require_line_lot(line.lot_id, product, index=index)
+                if product.serial_tracked and counted not in (ZERO, Decimal("1")):
+                    raise UnprocessableError(
+                        f"Line {index}: a serialised unit can only be counted as 0 or 1.",
+                        details={
+                            "field": "counted_quantity",
+                            "line": index,
+                            "reason": "serial_counted_must_be_zero_or_one",
+                        },
+                    )
+            elif line.lot_id is not None:
+                self._require_line_lot(line.lot_id, product, index=index)
             prepared.append(
                 _PreparedAdjustment(
                     line=line,
@@ -587,6 +768,7 @@ class StockPostingService:
                     location=location,
                     counted=counted,
                     dimension_map=dimension_map,
+                    lot=lot,
                 )
             )
         balances = self._lock_balances(
@@ -604,9 +786,21 @@ class StockPostingService:
         variances: builtins.list[tuple[Product, Decimal]] = []
         for index, item in enumerate(prepared, start=1):
             balance = balances[(item.product.id, item.location.id)]
-            variance = item.counted - balance.on_hand
             wac = item.product.wac
-            balance.on_hand = item.counted
+            if item.lot is not None:
+                # Counted is the lot's absolute quantity at this location;
+                # the generic balance moves by the lot variance only, so the
+                # other lots at the location are untouched (P2I-31, DEC-06).
+                lot_balance = self._lock_lot_balance(
+                    item.lot.id, item.location.id, actor_login=login
+                )
+                variance = item.counted - lot_balance.qty
+                lot_balance.qty = item.counted
+                self._touch_lot_balance(lot_balance, actor_login=login)
+                balance.on_hand = balance.on_hand + variance
+            else:
+                variance = item.counted - balance.on_hand
+                balance.on_hand = item.counted
             self._touch_balance(balance, actor_login=login)
             line_row = self._add_line(
                 document=document,
@@ -840,6 +1034,12 @@ class StockPostingService:
         balances = self._lock_balances(
             [(log.product_id, log.location_id) for log in original_logs], actor_login=login
         )
+        # Lot balances mirror the generic ones (DEC-06): lock every lot the
+        # original posting touched so the reversal undoes both together.
+        lot_balances = self._lock_lot_balances(
+            [(log.lot_id, log.location_id) for log in original_logs if log.lot_id is not None],
+            actor_login=login,
+        )
         reversal_reason = (
             original.reason
             if original.document_type == "ADJUST"
@@ -874,6 +1074,10 @@ class StockPostingService:
             balance = balances[(log.product_id, log.location_id)]
             balance.on_hand = balance.on_hand - log.quantity_delta
             self._touch_balance(balance, actor_login=login)
+            if log.lot_id is not None:
+                lot_balance = lot_balances[(log.lot_id, log.location_id)]
+                lot_balance.qty = lot_balance.qty - log.quantity_delta
+                self._touch_lot_balance(lot_balance, actor_login=login)
             mirrored_line = mirrored_lines.get(log.stock_document_line_id)  # type: ignore[arg-type]
             self._write_log(
                 actor_login=login,
@@ -1284,8 +1488,479 @@ class StockPostingService:
                     )
                 item.source_location = source
                 item.destination_location = destination
+            self._validate_lot_shape(item, index=index, kind=kind)
             prepared.append(item)
         return prepared
+
+    def _validate_lot_shape(self, item: _PreparedMovement, *, index: int, kind: str) -> None:
+        """Enforce the tracked-stock line shapes before any posting (P2I-29..31)."""
+
+        line = item.line
+        product = item.product
+        lot_number = _clean_ref(line.lot_number)
+        serial_number = _clean_ref(line.serial_number)
+
+        def reject(message: str, field: str, reason: str) -> None:
+            raise UnprocessableError(
+                message, details={"field": field, "line": index, "reason": reason}
+            )
+
+        if product.serial_tracked:
+            if item.quantity != Decimal("1"):
+                reject(
+                    f"Line {index}: a serial-tracked product moves one unit per line.",
+                    "quantity",
+                    "serial_quantity_must_be_one",
+                )
+            if lot_number is not None:
+                reject(
+                    f"Line {index}: a serial-tracked product takes a serial "
+                    "number, not a lot number.",
+                    "lot_number",
+                    "tracking_mismatch",
+                )
+            if line.lot_id is None and serial_number is None:
+                reject(
+                    f"Line {index}: a serial number (or the serial's lot id) "
+                    "is required for a serial-tracked product.",
+                    "serial_number",
+                    "serial_data_required",
+                )
+        elif product.lot_tracked:
+            if serial_number is not None:
+                reject(
+                    f"Line {index}: a lot-tracked product takes a lot number, not a serial number.",
+                    "serial_number",
+                    "tracking_mismatch",
+                )
+            if kind == "IN":
+                if line.lot_id is None and lot_number is None:
+                    reject(
+                        f"Line {index}: a lot number (or lot id) is required to "
+                        "receive a lot-tracked product (P2I-31).",
+                        "lot_number",
+                        "lot_data_required",
+                    )
+                if product.expiry_tracked and line.expiry_date is None:
+                    reject(
+                        f"Line {index}: an expiry date is required to receive an "
+                        "expiry-tracked product (P2I-29).",
+                        "expiry_date",
+                        "expiry_required",
+                    )
+        else:
+            if lot_number is not None:
+                reject(
+                    f"Line {index}: this product is not lot-tracked; lot_number must not be sent.",
+                    "lot_number",
+                    "tracking_mismatch",
+                )
+            if serial_number is not None:
+                reject(
+                    f"Line {index}: this product is not serial-tracked; "
+                    "serial_number must not be sent.",
+                    "serial_number",
+                    "tracking_mismatch",
+                )
+        if line.lot_id is not None:
+            lot = self._session.get(InventoryLot, line.lot_id)
+            if lot is None:
+                reject(
+                    f"Line {index}: lot_id does not reference a known lot.",
+                    "lot_id",
+                    "lot_not_found",
+                )
+            assert lot is not None  # for mypy after reject() raises
+            if lot.product_id != product.id:
+                reject(
+                    f"Line {index}: the lot belongs to a different product.",
+                    "lot_id",
+                    "lot_product_mismatch",
+                )
+            if lot_number is not None and lot.lot_number != lot_number:
+                reject(
+                    f"Line {index}: lot_number does not match the pinned lot.",
+                    "lot_number",
+                    "lot_number_mismatch",
+                )
+            if serial_number is not None and lot.serial_number != serial_number:
+                reject(
+                    f"Line {index}: serial_number does not match the pinned lot.",
+                    "serial_number",
+                    "serial_number_mismatch",
+                )
+
+    def _require_line_lot(
+        self, lot_id: uuid.UUID | None, product: Product, *, index: int
+    ) -> InventoryLot:
+        """Resolve the lot an adjustment line pins, with line-level errors."""
+
+        if lot_id is None:
+            raise UnprocessableError(
+                f"Line {index}: lot_id is required to adjust tracked stock; "
+                "the counted quantity is the lot's own quantity (P2I-31).",
+                details={"field": "lot_id", "line": index, "reason": "lot_required"},
+            )
+        lot = self._session.get(InventoryLot, lot_id)
+        if lot is None:
+            raise UnprocessableError(
+                f"Line {index}: lot_id does not reference a known lot.",
+                details={"field": "lot_id", "line": index, "reason": "lot_not_found"},
+            )
+        if lot.product_id != product.id:
+            raise UnprocessableError(
+                f"Line {index}: the lot belongs to a different product.",
+                details={"field": "lot_id", "line": index, "reason": "lot_product_mismatch"},
+            )
+        return lot
+
+    def _resolve_pin_lot(
+        self,
+        product: Product,
+        *,
+        index: int,
+        pin_lot_id: uuid.UUID | None,
+        pin_lot_number: str | None,
+        pin_serial_number: str | None,
+    ) -> InventoryLot | None:
+        """Resolve an issue/move pin (lot id, lot number or serial) to its lot row."""
+
+        lot: InventoryLot | None = None
+        field = "lot_id"
+        if pin_lot_id is not None:
+            lot = self._session.get(InventoryLot, pin_lot_id)
+        elif pin_serial_number is not None:
+            field = "serial_number"
+            lot = self._session.execute(
+                select(InventoryLot).where(
+                    InventoryLot.product_id == product.id,
+                    InventoryLot.serial_number == pin_serial_number,
+                )
+            ).scalar_one_or_none()
+        elif pin_lot_number is not None:
+            field = "lot_number"
+            lot = self._session.execute(
+                select(InventoryLot).where(
+                    InventoryLot.product_id == product.id,
+                    InventoryLot.lot_number == pin_lot_number,
+                )
+            ).scalar_one_or_none()
+        if (
+            pin_lot_id is not None or pin_serial_number is not None or pin_lot_number is not None
+        ) and lot is None:
+            raise UnprocessableError(
+                f"Line {index}: the pinned lot or serial does not exist for this product.",
+                details={"field": field, "line": index, "reason": "lot_not_found"},
+            )
+        if lot is not None and lot.product_id != product.id:
+            raise UnprocessableError(
+                f"Line {index}: the pinned lot belongs to a different product.",
+                details={"field": "lot_id", "line": index, "reason": "lot_product_mismatch"},
+            )
+        return lot
+
+    def _consumption_slices(
+        self,
+        product: Product,
+        location_id: uuid.UUID,
+        quantity: Decimal,
+        *,
+        index: int,
+        today: date,
+        allow_blocked: bool,
+        pin_lot_id: uuid.UUID | None,
+        pin_lot_number: str | None,
+        pin_serial_number: str | None,
+    ) -> builtins.list[tuple[InventoryLot, Decimal]]:
+        """Plan how an issue/move consumes lot balances at one location.
+
+        Serialised units consume their specific unit; lot-tracked stock
+        consumes per the product policy -- FEFO (earliest expiry, nulls
+        last, then received date) or FIFO -- across the lots holding stock
+        at the location (P2I-29). Blocked lots (P2I-32) are excluded unless
+        ``allow_blocked`` (a move, or an audited override issue).
+        """
+
+        pin = self._resolve_pin_lot(
+            product,
+            index=index,
+            pin_lot_id=pin_lot_id,
+            pin_lot_number=pin_lot_number,
+            pin_serial_number=pin_serial_number,
+        )
+        if product.serial_tracked:
+            assert pin is not None  # _validate_lot_shape requires a pin
+            row = self._session.execute(
+                select(InventoryLotBalance).where(
+                    InventoryLotBalance.lot_id == pin.id,
+                    InventoryLotBalance.location_id == location_id,
+                )
+            ).scalar_one_or_none()
+            on_hand = row.qty if row is not None else ZERO
+            if on_hand < quantity:
+                raise UnprocessableError(
+                    f"Line {index}: serial {pin.serial_number} is not on hand "
+                    f"at this location (available {on_hand}).",
+                    details={
+                        "field": "lot_id",
+                        "line": index,
+                        "reason": "insufficient_lot_stock",
+                        "serial_number": pin.serial_number,
+                        "available": str(on_hand),
+                    },
+                )
+            if not allow_blocked and not pin.is_sellable(today):
+                self._raise_lot_blocked(index, pin, today)
+            return [(pin, quantity)]
+
+        candidates = builtins.list(
+            self._session.execute(
+                select(InventoryLotBalance, InventoryLot)
+                .join(InventoryLot, InventoryLotBalance.lot_id == InventoryLot.id)
+                .where(
+                    InventoryLot.product_id == product.id,
+                    InventoryLotBalance.location_id == location_id,
+                    InventoryLotBalance.qty > 0,
+                )
+            ).all()
+        )
+        if pin is not None:
+            candidates = [pair for pair in candidates if pair[1].id == pin.id]
+            if not allow_blocked and not pin.is_sellable(today):
+                self._raise_lot_blocked(index, pin, today)
+            available = sum((pair[0].qty for pair in candidates), ZERO)
+            if available < quantity:
+                raise UnprocessableError(
+                    f"Line {index}: insufficient stock in the pinned lot at this "
+                    f"location (available {available}, requested {quantity}).",
+                    details={
+                        "field": "lot_id",
+                        "line": index,
+                        "reason": "insufficient_lot_stock",
+                        "lot_id": str(pin.id),
+                        "available": str(available),
+                    },
+                )
+            return [(pin, quantity)]
+
+        sellable_pairs = [pair for pair in candidates if pair[1].is_sellable(today)]
+        pool = candidates if allow_blocked else sellable_pairs
+        pool.sort(key=_consumption_order_key(_effective_lot_policy(product)))
+        slices: builtins.list[tuple[InventoryLot, Decimal]] = []
+        remaining = quantity
+        for balance_row, lot in pool:
+            if remaining <= 0:
+                break
+            taken = min(balance_row.qty, remaining)
+            slices.append((lot, taken))
+            remaining -= taken
+        if remaining > 0:
+            sellable_total = sum((pair[0].qty for pair in sellable_pairs), ZERO)
+            total_on_hand = sum((pair[0].qty for pair in candidates), ZERO)
+            if not allow_blocked and sellable_total < quantity <= total_on_hand:
+                raise UnprocessableError(
+                    f"Line {index}: only blocked lots (expired, QC-held or blocked) "
+                    f"can cover the remaining {remaining}; issuing them needs the "
+                    f"{LOT_OVERRIDE_PERMISSION} override with a reason (P2I-32).",
+                    details={
+                        "field": "lot_id",
+                        "line": index,
+                        "reason": "lot_blocked",
+                        "available_sellable": str(sellable_total),
+                        "available_blocked": str(total_on_hand - sellable_total),
+                    },
+                )
+            raise UnprocessableError(
+                f"Line {index}: insufficient lot stock at this location "
+                f"(sellable lot stock {sellable_total}, requested {quantity}).",
+                details={
+                    "field": "quantity",
+                    "line": index,
+                    "reason": "insufficient_lot_stock",
+                    "available": str(sellable_total if not allow_blocked else total_on_hand),
+                },
+            )
+        return slices
+
+    def _raise_lot_blocked(self, index: int, lot: InventoryLot, today: date) -> None:
+        del today  # the stored status / expiry detail is reported as-is
+        label = lot.serial_number or lot.lot_number or str(lot.id)
+        raise UnprocessableError(
+            f"Line {index}: lot {label} is not sellable (status {lot.status}"
+            + (
+                f", expiry {lot.expiry_date.isoformat()}"
+                if lot.expiry_date is not None and lot.status == "SELLABLE"
+                else ""
+            )
+            + f"); issuing it needs the {LOT_OVERRIDE_PERMISSION} override "
+            "with a reason (P2I-32).",
+            details={
+                "field": "lot_id",
+                "line": index,
+                "reason": "lot_blocked",
+                "lot_id": str(lot.id),
+                "lot_number": lot.lot_number,
+                "serial_number": lot.serial_number,
+                "status": lot.status,
+                "expiry_date": lot.expiry_date.isoformat() if lot.expiry_date else None,
+            },
+        )
+
+    def _resolve_receipt_lot(
+        self,
+        item: _PreparedMovement,
+        *,
+        index: int,
+        actor_login: str,
+        document_date: date,
+    ) -> InventoryLot:
+        """Create-or-reuse the lot (or serial unit) a tracked receipt credits."""
+
+        line = item.line
+        product = item.product
+
+        def reject(message: str, field: str, reason: str, extra: dict[str, Any]) -> None:
+            raise UnprocessableError(
+                message, details={"field": field, "line": index, "reason": reason, **extra}
+            )
+
+        if line.supplier_id is not None and self._session.get(Supplier, line.supplier_id) is None:
+            reject(
+                f"Line {index}: supplier_id does not reference a known supplier.",
+                "supplier_id",
+                "supplier_not_found",
+                {},
+            )
+        received = line.received_date or document_date
+        if product.serial_tracked:
+            serial = _clean_ref(line.serial_number)
+            if line.lot_id is not None:
+                pinned = self._session.get(InventoryLot, line.lot_id)
+                assert pinned is not None  # _validate_lot_shape checked it
+                reject(
+                    f"Line {index}: serial {pinned.serial_number} already exists; "
+                    "serial numbers cannot be reused (P2I-30).",
+                    "serial_number",
+                    "serial_reused",
+                    {"serial_number": pinned.serial_number, "lot_id": str(pinned.id)},
+                )
+            assert serial is not None  # _validate_lot_shape required a pin
+            existing = self._session.execute(
+                select(InventoryLot).where(
+                    InventoryLot.product_id == product.id,
+                    InventoryLot.serial_number == serial,
+                )
+            ).scalar_one_or_none()
+            if existing is not None:
+                reject(
+                    f"Line {index}: serial {serial} already exists; "
+                    "serial numbers cannot be reused (P2I-30).",
+                    "serial_number",
+                    "serial_reused",
+                    {"serial_number": serial, "lot_id": str(existing.id)},
+                )
+            serial_lot = InventoryLot(
+                product_id=product.id,
+                lot_number=None,
+                serial_number=serial,
+                expiry_date=line.expiry_date,
+                supplier_id=line.supplier_id,
+                received_date=received,
+                status="SELLABLE",
+                created_by=actor_login,
+                updated_by=actor_login,
+            )
+            try:
+                with self._session.begin_nested():
+                    self._session.add(serial_lot)
+                    self._session.flush()
+            except IntegrityError as exc:
+                raise UnprocessableError(
+                    f"Line {index}: serial {serial} already exists; "
+                    "serial numbers cannot be reused (P2I-30).",
+                    details={
+                        "field": "serial_number",
+                        "line": index,
+                        "reason": "serial_reused",
+                        "serial_number": serial,
+                    },
+                ) from exc
+            return serial_lot
+
+        lot_number = _clean_ref(line.lot_number)
+        lot: InventoryLot | None = None
+        if line.lot_id is not None:
+            lot = self._session.get(InventoryLot, line.lot_id)  # checked in prepare
+        by_number: InventoryLot | None = None
+        if lot_number is not None:
+            by_number = self._session.execute(
+                select(InventoryLot).where(
+                    InventoryLot.product_id == product.id,
+                    InventoryLot.lot_number == lot_number,
+                )
+            ).scalar_one_or_none()
+        if lot is not None and by_number is not None and lot.id != by_number.id:
+            reject(
+                f"Line {index}: lot_id and lot_number reference different lots.",
+                "lot_number",
+                "lot_number_mismatch",
+                {},
+            )
+        if lot is not None and lot_number is not None and lot.lot_number != lot_number:
+            reject(
+                f"Line {index}: lot_number does not match the pinned lot.",
+                "lot_number",
+                "lot_number_mismatch",
+                {},
+            )
+        lot = lot or by_number
+        if lot is not None:
+            if line.expiry_date is not None:
+                if lot.expiry_date is None:
+                    lot.expiry_date = line.expiry_date
+                    lot.version += 1
+                    lot.updated_by = actor_login
+                    self._session.flush()
+                elif lot.expiry_date != line.expiry_date:
+                    reject(
+                        f"Line {index}: expiry_date {line.expiry_date} does not match "
+                        f"the existing lot expiry {lot.expiry_date}.",
+                        "expiry_date",
+                        "expiry_mismatch",
+                        {
+                            "lot_id": str(lot.id),
+                            "lot_expiry_date": lot.expiry_date.isoformat(),
+                        },
+                    )
+            return lot
+        assert lot_number is not None  # _validate_lot_shape required it for IN
+        new_lot = InventoryLot(
+            product_id=product.id,
+            lot_number=lot_number,
+            serial_number=None,
+            expiry_date=line.expiry_date,
+            supplier_id=line.supplier_id,
+            received_date=received,
+            status="SELLABLE",
+            created_by=actor_login,
+            updated_by=actor_login,
+        )
+        try:
+            with self._session.begin_nested():
+                self._session.add(new_lot)
+                self._session.flush()
+        except IntegrityError:
+            # A concurrent receipt created the lot first; reuse that row.
+            raced = self._session.execute(
+                select(InventoryLot).where(
+                    InventoryLot.product_id == product.id,
+                    InventoryLot.lot_number == lot_number,
+                )
+            ).scalar_one_or_none()
+            if raced is None:
+                raise
+            return raced
+        return new_lot
 
     def _validated_dimensions(self, line_label: str, raw: Any) -> dict[str, str] | None:
         if raw is None:
@@ -1395,6 +2070,57 @@ class StockPostingService:
                 product_id, location_id, actor_login=actor_login
             )
         return locked
+
+    def _lock_lot_balance(
+        self, lot_id: uuid.UUID, location_id: uuid.UUID, *, actor_login: str
+    ) -> InventoryLotBalance:
+        """Lock one lot balance row, creating it when missing (P2I-28)."""
+
+        statement = (
+            select(InventoryLotBalance)
+            .where(
+                InventoryLotBalance.lot_id == lot_id,
+                InventoryLotBalance.location_id == location_id,
+            )
+            .with_for_update()
+        )
+        balance = self._session.execute(statement).scalar_one_or_none()
+        if balance is not None:
+            return balance
+        balance = InventoryLotBalance(
+            lot_id=lot_id,
+            location_id=location_id,
+            qty=ZERO,
+            created_by=actor_login,
+            updated_by=actor_login,
+        )
+        try:
+            with self._session.begin_nested():
+                self._session.add(balance)
+                self._session.flush()
+        except IntegrityError:
+            balance = self._session.execute(statement).scalar_one()
+        return balance
+
+    def _lock_lot_balances(
+        self,
+        keys: Iterable[tuple[uuid.UUID, uuid.UUID]],
+        *,
+        actor_login: str,
+    ) -> dict[tuple[uuid.UUID, uuid.UUID], InventoryLotBalance]:
+        """Lock every lot balance in (lot, location) order to avoid deadlocks."""
+
+        locked: dict[tuple[uuid.UUID, uuid.UUID], InventoryLotBalance] = {}
+        for lot_id, location_id in sorted(set(keys)):
+            locked[(lot_id, location_id)] = self._lock_lot_balance(
+                lot_id, location_id, actor_login=actor_login
+            )
+        return locked
+
+    @staticmethod
+    def _touch_lot_balance(balance: InventoryLotBalance, *, actor_login: str) -> None:
+        balance.version += 1
+        balance.updated_by = actor_login
 
     # -- Capacity -----------------------------------------------------------------
 
@@ -1644,6 +2370,54 @@ class StockPostingService:
         balance.updated_by = actor_login
 
 
+def _clean_ref(value: str | None) -> str | None:
+    """Normalise an optional lot/serial reference from a movement line."""
+
+    if value is None:
+        return None
+    cleaned = value.strip()
+    return cleaned or None
+
+
+def _effective_lot_policy(product: Product) -> str:
+    """The product's consumption policy: configured value, else DEC-04 default."""
+
+    if product.lot_policy:
+        return product.lot_policy
+    return "FEFO" if product.expiry_tracked else "FIFO"
+
+
+def _consumption_order_key(
+    policy: str,
+) -> Any:
+    """Sort key ordering (lot balance, lot) pairs for issue (P2I-29).
+
+    FEFO: earliest expiry first, null expiry last, then received date.
+    FIFO: earliest received date first. Both tie-break on creation order
+    and id so the consumption order is total and stable.
+    """
+
+    if policy == "FEFO":
+
+        def fefo(pair: tuple[InventoryLotBalance, InventoryLot]) -> Any:
+            lot = pair[1]
+            return (
+                lot.expiry_date is None,
+                lot.expiry_date or date.max,
+                lot.received_date,
+                lot.created_at,
+                str(lot.id),
+            )
+
+        return fefo
+
+    def fifo(pair: tuple[InventoryLotBalance, InventoryLot]) -> Any:
+        lot = pair[1]
+        return (lot.received_date, lot.created_at, str(lot.id))
+
+    return fifo
+
+
 def _clean_optional(value: str | None, *, field: str) -> str | None:
     if value is None:
         return None
@@ -1660,6 +2434,7 @@ def _clean_optional(value: str | None, *, field: str) -> str | None:
 
 __all__ = [
     "CAPACITY_OVERRIDE_PERMISSION",
+    "LOT_OVERRIDE_PERMISSION",
     "AdjustmentLine",
     "BalanceRow",
     "MovementLine",

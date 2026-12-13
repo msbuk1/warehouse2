@@ -1,6 +1,11 @@
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
@@ -19,8 +24,9 @@ import type {
   StockDocumentLineOut,
 } from "./api";
 import { apiErrorMessage, isUnauthenticated } from "./errors";
-import { formatQuantity, formatTimestamp } from "./format";
+import { formatQuantity, formatTimestamp, lotDisplayNumber } from "./format";
 import {
+  lotQueryOptions,
   reverseStockDocumentAndInvalidate,
   stockDocumentQueryOptions,
 } from "./queries";
@@ -94,6 +100,33 @@ export function StockDocumentDetailPage({
   const reversedByQuery = useQuery(
     stockDocumentQueryOptions(document?.reversed_by_id ?? ""),
   );
+
+  // Feature 08: lines pin a lot by id; resolve each distinct lot so the
+  // table can show its lot/serial number instead of the GUID.
+  const lotIds = useMemo(
+    () =>
+      [
+        ...new Set(
+          (document?.lines ?? [])
+            .map((line) => line.lot_id)
+            .filter((lotId): lotId is string => Boolean(lotId)),
+        ),
+      ],
+    [document?.lines],
+  );
+  const lotQueries = useQueries({
+    queries: lotIds.map((lotId) => lotQueryOptions(lotId)),
+  });
+  const lotById = useMemo(() => {
+    const map = new Map<string, { lot_number: string | null; serial_number: string | null }>();
+    lotIds.forEach((lotId, index) => {
+      const data = lotQueries[index]?.data?.data;
+      if (data) {
+        map.set(lotId, data);
+      }
+    });
+    return map;
+  }, [lotIds, lotQueries]);
 
   const reverse = useMutation({
     mutationFn: () => reverseStockDocumentAndInvalidate(queryClient, documentId),
@@ -285,6 +318,7 @@ export function StockDocumentDetailPage({
                 <thead>
                   <tr>
                     <th scope="col">PRODUCT</th>
+                    <th scope="col">LOT</th>
                     <th scope="col">LOCATION</th>
                     <th scope="col" className="num">
                       {isAdjust ? "COUNTED QTY" : "QUANTITY"}
@@ -299,12 +333,32 @@ export function StockDocumentDetailPage({
                   {document.lines.map((line) => {
                     const product = productById.get(line.product_id);
                     const chips = dimensionChips(line.dimensions);
+                    const lineLot = line.lot_id
+                      ? lotById.get(line.lot_id)
+                      : undefined;
                     return (
                       <tr key={line.id}>
                         <td>
                           {product
                             ? `${product.sku} · ${product.description}`
                             : line.product_id.slice(0, 8)}
+                        </td>
+                        <td>
+                          {line.lot_id ? (
+                            lineLot ? (
+                              <Link
+                                className="row-link"
+                                to="/inventory/lots/$lotId"
+                                params={{ lotId: line.lot_id }}
+                              >
+                                {lotDisplayNumber(lineLot)}
+                              </Link>
+                            ) : (
+                              "…"
+                            )
+                          ) : (
+                            "—"
+                          )}
                         </td>
                         <td>{lineLocation(line)}</td>
                         <td className="num">

@@ -17,6 +17,8 @@ MASTER_DATA_TABLES = (
     "customer_price",
     "price_list_line",
     "price_list",
+    "inventory_lot_balance",
+    "inventory_lot",
     "stock_log",
     "stock_document_line",
     "inventory_balance",

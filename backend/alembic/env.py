@@ -14,6 +14,7 @@ from app.domains.documents import models as documents_models
 from app.domains.finance.dimensions import models as dimension_models
 from app.domains.finance.ledger import models as ledger_models
 from app.domains.identity import models as identity_models
+from app.domains.inventory.lots import models as lot_models
 from app.domains.inventory.stock import models as stock_models
 from app.domains.partners import models as partners_models
 from app.domains.platform import models as platform_models
@@ -35,6 +36,7 @@ _ = ledger_models
 _ = charges_models
 _ = dimension_models
 _ = stock_models
+_ = lot_models
 _ = pricing_models
 _ = purchase_orders_models
 _ = documents_models

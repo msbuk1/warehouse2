@@ -58,6 +58,9 @@ function blankLine(): DraftLine {
     destinationWarehouseId: "",
     quantity: "",
     unitCost: "",
+    lotNumber: "",
+    serialNumber: "",
+    expiryDate: "",
   };
 }
 
@@ -78,8 +81,9 @@ interface MovementCheck {
 /**
  * Transactional-document entry screen (feature 07) for stock movements,
  * adjustments and inter-warehouse transfers. Posts on entry through the
- * stock engine endpoints; there is no draft state. Lot is omitted until
- * feature 08 (lot tracking) lands.
+ * stock engine endpoints; there is no draft state. Receipt lines for
+ * lot/serial-tracked products carry the lot data the stock engine requires
+ * (feature 08); other products show no lot fields.
  */
 export function MovementEntryPage({
   presetType = "IN",
@@ -180,6 +184,42 @@ export function MovementEntryPage({
     movementType !== "IN" ||
     lines.every((line) => isValidUnitCost(line.unitCost));
 
+  // Feature 08: a receipt line for a tracked product must carry its lot or
+  // serial number, plus an expiry date when the product is expiry-tracked.
+  const selectedProducts = lines.map((line) =>
+    line.productId ? productById.get(line.productId) : undefined,
+  );
+  const anyLotTracked = selectedProducts.some(
+    (product) => product?.lot_tracked,
+  );
+  const anySerialTracked = selectedProducts.some(
+    (product) => product?.serial_tracked,
+  );
+  const anyExpiryTracked = selectedProducts.some(
+    (product) => product?.expiry_tracked,
+  );
+  const lotDataValid =
+    movementType !== "IN" ||
+    lines.every((line, index) => {
+      const product = selectedProducts[index];
+      if (!product) {
+        return true;
+      }
+      if (product.lot_tracked && !line.lotNumber.trim()) {
+        return false;
+      }
+      if (product.serial_tracked && !line.serialNumber.trim()) {
+        return false;
+      }
+      if (product.expiry_tracked && !line.expiryDate) {
+        return false;
+      }
+      return true;
+    });
+  const showLotColumn = movementType === "IN" && anyLotTracked;
+  const showSerialColumn = movementType === "IN" && anySerialTracked;
+  const showExpiryColumn = movementType === "IN" && anyExpiryTracked;
+
   const checks: MovementCheck[] = [
     {
       label: "PERMISSION",
@@ -219,6 +259,16 @@ export function MovementEntryPage({
           } satisfies MovementCheck,
         ]
       : []),
+    ...(movementType === "IN" &&
+    (anyLotTracked || anySerialTracked || anyExpiryTracked)
+      ? [
+          {
+            label: "LOT DATA",
+            value: lotDataValid ? "SET" : "MISSING",
+            ok: lotDataValid,
+          } satisfies MovementCheck,
+        ]
+      : []),
     ...(isAdjust
       ? [
           {
@@ -252,6 +302,9 @@ export function MovementEntryPage({
           destinationWarehouseId: line.destinationWarehouseId,
           quantity: line.quantity,
           unitCost: line.unitCost,
+          lotNumber: line.lotNumber,
+          serialNumber: line.serialNumber,
+          expiryDate: line.expiryDate,
         })),
       };
       const parsed = movementFormSchema.safeParse(candidate);
@@ -303,6 +356,14 @@ export function MovementEntryPage({
             ...(movementType === "IN"
               ? { unit_cost: line.unitCost.trim() }
               : {}),
+            // Lot data only where the user entered it (tracked receipts).
+            ...(line.lotNumber.trim()
+              ? { lot_number: line.lotNumber.trim() }
+              : {}),
+            ...(line.serialNumber.trim()
+              ? { serial_number: line.serialNumber.trim() }
+              : {}),
+            ...(line.expiryDate ? { expiry_date: line.expiryDate } : {}),
           };
         }),
       });
@@ -333,7 +394,10 @@ export function MovementEntryPage({
         line.destinationLocationId !== "" ||
         line.destinationWarehouseId !== "" ||
         line.quantity.trim() !== "" ||
-        line.unitCost.trim() !== "",
+        line.unitCost.trim() !== "" ||
+        line.lotNumber.trim() !== "" ||
+        line.serialNumber.trim() !== "" ||
+        line.expiryDate !== "",
     );
 
   const locationOptions = (warehouse: string) => locationsIn(warehouse);
@@ -500,6 +564,9 @@ export function MovementEntryPage({
                     ) : (
                       <th scope="col">LOCATION</th>
                     )}
+                    {showLotColumn ? <th scope="col">LOT</th> : null}
+                    {showSerialColumn ? <th scope="col">SERIAL</th> : null}
+                    {showExpiryColumn ? <th scope="col">EXPIRY</th> : null}
                     <th scope="col" className="num">
                       {isAdjust ? "COUNTED QTY" : "QUANTITY"}
                     </th>
@@ -609,6 +676,80 @@ export function MovementEntryPage({
                             )}
                           </td>
                         )}
+                        {showLotColumn ? (
+                          <td>
+                            {product?.lot_tracked ? (
+                              <Input
+                                id={`stock-line-${index}-lot-number`}
+                                aria-label={`Lot number for line ${index + 1}`}
+                                value={line.lotNumber}
+                                autoComplete="off"
+                                maxLength={100}
+                                placeholder="LOT NUMBER"
+                                aria-invalid={
+                                  line.lotNumber.trim() === ""
+                                    ? true
+                                    : undefined
+                                }
+                                onChange={(event) =>
+                                  updateLine(index, {
+                                    lotNumber: event.target.value,
+                                  })
+                                }
+                              />
+                            ) : (
+                              "—"
+                            )}
+                          </td>
+                        ) : null}
+                        {showSerialColumn ? (
+                          <td>
+                            {product?.serial_tracked ? (
+                              <Input
+                                id={`stock-line-${index}-serial-number`}
+                                aria-label={`Serial number for line ${index + 1}`}
+                                value={line.serialNumber}
+                                autoComplete="off"
+                                maxLength={100}
+                                placeholder="SERIAL NUMBER"
+                                aria-invalid={
+                                  line.serialNumber.trim() === ""
+                                    ? true
+                                    : undefined
+                                }
+                                onChange={(event) =>
+                                  updateLine(index, {
+                                    serialNumber: event.target.value,
+                                  })
+                                }
+                              />
+                            ) : (
+                              "—"
+                            )}
+                          </td>
+                        ) : null}
+                        {showExpiryColumn ? (
+                          <td>
+                            {product?.expiry_tracked ? (
+                              <Input
+                                id={`stock-line-${index}-expiry-date`}
+                                aria-label={`Expiry date for line ${index + 1}`}
+                                type="date"
+                                value={line.expiryDate}
+                                aria-invalid={
+                                  !line.expiryDate ? true : undefined
+                                }
+                                onChange={(event) =>
+                                  updateLine(index, {
+                                    expiryDate: event.target.value,
+                                  })
+                                }
+                              />
+                            ) : (
+                              "—"
+                            )}
+                          </td>
+                        ) : null}
                         <td className="num">
                           <Input
                             id={`stock-line-${index}-quantity`}

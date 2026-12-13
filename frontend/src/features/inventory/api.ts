@@ -1,4 +1,11 @@
-import { apiMutation, apiRequest } from "@/lib/api/client";
+import {
+  apiMutation,
+  apiMutationWithMeta,
+  apiRequest,
+  apiRequestWithMeta,
+  type ApiResult,
+} from "@/lib/api/client";
+import type { components } from "@/lib/api/schema";
 
 /**
  * Hand-written client for feature 07 (stock engine). The generated schema
@@ -145,6 +152,13 @@ export interface StockMovementLineInput {
   destination_location_id?: string | null;
   quantity: string;
   unit_cost?: string | null;
+  /** Lot pin (feature 08): resolve an existing lot by id or number. */
+  lot_id?: string | null;
+  lot_number?: string | null;
+  expiry_date?: string | null;
+  serial_number?: string | null;
+  supplier_id?: string | null;
+  received_date?: string | null;
 }
 
 export interface StockMovementInput {
@@ -152,6 +166,9 @@ export interface StockMovementInput {
   warehouse_id: string;
   lines: StockMovementLineInput[];
   capacity_override?: boolean;
+  /** Audited supervisor override for issuing a blocked lot (P2I-32). */
+  lot_override?: boolean;
+  lot_override_reason?: string | null;
 }
 
 export interface StockTransferInput {
@@ -289,5 +306,105 @@ export function reverseStockDocument(
   return apiMutation<StockDocumentOut>(
     `${BASE}/stock/documents/${documentId}/reverse`,
     { body: {} },
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Lots, serials and traceability (feature 08). Types come from the generated
+// schema so they stay in step with `backend/app/domains/inventory/lots/`.
+// ---------------------------------------------------------------------------
+
+export type LotStatus = components["schemas"]["LotOut"]["status"];
+export type LotRecord = components["schemas"]["LotOut"];
+export type LotBalanceRecord = components["schemas"]["LotBalanceOut"];
+export type LotDetailRecord = components["schemas"]["LotDetailOut"];
+export type LotTraceRecord = components["schemas"]["LotTraceOut"];
+export type TraceDocumentRecord = components["schemas"]["TraceDocumentOut"];
+export type TraceMovementRecord = components["schemas"]["TraceMovementOut"];
+export type ReconciliationRecord = components["schemas"]["ReconciliationOut"];
+export type ReconciliationRowRecord =
+  components["schemas"]["ReconciliationRowOut"];
+
+export interface LotListParams {
+  page?: number;
+  pageSize?: number;
+  productId?: string;
+  status?: LotStatus | "";
+}
+
+export function listLots(
+  params: LotListParams = {},
+  signal?: AbortSignal,
+): Promise<PageEnvelope<LotRecord>> {
+  const query = queryString({
+    page: params.page,
+    page_size: params.pageSize,
+    product_id: params.productId || undefined,
+    status: params.status || undefined,
+  });
+  return apiRequest<PageEnvelope<LotRecord> | LotRecord[]>(
+    `${BASE}/lots${query}`,
+    { signal },
+  ).then(normalizePage);
+}
+
+/** Lot detail plus its ETag; the version is sent back as If-Match on PATCH. */
+export function getLotRecord(
+  lotId: string,
+  signal?: AbortSignal,
+): Promise<ApiResult<LotDetailRecord>> {
+  return apiRequestWithMeta<LotDetailRecord>(`${BASE}/lots/${lotId}`, {
+    signal,
+  });
+}
+
+export function getLotTrace(
+  lotId: string,
+  signal?: AbortSignal,
+): Promise<LotTraceRecord> {
+  return apiRequest<LotTraceRecord>(`${BASE}/lots/${lotId}/trace`, {
+    signal,
+  });
+}
+
+export function updateLotStatus(
+  lotId: string,
+  status: LotStatus,
+  etag: string | null,
+): Promise<ApiResult<LotRecord>> {
+  return apiMutationWithMeta<LotRecord>(`${BASE}/lots/${lotId}`, {
+    method: "PATCH",
+    body: { status },
+    headers: etag ? { "If-Match": etag } : undefined,
+  });
+}
+
+/**
+ * Resolve one serialised unit. A 409 (the serial exists for more than one
+ * product) carries `details.product_ids`; retry with `productId` set.
+ */
+export function getSerialRecord(
+  serial: string,
+  productId?: string,
+  signal?: AbortSignal,
+): Promise<LotDetailRecord> {
+  const query = queryString({ product_id: productId || undefined });
+  return apiRequest<LotDetailRecord>(
+    `${BASE}/serials/${encodeURIComponent(serial)}${query}`,
+    { signal },
+  );
+}
+
+export function getLotReconciliation(
+  params: { productId?: string; warehouseId?: string } = {},
+  signal?: AbortSignal,
+): Promise<ReconciliationRecord> {
+  const query = queryString({
+    product_id: params.productId || undefined,
+    warehouse_id: params.warehouseId || undefined,
+  });
+  return apiRequest<ReconciliationRecord>(
+    `${BASE}/lots/reconciliation${query}`,
+    { signal },
   );
 }

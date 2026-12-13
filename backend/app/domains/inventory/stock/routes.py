@@ -43,6 +43,7 @@ from app.domains.inventory.stock.schemas import (
 )
 from app.domains.inventory.stock.services import (
     CAPACITY_OVERRIDE_PERMISSION,
+    LOT_OVERRIDE_PERMISSION,
     AdjustmentLine,
     MovementLine,
     StockPostingService,
@@ -72,6 +73,16 @@ def _require_capacity_override(actor: ActorContext, requested: bool) -> None:
         )
 
 
+def _require_lot_override(actor: ActorContext, requested: bool) -> None:
+    """Issuing a blocked lot needs the supervisor override scope (P2I-32)."""
+
+    if requested and not actor.has_permission(LOT_OVERRIDE_PERMISSION):
+        raise PermissionDeniedError(
+            "You do not have permission to issue expired or blocked lots.",
+            details={"required_scope": LOT_OVERRIDE_PERMISSION},
+        )
+
+
 def _movement_lines(payload: StockMovementRequest | StockTransferRequest) -> list[MovementLine]:
     return [
         MovementLine(
@@ -82,6 +93,11 @@ def _movement_lines(payload: StockMovementRequest | StockTransferRequest) -> lis
             destination_location_id=line.destination_location_id,
             unit_cost=line.unit_cost,
             lot_id=line.lot_id,
+            lot_number=line.lot_number,
+            expiry_date=line.expiry_date,
+            serial_number=line.serial_number,
+            supplier_id=line.supplier_id,
+            received_date=line.received_date,
             dimensions=line.dimensions,
         )
         for line in payload.lines
@@ -143,6 +159,7 @@ def post_movement(
     idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
 ) -> StockDocumentOut:
     _require_capacity_override(actor, payload.capacity_override)
+    _require_lot_override(actor, payload.lot_override)
     service = StockPostingService(session)
     lines = _movement_lines(payload)
     if payload.movement_type == "IN":
@@ -162,6 +179,8 @@ def post_movement(
             lines=lines,
             source_type=payload.source_type,
             source_id=payload.source_id,
+            lot_override=payload.lot_override,
+            lot_override_reason=payload.lot_override_reason,
             request_id=request_id(request),
         )
     else:

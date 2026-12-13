@@ -2649,6 +2649,93 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/lots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List lots and serials */
+        get: operations["list_lots_api_v1_lots_get"];
+        put?: never;
+        /** Create a lot or serial */
+        post: operations["create_lot_api_v1_lots_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lots/reconciliation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Reconcile lot balances to inventory balances */
+        get: operations["reconcile_lots_api_v1_lots_reconciliation_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lots/{lot_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one lot or serial with balances */
+        get: operations["get_lot_api_v1_lots__lot_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change a lot status */
+        patch: operations["update_lot_status_api_v1_lots__lot_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/lots/{lot_id}/trace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Trace one lot or serial forward and backward */
+        get: operations["trace_lot_api_v1_lots__lot_id__trace_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/serials/{serial}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Look up one serialised unit by serial number */
+        get: operations["get_serial_api_v1_serials__serial__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/purchase-orders": {
         parameters: {
             query?: never;
@@ -5672,6 +5759,194 @@ export interface components {
              */
             uploaded_at: string;
         };
+        /**
+         * LotBalanceOut
+         * @description One lot balance row: quantity of the lot at one location.
+         */
+        LotBalanceOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Lot Id
+             * Format: uuid
+             */
+            lot_id: string;
+            /**
+             * Location Id
+             * Format: uuid
+             */
+            location_id: string;
+            /** Location Code */
+            location_code?: string | null;
+            /** Warehouse Id */
+            warehouse_id?: string | null;
+            /** Warehouse Code */
+            warehouse_code?: string | null;
+            /** Qty */
+            qty: string;
+        };
+        /**
+         * LotCreateRequest
+         * @description Create one lot or serial record for a tracked product (P2I-27/30).
+         */
+        LotCreateRequest: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Lot Number */
+            lot_number?: string | null;
+            /** Serial Number */
+            serial_number?: string | null;
+            /** Expiry Date */
+            expiry_date?: string | null;
+            /** Supplier Id */
+            supplier_id?: string | null;
+            /** Received Date */
+            received_date?: string | null;
+            /**
+             * Status
+             * @default SELLABLE
+             * @enum {string}
+             */
+            status: "SELLABLE" | "QC_HOLD" | "EXPIRED" | "BLOCKED";
+        };
+        /**
+         * LotDetailOut
+         * @description A lot/serial record with its per-location balances.
+         */
+        LotDetailOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Lot Number */
+            lot_number: string | null;
+            /** Serial Number */
+            serial_number: string | null;
+            /** Expiry Date */
+            expiry_date: string | null;
+            /** Supplier Id */
+            supplier_id: string | null;
+            /**
+             * Received Date
+             * Format: date
+             */
+            received_date: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "SELLABLE" | "QC_HOLD" | "EXPIRED" | "BLOCKED";
+            /** Version */
+            version: number;
+            /** Created By */
+            created_by: string;
+            /** Updated By */
+            updated_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Balances */
+            balances?: components["schemas"]["LotBalanceOut"][];
+        };
+        /**
+         * LotOut
+         * @description One lot/serial master record.
+         */
+        LotOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Lot Number */
+            lot_number: string | null;
+            /** Serial Number */
+            serial_number: string | null;
+            /** Expiry Date */
+            expiry_date: string | null;
+            /** Supplier Id */
+            supplier_id: string | null;
+            /**
+             * Received Date
+             * Format: date
+             */
+            received_date: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "SELLABLE" | "QC_HOLD" | "EXPIRED" | "BLOCKED";
+            /** Version */
+            version: number;
+            /** Created By */
+            created_by: string;
+            /** Updated By */
+            updated_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * LotStatusUpdateRequest
+         * @description Change a lot's status (hold, release, block, expire) with If-Match.
+         */
+        LotStatusUpdateRequest: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "SELLABLE" | "QC_HOLD" | "EXPIRED" | "BLOCKED";
+        };
+        /**
+         * LotTraceOut
+         * @description Forward/backward trace for one lot or serial (P2I-33).
+         *
+         *     ``documents`` are the distinct stock documents that moved the lot
+         *     (receipts are the IN documents -- the backward origin of the trace) and
+         *     ``movements`` are the chronological stock log rows behind them; the
+         *     OUT/MOVE movements are the forward path, carrying the caller's
+         *     ``source_type``/``source_id`` (shipment links arrive with feature 16).
+         */
+        LotTraceOut: {
+            lot: components["schemas"]["LotOut"];
+            /** Balances */
+            balances: components["schemas"]["LotBalanceOut"][];
+            /** Documents */
+            documents: components["schemas"]["TraceDocumentOut"][];
+            /** Movements */
+            movements: components["schemas"]["TraceMovementOut"][];
+        };
         /** MfaCodeRequest */
         MfaCodeRequest: {
             /** Code */
@@ -5847,6 +6122,12 @@ export interface components {
         Page_LocationOut_: {
             /** Data */
             data: components["schemas"]["LocationOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
+        /** Page[LotOut] */
+        Page_LotOut_: {
+            /** Data */
+            data: components["schemas"]["LotOut"][];
             pagination: components["schemas"]["PageMeta"];
         };
         /** Page[PaymentMethodOut] */
@@ -7345,6 +7626,44 @@ export interface components {
             reauthenticated_until: string;
         };
         /**
+         * ReconciliationOut
+         * @description Lot-vs-inventory reconciliation report (P2I-34).
+         */
+        ReconciliationOut: {
+            /** Rows */
+            rows: components["schemas"]["ReconciliationRowOut"][];
+            /** Checked */
+            checked: number;
+            /** Mismatches */
+            mismatches: number;
+        };
+        /**
+         * ReconciliationRowOut
+         * @description One product/location where lot balances disagree with inventory.
+         */
+        ReconciliationRowOut: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Sku */
+            sku: string;
+            /**
+             * Location Id
+             * Format: uuid
+             */
+            location_id: string;
+            /** Location Code */
+            location_code: string;
+            /** Inventory On Hand */
+            inventory_on_hand: string;
+            /** Lot On Hand */
+            lot_on_hand: string;
+            /** Difference */
+            difference: string;
+        };
+        /**
          * RecurringJournalCreateRequest
          * @description Create a schedule from inline lines or a template snapshot.
          */
@@ -7935,6 +8254,16 @@ export interface components {
             unit_cost?: number | string | null;
             /** Lot Id */
             lot_id?: string | null;
+            /** Lot Number */
+            lot_number?: string | null;
+            /** Expiry Date */
+            expiry_date?: string | null;
+            /** Serial Number */
+            serial_number?: string | null;
+            /** Supplier Id */
+            supplier_id?: string | null;
+            /** Received Date */
+            received_date?: string | null;
             /** Dimensions */
             dimensions?: {
                 [key: string]: unknown;
@@ -7945,6 +8274,10 @@ export interface components {
         /**
          * StockMovementRequest
          * @description Post an IN, OUT or intra-warehouse MOVE document.
+         *
+         *     ``lot_override`` with ``lot_override_reason`` requests the audited
+         *     supervisor override for issuing a blocked lot (P2I-32); the caller
+         *     must hold ``inventory:lot:override`` and the reason is mandatory.
          */
         StockMovementRequest: {
             /**
@@ -7968,6 +8301,13 @@ export interface components {
              * @default false
              */
             capacity_override: boolean;
+            /**
+             * Lot Override
+             * @default false
+             */
+            lot_override: boolean;
+            /** Lot Override Reason */
+            lot_override_reason?: string | null;
         };
         /**
          * StockTransferRequest
@@ -8474,6 +8814,85 @@ export interface components {
             key: string;
             /** Label */
             label: string;
+        };
+        /**
+         * TraceDocumentOut
+         * @description One stock document touching the traced lot/serial.
+         */
+        TraceDocumentOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Document Number */
+            document_number: string;
+            /** Document Type */
+            document_type: string;
+            /** Status */
+            status: string;
+            /**
+             * Warehouse Id
+             * Format: uuid
+             */
+            warehouse_id: string;
+            /** Source Type */
+            source_type: string | null;
+            /** Source Id */
+            source_id: string | null;
+            /** Reverses Id */
+            reverses_id: string | null;
+            /** Created By */
+            created_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * TraceMovementOut
+         * @description One stock log movement of the traced lot/serial, oldest first.
+         */
+        TraceMovementOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Movement Type */
+            movement_type: string;
+            /** Quantity Delta */
+            quantity_delta: string;
+            /**
+             * Location Id
+             * Format: uuid
+             */
+            location_id: string;
+            /** Location Code */
+            location_code?: string | null;
+            /** Lot Id */
+            lot_id?: string | null;
+            /**
+             * Stock Document Id
+             * Format: uuid
+             */
+            stock_document_id: string;
+            /** Document Number */
+            document_number?: string | null;
+            /** Source Type */
+            source_type?: string | null;
+            /** Source Id */
+            source_id?: string | null;
+            /** Unit Cost */
+            unit_cost?: string | null;
+            /** Created By */
+            created_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /**
          * UomCreateRequest
@@ -16408,6 +16827,272 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ValuationOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_lots_api_v1_lots_get: {
+        parameters: {
+            query?: {
+                product_id?: string | null;
+                status?: string | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_LotOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_lot_api_v1_lots_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LotCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LotOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reconcile_lots_api_v1_lots_reconciliation_get: {
+        parameters: {
+            query?: {
+                product_id?: string | null;
+                warehouse_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_lot_api_v1_lots__lot_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lot_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LotDetailOut"];
+                };
+            };
+            /** @description Lot not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_lot_status_api_v1_lots__lot_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lot_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LotStatusUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LotOut"];
+                };
+            };
+            /** @description Lot not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    trace_lot_api_v1_lots__lot_id__trace_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lot_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LotTraceOut"];
+                };
+            };
+            /** @description Lot not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_serial_api_v1_serials__serial__get: {
+        parameters: {
+            query?: {
+                product_id?: string | null;
+            };
+            header?: never;
+            path: {
+                serial: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LotDetailOut"];
+                };
+            };
+            /** @description Serial number not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Serial number exists for more than one product. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

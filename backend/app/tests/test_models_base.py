@@ -49,6 +49,8 @@ def test_metadata_contains_the_platform_tables() -> None:
         "idempotency_key",
         "import_batch",
         "inventory_balance",
+        "inventory_lot",
+        "inventory_lot_balance",
         "job",
         "journal_entry",
         "journal_line",

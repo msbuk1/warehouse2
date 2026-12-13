@@ -67,6 +67,14 @@ export const movementLineSchema = z.object({
   // Format only here; positivity is type-dependent (counted qty may be 0).
   quantity: quantityField("QUANTITY", true),
   unitCost: z.string(),
+  // Lot/serial capture for receipts of tracked products (feature 08).
+  // Required-ness depends on the chosen product's tracking flags, so the
+  // entry screen checks it there; the server re-validates (P2I-29/31).
+  lotNumber: z.string().max(100, "LOT NUMBER MUST BE 100 CHARACTERS OR FEWER."),
+  serialNumber: z
+    .string()
+    .max(100, "SERIAL NUMBER MUST BE 100 CHARACTERS OR FEWER."),
+  expiryDate: z.string(),
 });
 
 export type MovementLineFormValues = z.infer<typeof movementLineSchema>;

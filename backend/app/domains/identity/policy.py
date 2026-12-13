@@ -586,6 +586,33 @@ PERMISSION_CATALOGUE: tuple[PermissionDefinition, ...] = (
         "Override location capacity",
         "Receive stock beyond a location's configured weight/volume capacity.",
     ),
+    # Lot/serial scopes (feature 08, P2I-27..34). The override scope starts
+    # with SUPERVISOR (an explicit grant, not OPERATIONS): it is the audited
+    # supervisor override P2I-32 requires to issue a blocked lot.
+    PermissionDefinition(
+        "inventory:lot:view",
+        "inventory",
+        "View lots and serials",
+        "Read lots, serials, per-location lot balances, traces and reconciliation.",
+    ),
+    PermissionDefinition(
+        "inventory:lot:create",
+        "inventory",
+        "Create lots and serials",
+        "Create lot and serial master records.",
+    ),
+    PermissionDefinition(
+        "inventory:lot:edit",
+        "inventory",
+        "Change lot status",
+        "Hold, release, block or expire a lot or serial record.",
+    ),
+    PermissionDefinition(
+        "inventory:lot:override",
+        "inventory",
+        "Override blocked lot issue",
+        "Issue expired, QC-held or blocked lots with an audited reason (P2I-32).",
+    ),
     # Customer pricing scopes (feature 14, O2C-07..15). sales:pricing:edit
     # manages price lists, customer prices and discounts; the preview is a
     # view-scope read that writes nothing.
@@ -722,6 +749,7 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "accounting:payment:pay",
             "inventory:stock:view",
             "inventory:stock:adjust",
+            "inventory:lot:view",
             "purchasing:view",
             "purchasing:invoice:create",
             "reports:view",
@@ -745,6 +773,8 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "inventory:stock:view",
             "inventory:stock:post",
             "inventory:stock:adjust",
+            "inventory:lot:view",
+            "inventory:lot:create",
             "stock:post",
             "stock:adjust",
             "stock:transfer",
@@ -794,6 +824,9 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "inventory:count:approve",
             "inventory:stock:view",
             "inventory:stock:post",
+            "inventory:lot:view",
+            "inventory:lot:edit",
+            "inventory:lot:override",
             "approvals:view",
             "approvals:decide",
             "stock:post",
@@ -834,6 +867,7 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "warehouse:location:view",
             "inventory:view",
             "inventory:stock:view",
+            "inventory:lot:view",
             "purchasing:view",
             "sales:view",
             "sales:pricing:view",
@@ -909,7 +943,7 @@ ROLE_DEFINITIONS: tuple[dict[str, object], ...] = (
 
 ROLE_PERMISSION_BUNDLES: dict[str, frozenset[str]] = _ROLE_PERMISSIONS
 
-PERMISSION_CATALOGUE_VERSION = "2026-12-09.9"
+PERMISSION_CATALOGUE_VERSION = "2026-12-13.1"
 
 assert {definition.code for definition in PERMISSION_CATALOGUE} >= BREAK_GLASS_WITHHELD_PERMISSIONS
 
