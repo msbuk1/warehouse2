@@ -898,7 +898,7 @@ sequenceDiagram
 | DEC-15 | Close after ship vs after payment | Current code vs AR reality | Close after fully shipped and invoiced; payment status is separate. Recorded in ADR-0039. | Operations |
 | DEC-16 | Overpayment / unapplied credit model | Accounting plan text vs no model | Payment may be partially unallocated; hold as party credit; apply later. Recorded in ADR-0040. | AR/AP |
 | DEC-17 | Credit note auto-allocation vs separate step | Accounting open question | Credit sits on account; payments and credits settle an invoice only when reconciled to it (fully or partly), and only then is it paid/closed. Recorded in ADR-0041. | AR |
-| DEC-18 | Multi-currency reserved vs required | Accounting plan currency fields | GBP only v1; currency fields reserved; no FX. | Scope |
+| DEC-18 | Multi-currency reserved vs required | Accounting plan currency fields | GBP only v1; currency fields reserved; no FX. Recorded in ADR-0045. | Scope |
 | DEC-19 | Integer quantities vs decimal UoM | Current models vs KG/volume UoM | Decimal quantities with UoM precision; EA precision 0. | Data model |
 | DEC-20 | One role per user vs multiple roles/SOD | CONTEXT vs requirements matrix | Permission-based roles; support multiple roles or explicit permission grants; enforce SOD. | Security |
 | DEC-21 | Sellable stock includes all on-hand vs excludes virtual | CONTEXT vs current queries | Sellable excludes damaged/QC/in-transit; availability uses sellable. | Allocation |
@@ -1056,9 +1056,9 @@ The following decisions are recorded as decided and are no longer open gates.
   users, with session timeout and re-authentication for critical actions
   (`CONTEXT.md`; §8 DEC-26/DEC-27).
 
-The remaining open gates are listed once:
-
-1. **DEC-18 multi-currency timing and scope.**
+There are no remaining open gates: DEC-01…DEC-33 are all recorded above and
+in `docs/adr/`. (DEC-18, the last one — GBP only in v1, currency fields
+reserved — is recorded in ADR-0045.)
 
 ---
 
