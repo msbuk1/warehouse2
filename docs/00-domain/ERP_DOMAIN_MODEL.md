@@ -894,7 +894,7 @@ sequenceDiagram
 | DEC-11 | Planned PO statuses and duplicated head/line fields | Planning docs vs current model | Header+lines only; `DRAFT → APPROVED → ORDERED`, plus `CANCELLED`; release creates a PO at `20 Entered`. | Planning |
 | DEC-12 | Forecast unique product+period vs product+warehouse+period | Planning plan vs multi-warehouse need | Include warehouse in uniqueness and reporting. Recorded in ADR-0036. | Forecasting |
 | DEC-13 | Stock count direct adjustment vs approval workflow | Planning plan vs requirements | Count session with submit/approve/post; no direct balance edit. Recorded in ADR-0037. | Controls |
-| DEC-14 | Invoice only after ship vs partial invoicing | Accounting plan | Invoice per shipment; track `quantity_invoiced`; no over-invoice. | Revenue |
+| DEC-14 | Invoice only after ship vs partial invoicing | Accounting plan | Invoice per shipment; track `quantity_invoiced`; no over-invoice. Recorded in ADR-0038. | Revenue |
 | DEC-15 | Close after ship vs after payment | Current code vs AR reality | Close after fully shipped and invoiced; payment status is separate. | Operations |
 | DEC-16 | Overpayment / unapplied credit model | Accounting plan text vs no model | Payment may be partially unallocated; hold as party credit; apply later. | AR/AP |
 | DEC-17 | Credit note auto-allocation vs separate step | Accounting open question | Auto-apply to original invoice up to balance; excess as party credit. | AR |
@@ -990,6 +990,9 @@ The following decisions are recorded as decided and are no longer open gates.
   quantities, variance) that posts adjustments only after approval through
   the stock engine — never a direct balance edit; counter and approver
   should differ (P2I-22…P2I-24). Recorded in ADR-0037.
+- **DEC-14 partial invoicing:** invoices are raised per shipment with
+  `quantity_invoiced` tracked per line; invoiced quantity can never exceed
+  shipped quantity (O2C-29, R2R-11). Recorded in ADR-0038.
 - **DEC-19 quantity precision:** quantities are exact decimals governed by UoM
   precision (EA = 0, KG = 3), applied by the platform quantity primitive and
   stored as `NUMERIC(18,4)`; implemented in feature 01
