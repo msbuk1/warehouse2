@@ -4,7 +4,7 @@
 **Goal:** Provide read-only financial and operational reports, a KPI dashboard and asynchronous exports from posted records only.
 
 **Rules:** R2R-38…R2R-44, R2R-59, R2R-62, R2R-81, DIM-07; X-23; P2P-24; P2I-15; X-19
-**Gates:** DEC-15, DEC-28.
+**Gates:** DEC-28. DEC-15 (operational close after shipped and invoiced) is recorded in ADR-0039.
 
 ## Requirements
 

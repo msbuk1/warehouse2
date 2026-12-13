@@ -895,7 +895,7 @@ sequenceDiagram
 | DEC-12 | Forecast unique product+period vs product+warehouse+period | Planning plan vs multi-warehouse need | Include warehouse in uniqueness and reporting. Recorded in ADR-0036. | Forecasting |
 | DEC-13 | Stock count direct adjustment vs approval workflow | Planning plan vs requirements | Count session with submit/approve/post; no direct balance edit. Recorded in ADR-0037. | Controls |
 | DEC-14 | Invoice only after ship vs partial invoicing | Accounting plan | Invoice per shipment; track `quantity_invoiced`; no over-invoice. Recorded in ADR-0038. | Revenue |
-| DEC-15 | Close after ship vs after payment | Current code vs AR reality | Close after fully shipped and invoiced; payment status is separate. | Operations |
+| DEC-15 | Close after ship vs after payment | Current code vs AR reality | Close after fully shipped and invoiced; payment status is separate. Recorded in ADR-0039. | Operations |
 | DEC-16 | Overpayment / unapplied credit model | Accounting plan text vs no model | Payment may be partially unallocated; hold as party credit; apply later. | AR/AP |
 | DEC-17 | Credit note auto-allocation vs separate step | Accounting open question | Auto-apply to original invoice up to balance; excess as party credit. | AR |
 | DEC-18 | Multi-currency reserved vs required | Accounting plan currency fields | GBP only v1; currency fields reserved; no FX. | Scope |
@@ -993,6 +993,9 @@ The following decisions are recorded as decided and are no longer open gates.
 - **DEC-14 partial invoicing:** invoices are raised per shipment with
   `quantity_invoiced` tracked per line; invoiced quantity can never exceed
   shipped quantity (O2C-29, R2R-11). Recorded in ADR-0038.
+- **DEC-15 operational close:** an order closes when every line is shipped
+  or service-completed and invoiced; payment status is tracked separately
+  and never reopens the order. Recorded in ADR-0039.
 - **DEC-19 quantity precision:** quantities are exact decimals governed by UoM
   precision (EA = 0, KG = 3), applied by the platform quantity primitive and
   stored as `NUMERIC(18,4)`; implemented in feature 01
@@ -1034,11 +1037,10 @@ The following decisions are recorded as decided and are no longer open gates.
 
 The remaining open gates are listed once:
 
-1. **DEC-15 operational close:** close after shipped and invoiced vs paid.
-2. **DEC-17/23 credit/overpayment handling and invoice status names.**
-3. **DEC-18 multi-currency timing and scope.**
-4. **DEC-24 returns disposition.**
-5. **DEC-28 tax point policy:** invoice date vs dispatch date for VAT.
+1. **DEC-17/23 credit/overpayment handling and invoice status names.**
+2. **DEC-18 multi-currency timing and scope.**
+3. **DEC-24 returns disposition.**
+4. **DEC-28 tax point policy:** invoice date vs dispatch date for VAT.
 
 ---
 

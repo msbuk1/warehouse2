@@ -92,5 +92,4 @@ is rebuilt from the model (ADR-0005), purchase and sales orders share status cod
 separate from purchase orders (ADR-0008). The open items that block the first
 slices are:
 
-- **DEC-15** — operational close after shipped and invoiced (blocks O2C and R2R).
 - **DEC-30/31** — order/count approval thresholds and credit-limit enforcement (blocks order acknowledgment and confirmation).
