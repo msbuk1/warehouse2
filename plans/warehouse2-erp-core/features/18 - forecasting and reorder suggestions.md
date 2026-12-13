@@ -4,7 +4,7 @@
 **Goal:** Forecast demand and generate reorder suggestions from inventory position, lead time and policy.
 
 **Rules:** P2I-01…P2I-11, P2I-16
-**Gates:** DEC-08, DEC-12.
+**Gates:** DEC-12. DEC-08 (reorder point includes safety stock) is recorded in ADR-0035.
 
 ## Requirements
 
