@@ -92,6 +92,6 @@ is rebuilt from the model (ADR-0005), purchase and sales orders share status cod
 separate from purchase orders (ADR-0008). The open items that block the first
 slices are:
 
-- **DEC-05/06** — lot master, per-location balances and paired decrements (blocks P2I stock).
+- **DEC-06** — paired inventory/lot balance decrements (blocks P2I stock). DEC-05 (lot unique per product, balances per location) is recorded in ADR-0032.
 - **DEC-15** — operational close after shipped and invoiced (blocks O2C and R2R).
 - **DEC-30/31** — order/count approval thresholds and credit-limit enforcement (blocks order acknowledgment and confirmation).
