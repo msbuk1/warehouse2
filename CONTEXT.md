@@ -7,8 +7,8 @@ Do not port its code or copy its documentation as authority.
 
 ## Current status
 
-Features 01–09, 14, 27 and 28 are implemented. The rest of the plan (features
-10–13, 15–26, plus 00 go-live) is not started. Status per feature is tracked in
+Features 01–10, 14, 27 and 28 are implemented. The rest of the plan (features
+11–13, 15–26, plus 00 go-live) is not started. Status per feature is tracked in
 [`plans/warehouse2-erp-core/REQUIREMENTS.md`](plans/warehouse2-erp-core/REQUIREMENTS.md).
 
 - **Done:**
@@ -75,6 +75,18 @@ Features 01–09, 14, 27 and 28 are implemented. The rest of the plan (features
     list screen carries server KPI tiles, received % and CSV export; attachments checker wired
     (`backend/app/domains/purchasing/orders/`; screens under
     `frontend/src/features/purchasing/`).
+  - **10 Goods receipt and discrepancies** — GRN posting against confirmed/
+    partially received POs in one transaction (GRN + stock IN through the
+    stock engine incl. lots/serials + GRNI journal via 06A + PO received
+    counters/status 30→40→50 via the PO write path + audit/outbox);
+    over-receipt within configurable tolerance (company settings, default 0)
+    posts normally, outside posts with a `ReceivingDiscrepancy`; receipt cost
+    from the PO line unless a recorded cost raises a price discrepancy;
+    receipt-level charges recalculated and stored unposted; reversal reverses
+    stock, GRNI and PO progress. Screens: GRN entry from a PO, receipts
+    list/detail with reverse, discrepancy list, PO receiving progress
+    (`backend/app/domains/purchasing/receiving/`; screens under
+    `frontend/src/features/purchasing/`).
   - **28 Document designer** — company-level profile (name, address, VAT number, contact,
     PNG/JPG logo) in Settings, plus structured block templates per document type (page
     header/footer, document header/footer, pre-grid, grid, post-grid) with per-element
@@ -87,7 +99,8 @@ Features 01–09, 14, 27 and 28 are implemented. The rest of the plan (features
   - 28 Alembic revisions (`backend/alembic/versions/`). The backend and Playwright suites
     pass (full suites green at the last verified run, including 435 Playwright tests).
 - **Next:** stage 5 — 15 (sales orders) is the next unblocked build (14 pricing is done);
-  23 (bulk master data import) is independently available. 18 (forecasting) and
+  23 (bulk master data import) is independently available, and 11 (purchase
+  invoices) is now unblocked too (10 landed). 18 (forecasting) and
   20 (stock counts) are also unblocked (DEC-08/12 in ADR-0035/0036; DEC-13 in
   ADR-0037). All decision gates (DEC-01…DEC-33) are now recorded
   (ADR-0032…0045 closed the remaining ones); build order is set by feature

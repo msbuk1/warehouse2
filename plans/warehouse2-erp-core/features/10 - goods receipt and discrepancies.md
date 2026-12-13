@@ -33,14 +33,14 @@
 
 ## Acceptance Criteria
 
-- [ ] A receipt against a non-confirmed/non-partial PO is rejected.
-- [ ] The GRN, stock IN, inventory balance, WAC update, GRNI journal, audit and outbox commit together or not at all.
-- [ ] An over-receipt inside tolerance posts normally; outside tolerance posts and records a discrepancy without blocking.
-- [ ] An under-receipt leaves the line open and the PO reaches `50 Received` only when all lines are complete within tolerance.
-- [ ] A tracked product cannot be received without lot/expiry or serial data.
-- [ ] A posted receipt cannot be deleted or edited; correction uses return/reversal/adjustment.
-- [ ] Receipt cost drives WAC and the GRNI posting; the invoice does not re-blend WAC.
-- [ ] Receipt-level charges recalculate on received stock lines, link to the source PO charge and do not change WAC.
-- [ ] Inventory and GRNI accounts come from feature 06A, not from hard-coded codes.
-- [ ] The receiving screens show open lines, tolerance and discrepancy state.
-- [ ] Quality gates pass, including the migration round trip.
+- [x] A receipt against a non-confirmed/non-partial PO is rejected.
+- [x] The GRN, stock IN, inventory balance, WAC update, GRNI journal, audit and outbox commit together or not at all.
+- [x] An over-receipt inside tolerance posts normally; outside tolerance posts and records a discrepancy without blocking.
+- [x] An under-receipt leaves the line open and the PO reaches `50 Received` only when all lines are complete within tolerance.
+- [x] A tracked product cannot be received without lot/expiry or serial data.
+- [x] A posted receipt cannot be deleted or edited; correction uses return/reversal/adjustment.
+- [x] Receipt cost drives WAC and the GRNI posting; the invoice does not re-blend WAC.
+- [x] Receipt-level charges recalculate on received stock lines, link to the source PO charge and do not change WAC.
+- [x] Inventory and GRNI accounts come from feature 06A, not from hard-coded codes.
+- [x] The receiving screens show open lines, tolerance and discrepancy state.
+- [x] Quality gates pass, including the migration round trip.

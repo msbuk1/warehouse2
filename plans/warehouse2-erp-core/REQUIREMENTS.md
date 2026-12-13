@@ -1,7 +1,7 @@
 # Warehouse 2 ERP Core — Domain Slice Plan
 
 - **Initiative:** `warehouse2-erp-core`
-- **Status:** Features 01–09, 14, 27 and 28 are implemented. The remaining features (00, 10–13, 15–26) are planned, not started.
+- **Status:** Features 01–10, 14, 27 and 28 are implemented. The remaining features (00, 11–13, 15–26) are planned, not started.
 - **Sources of truth:** [`CONTEXT.md`](../../CONTEXT.md), [`docs/00-domain/ERP_DOMAIN_MODEL.md`](../../docs/00-domain/ERP_DOMAIN_MODEL.md), [`docs/01-requirements/README.md`](../../docs/01-requirements/README.md), ADRs 0001–0045 in [`docs/adr/`](../../docs/adr/).
 - **When this plan and the model disagree:** the model wins. When the model and an ADR disagree, the later ADR wins.
 
@@ -230,7 +230,7 @@ Also required when the OpenAPI contract changes: regenerate the client, typechec
 | 07 | Stock engine | 04, 06A, 06D | DEC-22 Recorded, DEC-29 Recorded | Done | Balances, movements, WAC, valuation |
 | 08 | Lots and serials | 07 | — | Done | Lot master unique per product, paired balance decrements (DEC-05/06 recorded, ADR-0032/0033), per-location balances, FEFO/FIFO, traceability, reconciliation |
 | 09 | Purchase orders | 03, 04, 05, 06C, 06D | DEC-30 Recorded | Done | Planned WIP/editable confirmed, on-order at confirm (link must exist), line/order close-short backend; receipts in 10, no approval/email in v1 |
-| 10 | Goods receipt and discrepancies | 06A, 06C, 07, 08, 09 | — | Not started | GRN, stock IN, GRNI, over/under receipt within tolerance (DEC-09 recorded, ADR-0034), receipt charges |
+| 10 | Goods receipt and discrepancies | 06A, 06C, 07, 08, 09 | — | Done | GRN, stock IN, GRNI, over/under receipt within tolerance (DEC-09 recorded, ADR-0034), discrepancies, receipt charges, reversal |
 | 11 | Purchase invoices and three-way match | 06A, 06C, 09, 10 | — | Not started | Invoice recording, match, PPV (DEC-25 recorded, ADR-0043), expensed charges |
 | 12 | Supplier payments, purchase returns and performance | 06A, 11 | — | Not started | Builds the shared payment/credit aggregate (DEC-16/17 recorded, ADR-0040/0041); feature 24 consumes it |
 | 13 | Bank accounts and reconciliation | 06, 12 | — | Not started | Statement import, matching, reconciliation |
