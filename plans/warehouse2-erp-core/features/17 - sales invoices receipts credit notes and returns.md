@@ -4,7 +4,7 @@
 **Goal:** Invoice dispatched sales orders, collect receipts, and handle credit notes and returns without posting COGS twice.
 
 **Rules:** O2C-29…O2C-36, O2C-37; R2R-10…R2R-20, R2R-29…R2R-34 (AR side), R2R-49, R2R-51, R2R-53, R2R-54, R2R-82, R2R-83; X-27, X-28
-**Gates:** DEC-24, DEC-28. DEC-14 (invoice per shipment, `quantity_invoiced` tracked) is recorded in ADR-0038 and DEC-15 (operational close after shipped and invoiced) in ADR-0039.
+**Gates:** DEC-24, DEC-28. DEC-14 (invoice per shipment, `quantity_invoiced` tracked) is recorded in ADR-0038, DEC-15 (operational close after shipped and invoiced) in ADR-0039, and DEC-17 (credits on account until reconciled to an invoice) in ADR-0041.
 
 ## Requirements
 

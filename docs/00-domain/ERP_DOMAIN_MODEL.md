@@ -207,7 +207,7 @@ flowchart LR
 | R2R-15 | COGS is recognised at **shipment**, not invoice issue: **Dr COGS (shipped qty × WAC at shipment)**, **Cr Inventory**. One journal per shipment; lines are grouped by product/cost. | `CALC` `DECISION` |
 | R2R-16 | Voiding an issued sales invoice creates a linked reversal journal and excludes the invoice from VAT and aging. The original document remains visible for audit. | `PROC` |
 | R2R-17 | A sales credit note uses the same invoice aggregate with type `CREDIT_NOTE`, links to the original invoice, supports full or partial quantities, and on issue: **Dr Sales Revenue (net)**, **Dr VAT Output (VAT)**, **Cr Accounts Receivable (gross)**. | `CALC` |
-| R2R-18 | Credit notes reduce the original invoice balance first. Any excess becomes an unapplied customer credit (see R2R-34). VAT impact is in the credit-note issue period. | `PROC` |
+| R2R-18 | Credit notes create credit on the customer's account; they do not directly reduce any invoice balance. An invoice's outstanding amount falls only when a payment or credit is reconciled (allocated) to that invoice, in full or in part, and only then is the invoice marked paid/closed (see R2R-34, DEC-17/ADR-0041). VAT impact is in the credit-note issue period. | `PROC` |
 | R2R-19 | Voided invoices are excluded from VAT returns and aged receivables. Credit notes reduce the relevant boxes in their issue period, not the original invoice period. | `INV` |
 | R2R-20 | A sales return is executed as a stock receipt plus a credit note. The credit note alone does not move stock; the stock receipt alone does not reduce the receivable. | `PROC` |
 | R2R-82 | A write-off is a posted journal with a fixed two-line structure: `Dr Write-Off Expense (gross)`, `Cr AR control (gross)`, with the AR control from the customer and the write-off account resolved company-wide through 06A role `WRITE_OFF`. A `WriteOffAllocation` reconciles the journal to one invoice and reduces its open balance. A reason and the `sales:invoice:writeoff` permission are required; there is no approval. The journal and allocation are immutable and corrected by reversal. | `PROC` |
@@ -897,7 +897,7 @@ sequenceDiagram
 | DEC-14 | Invoice only after ship vs partial invoicing | Accounting plan | Invoice per shipment; track `quantity_invoiced`; no over-invoice. Recorded in ADR-0038. | Revenue |
 | DEC-15 | Close after ship vs after payment | Current code vs AR reality | Close after fully shipped and invoiced; payment status is separate. Recorded in ADR-0039. | Operations |
 | DEC-16 | Overpayment / unapplied credit model | Accounting plan text vs no model | Payment may be partially unallocated; hold as party credit; apply later. Recorded in ADR-0040. | AR/AP |
-| DEC-17 | Credit note auto-allocation vs separate step | Accounting open question | Auto-apply to original invoice up to balance; excess as party credit. | AR |
+| DEC-17 | Credit note auto-allocation vs separate step | Accounting open question | Credit sits on account; payments and credits settle an invoice only when reconciled to it (fully or partly), and only then is it paid/closed. Recorded in ADR-0041. | AR |
 | DEC-18 | Multi-currency reserved vs required | Accounting plan currency fields | GBP only v1; currency fields reserved; no FX. | Scope |
 | DEC-19 | Integer quantities vs decimal UoM | Current models vs KG/volume UoM | Decimal quantities with UoM precision; EA precision 0. | Data model |
 | DEC-20 | One role per user vs multiple roles/SOD | CONTEXT vs requirements matrix | Permission-based roles; support multiple roles or explicit permission grants; enforce SOD. | Security |
@@ -1000,6 +1000,11 @@ The following decisions are recorded as decided and are no longer open gates.
   the excess is held as unapplied credit on the party and applied later,
   reducing credit exposure and netting in payment runs (R2R-27, R2R-31).
   Recorded in ADR-0040.
+- **DEC-17 credit reconciliation:** credit notes create credit on the
+  account and do not directly reduce any invoice; payments and credits
+  settle an invoice only when reconciled to it in full or in part, and
+  only then is the invoice marked paid/closed (R2R-18). Recorded in
+  ADR-0041.
 - **DEC-19 quantity precision:** quantities are exact decimals governed by UoM
   precision (EA = 0, KG = 3), applied by the platform quantity primitive and
   stored as `NUMERIC(18,4)`; implemented in feature 01
@@ -1041,10 +1046,9 @@ The following decisions are recorded as decided and are no longer open gates.
 
 The remaining open gates are listed once:
 
-1. **DEC-17/23 credit/overpayment handling and invoice status names.**
-2. **DEC-18 multi-currency timing and scope.**
-3. **DEC-24 returns disposition.**
-4. **DEC-28 tax point policy:** invoice date vs dispatch date for VAT.
+1. **DEC-18 multi-currency timing and scope.**
+2. **DEC-24 returns disposition.**
+3. **DEC-28 tax point policy:** invoice date vs dispatch date for VAT.
 
 ---
 
