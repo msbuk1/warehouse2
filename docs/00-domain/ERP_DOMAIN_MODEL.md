@@ -209,7 +209,7 @@ flowchart LR
 | R2R-17 | A sales credit note uses the same invoice aggregate with type `CREDIT_NOTE`, links to the original invoice, supports full or partial quantities, and on issue: **Dr Sales Revenue (net)**, **Dr VAT Output (VAT)**, **Cr Accounts Receivable (gross)**. | `CALC` |
 | R2R-18 | Credit notes create credit on the customer's account; they do not directly reduce any invoice balance. An invoice's outstanding amount falls only when a payment or credit is reconciled (allocated) to that invoice, in full or in part, and only then is the invoice marked paid/closed (see R2R-34, DEC-17/ADR-0041). VAT impact is in the credit-note issue period. | `PROC` |
 | R2R-19 | Voided invoices are excluded from VAT returns and aged receivables. Credit notes reduce the relevant boxes in their issue period, not the original invoice period. | `INV` |
-| R2R-20 | A sales return is executed as a stock receipt plus a credit note. The credit note alone does not move stock; the stock receipt alone does not reduce the receivable. | `PROC` |
+| R2R-20 | A stocked sales return is executed as a stock receipt plus a credit note. The credit note alone does not move stock; the stock receipt alone does not reduce the receivable. A non-stocked RMA line (DEC-24/ADR-0042) is credit-only by design: no stock receipt exists for it. | `PROC` |
 | R2R-82 | A write-off is a posted journal with a fixed two-line structure: `Dr Write-Off Expense (gross)`, `Cr AR control (gross)`, with the AR control from the customer and the write-off account resolved company-wide through 06A role `WRITE_OFF`. A `WriteOffAllocation` reconciles the journal to one invoice and reduces its open balance. A reason and the `sales:invoice:writeoff` permission are required; there is no approval. The journal and allocation are immutable and corrected by reversal. | `PROC` |
 | R2R-83 | A full write-off sets the invoice to `WRITTEN_OFF`; a partial write-off reduces the open balance and leaves the derived status. Write-offs are not cash: receipt reporting counts only cash allocations. Written-off balances leave aged debt and appear on the customer statement as a write-off line. Reversing the journal removes the allocation and reopens the invoice. | `INV` |
 | R2R-71 | A statement run produces one statement per selected customer for a date range: opening balance, posted invoices, credit notes, receipts and adjustments in the period, closing balance and ageing as at the statement end date. Only posted records appear. Re-issuing a statement creates a new version and never deletes the previous one. | `CALC` |
@@ -522,7 +522,7 @@ flowchart LR
 
 | ID | Rule | Tag |
 |---|---|---|
-| O2C-33 | A sales return requires an RMA/return document linked to the original order/invoice, a reason code and a disposition: restock, quarantine, damage/scrap. | `PROC` |
+| O2C-33 | A sales return requires an RMA/return document linked to the original order/invoice and a reason code. Each line is flagged stocked or non-stocked (DEC-24/ADR-0042): a stocked line physically returns with a disposition — restock, quarantine, damage/scrap; a non-stocked line is credit-only on evidence of fault, with no stock receipt. | `PROC` |
 | O2C-34 | Return receipt creates a Stock IN document against the chosen location/lot; the financial side creates a credit note. Stock and credit are separate but linked operations. | `PROC` |
 | O2C-35 | A credit note cannot exceed the original invoice’s remaining creditable amount; partial credits are allowed and cumulative credits are tracked. | `INV` |
 | O2C-36 | A return of a lot/serial records the exact lot/serial; if the item is not traceable, the user must choose a reason code and the action is audited. | `POL` |
@@ -904,7 +904,7 @@ sequenceDiagram
 | DEC-21 | Sellable stock includes all on-hand vs excludes virtual | CONTEXT vs current queries | Sellable excludes damaged/QC/in-transit; availability uses sellable. | Allocation |
 | DEC-22 | Negative stock policy | Brief vs current code | Default disallow; product/warehouse override; warehouse total never negative. Recorded in ADR-0027. | Controls |
 | DEC-23 | Purchase invoice status name | Accounting plan `RECORDED` vs `ISSUED` for sales | Purchase = RECORDED; sales = ISSUED. | Naming |
-| DEC-24 | Returns and stock disposition | Requirements vs no model | RMA/return document, stock receipt with disposition, credit/debit note link. | Returns |
+| DEC-24 | Returns and stock disposition | Requirements vs no model | RMA/return document, stock receipt with disposition, credit/debit note link; per-line stocked/non-stocked flag (non-stocked = credit only on evidence). Recorded in ADR-0042. | Returns |
 | DEC-25 | Supplier invoice WAC/inventory capitalisation | Accounting plan vs standard costing | Within tolerance → PPV; approved capitalisation only by policy. | Valuation |
 | DEC-26 | `SYSALL` god mode documented vs least privilege | `CONTEXT.md` vs security baseline | No implicit god mode. A time-bound, reason-required break-glass admin role may exist, fully audited. | Security |
 | DEC-27 | Session timeout, MFA and critical-action re-auth documented vs absent in current code | `CONTEXT.md` vs current auth | Implement session timeout, MFA for admin/finance, and re-authentication for critical actions. | Security |
@@ -1005,6 +1005,10 @@ The following decisions are recorded as decided and are no longer open gates.
   settle an invoice only when reconciled to it in full or in part, and
   only then is the invoice marked paid/closed (R2R-18). Recorded in
   ADR-0041.
+- **DEC-24 return disposition:** return lines are flagged stocked (goods
+  physically return with a restock/quarantine/scrap disposition) or
+  non-stocked (credit only on evidence of fault, no stock receipt)
+  (O2C-33, R2R-20). Recorded in ADR-0042.
 - **DEC-19 quantity precision:** quantities are exact decimals governed by UoM
   precision (EA = 0, KG = 3), applied by the platform quantity primitive and
   stored as `NUMERIC(18,4)`; implemented in feature 01
@@ -1047,8 +1051,7 @@ The following decisions are recorded as decided and are no longer open gates.
 The remaining open gates are listed once:
 
 1. **DEC-18 multi-currency timing and scope.**
-2. **DEC-24 returns disposition.**
-3. **DEC-28 tax point policy:** invoice date vs dispatch date for VAT.
+2. **DEC-28 tax point policy:** invoice date vs dispatch date for VAT.
 
 ---
 

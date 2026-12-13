@@ -2,7 +2,7 @@
 
 - **Initiative:** `warehouse2-erp-core`
 - **Status:** Features 01–06, 06A–06D, 07, 09, 14, 27 and 28 are implemented. The remaining features (00, 08, 10–13, 15–26) are planned, not started.
-- **Sources of truth:** [`CONTEXT.md`](../../CONTEXT.md), [`docs/00-domain/ERP_DOMAIN_MODEL.md`](../../docs/00-domain/ERP_DOMAIN_MODEL.md), [`docs/01-requirements/README.md`](../../docs/01-requirements/README.md), ADRs 0001–0041 in [`docs/adr/`](../../docs/adr/).
+- **Sources of truth:** [`CONTEXT.md`](../../CONTEXT.md), [`docs/00-domain/ERP_DOMAIN_MODEL.md`](../../docs/00-domain/ERP_DOMAIN_MODEL.md), [`docs/01-requirements/README.md`](../../docs/01-requirements/README.md), ADRs 0001–0042 in [`docs/adr/`](../../docs/adr/).
 - **When this plan and the model disagree:** the model wins. When the model and an ADR disagree, the later ADR wins.
 
 ## Overview
@@ -76,7 +76,7 @@ Open decisions must be signed off before the affected feature starts. A gate is 
 | DEC-21 | Recorded | Sellable stock excludes virtual locations | — |
 | DEC-22 | Recorded | Negative stock default and override | — |
 | DEC-23 | Recorded | Purchase invoice `RECORDED`, sales invoice `ISSUED` | — |
-| DEC-24 | Open | Return disposition and RMA model | 17 |
+| DEC-24 | Recorded (ADR-0042) | Per-line stocked return with disposition, or non-stocked RMA credit-only on evidence | 17 |
 | DEC-25 | Open | Price variance to PPV; capitalisation only by policy | 11 |
 | DEC-26 | Recorded | No implicit god mode | — |
 | DEC-27 | Recorded | Session timeout, MFA, re-authentication | — |
@@ -87,7 +87,7 @@ Open decisions must be signed off before the affected feature starts. A gate is 
 | DEC-32 | Recorded | Payment-run output: BACS Standard 18 | — |
 | DEC-33 | Recorded | VAT default priority: product vs partner default VAT code | — |
 
-ADR-0009, ADR-0010, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017, ADR-0018, ADR-0019, ADR-0020, ADR-0021, ADR-0022, ADR-0023, ADR-0024, ADR-0025, ADR-0026, ADR-0027, ADR-0028, ADR-0029, ADR-0030, ADR-0031, ADR-0032, ADR-0033, ADR-0034, ADR-0035, ADR-0036, ADR-0037, ADR-0038, ADR-0039, ADR-0040 and ADR-0041 are recorded policies, not open gates.
+ADR-0009, ADR-0010, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017, ADR-0018, ADR-0019, ADR-0020, ADR-0021, ADR-0022, ADR-0023, ADR-0024, ADR-0025, ADR-0026, ADR-0027, ADR-0028, ADR-0029, ADR-0030, ADR-0031, ADR-0032, ADR-0033, ADR-0034, ADR-0035, ADR-0036, ADR-0037, ADR-0038, ADR-0039, ADR-0040, ADR-0041 and ADR-0042 are recorded policies, not open gates.
 
 ## Stack
 
@@ -237,7 +237,7 @@ Also required when the OpenAPI contract changes: regenerate the client, typechec
 | 14 | Customer pricing | 04, 05 | DEC-07 Recorded | Done | Parallel with 09 |
 | 15 | Sales orders, credit and acknowledgment | 03, 05, 06C, 06D, 14 | DEC-30 Recorded, DEC-31 Recorded | Not started | SO lifecycle, credit check, confirmation, header charges |
 | 16 | Allocation, picking, packing and shipping | 06A, 06C, 07, 08, 15 | — | Not started | Reservations, pick/pack/ship, COGS at shipment, shipment charges |
-| 17 | Sales invoices, receipts, credit notes and returns | 06A, 06C, 12, 16 | DEC-24, DEC-28 | Not started | Reuses the payment aggregate from 12; charge income; DEC-14/15 recorded (ADR-0038/0039) |
+| 17 | Sales invoices, receipts, credit notes and returns | 06A, 06C, 12, 16 | DEC-28 | Not started | Reuses the payment aggregate from 12; charge income; DEC-14/15/17/24 recorded (ADR-0038/0039/0041/0042) |
 | 18 | Forecasting and reorder suggestions | 04, 07, 09 | — | Not started | Forecast per product + warehouse (DEC-12, ADR-0036), ROP with safety stock included (DEC-08, ADR-0035), suggestions |
 | 19 | Planned POs and release | 09, 18 | DEC-30 Recorded | Not started | Separate aggregate; release creates a PO |
 | 20 | Stock counts | 03, 06A, 07 | — | Not started | Count session, approval before posting (DEC-13 recorded, ADR-0037; DEC-30 recorded, ADR-0029), adjustment posting |
