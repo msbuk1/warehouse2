@@ -29,12 +29,12 @@
 
 ## Acceptance Criteria
 
-- [ ] A lot is unique per product; the same lot has multiple location balances.
-- [ ] A tracked receipt without lot/expiry or serial data is rejected.
-- [ ] FEFO and FIFO consume the correct lots and update the generic balance and lot balance together.
-- [ ] Expired and QC-held lots are excluded from sellable stock and blocked from issue without an audited override.
-- [ ] A serial number cannot be reused.
-- [ ] Traceability returns the receipt, movements and shipment/customer for a lot or serial.
-- [ ] The reconciliation job reports lot-vs-balance mismatches.
-- [ ] UI shows lot balances by location and the traceability view.
-- [ ] Quality gates pass, including the migration round trip.
+- [x] A lot is unique per product; the same lot has multiple location balances.
+- [x] A tracked receipt without lot/expiry or serial data is rejected.
+- [x] FEFO and FIFO consume the correct lots and update the generic balance and lot balance together.
+- [x] Expired and QC-held lots are excluded from sellable stock and blocked from issue without an audited override.
+- [x] A serial number cannot be reused.
+- [x] Traceability returns the receipt, movements and shipment/customer for a lot or serial.
+- [x] The reconciliation job reports lot-vs-balance mismatches.
+- [x] UI shows lot balances by location and the traceability view.
+- [x] Quality gates pass, including the migration round trip.

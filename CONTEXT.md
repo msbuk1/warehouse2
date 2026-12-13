@@ -7,7 +7,7 @@ Do not port its code or copy its documentation as authority.
 
 ## Current status
 
-Features 01–06, 06A–06D, 07, 09, 14, 27 and 28 are implemented. The rest of the plan (features 08,
+Features 01–09, 14, 27 and 28 are implemented. The rest of the plan (features
 10–13, 15–26, plus 00 go-live) is not started. Status per feature is tracked in
 [`plans/warehouse2-erp-core/REQUIREMENTS.md`](plans/warehouse2-erp-core/REQUIREMENTS.md).
 
@@ -53,6 +53,15 @@ Features 01–06, 06A–06D, 07, 09, 14, 27 and 28 are implemented. The rest of 
     stock only via the product/warehouse policy (warehouse total never negative),
     reserve/release allocation primitive, adjustment journals via account determination
     (`backend/app/domains/inventory/stock/`; screens under `frontend/src/features/inventory/`).
+  - **08 Lots, serials and traceability** — lot master unique per product with
+    per-location lot balances (ADR-0032), serial rows never reused, FEFO/FIFO
+    consumption per product policy, expired/QC-held lots blocked from issue
+    without an audited supervisor override, every movement updating both
+    balances together (ADR-0033), traceability (receipt documents → movements)
+    and reconciliation reporting; stock movement screens carry conditional
+    lot/serial/expiry fields for tracked products
+    (`backend/app/domains/inventory/lots/`; screens under
+    `frontend/src/features/inventory/`).
   - **14 Customer pricing** — price lists with quantity breaks, customer prices, scoped
     discounts, customer-group default list, one strict resolution service and preview
     (`backend/app/domains/sales/pricing/`; screens under `frontend/src/features/pricing/`).
@@ -78,10 +87,9 @@ Features 01–06, 06A–06D, 07, 09, 14, 27 and 28 are implemented. The rest of 
   - 28 Alembic revisions (`backend/alembic/versions/`). The backend and Playwright suites
     pass (full suites green at the last verified run, including 435 Playwright tests).
 - **Next:** stage 5 — 15 (sales orders) is the next unblocked build (14 pricing is done);
-  23 (bulk master data import) is independently available. 08 (lots/serials) is
-  unblocked (DEC-05/06 recorded in ADR-0032/0033), 18 (forecasting) is unblocked
-  (DEC-08/12 recorded in ADR-0035/0036), 20 (stock counts) is unblocked (DEC-13
-  recorded in ADR-0037). All decision gates (DEC-01…DEC-33) are now recorded
+  23 (bulk master data import) is independently available. 18 (forecasting) and
+  20 (stock counts) are also unblocked (DEC-08/12 in ADR-0035/0036; DEC-13 in
+  ADR-0037). All decision gates (DEC-01…DEC-33) are now recorded
   (ADR-0032…0045 closed the remaining ones); build order is set by feature
   dependencies alone.
   The sales section of the frontend navigation is still stubs.
