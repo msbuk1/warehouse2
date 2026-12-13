@@ -4,7 +4,7 @@
 **Goal:** Receive goods against confirmed purchase orders, post stock and GRNI in one transaction, capture lots and serials, and record over/under-receipt discrepancies without blocking the receipt.
 
 **Rules:** P2P-09…P2P-16; X-27, X-28; R2R-25 (receipt side); P2I-17, P2I-19
-**Gates:** DEC-09 (over-receipt tolerance and discrepancy recording)
+**Gates:** none. DEC-09 (over-receipt posts; discrepancy outside a configurable tolerance) is recorded in ADR-0034.
 
 ## Requirements
 

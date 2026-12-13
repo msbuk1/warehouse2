@@ -2,7 +2,7 @@
 
 - **Initiative:** `warehouse2-erp-core`
 - **Status:** Features 01–06, 06A–06D, 07, 09, 14, 27 and 28 are implemented. The remaining features (00, 08, 10–13, 15–26) are planned, not started.
-- **Sources of truth:** [`CONTEXT.md`](../../CONTEXT.md), [`docs/00-domain/ERP_DOMAIN_MODEL.md`](../../docs/00-domain/ERP_DOMAIN_MODEL.md), [`docs/01-requirements/README.md`](../../docs/01-requirements/README.md), ADRs 0001–0033 in [`docs/adr/`](../../docs/adr/).
+- **Sources of truth:** [`CONTEXT.md`](../../CONTEXT.md), [`docs/00-domain/ERP_DOMAIN_MODEL.md`](../../docs/00-domain/ERP_DOMAIN_MODEL.md), [`docs/01-requirements/README.md`](../../docs/01-requirements/README.md), ADRs 0001–0034 in [`docs/adr/`](../../docs/adr/).
 - **When this plan and the model disagree:** the model wins. When the model and an ADR disagree, the later ADR wins.
 
 ## Overview
@@ -61,7 +61,7 @@ Open decisions must be signed off before the affected feature starts. A gate is 
 | DEC-06 | Recorded (ADR-0033) | Always decrement balance and lot balance together | 07, 08 |
 | DEC-07 | Recorded | One default price list per customer group in v1 | — |
 | DEC-08 | Open | Reorder point already includes safety stock | 18 |
-| DEC-09 | Open | Over-receipt tolerance and discrepancy recording | 10 |
+| DEC-09 | Recorded (ADR-0034) | Over-receipt posts; flagged as discrepancy outside a configurable tolerance | 10 |
 | DEC-10 | Recorded | Cancel only before shipment | — |
 | DEC-11 | Recorded | Planned PO statuses and header/line model | — |
 | DEC-12 | Open | Forecast unique per product + warehouse + period | 18 |
@@ -87,7 +87,7 @@ Open decisions must be signed off before the affected feature starts. A gate is 
 | DEC-32 | Recorded | Payment-run output: BACS Standard 18 | — |
 | DEC-33 | Recorded | VAT default priority: product vs partner default VAT code | — |
 
-ADR-0009, ADR-0010, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017, ADR-0018, ADR-0019, ADR-0020, ADR-0021, ADR-0022, ADR-0023, ADR-0024, ADR-0025, ADR-0026, ADR-0027, ADR-0028, ADR-0029, ADR-0030, ADR-0031, ADR-0032 and ADR-0033 are recorded policies, not open gates.
+ADR-0009, ADR-0010, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017, ADR-0018, ADR-0019, ADR-0020, ADR-0021, ADR-0022, ADR-0023, ADR-0024, ADR-0025, ADR-0026, ADR-0027, ADR-0028, ADR-0029, ADR-0030, ADR-0031, ADR-0032, ADR-0033 and ADR-0034 are recorded policies, not open gates.
 
 ## Stack
 
@@ -230,7 +230,7 @@ Also required when the OpenAPI contract changes: regenerate the client, typechec
 | 07 | Stock engine | 04, 06A, 06D | DEC-22 Recorded, DEC-29 Recorded | Done | Balances, movements, WAC, valuation |
 | 08 | Lots and serials | 07 | — | Not started | Lot master unique per product, paired balance decrements (DEC-05/06 recorded, ADR-0032/0033), per-location balances, FEFO/FIFO, traceability |
 | 09 | Purchase orders | 03, 04, 05, 06C, 06D | DEC-30 Recorded | Done | Planned WIP/editable confirmed, on-order at confirm (link must exist), line/order close-short backend; receipts in 10, no approval/email in v1 |
-| 10 | Goods receipt and discrepancies | 06A, 06C, 07, 08, 09 | DEC-09 | Not started | GRN, stock IN, GRNI, over/under receipt, receipt charges |
+| 10 | Goods receipt and discrepancies | 06A, 06C, 07, 08, 09 | — | Not started | GRN, stock IN, GRNI, over/under receipt within tolerance (DEC-09 recorded, ADR-0034), receipt charges |
 | 11 | Purchase invoices and three-way match | 06A, 06C, 09, 10 | DEC-25 | Not started | Invoice recording, match, PPV, expensed charges |
 | 12 | Supplier payments, purchase returns and performance | 06A, 11 | DEC-16, DEC-17 | Not started | Builds the shared payment/credit aggregate; feature 24 consumes it |
 | 13 | Bank accounts and reconciliation | 06, 12 | — | Not started | Statement import, matching, reconciliation |

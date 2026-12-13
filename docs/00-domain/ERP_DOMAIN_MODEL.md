@@ -889,7 +889,7 @@ sequenceDiagram
 | DEC-06 | Decrement InventoryBalance only when batch reaches zero | `batch_tracking.md` | Always decrement InventoryBalance on issue; keep lot balances in sync. Recorded in ADR-0033. | Stock accuracy |
 | DEC-07 | Customer group has one price list vs multiple lists with shortest window | `CONTEXT.md` vs pricing plan | v1: one default price list per group; header override. Multiple lists deferred. Recorded in ADR-0026. | Pricing |
 | DEC-08 | Safety stock added twice in reorder formula | Planning code and docs | Reorder point includes safety stock; recommended qty = ROP − position; do not add safety again. | Replenishment |
-| DEC-09 | Over-receipt allowed vs rejected | Requirements vs current code | Configurable tolerance; outside tolerance the receipt still posts and a `ReceivingDiscrepancy` is recorded for review; no approval gate (ADR-0007). | Receiving |
+| DEC-09 | Over-receipt allowed vs rejected | Requirements vs current code | Configurable tolerance; outside tolerance the receipt still posts and a `ReceivingDiscrepancy` is recorded for review; no approval gate (ADR-0007). Recorded in ADR-0034. | Receiving |
 | DEC-10 | Sales cancellation “at any point” vs before shipment | Glossary vs workflow | Cancel only in `10 Planned`, `20 Entered` or `30 Acknowledged` before shipment; after `60 Shipped` use return/credit. | Audit |
 | DEC-11 | Planned PO statuses and duplicated head/line fields | Planning docs vs current model | Header+lines only; `DRAFT → APPROVED → ORDERED`, plus `CANCELLED`; release creates a PO at `20 Entered`. | Planning |
 | DEC-12 | Forecast unique product+period vs product+warehouse+period | Planning plan vs multi-warehouse need | Include warehouse in uniqueness and reporting. | Forecasting |
@@ -970,6 +970,11 @@ The following decisions are recorded as decided and are no longer open gates.
 - **DEC-06 paired decrement:** every lot-tracked stock movement updates the
   inventory balance and the lot balance together, in one transaction through
   the single stock write path (P2I-34). Recorded in ADR-0033.
+- **DEC-09 over-receipt:** receipts post on entry; quantities over a
+  configurable tolerance (percentage and/or absolute) raise a
+  `ReceivingDiscrepancy` for review without blocking posting or invoicing,
+  and there is no approval gate (P2P-11, P2P-12, P2P-14). Recorded in
+  ADR-0034.
 - **DEC-07 pricing model:** one default price list per customer group in v1;
   an order-header list overrides it for that order only, and the O2C-08
   resolution chain is unchanged. Implemented in feature 14. Recorded in
@@ -1015,12 +1020,11 @@ The following decisions are recorded as decided and are no longer open gates.
 
 The remaining open gates are listed once:
 
-1. **DEC-09 over-receipt tolerance and discrepancy recording.**
-2. **DEC-15 operational close:** close after shipped and invoiced vs paid.
-3. **DEC-17/23 credit/overpayment handling and invoice status names.**
-4. **DEC-18 multi-currency timing and scope.**
-5. **DEC-24 returns disposition.**
-6. **DEC-28 tax point policy:** invoice date vs dispatch date for VAT.
+1. **DEC-15 operational close:** close after shipped and invoiced vs paid.
+2. **DEC-17/23 credit/overpayment handling and invoice status names.**
+3. **DEC-18 multi-currency timing and scope.**
+4. **DEC-24 returns disposition.**
+5. **DEC-28 tax point policy:** invoice date vs dispatch date for VAT.
 
 ---
 
