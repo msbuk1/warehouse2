@@ -4,7 +4,7 @@
 **Goal:** Record supplier invoices against received purchase orders, run the three-way match, clear GRNI and post AP, VAT and purchase price variance.
 
 **Rules:** P2P-17…P2P-20, P2P-25; R2R-21…R2R-25, R2R-52, R2R-54; X-27, X-28
-**Gates:** DEC-25 (price variance to PPV; capitalisation only by policy)
+**Gates:** none. DEC-25 (price variance to PPV; capitalisation only by policy) is recorded in ADR-0043.
 
 ## Requirements
 

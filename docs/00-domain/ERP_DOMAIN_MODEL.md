@@ -905,7 +905,7 @@ sequenceDiagram
 | DEC-22 | Negative stock policy | Brief vs current code | Default disallow; product/warehouse override; warehouse total never negative. Recorded in ADR-0027. | Controls |
 | DEC-23 | Purchase invoice status name | Accounting plan `RECORDED` vs `ISSUED` for sales | Purchase = RECORDED; sales = ISSUED. | Naming |
 | DEC-24 | Returns and stock disposition | Requirements vs no model | RMA/return document, stock receipt with disposition, credit/debit note link; per-line stocked/non-stocked flag (non-stocked = credit only on evidence). Recorded in ADR-0042. | Returns |
-| DEC-25 | Supplier invoice WAC/inventory capitalisation | Accounting plan vs standard costing | Within tolerance → PPV; approved capitalisation only by policy. | Valuation |
+| DEC-25 | Supplier invoice WAC/inventory capitalisation | Accounting plan vs standard costing | Within tolerance → PPV; approved capitalisation only by policy. Recorded in ADR-0043. | Valuation |
 | DEC-26 | `SYSALL` god mode documented vs least privilege | `CONTEXT.md` vs security baseline | No implicit god mode. A time-bound, reason-required break-glass admin role may exist, fully audited. | Security |
 | DEC-27 | Session timeout, MFA and critical-action re-auth documented vs absent in current code | `CONTEXT.md` vs current auth | Implement session timeout, MFA for admin/finance, and re-authentication for critical actions. | Security |
 | DEC-28 | Tax point at invoice date vs dispatch date | Accounting plan VAT rules vs UK VAT | v1 uses invoice date as tax point; make it configurable if dispatch-date VAT is required. | VAT |
@@ -1009,6 +1009,10 @@ The following decisions are recorded as decided and are no longer open gates.
   physically return with a restock/quarantine/scrap disposition) or
   non-stocked (credit only on evidence of fault, no stock receipt)
   (O2C-33, R2R-20). Recorded in ADR-0042.
+- **DEC-25 price variance:** invoice-vs-receipt differences post to PPV in
+  the P&L (flagged, not blocking); inventory/WAC is not adjusted at invoice
+  unless an approved capitalisation policy exists — none in v1 (R2R-24,
+  R2R-25). Recorded in ADR-0043.
 - **DEC-19 quantity precision:** quantities are exact decimals governed by UoM
   precision (EA = 0, KG = 3), applied by the platform quantity primitive and
   stored as `NUMERIC(18,4)`; implemented in feature 01
