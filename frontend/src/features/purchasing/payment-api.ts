@@ -14,13 +14,16 @@ import {
  */
 
 export interface PaymentAllocationRequest {
-  purchase_invoice_id: string;
+  purchase_invoice_id?: string | null;
+  sales_invoice_id?: string | null;
   amount: string;
   party_credit_id?: string | null;
 }
 
 export interface PaymentCreateInput {
-  supplier_id: string;
+  payment_type?: string;
+  supplier_id?: string | null;
+  customer_id?: string | null;
   payment_method_id: string;
   amount: string;
   document_date?: string | null;
@@ -34,7 +37,8 @@ export interface PaymentReverseInput {
 }
 
 export interface PartyCreditApplyInput {
-  purchase_invoice_id: string;
+  purchase_invoice_id?: string | null;
+  sales_invoice_id?: string | null;
   amount: string;
 }
 
@@ -42,7 +46,8 @@ export interface PaymentAllocationOut {
   id: string;
   payment_id: string | null;
   party_credit_id: string | null;
-  purchase_invoice_id: string;
+  purchase_invoice_id: string | null;
+  sales_invoice_id?: string | null;
   source_type: string;
   amount: string;
   status: string;
@@ -65,6 +70,7 @@ export interface PaymentOut {
   customer_id: string | null;
   payment_method_id: string;
   ap_gl_account_id: string | null;
+  ar_gl_account_id?: string | null;
   bank_gl_account_id: string | null;
   amount: string;
   allocated_amount: string;
@@ -96,6 +102,7 @@ export interface PaymentListOut {
   party_type: string;
   source_type: string;
   supplier_id: string | null;
+  customer_id?: string | null;
   payment_method_id: string;
   amount: string;
   allocated_amount: string;
@@ -153,7 +160,8 @@ export interface PartyCreditApplyOut {
   applied_amount: string;
   remaining_amount: string;
   allocation_id: string;
-  purchase_invoice_id: string;
+  purchase_invoice_id: string | null;
+  sales_invoice_id?: string | null;
   invoice_status: string;
   invoice_open_balance: string;
 }
@@ -162,6 +170,7 @@ export interface PaymentListParams {
   page?: number;
   pageSize?: number;
   supplierId?: string;
+  customerId?: string;
   status?: string;
   paymentType?: string;
   partyType?: string;
@@ -175,6 +184,7 @@ export interface PartyCreditListParams {
   page?: number;
   pageSize?: number;
   supplierId?: string;
+  customerId?: string;
   status?: string;
   partyType?: string;
 }
@@ -202,6 +212,7 @@ export function listPayments(
     page: params.page,
     page_size: params.pageSize,
     supplier_id: params.supplierId,
+    customer_id: params.customerId,
     status: params.status,
     payment_type: params.paymentType,
     party_type: params.partyType,
@@ -249,6 +260,7 @@ export function listPartyCredits(
     page: params.page,
     page_size: params.pageSize,
     supplier_id: params.supplierId,
+    customer_id: params.customerId,
     status: params.status,
     party_type: params.partyType,
   });

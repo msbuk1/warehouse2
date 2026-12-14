@@ -21,6 +21,7 @@ import { journalQueryOptions } from "@/features/ledger/queries";
 import { trimDecimalZeros } from "@/features/charges/constants";
 import { isUnauthenticated } from "@/features/sales/errors";
 import { salesOrderQueryOptions } from "@/features/sales/queries";
+import { salesInvoicesQueryOptions } from "@/features/sales-invoicing/queries";
 import type {
   AllocationOut,
   ShipmentLineOut,
@@ -49,6 +50,9 @@ export interface ShipmentDetailPageProps {
   canPick: boolean;
   canDispatch: boolean;
   canViewAllocations: boolean;
+  /** Feature 17: invoice entry from a DISPATCHED shipment. */
+  canCreateInvoice?: boolean;
+  canViewInvoices?: boolean;
 }
 
 function allocationForLine(
@@ -95,6 +99,8 @@ export function ShipmentDetailPage({
   canPick,
   canDispatch,
   canViewAllocations,
+  canCreateInvoice = false,
+  canViewInvoices = false,
 }: ShipmentDetailPageProps) {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
@@ -128,6 +134,35 @@ export function ShipmentDetailPage({
     retry: false,
   });
   const journalNumber = journalQuery.data?.journal_number ?? null;
+
+  // Feature 17 invoicing state: cumulative invoiced qty per SO line
+  // (from the order payload) and invoices linked to this shipment.
+  const linkedInvoicesQuery = useQuery({
+    ...salesInvoicesQueryOptions({
+      salesOrderId: shipment?.sales_order_id ?? "",
+      invoiceType: "INVOICE",
+      pageSize: 100,
+    }),
+    enabled: Boolean(shipment && canViewInvoices),
+    retry: false,
+  });
+  const linkedInvoices = useMemo(
+    () =>
+      (linkedInvoicesQuery.data?.data ?? []).filter(
+        (row) => row.shipment_id === shipmentId,
+      ),
+    [linkedInvoicesQuery.data?.data, shipmentId],
+  );
+  const invoicedBySoLine = useMemo(
+    () =>
+      new Map(
+        (soQuery.data?.data.lines ?? []).map((row) => [
+          row.id,
+          row.quantity_invoiced,
+        ]),
+      ),
+    [soQuery.data?.data.lines],
+  );
 
   // Pick station drafts ------------------------------------------------------
   const [pickDrafts, setPickDrafts] = useState<Record<string, PickDraftLine>>(
@@ -552,6 +587,16 @@ export function ShipmentDetailPage({
             <Link className="btn" to="/sales/shipments">
               [ BACK ]
             </Link>
+            {canCreateInvoice && shipment.status === "DISPATCHED" ? (
+              <Link
+                className="btn btn-primary"
+                to="/sales/sales-invoices/from-shipment/$shipmentId"
+                params={{ shipmentId: shipment.id }}
+                data-testid="shipment-create-invoice"
+              >
+                [ CREATE INVOICE ]
+              </Link>
+            ) : null}
           </>
         }
       />
@@ -677,6 +722,57 @@ export function ShipmentDetailPage({
             emptyMessage="THIS SHIPMENT HAS NO LINES."
           />
         </Panel>
+
+        {canViewInvoices || canCreateInvoice ? (
+          <Panel aria-labelledby="shipment-invoicing-title">
+            <PanelHead
+              title="INVOICING"
+              id="shipment-invoicing-title"
+              meta={
+                shipment.status === "DISPATCHED"
+                  ? "INVOICEABLE"
+                  : "NOT INVOICEABLE UNTIL DISPATCHED"
+              }
+            />
+            <PanelBody>
+              <dl>
+                {shipment.lines.map((line) => (
+                  <div className="kv" key={line.id}>
+                    <dt>
+                      <span className="sku">{line.product_sku}</span> LINE{" "}
+                      {line.line_number} INVOICED
+                    </dt>
+                    <dd data-testid={`shipment-invoiced-${line.id}`}>
+                      {formatQuantity(
+                        invoicedBySoLine.get(line.sales_order_line_id) ?? "0",
+                      )}{" "}
+                      OF {formatQuantity(line.quantity_shipped ?? "0")} SHIPPED
+                    </dd>
+                  </div>
+                ))}
+                <div className="kv">
+                  <dt>LINKED INVOICES</dt>
+                  <dd data-testid="shipment-linked-invoices">
+                    {canViewInvoices && linkedInvoices.length > 0
+                      ? linkedInvoices.map((row, index) => (
+                          <span key={row.id}>
+                            {index > 0 ? " · " : ""}
+                            <Link
+                              className="row-link"
+                              to="/sales/sales-invoices/$salesInvoiceId"
+                              params={{ salesInvoiceId: row.id }}
+                            >
+                              {row.document_number}
+                            </Link>
+                          </span>
+                        ))
+                      : "— NONE YET"}
+                  </dd>
+                </div>
+              </dl>
+            </PanelBody>
+          </Panel>
+        ) : null}
 
         {isPacked && canPick ? (
           <Panel aria-labelledby="pick-station-title">

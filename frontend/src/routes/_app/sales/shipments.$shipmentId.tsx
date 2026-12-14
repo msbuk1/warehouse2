@@ -18,6 +18,8 @@ function ShipmentDetailRoute() {
         session,
         "sales:allocation:view",
       )}
+      canCreateInvoice={auth.hasPermission(session, "sales:invoice:issue")}
+      canViewInvoices={auth.hasPermission(session, "sales:invoice:view")}
     />
   );
 }

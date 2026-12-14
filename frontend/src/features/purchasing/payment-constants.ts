@@ -93,13 +93,17 @@ function negate(value: string): string {
 /** Sum of ACTIVE allocation amounts per purchase invoice id. */
 export function allocatedByInvoice(
   payments: Array<{
-    allocations: Array<{ purchase_invoice_id: string; amount: string; status: string }>;
+    allocations: Array<{
+      purchase_invoice_id: string | null;
+      amount: string;
+      status: string;
+    }>;
   }>,
 ): Map<string, string> {
   const totals = new Map<string, string>();
   for (const payment of payments) {
     for (const allocation of payment.allocations) {
-      if (allocation.status !== "ACTIVE") continue;
+      if (allocation.status !== "ACTIVE" || !allocation.purchase_invoice_id) continue;
       const current = totals.get(allocation.purchase_invoice_id) ?? "0";
       totals.set(
         allocation.purchase_invoice_id,

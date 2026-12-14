@@ -27,10 +27,12 @@ import {
 } from "@/features/inventory/format";
 import {
   addDecimalStrings,
+  compareDecimalStrings,
   formatMoneyGBP,
   sumDecimalStrings,
   todayISODate,
 } from "@/features/ledger/format";
+import { salesInvoicesQueryOptions } from "@/features/sales-invoicing/queries";
 import { apiErrorMessage as ledgerErrorMessage } from "@/features/ledger/errors";
 import {
   resolveDimension as resolveDimensionValue,
@@ -119,6 +121,9 @@ export interface SalesOrderFormPageProps {
   canReleaseAllocation?: boolean;
   canCreateShipment?: boolean;
   canViewShipments?: boolean;
+  /** Feature 17 invoicing progress + non-stock invoicing entry. */
+  canCreateInvoice?: boolean;
+  canViewInvoices?: boolean;
 }
 
 interface DraftLine {
@@ -374,6 +379,8 @@ export function SalesOrderFormPage({
   canReleaseAllocation = false,
   canCreateShipment = false,
   canViewShipments = false,
+  canCreateInvoice = false,
+  canViewInvoices = false,
 }: SalesOrderFormPageProps) {
   const isNew = salesOrderId === undefined;
   const navigate = useNavigate();
@@ -386,6 +393,15 @@ export function SalesOrderFormPage({
   });
 
   const [detail, setDetail] = useState<SalesOrderOut | null>(null);
+  // Feature 17: invoices linked to this order (display only).
+  const linkedInvoicesQuery = useQuery({
+    ...salesInvoicesQueryOptions({
+      salesOrderId: detail?.id,
+      pageSize: 100,
+    }),
+    enabled: Boolean(detail?.id && canViewInvoices),
+    retry: false,
+  });
   const [etag, setEtag] = useState<string | null>(null);
   const [customerId, setCustomerId] = useState("");
   const [warehouseId, setWarehouseId] = useState("");
@@ -2143,6 +2159,106 @@ export function SalesOrderFormPage({
               canCreateShipment={canCreateShipment}
               canViewShipments={canViewShipments}
             />
+          ) : null}
+
+          {detail &&
+          detail.status >= 30 &&
+          detail.status !== 99 &&
+          (canViewInvoices || canCreateInvoice) ? (
+            <Panel aria-labelledby="so-invoicing-title">
+              <PanelHead
+                title="INVOICING"
+                id="so-invoicing-title"
+                meta={
+                  detail.status >= 90
+                    ? "CLOSED — SHIPPED AND INVOICED"
+                    : "PROGRESS"
+                }
+              />
+              <PanelBody>
+                <dl>
+                  {detail.lines.map((line) => (
+                    <div className="kv" key={line.id}>
+                      <dt>
+                        <span className="sku">{line.product_sku}</span> LINE{" "}
+                        {line.line_number} INVOICED
+                      </dt>
+                      <dd data-testid={`so-invoiced-${line.id}`}>
+                        {formatQuantity(line.quantity_invoiced)} OF{" "}
+                        {formatQuantity(line.quantity)} ORDERED
+                        {line.fulfilment_status === "invoiced" ||
+                        compareDecimalStrings(
+                          line.quantity_invoiced,
+                          line.quantity,
+                        ) >= 0
+                          ? " · INVOICED"
+                          : ""}
+                      </dd>
+                    </div>
+                  ))}
+                  <div className="kv">
+                    <dt>LINKED INVOICES</dt>
+                    <dd data-testid="so-linked-invoices">
+                      {canViewInvoices &&
+                      (linkedInvoicesQuery.data?.data ?? []).length > 0
+                        ? (linkedInvoicesQuery.data?.data ?? []).map(
+                            (row, index) => (
+                              <span key={row.id}>
+                                {index > 0 ? " · " : ""}
+                                <Link
+                                  className="row-link"
+                                  to="/sales/sales-invoices/$salesInvoiceId"
+                                  params={{ salesInvoiceId: row.id }}
+                                >
+                                  {row.document_number}
+                                </Link>
+                              </span>
+                            ),
+                          )
+                        : "— NONE YET"}
+                    </dd>
+                  </div>
+                  {detail.status >= 90 ? (
+                    <div className="kv">
+                      <dt>OPERATIONAL CLOSE</dt>
+                      <dd data-testid="so-operational-close">
+                        CLOSED [ 90 ] — SHIPPED AND INVOICED; PAYMENT IS
+                        TRACKED ON THE INVOICES
+                      </dd>
+                    </div>
+                  ) : null}
+                </dl>
+                {canCreateInvoice &&
+                detail.lines.some(
+                  (line) =>
+                    NON_STOCK_PRODUCT_TYPE_CODES.has(
+                      line.product_type_code.toUpperCase(),
+                    ) &&
+                    compareDecimalStrings(
+                      addDecimalStrings(
+                        line.quantity_invoiced,
+                        line.quantity_closed,
+                      ),
+                      line.quantity,
+                    ) < 0,
+                ) ? (
+                  <div className="form-actions">
+                    <Link
+                      className="btn btn-primary"
+                      to="/sales/sales-invoices/from-sales-order/$salesOrderId"
+                      params={{ salesOrderId: detail.id }}
+                      data-testid="so-create-invoice"
+                    >
+                      [ CREATE INVOICE ]
+                    </Link>
+                    <span className="cell-sub">
+                      NON-STOCK LINES ONLY — STOCK LINES INVOICE FROM THEIR
+                      DISPATCHED SHIPMENT
+                    </span>
+                  </div>
+                ) : null}
+              </PanelBody>
+            </Panel>
           ) : null}
         </div>
 

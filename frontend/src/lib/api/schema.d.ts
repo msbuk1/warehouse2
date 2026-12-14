@@ -3059,10 +3059,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List payments */
+        /** List payments and receipts */
         get: operations["list_payments_api_v1_payments_get"];
         put?: never;
-        /** Post a supplier payment */
+        /** Post a payment or receipt */
         post: operations["create_payment_api_v1_payments_post"];
         delete?: never;
         options?: never;
@@ -3077,7 +3077,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get one payment */
+        /** Get one payment or receipt */
         get: operations["get_payment_api_v1_payments__payment_id__get"];
         put?: never;
         post?: never;
@@ -3096,7 +3096,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Reverse a posted payment */
+        /** Reverse a posted payment or receipt */
         post: operations["reverse_payment_api_v1_payments__payment_id__reverse_post"];
         delete?: never;
         options?: never;
@@ -3130,7 +3130,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Apply held supplier credit to an invoice */
+        /** Apply held party credit to an invoice */
         post: operations["apply_party_credit_api_v1_party_credits__party_credit_id__apply_post"];
         delete?: never;
         options?: never;
@@ -3678,6 +3678,196 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sales-invoices/aging": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** AR aging by control account */
+        get: operations["get_aging_api_v1_sales_invoices_aging_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List sales invoices */
+        get: operations["list_sales_invoices_api_v1_sales_invoices_get"];
+        put?: never;
+        /** Issue a sales invoice */
+        post: operations["create_sales_invoice_api_v1_sales_invoices_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-invoices/{sales_invoice_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one sales invoice */
+        get: operations["get_sales_invoice_api_v1_sales_invoices__sales_invoice_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-invoices/{sales_invoice_id}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Void a sales invoice */
+        post: operations["void_sales_invoice_api_v1_sales_invoices__sales_invoice_id__void_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-invoices/{sales_invoice_id}/write-offs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List write-offs for a sales invoice */
+        get: operations["list_write_offs_api_v1_sales_invoices__sales_invoice_id__write_offs_get"];
+        put?: never;
+        /** Write off part or all of a sales invoice */
+        post: operations["create_write_off_api_v1_sales_invoices__sales_invoice_id__write_offs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-credit-notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Issue a sales credit note */
+        post: operations["create_credit_note_api_v1_sales_credit_notes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-returns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List sales returns */
+        get: operations["list_sales_returns_api_v1_sales_returns_get"];
+        put?: never;
+        /** Open an RMA */
+        post: operations["create_sales_return_api_v1_sales_returns_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-returns/{sales_return_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one sales return */
+        get: operations["get_sales_return_api_v1_sales_returns__sales_return_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-returns/{sales_return_id}/record-receipt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record the stock receipt for a return */
+        post: operations["record_return_receipt_api_v1_sales_returns__sales_return_id__record_receipt_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-returns/{sales_return_id}/issue-credit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Issue the linked credit note for a return */
+        post: operations["issue_return_credit_api_v1_sales_returns__sales_return_id__issue_credit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/write-offs/{allocation_id}/reverse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reverse a write-off allocation */
+        post: operations["reverse_write_off_api_v1_write_offs__allocation_id__reverse_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3855,6 +4045,76 @@ export interface components {
             expires_at: string;
             /** Reason */
             reason: string | null;
+        };
+        /**
+         * AgingControlGroupOut
+         * @description Open balances for one snapshotted AR control account (GLD-05).
+         */
+        AgingControlGroupOut: {
+            /**
+             * Ar Control Account Id
+             * Format: uuid
+             */
+            ar_control_account_id: string;
+            /** Ar Control Account Code */
+            ar_control_account_code: string | null;
+            /** Total Open */
+            total_open: string;
+            /** Customers */
+            customers?: components["schemas"]["AgingCustomerOut"][];
+        };
+        /**
+         * AgingCustomerOut
+         * @description One customer's open invoices within a control-account group.
+         */
+        AgingCustomerOut: {
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
+            /** Customer Code */
+            customer_code: string | null;
+            /** Customer Name */
+            customer_name: string | null;
+            /** Total Open */
+            total_open: string;
+            /** Invoices */
+            invoices?: components["schemas"]["AgingInvoiceOut"][];
+        };
+        /**
+         * AgingInvoiceOut
+         * @description One open invoice in the aging report.
+         */
+        AgingInvoiceOut: {
+            /**
+             * Invoice Id
+             * Format: uuid
+             */
+            invoice_id: string;
+            /** Document Number */
+            document_number: string;
+            /** Status */
+            status: string;
+            /**
+             * Due Date
+             * Format: date
+             */
+            due_date: string;
+            /** Open Balance */
+            open_balance: string;
+            /** Is Overdue */
+            is_overdue: boolean;
+        };
+        /**
+         * AgingOut
+         * @description AR aging grouped by snapshotted control account.
+         */
+        AgingOut: {
+            /** Groups */
+            groups?: components["schemas"]["AgingControlGroupOut"][];
+            /** Grand Total Open */
+            grand_total_open: string;
         };
         /**
          * AllocationLineResultOut
@@ -4750,6 +5010,34 @@ export interface components {
             phone?: string | null;
             /** Email */
             email?: string | null;
+        };
+        /**
+         * CreditNoteCreateRequest
+         * @description Issue a credit note against one original sales invoice.
+         */
+        CreditNoteCreateRequest: {
+            /**
+             * Original Invoice Id
+             * Format: uuid
+             */
+            original_invoice_id: string;
+            /** Document Date */
+            document_date?: string | null;
+            /** Lines */
+            lines: components["schemas"]["CreditNoteLineRequest"][];
+        };
+        /**
+         * CreditNoteLineRequest
+         * @description One credited line against an original invoice line (X-27).
+         */
+        CreditNoteLineRequest: {
+            /**
+             * Sales Invoice Line Id
+             * Format: uuid
+             */
+            sales_invoice_line_id: string;
+            /** Quantity */
+            quantity: number | string;
         };
         /**
          * CustomerBankDetailsOut
@@ -7503,11 +7791,10 @@ export interface components {
              * Format: uuid
              */
             allocation_id: string;
-            /**
-             * Purchase Invoice Id
-             * Format: uuid
-             */
-            purchase_invoice_id: string;
+            /** Purchase Invoice Id */
+            purchase_invoice_id: string | null;
+            /** Sales Invoice Id */
+            sales_invoice_id?: string | null;
             /** Invoice Status */
             invoice_status: string;
             /** Invoice Open Balance */
@@ -7515,14 +7802,16 @@ export interface components {
         };
         /**
          * PartyCreditApplyRequest
-         * @description Apply held supplier credit to one purchase invoice (DEC-17).
+         * @description Apply held party credit to one invoice (DEC-17).
+         *
+         *     Exactly one of ``purchase_invoice_id`` (supplier credit) or
+         *     ``sales_invoice_id`` (customer credit) must be set.
          */
         PartyCreditApplyRequest: {
-            /**
-             * Purchase Invoice Id
-             * Format: uuid
-             */
-            purchase_invoice_id: string;
+            /** Purchase Invoice Id */
+            purchase_invoice_id?: string | null;
+            /** Sales Invoice Id */
+            sales_invoice_id?: string | null;
             /** Amount */
             amount: number | string;
         };
@@ -7592,11 +7881,10 @@ export interface components {
             payment_id: string | null;
             /** Party Credit Id */
             party_credit_id: string | null;
-            /**
-             * Purchase Invoice Id
-             * Format: uuid
-             */
-            purchase_invoice_id: string;
+            /** Purchase Invoice Id */
+            purchase_invoice_id: string | null;
+            /** Sales Invoice Id */
+            sales_invoice_id?: string | null;
             /** Source Type */
             source_type: string;
             /** Amount */
@@ -7610,14 +7898,17 @@ export interface components {
         };
         /**
          * PaymentAllocationRequest
-         * @description Allocate part of a payment (or held credit) to one invoice.
+         * @description Allocate part of a payment/receipt (or held credit) to one invoice.
+         *
+         *     Exactly one of ``purchase_invoice_id`` (PAYMENT) or
+         *     ``sales_invoice_id`` (RECEIPT) must be set; the route enforces the
+         *     pairing with ``payment_type``.
          */
         PaymentAllocationRequest: {
-            /**
-             * Purchase Invoice Id
-             * Format: uuid
-             */
-            purchase_invoice_id: string;
+            /** Purchase Invoice Id */
+            purchase_invoice_id?: string | null;
+            /** Sales Invoice Id */
+            sales_invoice_id?: string | null;
             /** Amount */
             amount: number | string;
             /** Party Credit Id */
@@ -7625,14 +7916,21 @@ export interface components {
         };
         /**
          * PaymentCreateRequest
-         * @description Post a supplier payment, optionally allocated and/or flagged prepaid.
+         * @description Post a supplier payment or a customer receipt (feature 17).
+         *
+         *     ``payment_type`` PAYMENT (default) keeps feature-12 behaviour exactly;
+         *     RECEIPT posts against a customer and sales invoices.
          */
         PaymentCreateRequest: {
             /**
-             * Supplier Id
-             * Format: uuid
+             * Payment Type
+             * @default PAYMENT
              */
-            supplier_id: string;
+            payment_type: string;
+            /** Supplier Id */
+            supplier_id?: string | null;
+            /** Customer Id */
+            customer_id?: string | null;
             /**
              * Payment Method Id
              * Format: uuid
@@ -7678,6 +7976,8 @@ export interface components {
             source_type: string;
             /** Supplier Id */
             supplier_id: string | null;
+            /** Customer Id */
+            customer_id?: string | null;
             /**
              * Payment Method Id
              * Format: uuid
@@ -7815,6 +8115,8 @@ export interface components {
             payment_method_id: string;
             /** Ap Gl Account Id */
             ap_gl_account_id: string | null;
+            /** Ar Gl Account Id */
+            ar_gl_account_id?: string | null;
             /** Bank Gl Account Id */
             bank_gl_account_id: string | null;
             /** Amount */
@@ -10218,6 +10520,62 @@ export interface components {
             /** Links */
             links: components["schemas"]["RelatedDocumentLink"][];
         };
+        /**
+         * ReturnLineRequest
+         * @description One return line: stocked (disposition) or non-stocked RMA (DEC-24).
+         */
+        ReturnLineRequest: {
+            /**
+             * Sales Order Line Id
+             * Format: uuid
+             */
+            sales_order_line_id: string;
+            /** Quantity */
+            quantity: number | string;
+            /**
+             * Is Stocked
+             * @default true
+             */
+            is_stocked: boolean;
+            /** Disposition */
+            disposition?: string | null;
+            /** Sales Invoice Line Id */
+            sales_invoice_line_id?: string | null;
+            /** Shipment Line Id */
+            shipment_line_id?: string | null;
+            /** Location Id */
+            location_id?: string | null;
+            /** Lot Id */
+            lot_id?: string | null;
+            /** Lot Number */
+            lot_number?: string | null;
+            /** Serial Number */
+            serial_number?: string | null;
+            /** Untraceable Reason */
+            untraceable_reason?: string | null;
+        };
+        /**
+         * ReturnReceiptLineRequest
+         * @description One physical receipt against a stocked return line.
+         */
+        ReturnReceiptLineRequest: {
+            /**
+             * Sales Return Line Id
+             * Format: uuid
+             */
+            sales_return_line_id: string;
+            /**
+             * Location Id
+             * Format: uuid
+             */
+            location_id: string;
+            /** Lot Id */
+            lot_id?: string | null;
+            /** Lot Number */
+            lot_number?: string | null;
+            /** Serial Number */
+            serial_number?: string | null;
+        };
         /** RoleCreateRequest */
         RoleCreateRequest: {
             /** Code */
@@ -10300,6 +10658,377 @@ export interface components {
             description?: string | null;
             /** Requires Mfa */
             requires_mfa?: boolean | null;
+        };
+        /**
+         * SalesInvoiceChargeOut
+         * @description One charge copied onto this invoice and posted to charge income.
+         */
+        SalesInvoiceChargeOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Line Number */
+            line_number: number;
+            /** Charge Definition Id */
+            charge_definition_id: string | null;
+            /** Definition Code */
+            definition_code: string;
+            /** Definition Name */
+            definition_name: string | null;
+            /** Side */
+            side: string;
+            /** Basis */
+            basis: string;
+            /** Applies Per */
+            applies_per: string;
+            /** Rate */
+            rate: string;
+            /** Basis Quantity */
+            basis_quantity: string;
+            /** Amount */
+            amount: string;
+            /** Vat Code Id */
+            vat_code_id: string | null;
+            /** Vat Rate Pct */
+            vat_rate_pct: string | null;
+            /** Account Role */
+            account_role: string;
+            /** Resolved Account Id */
+            resolved_account_id: string | null;
+            /** Determination Rule Id */
+            determination_rule_id: string | null;
+            /** Source Charge Id */
+            source_charge_id: string | null;
+            /** Source Sales Order Charge Id */
+            source_sales_order_charge_id?: string | null;
+            /** Source Shipment Charge Id */
+            source_shipment_charge_id: string | null;
+            /** Source Fulfilment Type */
+            source_fulfilment_type: string | null;
+            /** Source Fulfilment Id */
+            source_fulfilment_id: string | null;
+            /** Is Overridden */
+            is_overridden: boolean;
+            /** Effective Amount */
+            effective_amount: string;
+            /** Vat Amount */
+            vat_amount: string;
+            /** Gross Amount */
+            gross_amount: string;
+        };
+        /**
+         * SalesInvoiceCreateRequest
+         * @description Issue a sales invoice against one sales order.
+         */
+        SalesInvoiceCreateRequest: {
+            /**
+             * Sales Order Id
+             * Format: uuid
+             */
+            sales_order_id: string;
+            /** Document Date */
+            document_date?: string | null;
+            /** Lines */
+            lines: components["schemas"]["SalesInvoiceLineRequest"][];
+        };
+        /**
+         * SalesInvoiceLineOut
+         * @description One invoiced line with lineage and snapshots (X-27).
+         */
+        SalesInvoiceLineOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Line Number */
+            line_number: number;
+            /**
+             * Sales Order Line Id
+             * Format: uuid
+             */
+            sales_order_line_id: string;
+            /** Original Invoice Line Id */
+            original_invoice_line_id: string | null;
+            /** Shipment Line Id */
+            shipment_line_id: string | null;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Product Sku */
+            product_sku: string;
+            /** Product Description */
+            product_description: string;
+            /** Product Type Code */
+            product_type_code: string;
+            /** Is Stock Line */
+            is_stock_line: boolean;
+            /**
+             * Uom Id
+             * Format: uuid
+             */
+            uom_id: string;
+            /** Uom Code */
+            uom_code: string;
+            /**
+             * Stock Uom Id
+             * Format: uuid
+             */
+            stock_uom_id: string;
+            /** Stock Uom Code */
+            stock_uom_code: string;
+            /** Sales Uom Conversion */
+            sales_uom_conversion: string;
+            /** Quantity */
+            quantity: string;
+            /** Quantity Stock Uom */
+            quantity_stock_uom: string;
+            /** Unit Price */
+            unit_price: string;
+            /** Discount Percent */
+            discount_percent: string;
+            /** Vat Code Id */
+            vat_code_id: string | null;
+            /** Vat Rate Pct */
+            vat_rate_pct: string;
+            /** Net Amount */
+            net_amount: string;
+            /** Vat Amount */
+            vat_amount: string;
+            /** Gross Amount */
+            gross_amount: string;
+            /** Revenue Account Id */
+            revenue_account_id: string | null;
+        };
+        /**
+         * SalesInvoiceLineRequest
+         * @description One invoiced line: SO line, plus shipment line for stock lines.
+         */
+        SalesInvoiceLineRequest: {
+            /**
+             * Sales Order Line Id
+             * Format: uuid
+             */
+            sales_order_line_id: string;
+            /** Quantity */
+            quantity: number | string;
+            /** Shipment Line Id */
+            shipment_line_id?: string | null;
+            /** Vat Code Id */
+            vat_code_id?: string | null;
+        };
+        /**
+         * SalesInvoiceListOut
+         * @description One list row: header, totals and live open balance (no lines).
+         */
+        SalesInvoiceListOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Document Type */
+            document_type: string;
+            /** Document Number */
+            document_number: string;
+            /** Invoice Type */
+            invoice_type: string;
+            /** Status */
+            status: string;
+            /** Status Label */
+            status_label: string;
+            /** Version */
+            version: number;
+            /**
+             * Sales Order Id
+             * Format: uuid
+             */
+            sales_order_id: string;
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
+            /** Customer Code */
+            customer_code: string | null;
+            /** Customer Name */
+            customer_name: string | null;
+            /** Shipment Id */
+            shipment_id: string | null;
+            /** Original Invoice Id */
+            original_invoice_id: string | null;
+            /**
+             * Ar Control Account Id
+             * Format: uuid
+             */
+            ar_control_account_id: string;
+            /**
+             * Document Date
+             * Format: date
+             */
+            document_date: string;
+            /**
+             * Accounting Date
+             * Format: date
+             */
+            accounting_date: string;
+            /**
+             * Due Date
+             * Format: date
+             */
+            due_date: string;
+            /** Grand Total */
+            grand_total: string;
+            /** Open Balance */
+            open_balance: string;
+            /** Applied Amount */
+            applied_amount: string;
+            /** Unapplied Amount */
+            unapplied_amount: string;
+            /** Journal Entry Id */
+            journal_entry_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * SalesInvoiceOut
+         * @description An issued sales invoice / credit note with lines and charges.
+         */
+        SalesInvoiceOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Document Type */
+            document_type: string;
+            /** Document Number */
+            document_number: string;
+            /** Invoice Type */
+            invoice_type: string;
+            /** Status */
+            status: string;
+            /** Status Label */
+            status_label: string;
+            /** Version */
+            version: number;
+            /** Currency Code */
+            currency_code: string;
+            /**
+             * Sales Order Id
+             * Format: uuid
+             */
+            sales_order_id: string;
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
+            /** Warehouse Id */
+            warehouse_id: string | null;
+            /** Customer Code */
+            customer_code: string | null;
+            /** Customer Name */
+            customer_name: string | null;
+            /** Shipment Id */
+            shipment_id: string | null;
+            /** Shipment Ids */
+            shipment_ids?: string[];
+            /** Original Invoice Id */
+            original_invoice_id: string | null;
+            /**
+             * Ar Control Account Id
+             * Format: uuid
+             */
+            ar_control_account_id: string;
+            /**
+             * Document Date
+             * Format: date
+             */
+            document_date: string;
+            /**
+             * Accounting Date
+             * Format: date
+             */
+            accounting_date: string;
+            /**
+             * Due Date
+             * Format: date
+             */
+            due_date: string;
+            /** Line Net Total */
+            line_net_total: string;
+            /** Line Vat Total */
+            line_vat_total: string;
+            /** Charge Net Total */
+            charge_net_total: string;
+            /** Charge Vat Total */
+            charge_vat_total: string;
+            /** Grand Total */
+            grand_total: string;
+            /** Open Balance */
+            open_balance: string;
+            /** Applied Amount */
+            applied_amount: string;
+            /** Unapplied Amount */
+            unapplied_amount: string;
+            /** Party Credit Id */
+            party_credit_id: string | null;
+            /** Journal Entry Id */
+            journal_entry_id: string | null;
+            /** Reversal Journal Entry Id */
+            reversal_journal_entry_id: string | null;
+            /** Voided By */
+            voided_by: string | null;
+            /** Voided At */
+            voided_at: string | null;
+            /** Void Reason */
+            void_reason: string | null;
+            /** Created By */
+            created_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Lines */
+            lines?: components["schemas"]["SalesInvoiceLineOut"][];
+            /** Charges */
+            charges?: components["schemas"]["SalesInvoiceChargeOut"][];
+        };
+        /**
+         * SalesInvoicePageOut
+         * @description List envelope for sales invoices.
+         */
+        SalesInvoicePageOut: {
+            /** Data */
+            data: components["schemas"]["SalesInvoiceListOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
+        /**
+         * SalesInvoiceVoidRequest
+         * @description Void a sales invoice / credit note; the reason is optional and audited.
+         */
+        SalesInvoiceVoidRequest: {
+            /** Reason */
+            reason?: string | null;
         };
         /**
          * SalesOrderAcknowledgeOut
@@ -10645,6 +11374,11 @@ export interface components {
             quantity_fulfilled: string;
             /** Quantity Invoiced */
             quantity_invoiced: string;
+            /**
+             * Quantity Invoiced Stock Uom
+             * @default 0
+             */
+            quantity_invoiced_stock_uom: string;
             /** Quantity Closed */
             quantity_closed: string;
             /** Closed By */
@@ -10954,6 +11688,233 @@ export interface components {
             lines?: components["schemas"]["SalesOrderLineRequest"][] | null;
             /** Charges */
             charges?: components["schemas"]["SalesOrderChargeRequest"][] | null;
+        };
+        /**
+         * SalesReturnCreateRequest
+         * @description Open an RMA against a sales order.
+         */
+        SalesReturnCreateRequest: {
+            /**
+             * Sales Order Id
+             * Format: uuid
+             */
+            sales_order_id: string;
+            /** Rma Reference */
+            rma_reference: string;
+            /** Reason Code */
+            reason_code: string;
+            /** Reason Text */
+            reason_text?: string | null;
+            /** Sales Invoice Id */
+            sales_invoice_id?: string | null;
+            /** Lines */
+            lines: components["schemas"]["ReturnLineRequest"][];
+        };
+        /**
+         * SalesReturnCreditRequest
+         * @description Issue the linked credit note for a return (R2R-20).
+         */
+        SalesReturnCreditRequest: {
+            /** Document Date */
+            document_date?: string | null;
+        };
+        /**
+         * SalesReturnLineOut
+         * @description One return line with disposition and traceability (X-27).
+         */
+        SalesReturnLineOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Line Number */
+            line_number: number;
+            /**
+             * Sales Order Line Id
+             * Format: uuid
+             */
+            sales_order_line_id: string;
+            /** Sales Invoice Line Id */
+            sales_invoice_line_id: string | null;
+            /** Shipment Line Id */
+            shipment_line_id: string | null;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Product Sku */
+            product_sku: string;
+            /** Product Type Code */
+            product_type_code: string;
+            /** Is Stocked */
+            is_stocked: boolean;
+            /** Disposition */
+            disposition: string | null;
+            /** Quantity */
+            quantity: string;
+            /** Quantity Stock Uom */
+            quantity_stock_uom: string;
+            /** Warehouse Id */
+            warehouse_id: string | null;
+            /** Location Id */
+            location_id: string | null;
+            /** Lot Id */
+            lot_id: string | null;
+            /** Lot Number */
+            lot_number: string | null;
+            /** Serial Number */
+            serial_number: string | null;
+            /** Untraceable Reason */
+            untraceable_reason: string | null;
+            /** Unit Cost */
+            unit_cost: string | null;
+            /** Stock Document Line Id */
+            stock_document_line_id: string | null;
+            /** Credited Quantity */
+            credited_quantity: string;
+        };
+        /**
+         * SalesReturnListOut
+         * @description One list row: header and completeness (no lines).
+         */
+        SalesReturnListOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Document Number */
+            document_number: string;
+            /** Status */
+            status: string;
+            /** Status Label */
+            status_label: string;
+            /** Version */
+            version: number;
+            /**
+             * Sales Order Id
+             * Format: uuid
+             */
+            sales_order_id: string;
+            /** Sales Invoice Id */
+            sales_invoice_id: string | null;
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
+            /** Rma Reference */
+            rma_reference: string;
+            /** Reason Code */
+            reason_code: string;
+            /** Stock Document Id */
+            stock_document_id: string | null;
+            /** Credit Note Id */
+            credit_note_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * SalesReturnOut
+         * @description An RMA with lines, stock-document and credit-note links.
+         */
+        SalesReturnOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Document Type */
+            document_type: string;
+            /** Document Number */
+            document_number: string;
+            /** Status */
+            status: string;
+            /** Status Label */
+            status_label: string;
+            /** Version */
+            version: number;
+            /**
+             * Sales Order Id
+             * Format: uuid
+             */
+            sales_order_id: string;
+            /** Sales Invoice Id */
+            sales_invoice_id: string | null;
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
+            /** Warehouse Id */
+            warehouse_id: string | null;
+            /** Rma Reference */
+            rma_reference: string;
+            /** Reason Code */
+            reason_code: string;
+            /** Reason Text */
+            reason_text: string | null;
+            /** Requires Stock Receipt */
+            requires_stock_receipt: boolean;
+            /** Is Complete */
+            is_complete: boolean;
+            /** Stock Document Id */
+            stock_document_id: string | null;
+            /** Stock Journal Entry Id */
+            stock_journal_entry_id: string | null;
+            /** Credit Note Id */
+            credit_note_id: string | null;
+            /** Received By */
+            received_by: string | null;
+            /** Received At */
+            received_at: string | null;
+            /** Credited By */
+            credited_by: string | null;
+            /** Credited At */
+            credited_at: string | null;
+            /** Created By */
+            created_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Lines */
+            lines?: components["schemas"]["SalesReturnLineOut"][];
+        };
+        /**
+         * SalesReturnPageOut
+         * @description List envelope for sales returns.
+         */
+        SalesReturnPageOut: {
+            /** Data */
+            data: components["schemas"]["SalesReturnListOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
+        /**
+         * SalesReturnReceiptRequest
+         * @description Record the stock receipt for a return (R2R-20).
+         */
+        SalesReturnReceiptRequest: {
+            /** Document Date */
+            document_date?: string | null;
+            /** Lines */
+            lines: components["schemas"]["ReturnReceiptLineRequest"][];
         };
         /**
          * ScheduledReversalCancelRequest
@@ -12632,6 +13593,81 @@ export interface components {
             address?: string | null;
             /** Is Active */
             is_active?: boolean | null;
+        };
+        /**
+         * WriteOffAllocationOut
+         * @description One write-off allocation reconciling a journal to an invoice.
+         */
+        WriteOffAllocationOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Journal Entry Id
+             * Format: uuid
+             */
+            journal_entry_id: string;
+            /** Reversal Journal Entry Id */
+            reversal_journal_entry_id: string | null;
+            /**
+             * Sales Invoice Id
+             * Format: uuid
+             */
+            sales_invoice_id: string;
+            /** Amount */
+            amount: string;
+            /** Reason Code */
+            reason_code: string;
+            /** Reason Text */
+            reason_text: string;
+            /** Status */
+            status: string;
+            /** Write Off Account Id */
+            write_off_account_id: string | null;
+            /** Ar Control Account Id */
+            ar_control_account_id: string | null;
+            /** Reversed By */
+            reversed_by: string | null;
+            /** Reversed At */
+            reversed_at: string | null;
+            /** Reversal Reason */
+            reversal_reason: string | null;
+            /** Created By */
+            created_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * WriteOffCreateRequest
+         * @description Write off part or all of an invoice's open balance (R2R-82).
+         */
+        WriteOffCreateRequest: {
+            /** Amount */
+            amount: number | string;
+            /** Reason Code */
+            reason_code: string;
+            /** Reason Text */
+            reason_text: string;
+            /** Document Date */
+            document_date?: string | null;
+        };
+        /**
+         * WriteOffReverseRequest
+         * @description Reverse a write-off allocation; the reason is optional and audited.
+         */
+        WriteOffReverseRequest: {
+            /** Reason */
+            reason?: string | null;
         };
         /**
          * _DeactivateBody
@@ -21287,6 +22323,7 @@ export interface operations {
         parameters: {
             query?: {
                 supplier_id?: string | null;
+                customer_id?: string | null;
                 status?: string | null;
                 payment_type?: string | null;
                 party_type?: string | null;
@@ -21442,6 +22479,7 @@ export interface operations {
         parameters: {
             query?: {
                 supplier_id?: string | null;
+                customer_id?: string | null;
                 status?: string | null;
                 party_type?: string | null;
                 page?: number;
@@ -23115,6 +24153,539 @@ export interface operations {
                 };
             };
             /** @description Shipment not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_aging_api_v1_sales_invoices_aging_get: {
+        parameters: {
+            query?: {
+                as_of?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_sales_invoices_api_v1_sales_invoices_get: {
+        parameters: {
+            query?: {
+                sales_order_id?: string | null;
+                customer_id?: string | null;
+                status?: string | null;
+                invoice_type?: string | null;
+                search?: string | null;
+                date_from?: string | null;
+                date_to?: string | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesInvoicePageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_sales_invoice_api_v1_sales_invoices_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalesInvoiceCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesInvoiceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_sales_invoice_api_v1_sales_invoices__sales_invoice_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sales_invoice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesInvoiceOut"];
+                };
+            };
+            /** @description Sales invoice not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    void_sales_invoice_api_v1_sales_invoices__sales_invoice_id__void_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sales_invoice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SalesInvoiceVoidRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesInvoiceOut"];
+                };
+            };
+            /** @description Sales invoice not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_write_offs_api_v1_sales_invoices__sales_invoice_id__write_offs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sales_invoice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WriteOffAllocationOut"][];
+                };
+            };
+            /** @description Sales invoice not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_write_off_api_v1_sales_invoices__sales_invoice_id__write_offs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sales_invoice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WriteOffCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WriteOffAllocationOut"];
+                };
+            };
+            /** @description Sales invoice not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_credit_note_api_v1_sales_credit_notes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreditNoteCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesInvoiceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_sales_returns_api_v1_sales_returns_get: {
+        parameters: {
+            query?: {
+                sales_order_id?: string | null;
+                customer_id?: string | null;
+                status?: string | null;
+                search?: string | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesReturnPageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_sales_return_api_v1_sales_returns_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalesReturnCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesReturnOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_sales_return_api_v1_sales_returns__sales_return_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sales_return_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesReturnOut"];
+                };
+            };
+            /** @description Sales return not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    record_return_receipt_api_v1_sales_returns__sales_return_id__record_receipt_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sales_return_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalesReturnReceiptRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesReturnOut"];
+                };
+            };
+            /** @description Sales return not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    issue_return_credit_api_v1_sales_returns__sales_return_id__issue_credit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sales_return_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SalesReturnCreditRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesReturnOut"];
+                };
+            };
+            /** @description Sales return not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reverse_write_off_api_v1_write_offs__allocation_id__reverse_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                allocation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["WriteOffReverseRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WriteOffAllocationOut"];
+                };
+            };
+            /** @description Write-off allocation not found. */
             404: {
                 headers: {
                     [name: string]: unknown;

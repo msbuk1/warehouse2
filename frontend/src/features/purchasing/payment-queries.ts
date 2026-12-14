@@ -58,6 +58,9 @@ function invalidatePayments(queryClient: QueryClient): void {
   void queryClient.invalidateQueries({
     queryKey: ["purchasing", "purchase-invoices"],
   });
+  // RECEIPT allocations derive sales-invoice status/balance (feature 17).
+  void queryClient.invalidateQueries({ queryKey: ["sales-invoicing"] });
+  void queryClient.invalidateQueries({ queryKey: ["sales", "sales-order"] });
 }
 
 export async function createPaymentAndInvalidate(

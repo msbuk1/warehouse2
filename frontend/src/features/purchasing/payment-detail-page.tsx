@@ -189,6 +189,7 @@ export function PaymentDetailPage({ paymentId, canReverse }: PaymentDetailPagePr
       key: "invoice",
       header: "INVOICE #",
       render: (row) => {
+        if (!row.purchase_invoice_id) return "—";
         const invoice = invoiceById.get(row.purchase_invoice_id);
         return invoice ? (
           <Link
@@ -206,7 +207,10 @@ export function PaymentDetailPage({ paymentId, canReverse }: PaymentDetailPagePr
     {
       key: "supplierRef",
       header: "SUPPLIER REF",
-      render: (row) => invoiceById.get(row.purchase_invoice_id)?.invoice_reference ?? "—",
+      render: (row) =>
+        row.purchase_invoice_id
+          ? (invoiceById.get(row.purchase_invoice_id)?.invoice_reference ?? "—")
+          : "—",
     },
     {
       key: "source",

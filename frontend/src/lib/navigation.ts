@@ -40,6 +40,12 @@ export type NavPath =
   | "/sales/sales-orders"
   | "/sales/allocations"
   | "/sales/shipments"
+  | "/sales/sales-invoices"
+  | "/sales/credit-notes"
+  | "/sales/customer-receipts"
+  | "/sales/customer-credits"
+  | "/sales/sales-returns"
+  | "/sales/ar-aging"
   | "/purchasing/purchase-orders"
   | "/purchasing/goods-receipts"
   | "/purchasing/receiving-discrepancies"
@@ -133,7 +139,12 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: "Sales Orders", to: "/sales/sales-orders" },
       { label: "Allocations", to: "/sales/allocations" },
       { label: "Shipments", to: "/sales/shipments" },
-      { label: "Invoices", stub: true },
+      { label: "Sales Invoices", to: "/sales/sales-invoices" },
+      { label: "Credit Notes", to: "/sales/credit-notes" },
+      { label: "Customer Receipts", to: "/sales/customer-receipts" },
+      { label: "Customer Credits", to: "/sales/customer-credits" },
+      { label: "Sales Returns", to: "/sales/sales-returns" },
+      { label: "AR Aging", to: "/sales/ar-aging" },
     ],
   },
   {

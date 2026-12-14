@@ -39,6 +39,8 @@ function SalesOrderRoute() {
         "sales:shipment:create",
       )}
       canViewShipments={auth.hasPermission(session, "sales:shipment:view")}
+      canCreateInvoice={auth.hasPermission(session, "sales:invoice:issue")}
+      canViewInvoices={auth.hasPermission(session, "sales:invoice:view")}
     />
   );
 }

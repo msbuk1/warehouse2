@@ -15371,7 +15371,7 @@
         "tags": [
           "payments"
         ],
-        "summary": "Post a supplier payment",
+        "summary": "Post a payment or receipt",
         "operationId": "create_payment_api_v1_payments_post",
         "requestBody": {
           "required": true,
@@ -15410,7 +15410,7 @@
         "tags": [
           "payments"
         ],
-        "summary": "List payments",
+        "summary": "List payments and receipts",
         "operationId": "list_payments_api_v1_payments_get",
         "parameters": [
           {
@@ -15428,6 +15428,23 @@
                 }
               ],
               "title": "Supplier Id"
+            }
+          },
+          {
+            "name": "customer_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Customer Id"
             }
           },
           {
@@ -15630,7 +15647,7 @@
         "tags": [
           "payments"
         ],
-        "summary": "Get one payment",
+        "summary": "Get one payment or receipt",
         "operationId": "get_payment_api_v1_payments__payment_id__get",
         "parameters": [
           {
@@ -15676,7 +15693,7 @@
         "tags": [
           "payments"
         ],
-        "summary": "Reverse a posted payment",
+        "summary": "Reverse a posted payment or receipt",
         "operationId": "reverse_payment_api_v1_payments__payment_id__reverse_post",
         "parameters": [
           {
@@ -15757,6 +15774,23 @@
                 }
               ],
               "title": "Supplier Id"
+            }
+          },
+          {
+            "name": "customer_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Customer Id"
             }
           },
           {
@@ -15876,7 +15910,7 @@
         "tags": [
           "payments"
         ],
-        "summary": "Apply held supplier credit to an invoice",
+        "summary": "Apply held party credit to an invoice",
         "operationId": "apply_party_credit_api_v1_party_credits__party_credit_id__apply_post",
         "parameters": [
           {
@@ -18725,6 +18759,976 @@
           }
         }
       }
+    },
+    "/api/v1/sales-invoices/aging": {
+      "get": {
+        "tags": [
+          "sales"
+        ],
+        "summary": "AR aging by control account",
+        "operationId": "get_aging_api_v1_sales_invoices_aging_get",
+        "parameters": [
+          {
+            "name": "as_of",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgingOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sales-invoices": {
+      "post": {
+        "tags": [
+          "sales"
+        ],
+        "summary": "Issue a sales invoice",
+        "operationId": "create_sales_invoice_api_v1_sales_invoices_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalesInvoiceCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesInvoiceOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "sales"
+        ],
+        "summary": "List sales invoices",
+        "operationId": "list_sales_invoices_api_v1_sales_invoices_get",
+        "parameters": [
+          {
+            "name": "sales_order_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sales Order Id"
+            }
+          },
+          {
+            "name": "customer_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Customer Id"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "invoice_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Invoice Type"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Search"
+            }
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date From"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date To"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Page Size"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Filter"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesInvoicePageOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sales-invoices/{sales_invoice_id}": {
+      "get": {
+        "tags": [
+          "sales"
+        ],
+        "summary": "Get one sales invoice",
+        "operationId": "get_sales_invoice_api_v1_sales_invoices__sales_invoice_id__get",
+        "parameters": [
+          {
+            "name": "sales_invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Sales Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesInvoiceOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Sales invoice not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sales-invoices/{sales_invoice_id}/void": {
+      "post": {
+        "tags": [
+          "sales"
+        ],
+        "summary": "Void a sales invoice",
+        "operationId": "void_sales_invoice_api_v1_sales_invoices__sales_invoice_id__void_post",
+        "parameters": [
+          {
+            "name": "sales_invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Sales Invoice Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/SalesInvoiceVoidRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesInvoiceOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Sales invoice not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sales-invoices/{sales_invoice_id}/write-offs": {
+      "post": {
+        "tags": [
+          "sales"
+        ],
+        "summary": "Write off part or all of a sales invoice",
+        "operationId": "create_write_off_api_v1_sales_invoices__sales_invoice_id__write_offs_post",
+        "parameters": [
+          {
+            "name": "sales_invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Sales Invoice Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteOffCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WriteOffAllocationOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Sales invoice not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "sales"
+        ],
+        "summary": "List write-offs for a sales invoice",
+        "operationId": "list_write_offs_api_v1_sales_invoices__sales_invoice_id__write_offs_get",
+        "parameters": [
+          {
+            "name": "sales_invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Sales Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WriteOffAllocationOut"
+                  },
+                  "title": "Response List Write Offs Api V1 Sales Invoices  Sales Invoice Id  Write Offs Get"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Sales invoice not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sales-credit-notes": {
+      "post": {
+        "tags": [
+          "sales"
+        ],
+        "summary": "Issue a sales credit note",
+        "operationId": "create_credit_note_api_v1_sales_credit_notes_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreditNoteCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesInvoiceOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sales-returns": {
+      "post": {
+        "tags": [
+          "sales"
+        ],
+        "summary": "Open an RMA",
+        "operationId": "create_sales_return_api_v1_sales_returns_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalesReturnCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesReturnOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "sales"
+        ],
+        "summary": "List sales returns",
+        "operationId": "list_sales_returns_api_v1_sales_returns_get",
+        "parameters": [
+          {
+            "name": "sales_order_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sales Order Id"
+            }
+          },
+          {
+            "name": "customer_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Customer Id"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Search"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Page Size"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Filter"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesReturnPageOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sales-returns/{sales_return_id}": {
+      "get": {
+        "tags": [
+          "sales"
+        ],
+        "summary": "Get one sales return",
+        "operationId": "get_sales_return_api_v1_sales_returns__sales_return_id__get",
+        "parameters": [
+          {
+            "name": "sales_return_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Sales Return Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesReturnOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Sales return not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sales-returns/{sales_return_id}/record-receipt": {
+      "post": {
+        "tags": [
+          "sales"
+        ],
+        "summary": "Record the stock receipt for a return",
+        "operationId": "record_return_receipt_api_v1_sales_returns__sales_return_id__record_receipt_post",
+        "parameters": [
+          {
+            "name": "sales_return_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Sales Return Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalesReturnReceiptRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesReturnOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Sales return not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sales-returns/{sales_return_id}/issue-credit": {
+      "post": {
+        "tags": [
+          "sales"
+        ],
+        "summary": "Issue the linked credit note for a return",
+        "operationId": "issue_return_credit_api_v1_sales_returns__sales_return_id__issue_credit_post",
+        "parameters": [
+          {
+            "name": "sales_return_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Sales Return Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/SalesReturnCreditRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesReturnOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Sales return not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/write-offs/{allocation_id}/reverse": {
+      "post": {
+        "tags": [
+          "sales"
+        ],
+        "summary": "Reverse a write-off allocation",
+        "operationId": "reverse_write_off_api_v1_write_offs__allocation_id__reverse_post",
+        "parameters": [
+          {
+            "name": "allocation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Allocation Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/WriteOffReverseRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WriteOffAllocationOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Write-off allocation not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -19297,6 +20301,158 @@
           "reason"
         ],
         "title": "ActiveBreakGlassOut"
+      },
+      "AgingControlGroupOut": {
+        "properties": {
+          "ar_control_account_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Ar Control Account Id"
+          },
+          "ar_control_account_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ar Control Account Code"
+          },
+          "total_open": {
+            "type": "string",
+            "title": "Total Open"
+          },
+          "customers": {
+            "items": {
+              "$ref": "#/components/schemas/AgingCustomerOut"
+            },
+            "type": "array",
+            "title": "Customers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ar_control_account_id",
+          "ar_control_account_code",
+          "total_open"
+        ],
+        "title": "AgingControlGroupOut",
+        "description": "Open balances for one snapshotted AR control account (GLD-05)."
+      },
+      "AgingCustomerOut": {
+        "properties": {
+          "customer_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Customer Id"
+          },
+          "customer_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Code"
+          },
+          "customer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Name"
+          },
+          "total_open": {
+            "type": "string",
+            "title": "Total Open"
+          },
+          "invoices": {
+            "items": {
+              "$ref": "#/components/schemas/AgingInvoiceOut"
+            },
+            "type": "array",
+            "title": "Invoices"
+          }
+        },
+        "type": "object",
+        "required": [
+          "customer_id",
+          "customer_code",
+          "customer_name",
+          "total_open"
+        ],
+        "title": "AgingCustomerOut",
+        "description": "One customer's open invoices within a control-account group."
+      },
+      "AgingInvoiceOut": {
+        "properties": {
+          "invoice_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Invoice Id"
+          },
+          "document_number": {
+            "type": "string",
+            "title": "Document Number"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "due_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Due Date"
+          },
+          "open_balance": {
+            "type": "string",
+            "title": "Open Balance"
+          },
+          "is_overdue": {
+            "type": "boolean",
+            "title": "Is Overdue"
+          }
+        },
+        "type": "object",
+        "required": [
+          "invoice_id",
+          "document_number",
+          "status",
+          "due_date",
+          "open_balance",
+          "is_overdue"
+        ],
+        "title": "AgingInvoiceOut",
+        "description": "One open invoice in the aging report."
+      },
+      "AgingOut": {
+        "properties": {
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/AgingControlGroupOut"
+            },
+            "type": "array",
+            "title": "Groups"
+          },
+          "grand_total_open": {
+            "type": "string",
+            "title": "Grand Total Open"
+          }
+        },
+        "type": "object",
+        "required": [
+          "grand_total_open"
+        ],
+        "title": "AgingOut",
+        "description": "AR aging grouped by snapshotted control account."
       },
       "AllocationLineResultOut": {
         "properties": {
@@ -21748,6 +22904,72 @@
         "type": "object",
         "title": "CompanyProfileUpdateRequest",
         "description": "PATCH body for the singleton profile; omitted fields are unchanged."
+      },
+      "CreditNoteCreateRequest": {
+        "properties": {
+          "original_invoice_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Original Invoice Id"
+          },
+          "document_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Date"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/CreditNoteLineRequest"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Lines"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "original_invoice_id",
+          "lines"
+        ],
+        "title": "CreditNoteCreateRequest",
+        "description": "Issue a credit note against one original sales invoice."
+      },
+      "CreditNoteLineRequest": {
+        "properties": {
+          "sales_invoice_line_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Sales Invoice Line Id"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Quantity"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sales_invoice_line_id",
+          "quantity"
+        ],
+        "title": "CreditNoteLineRequest",
+        "description": "One credited line against an original invoice line (X-27)."
       },
       "CustomerBankDetailsOut": {
         "properties": {
@@ -30004,9 +31226,28 @@
             "title": "Allocation Id"
           },
           "purchase_invoice_id": {
-            "type": "string",
-            "format": "uuid",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Purchase Invoice Id"
+          },
+          "sales_invoice_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sales Invoice Id"
           },
           "invoice_status": {
             "type": "string",
@@ -30035,9 +31276,28 @@
       "PartyCreditApplyRequest": {
         "properties": {
           "purchase_invoice_id": {
-            "type": "string",
-            "format": "uuid",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Purchase Invoice Id"
+          },
+          "sales_invoice_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sales Invoice Id"
           },
           "amount": {
             "anyOf": [
@@ -30055,11 +31315,10 @@
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "purchase_invoice_id",
           "amount"
         ],
         "title": "PartyCreditApplyRequest",
-        "description": "Apply held supplier credit to one purchase invoice (DEC-17)."
+        "description": "Apply held party credit to one invoice (DEC-17).\n\nExactly one of ``purchase_invoice_id`` (supplier credit) or\n``sales_invoice_id`` (customer credit) must be set."
       },
       "PartyCreditOut": {
         "properties": {
@@ -30227,9 +31486,28 @@
             "title": "Party Credit Id"
           },
           "purchase_invoice_id": {
-            "type": "string",
-            "format": "uuid",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Purchase Invoice Id"
+          },
+          "sales_invoice_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sales Invoice Id"
           },
           "source_type": {
             "type": "string",
@@ -30285,9 +31563,28 @@
       "PaymentAllocationRequest": {
         "properties": {
           "purchase_invoice_id": {
-            "type": "string",
-            "format": "uuid",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Purchase Invoice Id"
+          },
+          "sales_invoice_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sales Invoice Id"
           },
           "amount": {
             "anyOf": [
@@ -30317,18 +31614,41 @@
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "purchase_invoice_id",
           "amount"
         ],
         "title": "PaymentAllocationRequest",
-        "description": "Allocate part of a payment (or held credit) to one invoice."
+        "description": "Allocate part of a payment/receipt (or held credit) to one invoice.\n\nExactly one of ``purchase_invoice_id`` (PAYMENT) or\n``sales_invoice_id`` (RECEIPT) must be set; the route enforces the\npairing with ``payment_type``."
       },
       "PaymentCreateRequest": {
         "properties": {
-          "supplier_id": {
+          "payment_type": {
             "type": "string",
-            "format": "uuid",
+            "title": "Payment Type",
+            "default": "PAYMENT"
+          },
+          "supplier_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Supplier Id"
+          },
+          "customer_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Id"
           },
           "payment_method_id": {
             "type": "string",
@@ -30387,12 +31707,11 @@
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "supplier_id",
           "payment_method_id",
           "amount"
         ],
         "title": "PaymentCreateRequest",
-        "description": "Post a supplier payment, optionally allocated and/or flagged prepaid."
+        "description": "Post a supplier payment or a customer receipt (feature 17).\n\n``payment_type`` PAYMENT (default) keeps feature-12 behaviour exactly;\nRECEIPT posts against a customer and sales invoices."
       },
       "PaymentListOut": {
         "properties": {
@@ -30440,6 +31759,18 @@
               }
             ],
             "title": "Supplier Id"
+          },
+          "customer_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Id"
           },
           "payment_method_id": {
             "type": "string",
@@ -30737,6 +32068,18 @@
               }
             ],
             "title": "Ap Gl Account Id"
+          },
+          "ar_gl_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ar Gl Account Id"
           },
           "bank_gl_account_id": {
             "anyOf": [
@@ -37399,6 +38742,193 @@
         "title": "RelatedDocumentsResponse",
         "description": "Related-documents rail payload for one document."
       },
+      "ReturnLineRequest": {
+        "properties": {
+          "sales_order_line_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Sales Order Line Id"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "is_stocked": {
+            "type": "boolean",
+            "title": "Is Stocked",
+            "default": true
+          },
+          "disposition": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disposition"
+          },
+          "sales_invoice_line_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sales Invoice Line Id"
+          },
+          "shipment_line_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shipment Line Id"
+          },
+          "location_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Id"
+          },
+          "lot_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lot Id"
+          },
+          "lot_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lot Number"
+          },
+          "serial_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Serial Number"
+          },
+          "untraceable_reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Untraceable Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sales_order_line_id",
+          "quantity"
+        ],
+        "title": "ReturnLineRequest",
+        "description": "One return line: stocked (disposition) or non-stocked RMA (DEC-24)."
+      },
+      "ReturnReceiptLineRequest": {
+        "properties": {
+          "sales_return_line_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Sales Return Line Id"
+          },
+          "location_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Location Id"
+          },
+          "lot_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lot Id"
+          },
+          "lot_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lot Number"
+          },
+          "serial_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Serial Number"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sales_return_line_id",
+          "location_id"
+        ],
+        "title": "ReturnReceiptLineRequest",
+        "description": "One physical receipt against a stocked return line."
+      },
       "RoleCreateRequest": {
         "properties": {
           "code": {
@@ -37605,6 +39135,1006 @@
         },
         "type": "object",
         "title": "RoleUpdateRequest"
+      },
+      "SalesInvoiceChargeOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "line_number": {
+            "type": "integer",
+            "title": "Line Number"
+          },
+          "charge_definition_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Charge Definition Id"
+          },
+          "definition_code": {
+            "type": "string",
+            "title": "Definition Code"
+          },
+          "definition_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Definition Name"
+          },
+          "side": {
+            "type": "string",
+            "title": "Side"
+          },
+          "basis": {
+            "type": "string",
+            "title": "Basis"
+          },
+          "applies_per": {
+            "type": "string",
+            "title": "Applies Per"
+          },
+          "rate": {
+            "type": "string",
+            "title": "Rate"
+          },
+          "basis_quantity": {
+            "type": "string",
+            "title": "Basis Quantity"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          },
+          "vat_code_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vat Code Id"
+          },
+          "vat_rate_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vat Rate Pct"
+          },
+          "account_role": {
+            "type": "string",
+            "title": "Account Role"
+          },
+          "resolved_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved Account Id"
+          },
+          "determination_rule_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Determination Rule Id"
+          },
+          "source_charge_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Charge Id"
+          },
+          "source_sales_order_charge_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Sales Order Charge Id"
+          },
+          "source_shipment_charge_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Shipment Charge Id"
+          },
+          "source_fulfilment_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Fulfilment Type"
+          },
+          "source_fulfilment_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Fulfilment Id"
+          },
+          "is_overridden": {
+            "type": "boolean",
+            "title": "Is Overridden"
+          },
+          "effective_amount": {
+            "type": "string",
+            "title": "Effective Amount"
+          },
+          "vat_amount": {
+            "type": "string",
+            "title": "Vat Amount"
+          },
+          "gross_amount": {
+            "type": "string",
+            "title": "Gross Amount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "line_number",
+          "charge_definition_id",
+          "definition_code",
+          "definition_name",
+          "side",
+          "basis",
+          "applies_per",
+          "rate",
+          "basis_quantity",
+          "amount",
+          "vat_code_id",
+          "vat_rate_pct",
+          "account_role",
+          "resolved_account_id",
+          "determination_rule_id",
+          "source_charge_id",
+          "source_shipment_charge_id",
+          "source_fulfilment_type",
+          "source_fulfilment_id",
+          "is_overridden",
+          "effective_amount",
+          "vat_amount",
+          "gross_amount"
+        ],
+        "title": "SalesInvoiceChargeOut",
+        "description": "One charge copied onto this invoice and posted to charge income."
+      },
+      "SalesInvoiceCreateRequest": {
+        "properties": {
+          "sales_order_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Sales Order Id"
+          },
+          "document_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Date"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/SalesInvoiceLineRequest"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Lines"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sales_order_id",
+          "lines"
+        ],
+        "title": "SalesInvoiceCreateRequest",
+        "description": "Issue a sales invoice against one sales order."
+      },
+      "SalesInvoiceLineOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "line_number": {
+            "type": "integer",
+            "title": "Line Number"
+          },
+          "sales_order_line_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Sales Order Line Id"
+          },
+          "original_invoice_line_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original Invoice Line Id"
+          },
+          "shipment_line_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shipment Line Id"
+          },
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "product_sku": {
+            "type": "string",
+            "title": "Product Sku"
+          },
+          "product_description": {
+            "type": "string",
+            "title": "Product Description"
+          },
+          "product_type_code": {
+            "type": "string",
+            "title": "Product Type Code"
+          },
+          "is_stock_line": {
+            "type": "boolean",
+            "title": "Is Stock Line"
+          },
+          "uom_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Uom Id"
+          },
+          "uom_code": {
+            "type": "string",
+            "title": "Uom Code"
+          },
+          "stock_uom_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Stock Uom Id"
+          },
+          "stock_uom_code": {
+            "type": "string",
+            "title": "Stock Uom Code"
+          },
+          "sales_uom_conversion": {
+            "type": "string",
+            "title": "Sales Uom Conversion"
+          },
+          "quantity": {
+            "type": "string",
+            "title": "Quantity"
+          },
+          "quantity_stock_uom": {
+            "type": "string",
+            "title": "Quantity Stock Uom"
+          },
+          "unit_price": {
+            "type": "string",
+            "title": "Unit Price"
+          },
+          "discount_percent": {
+            "type": "string",
+            "title": "Discount Percent"
+          },
+          "vat_code_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vat Code Id"
+          },
+          "vat_rate_pct": {
+            "type": "string",
+            "title": "Vat Rate Pct"
+          },
+          "net_amount": {
+            "type": "string",
+            "title": "Net Amount"
+          },
+          "vat_amount": {
+            "type": "string",
+            "title": "Vat Amount"
+          },
+          "gross_amount": {
+            "type": "string",
+            "title": "Gross Amount"
+          },
+          "revenue_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revenue Account Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "line_number",
+          "sales_order_line_id",
+          "original_invoice_line_id",
+          "shipment_line_id",
+          "product_id",
+          "product_sku",
+          "product_description",
+          "product_type_code",
+          "is_stock_line",
+          "uom_id",
+          "uom_code",
+          "stock_uom_id",
+          "stock_uom_code",
+          "sales_uom_conversion",
+          "quantity",
+          "quantity_stock_uom",
+          "unit_price",
+          "discount_percent",
+          "vat_code_id",
+          "vat_rate_pct",
+          "net_amount",
+          "vat_amount",
+          "gross_amount",
+          "revenue_account_id"
+        ],
+        "title": "SalesInvoiceLineOut",
+        "description": "One invoiced line with lineage and snapshots (X-27)."
+      },
+      "SalesInvoiceLineRequest": {
+        "properties": {
+          "sales_order_line_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Sales Order Line Id"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "shipment_line_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shipment Line Id"
+          },
+          "vat_code_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vat Code Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sales_order_line_id",
+          "quantity"
+        ],
+        "title": "SalesInvoiceLineRequest",
+        "description": "One invoiced line: SO line, plus shipment line for stock lines."
+      },
+      "SalesInvoiceListOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "document_type": {
+            "type": "string",
+            "title": "Document Type"
+          },
+          "document_number": {
+            "type": "string",
+            "title": "Document Number"
+          },
+          "invoice_type": {
+            "type": "string",
+            "title": "Invoice Type"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "status_label": {
+            "type": "string",
+            "title": "Status Label"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "sales_order_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Sales Order Id"
+          },
+          "customer_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Customer Id"
+          },
+          "customer_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Code"
+          },
+          "customer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Name"
+          },
+          "shipment_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shipment Id"
+          },
+          "original_invoice_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original Invoice Id"
+          },
+          "ar_control_account_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Ar Control Account Id"
+          },
+          "document_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Document Date"
+          },
+          "accounting_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Accounting Date"
+          },
+          "due_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Due Date"
+          },
+          "grand_total": {
+            "type": "string",
+            "title": "Grand Total"
+          },
+          "open_balance": {
+            "type": "string",
+            "title": "Open Balance"
+          },
+          "applied_amount": {
+            "type": "string",
+            "title": "Applied Amount"
+          },
+          "unapplied_amount": {
+            "type": "string",
+            "title": "Unapplied Amount"
+          },
+          "journal_entry_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Journal Entry Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "document_type",
+          "document_number",
+          "invoice_type",
+          "status",
+          "status_label",
+          "version",
+          "sales_order_id",
+          "customer_id",
+          "customer_code",
+          "customer_name",
+          "shipment_id",
+          "original_invoice_id",
+          "ar_control_account_id",
+          "document_date",
+          "accounting_date",
+          "due_date",
+          "grand_total",
+          "open_balance",
+          "applied_amount",
+          "unapplied_amount",
+          "journal_entry_id",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "SalesInvoiceListOut",
+        "description": "One list row: header, totals and live open balance (no lines)."
+      },
+      "SalesInvoiceOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "document_type": {
+            "type": "string",
+            "title": "Document Type"
+          },
+          "document_number": {
+            "type": "string",
+            "title": "Document Number"
+          },
+          "invoice_type": {
+            "type": "string",
+            "title": "Invoice Type"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "status_label": {
+            "type": "string",
+            "title": "Status Label"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "currency_code": {
+            "type": "string",
+            "title": "Currency Code"
+          },
+          "sales_order_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Sales Order Id"
+          },
+          "customer_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Customer Id"
+          },
+          "warehouse_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warehouse Id"
+          },
+          "customer_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Code"
+          },
+          "customer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Name"
+          },
+          "shipment_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shipment Id"
+          },
+          "shipment_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Shipment Ids"
+          },
+          "original_invoice_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original Invoice Id"
+          },
+          "ar_control_account_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Ar Control Account Id"
+          },
+          "document_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Document Date"
+          },
+          "accounting_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Accounting Date"
+          },
+          "due_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Due Date"
+          },
+          "line_net_total": {
+            "type": "string",
+            "title": "Line Net Total"
+          },
+          "line_vat_total": {
+            "type": "string",
+            "title": "Line Vat Total"
+          },
+          "charge_net_total": {
+            "type": "string",
+            "title": "Charge Net Total"
+          },
+          "charge_vat_total": {
+            "type": "string",
+            "title": "Charge Vat Total"
+          },
+          "grand_total": {
+            "type": "string",
+            "title": "Grand Total"
+          },
+          "open_balance": {
+            "type": "string",
+            "title": "Open Balance"
+          },
+          "applied_amount": {
+            "type": "string",
+            "title": "Applied Amount"
+          },
+          "unapplied_amount": {
+            "type": "string",
+            "title": "Unapplied Amount"
+          },
+          "party_credit_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Party Credit Id"
+          },
+          "journal_entry_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Journal Entry Id"
+          },
+          "reversal_journal_entry_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reversal Journal Entry Id"
+          },
+          "voided_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voided By"
+          },
+          "voided_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voided At"
+          },
+          "void_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Void Reason"
+          },
+          "created_by": {
+            "type": "string",
+            "title": "Created By"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/SalesInvoiceLineOut"
+            },
+            "type": "array",
+            "title": "Lines"
+          },
+          "charges": {
+            "items": {
+              "$ref": "#/components/schemas/SalesInvoiceChargeOut"
+            },
+            "type": "array",
+            "title": "Charges"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "document_type",
+          "document_number",
+          "invoice_type",
+          "status",
+          "status_label",
+          "version",
+          "currency_code",
+          "sales_order_id",
+          "customer_id",
+          "warehouse_id",
+          "customer_code",
+          "customer_name",
+          "shipment_id",
+          "original_invoice_id",
+          "ar_control_account_id",
+          "document_date",
+          "accounting_date",
+          "due_date",
+          "line_net_total",
+          "line_vat_total",
+          "charge_net_total",
+          "charge_vat_total",
+          "grand_total",
+          "open_balance",
+          "applied_amount",
+          "unapplied_amount",
+          "party_credit_id",
+          "journal_entry_id",
+          "reversal_journal_entry_id",
+          "voided_by",
+          "voided_at",
+          "void_reason",
+          "created_by",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "SalesInvoiceOut",
+        "description": "An issued sales invoice / credit note with lines and charges."
+      },
+      "SalesInvoicePageOut": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/SalesInvoiceListOut"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/PageMeta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "pagination"
+        ],
+        "title": "SalesInvoicePageOut",
+        "description": "List envelope for sales invoices."
+      },
+      "SalesInvoiceVoidRequest": {
+        "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "SalesInvoiceVoidRequest",
+        "description": "Void a sales invoice / credit note; the reason is optional and audited."
       },
       "SalesOrderAcknowledgeOut": {
         "properties": {
@@ -38828,6 +41358,11 @@
           "quantity_invoiced": {
             "type": "string",
             "title": "Quantity Invoiced"
+          },
+          "quantity_invoiced_stock_uom": {
+            "type": "string",
+            "title": "Quantity Invoiced Stock Uom",
+            "default": "0"
           },
           "quantity_closed": {
             "type": "string",
@@ -40104,6 +42639,672 @@
         "type": "object",
         "title": "SalesOrderUpdateRequest",
         "description": "PATCH a sales order; omitted fields are unchanged, lines/charges replace wholesale."
+      },
+      "SalesReturnCreateRequest": {
+        "properties": {
+          "sales_order_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Sales Order Id"
+          },
+          "rma_reference": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Rma Reference"
+          },
+          "reason_code": {
+            "type": "string",
+            "maxLength": 50,
+            "minLength": 1,
+            "title": "Reason Code"
+          },
+          "reason_text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason Text"
+          },
+          "sales_invoice_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sales Invoice Id"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/ReturnLineRequest"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Lines"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sales_order_id",
+          "rma_reference",
+          "reason_code",
+          "lines"
+        ],
+        "title": "SalesReturnCreateRequest",
+        "description": "Open an RMA against a sales order."
+      },
+      "SalesReturnCreditRequest": {
+        "properties": {
+          "document_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Date"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "SalesReturnCreditRequest",
+        "description": "Issue the linked credit note for a return (R2R-20)."
+      },
+      "SalesReturnLineOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "line_number": {
+            "type": "integer",
+            "title": "Line Number"
+          },
+          "sales_order_line_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Sales Order Line Id"
+          },
+          "sales_invoice_line_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sales Invoice Line Id"
+          },
+          "shipment_line_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shipment Line Id"
+          },
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "product_sku": {
+            "type": "string",
+            "title": "Product Sku"
+          },
+          "product_type_code": {
+            "type": "string",
+            "title": "Product Type Code"
+          },
+          "is_stocked": {
+            "type": "boolean",
+            "title": "Is Stocked"
+          },
+          "disposition": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disposition"
+          },
+          "quantity": {
+            "type": "string",
+            "title": "Quantity"
+          },
+          "quantity_stock_uom": {
+            "type": "string",
+            "title": "Quantity Stock Uom"
+          },
+          "warehouse_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warehouse Id"
+          },
+          "location_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Id"
+          },
+          "lot_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lot Id"
+          },
+          "lot_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lot Number"
+          },
+          "serial_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Serial Number"
+          },
+          "untraceable_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Untraceable Reason"
+          },
+          "unit_cost": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Cost"
+          },
+          "stock_document_line_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock Document Line Id"
+          },
+          "credited_quantity": {
+            "type": "string",
+            "title": "Credited Quantity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "line_number",
+          "sales_order_line_id",
+          "sales_invoice_line_id",
+          "shipment_line_id",
+          "product_id",
+          "product_sku",
+          "product_type_code",
+          "is_stocked",
+          "disposition",
+          "quantity",
+          "quantity_stock_uom",
+          "warehouse_id",
+          "location_id",
+          "lot_id",
+          "lot_number",
+          "serial_number",
+          "untraceable_reason",
+          "unit_cost",
+          "stock_document_line_id",
+          "credited_quantity"
+        ],
+        "title": "SalesReturnLineOut",
+        "description": "One return line with disposition and traceability (X-27)."
+      },
+      "SalesReturnListOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "document_number": {
+            "type": "string",
+            "title": "Document Number"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "status_label": {
+            "type": "string",
+            "title": "Status Label"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "sales_order_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Sales Order Id"
+          },
+          "sales_invoice_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sales Invoice Id"
+          },
+          "customer_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Customer Id"
+          },
+          "rma_reference": {
+            "type": "string",
+            "title": "Rma Reference"
+          },
+          "reason_code": {
+            "type": "string",
+            "title": "Reason Code"
+          },
+          "stock_document_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock Document Id"
+          },
+          "credit_note_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Credit Note Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "document_number",
+          "status",
+          "status_label",
+          "version",
+          "sales_order_id",
+          "sales_invoice_id",
+          "customer_id",
+          "rma_reference",
+          "reason_code",
+          "stock_document_id",
+          "credit_note_id",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "SalesReturnListOut",
+        "description": "One list row: header and completeness (no lines)."
+      },
+      "SalesReturnOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "document_type": {
+            "type": "string",
+            "title": "Document Type"
+          },
+          "document_number": {
+            "type": "string",
+            "title": "Document Number"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "status_label": {
+            "type": "string",
+            "title": "Status Label"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "sales_order_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Sales Order Id"
+          },
+          "sales_invoice_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sales Invoice Id"
+          },
+          "customer_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Customer Id"
+          },
+          "warehouse_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warehouse Id"
+          },
+          "rma_reference": {
+            "type": "string",
+            "title": "Rma Reference"
+          },
+          "reason_code": {
+            "type": "string",
+            "title": "Reason Code"
+          },
+          "reason_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason Text"
+          },
+          "requires_stock_receipt": {
+            "type": "boolean",
+            "title": "Requires Stock Receipt"
+          },
+          "is_complete": {
+            "type": "boolean",
+            "title": "Is Complete"
+          },
+          "stock_document_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock Document Id"
+          },
+          "stock_journal_entry_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock Journal Entry Id"
+          },
+          "credit_note_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Credit Note Id"
+          },
+          "received_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Received By"
+          },
+          "received_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Received At"
+          },
+          "credited_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Credited By"
+          },
+          "credited_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Credited At"
+          },
+          "created_by": {
+            "type": "string",
+            "title": "Created By"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/SalesReturnLineOut"
+            },
+            "type": "array",
+            "title": "Lines"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "document_type",
+          "document_number",
+          "status",
+          "status_label",
+          "version",
+          "sales_order_id",
+          "sales_invoice_id",
+          "customer_id",
+          "warehouse_id",
+          "rma_reference",
+          "reason_code",
+          "reason_text",
+          "requires_stock_receipt",
+          "is_complete",
+          "stock_document_id",
+          "stock_journal_entry_id",
+          "credit_note_id",
+          "received_by",
+          "received_at",
+          "credited_by",
+          "credited_at",
+          "created_by",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "SalesReturnOut",
+        "description": "An RMA with lines, stock-document and credit-note links."
+      },
+      "SalesReturnPageOut": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/SalesReturnListOut"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/PageMeta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "pagination"
+        ],
+        "title": "SalesReturnPageOut",
+        "description": "List envelope for sales returns."
+      },
+      "SalesReturnReceiptRequest": {
+        "properties": {
+          "document_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Date"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/ReturnReceiptLineRequest"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Lines"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "lines"
+        ],
+        "title": "SalesReturnReceiptRequest",
+        "description": "Record the stock receipt for a return (R2R-20)."
       },
       "ScheduledReversalCancelRequest": {
         "properties": {
@@ -45089,6 +48290,215 @@
         "type": "object",
         "title": "WarehouseUpdateRequest",
         "description": "Change an editable warehouse field; omitted fields are unchanged."
+      },
+      "WriteOffAllocationOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "journal_entry_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Journal Entry Id"
+          },
+          "reversal_journal_entry_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reversal Journal Entry Id"
+          },
+          "sales_invoice_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Sales Invoice Id"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          },
+          "reason_code": {
+            "type": "string",
+            "title": "Reason Code"
+          },
+          "reason_text": {
+            "type": "string",
+            "title": "Reason Text"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "write_off_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Write Off Account Id"
+          },
+          "ar_control_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ar Control Account Id"
+          },
+          "reversed_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reversed By"
+          },
+          "reversed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reversed At"
+          },
+          "reversal_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reversal Reason"
+          },
+          "created_by": {
+            "type": "string",
+            "title": "Created By"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "journal_entry_id",
+          "reversal_journal_entry_id",
+          "sales_invoice_id",
+          "amount",
+          "reason_code",
+          "reason_text",
+          "status",
+          "write_off_account_id",
+          "ar_control_account_id",
+          "reversed_by",
+          "reversed_at",
+          "reversal_reason",
+          "created_by",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "WriteOffAllocationOut",
+        "description": "One write-off allocation reconciling a journal to an invoice."
+      },
+      "WriteOffCreateRequest": {
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Amount"
+          },
+          "reason_code": {
+            "type": "string",
+            "maxLength": 50,
+            "minLength": 1,
+            "title": "Reason Code"
+          },
+          "reason_text": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason Text"
+          },
+          "document_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Date"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "amount",
+          "reason_code",
+          "reason_text"
+        ],
+        "title": "WriteOffCreateRequest",
+        "description": "Write off part or all of an invoice's open balance (R2R-82)."
+      },
+      "WriteOffReverseRequest": {
+        "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "WriteOffReverseRequest",
+        "description": "Reverse a write-off allocation; the reason is optional and audited."
       },
       "_DeactivateBody": {
         "properties": {},
