@@ -227,6 +227,7 @@ class AccountingSettingsOut(BaseModel):
     over_receipt_tolerance_percent: Decimal = Decimal("0")
     over_receipt_tolerance_quantity: Decimal = Decimal("0")
     invoice_price_tolerance_percent: Decimal = Decimal("0")
+    sales_leadtime_days: int = 5
 
 
 class AccountingSettingsUpdateRequest(BaseModel):
@@ -243,6 +244,7 @@ class AccountingSettingsUpdateRequest(BaseModel):
     over_receipt_tolerance_percent: Decimal | None = Field(default=None, ge=0)
     over_receipt_tolerance_quantity: Decimal | None = Field(default=None, ge=0)
     invoice_price_tolerance_percent: Decimal | None = Field(default=None, ge=0)
+    sales_leadtime_days: int | None = Field(default=None, ge=0)
 
 
 class PeriodReopenRequest(BaseModel):

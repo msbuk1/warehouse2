@@ -94,6 +94,11 @@ if TYPE_CHECKING:
         GoodsReceiptLine,
         ReceivingDiscrepancy,
     )
+    from app.domains.sales.orders.models import (
+        SalesOrder,
+        SalesOrderCharge,
+        SalesOrderLine,
+    )
     from app.domains.sales.pricing.models import (
         CustomerPrice,
         Discount,
@@ -166,6 +171,9 @@ __all__ = [
     "RecurringJournalRunLine",
     "Role",
     "RolePermission",
+    "SalesOrder",
+    "SalesOrderCharge",
+    "SalesOrderLine",
     "ScheduledReversal",
     "Supplier",
     "SupplierBankDetails",
@@ -202,6 +210,8 @@ _CATALOG_EXPORTS = frozenset(
 _WAREHOUSE_EXPORTS = frozenset({"Location", "ProductWarehouse", "Warehouse"})
 
 _PRICING_EXPORTS = frozenset({"CustomerPrice", "Discount", "PriceList", "PriceListLine"})
+
+_SALES_ORDER_EXPORTS = frozenset({"SalesOrder", "SalesOrderCharge", "SalesOrderLine"})
 
 _PURCHASING_EXPORTS = frozenset({"PurchaseOrder", "PurchaseOrderCharge", "PurchaseOrderLine"})
 
@@ -315,6 +325,10 @@ def __getattr__(name: str) -> Any:
         from app.domains.sales.pricing import models as pricing_models
 
         return getattr(pricing_models, name)
+    if name in _SALES_ORDER_EXPORTS:
+        from app.domains.sales.orders import models as sales_orders_models
+
+        return getattr(sales_orders_models, name)
     if name in _DIMENSION_EXPORTS:
         from app.domains.finance.dimensions import models as dimension_models
 

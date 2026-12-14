@@ -378,6 +378,38 @@ PERMISSION_CATALOGUE: tuple[PermissionDefinition, ...] = (
     ),
     PermissionDefinition("partners:customer:view", "partners", "View customers", "Read customers."),
     PermissionDefinition("partners:customer:edit", "partners", "Edit customers", "Edit customers."),
+    # Sales-order lifecycle and credit scopes (feature 15, O2C-16/17/24).
+    # sales:order:view/edit/create already exist above (features 03/27).
+    PermissionDefinition(
+        "sales:order:acknowledge",
+        "sales",
+        "Acknowledge sales orders",
+        "Acknowledge a sales order (credit and hold gates apply).",
+    ),
+    PermissionDefinition(
+        "sales:order:cancel",
+        "sales",
+        "Cancel sales orders",
+        "Cancel a sales order with a reason.",
+    ),
+    PermissionDefinition(
+        "sales:order:close",
+        "sales",
+        "Close sales orders short",
+        "Close a sales order short with a reason.",
+    ),
+    PermissionDefinition(
+        "sales:credit:override",
+        "sales",
+        "Override credit limit",
+        "Acknowledge past the credit limit with a reason (audited, O2C-17).",
+    ),
+    PermissionDefinition(
+        "partners:customer:hold",
+        "partners",
+        "Hold customers",
+        "Place a customer on credit hold or release the hold, with a reason (O2C-24).",
+    ),
     # Partner master-data scopes (feature 05). The supplier, customer and
     # banking scopes above already exist; the group and payment-term pairs
     # are added here so every partner route declares its own scope.
@@ -761,6 +793,9 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "charges:definition:edit",
             "sales:pricing:view",
             "sales:pricing:edit",
+            "sales:order:view",
+            "sales:credit:override",
+            "partners:customer:hold",
             "accounting:payment:run",
             "accounting:payment:pay",
             "inventory:stock:view",
@@ -814,8 +849,14 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "purchasing:invoice:view",
             "purchasing:invoice:create",
             "sales:view",
+            "sales:order:view",
             "sales:order:create",
+            "sales:order:edit",
             "sales:order:confirm",
+            "sales:order:acknowledge",
+            "sales:order:cancel",
+            "sales:order:close",
+            "partners:customer:hold",
             "sales:shipment:create",
             "sales:pricing:view",
             "sales:pricing:edit",
@@ -858,6 +899,7 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "stock:post",
             "purchasing:view",
             "sales:view",
+            "sales:order:view",
             "sales:pricing:view",
             "partners:view",
             "partners:supplier:view",
@@ -898,6 +940,7 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "purchasing:receipt:view",
             "purchasing:invoice:view",
             "sales:view",
+            "sales:order:view",
             "sales:pricing:view",
             "partners:view",
             "partners:supplier:view",
@@ -971,7 +1014,7 @@ ROLE_DEFINITIONS: tuple[dict[str, object], ...] = (
 
 ROLE_PERMISSION_BUNDLES: dict[str, frozenset[str]] = _ROLE_PERMISSIONS
 
-PERMISSION_CATALOGUE_VERSION = "2026-12-13.3"
+PERMISSION_CATALOGUE_VERSION = "2026-12-13.4"
 
 assert {definition.code for definition in PERMISSION_CATALOGUE} >= BREAK_GLASS_WITHHELD_PERMISSIONS
 

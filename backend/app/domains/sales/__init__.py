@@ -1,1 +1,1 @@
-"""Sales domain: customer pricing now, sales orders in feature 15."""
+"""Sales domain: customer pricing (14) and sales orders (15)."""

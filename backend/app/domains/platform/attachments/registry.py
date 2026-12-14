@@ -111,6 +111,20 @@ def _purchase_invoice_exists(session: Session, record_id: object) -> bool:
     )
 
 
+def _sales_order_exists(session: Session, record_id: object) -> bool:
+    """Whether a sales order row exists (feature 15)."""
+
+    from app.domains.sales.orders.models import SalesOrder
+
+    order_id = _as_uuid(record_id)
+    if order_id is None:
+        return False
+    return (
+        session.execute(select(SalesOrder.id).where(SalesOrder.id == order_id)).scalar_one_or_none()
+        is not None
+    )
+
+
 def _customer_exists(session: Session, record_id: object) -> bool:
     """Whether a customer row exists (feature 05)."""
 
@@ -178,6 +192,7 @@ RECORD_TYPES: dict[str, RecordTypeDefinition] = {
             "sales:order:view",
             "sales:order:edit",
             "15 - sales orders credit and acknowledgment",
+            existence_checker=_sales_order_exists,
         ),
         RecordTypeDefinition(
             "shipment",

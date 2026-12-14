@@ -295,6 +295,12 @@ class Customer(Base, MasterDataMixin):
     credit_hold: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=text("false")
     )
+    # Warn-only credit configuration (O2C-17, ADR-0030 DEC-31; feature 15):
+    # exceeding the credit limit warns at acknowledgment instead of blocking.
+    # A credit hold above still blocks regardless of this setting.
+    credit_warn_only: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
     email: Mapped[str | None] = mapped_column(String(255), nullable=True)
     phone: Mapped[str | None] = mapped_column(String(50), nullable=True)
     address_line1: Mapped[str | None] = mapped_column(String(200), nullable=True)

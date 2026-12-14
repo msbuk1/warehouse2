@@ -274,6 +274,7 @@ class CustomerOut(BaseModel):
     tax_status: str | None
     customer_group_id: uuid.UUID | None
     credit_hold: bool
+    credit_warn_only: bool = False
     email: str | None
     phone: str | None
     address_line1: str | None
@@ -304,6 +305,7 @@ class CustomerCreateRequest(BaseModel):
     tax_status: str | None = Field(default=None, max_length=50)
     customer_group_id: uuid.UUID | None = None
     credit_hold: bool = False
+    credit_warn_only: bool = False
     email: str | None = Field(default=None, max_length=255)
     phone: str | None = Field(default=None, max_length=50)
     address_line1: str | None = _ADDRESS_LINE1
@@ -328,6 +330,7 @@ class CustomerUpdateRequest(BaseModel):
     tax_status: str | None = Field(default=None, max_length=50)
     customer_group_id: uuid.UUID | None = None
     credit_hold: bool | None = None
+    credit_warn_only: bool | None = None
     email: str | None = Field(default=None, max_length=255)
     phone: str | None = Field(default=None, max_length=50)
     address_line1: str | None = _ADDRESS_LINE1

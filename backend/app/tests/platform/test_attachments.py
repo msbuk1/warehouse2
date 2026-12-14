@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import uuid
 from collections.abc import Iterator
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -20,6 +20,7 @@ from app.domains.identity.context import ActorContext
 from app.domains.identity.dependencies import require_authenticated
 from app.domains.platform.attachments.service import ATTACHMENT_CLEANUP_JOB_TYPE
 from app.domains.platform.jobs import JobService
+from app.domains.sales.orders.models import SalesOrder
 from app.tests.platform.conftest import PLATFORM_ACTOR
 from app.worker import process_once
 
@@ -336,11 +337,28 @@ def test_X_32_unknown_record_type_is_rejected(
 
 
 def test_X_32_attachment_search_excludes_unviewable_record_types(
-    app: FastAPI, attachment_client: tuple[TestClient, Path]
+    app: FastAPI, attachment_client: tuple[TestClient, Path], platform_engine: Engine
 ) -> None:
     client, _root = attachment_client
     token = uuid.uuid4().hex[:8]
-    sales_record = uuid.uuid4()
+    # sales_order gained a real existence checker in feature 15, so the
+    # upload target must be a real row (a bare Planned-shaped header).
+    with Session(platform_engine, expire_on_commit=False) as session:
+        sales_record = uuid.uuid4()
+        session.add(
+            SalesOrder(
+                id=sales_record,
+                document_type="SALES_ORDER",
+                document_number=f"SO-{token.upper()}",
+                status=20,
+                version=1,
+                currency_code="GBP",
+                order_date=date.today(),
+                created_by="test",
+                updated_by="test",
+            )
+        )
+        session.commit()
     _upload_ok(client, filename=f"{token}-order.pdf", record_type="goods_receipt")
     _upload_ok(
         client, filename=f"{token}-sale.pdf", record_type="sales_order", record_id=sales_record

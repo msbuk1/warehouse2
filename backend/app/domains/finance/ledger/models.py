@@ -296,6 +296,11 @@ class CompanyAccountingSetting(Base, TimestampMixin):
     invoice_price_tolerance_percent: Mapped[Decimal] = mapped_column(
         Money, nullable=False, default=Decimal("0"), server_default=text("0")
     )
+    # Sales required-date default (O2C-04, X-35; feature 15 home): an order's
+    # required date defaults to the document date plus this many days.
+    sales_leadtime_days: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=5, server_default=text("5")
+    )
     # Payment-run origin details (X-35, consumed by feature 24).
     payment_run_sun: Mapped[str | None] = mapped_column(String(10), nullable=True)
     originating_sort_code: Mapped[str | None] = mapped_column(String(20), nullable=True)
@@ -314,6 +319,7 @@ class CompanyAccountingSetting(Base, TimestampMixin):
         CheckConstraint("id = 1", name="singleton_row"),
         CheckConstraint("fiscal_year_start_month BETWEEN 1 AND 12", name="start_month_range"),
         CheckConstraint("ap_cutoff_days >= 0", name="ap_cutoff_days_non_negative"),
+        CheckConstraint("sales_leadtime_days >= 0", name="sales_leadtime_days_non_negative"),
         CheckConstraint(
             "over_receipt_tolerance_percent >= 0", name="over_receipt_tolerance_percent_range"
         ),
