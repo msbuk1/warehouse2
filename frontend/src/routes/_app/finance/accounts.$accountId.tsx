@@ -13,6 +13,10 @@ function EditAccountRoute() {
     <AccountFormPage
       accountId={accountId}
       canEdit={auth.hasPermission(session, "accounting:account:edit")}
+      canViewBalance={auth.hasPermission(
+        session,
+        "accounting:account:view",
+      )}
     />
   );
 }

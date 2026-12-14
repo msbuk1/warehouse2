@@ -396,6 +396,113 @@ export async function updateAccount(
 }
 
 // ---------------------------------------------------------------------------
+// Account balance and movement history (read-only reporting slice)
+// Hand-written against schemas.py AccountBalanceOut / AccountMovementsOut;
+// the generated schema predates these paths, so they are not imported from
+// schema.d.ts (same approach as the rest of this file) and openapi.json /
+// schema.d.ts are deliberately not regenerated for this slice. All amounts
+// are decimal strings end to end; balance/opening/closing/running figures
+// are on the account's normal side (negative = opposite-side balance).
+// ---------------------------------------------------------------------------
+
+export type AccountNormalSide = "DEBIT" | "CREDIT";
+
+export interface AccountBalanceOut {
+  account_id: string;
+  account_code: string;
+  account_name: string;
+  account_type: AccountType;
+  is_header: boolean;
+  normal_side: AccountNormalSide;
+  as_at: string;
+  balance: string;
+  total_debit: string;
+  total_credit: string;
+}
+
+export interface AccountMovementOut {
+  journal_line_id: string;
+  line_number: number;
+  account_id: string;
+  account_code: string;
+  account_name: string;
+  accounting_date: string;
+  document_date: string;
+  journal_id: string;
+  journal_number: string | null;
+  journal_description: string | null;
+  journal_status: string;
+  is_closing: boolean;
+  source_type: string | null;
+  source_id: string | null;
+  reverses_id: string | null;
+  reversed_by_id: string | null;
+  description: string | null;
+  debit: string;
+  credit: string;
+  running_balance: string;
+  dimensions: JournalLineDimensionOut[];
+}
+
+export interface AccountMovementsOut {
+  account_id: string;
+  account_code: string;
+  account_name: string;
+  account_type: AccountType;
+  is_header: boolean;
+  normal_side: AccountNormalSide;
+  from_date: string | null;
+  to_date: string | null;
+  opening_balance: string;
+  closing_balance: string;
+  total_debit: string;
+  total_credit: string;
+  data: AccountMovementOut[];
+  pagination: {
+    page: number;
+    page_size: number;
+    total: number;
+    pages?: number;
+  };
+}
+
+export interface AccountMovementsParams {
+  page?: number;
+  pageSize?: number;
+  fromDate?: string;
+  toDate?: string;
+}
+
+export function getAccountBalance(
+  accountId: string,
+  asAt?: string | null,
+  signal?: AbortSignal,
+): Promise<AccountBalanceOut> {
+  const query = queryString({ as_at: asAt || undefined });
+  return apiRequest<AccountBalanceOut>(
+    `${BASE}/accounts/${accountId}/balance${query}`,
+    { signal },
+  );
+}
+
+export function listAccountMovements(
+  accountId: string,
+  params: AccountMovementsParams = {},
+  signal?: AbortSignal,
+): Promise<AccountMovementsOut> {
+  const query = queryString({
+    page: params.page,
+    page_size: params.pageSize,
+    from_date: params.fromDate || undefined,
+    to_date: params.toDate || undefined,
+  });
+  return apiRequest<AccountMovementsOut>(
+    `${BASE}/accounts/${accountId}/movements${query}`,
+    { signal },
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Journals
 // ---------------------------------------------------------------------------
 

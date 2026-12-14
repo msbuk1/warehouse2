@@ -25,10 +25,13 @@ import { ACCOUNT_TYPES } from "./constants";
 import { apiErrorMessage, conflictField, isConflict } from "./errors";
 import { accountQueryOptions, accountsQueryOptions } from "./queries";
 import { accountSchema, type AccountFormValues } from "./schemas";
+import { AccountBalancePanel } from "./account-balance-panel";
 
 export interface AccountFormPageProps {
   accountId?: string;
   canEdit: boolean;
+  /** accounting:account:view; the route guard enforces it, this hides the section defensively. */
+  canViewBalance?: boolean;
 }
 
 const EMPTY_VALUES: AccountFormValues = {
@@ -55,7 +58,11 @@ function toFormValues(account: AccountOut): AccountFormValues {
   };
 }
 
-export function AccountFormPage({ accountId, canEdit }: AccountFormPageProps) {
+export function AccountFormPage({
+  accountId,
+  canEdit,
+  canViewBalance = true,
+}: AccountFormPageProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { showToast } = useToast();
@@ -506,6 +513,10 @@ export function AccountFormPage({ accountId, canEdit }: AccountFormPageProps) {
           </aside>
         </div>
       </form>
+
+      {editing && canViewBalance && account ? (
+        <AccountBalancePanel accountId={account.id} accountCode={account.code} />
+      ) : null}
 
       <EntityPicker
         open={pickerOpen}

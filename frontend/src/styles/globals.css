@@ -1323,6 +1323,10 @@ a.nav-link:focus-visible {
   border: 1px solid var(--line-strong);
 }
 
+.account-balance-panel {
+  margin-top: 8px;
+}
+
 .panel-head {
   display: flex;
   align-items: center;

@@ -1,4 +1,8 @@
-import { queryOptions, type QueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  queryOptions,
+  type QueryClient,
+} from "@tanstack/react-query";
 
 import {
   cancelScheduledReversal,
@@ -17,12 +21,14 @@ import {
   getDeterminationRule,
   getDimension,
   getDimensionDefaults,
+  getAccountBalance,
   getEffectiveAccount,
   getJournal,
   getJournalScheduledReversal,
   getJournalTemplate,
   getRecurringJournal,
   getVatCode,
+  listAccountMovements,
   listAccounts,
   listAllAccounts,
   listDeterminationRules,
@@ -46,6 +52,7 @@ import {
   updateRecurringJournal,
   updateRecurringJournalRunLines,
   type AccountListParams,
+  type AccountMovementsParams,
   type DeterminationListParams,
   type DeterminationRuleCreateInput,
   type DeterminationRuleUpdateInput,
@@ -76,6 +83,10 @@ export const ledgerKeys = {
   accounts: (params: AccountListParams) =>
     ["ledger", "accounts", params] as const,
   account: (accountId: string) => ["ledger", "account", accountId] as const,
+  accountBalance: (accountId: string, asAt: string) =>
+    ["ledger", "account-balance", accountId, asAt] as const,
+  accountMovements: (accountId: string, params: AccountMovementsParams) =>
+    ["ledger", "account-movements", accountId, params] as const,
   journals: (params: JournalListParams) =>
     ["ledger", "journals", params] as const,
   journal: (journalId: string) => ["ledger", "journal", journalId] as const,
@@ -139,6 +150,28 @@ export function accountQueryOptions(accountId: string) {
     queryKey: ledgerKeys.account(accountId),
     queryFn: ({ signal }) => getAccount(accountId, signal),
     enabled: Boolean(accountId),
+  });
+}
+
+export function accountBalanceQueryOptions(accountId: string, asAt?: string) {
+  return queryOptions({
+    queryKey: ledgerKeys.accountBalance(accountId, asAt ?? ""),
+    queryFn: ({ signal }) => getAccountBalance(accountId, asAt, signal),
+    enabled: Boolean(accountId),
+  });
+}
+
+export function accountMovementsQueryOptions(
+  accountId: string,
+  params: AccountMovementsParams = {},
+) {
+  return queryOptions({
+    queryKey: ledgerKeys.accountMovements(accountId, params),
+    queryFn: ({ signal }) => listAccountMovements(accountId, params, signal),
+    enabled: Boolean(accountId),
+    // Keep the previous page/filter result visible while the next loads so
+    // paging the movements table does not flash the loading state.
+    placeholderData: keepPreviousData,
   });
 }
 
