@@ -41,7 +41,7 @@
 - One aggregate, one write path: routes and integrations call use cases; nothing writes tables directly
 - Use `Decimal` for money and quantities; no floats across the API boundary
 - After completing features (large or small), run the applicable quality gates:
-  - Backend: formatter/linter, `mypy`, `pytest`
+  - Backend: formatter/linter, `mypy`, `pytest` (chunked — see TESTING)
   - Frontend: linter, `tsc --noEmit`, production build (`vite build`)
   - Migrations: `alembic upgrade head` from an empty database
 - If a gate or script does not exist yet, say so instead of inventing it
@@ -60,6 +60,8 @@
 - Use the project's pytest suite for the backend and Playwright for critical frontend flows
 - Every rule ID gets a test named for it, e.g. `test_O2C_18_credit_limit_blocks_confirmation`
 - Never assume your changes simply work, always test!
+- Run suites in chunks, never one giant run: backend `pytest` by directory (one area at a time, sequentially — the test database is shared), Playwright by spec file or small batches. Each chunk must finish well inside the shell timeout. Track which chunks have already passed in this session (including sub-agent verified runs on unchanged code) and only run the gaps — never repeat passed chunks just to get one green full-suite line.
+- Long-running processes (dev servers, workers) need a long shell timeout; a short timeout silently kills them. Never start a server with the default short timeout.
 - If the project does not have any testing tools, scripts, MCP tools, skills, etc. available for testing, ask the user whether testing should be skipped.
 
 ## UI DESIGN
