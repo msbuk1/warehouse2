@@ -75,6 +75,7 @@ from app.domains.purchasing.receiving.models import (
     GoodsReceiptLine,
     ReceivingDiscrepancy,
 )
+from app.domains.sales.fulfilment.services import AllocationService
 from app.domains.warehouse.models import Location, ProductWarehouse, Warehouse
 
 register_document_prefix("GOODS_RECEIPT", "GRN")
@@ -508,6 +509,34 @@ class GoodsReceiptService:
             goods_receipt_number=number,
         )
 
+        # Feature 16 (O2C-32): the replenishment receipt auto-allocates to
+        # sales-order backorders for each received product/warehouse, in
+        # required-date then order-date priority, inside this transaction
+        # (after the Stock IN above). Shortfalls never block the receipt.
+        allocation_service = AllocationService(self._session)
+        auto_allocated: builtins.list[dict[str, Any]] = []
+        seen_products: builtins.set[tuple[uuid.UUID, uuid.UUID]] = set()
+        for item in stock_prepared:
+            key = (item.po_line.product_id, order.warehouse_id)
+            if key in seen_products:
+                continue
+            seen_products.add(key)
+            outcome = allocation_service.auto_allocate_on_receipt(
+                actor,
+                product_id=item.po_line.product_id,
+                warehouse_id=order.warehouse_id,
+                request_id=request_id,
+                today=effective_date,
+            )
+            auto_allocated.extend(
+                {
+                    "sales_order_line_id": str(result.line_id),
+                    "allocated_quantity": str(result.allocated_quantity),
+                }
+                for result in outcome.results
+                if result.allocated_quantity > 0
+            )
+
         charge_rows = self._recalculate_receipt_charges(receipt, po_charges, stock_prepared)
         discrepancy_rows = self._raise_discrepancies(
             receipt,
@@ -535,6 +564,7 @@ class GoodsReceiptService:
                 "lines": len(line_rows),
                 "charges": len(charge_rows),
                 "discrepancies": len(discrepancy_rows),
+                "auto_allocated_to_backorders": auto_allocated,
             },
             source_document_type="PURCHASE_ORDER",
             source_document_id=str(order.id),

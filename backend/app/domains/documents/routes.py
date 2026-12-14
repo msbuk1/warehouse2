@@ -65,6 +65,7 @@ router = APIRouter(prefix="/documents", tags=["documents"])
 _DESIGN = "documents:design:edit"
 _PO_VIEW = "purchasing:order:view"
 _LOCATION_VIEW = "warehouse:location:view"
+_SHIPMENT_VIEW = "sales:shipment:view"
 _ACTIVE_PICKER_SCOPES = (
     "documents:design:edit",
     "purchasing:order:view",
@@ -641,6 +642,33 @@ def generate_putaway_pdf(
     session.commit()
     filename = (
         f"putaway-{location.code}.pdf".replace('"', "_").replace("\r", "_").replace("\n", "_")
+    )
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+# -- package labels (feature 16) ------------------------------------------------------
+
+
+@router.post("/package-labels/{package_id}/document.pdf", summary="Download a package label PDF")
+def generate_package_pdf(
+    package_id: uuid.UUID,
+    request: Request,
+    session: Annotated[Session, Depends(get_db)],
+    _permission: Annotated[PermissionScope, Depends(require_permission(_SHIPMENT_VIEW))],
+    payload: Annotated[GeneratePdfRequest | None, Body()] = None,
+) -> Response:
+    pdf_bytes, package, _template = _service(request, session).generate_package_pdf(
+        package_id, template_id=payload.template_id if payload is not None else None
+    )
+    session.commit()
+    filename = (
+        f"package-{package.package_index}.pdf".replace('"', "_")
+        .replace("\r", "_")
+        .replace("\n", "_")
     )
     return Response(
         content=pdf_bytes,

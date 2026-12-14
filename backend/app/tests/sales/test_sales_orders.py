@@ -664,7 +664,8 @@ def test_O2C_16_shortfall_does_not_block_acknowledgment(admin_client: TestClient
     assert body["status"] == 30
     assert body["acknowledged_by"] == "admin"
     assert body["acknowledged_at"] is not None
-    # The default stub allocator reserves nothing: full shortfall, no block.
+    # The default (feature-16) allocator reserves nothing here - this world
+    # has posted no stock: full shortfall, no block.
     assert body["allocation_requested_lines"] == 1
     assert body["allocation_allocated_lines"] == 0
     assert body["allocation_shortfall_lines"] == 1

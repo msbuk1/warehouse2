@@ -53,6 +53,9 @@ from app.domains.purchasing.receiving.routes import (
     discrepancies_router as receiving_discrepancies_router,
 )
 from app.domains.purchasing.receiving.routes import router as goods_receipts_router
+from app.domains.sales.fulfilment.routes import allocation_actions_router
+from app.domains.sales.fulfilment.routes import allocations_router as sales_allocations_router
+from app.domains.sales.fulfilment.routes import router as shipments_router
 from app.domains.sales.orders.routes import customers_router as sales_customers_router
 from app.domains.sales.orders.routes import router as sales_orders_router
 from app.domains.sales.pricing.routes import (
@@ -115,3 +118,6 @@ router.include_router(discounts_router)
 router.include_router(pricing_router)
 router.include_router(sales_orders_router)
 router.include_router(sales_customers_router)
+router.include_router(sales_allocations_router)
+router.include_router(allocation_actions_router)
+router.include_router(shipments_router)

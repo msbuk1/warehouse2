@@ -14,7 +14,7 @@ still carry ``None`` and accept record ids unchecked until their tables land.
 
 TODO: wire the remaining existence checkers per ``owner_feature`` when the
 owning feature's table lands (10 goods receipts,
-15 sales orders, 16 shipments, 17 sales invoices/credit notes/receipts,
+17 sales invoices/credit notes/receipts,
 12 supplier payments, 20 stock counts).
 """
 
@@ -125,6 +125,20 @@ def _sales_order_exists(session: Session, record_id: object) -> bool:
     )
 
 
+def _shipment_exists(session: Session, record_id: object) -> bool:
+    """Whether a shipment row exists (feature 16)."""
+
+    from app.domains.sales.fulfilment.models import Shipment
+
+    shipment_id = _as_uuid(record_id)
+    if shipment_id is None:
+        return False
+    return (
+        session.execute(select(Shipment.id).where(Shipment.id == shipment_id)).scalar_one_or_none()
+        is not None
+    )
+
+
 def _customer_exists(session: Session, record_id: object) -> bool:
     """Whether a customer row exists (feature 05)."""
 
@@ -200,6 +214,7 @@ RECORD_TYPES: dict[str, RecordTypeDefinition] = {
             "sales:shipment:view",
             "sales:shipment:edit",
             "16 - allocation picking packing and shipping",
+            existence_checker=_shipment_exists,
         ),
         RecordTypeDefinition(
             "sales_invoice",

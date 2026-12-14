@@ -37,6 +37,7 @@ from app.domains.platform.attachments.storage import (
 from app.domains.platform.audit import AuditService
 from app.domains.platform.money import ZERO, line_vat, round_line_money
 from app.domains.purchasing.orders.models import STATUS_LABELS, PurchaseOrder
+from app.domains.sales.fulfilment.models import Shipment, ShipmentPackage
 from app.domains.warehouse.models import Location, Warehouse
 
 UNSET: Any = object()
@@ -1021,6 +1022,56 @@ class DocumentDesignService:
         }
         return {"fields": flat, "lines": [], "charges": [], "totals": {}}, location, warehouse
 
+    def package_data(
+        self, package_id: uuid.UUID
+    ) -> tuple[dict[str, Any], ShipmentPackage, Shipment]:
+        """Real package-label data for one registered package (feature 16).
+
+        Mirrors ``putaway_data``: one flat field map built from the shipment
+        and package rows, with delivery details from the shipment's X-33
+        snapshot and the package's weight/dimensions as captured at packing.
+        """
+
+        package = self._session.get(ShipmentPackage, package_id)
+        if package is None:
+            raise NotFoundError("Shipment package not found.")
+        shipment = self._session.get(Shipment, package.shipment_id)
+        if shipment is None:  # pragma: no cover - FK guarantees existence
+            raise NotFoundError("Shipment not found.")
+        warehouse = self._session.get(Warehouse, shipment.warehouse_id)
+        profile = self.get_profile()
+        package_count = len(shipment.packages)
+        if package.dimensions_text:
+            dimensions_text = package.dimensions_text
+        elif (
+            package.length_m is not None
+            and package.width_m is not None
+            and package.height_m is not None
+        ):
+            dimensions_text = f"{package.length_m} x {package.width_m} x {package.height_m} m"
+        else:
+            dimensions_text = ""
+        flat: dict[str, Any] = {
+            **self._company_fields(profile),
+            "shipment_number": shipment.document_number,
+            "carrier_name": shipment.carrier,
+            "tracking_number": shipment.tracking_number,
+            "package_number": (f"PKG-{package.package_index:05d}-OF-{package_count:05d}"),
+            "delivery_customer_name": shipment.customer_name,
+            "delivery_address_line1": shipment.delivery_address_line1,
+            "delivery_address_line2": shipment.delivery_address_line2,
+            "delivery_city": shipment.delivery_city,
+            "delivery_county": shipment.delivery_county,
+            "delivery_postcode": shipment.delivery_postcode,
+            "delivery_country_code": shipment.delivery_country_code,
+            "warehouse_code": warehouse.code if warehouse is not None else shipment.warehouse_code,
+            "warehouse_name": warehouse.name if warehouse is not None else None,
+            "weight_kg": package.weight_kg,
+            "dimensions_text": dimensions_text,
+            "number_of_packages": Decimal(package_count),
+        }
+        return {"fields": flat, "lines": [], "charges": [], "totals": {}}, package, shipment
+
     def sample_data(self, document_type: str) -> dict[str, Any]:
         """Worst-case sample assembly per type (real data for PO/putaway elsewhere)."""
         profile = self.get_profile()
@@ -1197,10 +1248,9 @@ class DocumentDesignService:
                 details={"document_type": template.document_type, "deferred_to": "feature 15"},
             )
         if template.document_type == "package_label":
-            raise UnprocessableError(
-                "Real package data is available when feature 16 lands.",
-                details={"document_type": template.document_type, "deferred_to": "feature 16"},
-            )
+            data, _package, _shipment = self.package_data(record_id)
+            resolved_template = self.resolve_template("package_label", template_id=template.id)
+            return self.resolve(resolved_template, data, sample=False)
         if template.document_type == "purchase_order":
             data, order = self.po_data(record_id)
             resolved_template = self.resolve_template(
@@ -1285,6 +1335,17 @@ class DocumentDesignService:
         profile = self.get_profile()
         pdf_bytes = render_pdf(resolved, self._logo_bytes(profile))
         return pdf_bytes, location, template
+
+    def generate_package_pdf(
+        self, package_id: uuid.UUID, *, template_id: uuid.UUID | None = None
+    ) -> tuple[bytes, ShipmentPackage, DocumentTemplate]:
+        """Download-only package label PDF; never stored (DOC-06, feature 16)."""
+        data, package, _shipment = self.package_data(package_id)
+        template = self.resolve_template("package_label", template_id=template_id)
+        resolved = self.resolve(template, data, sample=False)
+        profile = self.get_profile()
+        pdf_bytes = render_pdf(resolved, self._logo_bytes(profile))
+        return pdf_bytes, package, template
 
 
 __all__ = ["UNSET", "DocumentDesignService"]

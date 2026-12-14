@@ -94,6 +94,13 @@ if TYPE_CHECKING:
         GoodsReceiptLine,
         ReceivingDiscrepancy,
     )
+    from app.domains.sales.fulfilment.models import (
+        SalesOrderAllocation,
+        Shipment,
+        ShipmentCharge,
+        ShipmentLine,
+        ShipmentPackage,
+    )
     from app.domains.sales.orders.models import (
         SalesOrder,
         SalesOrderCharge,
@@ -172,9 +179,14 @@ __all__ = [
     "Role",
     "RolePermission",
     "SalesOrder",
+    "SalesOrderAllocation",
     "SalesOrderCharge",
     "SalesOrderLine",
     "ScheduledReversal",
+    "Shipment",
+    "ShipmentCharge",
+    "ShipmentLine",
+    "ShipmentPackage",
     "Supplier",
     "SupplierBankDetails",
     "TimestampMixin",
@@ -212,6 +224,16 @@ _WAREHOUSE_EXPORTS = frozenset({"Location", "ProductWarehouse", "Warehouse"})
 _PRICING_EXPORTS = frozenset({"CustomerPrice", "Discount", "PriceList", "PriceListLine"})
 
 _SALES_ORDER_EXPORTS = frozenset({"SalesOrder", "SalesOrderCharge", "SalesOrderLine"})
+
+_FULFILMENT_EXPORTS = frozenset(
+    {
+        "SalesOrderAllocation",
+        "Shipment",
+        "ShipmentCharge",
+        "ShipmentLine",
+        "ShipmentPackage",
+    }
+)
 
 _PURCHASING_EXPORTS = frozenset({"PurchaseOrder", "PurchaseOrderCharge", "PurchaseOrderLine"})
 
@@ -329,6 +351,10 @@ def __getattr__(name: str) -> Any:
         from app.domains.sales.orders import models as sales_orders_models
 
         return getattr(sales_orders_models, name)
+    if name in _FULFILMENT_EXPORTS:
+        from app.domains.sales.fulfilment import models as fulfilment_models
+
+        return getattr(fulfilment_models, name)
     if name in _DIMENSION_EXPORTS:
         from app.domains.finance.dimensions import models as dimension_models
 

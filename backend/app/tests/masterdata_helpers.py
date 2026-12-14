@@ -9,6 +9,11 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
 
 MASTER_DATA_TABLES = (
+    "shipment_charge",
+    "shipment_package",
+    "shipment_line",
+    "shipment",
+    "sales_order_allocation",
     "sales_order_charge",
     "sales_order_line",
     "sales_order",
