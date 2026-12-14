@@ -376,9 +376,54 @@ def test_X_32_attachment_search_excludes_unviewable_record_types(
 
 def test_attachment_search_filters_by_filename_type_and_date(
     attachment_client: tuple[TestClient, Path],
+    platform_engine: Engine,
 ) -> None:
     client, _root = attachment_client
-    _upload_ok(client, filename="alpha-invoice.pdf", record_type="payment")
+    # The payment checker landed with feature 12: seed a real payment row
+    # (plus its supplier/method parents) to attach against.
+    from decimal import Decimal
+
+    from app.domains.finance.payments.models import Payment
+    from app.domains.partners.models import PaymentMethod, Supplier
+
+    suffix = uuid.uuid4().hex[:8].upper()
+    with Session(platform_engine) as session:
+        supplier = Supplier(
+            code=f"SUP-{suffix}",
+            name="Attachment Supplier",
+            created_by="platform-test",
+            updated_by="platform-test",
+        )
+        method = PaymentMethod(
+            code=f"BACS-{suffix}",
+            name="Attachment BACS",
+            created_by="platform-test",
+            updated_by="platform-test",
+        )
+        session.add_all([supplier, method])
+        session.flush()
+        payment = Payment(
+            document_type="PAYMENT",
+            document_number=f"PAY-{suffix}",
+            status="POSTED",
+            version=1,
+            payment_type="PAYMENT",
+            party_type="SUPPLIER",
+            source_type="MANUAL_ENTRY",
+            supplier_id=supplier.id,
+            payment_method_id=method.id,
+            amount=Decimal("1.00"),
+            allocated_amount=Decimal("1.00"),
+            unallocated_amount=Decimal("0.00"),
+            document_date=date.today(),
+            accounting_date=date.today(),
+            created_by="platform-test",
+            updated_by="platform-test",
+        )
+        session.add(payment)
+        session.commit()
+        payment_id = payment.id
+    _upload_ok(client, filename="alpha-invoice.pdf", record_type="payment", record_id=payment_id)
     _upload_ok(client, filename="beta-receipt.pdf", record_type="goods_receipt")
 
     by_name = client.get("/api/v1/attachments", params={"filename": "ALPHA"})

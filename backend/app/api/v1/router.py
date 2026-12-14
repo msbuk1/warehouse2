@@ -35,6 +35,8 @@ from app.domains.finance.ledger.routes import (
     periods_router,
     vat_codes_router,
 )
+from app.domains.finance.payments.routes import party_credits_router
+from app.domains.finance.payments.routes import router as payments_router
 from app.domains.identity.routes import router as identity_router
 from app.domains.inventory.lots.routes import router as lots_router
 from app.domains.inventory.lots.routes import serials_router
@@ -53,6 +55,8 @@ from app.domains.purchasing.receiving.routes import (
     discrepancies_router as receiving_discrepancies_router,
 )
 from app.domains.purchasing.receiving.routes import router as goods_receipts_router
+from app.domains.purchasing.returns.routes import performance_router as supplier_performance_router
+from app.domains.purchasing.returns.routes import router as purchase_returns_router
 from app.domains.sales.orders.routes import customers_router as sales_customers_router
 from app.domains.sales.orders.routes import router as sales_orders_router
 from app.domains.sales.pricing.routes import (
@@ -109,6 +113,10 @@ router.include_router(purchase_orders_router)
 router.include_router(goods_receipts_router)
 router.include_router(receiving_discrepancies_router)
 router.include_router(purchase_invoices_router)
+router.include_router(payments_router)
+router.include_router(party_credits_router)
+router.include_router(purchase_returns_router)
+router.include_router(supplier_performance_router)
 router.include_router(price_lists_router)
 router.include_router(customer_prices_router)
 router.include_router(discounts_router)

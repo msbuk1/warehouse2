@@ -1,0 +1,201 @@
+"""Pydantic request/response models for payment endpoints (feature 12).
+
+Request models forbid extra fields. An allocation names the purchase
+invoice it settles and may source its portion from held party credit
+(``party_credit_id``, DEC-17) instead of this payment's cash. Amounts are
+Decimal throughout; the service re-validates every bound.
+"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import date, datetime
+from decimal import Decimal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.api.deps import PageMeta
+
+
+class _StrictModel(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class PaymentAllocationRequest(_StrictModel):
+    """Allocate part of a payment (or held credit) to one invoice."""
+
+    purchase_invoice_id: uuid.UUID
+    amount: Decimal = Field(gt=0)
+    party_credit_id: uuid.UUID | None = None
+
+
+class PaymentCreateRequest(_StrictModel):
+    """Post a supplier payment, optionally allocated and/or flagged prepaid."""
+
+    supplier_id: uuid.UUID
+    payment_method_id: uuid.UUID
+    amount: Decimal = Field(gt=0)
+    document_date: date | None = None
+    reference: str | None = Field(default=None, max_length=100)
+    is_prepayment: bool = False
+    allocations: list[PaymentAllocationRequest] = Field(default_factory=list)
+
+
+class PaymentReverseRequest(_StrictModel):
+    """Reverse a posted payment; the reason is optional and audited."""
+
+    reason: str | None = Field(default=None, max_length=500)
+
+
+class PartyCreditApplyRequest(_StrictModel):
+    """Apply held supplier credit to one purchase invoice (DEC-17)."""
+
+    purchase_invoice_id: uuid.UUID
+    amount: Decimal = Field(gt=0)
+
+
+class PaymentAllocationOut(BaseModel):
+    """One allocation row with its sourcing and live/reversed state."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    payment_id: uuid.UUID | None
+    party_credit_id: uuid.UUID | None
+    purchase_invoice_id: uuid.UUID
+    source_type: str
+    amount: Decimal
+    status: str
+    reversed_by: str | None
+    reversed_at: datetime | None
+
+
+class PaymentOut(BaseModel):
+    """A posted payment with allocations, dates and journal links."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    document_type: str
+    document_number: str
+    status: str
+    status_label: str
+    version: int
+    currency_code: str
+    payment_type: str
+    party_type: str
+    source_type: str
+    supplier_id: uuid.UUID | None
+    customer_id: uuid.UUID | None
+    payment_method_id: uuid.UUID
+    ap_gl_account_id: uuid.UUID | None
+    bank_gl_account_id: uuid.UUID | None
+    amount: Decimal
+    allocated_amount: Decimal
+    unallocated_amount: Decimal
+    is_prepayment: bool
+    reference: str | None
+    document_date: date
+    accounting_date: date
+    is_late: bool
+    journal_entry_id: uuid.UUID | None
+    reversal_journal_entry_id: uuid.UUID | None
+    party_credit_id: uuid.UUID | None = None
+    reversed_by: str | None
+    reversed_at: datetime | None
+    reversal_reason: str | None
+    created_by: str
+    created_at: datetime
+    updated_at: datetime
+    allocations: list[PaymentAllocationOut] = Field(default_factory=list)
+
+
+class PaymentListOut(BaseModel):
+    """One list row: header and amounts (no allocations)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    document_number: str
+    status: str
+    status_label: str
+    version: int
+    payment_type: str
+    party_type: str
+    source_type: str
+    supplier_id: uuid.UUID | None
+    payment_method_id: uuid.UUID
+    amount: Decimal
+    allocated_amount: Decimal
+    unallocated_amount: Decimal
+    is_prepayment: bool
+    document_date: date
+    accounting_date: date
+    is_late: bool
+    journal_entry_id: uuid.UUID | None
+    created_at: datetime
+    updated_at: datetime
+
+
+class PaymentPageOut(BaseModel):
+    """List envelope for payments."""
+
+    data: list[PaymentListOut]
+    pagination: PageMeta
+
+
+class PartyCreditOut(BaseModel):
+    """Held credit on account with its drawn-down remainder."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    party_type: str
+    supplier_id: uuid.UUID | None
+    customer_id: uuid.UUID | None
+    status: str
+    version: int
+    amount: Decimal
+    applied_amount: Decimal
+    remaining_amount: Decimal
+    source_payment_id: uuid.UUID | None
+    reference: str | None
+    created_by: str
+    created_at: datetime
+    updated_at: datetime
+
+
+class PartyCreditPageOut(BaseModel):
+    """List envelope for party credits."""
+
+    data: list[PartyCreditOut]
+    pagination: PageMeta
+
+
+class PartyCreditApplyOut(BaseModel):
+    """Result of applying held credit: updated credit plus invoice effect."""
+
+    id: uuid.UUID
+    status: str
+    amount: Decimal
+    applied_amount: Decimal
+    remaining_amount: Decimal
+    allocation_id: uuid.UUID
+    purchase_invoice_id: uuid.UUID
+    invoice_status: str
+    invoice_open_balance: Decimal
+
+
+__all__ = [
+    "PartyCreditApplyOut",
+    "PartyCreditApplyRequest",
+    "PartyCreditOut",
+    "PartyCreditPageOut",
+    "PaymentAllocationOut",
+    "PaymentAllocationRequest",
+    "PaymentCreateRequest",
+    "PaymentListOut",
+    "PaymentOut",
+    "PaymentPageOut",
+    "PaymentReverseRequest",
+]

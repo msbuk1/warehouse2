@@ -14,8 +14,8 @@ still carry ``None`` and accept record ids unchecked until their tables land.
 
 TODO: wire the remaining existence checkers per ``owner_feature`` when the
 owning feature's table lands (10 goods receipts,
-15 sales orders, 16 shipments, 17 sales invoices/credit notes/receipts,
-12 supplier payments, 20 stock counts).
+16 shipments, 17 sales invoices/credit notes/receipts, 20 stock counts).
+The payment checker was wired by feature 12.
 """
 
 from __future__ import annotations
@@ -107,6 +107,20 @@ def _purchase_invoice_exists(session: Session, record_id: object) -> bool:
         session.execute(
             select(PurchaseInvoice.id).where(PurchaseInvoice.id == invoice_id)
         ).scalar_one_or_none()
+        is not None
+    )
+
+
+def _payment_exists(session: Session, record_id: object) -> bool:
+    """Whether a payment row exists (feature 12)."""
+
+    from app.domains.finance.payments.models import Payment
+
+    payment_id = _as_uuid(record_id)
+    if payment_id is None:
+        return False
+    return (
+        session.execute(select(Payment.id).where(Payment.id == payment_id)).scalar_one_or_none()
         is not None
     )
 
@@ -218,12 +232,15 @@ RECORD_TYPES: dict[str, RecordTypeDefinition] = {
             "17 - sales invoices receipts credit notes and returns",
         ),
         RecordTypeDefinition(
+            # A posted payment's edit scope is its create scope (like a
+            # journal): attachments upload against the payment:create right.
             "payment",
             "Payment",
-            "accounting:payment:view",
-            "accounting:payment:edit",
+            "purchasing:payment:view",
+            "purchasing:payment:create",
             "12 - supplier payments returns and performance / "
             "17 - sales invoices receipts credit notes and returns",
+            existence_checker=_payment_exists,
         ),
         RecordTypeDefinition(
             # A journal's edit scope is its create scope (R2R-09).

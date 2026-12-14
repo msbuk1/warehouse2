@@ -295,6 +295,7 @@ def test_GLD_02_every_role_has_validated_metadata() -> None:
         "VAT_CLEARING",
         "YEAR_END_CLEARING",
         "BANK_CHARGES",
+        "BANK",
         "INTEREST",
         "WRITE_OFF",
         "FREIGHT_IN",

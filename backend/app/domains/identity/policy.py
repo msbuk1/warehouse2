@@ -346,6 +346,51 @@ PERMISSION_CATALOGUE: tuple[PermissionDefinition, ...] = (
         "Void purchase invoices",
         "Void a recorded purchase invoice with a linked reversal journal.",
     ),
+    # Supplier payments, party credits, purchase returns and supplier
+    # performance (feature 12, P2P-21..24, R2R-26..34). Applying held party
+    # credit uses purchasing:payment:create (it is the same write path).
+    PermissionDefinition(
+        "purchasing:payment:view",
+        "purchasing",
+        "View supplier payments",
+        "Read supplier payments, allocations and party credits.",
+    ),
+    PermissionDefinition(
+        "purchasing:payment:create",
+        "purchasing",
+        "Create supplier payments",
+        "Post a supplier payment and apply held supplier credit.",
+    ),
+    PermissionDefinition(
+        "purchasing:payment:reverse",
+        "purchasing",
+        "Reverse supplier payments",
+        "Reverse a posted supplier payment with a linked reversal journal.",
+    ),
+    PermissionDefinition(
+        "purchasing:return:view",
+        "purchasing",
+        "View purchase returns",
+        "Read purchase returns and debit notes.",
+    ),
+    PermissionDefinition(
+        "purchasing:return:create",
+        "purchasing",
+        "Create purchase returns",
+        "Post a purchase return and its debit note.",
+    ),
+    PermissionDefinition(
+        "purchasing:return:reverse",
+        "purchasing",
+        "Reverse purchase returns",
+        "Reverse a posted purchase return, its stock OUT and debit-note journal.",
+    ),
+    PermissionDefinition(
+        "purchasing:performance:view",
+        "purchasing",
+        "View supplier performance",
+        "Read derived supplier performance metrics.",
+    ),
     PermissionDefinition("partners:supplier:view", "partners", "View suppliers", "Read suppliers."),
     PermissionDefinition("partners:supplier:edit", "partners", "Edit suppliers", "Edit suppliers."),
     PermissionDefinition("sales:order:view", "sales", "View sales orders", "Read sales orders."),
@@ -806,6 +851,13 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "purchasing:invoice:view",
             "purchasing:invoice:create",
             "purchasing:invoice:void",
+            "purchasing:payment:view",
+            "purchasing:payment:create",
+            "purchasing:payment:reverse",
+            "purchasing:return:view",
+            "purchasing:return:create",
+            "purchasing:return:reverse",
+            "purchasing:performance:view",
             "reports:view",
         }
     ),
@@ -848,6 +900,10 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "purchasing:receipt:reverse",
             "purchasing:invoice:view",
             "purchasing:invoice:create",
+            "purchasing:payment:view",
+            "purchasing:return:view",
+            "purchasing:return:create",
+            "purchasing:performance:view",
             "sales:view",
             "sales:order:view",
             "sales:order:create",
@@ -894,6 +950,9 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "purchasing:receipt:view",
             "purchasing:receipt:reverse",
             "purchasing:invoice:view",
+            "purchasing:payment:view",
+            "purchasing:return:view",
+            "purchasing:performance:view",
             "approvals:view",
             "approvals:decide",
             "stock:post",
@@ -939,6 +998,9 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "purchasing:view",
             "purchasing:receipt:view",
             "purchasing:invoice:view",
+            "purchasing:payment:view",
+            "purchasing:return:view",
+            "purchasing:performance:view",
             "sales:view",
             "sales:order:view",
             "sales:pricing:view",
@@ -1014,7 +1076,7 @@ ROLE_DEFINITIONS: tuple[dict[str, object], ...] = (
 
 ROLE_PERMISSION_BUNDLES: dict[str, frozenset[str]] = _ROLE_PERMISSIONS
 
-PERMISSION_CATALOGUE_VERSION = "2026-12-13.4"
+PERMISSION_CATALOGUE_VERSION = "2026-12-13.5"
 
 assert {definition.code for definition in PERMISSION_CATALOGUE} >= BREAK_GLASS_WITHHELD_PERMISSIONS
 

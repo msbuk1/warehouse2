@@ -56,6 +56,7 @@ from app.domains.finance.ledger.service import (
     JournalPostingService,
     VatRateService,
 )
+from app.domains.finance.payments.services import live_allocation_exists
 from app.domains.identity.context import ActorContext
 from app.domains.identity.models import AppUser
 from app.domains.partners.models import Supplier
@@ -556,9 +557,10 @@ class PurchaseInvoiceService:
         The original stays visible; reports exclude the voided invoice and
         include the posted reversal (ADR-0007). PO invoiced quantities roll
         back through the PO write path, freeing the supplier reference and
-        any copied charges for reissue. A PAID invoice cannot be voided
-        (payments are feature 12; no payment path exists in this slice, so
-        in practice only RECORDED invoices void today).
+        any copied charges for reissue. A PAID invoice cannot be voided,
+        and neither can a PARTIALLY_PAID invoice with live payment
+        allocations (feature 12): reverse its payments first so the
+        derived status returns to RECORDED with no live allocations.
         """
 
         login, _user_id = _actor_parts(self._session, actor)
@@ -584,6 +586,16 @@ class PurchaseInvoiceService:
             raise ConflictError(
                 "A paid purchase invoice cannot be voided.",
                 details={"field": "status", "reason": "invoice_paid"},
+            )
+        # Feature 12 guard: live payment allocations settle this invoice, so
+        # voiding under them would orphan the allocations (their derived
+        # paid amount would vanish with the state). Reverse the payments
+        # first; their reversal reopens the invoice to RECORDED.
+        if live_allocation_exists(self._session, invoice.id):
+            raise ConflictError(
+                "This purchase invoice has live payment allocations and cannot "
+                "be voided; reverse the payments first.",
+                details={"field": "status", "reason": "invoice_has_live_allocations"},
             )
         previous_status = invoice.status
         line_rows = builtins.list(

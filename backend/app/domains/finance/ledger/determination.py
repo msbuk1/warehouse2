@@ -163,6 +163,10 @@ ROLE_METADATA: dict[str, RoleMetadata] = {
     "VAT_CLEARING": RoleMetadata(frozenset({"LIABILITY", "ASSET"}), False, frozenset()),
     "YEAR_END_CLEARING": RoleMetadata(frozenset({"EQUITY"}), False, frozenset()),
     "BANK_CHARGES": RoleMetadata(frozenset({"EXPENSE"}), False, frozenset()),
+    # The cash-at-bank GL account a payment/receipt settles through (R2R-30):
+    # feature 13 owns company bank accounts, so until then this role carries
+    # the single company-default bank account (seeded to system account 1100).
+    "BANK": RoleMetadata(frozenset({"ASSET"}), False, frozenset()),
     "INTEREST": RoleMetadata(frozenset({"EXPENSE"}), False, frozenset()),
     "WRITE_OFF": RoleMetadata(frozenset({"EXPENSE"}), False, frozenset()),
     "FREIGHT_IN": RoleMetadata(
@@ -204,6 +208,7 @@ GENERIC_DEFAULTS: tuple[tuple[str, str], ...] = (
     ("VAT_OUTPUT", "2200"),
     ("VAT_INPUT", "2300"),
     ("PURCHASE_PRICE_VARIANCE", "5150"),
+    ("BANK", "1100"),
 )
 
 SOURCE_RULE = "RULE"

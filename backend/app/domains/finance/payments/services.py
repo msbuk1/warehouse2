@@ -1,0 +1,1124 @@
+"""Payment service: the only write path for payments and party credit.
+
+One write path per aggregate (X-12): routes call ``PaymentService`` and
+nothing else writes ``payment*``/``party_credit`` rows. ``post`` is one
+transaction: lock the allocated invoice rows, validate the bounds
+(allocations never exceed the payment amount nor the open invoice balance,
+R2R-31; the payment never exceeds open AP plus existing credit unless
+explicitly flagged as a prepayment, P2P-22), resolve the accounting date
+through feature 06's ``resolve_accounting_date("CASH", ...)`` (R2R-53 —
+cash has no day cutoff, and a bank date in a CLOSED period posts in the
+current open period with the bank date preserved), resolve the AP and
+bank accounts through feature 06A (R2R-30; the BANK role carries the
+company-default bank GL account until feature 13 lands bank accounts),
+post the journal Dr AP / Cr Bank for the full cash amount, write the
+allocations, hold any unallocated remainder as ``PartyCredit`` (R2R-27),
+derive the touched invoice statuses from allocations (R2R-32), and write
+audit + outbox.
+
+Allocation sourcing (DEC-17, ADR-0041): an allocation is ``CASH`` (bounded
+by this payment's amount) or ``PARTY_CREDIT`` (bounded by the held credit
+it draws on, named per allocation line). Credit already posted Dr AP at
+its origin payment, so credit-sourced allocations post no journal — they
+settle the invoice only now, when reconciled to it. The stand-alone
+``apply_credit`` path writes allocations with no payment row.
+
+``reverse`` posts the linked reversal journal, marks allocations REVERSED
+(rows stay visible), restores credit consumed by this payment's
+credit-sourced allocations, reverses the credit this payment created
+along with every live allocation drawn on it, reopens the invoices and
+writes audit + outbox (R2R-33). Invoice status is written only here (and
+by feature 11's void, which refuses invoices with live allocations).
+
+Services flush without committing so routes complete the idempotency
+record in the same transaction (X-10); any failure rolls back everything.
+"""
+
+from __future__ import annotations
+
+import builtins
+import uuid
+from dataclasses import dataclass
+from datetime import UTC, date, datetime
+from decimal import Decimal
+from typing import Any
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session, selectinload
+
+from app.core.errors import ConflictError, NotFoundError, UnprocessableError
+from app.domains.finance.ledger.determination import (
+    AccountDeterminationService,
+    ResolutionContext,
+)
+from app.domains.finance.ledger.models import JournalEntry
+from app.domains.finance.ledger.service import (
+    FiscalCalendarService,
+    JournalPostingService,
+    ResolvedAccountingDate,
+)
+from app.domains.finance.payments.models import (
+    PARTY_TYPES,
+    PAYMENT_STATUSES,
+    PAYMENT_TYPES,
+    PartyCredit,
+    Payment,
+    PaymentAllocation,
+)
+from app.domains.identity.context import ActorContext
+from app.domains.identity.models import AppUser
+from app.domains.partners.models import PaymentMethod, Supplier
+from app.domains.platform.audit import AuditService
+from app.domains.platform.documents import DocumentNumberService, register_document_prefix
+from app.domains.platform.listing import parse_bool, parse_filter_terms, parse_sort, parse_uuid
+from app.domains.platform.money import ZERO, MoneyError, round_line_money
+from app.domains.platform.outbox import OutboxService
+from app.domains.purchasing.invoices.models import PurchaseInvoice
+
+register_document_prefix("PAYMENT", "PAY")
+
+_TRANSACTION_TYPE = "PAYMENT"
+
+_PAYMENT_SORT_COLUMNS: dict[str, Any] = {
+    "document_number": Payment.document_number,
+    "document_date": Payment.document_date,
+    "accounting_date": Payment.accounting_date,
+    "amount": Payment.amount,
+    "created_at": Payment.created_at,
+}
+_PAYMENT_FILTER_FIELDS = frozenset(
+    {"status", "payment_type", "party_type", "supplier_id", "is_prepayment"}
+)
+_CREDIT_SORT_COLUMNS: dict[str, Any] = {
+    "created_at": PartyCredit.created_at,
+    "amount": PartyCredit.amount,
+}
+_CREDIT_FILTER_FIELDS = frozenset({"status", "party_type", "supplier_id"})
+
+
+def _actor_parts(session: Session, actor: str | ActorContext) -> tuple[str, uuid.UUID | None]:
+    if isinstance(actor, ActorContext):
+        return actor.login, actor.user_id
+    login = actor.strip()
+    user = session.execute(select(AppUser).where(AppUser.login == login)).scalar_one_or_none()
+    user_id: uuid.UUID | None = user.id if user is not None else None
+    return login, user_id
+
+
+def _clean_ref(value: str | None) -> str | None:
+    if value is None:
+        return None
+    cleaned = value.strip()
+    return cleaned or None
+
+
+def _money(value: Decimal, *, field: str) -> Decimal:
+    # Payment money is document money at line precision (2 dp), like the
+    # invoice totals it allocates against; journal lines cap there too.
+    try:
+        return round_line_money(value)
+    except MoneyError as exc:
+        raise UnprocessableError(f"{field}: {exc}", details={"field": field}) from exc
+
+
+@dataclass(frozen=True)
+class AllocationInput:
+    """One requested allocation of a payment to a purchase invoice (X-27).
+
+    ``party_credit_id`` sources this portion from held supplier credit
+    instead of this payment's cash (DEC-17); without it the portion is
+    cash from the payment amount.
+    """
+
+    purchase_invoice_id: uuid.UUID
+    amount: Decimal
+    party_credit_id: uuid.UUID | None = None
+
+
+@dataclass(frozen=True)
+class CreditApplicationResult:
+    """Outcome of applying held credit to one invoice."""
+
+    party_credit: PartyCredit
+    allocation: PaymentAllocation
+    purchase_invoice: PurchaseInvoice
+
+
+@dataclass
+class _PreparedAllocation:
+    purchase_invoice: PurchaseInvoice
+    party_credit: PartyCredit | None
+    amount: Decimal
+
+
+class PaymentService:
+    """Posts/reverses payments, applies party credit; owns invoice status."""
+
+    def __init__(self, session: Session) -> None:
+        self._session = session
+        self._audit = AuditService(session)
+        self._outbox = OutboxService(session)
+
+    # -- reads ----------------------------------------------------------------
+
+    def get(self, payment_id: uuid.UUID) -> Payment:
+        """Load one payment with allocations, or 404."""
+        payment = self._session.execute(
+            select(Payment)
+            .where(Payment.id == payment_id)
+            .options(selectinload(Payment.allocations))
+        ).scalar_one_or_none()
+        if payment is None:
+            raise NotFoundError("Payment not found.")
+        return payment
+
+    def get_party_credit(self, party_credit_id: uuid.UUID) -> PartyCredit:
+        """Load one party-credit row, or 404."""
+        credit = self._session.get(PartyCredit, party_credit_id)
+        if credit is None:
+            raise NotFoundError("Party credit not found.")
+        return credit
+
+    def list_payments(
+        self,
+        *,
+        offset: int,
+        limit: int,
+        supplier_id: uuid.UUID | None = None,
+        status: str | None = None,
+        payment_type: str | None = None,
+        party_type: str | None = None,
+        is_prepayment: bool | None = None,
+        search: str | None = None,
+        date_from: date | None = None,
+        date_to: date | None = None,
+        sort: str | None = None,
+        filter: str | None = None,
+    ) -> tuple[builtins.list[Payment], int]:
+        """Page of payments (header only; detail loads allocations)."""
+
+        filters: builtins.list[Any] = []
+        if supplier_id is not None:
+            filters.append(Payment.supplier_id == supplier_id)
+        if status is not None:
+            filters.append(Payment.status == self._validate_status(status))
+        if payment_type is not None:
+            filters.append(Payment.payment_type == self._validate_payment_type(payment_type))
+        if party_type is not None:
+            filters.append(Payment.party_type == self._validate_party_type(party_type))
+        if is_prepayment is not None:
+            filters.append(Payment.is_prepayment.is_(is_prepayment))
+        if search and search.strip():
+            filters.append(Payment.document_number.ilike(f"%{search.strip()}%"))
+        if date_from is not None:
+            filters.append(Payment.document_date >= date_from)
+        if date_to is not None:
+            filters.append(Payment.document_date <= date_to)
+        for field_name, value in parse_filter_terms(filter, _PAYMENT_FILTER_FIELDS):
+            if field_name == "status":
+                filters.append(Payment.status == self._validate_status(value))
+            elif field_name == "payment_type":
+                filters.append(Payment.payment_type == self._validate_payment_type(value))
+            elif field_name == "party_type":
+                filters.append(Payment.party_type == self._validate_party_type(value))
+            elif field_name == "supplier_id":
+                filters.append(Payment.supplier_id == parse_uuid(value, field="supplier_id"))
+            elif field_name == "is_prepayment":
+                filters.append(Payment.is_prepayment.is_(parse_bool(value, field="is_prepayment")))
+        total = self._session.execute(
+            select(func.count()).select_from(Payment).where(*filters)
+        ).scalar_one()
+        ordering = parse_sort(
+            sort,
+            _PAYMENT_SORT_COLUMNS,
+            default=[Payment.document_date.desc(), Payment.id],
+        )
+        rows = (
+            self._session.execute(
+                select(Payment)
+                .where(*filters)
+                .order_by(*ordering, Payment.id)
+                .offset(offset)
+                .limit(limit)
+            )
+            .scalars()
+            .all()
+        )
+        return builtins.list(rows), int(total)
+
+    def list_party_credits(
+        self,
+        *,
+        offset: int,
+        limit: int,
+        supplier_id: uuid.UUID | None = None,
+        status: str | None = None,
+        party_type: str | None = None,
+        sort: str | None = None,
+        filter: str | None = None,
+    ) -> tuple[builtins.list[PartyCredit], int]:
+        """Page of party-credit rows held on account."""
+
+        filters: builtins.list[Any] = []
+        if supplier_id is not None:
+            filters.append(PartyCredit.supplier_id == supplier_id)
+        if status is not None:
+            filters.append(PartyCredit.status == self._validate_credit_status(status))
+        if party_type is not None:
+            filters.append(PartyCredit.party_type == self._validate_party_type(party_type))
+        for field_name, value in parse_filter_terms(filter, _CREDIT_FILTER_FIELDS):
+            if field_name == "status":
+                filters.append(PartyCredit.status == self._validate_credit_status(value))
+            elif field_name == "party_type":
+                filters.append(PartyCredit.party_type == self._validate_party_type(value))
+            elif field_name == "supplier_id":
+                filters.append(PartyCredit.supplier_id == parse_uuid(value, field="supplier_id"))
+        total = self._session.execute(
+            select(func.count()).select_from(PartyCredit).where(*filters)
+        ).scalar_one()
+        ordering = parse_sort(
+            sort,
+            _CREDIT_SORT_COLUMNS,
+            default=[PartyCredit.created_at.desc(), PartyCredit.id],
+        )
+        rows = (
+            self._session.execute(
+                select(PartyCredit)
+                .where(*filters)
+                .order_by(*ordering, PartyCredit.id)
+                .offset(offset)
+                .limit(limit)
+            )
+            .scalars()
+            .all()
+        )
+        return builtins.list(rows), int(total)
+
+    # -- derived invoice balance/status (R2R-32) -------------------------------
+
+    def active_allocated_amount(self, purchase_invoice_id: uuid.UUID) -> Decimal:
+        """Live allocated total against one invoice (both sources)."""
+        total = self._session.execute(
+            select(func.coalesce(func.sum(PaymentAllocation.amount), ZERO)).where(
+                PaymentAllocation.purchase_invoice_id == purchase_invoice_id,
+                PaymentAllocation.status == "ACTIVE",
+            )
+        ).scalar_one()
+        return round_line_money(Decimal(str(total)))
+
+    def open_balance(self, invoice: PurchaseInvoice) -> Decimal:
+        """Grand total less live allocations (assumes the row is loaded)."""
+        return round_line_money(invoice.grand_total - self.active_allocated_amount(invoice.id))
+
+    def refresh_invoice_status(self, invoice: PurchaseInvoice, *, login: str) -> None:
+        """Derive and store the invoice payment status from allocations.
+
+        PAID when the balance is zero or less, PARTIALLY_PAID when some
+        allocation is live and a balance remains, else back to RECORDED.
+        VOID invoices are never touched (feature 11 owns that state).
+        """
+        if invoice.status == "VOID":
+            return
+        allocated = self.active_allocated_amount(invoice.id)
+        balance = round_line_money(invoice.grand_total - allocated)
+        if balance <= 0:
+            derived = "PAID"
+        elif allocated > 0:
+            derived = "PARTIALLY_PAID"
+        else:
+            derived = "RECORDED"
+        if derived != invoice.status:
+            invoice.status = derived
+            invoice.version += 1
+            invoice.updated_by = login
+        self._session.flush()
+
+    # -- post (P2P-21/22, R2R-27/30/31/53) ---------------------------------------
+
+    def post(
+        self,
+        actor: str | ActorContext,
+        *,
+        supplier_id: uuid.UUID,
+        payment_method_id: uuid.UUID,
+        amount: Decimal,
+        allocations: builtins.list[AllocationInput] | None = None,
+        document_date: date | None = None,
+        reference: str | None = None,
+        is_prepayment: bool = False,
+        request_id: str | None = None,
+        today: date | None = None,
+    ) -> Payment:
+        """Post one supplier payment atomically (Dr AP / Cr Bank)."""
+
+        login, _user_id = _actor_parts(self._session, actor)
+        resolved_today = today or date.today()
+        effective_document_date = document_date or resolved_today
+        clean_reference = _clean_ref(reference)
+        if clean_reference is not None and len(clean_reference) > 100:
+            raise UnprocessableError(
+                "reference must be at most 100 characters.", details={"field": "reference"}
+            )
+        cash_amount = _money(amount, field="amount")
+        if cash_amount <= 0:
+            raise UnprocessableError(
+                "amount must be greater than zero.", details={"field": "amount"}
+            )
+        supplier = self._session.get(Supplier, supplier_id)
+        if supplier is None:
+            raise UnprocessableError(
+                "supplier_id does not reference an existing supplier.",
+                details={"field": "supplier_id"},
+            )
+        method = self._session.get(PaymentMethod, payment_method_id)
+        if method is None:
+            raise UnprocessableError(
+                "payment_method_id does not reference an existing payment method.",
+                details={"field": "payment_method_id"},
+            )
+        if not method.is_active:
+            raise UnprocessableError(
+                f"Payment method {method.code!r} is inactive.",
+                details={"field": "payment_method_id", "reason": "inactive_payment_method"},
+            )
+
+        prepared = self._prepare_allocations(
+            allocations or [], supplier_id=supplier_id, login=login
+        )
+        cash_allocated = sum((item.amount for item in prepared if item.party_credit is None), ZERO)
+        if cash_allocated > cash_amount:
+            raise UnprocessableError(
+                f"Allocations from this payment ({cash_allocated}) exceed the payment "
+                f"amount ({cash_amount}).",
+                details={
+                    "field": "allocations",
+                    "reason": "allocations_exceed_payment_amount",
+                    "allocated_amount": str(cash_allocated),
+                    "amount": str(cash_amount),
+                },
+            )
+        self._require_within_open_ap(
+            supplier_id=supplier_id, amount=cash_amount, is_prepayment=is_prepayment
+        )
+        resolved_date = self._resolve_cash_date(effective_document_date, resolved_today)
+
+        determination = AccountDeterminationService(self._session)
+        ap = determination.resolve(
+            ResolutionContext(
+                transaction_type=_TRANSACTION_TYPE,
+                role="AP_CONTROL",
+                supplier_id=supplier_id,
+                on_date=effective_document_date,
+            )
+        )
+        bank = determination.resolve(
+            ResolutionContext(
+                transaction_type=_TRANSACTION_TYPE,
+                role="BANK",
+                on_date=effective_document_date,
+            )
+        )
+        assert ap.account is not None and bank.account is not None
+
+        number = DocumentNumberService(self._session).next_number(
+            "PAYMENT", effective_document_date
+        )
+        unallocated = round_line_money(cash_amount - cash_allocated)
+        payment = Payment(
+            document_type="PAYMENT",
+            document_number=number,
+            status="POSTED",
+            version=1,
+            currency_code="GBP",
+            payment_type="PAYMENT",
+            party_type="SUPPLIER",
+            source_type="MANUAL_ENTRY",
+            supplier_id=supplier_id,
+            payment_method_id=payment_method_id,
+            ap_gl_account_id=ap.account.id,
+            bank_gl_account_id=bank.account.id,
+            amount=cash_amount,
+            allocated_amount=cash_allocated,
+            unallocated_amount=unallocated,
+            is_prepayment=is_prepayment,
+            reference=clean_reference,
+            document_date=effective_document_date,
+            accounting_date=resolved_date.accounting_date,
+            is_late=resolved_date.is_late,
+            source_document_type="SUPPLIER",
+            source_document_id=str(supplier_id),
+            created_by=login,
+            updated_by=login,
+            posted_at=datetime.now(UTC),
+        )
+        self._session.add(payment)
+        self._session.flush()
+
+        touched: dict[uuid.UUID, PurchaseInvoice] = {}
+        for item in prepared:
+            self._session.add(
+                PaymentAllocation(
+                    payment_id=payment.id,
+                    party_credit_id=item.party_credit.id if item.party_credit else None,
+                    purchase_invoice_id=item.purchase_invoice.id,
+                    source_type="PARTY_CREDIT" if item.party_credit else "CASH",
+                    amount=item.amount,
+                    status="ACTIVE",
+                    created_by=login,
+                    updated_by=login,
+                )
+            )
+            touched[item.purchase_invoice.id] = item.purchase_invoice
+            if item.party_credit is not None:
+                self._draw_credit(item.party_credit, item.amount, login=login)
+        self._session.flush()
+
+        description = f"Supplier payment {number}"
+        journal = JournalPostingService(self._session).post(
+            actor,
+            [
+                {
+                    "account_id": ap.account.id,
+                    "debit": cash_amount,
+                    "credit": ZERO,
+                    "description": description,
+                },
+                {
+                    "account_id": bank.account.id,
+                    "debit": ZERO,
+                    "credit": cash_amount,
+                    "description": description,
+                },
+            ],
+            effective_document_date,
+            description,
+            accounting_date=resolved_date.accounting_date,
+            source={"source_type": "PAYMENT", "source_id": str(payment.id)},
+            today=resolved_date.accounting_date,
+            request_id=request_id,
+            allow_control=True,
+            allow_system=True,
+        )
+        payment.journal_entry_id = journal.id
+
+        credit: PartyCredit | None = None
+        if unallocated > 0:
+            credit = PartyCredit(
+                party_type="SUPPLIER",
+                supplier_id=supplier_id,
+                status="OPEN",
+                version=1,
+                amount=unallocated,
+                applied_amount=ZERO,
+                source_payment_id=payment.id,
+                reference=clean_reference,
+                created_by=login,
+                updated_by=login,
+            )
+            self._session.add(credit)
+            self._session.flush()
+
+        for invoice in touched.values():
+            self.refresh_invoice_status(invoice, login=login)
+        self._session.flush()
+        self._audit.record(
+            actor=login,
+            action="payment.posted",
+            entity_type="payment",
+            entity_id=str(payment.id),
+            after={
+                "document_number": number,
+                "supplier_id": str(supplier_id),
+                "payment_method_id": str(payment_method_id),
+                "amount": str(cash_amount),
+                "allocated_amount": str(cash_allocated),
+                "unallocated_amount": str(unallocated),
+                "is_prepayment": is_prepayment,
+                "document_date": effective_document_date.isoformat(),
+                "accounting_date": resolved_date.accounting_date.isoformat(),
+                "is_late": resolved_date.is_late,
+                "ap_gl_account_id": str(ap.account.id),
+                "bank_gl_account_id": str(bank.account.id),
+                "journal_entry_id": str(journal.id),
+                "party_credit_id": str(credit.id) if credit is not None else None,
+                "allocations": len(prepared),
+            },
+            source_document_type="SUPPLIER",
+            source_document_id=str(supplier_id),
+            request_id=request_id,
+        )
+        self._outbox.add(
+            event_type="SupplierPaymentPosted",
+            aggregate_type="payment",
+            aggregate_id=str(payment.id),
+            payload={
+                "document_number": number,
+                "supplier_id": str(supplier_id),
+                "amount": str(cash_amount),
+                "allocated_amount": str(cash_allocated),
+                "unallocated_amount": str(unallocated),
+                "party_credit_id": str(credit.id) if credit is not None else None,
+                "is_late": resolved_date.is_late,
+            },
+            deduplication_key=f"payment:{payment.id}",
+        )
+        self._session.flush()
+        return self.get(payment.id)
+
+    # -- reverse (R2R-33) ---------------------------------------------------------
+
+    def reverse(
+        self,
+        actor: str | ActorContext,
+        payment_id: uuid.UUID,
+        *,
+        reason: str | None = None,
+        request_id: str | None = None,
+        today: date | None = None,
+    ) -> Payment:
+        """Reverse a posted payment: journal, allocations, credit, invoices."""
+
+        login, _user_id = _actor_parts(self._session, actor)
+        reversal_date = today or date.today()
+        clean_reason = _clean_ref(reason)
+        if clean_reason is not None and len(clean_reason) > 500:
+            raise UnprocessableError(
+                "reason must be at most 500 characters.", details={"field": "reason"}
+            )
+        payment = self._session.execute(
+            select(Payment).where(Payment.id == payment_id).with_for_update()
+        ).scalar_one_or_none()
+        if payment is None:
+            raise NotFoundError("Payment not found.")
+        if payment.status != "POSTED":
+            raise ConflictError(
+                "Only a posted payment can be reversed.",
+                details={"field": "status", "reason": "not_posted"},
+            )
+        created_credit = self._session.execute(
+            select(PartyCredit).where(PartyCredit.source_payment_id == payment.id)
+        ).scalar_one_or_none()
+
+        own_allocations = builtins.list(
+            self._session.execute(
+                select(PaymentAllocation)
+                .where(
+                    PaymentAllocation.payment_id == payment.id,
+                    PaymentAllocation.status == "ACTIVE",
+                )
+                .order_by(PaymentAllocation.created_at, PaymentAllocation.id)
+                .with_for_update()
+            )
+            .scalars()
+            .all()
+        )
+        drawn_allocations: builtins.list[PaymentAllocation] = []
+        if created_credit is not None:
+            drawn_allocations = builtins.list(
+                self._session.execute(
+                    select(PaymentAllocation)
+                    .where(
+                        PaymentAllocation.party_credit_id == created_credit.id,
+                        PaymentAllocation.status == "ACTIVE",
+                        PaymentAllocation.payment_id.is_distinct_from(payment.id),
+                    )
+                    .order_by(PaymentAllocation.created_at, PaymentAllocation.id)
+                    .with_for_update()
+                )
+                .scalars()
+                .all()
+            )
+        touched_ids = {row.purchase_invoice_id for row in [*own_allocations, *drawn_allocations]}
+        invoices = self._lock_invoices(touched_ids, supplier_id=payment.supplier_id)
+
+        now = datetime.now(UTC)
+        for row in own_allocations:
+            row.status = "REVERSED"
+            row.reversed_by = login
+            row.reversed_at = now
+            row.updated_by = login
+            if row.source_type == "PARTY_CREDIT" and row.party_credit_id is not None:
+                credit = self._session.execute(
+                    select(PartyCredit)
+                    .where(PartyCredit.id == row.party_credit_id)
+                    .with_for_update()
+                ).scalar_one_or_none()
+                if credit is not None and (
+                    created_credit is None or credit.id != created_credit.id
+                ):
+                    self._restore_credit(credit, row.amount, login=login)
+        for row in drawn_allocations:
+            row.status = "REVERSED"
+            row.reversed_by = login
+            row.reversed_at = now
+            row.updated_by = login
+        if created_credit is not None:
+            created_credit.status = "REVERSED"
+            created_credit.applied_amount = ZERO
+            created_credit.reversed_by = login
+            created_credit.reversed_at = now
+            created_credit.version += 1
+            created_credit.updated_by = login
+        self._session.flush()
+
+        reversal_journal: JournalEntry | None = None
+        if payment.journal_entry_id is not None:
+            reversal_journal = JournalPostingService(self._session).reverse(
+                actor,
+                payment.journal_entry_id,
+                description=f"Reversal of supplier payment {payment.document_number}",
+                today=reversal_date,
+                request_id=request_id,
+            )
+            payment.reversal_journal_entry_id = reversal_journal.id
+
+        for invoice in invoices.values():
+            self.refresh_invoice_status(invoice, login=login)
+        payment.status = "REVERSED"
+        payment.reversed_by = login
+        payment.reversed_at = now
+        payment.reversal_reason = clean_reason
+        payment.version += 1
+        payment.updated_by = login
+        self._session.flush()
+        self._audit.record(
+            actor=login,
+            action="payment.reversed",
+            entity_type="payment",
+            entity_id=str(payment.id),
+            before={"status": "POSTED"},
+            after={
+                "document_number": payment.document_number,
+                "status": "REVERSED",
+                "reversal_reason": clean_reason,
+                "reversal_journal_entry_id": (
+                    str(reversal_journal.id) if reversal_journal is not None else None
+                ),
+                "allocations_reversed": len(own_allocations) + len(drawn_allocations),
+                "party_credit_reversed": (
+                    str(created_credit.id) if created_credit is not None else None
+                ),
+            },
+            reason=clean_reason,
+            request_id=request_id,
+        )
+        self._outbox.add(
+            event_type="SupplierPaymentReversed",
+            aggregate_type="payment",
+            aggregate_id=str(payment.id),
+            payload={
+                "document_number": payment.document_number,
+                "supplier_id": str(payment.supplier_id) if payment.supplier_id else None,
+            },
+            deduplication_key=f"payment-reversal:{payment.id}",
+        )
+        self._session.flush()
+        return self.get(payment.id)
+
+    # -- apply held credit (DEC-17) ------------------------------------------------
+
+    def apply_credit(
+        self,
+        actor: str | ActorContext,
+        party_credit_id: uuid.UUID,
+        *,
+        purchase_invoice_id: uuid.UUID,
+        amount: Decimal,
+        request_id: str | None = None,
+        today: date | None = None,
+    ) -> CreditApplicationResult:
+        """Reconcile held supplier credit to one invoice (no journal).
+
+        The credit already posted Dr AP at its origin payment, so applying
+        it only now settles the invoice (DEC-17): the invoice status is
+        derived from the new live allocation and no cash moves.
+        """
+
+        _ = today
+        login, _user_id = _actor_parts(self._session, actor)
+        credit = self._session.execute(
+            select(PartyCredit).where(PartyCredit.id == party_credit_id).with_for_update()
+        ).scalar_one_or_none()
+        if credit is None:
+            raise NotFoundError("Party credit not found.")
+        if credit.status == "REVERSED":
+            raise ConflictError(
+                "A reversed party credit cannot be applied.",
+                details={"field": "status", "reason": "credit_reversed"},
+            )
+        if credit.party_type != "SUPPLIER" or credit.supplier_id is None:
+            raise UnprocessableError(
+                "Only supplier credit can be applied through this path.",
+                details={"field": "party_type", "reason": "unsupported_party_type"},
+            )
+        apply_amount = _money(amount, field="amount")
+        if apply_amount <= 0:
+            raise UnprocessableError(
+                "amount must be greater than zero.", details={"field": "amount"}
+            )
+        invoices = self._lock_invoices({purchase_invoice_id}, supplier_id=credit.supplier_id)
+        invoice = invoices[purchase_invoice_id]
+        if apply_amount > credit.remaining_amount:
+            raise UnprocessableError(
+                f"Amount {apply_amount} exceeds the credit remaining ({credit.remaining_amount}).",
+                details={
+                    "field": "amount",
+                    "reason": "amount_exceeds_credit",
+                    "remaining_amount": str(credit.remaining_amount),
+                },
+            )
+        open_balance = self.open_balance(invoice)
+        if apply_amount > open_balance:
+            raise UnprocessableError(
+                f"Amount {apply_amount} exceeds the open balance ({open_balance}) of this invoice.",
+                details={
+                    "field": "amount",
+                    "reason": "allocation_exceeds_open_balance",
+                    "open_balance": str(open_balance),
+                },
+            )
+        existing = self._session.execute(
+            select(PaymentAllocation)
+            .where(
+                PaymentAllocation.party_credit_id == credit.id,
+                PaymentAllocation.purchase_invoice_id == invoice.id,
+                PaymentAllocation.source_type == "PARTY_CREDIT",
+                PaymentAllocation.payment_id.is_(None),
+                PaymentAllocation.status == "ACTIVE",
+            )
+            .with_for_update()
+        ).scalar_one_or_none()
+        if existing is not None:
+            existing.amount = round_line_money(existing.amount + apply_amount)
+            existing.updated_by = login
+            allocation = existing
+        else:
+            allocation = PaymentAllocation(
+                payment_id=None,
+                party_credit_id=credit.id,
+                purchase_invoice_id=invoice.id,
+                source_type="PARTY_CREDIT",
+                amount=apply_amount,
+                status="ACTIVE",
+                created_by=login,
+                updated_by=login,
+            )
+            self._session.add(allocation)
+        self._session.flush()
+        self._draw_credit(credit, apply_amount, login=login)
+        self.refresh_invoice_status(invoice, login=login)
+        self._session.flush()
+        self._audit.record(
+            actor=login,
+            action="party_credit.applied",
+            entity_type="party_credit",
+            entity_id=str(credit.id),
+            after={
+                "purchase_invoice_id": str(invoice.id),
+                "allocation_id": str(allocation.id),
+                "amount": str(apply_amount),
+                "applied_amount": str(credit.applied_amount),
+                "remaining_amount": str(credit.remaining_amount),
+                "status": credit.status,
+                "invoice_status": invoice.status,
+            },
+            request_id=request_id,
+        )
+        self._outbox.add(
+            event_type="PartyCreditApplied",
+            aggregate_type="party_credit",
+            aggregate_id=str(credit.id),
+            payload={
+                "purchase_invoice_id": str(invoice.id),
+                "amount": str(apply_amount),
+                "invoice_status": invoice.status,
+            },
+            deduplication_key=f"party-credit-apply:{allocation.id}:{credit.applied_amount}",
+        )
+        self._session.flush()
+        return CreditApplicationResult(
+            party_credit=credit, allocation=allocation, purchase_invoice=invoice
+        )
+
+    # -- preparation ---------------------------------------------------------------
+
+    def _prepare_allocations(
+        self,
+        allocations: builtins.list[AllocationInput],
+        *,
+        supplier_id: uuid.UUID,
+        login: str,
+    ) -> builtins.list[_PreparedAllocation]:
+        if not allocations:
+            return []
+        invoice_ids = {item.purchase_invoice_id for item in allocations}
+        invoices = self._lock_invoices(invoice_ids, supplier_id=supplier_id)
+        credit_ids = {
+            item.party_credit_id for item in allocations if item.party_credit_id is not None
+        }
+        credits: dict[uuid.UUID, PartyCredit] = {}
+        if credit_ids:
+            rows = builtins.list(
+                self._session.execute(
+                    select(PartyCredit)
+                    .where(PartyCredit.id.in_(sorted(credit_ids, key=str)))
+                    .order_by(PartyCredit.id)
+                    .with_for_update()
+                )
+                .scalars()
+                .all()
+            )
+            credits = {row.id: row for row in rows}
+            for credit_id in credit_ids:
+                credit = credits.get(credit_id)
+                if credit is None:
+                    raise UnprocessableError(
+                        "party_credit_id does not reference an existing party credit.",
+                        details={"field": "party_credit_id"},
+                    )
+                if credit.party_type != "SUPPLIER" or credit.supplier_id != supplier_id:
+                    raise UnprocessableError(
+                        "The party credit does not belong to this supplier.",
+                        details={"field": "party_credit_id", "reason": "credit_supplier_mismatch"},
+                    )
+                if credit.status == "REVERSED":
+                    raise ConflictError(
+                        "A reversed party credit cannot be applied.",
+                        details={"field": "party_credit_id", "reason": "credit_reversed"},
+                    )
+        # Merge duplicate lines per (invoice, credit-or-cash) before bounds.
+        merged: dict[tuple[uuid.UUID, uuid.UUID | None], Decimal] = {}
+        order: builtins.list[tuple[uuid.UUID, uuid.UUID | None]] = []
+        for index, raw in enumerate(allocations, start=1):
+            amount = _money(raw.amount, field="amount")
+            if amount <= 0:
+                raise UnprocessableError(
+                    f"Allocation {index}: amount must be greater than zero.",
+                    details={"field": "amount", "line": index},
+                )
+            key = (raw.purchase_invoice_id, raw.party_credit_id)
+            if key not in merged:
+                order.append(key)
+            merged[key] = round_line_money(merged.get(key, ZERO) + amount)
+        prepared: builtins.list[_PreparedAllocation] = []
+        per_invoice: dict[uuid.UUID, Decimal] = {}
+        per_credit: dict[uuid.UUID, Decimal] = {}
+        for invoice_id, source_credit_id in order:
+            amount = merged[(invoice_id, source_credit_id)]
+            invoice = invoices[invoice_id]
+            credit = credits.get(source_credit_id) if source_credit_id is not None else None
+            per_invoice[invoice_id] = per_invoice.get(invoice_id, ZERO) + amount
+            if credit is not None:
+                per_credit[credit.id] = per_credit.get(credit.id, ZERO) + amount
+            prepared.append(
+                _PreparedAllocation(purchase_invoice=invoice, party_credit=credit, amount=amount)
+            )
+        for invoice_id, total in per_invoice.items():
+            open_balance = self.open_balance(invoices[invoice_id])
+            if total > open_balance:
+                raise UnprocessableError(
+                    f"Allocations of {total} exceed the open balance "
+                    f"({open_balance}) of invoice "
+                    f"{invoices[invoice_id].document_number}.",
+                    details={
+                        "field": "allocations",
+                        "reason": "allocation_exceeds_open_balance",
+                        "purchase_invoice_id": str(invoice_id),
+                        "open_balance": str(open_balance),
+                    },
+                )
+        for credit_id, total in per_credit.items():
+            remaining = credits[credit_id].remaining_amount
+            if total > remaining:
+                raise UnprocessableError(
+                    f"Allocations of {total} exceed the credit remaining ({remaining}).",
+                    details={
+                        "field": "allocations",
+                        "reason": "amount_exceeds_credit",
+                        "party_credit_id": str(credit_id),
+                        "remaining_amount": str(remaining),
+                    },
+                )
+        _ = login
+        return prepared
+
+    def _lock_invoices(
+        self, invoice_ids: set[uuid.UUID], *, supplier_id: uuid.UUID | None
+    ) -> dict[uuid.UUID, PurchaseInvoice]:
+        """Lock invoice rows (id order) and check supplier/state eligibility."""
+        if not invoice_ids:
+            return {}
+        rows = builtins.list(
+            self._session.execute(
+                select(PurchaseInvoice)
+                .where(PurchaseInvoice.id.in_(sorted(invoice_ids, key=str)))
+                .order_by(PurchaseInvoice.id)
+                .with_for_update()
+            )
+            .scalars()
+            .all()
+        )
+        found = {row.id: row for row in rows}
+        for invoice_id in sorted(invoice_ids, key=str):
+            invoice = found.get(invoice_id)
+            if invoice is None:
+                raise UnprocessableError(
+                    "purchase_invoice_id does not reference an existing purchase invoice.",
+                    details={"field": "purchase_invoice_id"},
+                )
+            if supplier_id is not None and invoice.supplier_id != supplier_id:
+                raise UnprocessableError(
+                    "The purchase invoice does not belong to this supplier.",
+                    details={
+                        "field": "purchase_invoice_id",
+                        "reason": "invoice_supplier_mismatch",
+                    },
+                )
+            if invoice.status == "VOID":
+                raise ConflictError(
+                    f"Invoice {invoice.document_number} is void and cannot be allocated against.",
+                    details={
+                        "field": "purchase_invoice_id",
+                        "reason": "invoice_void",
+                        "purchase_invoice_id": str(invoice.id),
+                    },
+                )
+        return found
+
+    def _require_within_open_ap(
+        self, *, supplier_id: uuid.UUID, amount: Decimal, is_prepayment: bool
+    ) -> None:
+        """P2P-22: cash beyond open AP + held credit needs the explicit flag."""
+        if is_prepayment:
+            return
+        invoices = builtins.list(
+            self._session.execute(
+                select(PurchaseInvoice).where(
+                    PurchaseInvoice.supplier_id == supplier_id,
+                    PurchaseInvoice.status != "VOID",
+                )
+            )
+            .scalars()
+            .all()
+        )
+        open_ap = ZERO
+        for invoice in invoices:
+            open_ap += max(self.open_balance(invoice), ZERO)
+        credit_total = self._session.execute(
+            select(
+                func.coalesce(func.sum(PartyCredit.amount - PartyCredit.applied_amount), ZERO)
+            ).where(
+                PartyCredit.supplier_id == supplier_id,
+                PartyCredit.party_type == "SUPPLIER",
+                PartyCredit.status == "OPEN",
+            )
+        ).scalar_one()
+        bound = round_line_money(open_ap + Decimal(str(credit_total)))
+        if amount > bound:
+            raise UnprocessableError(
+                f"Payment amount {amount} exceeds the open AP balance plus held "
+                f"supplier credit ({bound}); record it explicitly as a "
+                "prepayment/credit to post it (P2P-22).",
+                details={
+                    "field": "amount",
+                    "reason": "payment_exceeds_open_ap_without_credit",
+                    "open_ap_amount": str(round_line_money(open_ap)),
+                    "existing_credit_amount": str(round_line_money(Decimal(str(credit_total)))),
+                    "bound_amount": str(bound),
+                },
+            )
+
+    @staticmethod
+    def _draw_credit(credit: PartyCredit, amount: Decimal, *, login: str) -> None:
+        credit.applied_amount = round_line_money(credit.applied_amount + amount)
+        credit.status = "OPEN" if credit.applied_amount < credit.amount else "EXHAUSTED"
+        credit.version += 1
+        credit.updated_by = login
+
+    @staticmethod
+    def _restore_credit(credit: PartyCredit, amount: Decimal, *, login: str) -> None:
+        credit.applied_amount = round_line_money(credit.applied_amount - amount)
+        if credit.status == "EXHAUSTED" and credit.applied_amount < credit.amount:
+            credit.status = "OPEN"
+        credit.version += 1
+        credit.updated_by = login
+
+    def _resolve_cash_date(self, document_date: date, today: date) -> ResolvedAccountingDate:
+        """R2R-53: CASH family, with closed-period bank dates moving forward.
+
+        Cash postings have no day cutoff and are accepted while the period
+        is OPEN. When the bank date falls in a CLOSED period the resolver's
+        CASH_GL family would reject it, so the posting moves to the current
+        open period (today) with the bank date preserved and flagged late.
+        """
+        calendar = FiscalCalendarService(self._session)
+        period = calendar.period_containing(document_date)
+        if period is not None and period.status == "CLOSED":
+            resolved = calendar.resolve_accounting_date("CASH", today, today=today)
+            return ResolvedAccountingDate(
+                accounting_date=today, period=resolved.period, is_late=True
+            )
+        return calendar.resolve_accounting_date("CASH", document_date, today=today)
+
+    # -- validators ----------------------------------------------------------------
+
+    @staticmethod
+    def _validate_status(status: str) -> str:
+        normalised = status.strip().upper()
+        if normalised not in PAYMENT_STATUSES:
+            raise UnprocessableError(
+                f"status must be one of {', '.join(PAYMENT_STATUSES)}.",
+                details={"field": "status"},
+            )
+        return normalised
+
+    @staticmethod
+    def _validate_payment_type(payment_type: str) -> str:
+        normalised = payment_type.strip().upper()
+        if normalised not in PAYMENT_TYPES:
+            raise UnprocessableError(
+                f"payment_type must be one of {', '.join(PAYMENT_TYPES)}.",
+                details={"field": "payment_type"},
+            )
+        return normalised
+
+    @staticmethod
+    def _validate_party_type(party_type: str) -> str:
+        normalised = party_type.strip().upper()
+        if normalised not in PARTY_TYPES:
+            raise UnprocessableError(
+                f"party_type must be one of {', '.join(PARTY_TYPES)}.",
+                details={"field": "party_type"},
+            )
+        return normalised
+
+    @staticmethod
+    def _validate_credit_status(status: str) -> str:
+        normalised = status.strip().upper()
+        if normalised not in ("OPEN", "EXHAUSTED", "REVERSED"):
+            raise UnprocessableError(
+                "status must be one of OPEN, EXHAUSTED, REVERSED.",
+                details={"field": "status"},
+            )
+        return normalised
+
+
+def live_allocation_exists(session: Session, purchase_invoice_id: uuid.UUID) -> bool:
+    """Whether any ACTIVE allocation sits on an invoice (feature 11 void guard)."""
+    return (
+        session.execute(
+            select(PaymentAllocation.id).where(
+                PaymentAllocation.purchase_invoice_id == purchase_invoice_id,
+                PaymentAllocation.status == "ACTIVE",
+            )
+        ).scalar_one_or_none()
+        is not None
+    )
+
+
+__all__ = [
+    "AllocationInput",
+    "CreditApplicationResult",
+    "PaymentService",
+    "live_allocation_exists",
+]
