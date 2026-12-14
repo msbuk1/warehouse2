@@ -15,7 +15,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal
 
 from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
@@ -32,6 +32,7 @@ from app.domains.finance.dimensions.services import DimensionValidationService
 from app.domains.finance.ledger.determination import ROLE_METADATA, seed_determination_defaults
 from app.domains.finance.ledger.models import (
     ACCOUNT_TYPES,
+    JOURNAL_STATUSES,
     VAT_APPLIES_TO,
     VAT_CATEGORIES,
     Account,
@@ -284,6 +285,98 @@ def seed_ledger_defaults(session: Session) -> None:
 # Accounts (R2R-01, R2R-02)
 # ---------------------------------------------------------------------------
 
+# Normal-balance sides per account type (ACCOUNT_TYPES in models.py):
+# ASSET and EXPENSE are debit-normal (balance = Dr - Cr); LIABILITY, EQUITY
+# and REVENUE are credit-normal (balance = Cr - Dr). A balance on the
+# opposite side of normal is returned signed-negative, never clamped.
+_DEBIT_NORMAL_ACCOUNT_TYPES = frozenset({"ASSET", "EXPENSE"})
+_CREDIT_NORMAL_ACCOUNT_TYPES = frozenset({"LIABILITY", "EQUITY", "REVENUE"})
+
+
+def _normal_side(account_type: str) -> Literal["DEBIT", "CREDIT"]:
+    if account_type in _DEBIT_NORMAL_ACCOUNT_TYPES:
+        return "DEBIT"
+    if account_type in _CREDIT_NORMAL_ACCOUNT_TYPES:
+        return "CREDIT"
+    raise UnprocessableError(
+        "account_type is not a recognised account type.", details={"field": "account_type"}
+    )
+
+
+def _normal_balance(account_type: str, total_debit: Decimal, total_credit: Decimal) -> Decimal:
+    """Signed balance expressed on the account type's normal side."""
+    if _normal_side(account_type) == "DEBIT":
+        return total_debit - total_credit
+    return total_credit - total_debit
+
+
+# Balance/history inclusion rule: every journal status in JOURNAL_STATUSES
+# (POSTED and REVERSED) counts; there is no draft journal state anywhere in
+# the ledger (journals post at entry). Reversal does not delete or net the
+# original entry: JournalPostingService.reverse() marks the original
+# REVERSED and inserts the mirror image as a new POSTED entry linked via
+# reverses_id / reversed_by_id, so counting both statuses nets a reversed
+# posting to zero while both entries stay visible for audit -- the same
+# pair FiscalCalendarService.close_fiscal_year aggregates. Closing
+# entries (is_closing=True, status POSTED) are real postings and are
+# included too; no is_closing filter is applied.
+_BALANCE_INCLUDED_STATUSES: tuple[str, ...] = JOURNAL_STATUSES
+
+
+@dataclass(frozen=True)
+class AccountBalanceResult:
+    """Current balance of one account (or header subtree) as at a date."""
+
+    account: Account
+    as_at: date
+    normal_side: Literal["DEBIT", "CREDIT"]
+    total_debit: Decimal
+    total_credit: Decimal
+    balance: Decimal
+
+
+@dataclass(frozen=True)
+class AccountMovementRow:
+    """One journal line in an account's movement history, with running balance."""
+
+    journal_line_id: uuid.UUID
+    line_number: int
+    account_id: uuid.UUID
+    account_code: str
+    account_name: str
+    accounting_date: date
+    document_date: date
+    journal_id: uuid.UUID
+    journal_number: str | None
+    journal_description: str | None
+    journal_status: str
+    is_closing: bool
+    source_type: str | None
+    source_id: str | None
+    reverses_id: uuid.UUID | None
+    reversed_by_id: uuid.UUID | None
+    description: str | None
+    debit: Decimal
+    credit: Decimal
+    running_balance: Decimal
+    dimensions: list[JournalLineDimension]
+
+
+@dataclass(frozen=True)
+class AccountMovementsResult:
+    """A paged slice of movement history plus its header totals."""
+
+    account: Account
+    normal_side: Literal["DEBIT", "CREDIT"]
+    from_date: date | None
+    to_date: date | None
+    opening_balance: Decimal
+    closing_balance: Decimal
+    total_debit: Decimal
+    total_credit: Decimal
+    rows: list[AccountMovementRow]
+    total: int
+
 
 class AccountService:
     """Chart of accounts; system accounts cannot be re-typed or deactivated."""
@@ -356,6 +449,194 @@ class AccountService:
             .all()
         )
         return list(accounts), int(total)
+
+    # -- balance and movement history (read-only) ---------------------------
+
+    def get_balance(self, account_id: uuid.UUID, as_at: date | None = None) -> AccountBalanceResult:
+        """Balance as at ``as_at`` (default today) on the normal side.
+
+        Sums journal lines over the included statuses (see
+        ``_BALANCE_INCLUDED_STATUSES``) for the account itself and, for a
+        header account, every descendant in its ``parent_id`` subtree.
+        """
+        account = self.get(account_id)
+        resolved_as_at = as_at or date.today()
+        total_debit, total_credit = self._ledger_totals(
+            self._balance_account_ids(account), on_or_before=resolved_as_at
+        )
+        return AccountBalanceResult(
+            account=account,
+            as_at=resolved_as_at,
+            normal_side=_normal_side(account.account_type),
+            total_debit=total_debit,
+            total_credit=total_credit,
+            balance=_normal_balance(account.account_type, total_debit, total_credit),
+        )
+
+    def list_movements(
+        self,
+        account_id: uuid.UUID,
+        *,
+        from_date: date | None = None,
+        to_date: date | None = None,
+        offset: int,
+        limit: int,
+    ) -> AccountMovementsResult:
+        """Movement history ordered by accounting date, journal number, line.
+
+        ``opening_balance`` is the normal-side balance before ``from_date``
+        (zero when no ``from_date`` is given); each row's running balance
+        starts from it, so filtered ranges and later pages stay correct.
+        ``closing_balance`` is the balance after the whole requested range,
+        independent of which page is returned.
+        """
+        if from_date is not None and to_date is not None and from_date > to_date:
+            raise UnprocessableError(
+                "from_date must be on or before to_date.", details={"field": "from_date"}
+            )
+        account = self.get(account_id)
+        account_ids = self._balance_account_ids(account)
+        if from_date is None:
+            opening_balance = Decimal("0")
+        else:
+            opening_debit, opening_credit = self._ledger_totals(account_ids, before=from_date)
+            opening_balance = _normal_balance(account.account_type, opening_debit, opening_credit)
+
+        filters: list[Any] = [
+            JournalLine.account_id.in_(account_ids),
+            JournalEntry.status.in_(_BALANCE_INCLUDED_STATUSES),
+        ]
+        if from_date is not None:
+            filters.append(JournalEntry.accounting_date >= from_date)
+        if to_date is not None:
+            filters.append(JournalEntry.accounting_date <= to_date)
+        # The full in-range set is materialised (not merely the page) so
+        # running balances and header totals are exact for any page.
+        pairs = list(
+            self._session.execute(
+                select(JournalLine, JournalEntry)
+                .join(JournalEntry, JournalLine.journal_entry_id == JournalEntry.id)
+                .where(*filters)
+                .order_by(
+                    JournalEntry.accounting_date.asc(),
+                    JournalEntry.journal_number.asc(),
+                    JournalLine.line_number.asc(),
+                    JournalEntry.id.asc(),
+                    JournalLine.id.asc(),
+                )
+            ).all()
+        )
+        running = opening_balance
+        total_debit = Decimal("0")
+        total_credit = Decimal("0")
+        with_running: list[tuple[JournalLine, JournalEntry, Decimal]] = []
+        for line, entry in pairs:
+            total_debit += line.debit
+            total_credit += line.credit
+            running += _normal_balance(account.account_type, line.debit, line.credit)
+            with_running.append((line, entry, running))
+        closing_balance = running
+
+        paged = with_running[offset : offset + limit]
+        dimensions_by_line: dict[uuid.UUID, list[JournalLineDimension]] = {}
+        if paged:
+            dimension_rows = (
+                self._session.execute(
+                    select(JournalLineDimension)
+                    .where(
+                        JournalLineDimension.journal_line_id.in_(
+                            [line.id for line, _entry, _run in paged]
+                        )
+                    )
+                    .order_by(
+                        JournalLineDimension.journal_line_id,
+                        JournalLineDimension.dimension_code,
+                    )
+                )
+                .scalars()
+                .all()
+            )
+            for dimension_row in dimension_rows:
+                dimensions_by_line.setdefault(dimension_row.journal_line_id, []).append(
+                    dimension_row
+                )
+
+        rows = [
+            AccountMovementRow(
+                journal_line_id=line.id,
+                line_number=line.line_number,
+                account_id=line.account_id,
+                account_code=line.account_code,
+                account_name=line.account_name,
+                accounting_date=entry.accounting_date,
+                document_date=entry.document_date,
+                journal_id=entry.id,
+                journal_number=entry.journal_number,
+                journal_description=entry.description,
+                journal_status=entry.status,
+                is_closing=entry.is_closing,
+                source_type=entry.source_type,
+                source_id=entry.source_id,
+                reverses_id=entry.reverses_id,
+                reversed_by_id=entry.reversed_by_id,
+                description=line.description,
+                debit=line.debit,
+                credit=line.credit,
+                running_balance=running_balance,
+                dimensions=dimensions_by_line.get(line.id, []),
+            )
+            for line, entry, running_balance in paged
+        ]
+        return AccountMovementsResult(
+            account=account,
+            normal_side=_normal_side(account.account_type),
+            from_date=from_date,
+            to_date=to_date,
+            opening_balance=opening_balance,
+            closing_balance=closing_balance,
+            total_debit=total_debit,
+            total_credit=total_credit,
+            rows=rows,
+            total=len(with_running),
+        )
+
+    def _balance_account_ids(self, account: Account) -> builtins.list[uuid.UUID]:
+        """The account's own id, plus all descendants for a header account."""
+        if not account.is_header:
+            return [account.id]
+        subtree = select(Account.id.label("id")).where(Account.id == account.id).cte(recursive=True)
+        descendants = select(Account.id).join(subtree, Account.parent_id == subtree.c.id)
+        subtree = subtree.union_all(descendants)
+        return list(self._session.execute(select(subtree.c.id)).scalars().all())
+
+    def _ledger_totals(
+        self,
+        account_ids: builtins.list[uuid.UUID],
+        *,
+        before: date | None = None,
+        on_or_after: date | None = None,
+        on_or_before: date | None = None,
+    ) -> tuple[Decimal, Decimal]:
+        """Debit/credit totals over the included statuses within date bounds."""
+        filters: list[Any] = [
+            JournalLine.account_id.in_(account_ids),
+            JournalEntry.status.in_(_BALANCE_INCLUDED_STATUSES),
+        ]
+        if before is not None:
+            filters.append(JournalEntry.accounting_date < before)
+        if on_or_after is not None:
+            filters.append(JournalEntry.accounting_date >= on_or_after)
+        if on_or_before is not None:
+            filters.append(JournalEntry.accounting_date <= on_or_before)
+        debit_sum, credit_sum = self._session.execute(
+            select(
+                func.coalesce(func.sum(JournalLine.debit), Decimal("0")),
+                func.coalesce(func.sum(JournalLine.credit), Decimal("0")),
+            )
+            .join(JournalEntry, JournalLine.journal_entry_id == JournalEntry.id)
+            .where(*filters)
+        ).one()
+        return Decimal(str(debit_sum)), Decimal(str(credit_sum))
 
     def create(
         self,

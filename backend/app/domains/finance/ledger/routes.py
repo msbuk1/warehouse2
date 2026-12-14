@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import hashlib
 import uuid
+from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, Query, Request, Response, UploadFile
@@ -36,15 +37,19 @@ from app.api.deps import (
 from app.core.db import get_db
 from app.core.errors import ConflictError, PermissionDeniedError, UnprocessableError
 from app.domains.finance.ledger.schemas import (
+    AccountBalanceOut,
     AccountCreateRequest,
     AccountingSettingsOut,
     AccountingSettingsUpdateRequest,
+    AccountMovementOut,
+    AccountMovementsOut,
     AccountOut,
     AccountUpdateRequest,
     FiscalYearCloseRequest,
     FiscalYearCreateRequest,
     FiscalYearOut,
     JournalCreateRequest,
+    JournalLineDimensionOut,
     JournalOut,
     JournalReverseRequest,
     PeriodCloseRequest,
@@ -196,6 +201,102 @@ def get_account(
     account = AccountService(session).get(account_id)
     response.headers.update(etag_headers(account.version))
     return AccountOut.model_validate(account)
+
+
+@accounts_router.get(
+    "/{account_id}/balance",
+    response_model=AccountBalanceOut,
+    summary="Get an account balance as at a date",
+    responses={404: {"description": "Account not found."}},
+)
+def get_account_balance(
+    account_id: uuid.UUID,
+    session: Annotated[Session, Depends(get_db)],
+    _permission: Annotated[PermissionScope, Depends(require_permission("accounting:account:view"))],
+    as_at: Annotated[date | None, Query()] = None,
+) -> AccountBalanceOut:
+    result = AccountService(session).get_balance(account_id, as_at)
+    account = result.account
+    return AccountBalanceOut(
+        account_id=account.id,
+        account_code=account.code,
+        account_name=account.name,
+        account_type=account.account_type,
+        is_header=account.is_header,
+        normal_side=result.normal_side,
+        as_at=result.as_at,
+        balance=result.balance,
+        total_debit=result.total_debit,
+        total_credit=result.total_credit,
+    )
+
+
+@accounts_router.get(
+    "/{account_id}/movements",
+    response_model=AccountMovementsOut,
+    summary="List an account's movement history",
+    responses={404: {"description": "Account not found."}},
+)
+def list_account_movements(
+    account_id: uuid.UUID,
+    session: Annotated[Session, Depends(get_db)],
+    paging: Annotated[PaginationParams, Depends(pagination)],
+    _permission: Annotated[PermissionScope, Depends(require_permission("accounting:account:view"))],
+    from_date: Annotated[date | None, Query()] = None,
+    to_date: Annotated[date | None, Query()] = None,
+) -> AccountMovementsOut:
+    result = AccountService(session).list_movements(
+        account_id,
+        from_date=from_date,
+        to_date=to_date,
+        offset=paging.offset,
+        limit=paging.limit,
+    )
+    account = result.account
+    return AccountMovementsOut(
+        account_id=account.id,
+        account_code=account.code,
+        account_name=account.name,
+        account_type=account.account_type,
+        is_header=account.is_header,
+        normal_side=result.normal_side,
+        from_date=result.from_date,
+        to_date=result.to_date,
+        opening_balance=result.opening_balance,
+        closing_balance=result.closing_balance,
+        total_debit=result.total_debit,
+        total_credit=result.total_credit,
+        data=[
+            AccountMovementOut(
+                journal_line_id=row.journal_line_id,
+                line_number=row.line_number,
+                account_id=row.account_id,
+                account_code=row.account_code,
+                account_name=row.account_name,
+                accounting_date=row.accounting_date,
+                document_date=row.document_date,
+                journal_id=row.journal_id,
+                journal_number=row.journal_number,
+                journal_description=row.journal_description,
+                journal_status=row.journal_status,
+                is_closing=row.is_closing,
+                source_type=row.source_type,
+                source_id=row.source_id,
+                reverses_id=row.reverses_id,
+                reversed_by_id=row.reversed_by_id,
+                description=row.description,
+                debit=row.debit,
+                credit=row.credit,
+                running_balance=row.running_balance,
+                dimensions=[
+                    JournalLineDimensionOut.model_validate(dimension)
+                    for dimension in row.dimensions
+                ],
+            )
+            for row in result.rows
+        ],
+        pagination=PageMeta(page=paging.page, page_size=paging.page_size, total=result.total),
+    )
 
 
 @accounts_router.patch(

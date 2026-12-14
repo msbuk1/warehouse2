@@ -16,6 +16,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from app.api.deps import PageMeta
 from app.domains.finance.ledger.models import ACCOUNT_TYPES, VAT_CATEGORIES
 
 AccountType = Literal["ASSET", "LIABILITY", "EQUITY", "REVENUE", "EXPENSE"]
@@ -169,6 +170,71 @@ class JournalReverseRequest(BaseModel):
 
     accounting_date: date | None = None
     description: str | None = Field(default=None, max_length=255)
+
+
+# ---------------------------------------------------------------------------
+# Account balance and movement history (read-only reporting slice)
+# ---------------------------------------------------------------------------
+
+
+class AccountBalanceOut(BaseModel):
+    """An account's (or header subtree's) balance as at a date, on its normal side."""
+
+    account_id: uuid.UUID
+    account_code: str
+    account_name: str
+    account_type: str
+    is_header: bool
+    normal_side: Literal["DEBIT", "CREDIT"]
+    as_at: date
+    balance: Decimal
+    total_debit: Decimal
+    total_credit: Decimal
+
+
+class AccountMovementOut(BaseModel):
+    """One journal line in an account's movement history, with running balance."""
+
+    journal_line_id: uuid.UUID
+    line_number: int
+    account_id: uuid.UUID
+    account_code: str
+    account_name: str
+    accounting_date: date
+    document_date: date
+    journal_id: uuid.UUID
+    journal_number: str | None
+    journal_description: str | None
+    journal_status: str
+    is_closing: bool
+    source_type: str | None
+    source_id: str | None
+    reverses_id: uuid.UUID | None
+    reversed_by_id: uuid.UUID | None
+    description: str | None
+    debit: Decimal
+    credit: Decimal
+    running_balance: Decimal
+    dimensions: list[JournalLineDimensionOut] = Field(default_factory=list)
+
+
+class AccountMovementsOut(BaseModel):
+    """A page of movement history plus opening/closing and in-range totals."""
+
+    account_id: uuid.UUID
+    account_code: str
+    account_name: str
+    account_type: str
+    is_header: bool
+    normal_side: Literal["DEBIT", "CREDIT"]
+    from_date: date | None
+    to_date: date | None
+    opening_balance: Decimal
+    closing_balance: Decimal
+    total_debit: Decimal
+    total_credit: Decimal
+    data: list[AccountMovementOut]
+    pagination: PageMeta
 
 
 # ---------------------------------------------------------------------------
