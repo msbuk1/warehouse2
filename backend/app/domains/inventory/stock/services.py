@@ -50,7 +50,7 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, NotFoundError, UnprocessableError
 from app.domains.catalog.models import Product, Uom
-from app.domains.finance.dimensions.models import write_dimension_map
+from app.domains.finance.dimensions.models import dimension_map_key, write_dimension_map
 from app.domains.finance.dimensions.services import DimensionValidationService
 from app.domains.finance.ledger.determination import (
     AccountDeterminationService,
@@ -795,7 +795,7 @@ class StockPostingService:
             reason=clean_reason,
             document_date=document_date,
         )
-        variances: builtins.list[tuple[Product, Decimal]] = []
+        variances: builtins.list[tuple[Product, Decimal, dict[str, str] | None]] = []
         for index, item in enumerate(prepared, start=1):
             balance = balances[(item.product.id, item.location.id)]
             wac = item.product.wac
@@ -838,7 +838,7 @@ class StockPostingService:
                     line=line_row,
                     unit_cost=wac,
                 )
-            variances.append((item.product, variance))
+            variances.append((item.product, variance, item.dimension_map))
         journals = self._post_adjustment_journals(
             actor=actor,
             actor_login=login,
@@ -869,11 +869,11 @@ class StockPostingService:
         actor_login: str,
         document: StockDocument,
         warehouse_id: uuid.UUID,
-        variances: Sequence[tuple[Product, Decimal]],
+        variances: Sequence[tuple[Product, Decimal, dict[str, str] | None]],
         document_date: date,
         request_id: str | None,
     ) -> builtins.list[JournalEntry]:
-        """Post one net balanced journal per resolved account group (R2R-46)."""
+        """Post one net balanced journal per resolved account/map group (R2R-46, DIM-05)."""
 
         del actor_login  # audit/actor handling lives in JournalPostingService
         determination = AccountDeterminationService(self._session)
@@ -895,8 +895,8 @@ class StockPostingService:
                 )
             return cache[key]
 
-        groups: dict[tuple[uuid.UUID, uuid.UUID], dict[str, Any]] = {}
-        for product, variance in variances:
+        groups: dict[tuple[uuid.UUID, uuid.UUID, tuple[tuple[str, str], ...]], dict[str, Any]] = {}
+        for product, variance, line_dimensions in variances:
             if variance == 0:
                 continue
             amount = round_line_money(abs(variance) * product.wac)
@@ -909,7 +909,8 @@ class StockPostingService:
                     "Account determination did not resolve the stock adjustment accounts.",
                     details={"field": "role", "reason": "unresolved_determination"},
                 )
-            group_key = (inventory.account.id, expense.account.id)
+            dimensions = line_dimensions or {}
+            group_key = (inventory.account.id, expense.account.id, dimension_map_key(dimensions))
             group = groups.setdefault(
                 group_key,
                 {
@@ -917,6 +918,7 @@ class StockPostingService:
                     "decrease": ZERO,
                     "inventory": inventory,
                     "expense": expense,
+                    "dimensions": dimensions,
                 },
             )
             if variance > 0:
@@ -925,13 +927,29 @@ class StockPostingService:
                 group["decrease"] = group["decrease"] + amount
 
         posting = JournalPostingService(self._session)
+        dimension_validation = DimensionValidationService(self._session)
         journals: builtins.list[JournalEntry] = []
-        for index, ((inventory_id, expense_id), group) in enumerate(
+        for index, ((inventory_id, expense_id, _dim_key), group) in enumerate(
             sorted(groups.items()), start=1
         ):
             net: Decimal = group["increase"] - group["decrease"]
             if net == 0:
                 continue
+            dimensions = group["dimensions"]
+            # DIM-03: each side keeps only dimensions applicable to its
+            # account type (Inventory drops PL_ONLY; the expense keeps it).
+            inventory_resolved: ResolvedAccount = group["inventory"]
+            expense_resolved: ResolvedAccount = group["expense"]
+            assert inventory_resolved.account is not None
+            assert expense_resolved.account is not None
+            inventory_dimensions = dimension_validation.filter_applicable_map(
+                dimensions, account_type=inventory_resolved.account.account_type
+            )
+            expense_dimensions = dimension_validation.filter_applicable_map(
+                dimensions, account_type=expense_resolved.account.account_type
+            )
+            inventory_payload: dict[str, str] | None = inventory_dimensions or None
+            expense_payload: dict[str, str] | None = expense_dimensions or None
             if net > 0:
                 journal_lines: builtins.list[dict[str, Any]] = [
                     {
@@ -939,12 +957,14 @@ class StockPostingService:
                         "debit": net,
                         "credit": ZERO,
                         "description": f"Stock adjustment {document.document_number}",
+                        "dimensions": inventory_payload,
                     },
                     {
                         "account_id": expense_id,
                         "debit": ZERO,
                         "credit": net,
                         "description": f"Stock adjustment {document.document_number}",
+                        "dimensions": expense_payload,
                     },
                 ]
                 resolved: ResolvedAccount = group["inventory"]
@@ -956,12 +976,14 @@ class StockPostingService:
                         "debit": amount,
                         "credit": ZERO,
                         "description": f"Stock adjustment {document.document_number}",
+                        "dimensions": expense_payload,
                     },
                     {
                         "account_id": inventory_id,
                         "debit": ZERO,
                         "credit": amount,
                         "description": f"Stock adjustment {document.document_number}",
+                        "dimensions": inventory_payload,
                     },
                 ]
                 resolved = group["expense"]

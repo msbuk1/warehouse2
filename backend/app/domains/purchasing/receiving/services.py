@@ -38,6 +38,8 @@ from sqlalchemy.orm import Session, selectinload
 from app.core.errors import ConflictError, NotFoundError, UnprocessableError
 from app.domains.catalog.models import Product, Uom
 from app.domains.charges.calculation import ChargeCalculationService
+from app.domains.finance.dimensions.models import dimension_map_key
+from app.domains.finance.dimensions.services import DimensionValidationService
 from app.domains.finance.ledger.determination import (
     AccountDeterminationService,
     ResolutionContext,
@@ -464,6 +466,9 @@ class GoodsReceiptService:
                     serial_number=item.serial_number,
                     supplier_id=order.supplier_id,
                     received_date=effective_date,
+                    # DIM-05: the stock document line snapshots the PO
+                    # line's dimension map, like every downstream line.
+                    dimensions=item.po_line.dimension_map() or None,
                 )
                 for item in stock_prepared
             ]
@@ -994,12 +999,17 @@ class GoodsReceiptService:
         stock_prepared: builtins.list[_PreparedLine],
         *,
         receipt_date: date,
-    ) -> dict[tuple[uuid.UUID, uuid.UUID], dict[str, Any]]:
-        """Resolve Inventory/GRNI per stock line and group the GRNI amounts."""
+    ) -> dict[tuple[uuid.UUID, uuid.UUID, tuple[tuple[str, str], ...]], dict[str, Any]]:
+        """Resolve Inventory/GRNI per stock line and group the GRNI amounts.
+
+        Lines group by (accounts, PO-line dimension map) so the GRNI
+        journal captures each receipt line's map (DIM-05) instead of
+        averaging different maps into one total line.
+        """
 
         determination = AccountDeterminationService(self._session)
         cache: dict[tuple[str, uuid.UUID], ResolvedAccount] = {}
-        groups: dict[tuple[uuid.UUID, uuid.UUID], dict[str, Any]] = {}
+        groups: dict[tuple[uuid.UUID, uuid.UUID, tuple[tuple[str, str], ...]], dict[str, Any]] = {}
         grni: ResolvedAccount | None = None
         for item in stock_prepared:
             key = ("INVENTORY", item.product.id)
@@ -1027,10 +1037,11 @@ class GoodsReceiptService:
                     "Account determination did not resolve the Inventory/GRNI accounts.",
                     details={"field": "role", "reason": "unresolved_determination"},
                 )
-            group_key = (resolved.account.id, grni.account.id)
+            dimensions = item.po_line.dimension_map()
+            group_key = (resolved.account.id, grni.account.id, dimension_map_key(dimensions))
             group = groups.setdefault(
                 group_key,
-                {"amount": ZERO, "inventory": resolved, "grni": grni},
+                {"amount": ZERO, "inventory": resolved, "grni": grni, "dimensions": dimensions},
             )
             group["amount"] = group["amount"] + round_line_money(item.quantity * item.unit_cost)
         return groups
@@ -1040,20 +1051,35 @@ class GoodsReceiptService:
         actor: str | ActorContext,
         *,
         receipt: GoodsReceipt,
-        groups: dict[tuple[uuid.UUID, uuid.UUID], dict[str, Any]],
+        groups: dict[tuple[uuid.UUID, uuid.UUID, tuple[tuple[str, str], ...]], dict[str, Any]],
         document_date: date,
         request_id: str | None,
     ) -> builtins.list[JournalEntry]:
-        """Post one Dr Inventory / Cr GRNI journal per resolved account group."""
+        """Post one Dr Inventory / Cr GRNI journal per resolved account/map group."""
 
         posting = JournalPostingService(self._session)
+        dimension_validation = DimensionValidationService(self._session)
         journals: builtins.list[JournalEntry] = []
         description = f"Goods receipt {receipt.document_number}"
-        for index, ((inventory_id, grni_id), group) in enumerate(sorted(groups.items()), start=1):
+        for index, ((inventory_id, grni_id, _key), group) in enumerate(
+            sorted(groups.items()), start=1
+        ):
             amount: Decimal = group["amount"]
             if amount == 0:
                 continue
             resolved: ResolvedAccount = group["inventory"]
+            dimensions: dict[str, str] = group["dimensions"]
+            # DIM-03: each side keeps only dimensions applicable to its
+            # account type (both sides are balance sheet here, so a PL_ONLY
+            # entry drops off entirely).
+            grni_resolved: ResolvedAccount = group["grni"]
+            assert resolved.account is not None and grni_resolved.account is not None
+            inventory_dimensions = dimension_validation.filter_applicable_map(
+                dimensions, account_type=resolved.account.account_type
+            )
+            grni_dimensions = dimension_validation.filter_applicable_map(
+                dimensions, account_type=grni_resolved.account.account_type
+            )
             journals.append(
                 posting.post(
                     actor,
@@ -1063,12 +1089,14 @@ class GoodsReceiptService:
                             "debit": amount,
                             "credit": ZERO,
                             "description": description,
+                            "dimensions": inventory_dimensions or None,
                         },
                         {
                             "account_id": grni_id,
                             "debit": ZERO,
                             "credit": amount,
                             "description": description,
+                            "dimensions": grni_dimensions or None,
                         },
                     ],
                     document_date,

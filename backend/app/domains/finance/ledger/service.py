@@ -1557,10 +1557,11 @@ class JournalPostingService:
         validated = self._validate_lines(
             lines, allow_control=allow_control, allow_system=allow_system
         )
-        # Feature 06D (DIM-03, DIM-05): validate the explicit dimension maps,
-        # fill required dimensions from their dimension defaults (source
-        # DEFAULT) and reject any still-missing required dimension before
-        # anything is inserted.
+        # Feature 06D (DIM-03, DIM-05): validate the explicit dimension maps
+        # and fill gaps for applicable dimensions from their dimension
+        # defaults (source DEFAULT) before anything is inserted. A still
+        # missing applicable dimension never blocks posting — it is simply
+        # not captured on that line.
         resolved_dimensions = self._resolve_line_dimensions(validated)
         journal_number = DocumentNumberService(self._session).next_number("JOURNAL", document_date)
         entry = _insert_journal(
@@ -2072,13 +2073,15 @@ class JournalPostingService:
     def _resolve_line_dimensions(
         self, validated: builtins.list[_ValidatedLine]
     ) -> builtins.list[builtins.list[tuple[Dimension, DimensionValue, str]]]:
-        """Validate explicit maps, fill required defaults, enforce required dims (06D).
+        """Validate explicit maps and fill applicable defaults (06D).
 
-        Explicit values keep source ``LINE`` and are never overwritten. A
-        dimension default fills a gap only when the dimension is required
-        (``required_for != NONE``) for that line's account type; optional
-        dimensions capture explicit values only. Any still-missing
-        required dimension rejects the posting naming dimension and line.
+        Explicit values keep source ``LINE`` and are never overwritten, but
+        an explicit ``PL_ONLY`` value on a non-P&L line rejects (422 naming
+        line and dimension); ``ALL``/``NONE`` explicit values capture on any
+        account type. A dimension default fills a gap only when the
+        dimension applies to that line's account type (``ALL``, or
+        ``PL_ONLY`` on P&L accounts). A still-missing applicable dimension
+        never rejects the posting — the line simply carries no row for it.
         """
 
         validation = DimensionValidationService(self._session)
@@ -2087,6 +2090,10 @@ class JournalPostingService:
         sources_by_line: builtins.list[dict[uuid.UUID, str]] = []
         for index, line in enumerate(validated, start=1):
             pairs = validation.validate_map(line.raw_dimensions, line_label=f"Line {index}")
+            # DIM-03: explicit values must sit inside their dimension's
+            # applicability; system-generated copies filter upstream, so
+            # this rejects only genuinely misplaced manual values.
+            validation.check_applicable(pairs, account_type=line.account.account_type, line=index)
             values: dict[uuid.UUID, DimensionValue] = {}
             sources: dict[uuid.UUID, str] = {}
             for dimension, value in pairs:
@@ -2105,13 +2112,6 @@ class JournalPostingService:
                 dimensions_by_id[dimension.id] = dimension
                 values_by_line[index][dimension.id] = default
                 sources_by_line[index][dimension.id] = "DEFAULT"
-        validation.check_required(
-            [line.account.account_type for line in validated],
-            {
-                index: {dim_id: value.id for dim_id, value in values.items()}
-                for index, values in enumerate(values_by_line, start=1)
-            },
-        )
         resolved: builtins.list[builtins.list[tuple[Dimension, DimensionValue, str]]] = []
         for index, values in enumerate(values_by_line):
             resolved.append(

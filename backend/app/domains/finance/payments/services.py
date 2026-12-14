@@ -38,6 +38,7 @@ from __future__ import annotations
 
 import builtins
 import uuid
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from decimal import Decimal
@@ -47,11 +48,13 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.errors import ConflictError, NotFoundError, UnprocessableError
+from app.domains.finance.dimensions.models import common_dimension_map, dimension_map_key
+from app.domains.finance.dimensions.services import DimensionValidationService
 from app.domains.finance.ledger.determination import (
     AccountDeterminationService,
     ResolutionContext,
 )
-from app.domains.finance.ledger.models import JournalEntry
+from app.domains.finance.ledger.models import Account, JournalEntry
 from app.domains.finance.ledger.service import (
     FiscalCalendarService,
     JournalPostingService,
@@ -74,6 +77,7 @@ from app.domains.platform.listing import parse_bool, parse_filter_terms, parse_s
 from app.domains.platform.money import ZERO, MoneyError, round_line_money
 from app.domains.platform.outbox import OutboxService
 from app.domains.purchasing.invoices.models import PurchaseInvoice
+from app.domains.purchasing.orders.models import PurchaseOrderLine
 from app.domains.sales.invoices.balances import (
     open_balance as sales_open_balance,
 )
@@ -81,6 +85,7 @@ from app.domains.sales.invoices.balances import (
     refresh_sales_invoice_status,
 )
 from app.domains.sales.invoices.models import SalesInvoice
+from app.domains.sales.orders.models import SalesOrderLine
 
 register_document_prefix("PAYMENT", "PAY")
 register_document_prefix("RECEIPT", "RCT")
@@ -127,6 +132,107 @@ def _money(value: Decimal, *, field: str) -> Decimal:
         return round_line_money(value)
     except MoneyError as exc:
         raise UnprocessableError(f"{field}: {exc}", details={"field": field}) from exc
+
+
+def _dimension_weighted_shares(
+    amount: Decimal,
+    weights: Sequence[tuple[dict[str, str], Decimal]],
+) -> builtins.list[tuple[dict[str, str], Decimal]]:
+    """Split ``amount`` across dimension maps pro-rata to ``weights`` (DIM-05).
+
+    An invoice allocation settles the whole invoice, whose lines may carry
+    different dimension maps; the settled amount follows each map's share
+    of the invoice gross. Rounding residue lands on the last group so the
+    shares always sum exactly to ``amount``. With no usable weights the
+    full amount carries no map (the posting then relies on the dimension
+    default fill; a still-missing applicable dimension is not captured).
+    """
+
+    usable = [(dimensions, weight) for dimensions, weight in weights if weight > 0]
+    total_weight = sum((weight for _dimensions, weight in usable), ZERO)
+    if not usable or total_weight <= 0:
+        return [({}, amount)]
+    shares: builtins.list[tuple[dict[str, str], Decimal]] = []
+    allocated = ZERO
+    for index, (dimensions, weight) in enumerate(usable):
+        if index == len(usable) - 1:
+            share = round_line_money(amount - allocated)
+        else:
+            share = round_line_money(amount * weight / total_weight)
+            allocated = allocated + share
+        if share != 0:
+            shares.append((dict(dimensions), share))
+    return shares
+
+
+def _merge_dimension_weight(
+    weights: builtins.list[tuple[dict[str, str], Decimal]],
+    dimensions: dict[str, str],
+    amount: Decimal,
+) -> None:
+    key = dimension_map_key(dimensions)
+    for index, (existing, weight) in enumerate(weights):
+        if dimension_map_key(existing) == key:
+            weights[index] = (existing, weight + amount)
+            return
+    weights.append((dict(dimensions), amount))
+
+
+def purchase_invoice_dimension_shares(
+    session: Session, invoice: PurchaseInvoice, amount: Decimal
+) -> builtins.list[tuple[dict[str, str], Decimal]]:
+    """One allocation's shares by PO-line dimension map (DIM-05).
+
+    Invoice lines have no map column of their own: each line's map comes
+    from its purchase-order line, weighted by line gross. The charge gross
+    rides on the common line map when every line shares one.
+    """
+
+    weights: builtins.list[tuple[dict[str, str], Decimal]] = []
+    po_cache: dict[uuid.UUID, dict[str, str]] = {}
+    for line in invoice.lines:
+        if line.purchase_order_line_id not in po_cache:
+            po_line = session.get(PurchaseOrderLine, line.purchase_order_line_id)
+            po_cache[line.purchase_order_line_id] = (
+                po_line.dimension_map() if po_line is not None else {}
+            )
+        _merge_dimension_weight(weights, po_cache[line.purchase_order_line_id], line.gross_amount)
+    charge_gross = invoice.charge_net_total + invoice.charge_vat_total
+    if charge_gross > 0:
+        _merge_dimension_weight(
+            weights,
+            common_dimension_map([dimensions for dimensions, _weight in weights]),
+            charge_gross,
+        )
+    return _dimension_weighted_shares(amount, weights)
+
+
+def sales_invoice_dimension_shares(
+    session: Session, invoice: SalesInvoice, amount: Decimal
+) -> builtins.list[tuple[dict[str, str], Decimal]]:
+    """One allocation's shares by SO-line dimension map (DIM-05).
+
+    Mirrors :func:`purchase_invoice_dimension_shares` through the sales
+    invoice lines' sales-order lines.
+    """
+
+    weights: builtins.list[tuple[dict[str, str], Decimal]] = []
+    so_cache: dict[uuid.UUID, dict[str, str]] = {}
+    for line in invoice.lines:
+        if line.sales_order_line_id not in so_cache:
+            so_line = session.get(SalesOrderLine, line.sales_order_line_id)
+            so_cache[line.sales_order_line_id] = (
+                so_line.dimension_map() if so_line is not None else {}
+            )
+        _merge_dimension_weight(weights, so_cache[line.sales_order_line_id], line.gross_amount)
+    charge_gross = invoice.charge_net_total + invoice.charge_vat_total
+    if charge_gross > 0:
+        _merge_dimension_weight(
+            weights,
+            common_dimension_map([dimensions for dimensions, _weight in weights]),
+            charge_gross,
+        )
+    return _dimension_weighted_shares(amount, weights)
 
 
 @dataclass(frozen=True)
@@ -517,22 +623,69 @@ class PaymentService:
         self._session.flush()
 
         description = f"Supplier payment {number}"
-        journal = JournalPostingService(self._session).post(
-            actor,
-            [
+        # DIM-05: AP debits carry each allocation's invoice-line dimension
+        # shares (PARTY_CREDIT-sourced portions post no journal, as before);
+        # the unallocated remainder carries no map. Bank credits mirror the
+        # AP debits amount-for-amount; each side keeps only dimensions
+        # applicable to its account type (DIM-03).
+        dimension_validation = DimensionValidationService(self._session)
+        ap_account_type = ap.account.account_type
+        bank_account_type = bank.account.account_type
+        ap_by_key: dict[tuple[tuple[str, str], ...], Decimal] = {}
+        bank_by_key: dict[tuple[tuple[str, str], ...], Decimal] = {}
+        ap_dimensions_by_key: dict[tuple[tuple[str, str], ...], dict[str, str]] = {}
+        bank_dimensions_by_key: dict[tuple[tuple[str, str], ...], dict[str, str]] = {}
+
+        def add_cash(dimensions: dict[str, str], amount: Decimal) -> None:
+            if amount == 0:
+                return
+            ap_dimensions = dimension_validation.filter_applicable_map(
+                dimensions, account_type=ap_account_type
+            )
+            bank_dimensions = dimension_validation.filter_applicable_map(
+                dimensions, account_type=bank_account_type
+            )
+            ap_key = dimension_map_key(ap_dimensions)
+            ap_dimensions_by_key.setdefault(ap_key, ap_dimensions)
+            ap_by_key[ap_key] = ap_by_key.get(ap_key, ZERO) + amount
+            bank_key = dimension_map_key(bank_dimensions)
+            bank_dimensions_by_key.setdefault(bank_key, bank_dimensions)
+            bank_by_key[bank_key] = bank_by_key.get(bank_key, ZERO) + amount
+
+        for item in prepared:
+            if item.party_credit is None:
+                for share_dimensions, share_amount in purchase_invoice_dimension_shares(
+                    self._session, item.purchase_invoice, item.amount
+                ):
+                    add_cash(share_dimensions, share_amount)
+        if unallocated > 0:
+            add_cash({}, unallocated)
+        payment_journal_lines: builtins.list[dict[str, Any]] = []
+        for key in sorted(ap_by_key):
+            line_dimensions = ap_dimensions_by_key[key]
+            payment_journal_lines.append(
                 {
                     "account_id": ap.account.id,
-                    "debit": cash_amount,
+                    "debit": ap_by_key[key],
                     "credit": ZERO,
                     "description": description,
-                },
+                    "dimensions": dict(line_dimensions) if line_dimensions else None,
+                }
+            )
+        for key in sorted(bank_by_key):
+            line_dimensions = bank_dimensions_by_key[key]
+            payment_journal_lines.append(
                 {
                     "account_id": bank.account.id,
                     "debit": ZERO,
-                    "credit": cash_amount,
+                    "credit": bank_by_key[key],
                     "description": description,
-                },
-            ],
+                    "dimensions": dict(line_dimensions) if line_dimensions else None,
+                }
+            )
+        journal = JournalPostingService(self._session).post(
+            actor,
+            payment_journal_lines,
             effective_document_date,
             description,
             accounting_date=resolved_date.accounting_date,
@@ -760,34 +913,78 @@ class PaymentService:
         self._session.flush()
 
         description = f"Customer receipt {number}"
-        # Cr AR grouped per snapshotted control account; the unallocated
-        # remainder credits the customer's resolved control.
-        credits_by_account: dict[uuid.UUID, Decimal] = {}
+        # Cr AR grouped per snapshotted control account AND dimension map
+        # (DIM-05: each allocation carries its invoice lines' SO-line map
+        # shares); the unallocated remainder credits the customer's resolved
+        # control with no map. Bank debits mirror the credits map-for-map.
+        credits_by_key: dict[tuple[uuid.UUID, tuple[tuple[str, str], ...]], Decimal] = {}
+        bank_by_key: dict[tuple[tuple[str, str], ...], Decimal] = {}
+        credit_dimensions_by_key: dict[tuple[tuple[str, str], ...], dict[str, str]] = {}
+        bank_dimensions_by_key: dict[tuple[tuple[str, str], ...], dict[str, str]] = {}
+        dimension_validation = DimensionValidationService(self._session)
+        bank_account_type = bank.account.account_type
+        ar_account_type_cache: dict[uuid.UUID, str] = {}
+
+        def add_receipt_cash(
+            account_id: uuid.UUID, dimensions: dict[str, str], amount: Decimal
+        ) -> None:
+            if amount == 0:
+                return
+            # DIM-03: each side keeps only dimensions applicable to its
+            # account type (AR control and Bank here are balance sheet).
+            if account_id not in ar_account_type_cache:
+                ar_account_row = self._session.get(Account, account_id)
+                ar_account_type_cache[account_id] = (
+                    ar_account_row.account_type if ar_account_row is not None else ""
+                )
+            credit_dimensions = dimension_validation.filter_applicable_map(
+                dimensions, account_type=ar_account_type_cache[account_id]
+            )
+            credit_key = dimension_map_key(credit_dimensions)
+            credit_dimensions_by_key.setdefault(credit_key, credit_dimensions)
+            credits_by_key[(account_id, credit_key)] = (
+                credits_by_key.get((account_id, credit_key), ZERO) + amount
+            )
+            bank_dimensions = dimension_validation.filter_applicable_map(
+                dimensions, account_type=bank_account_type
+            )
+            bank_key = dimension_map_key(bank_dimensions)
+            bank_dimensions_by_key.setdefault(bank_key, bank_dimensions)
+            bank_by_key[bank_key] = bank_by_key.get(bank_key, ZERO) + amount
+
         for item in prepared:
             if item.party_credit is None:
-                account_id = item.sales_invoice.ar_control_account_id
-                credits_by_account[account_id] = (
-                    credits_by_account.get(account_id, ZERO) + item.amount
-                )
+                for share_dimensions, share_amount in sales_invoice_dimension_shares(
+                    self._session, item.sales_invoice, item.amount
+                ):
+                    add_receipt_cash(
+                        item.sales_invoice.ar_control_account_id,
+                        share_dimensions,
+                        share_amount,
+                    )
         if unallocated > 0:
-            credits_by_account[ar.account.id] = (
-                credits_by_account.get(ar.account.id, ZERO) + unallocated
+            add_receipt_cash(ar.account.id, {}, unallocated)
+        journal_lines: builtins.list[dict[str, Any]] = []
+        for key in sorted(bank_by_key):
+            line_dimensions = bank_dimensions_by_key[key]
+            journal_lines.append(
+                {
+                    "account_id": bank.account.id,
+                    "debit": bank_by_key[key],
+                    "credit": ZERO,
+                    "description": description,
+                    "dimensions": dict(line_dimensions) if line_dimensions else None,
+                }
             )
-        journal_lines: builtins.list[dict[str, Any]] = [
-            {
-                "account_id": bank.account.id,
-                "debit": cash_amount,
-                "credit": ZERO,
-                "description": description,
-            }
-        ]
-        for account_id in sorted(credits_by_account, key=str):
+        for account_id, key in sorted(credits_by_key, key=lambda pair: (str(pair[0]), pair[1])):
+            line_dimensions = credit_dimensions_by_key[key]
             journal_lines.append(
                 {
                     "account_id": account_id,
                     "debit": ZERO,
-                    "credit": credits_by_account[account_id],
+                    "credit": credits_by_key[(account_id, key)],
                     "description": description,
+                    "dimensions": dict(line_dimensions) if line_dimensions else None,
                 }
             )
         journal = JournalPostingService(self._session).post(

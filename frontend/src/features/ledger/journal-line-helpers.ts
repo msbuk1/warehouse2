@@ -35,12 +35,14 @@ export interface DraftJournalLine {
 }
 
 /**
- * Whether a dimension must be set for a line on this account, mirroring the
+ * Whether a dimension applies to a line on this account, mirroring the
  * journal entry screen: `ALL` always, `PL_ONLY` only for REVENUE/EXPENSE.
- * Used only for the `*` hint here — required-completeness is enforced at
- * journal posting, never blocks saving a template or schedule.
+ * Applicability is capture/default scope only (DIM-03): it drives the `*`
+ * prompt and picker visibility, an explicit value outside it is rejected
+ * by the server, and a missing applicable dimension never blocks saving
+ * or posting.
  */
-export function isDimensionRequired(
+export function isDimensionApplicable(
   dimension: Pick<DimensionOut, "required_for">,
   accountType: string | undefined,
 ): boolean {

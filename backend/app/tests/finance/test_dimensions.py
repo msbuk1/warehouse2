@@ -410,48 +410,56 @@ def test_DIM_02_posted_dimension_is_immutable(ledger_session: Session) -> None:
 # ---------------------------------------------------------------------------
 
 
-def test_DIM_03_required_dimension_blocks_posting(ledger_session: Session) -> None:
+def test_DIM_03_missing_applicable_dimension_does_not_block_posting(
+    ledger_session: Session,
+) -> None:
+    # required_for is applicability scope only (user ruling superseding the
+    # old DIM-03 hard rejection): an ALL dimension with no default and no
+    # explicit value simply captures nothing — posting still succeeds.
     _fiscal_year(ledger_session)
     _asset, _liability, revenue, expense = _simple_accounts(ledger_session)
     _dimension(ledger_session, required_for="ALL")
 
-    with pytest.raises(UnprocessableError) as caught:
-        _post(
-            ledger_session,
-            [_line(expense, debit="10"), _line(revenue, credit="10")],
-        )
-    assert caught.value.details is not None
-    assert caught.value.details["dimension_code"] == "DEPT"
-    assert caught.value.details["line"] == 1
-    assert "DEPT" in caught.value.message
-    ledger_session.rollback()
+    entry = _post(
+        ledger_session,
+        [_line(expense, debit="10"), _line(revenue, credit="10")],
+    )
+    assert entry.status == "POSTED"
+    for line in entry.lines:
+        assert _dimension_rows(ledger_session, line.id) == []
 
 
-def test_DIM_03_balance_sheet_account_is_not_forced(ledger_session: Session) -> None:
+def test_DIM_03_pl_only_applicability_scopes_default_fill(ledger_session: Session) -> None:
     _fiscal_year(ledger_session)
     asset, liability, _revenue, expense = _simple_accounts(ledger_session)
-    _dimension(ledger_session, required_for="PL_ONLY")
+    dimension, values = _dimension(ledger_session, required_for="PL_ONLY")
+    _set_default(ledger_session, dimension, values["B"])
 
-    # Balance-sheet lines post without the PL_ONLY dimension.
+    # Balance-sheet lines: PL_ONLY does not apply, so no default fill and
+    # no block — they simply carry no row for the dimension.
     entry = _post(
         ledger_session,
         [_line(asset, debit="10"), _line(liability, credit="10")],
     )
     assert entry.status == "POSTED"
+    for line in entry.lines:
+        assert _dimension_rows(ledger_session, line.id) == []
 
-    # A P&L line is still forced.
-    with pytest.raises(UnprocessableError) as caught:
-        _post(
-            ledger_session,
-            [_line(expense, debit="10"), _line(asset, credit="10")],
-        )
-    assert caught.value.details is not None
-    assert caught.value.details["dimension_code"] == "DEPT"
-    assert caught.value.details["line"] == 1
-    ledger_session.rollback()
+    # A P&L line: the gap is filled from the dimension default (source
+    # DEFAULT); the balance-sheet counterpart is untouched.
+    entry = _post(
+        ledger_session,
+        [_line(expense, debit="10"), _line(asset, credit="10")],
+    )
+    assert entry.status == "POSTED"
+    debit_rows = _dimension_rows(ledger_session, entry.lines[0].id)
+    assert [(row.dimension_code, row.value_code, row.source) for row in debit_rows] == [
+        ("DEPT", "B", "DEFAULT")
+    ]
+    assert _dimension_rows(ledger_session, entry.lines[1].id) == []
 
 
-def test_DIM_03_required_default_deactivated_before_posting_still_blocks(
+def test_DIM_03_deactivated_default_fill_is_skipped_not_blocking(
     ledger_session: Session,
 ) -> None:
     _fiscal_year(ledger_session)
@@ -463,14 +471,74 @@ def test_DIM_03_required_default_deactivated_before_posting_still_blocks(
     )
     ledger_session.commit()
 
+    # The inactive default cannot fill the gap, and the missing applicable
+    # dimension does not block posting either — no row is captured.
+    entry = _post(
+        ledger_session,
+        [_line(expense, debit="10"), _line(revenue, credit="10")],
+    )
+    assert entry.status == "POSTED"
+    for line in entry.lines:
+        assert _dimension_rows(ledger_session, line.id) == []
+
+
+def test_DIM_03_explicit_pl_only_on_balance_sheet_rejects(ledger_session: Session) -> None:
+    _fiscal_year(ledger_session)
+    asset, _liability, revenue, _expense = _simple_accounts(ledger_session)
+    dimension, values = _dimension(ledger_session, required_for="PL_ONLY")
+
     with pytest.raises(UnprocessableError) as caught:
         _post(
             ledger_session,
-            [_line(expense, debit="10"), _line(revenue, credit="10")],
+            [
+                _line(asset, debit="10", dimensions=[_dim_entry(dimension, values["A"])]),
+                _line(revenue, credit="10", dimensions=[_dim_entry(dimension, values["A"])]),
+            ],
         )
     assert caught.value.details is not None
+    assert caught.value.details["field"] == "dimensions"
+    assert caught.value.details["line"] == 1
     assert caught.value.details["dimension_code"] == "DEPT"
+    assert caught.value.details["dimension_id"] == str(dimension.id)
+    assert caught.value.details["reason"] == "dimension_not_applicable"
+    assert "DEPT" in caught.value.message
     ledger_session.rollback()
+
+
+def test_DIM_03_pl_only_on_pl_and_none_on_bs_capture(ledger_session: Session) -> None:
+    _fiscal_year(ledger_session)
+    asset, _liability, _revenue, expense = _simple_accounts(ledger_session)
+    department, dept_values = _dimension(ledger_session, required_for="PL_ONLY")
+    centre, centre_values = _dimension(
+        ledger_session, code="CENTRE", required_for="NONE", values=("X1", "X2")
+    )
+
+    # PL_ONLY captures on the P&L (EXPENSE) line; the NONE dimension
+    # captures on any line type, including the balance-sheet (ASSET) line.
+    entry = _post(
+        ledger_session,
+        [
+            _line(
+                expense,
+                debit="10",
+                dimensions=[
+                    _dim_entry(department, dept_values["A"]),
+                    _dim_entry(centre, centre_values["X1"]),
+                ],
+            ),
+            _line(asset, credit="10", dimensions=[_dim_entry(centre, centre_values["X1"])]),
+        ],
+    )
+    assert entry.status == "POSTED"
+    debit_rows = _dimension_rows(ledger_session, entry.lines[0].id)
+    assert {(row.dimension_code, row.value_code, row.source) for row in debit_rows} == {
+        ("DEPT", "A", "LINE"),
+        ("CENTRE", "X1", "LINE"),
+    }
+    credit_rows = _dimension_rows(ledger_session, entry.lines[1].id)
+    assert {(row.dimension_code, row.value_code, row.source) for row in credit_rows} == {
+        ("CENTRE", "X1", "LINE")
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -1019,13 +1087,15 @@ def test_journal_api_accepts_dimensions_and_returns_them(
         },
         headers=idempotency_headers(),
     )
-    # PL_ONLY is unmet on the REVENUE line (line 2): the posting is rejected
-    # naming the dimension and line — before we retry with the value placed
-    # on the P&L line itself.
+    # DIM-03: an explicit PL_ONLY value on the balance-sheet (ASSET) line
+    # is outside the dimension's applicability and rejects, naming the
+    # line and dimension. (A *missing* applicable dimension would not
+    # block — see the retry below, whose ASSET line carries no DEPT row.)
     assert created.status_code == 422, created.text
     details = created.json()["error"]["details"]
     assert details["dimension_code"] == "DEPT"
-    assert details["line"] == 2
+    assert details["line"] == 1
+    assert details["reason"] == "dimension_not_applicable"
 
     ok = admin_client.post(
         "/api/v1/journals",

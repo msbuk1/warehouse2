@@ -44,6 +44,8 @@ from app.domains.catalog.models import Product, Uom
 from app.domains.charges.document import DocumentChargeService
 from app.domains.charges.models import ChargeDefinition
 from app.domains.charges.service import require_vat_code
+from app.domains.finance.dimensions.models import common_dimension_map, dimension_map_key
+from app.domains.finance.dimensions.services import DimensionValidationService
 from app.domains.finance.ledger.determination import (
     AccountDeterminationService,
     ResolutionContext,
@@ -1615,30 +1617,63 @@ class SalesInvoiceService:
         accounting_date: date,
         request_id: str | None,
     ) -> JournalEntry | None:
-        """Dr AR gross / Cr Revenue net / Cr VAT Output, grouped (R2R-14)."""
-        aggregated: dict[tuple[uuid.UUID, str], list[Any]] = {}
+        """Dr AR gross / Cr Revenue net / Cr VAT Output, grouped (R2R-14).
 
-        def add(account: Account | None, *, debit: Decimal = ZERO, credit: Decimal = ZERO) -> None:
+        DIM-05: lines carry their sales-order line's dimension map, grouped
+        by (account, side, map); AR debits mirror each line's gross under
+        its own map. Charges borrow the map only when every invoice line
+        shares one (else the dimension-default fill decides at posting).
+        """
+        aggregated: dict[tuple[uuid.UUID, str, tuple[tuple[str, str], ...]], list[Any]] = {}
+        dimension_validation = DimensionValidationService(self._session)
+
+        def add(
+            account: Account | None,
+            *,
+            debit: Decimal = ZERO,
+            credit: Decimal = ZERO,
+            dimensions: dict[str, str] | None = None,
+        ) -> None:
             if account is None:
                 return
             amount = debit if debit else credit
             if amount == 0:
                 return
             side = "D" if debit else "C"
-            key = (account.id, side)
-            bucket = aggregated.setdefault(key, [account, ZERO])
+            line_dimensions = dimension_validation.filter_applicable_map(
+                dimensions, account_type=account.account_type
+            )
+            key = (account.id, side, dimension_map_key(line_dimensions))
+            bucket = aggregated.setdefault(key, [account, ZERO, line_dimensions])
             bucket[1] = bucket[1] + amount
 
-        add(ar_account, debit=invoice.grand_total)
+        charge_dimensions = common_dimension_map(
+            [item.so_line.dimension_map() for item in prepared]
+        )
         for item in prepared:
+            item_dimensions = item.so_line.dimension_map()
+            add(ar_account, debit=item.gross_amount, dimensions=item_dimensions)
             assert item.revenue_account is not None and item.vat_account is not None
-            add(item.revenue_account.account, credit=item.net_amount)
-            add(item.vat_account.account, credit=item.vat_amount)
+            add(item.revenue_account.account, credit=item.net_amount, dimensions=item_dimensions)
+            add(item.vat_account.account, credit=item.vat_amount, dimensions=item_dimensions)
         for charge in charges:
             assert charge.resolved_account is not None
-            add(charge.resolved_account.account, credit=charge.amount)
+            add(
+                ar_account,
+                debit=round_line_money(charge.amount + charge.vat_amount),
+                dimensions=charge_dimensions,
+            )
+            add(
+                charge.resolved_account.account,
+                credit=charge.amount,
+                dimensions=charge_dimensions,
+            )
             if charge.vat_account is not None:
-                add(charge.vat_account.account, credit=charge.vat_amount)
+                add(
+                    charge.vat_account.account,
+                    credit=charge.vat_amount,
+                    dimensions=charge_dimensions,
+                )
         return self._post_grouped(
             actor,
             aggregated=aggregated,
@@ -1662,27 +1697,43 @@ class SalesInvoiceService:
         accounting_date: date,
         request_id: str | None,
     ) -> JournalEntry | None:
-        """Dr Revenue / Dr VAT Output / Cr AR (R2R-17), AR snapshot reused."""
+        """Dr Revenue / Dr VAT Output / Cr AR (R2R-17), AR snapshot reused.
+
+        Credit lines carry the original invoice line's sales-order line map
+        (``_prepare_credit_lines`` resolves it), grouped by (account, side,
+        map); AR credits mirror each line's gross under its own map.
+        """
         ar_account = self._session.get(Account, original.ar_control_account_id)
         assert ar_account is not None
-        aggregated: dict[tuple[uuid.UUID, str], list[Any]] = {}
+        aggregated: dict[tuple[uuid.UUID, str, tuple[tuple[str, str], ...]], list[Any]] = {}
+        dimension_validation = DimensionValidationService(self._session)
 
-        def add(account: Account | None, *, debit: Decimal = ZERO, credit: Decimal = ZERO) -> None:
+        def add(
+            account: Account | None,
+            *,
+            debit: Decimal = ZERO,
+            credit: Decimal = ZERO,
+            dimensions: dict[str, str] | None = None,
+        ) -> None:
             if account is None:
                 return
             amount = debit if debit else credit
             if amount == 0:
                 return
             side = "D" if debit else "C"
-            key = (account.id, side)
-            bucket = aggregated.setdefault(key, [account, ZERO])
+            line_dimensions = dimension_validation.filter_applicable_map(
+                dimensions, account_type=account.account_type
+            )
+            key = (account.id, side, dimension_map_key(line_dimensions))
+            bucket = aggregated.setdefault(key, [account, ZERO, line_dimensions])
             bucket[1] = bucket[1] + amount
 
         for item in prepared:
+            item_dimensions = item.so_line.dimension_map()
             assert item.revenue_account is not None and item.vat_account is not None
-            add(item.revenue_account.account, debit=item.net_amount)
-            add(item.vat_account.account, debit=item.vat_amount)
-        add(ar_account, credit=invoice.grand_total)
+            add(item.revenue_account.account, debit=item.net_amount, dimensions=item_dimensions)
+            add(item.vat_account.account, debit=item.vat_amount, dimensions=item_dimensions)
+            add(ar_account, credit=item.gross_amount, dimensions=item_dimensions)
         return self._post_grouped(
             actor,
             aggregated=aggregated,
@@ -1698,7 +1749,7 @@ class SalesInvoiceService:
         self,
         actor: str | ActorContext,
         *,
-        aggregated: dict[tuple[uuid.UUID, str], list[Any]],
+        aggregated: dict[tuple[uuid.UUID, str, tuple[tuple[str, str], ...]], list[Any]],
         document_type: str,
         source_id: str,
         description: str,
@@ -1707,18 +1758,19 @@ class SalesInvoiceService:
         request_id: str | None,
     ) -> JournalEntry | None:
         journal_lines: builtins.list[dict[str, Any]] = []
-        for (account_id, side), (account, amount) in sorted(
-            aggregated.items(), key=lambda pair: (pair[1][0].code, pair[0][1])
+        for (account_id, side, _dim_key), (account, amount, line_dimensions) in sorted(
+            aggregated.items(), key=lambda pair: (pair[1][0].code, pair[0][1], pair[0][2])
         ):
             _ = account_id
-            journal_lines.append(
-                {
-                    "account_id": account.id,
-                    "debit": amount if side == "D" else ZERO,
-                    "credit": amount if side == "C" else ZERO,
-                    "description": description,
-                }
-            )
+            journal_line: dict[str, Any] = {
+                "account_id": account.id,
+                "debit": amount if side == "D" else ZERO,
+                "credit": amount if side == "C" else ZERO,
+                "description": description,
+            }
+            if line_dimensions:
+                journal_line["dimensions"] = dict(line_dimensions)
+            journal_lines.append(journal_line)
         if not journal_lines:
             return None
         total_debit = sum((line["debit"] for line in journal_lines), ZERO)

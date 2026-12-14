@@ -24,7 +24,7 @@ from __future__ import annotations
 
 import copy
 import uuid
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import (
@@ -305,6 +305,49 @@ def read_dimension_map(line: Any) -> dict[str, str]:
     return result
 
 
+def dimension_map_key(mapping: Mapping[Any, Any] | None) -> tuple[tuple[str, str], ...]:
+    """Hashable canonical key for one ``{dimension_id: value_id}`` map.
+
+    Subledger journal builders group lines by (accounts, map): two source
+    lines merge into one journal line only when their maps are identical,
+    so a required dimension captured on the source line is never averaged
+    away across lines carrying different values (DIM-05).
+    """
+
+    if not mapping:
+        return ()
+    return tuple(
+        sorted(
+            (str(dimension_id), str(value_id))
+            for dimension_id, value_id in mapping.items()
+            if dimension_id is not None and value_id is not None
+        )
+    )
+
+
+def common_dimension_map(
+    maps: Iterable[Mapping[Any, Any] | None],
+) -> dict[str, str]:
+    """The one map shared by every source line, or ``{}`` when they disagree.
+
+    Header-level amounts with no source line of their own (document
+    charges) may only borrow a dimension map when every document line
+    carries the same one; otherwise they rely on the dimension-default
+    fill at posting (a still-missing applicable dimension is not captured).
+    """
+
+    distinct: dict[tuple[tuple[str, str], ...], dict[str, str]] = {}
+    for mapping in maps:
+        key = dimension_map_key(mapping)
+        if key not in distinct:
+            distinct[key] = {dimension_id: value_id for dimension_id, value_id in key}
+        if len(distinct) > 1:
+            return {}
+    if not distinct:
+        return {}
+    return dict(next(iter(distinct.values())))
+
+
 def write_dimension_map(line: Any, mapping: Mapping[Any, Any]) -> None:
     """Store ``mapping`` on ``line`` in the canonical list form (sorted by dimension)."""
 
@@ -377,7 +420,9 @@ __all__ = [
     "DimensionValue",
     "DimensionedLineMixin",
     "JournalLineDimension",
+    "common_dimension_map",
     "copy_dimension_map",
+    "dimension_map_key",
     "read_dimension_map",
     "write_dimension_map",
 ]

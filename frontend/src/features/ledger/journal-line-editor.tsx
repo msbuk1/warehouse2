@@ -21,7 +21,7 @@ import {
 import {
   assessDraftLines,
   blankDraftLine,
-  isDimensionRequired,
+  isDimensionApplicable,
   isValidLineAmount,
   type DraftJournalLine,
 } from "./journal-line-helpers";
@@ -38,9 +38,11 @@ import {
  *
  * Dimensions mirror the journal entry cell (active registry, per-dimension
  * value selects, sr-only labels, `*` hint, inline chip), but a missing
- * required dimension never disables save here: templates and schedules do
- * not post, so required-completeness is enforced at journal posting. The
- * server still validates the correctness of any selection at save.
+ * applicable dimension never disables save here: templates and schedules
+ * do not post, and applicability is capture/default scope only (DIM-03).
+ * PL_ONLY selects are hidden on lines whose account is not P&L, and the
+ * server still validates correctness and applicability of any selection
+ * at save.
  */
 export interface JournalLineEditorProps {
   lines: DraftJournalLine[];
@@ -252,7 +254,15 @@ export function JournalLineEditor({
                       "—"
                     ) : (
                       <div className="dimension-cell">
-                        {activeDimensions.map((dimension) => {
+                        {activeDimensions
+                          .filter(
+                            (dimension) =>
+                              dimension.required_for !== "PL_ONLY" ||
+                              account === undefined ||
+                              account.account_type === "REVENUE" ||
+                              account.account_type === "EXPENSE",
+                          )
+                          .map((dimension) => {
                           const values =
                             dimensionValuesById.get(dimension.id) ?? [];
                           const activeValues = values.filter(
@@ -263,7 +273,7 @@ export function JournalLineEditor({
                           const selectedValue = values.find(
                             (row) => row.id === selectedId,
                           );
-                          const requiredHere = isDimensionRequired(
+                          const applicableHere = isDimensionApplicable(
                             dimension,
                             account?.account_type,
                           );
@@ -276,7 +286,7 @@ export function JournalLineEditor({
                                   htmlFor={selectId}
                                 >
                                   {dimension.code}
-                                  {requiredHere ? " *" : ""}
+                                  {applicableHere ? " *" : ""}
                                 </label>
                                 <Select
                                   id={selectId}
@@ -304,7 +314,7 @@ export function JournalLineEditor({
                                     </option>
                                   ))}
                                 </Select>
-                                {requiredHere ? (
+                                {applicableHere ? (
                                   <span
                                     className="dimension-required"
                                     aria-hidden="true"

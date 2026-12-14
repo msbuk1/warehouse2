@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import builtins
 import uuid
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
@@ -981,56 +981,67 @@ class DimensionValidationService:
             or (dimension.required_for == "PL_ONLY" and account_type in PL_ACCOUNT_TYPES)
         ]
 
-    def check_required(
+    def check_applicable(
         self,
-        lines_with_accounts: Sequence[Any],
-        map_by_line: Mapping[int, Mapping[Any, Any]] | Sequence[Mapping[Any, Any]],
+        pairs: Iterable[tuple[Dimension, DimensionValue]],
+        *,
+        account_type: str,
+        line: int,
     ) -> None:
-        """Reject the first line missing an applicable required dimension (DIM-03).
+        """Reject explicit values outside their dimension's applicability (DIM-03).
 
-        ``lines_with_accounts`` items are account-type strings or objects
-        exposing ``account_type``. ``map_by_line`` is either a mapping of
-        1-based line numbers to maps or a sequence of maps in line order.
-        The error names the dimension code and the line.
+        ``required_for`` is applicability scope: ``ALL`` and ``NONE`` may be
+        captured on any account type, ``PL_ONLY`` only on P&L accounts. An
+        explicit PL_ONLY value on a balance-sheet line is a 422 naming the
+        line and dimension. (The reverse — a missing applicable dimension —
+        never blocks posting; it is simply not captured.)
         """
 
-        required = self.required_dimensions()
-        by_line = self._maps_by_line(map_by_line, len(lines_with_accounts))
-        for index, raw in enumerate(lines_with_accounts, start=1):
-            account_type = raw if isinstance(raw, str) else getattr(raw, "account_type", None)
-            line_map = by_line.get(index, {})
-            present = {
-                str(dimension_id)
-                for dimension_id, value_id in line_map.items()
-                if value_id is not None
-            }
-            for dimension in required:
-                if dimension.required_for == "PL_ONLY" and account_type not in PL_ACCOUNT_TYPES:
-                    continue
-                if str(dimension.id) not in present:
-                    raise UnprocessableError(
-                        f"Line {index} is missing required dimension {dimension.code!r}.",
-                        details={
-                            "field": "dimensions",
-                            "line": index,
-                            "dimension_id": str(dimension.id),
-                            "dimension_code": dimension.code,
-                            "reason": "missing_required_dimension",
-                        },
-                    )
+        for dimension, _value in pairs:
+            if dimension.required_for == "PL_ONLY" and account_type not in PL_ACCOUNT_TYPES:
+                raise UnprocessableError(
+                    f"Line {line}: dimension {dimension.code!r} applies only to "
+                    "profit-and-loss accounts.",
+                    details={
+                        "field": "dimensions",
+                        "line": line,
+                        "dimension_id": str(dimension.id),
+                        "dimension_code": dimension.code,
+                        "reason": "dimension_not_applicable",
+                    },
+                )
 
-    @staticmethod
-    def _maps_by_line(
-        map_by_line: Mapping[int, Mapping[Any, Any]] | Sequence[Mapping[Any, Any]],
-        line_count: int,
-    ) -> dict[int, Mapping[Any, Any]]:
-        if isinstance(map_by_line, Mapping):
-            return {int(key): value for key, value in map_by_line.items()}
-        return {
-            index: value
-            for index, value in enumerate(map_by_line, start=1)
-            if index <= max(1, line_count)
-        }
+    def filter_applicable_map(
+        self, mapping: Mapping[Any, Any] | None, *, account_type: str
+    ) -> dict[str, str]:
+        """Copy ``mapping`` keeping only dimensions applicable to ``account_type``.
+
+        System-generated journals copy a source line's map onto lines of
+        several account types: a PL_ONLY entry is dropped for balance-sheet
+        lines instead of tripping the explicit-capture rejection above.
+        Unknown dimension ids pass through untouched so the journal
+        validator stays the authority that rejects them.
+        """
+
+        if not mapping:
+            return {}
+        result: dict[str, str] = {}
+        for dimension_id, value_id in mapping.items():
+            if dimension_id is None or value_id is None:
+                continue
+            dimension: Dimension | None = None
+            try:
+                dimension = self._session.get(Dimension, uuid.UUID(str(dimension_id)))
+            except ValueError:
+                dimension = None
+            if (
+                dimension is not None
+                and dimension.required_for == "PL_ONLY"
+                and account_type not in PL_ACCOUNT_TYPES
+            ):
+                continue
+            result[str(dimension_id)] = str(value_id)
+        return result
 
     def apply_override(
         self,

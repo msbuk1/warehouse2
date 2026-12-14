@@ -930,7 +930,7 @@ test("dimension defaults panel on the customer form saves the PUT shape", async 
   await expect(page.getByTestId("dimension-defaults-saved")).toBeVisible();
 });
 
-test("PL_ONLY dimension required on an expense line blocks POST until a value is chosen", async ({
+test("PL_ONLY dimension on an expense line prompts but does not block POST", async ({
   page,
 }) => {
   const state = seedDimensionState();
@@ -950,14 +950,17 @@ test("PL_ONLY dimension required on an expense line blocks POST until a value is
   await page.locator("#journal-line-0-debit").fill("100.00");
   await page.locator("#journal-line-1-credit").fill("100.00");
 
-  const errors = page.getByTestId("journal-dimension-errors");
-  await expect(errors).toContainText(
-    "LINE 2: DEPT (Department) IS REQUIRED FOR THIS ACCOUNT TYPE.",
+  // DIM-03: the applicable dimension is prompted with a non-blocking hint
+  // (the server would fill the dimension default where configured), and
+  // POST is already enabled before a value is chosen.
+  const hints = page.getByTestId("journal-dimension-hints");
+  await expect(hints).toContainText(
+    "LINE 2: DEPT (Department) APPLIES HERE BUT IS NOT SET; THE DIMENSION DEFAULT WILL BE USED WHERE CONFIGURED.",
   );
-  await expect(errors).not.toContainText("LINE 1:");
+  await expect(hints).not.toContainText("LINE 1:");
   await expect(
     page.getByRole("button", { name: "[ POST ]" }),
-  ).toBeDisabled();
+  ).toBeEnabled();
 
   await page
     .getByLabel("Department (DEPT) for line 2")
@@ -965,7 +968,7 @@ test("PL_ONLY dimension required on an expense line blocks POST until a value is
   await expect(
     page.getByTestId("journal-line-1-dimension-chip-DEPT"),
   ).toContainText("DEPT=OPS");
-  await expect(errors).toHaveCount(0);
+  await expect(hints).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "[ POST ]" }),
   ).toBeEnabled();

@@ -48,6 +48,8 @@ from sqlalchemy.orm import Session, selectinload
 from app.core.errors import ConflictError, NotFoundError, UnprocessableError
 from app.domains.catalog.models import Product, ProductBarcode, Uom
 from app.domains.charges.calculation import ChargeCalculationService
+from app.domains.finance.dimensions.models import dimension_map_key
+from app.domains.finance.dimensions.services import DimensionValidationService
 from app.domains.finance.ledger.determination import (
     AccountDeterminationService,
     ResolutionContext,
@@ -1492,14 +1494,19 @@ class ShipmentService:
             )
 
         # COGS resolution + amounts first (R2R-15): shipped qty x WAC at
-        # shipment, grouped by resolved COGS/Inventory accounts, one journal.
+        # shipment, grouped by resolved COGS/Inventory accounts and the SO
+        # line's dimension map (DIM-05), one journal.
         products: dict[uuid.UUID, Product] = {}
-        per_product_qty: dict[uuid.UUID, Decimal] = {}
-        for _sline, allocation, shipped in plan:
-            per_product_qty[allocation.product_id] = (
-                per_product_qty.get(allocation.product_id, ZERO) + shipped
-            )
-        for product_id in per_product_qty:
+        per_product_qty: dict[
+            tuple[uuid.UUID, tuple[tuple[str, str], ...]], tuple[Decimal, dict[str, str]]
+        ] = {}
+        for sline, allocation, shipped in plan:
+            so_line = so_line_by_id.get(sline.sales_order_line_id)
+            line_dimensions = so_line.dimension_map() if so_line is not None else {}
+            qty_key = (allocation.product_id, dimension_map_key(line_dimensions))
+            current_qty, current_dimensions = per_product_qty.get(qty_key, (ZERO, line_dimensions))
+            per_product_qty[qty_key] = (current_qty + shipped, current_dimensions)
+        for product_id, _dim_key in per_product_qty:
             product = self._session.get(Product, product_id)
             if product is not None:  # pragma: no cover - FK guarantees existence
                 products[product_id] = product
@@ -1521,8 +1528,8 @@ class ShipmentService:
                 )
             return cache[key]
 
-        groups: dict[tuple[uuid.UUID, uuid.UUID], dict[str, Any]] = {}
-        for product_id, quantity in per_product_qty.items():
+        groups: dict[tuple[uuid.UUID, uuid.UUID, tuple[tuple[str, str], ...]], dict[str, Any]] = {}
+        for (product_id, dim_key), (quantity, line_dimensions) in per_product_qty.items():
             product = products[product_id]
             amount = round_line_money(quantity * product.wac)
             if amount == 0:
@@ -1534,8 +1541,16 @@ class ShipmentService:
                     "Account determination did not resolve the COGS/Inventory accounts.",
                     details={"field": "role", "reason": "unresolved_determination"},
                 )
-            group_key = (cogs.account.id, inventory.account.id)
-            group = groups.setdefault(group_key, {"amount": ZERO, "inventory": inventory})
+            group_key = (cogs.account.id, inventory.account.id, dim_key)
+            group = groups.setdefault(
+                group_key,
+                {
+                    "amount": ZERO,
+                    "inventory": inventory,
+                    "cogs": cogs,
+                    "dimensions": line_dimensions,
+                },
+            )
             group["amount"] = group["amount"] + amount
 
         now = datetime.now(UTC)
@@ -1586,15 +1601,30 @@ class ShipmentService:
 
         journal = None
         if groups:
+            dimension_validation = DimensionValidationService(self._session)
             journal_lines: builtins.list[dict[str, Any]] = []
-            for (cogs_id, inventory_id), group in sorted(groups.items()):
+            for (cogs_id, inventory_id, _dim_key), group in sorted(groups.items()):
                 group_amount: Decimal = group["amount"]
+                group_dimensions: dict[str, str] = group["dimensions"]
+                # DIM-03: COGS (P&L) keeps the full copied map; Inventory
+                # (balance sheet) keeps only applicable dimensions.
+                cogs_resolved: ResolvedAccount = group["cogs"]
+                inventory_resolved: ResolvedAccount = group["inventory"]
+                assert cogs_resolved.account is not None
+                assert inventory_resolved.account is not None
+                cogs_dimensions = dimension_validation.filter_applicable_map(
+                    group_dimensions, account_type=cogs_resolved.account.account_type
+                )
+                inventory_dimensions = dimension_validation.filter_applicable_map(
+                    group_dimensions, account_type=inventory_resolved.account.account_type
+                )
                 journal_lines.append(
                     {
                         "account_id": cogs_id,
                         "debit": group_amount,
                         "credit": ZERO,
                         "description": f"COGS shipment {shipment.document_number}",
+                        "dimensions": cogs_dimensions or None,
                     }
                 )
                 journal_lines.append(
@@ -1603,6 +1633,7 @@ class ShipmentService:
                         "debit": ZERO,
                         "credit": group_amount,
                         "description": f"COGS shipment {shipment.document_number}",
+                        "dimensions": inventory_dimensions or None,
                     }
                 )
             first_inventory: ResolvedAccount = next(iter(groups.values()))["inventory"]

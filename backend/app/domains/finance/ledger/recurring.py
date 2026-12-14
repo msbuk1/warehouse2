@@ -148,13 +148,15 @@ def _validate_manual_lines(session: Session, lines: Iterable[Any]) -> list[_Vali
     at least two lines, exactly one side positive, at most 2 dp, balanced,
     existing active non-header non-control non-system accounts.
 
-    Dimension maps are validated here for *correctness* only (06D):
+    Dimension maps are validated here for *correctness* (06D):
     ``DimensionValidationService.validate_map`` rejects unknown/inactive
     dimensions and values, cross-dimension values and duplicate dimensions
-    per line with a 422 naming the line and field. Required-dimension
-    *completeness* is deliberately NOT checked at template/schedule/run-edit
-    save — it is checked at journal posting, where dimension defaults can
-    fill gaps (``JournalPostingService._resolve_line_dimensions``).
+    per line with a 422 naming the line and field, and an explicit PL_ONLY
+    value on a non-P&L account rejects here exactly as at posting
+    (DIM-03). A missing applicable dimension never blocks — dimension
+    defaults fill gaps at journal posting
+    (``JournalPostingService._resolve_line_dimensions``) and a still-missing
+    applicable dimension is simply not captured.
     """
 
     service = JournalPostingService(session)
@@ -163,6 +165,9 @@ def _validate_manual_lines(session: Session, lines: Iterable[Any]) -> list[_Vali
     normalised: list[_ValidatedLine] = []
     for index, line in enumerate(validated, start=1):
         pairs = validation.validate_map(line.raw_dimensions, line_label=f"Line {index}")
+        # DIM-03: same explicit-applicability rule as journal posting, so a
+        # template/schedule cannot save a value the posting would reject.
+        validation.check_applicable(pairs, account_type=line.account.account_type, line=index)
         dimensions = [
             {"dimension_id": str(dimension.id), "value_id": str(value.id)}
             for dimension, value in sorted(pairs, key=lambda pair: str(pair[0].id))

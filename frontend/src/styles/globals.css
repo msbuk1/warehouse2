@@ -2835,7 +2835,8 @@ dialog .form-section .field > .field-label,
   white-space: nowrap;
 }
 
-.dimension-error {
+.dimension-error,
+.dimension-hint {
   flex-basis: 100%;
   min-width: 0;
   white-space: normal;

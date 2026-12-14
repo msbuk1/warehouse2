@@ -40,6 +40,8 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.core.errors import ConflictError, NotFoundError, UnprocessableError
 from app.domains.catalog.models import Product, Uom
+from app.domains.finance.dimensions.models import dimension_map_key
+from app.domains.finance.dimensions.services import DimensionValidationService
 from app.domains.finance.ledger.determination import (
     AccountDeterminationService,
     ResolutionContext,
@@ -631,6 +633,7 @@ class SalesReturnService:
             if lot_id is not None:
                 lot_row = self._session.get(InventoryLot, lot_id)
                 expiry_date = lot_row.expiry_date if lot_row is not None else None
+            so_line = self._session.get(SalesOrderLine, line.sales_order_line_id)
             movement_lines.append(
                 MovementLine(
                     product_id=line.product_id,
@@ -641,6 +644,7 @@ class SalesReturnService:
                     lot_number=lot_number,
                     serial_number=serial_number,
                     expiry_date=expiry_date,
+                    dimensions=(so_line.dimension_map() or None) if so_line is not None else None,
                 )
             )
             line.location_id = raw.location_id
@@ -738,18 +742,33 @@ class SalesReturnService:
         document_date: date,
         request_id: str | None,
     ) -> Any:
-        """Dr Inventory / Cr COGS at original COGS, grouped by account."""
+        """Dr Inventory / Cr COGS at original COGS, grouped by account/map.
+
+        DIM-05: each line carries its original sales-order line's dimension
+        map, grouped by (account, side, map).
+        """
         determination = AccountDeterminationService(self._session)
         cache: dict[tuple[str, uuid.UUID], tuple[Account, Account]] = {}
-        aggregated: dict[tuple[uuid.UUID, str], list[Any]] = {}
+        aggregated: dict[tuple[uuid.UUID, str, tuple[tuple[str, str], ...]], list[Any]] = {}
+        so_dimensions: dict[uuid.UUID, dict[str, str]] = {}
+        dimension_validation = DimensionValidationService(self._session)
 
-        def add(account: Account, *, debit: Decimal = ZERO, credit: Decimal = ZERO) -> None:
+        def add(
+            account: Account,
+            *,
+            debit: Decimal = ZERO,
+            credit: Decimal = ZERO,
+            dimensions: dict[str, str] | None = None,
+        ) -> None:
             amount = debit if debit else credit
             if amount == 0:
                 return
             side = "D" if debit else "C"
-            key = (account.id, side)
-            bucket = aggregated.setdefault(key, [account, ZERO])
+            line_dimensions = dimension_validation.filter_applicable_map(
+                dimensions, account_type=account.account_type
+            )
+            key = (account.id, side, dimension_map_key(line_dimensions))
+            bucket = aggregated.setdefault(key, [account, ZERO, line_dimensions])
             bucket[1] = bucket[1] + amount
 
         for line in receivable:
@@ -783,24 +802,31 @@ class SalesReturnService:
                 assert inventory.account is not None and cogs.account is not None
                 cache[key] = (inventory.account, cogs.account)
             inventory_account, cogs_account = cache[key]
-            add(inventory_account, debit=amount)
-            add(cogs_account, credit=amount)
+            if line.sales_order_line_id not in so_dimensions:
+                so_line = self._session.get(SalesOrderLine, line.sales_order_line_id)
+                so_dimensions[line.sales_order_line_id] = (
+                    so_line.dimension_map() if so_line is not None else {}
+                )
+            line_dimensions = so_dimensions[line.sales_order_line_id]
+            add(inventory_account, debit=amount, dimensions=line_dimensions)
+            add(cogs_account, credit=amount, dimensions=line_dimensions)
         if not aggregated:
             return None
         description = f"Sales return restock {sales_return.document_number}"
         journal_lines: builtins.list[dict[str, Any]] = []
-        for (account_id, side), (account, amount) in sorted(
-            aggregated.items(), key=lambda pair: (pair[1][0].code, pair[0][1])
+        for (account_id, side, _dim_key), (account, amount, line_dimensions) in sorted(
+            aggregated.items(), key=lambda pair: (pair[1][0].code, pair[0][1], pair[0][2])
         ):
             _ = account_id
-            journal_lines.append(
-                {
-                    "account_id": account.id,
-                    "debit": amount if side == "D" else ZERO,
-                    "credit": amount if side == "C" else ZERO,
-                    "description": description,
-                }
-            )
+            journal_line: dict[str, Any] = {
+                "account_id": account.id,
+                "debit": amount if side == "D" else ZERO,
+                "credit": amount if side == "C" else ZERO,
+                "description": description,
+            }
+            if line_dimensions:
+                journal_line["dimensions"] = dict(line_dimensions)
+            journal_lines.append(journal_line)
         return JournalPostingService(self._session).post(
             actor,
             journal_lines,

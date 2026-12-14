@@ -24,6 +24,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, NotFoundError, UnprocessableError
+from app.domains.finance.dimensions.services import DimensionValidationService
 from app.domains.finance.ledger.determination import (
     AccountDeterminationService,
     ResolutionContext,
@@ -33,6 +34,7 @@ from app.domains.finance.ledger.service import (
     FiscalCalendarService,
     JournalPostingService,
 )
+from app.domains.finance.payments.services import sales_invoice_dimension_shares
 from app.domains.identity.context import ActorContext
 from app.domains.identity.models import AppUser
 from app.domains.platform.audit import AuditService
@@ -170,22 +172,42 @@ class WriteOffService:
 
         allocation_id = uuid.uuid4()
         description = f"Write-off {invoice.document_number}"
-        journal = JournalPostingService(self._session).post(
-            actor,
-            [
+        # DIM-05: the write-off splits across the invoice's SO-line dimension
+        # maps (pro-rata to line gross, like a receipt allocation); both
+        # journal sides mirror the same map shares, each filtered to the
+        # dimensions applicable to its account type (DIM-03).
+        dimension_validation = DimensionValidationService(self._session)
+        writeoff_lines: builtins.list[dict[str, object]] = []
+        for share_dimensions, share_amount in sales_invoice_dimension_shares(
+            self._session, invoice, writeoff_amount
+        ):
+            debit_dimensions = dimension_validation.filter_applicable_map(
+                share_dimensions, account_type=writeoff_account.account.account_type
+            )
+            credit_dimensions = dimension_validation.filter_applicable_map(
+                share_dimensions, account_type=ar_account.account_type
+            )
+            writeoff_lines.append(
                 {
                     "account_id": writeoff_account.account.id,
-                    "debit": writeoff_amount,
+                    "debit": share_amount,
                     "credit": ZERO,
                     "description": description,
-                },
+                    "dimensions": debit_dimensions or None,
+                }
+            )
+            writeoff_lines.append(
                 {
                     "account_id": ar_account.id,
                     "debit": ZERO,
-                    "credit": writeoff_amount,
+                    "credit": share_amount,
                     "description": description,
-                },
-            ],
+                    "dimensions": credit_dimensions or None,
+                }
+            )
+        journal = JournalPostingService(self._session).post(
+            actor,
+            writeoff_lines,
             effective_date,
             description,
             accounting_date=resolved_date.accounting_date,

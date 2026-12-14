@@ -997,8 +997,8 @@ test("journal entry loads an active template and posts edited lines", async ({
     "Accrual revenue",
   );
   await expect(page.locator("#journal-description")).toHaveValue("");
-  // The template line's dimension carries over selected (and satisfies the
-  // PL_ONLY requirement for the revenue line, so POST stays enabled).
+  // The template line's dimension carries over selected; POST stays
+  // enabled either way (applicability is capture/default scope, DIM-03).
   await expect(page.locator("#journal-line-1-dimension-DEPT")).toHaveValue(
     OPS_VALUE_ID,
   );

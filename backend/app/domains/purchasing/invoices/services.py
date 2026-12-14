@@ -45,6 +45,8 @@ from app.domains.catalog.models import Product, Uom
 from app.domains.charges.document import DocumentChargeService
 from app.domains.charges.models import ChargeDefinition
 from app.domains.charges.service import require_vat_code
+from app.domains.finance.dimensions.models import common_dimension_map, dimension_map_key
+from app.domains.finance.dimensions.services import DimensionValidationService
 from app.domains.finance.ledger.determination import (
     AccountDeterminationService,
     ResolutionContext,
@@ -1232,7 +1234,7 @@ class PurchaseInvoiceService:
         accounting_date: date,
         request_id: str | None,
     ) -> JournalEntry | None:
-        """Post the single balanced invoice journal, grouped by account/side.
+        """Post the single balanced invoice journal, grouped by account/side/map.
 
         Stock lines clear GRNI at receipt net and post the signed price
         difference to PPV; non-stock lines debit purchase expense; charges
@@ -1240,19 +1242,40 @@ class PurchaseInvoiceService:
         """
 
         determination = AccountDeterminationService(self._session)
-        aggregated: dict[tuple[uuid.UUID, str], list[Any]] = {}
+        # DIM-05: every journal line carries its source PO line's dimension
+        # map, grouped by (account, side, map) — lines with different maps
+        # never merge. Charges have no source line of their own, so they
+        # borrow the map only when every invoice line shares one (else the
+        # dimension-default fill decides at posting).
+        aggregated: dict[tuple[uuid.UUID, str, tuple[tuple[str, str], ...]], list[Any]] = {}
 
-        def add(account: Account | None, *, debit: Decimal = ZERO, credit: Decimal = ZERO) -> None:
+        dimension_validation = DimensionValidationService(self._session)
+
+        def add(
+            account: Account | None,
+            *,
+            debit: Decimal = ZERO,
+            credit: Decimal = ZERO,
+            dimensions: dict[str, str] | None = None,
+        ) -> None:
             if account is None:
                 return
             amount = debit if debit else credit
             if amount == 0:
                 return
             side = "D" if debit else "C"
-            key = (account.id, side)
-            bucket = aggregated.setdefault(key, [account, ZERO])
+            # DIM-03: copied maps keep only dimensions applicable to this
+            # account type (e.g. a PL_ONLY entry drops off GRNI/VAT lines).
+            line_dimensions = dimension_validation.filter_applicable_map(
+                dimensions, account_type=account.account_type
+            )
+            key = (account.id, side, dimension_map_key(line_dimensions))
+            bucket = aggregated.setdefault(key, [account, ZERO, line_dimensions])
             bucket[1] = bucket[1] + amount
 
+        charge_dimensions = common_dimension_map(
+            [item.po_line.dimension_map() for item in prepared]
+        )
         if any(item.is_stock_line for item in prepared):
             grni = determination.resolve(
                 ResolutionContext(
@@ -1262,32 +1285,56 @@ class PurchaseInvoiceService:
                 )
             )
             assert grni.account is not None
-            add(grni.account, debit=sum((item.grni_amount for item in prepared), ZERO))
-            ppv_by_account: dict[uuid.UUID, tuple[Account, Decimal]] = {}
+            for item in prepared:
+                if item.is_stock_line:
+                    add(
+                        grni.account,
+                        debit=item.grni_amount,
+                        dimensions=item.po_line.dimension_map(),
+                    )
+            ppv_by_account: dict[
+                tuple[uuid.UUID, tuple[tuple[str, str], ...]],
+                tuple[Account, Decimal, dict[str, str]],
+            ] = {}
             for item in prepared:
                 if not item.is_stock_line:
                     continue
                 assert item.ppv_account is not None and item.ppv_account.account is not None
                 account_id = item.ppv_account.account.id
-                current = ppv_by_account.get(account_id)
+                item_dimensions = item.po_line.dimension_map()
+                ppv_key = (account_id, dimension_map_key(item_dimensions))
+                current = ppv_by_account.get(ppv_key)
                 total = (current[1] if current else ZERO) + item.price_variance_amount
-                ppv_by_account[account_id] = (item.ppv_account.account, total)
-            for account, signed_total in ppv_by_account.values():
+                ppv_by_account[ppv_key] = (item.ppv_account.account, total, item_dimensions)
+            for account, signed_total, ppv_dimensions in ppv_by_account.values():
                 if signed_total > 0:
-                    add(account, debit=signed_total)
+                    add(account, debit=signed_total, dimensions=ppv_dimensions)
                 elif signed_total < 0:
-                    add(account, credit=-signed_total)
+                    add(account, credit=-signed_total, dimensions=ppv_dimensions)
         for item in prepared:
+            item_dimensions = item.po_line.dimension_map()
             if not item.is_stock_line:
                 assert item.expense_account is not None
-                add(item.expense_account.account, debit=item.net_amount)
+                add(
+                    item.expense_account.account,
+                    debit=item.net_amount,
+                    dimensions=item_dimensions,
+                )
             assert item.vat_account is not None
-            add(item.vat_account.account, debit=item.vat_amount)
+            add(item.vat_account.account, debit=item.vat_amount, dimensions=item_dimensions)
         for charge in charges:
             assert charge.resolved_account is not None
-            add(charge.resolved_account.account, debit=charge.effective_amount)
+            add(
+                charge.resolved_account.account,
+                debit=charge.effective_amount,
+                dimensions=charge_dimensions,
+            )
             if charge.vat_account is not None:
-                add(charge.vat_account.account, debit=charge.vat_amount)
+                add(
+                    charge.vat_account.account,
+                    debit=charge.vat_amount,
+                    dimensions=charge_dimensions,
+                )
         ap = determination.resolve(
             ResolutionContext(
                 transaction_type=_TRANSACTION_TYPE,
@@ -1297,22 +1344,37 @@ class PurchaseInvoiceService:
             )
         )
         assert ap.account is not None
-        add(ap.account, credit=invoice.grand_total)
+        # AP credits mirror the debit contributions map-for-map (line gross
+        # per PO-line map, charge gross per charge map) so no map group is
+        # left unbalanced; together they total the invoice grand total.
+        for item in prepared:
+            add(
+                ap.account,
+                credit=item.gross_amount,
+                dimensions=item.po_line.dimension_map(),
+            )
+        for charge in charges:
+            add(
+                ap.account,
+                credit=round_line_money(charge.effective_amount + charge.vat_amount),
+                dimensions=charge_dimensions,
+            )
 
         description = f"Purchase invoice {invoice.document_number}"
         journal_lines: builtins.list[dict[str, Any]] = []
-        for (account_id, side), (account, amount) in sorted(
-            aggregated.items(), key=lambda pair: (pair[1][0].code, pair[0][1])
+        for (account_id, side, _dim_key), (account, amount, line_dimensions) in sorted(
+            aggregated.items(), key=lambda pair: (pair[1][0].code, pair[0][1], pair[0][2])
         ):
             _ = account_id
-            journal_lines.append(
-                {
-                    "account_id": account.id,
-                    "debit": amount if side == "D" else ZERO,
-                    "credit": amount if side == "C" else ZERO,
-                    "description": description,
-                }
-            )
+            journal_line: dict[str, Any] = {
+                "account_id": account.id,
+                "debit": amount if side == "D" else ZERO,
+                "credit": amount if side == "C" else ZERO,
+                "description": description,
+            }
+            if line_dimensions:
+                journal_line["dimensions"] = dict(line_dimensions)
+            journal_lines.append(journal_line)
         if not journal_lines:
             return None
         total_debit = sum((line["debit"] for line in journal_lines), ZERO)

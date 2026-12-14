@@ -71,7 +71,7 @@ function blankLine(): DraftLine {
   };
 }
 
-interface DimensionLineError {
+interface DimensionLineHint {
   lineIndex: number;
   dimension: DimensionOut;
   message: string;
@@ -142,7 +142,12 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
     return map;
   }, [activeDimensions, dimensionValuesQueries]);
 
-  const isDimensionRequired = (
+  // DIM-03: required_for is applicability scope only. Applicable
+  // dimensions are prompted (`*`) and default-filled by the server, but a
+  // missing applicable dimension never blocks posting; an explicit PL_ONLY
+  // value outside its applicability is rejected by the server (422), so
+  // the picker below hides PL_ONLY selects on non-P&L lines.
+  const isDimensionApplicable = (
     dimension: DimensionOut,
     account: AccountOut | undefined,
   ) => {
@@ -158,28 +163,24 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
     return false;
   };
 
-  const dimensionErrors: DimensionLineError[] = [];
+  const dimensionHints: DimensionLineHint[] = [];
   lines.forEach((line, lineIndex) => {
     const account = line.accountId
       ? accountById.get(line.accountId)
       : undefined;
     for (const dimension of activeDimensions) {
       if (
-        isDimensionRequired(dimension, account) &&
+        isDimensionApplicable(dimension, account) &&
         !line.dimensions[dimension.id]
       ) {
-        dimensionErrors.push({
+        dimensionHints.push({
           lineIndex,
           dimension,
-          message:
-            dimension.required_for === "PL_ONLY"
-              ? `LINE ${lineIndex + 1}: ${dimension.code} (${dimension.name}) IS REQUIRED FOR THIS ACCOUNT TYPE.`
-              : `LINE ${lineIndex + 1}: ${dimension.code} (${dimension.name}) IS REQUIRED.`,
+          message: `LINE ${lineIndex + 1}: ${dimension.code} (${dimension.name}) APPLIES HERE BUT IS NOT SET; THE DIMENSION DEFAULT WILL BE USED WHERE CONFIGURED.`,
         });
       }
     }
   });
-  const dimensionsValid = dimensionErrors.length === 0;
 
   const validAmount = (value: string) =>
     value.trim() === "" || isValidUnsignedDecimal(value.trim());
@@ -245,11 +246,6 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
       value: amountsValid ? "YES" : "NO",
       ok: amountsValid,
     },
-    {
-      label: "DIMENSIONS",
-      value: dimensionsValid ? "YES" : "NO",
-      ok: dimensionsValid,
-    },
   ];
   const canSubmit = checks.every((check) => check.ok) && canPost;
 
@@ -283,9 +279,9 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
       return;
     }
     // Template dimensions carry over as the line's explicit choices
-    // (dimension_id -> value_id); required-completeness is still checked
-    // below, so a template missing a required dimension blocks posting
-    // until the user picks one.
+    // (dimension_id -> value_id); a missing applicable dimension does not
+    // block posting (the server fills the dimension default where
+    // configured), and a misplaced PL_ONLY value is rejected by the server.
     setLines(
       templateLines.map((line) => {
         const account = accountById.get(line.account_id);
@@ -632,7 +628,15 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
                             "—"
                           ) : (
                             <div className="dimension-cell">
-                              {activeDimensions.map((dimension) => {
+                              {activeDimensions
+                                .filter(
+                                  (dimension) =>
+                                    dimension.required_for !== "PL_ONLY" ||
+                                    account === undefined ||
+                                    account.account_type === "REVENUE" ||
+                                    account.account_type === "EXPENSE",
+                                )
+                                .map((dimension) => {
                                 const values =
                                   dimensionValuesById.get(dimension.id) ??
                                   [];
@@ -644,12 +648,12 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
                                 const selectedValue = values.find(
                                   (row) => row.id === selectedId,
                                 );
-                                const requiredHere = isDimensionRequired(
+                                const applicableHere = isDimensionApplicable(
                                   dimension,
                                   account,
                                 );
                                 const selectId = `journal-line-${index}-dimension-${dimension.code}`;
-                                const errorHere = dimensionErrors.find(
+                                const hintHere = dimensionHints.find(
                                   (entry) =>
                                     entry.lineIndex === index &&
                                     entry.dimension.id === dimension.id,
@@ -662,14 +666,11 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
                                         htmlFor={selectId}
                                       >
                                         {dimension.code}
-                                        {requiredHere ? " *" : ""}
+                                        {applicableHere ? " *" : ""}
                                       </label>
                                       <Select
                                         id={selectId}
                                         aria-label={`${dimension.name} (${dimension.code}) for line ${index + 1}`}
-                                        aria-invalid={
-                                          errorHere ? true : undefined
-                                        }
                                         value={selectedId}
                                         onChange={(event) =>
                                           updateLineDimension(
@@ -693,7 +694,7 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
                                           </option>
                                         ))}
                                       </Select>
-                                      {requiredHere ? (
+                                      {applicableHere ? (
                                         <span
                                           className="dimension-required"
                                           aria-hidden="true"
@@ -710,9 +711,9 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
                                         {dimension.code}={selectedValue.code}
                                       </span>
                                     ) : null}
-                                    {errorHere ? (
-                                      <span className="cell-sub dimension-error">
-                                        [!] {errorHere.message}
+                                    {hintHere ? (
+                                      <span className="cell-sub dimension-hint">
+                                        [i] {hintHere.message}
                                       </span>
                                     ) : null}
                                   </Fragment>
@@ -742,14 +743,13 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
                 </tbody>
               </table>
             </div>
-            {dimensionErrors.length > 0 ? (
+            {dimensionHints.length > 0 ? (
               <div
                 className="error-state"
-                role="alert"
-                data-testid="journal-dimension-errors"
+                role="note"
+                data-testid="journal-dimension-hints"
               >
-                [!]{" "}
-                {dimensionErrors.map((entry) => entry.message).join(" ")}
+                [i] {dimensionHints.map((entry) => entry.message).join(" ")}
               </div>
             ) : null}
             <div className="doc-summary">
@@ -864,8 +864,25 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
               // never overwrite text the user typed themselves.
               const usesDefault =
                 line.description === "" || line.description === previousName;
+              // DIM-03: PL_ONLY picks cannot sit on a non-P&L account (the
+              // server rejects them), so switching to a balance-sheet
+              // account clears any PL_ONLY dimension chosen for this line.
+              const pickedIsPl =
+                row.account_type === "REVENUE" ||
+                row.account_type === "EXPENSE";
+              const keptDimensions = pickedIsPl
+                ? line.dimensions
+                : Object.fromEntries(
+                    Object.entries(line.dimensions).filter(([dimensionId]) => {
+                      const dimension = activeDimensions.find(
+                        (row2) => row2.id === dimensionId,
+                      );
+                      return dimension?.required_for !== "PL_ONLY";
+                    }),
+                  );
               updateLine(pickerLineIndex, {
                 accountId: row.id,
+                dimensions: keptDimensions,
                 ...(usesDefault ? { description: row.name } : {}),
               });
             }
