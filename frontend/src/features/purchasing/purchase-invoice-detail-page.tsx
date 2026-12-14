@@ -1,6 +1,6 @@
 import { useId, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { X } from "lucide-react";
 
 import { PageHeader } from "@/components/layout/page-header";
@@ -34,10 +34,28 @@ import {
   voidPurchaseInvoiceAndInvalidate,
 } from "./invoice-queries";
 import { apiErrorMessage, isUnauthenticated } from "./errors";
+import {
+  allocatedByInvoice,
+  openBalance,
+} from "./payment-constants";
+import type { PaymentAllocationOut, PaymentOut } from "./payment-api";
+import {
+  paymentQueryOptions,
+  paymentsQueryOptions,
+} from "./payment-queries";
 
 export interface PurchaseInvoiceDetailPageProps {
   purchaseInvoiceId: string;
   canVoid: boolean;
+  /** `purchasing:payment:view` — gates the payments-allocated section fetch. */
+  canViewPayments?: boolean;
+  /** `purchasing:return:create` — gates the RETURN GOODS action. */
+  canReturnGoods?: boolean;
+}
+
+interface InvoicePaymentRow {
+  allocation: PaymentAllocationOut;
+  payment: PaymentOut;
 }
 
 function accountLabel(
@@ -68,6 +86,8 @@ function chargeSourceLabel(charge: PurchaseInvoiceChargeOut): string {
 export function PurchaseInvoiceDetailPage({
   purchaseInvoiceId,
   canVoid,
+  canViewPayments = false,
+  canReturnGoods = false,
 }: PurchaseInvoiceDetailPageProps) {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
@@ -103,6 +123,51 @@ export function PurchaseInvoiceDetailPage({
     retry: false,
   });
   const journal = journalQuery.data ?? null;
+
+  // Feature 12 additive section: payments allocated to this invoice.
+  // The invoice payload carries no allocation fields, so allocations are
+  // summed/listed from this supplier's payment details (fetch gated on
+  // purchasing:payment:view). Existing screens are otherwise unchanged.
+  const supplierPaymentsQuery = useQuery({
+    ...paymentsQueryOptions({
+      supplierId: invoice?.supplier_id || undefined,
+      pageSize: 100,
+    }),
+    enabled: canViewPayments && Boolean(invoice?.supplier_id),
+    retry: false,
+  });
+  const supplierPaymentIds = useMemo(
+    () =>
+      (supplierPaymentsQuery.data?.data ?? []).map((row) => row.id),
+    [supplierPaymentsQuery.data?.data],
+  );
+  const supplierPaymentDetailQueries = useQueries({
+    queries: canViewPayments
+      ? supplierPaymentIds.map((id) => paymentQueryOptions(id))
+      : [],
+  });
+  const invoicePaymentRows = useMemo<InvoicePaymentRow[]>(() => {
+    const rows: InvoicePaymentRow[] = [];
+    for (const query of supplierPaymentDetailQueries) {
+      const payment = query.data?.data;
+      if (!payment) continue;
+      for (const allocation of payment.allocations) {
+        if (allocation.purchase_invoice_id === purchaseInvoiceId) {
+          rows.push({ allocation, payment });
+        }
+      }
+    }
+    return rows;
+  }, [purchaseInvoiceId, supplierPaymentDetailQueries]);
+  const invoiceAllocatedTotal = useMemo(
+    () =>
+      allocatedByInvoice(
+        supplierPaymentDetailQueries
+          .map((query) => query.data?.data)
+          .filter((row): row is NonNullable<typeof row> => Boolean(row)),
+      ).get(purchaseInvoiceId) ?? "0",
+    [purchaseInvoiceId, supplierPaymentDetailQueries],
+  );
 
   const handleVoidConfirm = async () => {
     setVoidBusy(true);
@@ -388,6 +453,56 @@ export function PurchaseInvoiceDetailPage({
     },
   ];
 
+  const paymentColumns: DataTableColumn<InvoicePaymentRow>[] = [
+    {
+      key: "payment",
+      header: "PAYMENT #",
+      render: (row) => (
+        <Link
+          className="row-link"
+          to="/purchasing/supplier-payments/$paymentId"
+          params={{ paymentId: row.payment.id }}
+        >
+          {row.payment.document_number}
+        </Link>
+      ),
+    },
+    {
+      key: "source",
+      header: "SOURCE",
+      render: (row) =>
+        row.allocation.source_type === "PARTY_CREDIT"
+          ? "SUPPLIER CREDIT"
+          : "CASH",
+    },
+    {
+      key: "amount",
+      header: "AMOUNT",
+      numeric: true,
+      render: (row) => formatMoneyGBP(row.allocation.amount),
+    },
+    {
+      key: "status",
+      header: "ALLOCATION",
+      render: (row) => (
+        <StatusPill tone={row.allocation.status === "ACTIVE" ? "default" : "danger"}>
+          {row.allocation.status}
+        </StatusPill>
+      ),
+    },
+    {
+      key: "paymentStatus",
+      header: "PAYMENT STATUS",
+      render: (row) => (
+        <StatusPill
+          tone={row.payment.status === "POSTED" ? "default" : "danger"}
+        >
+          {row.payment.status}
+        </StatusPill>
+      ),
+    },
+  ];
+
   return (
     <>
       <PageHeader
@@ -413,6 +528,15 @@ export function PurchaseInvoiceDetailPage({
             <Link className="btn" to="/purchasing/purchase-invoices">
               [ BACK ]
             </Link>
+            {!isVoid && canReturnGoods ? (
+              <Link
+                className="btn"
+                to="/purchasing/purchase-returns/new"
+                search={{ purchaseInvoiceId: invoice.id }}
+              >
+                [ RETURN GOODS ]
+              </Link>
+            ) : null}
             {!isVoid && canVoid && invoice.status === "RECORDED" ? (
               <Button
                 type="button"
@@ -567,6 +691,57 @@ export function PurchaseInvoiceDetailPage({
               emptyTitle="NO CHARGES"
               emptyMessage="THIS INVOICE COPIED NO CHARGES."
             />
+          </Panel>
+
+          <Panel aria-labelledby="invoice-payments-title">
+            <PanelHead
+              title="PAYMENTS ALLOCATED"
+              id="invoice-payments-title"
+              meta={
+                canViewPayments
+                  ? supplierPaymentsQuery.isPending
+                    ? "LOADING"
+                    : `${invoicePaymentRows.length} ALLOCATIONS`
+                  : "P2P"
+              }
+            />
+            {canViewPayments ? (
+              <>
+                <PanelBody>
+                  <p className="doc-summary-note" data-testid="invoice-open-balance">
+                    OPEN BALANCE{" "}
+                    <strong>
+                      {formatMoneyGBP(
+                        openBalance(invoice.grand_total, invoiceAllocatedTotal),
+                      )}
+                    </strong>{" "}
+                    OF {formatMoneyGBP(invoice.grand_total)} · ALLOCATED{" "}
+                    {formatMoneyGBP(invoiceAllocatedTotal)}
+                    {invoice.status === "PAID"
+                      ? " · SETTLED IN FULL"
+                      : invoice.status === "PARTIALLY_PAID"
+                        ? " · PARTLY PAID"
+                        : ""}
+                  </p>
+                </PanelBody>
+                <DataTable
+                  columns={paymentColumns}
+                  rows={invoicePaymentRows}
+                  getRowKey={(row) => row.allocation.id}
+                  caption="Payments allocated to this invoice with source, amount and live or reversed state."
+                  emptyTitle="NO PAYMENTS ALLOCATED"
+                  emptyMessage="NO PAYMENT OR SUPPLIER CREDIT HAS SETTLED THIS INVOICE YET."
+                />
+              </>
+            ) : (
+              <PanelBody>
+                <p className="doc-summary-note">
+                  PAYMENT ALLOCATIONS NEED purchasing:payment:view. OPEN
+                  BALANCE {formatMoneyGBP(invoice.grand_total)} BEFORE ANY
+                  ALLOCATION.
+                </p>
+              </PanelBody>
+            )}
           </Panel>
         </div>
 

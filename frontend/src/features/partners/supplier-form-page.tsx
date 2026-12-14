@@ -17,6 +17,7 @@ import { LookupField } from "@/components/ui/lookup-field";
 import { Panel, PanelBody, PanelHead } from "@/components/ui/panel";
 import { StatusPill } from "@/components/ui/status-pill";
 import { useToast } from "@/components/ui/toast";
+import { SupplierPerformancePanel } from "@/features/purchasing/supplier-performance-panel";
 import { VatCodePicker } from "@/features/ledger/vat-code-picker";
 import { PostingAccountsPanel } from "@/features/ledger/posting-accounts-panel";
 import { DimensionDefaultsPanel } from "@/features/ledger/dimension-defaults-panel";
@@ -47,6 +48,8 @@ export interface SupplierFormPageProps {
   canEditPostingAccounts?: boolean;
   /** documents:design:edit — gates the party PO design section. */
   canDesignDocuments?: boolean;
+  /** purchasing:performance:view — gates the derived performance panel. */
+  canViewPerformance?: boolean;
 }
 
 const EMPTY_VALUES: SupplierFormValues = {
@@ -137,6 +140,7 @@ export function SupplierFormPage({
   canViewPostingAccounts,
   canEditPostingAccounts,
   canDesignDocuments = false,
+  canViewPerformance = false,
 }: SupplierFormPageProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -666,11 +670,19 @@ export function SupplierFormPage({
               ordinal="07"
             />
 
+            {editing ? (
+              <SupplierPerformancePanel
+                supplierId={supplierId}
+                canView={canViewPerformance}
+                ordinal="08"
+              />
+            ) : null}
+
             {editing && canDesignDocuments ? (
               <PartyDesignSection
                 partyKind="supplier"
                 partyId={supplierId}
-                ordinal="08"
+                ordinal="09"
               />
             ) : null}
           </div>

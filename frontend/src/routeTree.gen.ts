@@ -50,7 +50,10 @@ import { Route as AppMasterDataWarehousesRouteImport } from './routes/_app/maste
 import { Route as AppPurchasingGoodsReceiptsRouteImport } from './routes/_app/purchasing/goods-receipts'
 import { Route as AppPurchasingPurchaseInvoicesRouteImport } from './routes/_app/purchasing/purchase-invoices'
 import { Route as AppPurchasingPurchaseOrdersRouteImport } from './routes/_app/purchasing/purchase-orders'
+import { Route as AppPurchasingPurchaseReturnsRouteImport } from './routes/_app/purchasing/purchase-returns'
 import { Route as AppPurchasingReceivingDiscrepanciesRouteImport } from './routes/_app/purchasing/receiving-discrepancies'
+import { Route as AppPurchasingSupplierCreditsRouteImport } from './routes/_app/purchasing/supplier-credits'
+import { Route as AppPurchasingSupplierPaymentsRouteImport } from './routes/_app/purchasing/supplier-payments'
 import { Route as AppSalesAllocationsRouteImport } from './routes/_app/sales/allocations'
 import { Route as AppSalesCustomerPricesRouteImport } from './routes/_app/sales/customer-prices'
 import { Route as AppSalesDiscountsRouteImport } from './routes/_app/sales/discounts'
@@ -133,6 +136,13 @@ import { Route as AppPurchasingPurchaseInvoicesNewRouteImport } from './routes/_
 import { Route as AppPurchasingPurchaseOrdersIndexRouteImport } from './routes/_app/purchasing/purchase-orders.index'
 import { Route as AppPurchasingPurchaseOrdersPurchaseOrderIdRouteImport } from './routes/_app/purchasing/purchase-orders.$purchaseOrderId'
 import { Route as AppPurchasingPurchaseOrdersNewRouteImport } from './routes/_app/purchasing/purchase-orders.new'
+import { Route as AppPurchasingPurchaseReturnsIndexRouteImport } from './routes/_app/purchasing/purchase-returns.index'
+import { Route as AppPurchasingPurchaseReturnsPurchaseReturnIdRouteImport } from './routes/_app/purchasing/purchase-returns.$purchaseReturnId'
+import { Route as AppPurchasingPurchaseReturnsNewRouteImport } from './routes/_app/purchasing/purchase-returns.new'
+import { Route as AppPurchasingSupplierCreditsIndexRouteImport } from './routes/_app/purchasing/supplier-credits.index'
+import { Route as AppPurchasingSupplierPaymentsIndexRouteImport } from './routes/_app/purchasing/supplier-payments.index'
+import { Route as AppPurchasingSupplierPaymentsPaymentIdRouteImport } from './routes/_app/purchasing/supplier-payments.$paymentId'
+import { Route as AppPurchasingSupplierPaymentsNewRouteImport } from './routes/_app/purchasing/supplier-payments.new'
 import { Route as AppSalesAllocationsIndexRouteImport } from './routes/_app/sales/allocations.index'
 import { Route as AppSalesAllocationsSalesOrderIdRouteImport } from './routes/_app/sales/allocations.$salesOrderId'
 import { Route as AppSalesCustomerPricesIndexRouteImport } from './routes/_app/sales/customer-prices.index'
@@ -365,10 +375,28 @@ const AppPurchasingPurchaseOrdersRoute =
     path: '/purchasing/purchase-orders',
     getParentRoute: () => AppRoute,
   } as any)
+const AppPurchasingPurchaseReturnsRoute =
+  AppPurchasingPurchaseReturnsRouteImport.update({
+    id: '/purchasing/purchase-returns',
+    path: '/purchasing/purchase-returns',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppPurchasingReceivingDiscrepanciesRoute =
   AppPurchasingReceivingDiscrepanciesRouteImport.update({
     id: '/purchasing/receiving-discrepancies',
     path: '/purchasing/receiving-discrepancies',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppPurchasingSupplierCreditsRoute =
+  AppPurchasingSupplierCreditsRouteImport.update({
+    id: '/purchasing/supplier-credits',
+    path: '/purchasing/supplier-credits',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppPurchasingSupplierPaymentsRoute =
+  AppPurchasingSupplierPaymentsRouteImport.update({
+    id: '/purchasing/supplier-payments',
+    path: '/purchasing/supplier-payments',
     getParentRoute: () => AppRoute,
   } as any)
 const AppSalesAllocationsRoute = AppSalesAllocationsRouteImport.update({
@@ -835,6 +863,48 @@ const AppPurchasingPurchaseOrdersNewRoute =
     path: '/new',
     getParentRoute: () => AppPurchasingPurchaseOrdersRoute,
   } as any)
+const AppPurchasingPurchaseReturnsIndexRoute =
+  AppPurchasingPurchaseReturnsIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AppPurchasingPurchaseReturnsRoute,
+  } as any)
+const AppPurchasingPurchaseReturnsPurchaseReturnIdRoute =
+  AppPurchasingPurchaseReturnsPurchaseReturnIdRouteImport.update({
+    id: '/$purchaseReturnId',
+    path: '/$purchaseReturnId',
+    getParentRoute: () => AppPurchasingPurchaseReturnsRoute,
+  } as any)
+const AppPurchasingPurchaseReturnsNewRoute =
+  AppPurchasingPurchaseReturnsNewRouteImport.update({
+    id: '/new',
+    path: '/new',
+    getParentRoute: () => AppPurchasingPurchaseReturnsRoute,
+  } as any)
+const AppPurchasingSupplierCreditsIndexRoute =
+  AppPurchasingSupplierCreditsIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AppPurchasingSupplierCreditsRoute,
+  } as any)
+const AppPurchasingSupplierPaymentsIndexRoute =
+  AppPurchasingSupplierPaymentsIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AppPurchasingSupplierPaymentsRoute,
+  } as any)
+const AppPurchasingSupplierPaymentsPaymentIdRoute =
+  AppPurchasingSupplierPaymentsPaymentIdRouteImport.update({
+    id: '/$paymentId',
+    path: '/$paymentId',
+    getParentRoute: () => AppPurchasingSupplierPaymentsRoute,
+  } as any)
+const AppPurchasingSupplierPaymentsNewRoute =
+  AppPurchasingSupplierPaymentsNewRouteImport.update({
+    id: '/new',
+    path: '/new',
+    getParentRoute: () => AppPurchasingSupplierPaymentsRoute,
+  } as any)
 const AppSalesAllocationsIndexRoute =
   AppSalesAllocationsIndexRouteImport.update({
     id: '/',
@@ -989,7 +1059,10 @@ export interface FileRoutesByFullPath {
   '/purchasing/goods-receipts': typeof AppPurchasingGoodsReceiptsRouteWithChildren
   '/purchasing/purchase-invoices': typeof AppPurchasingPurchaseInvoicesRouteWithChildren
   '/purchasing/purchase-orders': typeof AppPurchasingPurchaseOrdersRouteWithChildren
+  '/purchasing/purchase-returns': typeof AppPurchasingPurchaseReturnsRouteWithChildren
   '/purchasing/receiving-discrepancies': typeof AppPurchasingReceivingDiscrepanciesRoute
+  '/purchasing/supplier-credits': typeof AppPurchasingSupplierCreditsRouteWithChildren
+  '/purchasing/supplier-payments': typeof AppPurchasingSupplierPaymentsRouteWithChildren
   '/sales/allocations': typeof AppSalesAllocationsRouteWithChildren
   '/sales/customer-prices': typeof AppSalesCustomerPricesRouteWithChildren
   '/sales/discounts': typeof AppSalesDiscountsRouteWithChildren
@@ -1046,6 +1119,10 @@ export interface FileRoutesByFullPath {
   '/purchasing/purchase-invoices/new': typeof AppPurchasingPurchaseInvoicesNewRoute
   '/purchasing/purchase-orders/$purchaseOrderId': typeof AppPurchasingPurchaseOrdersPurchaseOrderIdRoute
   '/purchasing/purchase-orders/new': typeof AppPurchasingPurchaseOrdersNewRoute
+  '/purchasing/purchase-returns/$purchaseReturnId': typeof AppPurchasingPurchaseReturnsPurchaseReturnIdRoute
+  '/purchasing/purchase-returns/new': typeof AppPurchasingPurchaseReturnsNewRoute
+  '/purchasing/supplier-payments/$paymentId': typeof AppPurchasingSupplierPaymentsPaymentIdRoute
+  '/purchasing/supplier-payments/new': typeof AppPurchasingSupplierPaymentsNewRoute
   '/sales/allocations/$salesOrderId': typeof AppSalesAllocationsSalesOrderIdRoute
   '/sales/customer-prices/$customerPriceId': typeof AppSalesCustomerPricesCustomerPriceIdRoute
   '/sales/customer-prices/new': typeof AppSalesCustomerPricesNewRoute
@@ -1083,6 +1160,9 @@ export interface FileRoutesByFullPath {
   '/purchasing/goods-receipts/': typeof AppPurchasingGoodsReceiptsIndexRoute
   '/purchasing/purchase-invoices/': typeof AppPurchasingPurchaseInvoicesIndexRoute
   '/purchasing/purchase-orders/': typeof AppPurchasingPurchaseOrdersIndexRoute
+  '/purchasing/purchase-returns/': typeof AppPurchasingPurchaseReturnsIndexRoute
+  '/purchasing/supplier-credits/': typeof AppPurchasingSupplierCreditsIndexRoute
+  '/purchasing/supplier-payments/': typeof AppPurchasingSupplierPaymentsIndexRoute
   '/sales/allocations/': typeof AppSalesAllocationsIndexRoute
   '/sales/customer-prices/': typeof AppSalesCustomerPricesIndexRoute
   '/sales/discounts/': typeof AppSalesDiscountsIndexRoute
@@ -1158,6 +1238,10 @@ export interface FileRoutesByTo {
   '/purchasing/purchase-invoices/new': typeof AppPurchasingPurchaseInvoicesNewRoute
   '/purchasing/purchase-orders/$purchaseOrderId': typeof AppPurchasingPurchaseOrdersPurchaseOrderIdRoute
   '/purchasing/purchase-orders/new': typeof AppPurchasingPurchaseOrdersNewRoute
+  '/purchasing/purchase-returns/$purchaseReturnId': typeof AppPurchasingPurchaseReturnsPurchaseReturnIdRoute
+  '/purchasing/purchase-returns/new': typeof AppPurchasingPurchaseReturnsNewRoute
+  '/purchasing/supplier-payments/$paymentId': typeof AppPurchasingSupplierPaymentsPaymentIdRoute
+  '/purchasing/supplier-payments/new': typeof AppPurchasingSupplierPaymentsNewRoute
   '/sales/allocations/$salesOrderId': typeof AppSalesAllocationsSalesOrderIdRoute
   '/sales/customer-prices/$customerPriceId': typeof AppSalesCustomerPricesCustomerPriceIdRoute
   '/sales/customer-prices/new': typeof AppSalesCustomerPricesNewRoute
@@ -1195,6 +1279,9 @@ export interface FileRoutesByTo {
   '/purchasing/goods-receipts': typeof AppPurchasingGoodsReceiptsIndexRoute
   '/purchasing/purchase-invoices': typeof AppPurchasingPurchaseInvoicesIndexRoute
   '/purchasing/purchase-orders': typeof AppPurchasingPurchaseOrdersIndexRoute
+  '/purchasing/purchase-returns': typeof AppPurchasingPurchaseReturnsIndexRoute
+  '/purchasing/supplier-credits': typeof AppPurchasingSupplierCreditsIndexRoute
+  '/purchasing/supplier-payments': typeof AppPurchasingSupplierPaymentsIndexRoute
   '/sales/allocations': typeof AppSalesAllocationsIndexRoute
   '/sales/customer-prices': typeof AppSalesCustomerPricesIndexRoute
   '/sales/discounts': typeof AppSalesDiscountsIndexRoute
@@ -1247,7 +1334,10 @@ export interface FileRoutesById {
   '/_app/purchasing/goods-receipts': typeof AppPurchasingGoodsReceiptsRouteWithChildren
   '/_app/purchasing/purchase-invoices': typeof AppPurchasingPurchaseInvoicesRouteWithChildren
   '/_app/purchasing/purchase-orders': typeof AppPurchasingPurchaseOrdersRouteWithChildren
+  '/_app/purchasing/purchase-returns': typeof AppPurchasingPurchaseReturnsRouteWithChildren
   '/_app/purchasing/receiving-discrepancies': typeof AppPurchasingReceivingDiscrepanciesRoute
+  '/_app/purchasing/supplier-credits': typeof AppPurchasingSupplierCreditsRouteWithChildren
+  '/_app/purchasing/supplier-payments': typeof AppPurchasingSupplierPaymentsRouteWithChildren
   '/_app/sales/allocations': typeof AppSalesAllocationsRouteWithChildren
   '/_app/sales/customer-prices': typeof AppSalesCustomerPricesRouteWithChildren
   '/_app/sales/discounts': typeof AppSalesDiscountsRouteWithChildren
@@ -1304,6 +1394,10 @@ export interface FileRoutesById {
   '/_app/purchasing/purchase-invoices/new': typeof AppPurchasingPurchaseInvoicesNewRoute
   '/_app/purchasing/purchase-orders/$purchaseOrderId': typeof AppPurchasingPurchaseOrdersPurchaseOrderIdRoute
   '/_app/purchasing/purchase-orders/new': typeof AppPurchasingPurchaseOrdersNewRoute
+  '/_app/purchasing/purchase-returns/$purchaseReturnId': typeof AppPurchasingPurchaseReturnsPurchaseReturnIdRoute
+  '/_app/purchasing/purchase-returns/new': typeof AppPurchasingPurchaseReturnsNewRoute
+  '/_app/purchasing/supplier-payments/$paymentId': typeof AppPurchasingSupplierPaymentsPaymentIdRoute
+  '/_app/purchasing/supplier-payments/new': typeof AppPurchasingSupplierPaymentsNewRoute
   '/_app/sales/allocations/$salesOrderId': typeof AppSalesAllocationsSalesOrderIdRoute
   '/_app/sales/customer-prices/$customerPriceId': typeof AppSalesCustomerPricesCustomerPriceIdRoute
   '/_app/sales/customer-prices/new': typeof AppSalesCustomerPricesNewRoute
@@ -1341,6 +1435,9 @@ export interface FileRoutesById {
   '/_app/purchasing/goods-receipts/': typeof AppPurchasingGoodsReceiptsIndexRoute
   '/_app/purchasing/purchase-invoices/': typeof AppPurchasingPurchaseInvoicesIndexRoute
   '/_app/purchasing/purchase-orders/': typeof AppPurchasingPurchaseOrdersIndexRoute
+  '/_app/purchasing/purchase-returns/': typeof AppPurchasingPurchaseReturnsIndexRoute
+  '/_app/purchasing/supplier-credits/': typeof AppPurchasingSupplierCreditsIndexRoute
+  '/_app/purchasing/supplier-payments/': typeof AppPurchasingSupplierPaymentsIndexRoute
   '/_app/sales/allocations/': typeof AppSalesAllocationsIndexRoute
   '/_app/sales/customer-prices/': typeof AppSalesCustomerPricesIndexRoute
   '/_app/sales/discounts/': typeof AppSalesDiscountsIndexRoute
@@ -1393,7 +1490,10 @@ export interface FileRouteTypes {
     | '/purchasing/goods-receipts'
     | '/purchasing/purchase-invoices'
     | '/purchasing/purchase-orders'
+    | '/purchasing/purchase-returns'
     | '/purchasing/receiving-discrepancies'
+    | '/purchasing/supplier-credits'
+    | '/purchasing/supplier-payments'
     | '/sales/allocations'
     | '/sales/customer-prices'
     | '/sales/discounts'
@@ -1450,6 +1550,10 @@ export interface FileRouteTypes {
     | '/purchasing/purchase-invoices/new'
     | '/purchasing/purchase-orders/$purchaseOrderId'
     | '/purchasing/purchase-orders/new'
+    | '/purchasing/purchase-returns/$purchaseReturnId'
+    | '/purchasing/purchase-returns/new'
+    | '/purchasing/supplier-payments/$paymentId'
+    | '/purchasing/supplier-payments/new'
     | '/sales/allocations/$salesOrderId'
     | '/sales/customer-prices/$customerPriceId'
     | '/sales/customer-prices/new'
@@ -1487,6 +1591,9 @@ export interface FileRouteTypes {
     | '/purchasing/goods-receipts/'
     | '/purchasing/purchase-invoices/'
     | '/purchasing/purchase-orders/'
+    | '/purchasing/purchase-returns/'
+    | '/purchasing/supplier-credits/'
+    | '/purchasing/supplier-payments/'
     | '/sales/allocations/'
     | '/sales/customer-prices/'
     | '/sales/discounts/'
@@ -1562,6 +1669,10 @@ export interface FileRouteTypes {
     | '/purchasing/purchase-invoices/new'
     | '/purchasing/purchase-orders/$purchaseOrderId'
     | '/purchasing/purchase-orders/new'
+    | '/purchasing/purchase-returns/$purchaseReturnId'
+    | '/purchasing/purchase-returns/new'
+    | '/purchasing/supplier-payments/$paymentId'
+    | '/purchasing/supplier-payments/new'
     | '/sales/allocations/$salesOrderId'
     | '/sales/customer-prices/$customerPriceId'
     | '/sales/customer-prices/new'
@@ -1599,6 +1710,9 @@ export interface FileRouteTypes {
     | '/purchasing/goods-receipts'
     | '/purchasing/purchase-invoices'
     | '/purchasing/purchase-orders'
+    | '/purchasing/purchase-returns'
+    | '/purchasing/supplier-credits'
+    | '/purchasing/supplier-payments'
     | '/sales/allocations'
     | '/sales/customer-prices'
     | '/sales/discounts'
@@ -1650,7 +1764,10 @@ export interface FileRouteTypes {
     | '/_app/purchasing/goods-receipts'
     | '/_app/purchasing/purchase-invoices'
     | '/_app/purchasing/purchase-orders'
+    | '/_app/purchasing/purchase-returns'
     | '/_app/purchasing/receiving-discrepancies'
+    | '/_app/purchasing/supplier-credits'
+    | '/_app/purchasing/supplier-payments'
     | '/_app/sales/allocations'
     | '/_app/sales/customer-prices'
     | '/_app/sales/discounts'
@@ -1707,6 +1824,10 @@ export interface FileRouteTypes {
     | '/_app/purchasing/purchase-invoices/new'
     | '/_app/purchasing/purchase-orders/$purchaseOrderId'
     | '/_app/purchasing/purchase-orders/new'
+    | '/_app/purchasing/purchase-returns/$purchaseReturnId'
+    | '/_app/purchasing/purchase-returns/new'
+    | '/_app/purchasing/supplier-payments/$paymentId'
+    | '/_app/purchasing/supplier-payments/new'
     | '/_app/sales/allocations/$salesOrderId'
     | '/_app/sales/customer-prices/$customerPriceId'
     | '/_app/sales/customer-prices/new'
@@ -1744,6 +1865,9 @@ export interface FileRouteTypes {
     | '/_app/purchasing/goods-receipts/'
     | '/_app/purchasing/purchase-invoices/'
     | '/_app/purchasing/purchase-orders/'
+    | '/_app/purchasing/purchase-returns/'
+    | '/_app/purchasing/supplier-credits/'
+    | '/_app/purchasing/supplier-payments/'
     | '/_app/sales/allocations/'
     | '/_app/sales/customer-prices/'
     | '/_app/sales/discounts/'
@@ -2050,11 +2174,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPurchasingPurchaseOrdersRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/purchasing/purchase-returns': {
+      id: '/_app/purchasing/purchase-returns'
+      path: '/purchasing/purchase-returns'
+      fullPath: '/purchasing/purchase-returns'
+      preLoaderRoute: typeof AppPurchasingPurchaseReturnsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/purchasing/receiving-discrepancies': {
       id: '/_app/purchasing/receiving-discrepancies'
       path: '/purchasing/receiving-discrepancies'
       fullPath: '/purchasing/receiving-discrepancies'
       preLoaderRoute: typeof AppPurchasingReceivingDiscrepanciesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/purchasing/supplier-credits': {
+      id: '/_app/purchasing/supplier-credits'
+      path: '/purchasing/supplier-credits'
+      fullPath: '/purchasing/supplier-credits'
+      preLoaderRoute: typeof AppPurchasingSupplierCreditsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/purchasing/supplier-payments': {
+      id: '/_app/purchasing/supplier-payments'
+      path: '/purchasing/supplier-payments'
+      fullPath: '/purchasing/supplier-payments'
+      preLoaderRoute: typeof AppPurchasingSupplierPaymentsRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/sales/allocations': {
@@ -2630,6 +2775,55 @@ declare module '@tanstack/react-router' {
       fullPath: '/purchasing/purchase-orders/new'
       preLoaderRoute: typeof AppPurchasingPurchaseOrdersNewRouteImport
       parentRoute: typeof AppPurchasingPurchaseOrdersRoute
+    }
+    '/_app/purchasing/purchase-returns/': {
+      id: '/_app/purchasing/purchase-returns/'
+      path: '/'
+      fullPath: '/purchasing/purchase-returns/'
+      preLoaderRoute: typeof AppPurchasingPurchaseReturnsIndexRouteImport
+      parentRoute: typeof AppPurchasingPurchaseReturnsRoute
+    }
+    '/_app/purchasing/purchase-returns/$purchaseReturnId': {
+      id: '/_app/purchasing/purchase-returns/$purchaseReturnId'
+      path: '/$purchaseReturnId'
+      fullPath: '/purchasing/purchase-returns/$purchaseReturnId'
+      preLoaderRoute: typeof AppPurchasingPurchaseReturnsPurchaseReturnIdRouteImport
+      parentRoute: typeof AppPurchasingPurchaseReturnsRoute
+    }
+    '/_app/purchasing/purchase-returns/new': {
+      id: '/_app/purchasing/purchase-returns/new'
+      path: '/new'
+      fullPath: '/purchasing/purchase-returns/new'
+      preLoaderRoute: typeof AppPurchasingPurchaseReturnsNewRouteImport
+      parentRoute: typeof AppPurchasingPurchaseReturnsRoute
+    }
+    '/_app/purchasing/supplier-credits/': {
+      id: '/_app/purchasing/supplier-credits/'
+      path: '/'
+      fullPath: '/purchasing/supplier-credits/'
+      preLoaderRoute: typeof AppPurchasingSupplierCreditsIndexRouteImport
+      parentRoute: typeof AppPurchasingSupplierCreditsRoute
+    }
+    '/_app/purchasing/supplier-payments/': {
+      id: '/_app/purchasing/supplier-payments/'
+      path: '/'
+      fullPath: '/purchasing/supplier-payments/'
+      preLoaderRoute: typeof AppPurchasingSupplierPaymentsIndexRouteImport
+      parentRoute: typeof AppPurchasingSupplierPaymentsRoute
+    }
+    '/_app/purchasing/supplier-payments/$paymentId': {
+      id: '/_app/purchasing/supplier-payments/$paymentId'
+      path: '/$paymentId'
+      fullPath: '/purchasing/supplier-payments/$paymentId'
+      preLoaderRoute: typeof AppPurchasingSupplierPaymentsPaymentIdRouteImport
+      parentRoute: typeof AppPurchasingSupplierPaymentsRoute
+    }
+    '/_app/purchasing/supplier-payments/new': {
+      id: '/_app/purchasing/supplier-payments/new'
+      path: '/new'
+      fullPath: '/purchasing/supplier-payments/new'
+      preLoaderRoute: typeof AppPurchasingSupplierPaymentsNewRouteImport
+      parentRoute: typeof AppPurchasingSupplierPaymentsRoute
     }
     '/_app/sales/allocations/': {
       id: '/_app/sales/allocations/'
@@ -3212,6 +3406,62 @@ const AppPurchasingPurchaseOrdersRouteWithChildren =
     AppPurchasingPurchaseOrdersRouteChildren,
   )
 
+interface AppPurchasingPurchaseReturnsRouteChildren {
+  AppPurchasingPurchaseReturnsPurchaseReturnIdRoute: typeof AppPurchasingPurchaseReturnsPurchaseReturnIdRoute
+  AppPurchasingPurchaseReturnsNewRoute: typeof AppPurchasingPurchaseReturnsNewRoute
+  AppPurchasingPurchaseReturnsIndexRoute: typeof AppPurchasingPurchaseReturnsIndexRoute
+}
+
+const AppPurchasingPurchaseReturnsRouteChildren: AppPurchasingPurchaseReturnsRouteChildren =
+  {
+    AppPurchasingPurchaseReturnsPurchaseReturnIdRoute:
+      AppPurchasingPurchaseReturnsPurchaseReturnIdRoute,
+    AppPurchasingPurchaseReturnsNewRoute: AppPurchasingPurchaseReturnsNewRoute,
+    AppPurchasingPurchaseReturnsIndexRoute:
+      AppPurchasingPurchaseReturnsIndexRoute,
+  }
+
+const AppPurchasingPurchaseReturnsRouteWithChildren =
+  AppPurchasingPurchaseReturnsRoute._addFileChildren(
+    AppPurchasingPurchaseReturnsRouteChildren,
+  )
+
+interface AppPurchasingSupplierCreditsRouteChildren {
+  AppPurchasingSupplierCreditsIndexRoute: typeof AppPurchasingSupplierCreditsIndexRoute
+}
+
+const AppPurchasingSupplierCreditsRouteChildren: AppPurchasingSupplierCreditsRouteChildren =
+  {
+    AppPurchasingSupplierCreditsIndexRoute:
+      AppPurchasingSupplierCreditsIndexRoute,
+  }
+
+const AppPurchasingSupplierCreditsRouteWithChildren =
+  AppPurchasingSupplierCreditsRoute._addFileChildren(
+    AppPurchasingSupplierCreditsRouteChildren,
+  )
+
+interface AppPurchasingSupplierPaymentsRouteChildren {
+  AppPurchasingSupplierPaymentsPaymentIdRoute: typeof AppPurchasingSupplierPaymentsPaymentIdRoute
+  AppPurchasingSupplierPaymentsNewRoute: typeof AppPurchasingSupplierPaymentsNewRoute
+  AppPurchasingSupplierPaymentsIndexRoute: typeof AppPurchasingSupplierPaymentsIndexRoute
+}
+
+const AppPurchasingSupplierPaymentsRouteChildren: AppPurchasingSupplierPaymentsRouteChildren =
+  {
+    AppPurchasingSupplierPaymentsPaymentIdRoute:
+      AppPurchasingSupplierPaymentsPaymentIdRoute,
+    AppPurchasingSupplierPaymentsNewRoute:
+      AppPurchasingSupplierPaymentsNewRoute,
+    AppPurchasingSupplierPaymentsIndexRoute:
+      AppPurchasingSupplierPaymentsIndexRoute,
+  }
+
+const AppPurchasingSupplierPaymentsRouteWithChildren =
+  AppPurchasingSupplierPaymentsRoute._addFileChildren(
+    AppPurchasingSupplierPaymentsRouteChildren,
+  )
+
 interface AppSalesAllocationsRouteChildren {
   AppSalesAllocationsSalesOrderIdRoute: typeof AppSalesAllocationsSalesOrderIdRoute
   AppSalesAllocationsIndexRoute: typeof AppSalesAllocationsIndexRoute
@@ -3340,7 +3590,10 @@ interface AppRouteChildren {
   AppPurchasingGoodsReceiptsRoute: typeof AppPurchasingGoodsReceiptsRouteWithChildren
   AppPurchasingPurchaseInvoicesRoute: typeof AppPurchasingPurchaseInvoicesRouteWithChildren
   AppPurchasingPurchaseOrdersRoute: typeof AppPurchasingPurchaseOrdersRouteWithChildren
+  AppPurchasingPurchaseReturnsRoute: typeof AppPurchasingPurchaseReturnsRouteWithChildren
   AppPurchasingReceivingDiscrepanciesRoute: typeof AppPurchasingReceivingDiscrepanciesRoute
+  AppPurchasingSupplierCreditsRoute: typeof AppPurchasingSupplierCreditsRouteWithChildren
+  AppPurchasingSupplierPaymentsRoute: typeof AppPurchasingSupplierPaymentsRouteWithChildren
   AppSalesAllocationsRoute: typeof AppSalesAllocationsRouteWithChildren
   AppSalesCustomerPricesRoute: typeof AppSalesCustomerPricesRouteWithChildren
   AppSalesDiscountsRoute: typeof AppSalesDiscountsRouteWithChildren
@@ -3396,8 +3649,14 @@ const AppRouteChildren: AppRouteChildren = {
     AppPurchasingPurchaseInvoicesRouteWithChildren,
   AppPurchasingPurchaseOrdersRoute:
     AppPurchasingPurchaseOrdersRouteWithChildren,
+  AppPurchasingPurchaseReturnsRoute:
+    AppPurchasingPurchaseReturnsRouteWithChildren,
   AppPurchasingReceivingDiscrepanciesRoute:
     AppPurchasingReceivingDiscrepanciesRoute,
+  AppPurchasingSupplierCreditsRoute:
+    AppPurchasingSupplierCreditsRouteWithChildren,
+  AppPurchasingSupplierPaymentsRoute:
+    AppPurchasingSupplierPaymentsRouteWithChildren,
   AppSalesAllocationsRoute: AppSalesAllocationsRouteWithChildren,
   AppSalesCustomerPricesRoute: AppSalesCustomerPricesRouteWithChildren,
   AppSalesDiscountsRoute: AppSalesDiscountsRouteWithChildren,

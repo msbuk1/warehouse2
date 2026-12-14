@@ -15,6 +15,14 @@ function PurchaseInvoiceRoute() {
     <PurchaseInvoiceDetailPage
       purchaseInvoiceId={purchaseInvoiceId}
       canVoid={auth.hasPermission(session, "purchasing:invoice:void")}
+      canViewPayments={auth.hasPermission(
+        session,
+        "purchasing:payment:view",
+      )}
+      canReturnGoods={auth.hasPermission(
+        session,
+        "purchasing:return:create",
+      )}
     />
   );
 }

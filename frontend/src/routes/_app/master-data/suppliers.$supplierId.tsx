@@ -40,6 +40,10 @@ function EditSupplierRoute() {
         session,
         "documents:design:edit",
       )}
+      canViewPerformance={auth.hasPermission(
+        session,
+        "purchasing:performance:view",
+      )}
     />
   );
 }

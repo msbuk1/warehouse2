@@ -3052,6 +3052,161 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List payments */
+        get: operations["list_payments_api_v1_payments_get"];
+        put?: never;
+        /** Post a supplier payment */
+        post: operations["create_payment_api_v1_payments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/{payment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one payment */
+        get: operations["get_payment_api_v1_payments__payment_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/{payment_id}/reverse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reverse a posted payment */
+        post: operations["reverse_payment_api_v1_payments__payment_id__reverse_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/party-credits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List party credits on account */
+        get: operations["list_party_credits_api_v1_party_credits_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/party-credits/{party_credit_id}/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apply held supplier credit to an invoice */
+        post: operations["apply_party_credit_api_v1_party_credits__party_credit_id__apply_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-returns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List purchase returns */
+        get: operations["list_purchase_returns_api_v1_purchase_returns_get"];
+        put?: never;
+        /** Post a purchase return */
+        post: operations["create_purchase_return_api_v1_purchase_returns_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-returns/{purchase_return_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one purchase return */
+        get: operations["get_purchase_return_api_v1_purchase_returns__purchase_return_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-returns/{purchase_return_id}/reverse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reverse a posted purchase return */
+        post: operations["reverse_purchase_return_api_v1_purchase_returns__purchase_return_id__reverse_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers/{supplier_id}/performance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Derived supplier performance */
+        get: operations["get_supplier_performance_api_v1_suppliers__supplier_id__performance_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/price-lists": {
         parameters: {
             query?: never;
@@ -4995,6 +5150,147 @@ export interface components {
             is_active?: boolean | null;
         };
         /**
+         * DebitNoteLineOut
+         * @description One debit-note line mirroring its purchase-return line (X-27).
+         */
+        DebitNoteLineOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Line Number */
+            line_number: number;
+            /**
+             * Purchase Return Line Id
+             * Format: uuid
+             */
+            purchase_return_line_id: string;
+            /**
+             * Goods Receipt Line Id
+             * Format: uuid
+             */
+            goods_receipt_line_id: string;
+            /**
+             * Purchase Invoice Line Id
+             * Format: uuid
+             */
+            purchase_invoice_line_id: string;
+            /**
+             * Purchase Invoice Id
+             * Format: uuid
+             */
+            purchase_invoice_id: string;
+            /**
+             * Purchase Order Line Id
+             * Format: uuid
+             */
+            purchase_order_line_id: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Product Sku */
+            product_sku: string;
+            /** Product Description */
+            product_description: string;
+            /** Quantity */
+            quantity: string;
+            /** Invoice Unit Cost */
+            invoice_unit_cost: string;
+            /** Receipt Unit Cost */
+            receipt_unit_cost: string;
+            /** Net Amount */
+            net_amount: string;
+            /** Vat Code Id */
+            vat_code_id: string | null;
+            /** Vat Rate Pct */
+            vat_rate_pct: string;
+            /** Vat Amount */
+            vat_amount: string;
+            /** Gross Amount */
+            gross_amount: string;
+            /** Inventory Amount */
+            inventory_amount: string;
+            /** Price Variance Amount */
+            price_variance_amount: string;
+        };
+        /**
+         * DebitNoteOut
+         * @description The debit note issued with a purchase return (R2R-26).
+         */
+        DebitNoteOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Document Type */
+            document_type: string;
+            /** Document Number */
+            document_number: string;
+            /** Status */
+            status: string;
+            /** Status Label */
+            status_label: string;
+            /** Version */
+            version: number;
+            /**
+             * Purchase Return Id
+             * Format: uuid
+             */
+            purchase_return_id: string;
+            /**
+             * Purchase Invoice Id
+             * Format: uuid
+             */
+            purchase_invoice_id: string;
+            /**
+             * Supplier Id
+             * Format: uuid
+             */
+            supplier_id: string;
+            /**
+             * Document Date
+             * Format: date
+             */
+            document_date: string;
+            /**
+             * Accounting Date
+             * Format: date
+             */
+            accounting_date: string;
+            /** Is Late */
+            is_late: boolean;
+            /** Net Total */
+            net_total: string;
+            /** Vat Total */
+            vat_total: string;
+            /** Grand Total */
+            grand_total: string;
+            /** Inventory Total */
+            inventory_total: string;
+            /** Ppv Total */
+            ppv_total: string;
+            /** Journal Entry Id */
+            journal_entry_id: string | null;
+            /** Reversal Journal Entry Id */
+            reversal_journal_entry_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Lines */
+            lines?: components["schemas"]["DebitNoteLineOut"][];
+        };
+        /**
          * DeterminationRuleCreateRequest
          * @description Create a determination rule (dimension must be allowed for the role).
          */
@@ -5008,7 +5304,7 @@ export interface components {
              * Role
              * @enum {string}
              */
-            role: "INVENTORY" | "COGS" | "SALES_REVENUE" | "SALES_RETURNS" | "PURCHASE_EXPENSE" | "PURCHASE_RETURNS" | "GRNI" | "PURCHASE_PRICE_VARIANCE" | "STOCK_ADJUSTMENT_EXPENSE" | "AR_CONTROL" | "AP_CONTROL" | "VAT_OUTPUT" | "VAT_INPUT" | "VAT_CLEARING" | "YEAR_END_CLEARING" | "BANK_CHARGES" | "INTEREST" | "WRITE_OFF" | "FREIGHT_IN" | "FREIGHT_OUT";
+            role: "INVENTORY" | "COGS" | "SALES_REVENUE" | "SALES_RETURNS" | "PURCHASE_EXPENSE" | "PURCHASE_RETURNS" | "GRNI" | "PURCHASE_PRICE_VARIANCE" | "STOCK_ADJUSTMENT_EXPENSE" | "AR_CONTROL" | "AP_CONTROL" | "VAT_OUTPUT" | "VAT_INPUT" | "VAT_CLEARING" | "YEAR_END_CLEARING" | "BANK_CHARGES" | "BANK" | "INTEREST" | "WRITE_OFF" | "FREIGHT_IN" | "FREIGHT_OUT";
             /**
              * Account Id
              * Format: uuid
@@ -5121,7 +5417,7 @@ export interface components {
             /** Transaction Type */
             transaction_type?: ("GENERIC" | "GOODS_RECEIPT" | "SHIPMENT" | "STOCK_ADJUSTMENT" | "PURCHASE_INVOICE" | "SALES_INVOICE" | "PAYMENT" | "MANUAL_JOURNAL") | null;
             /** Role */
-            role?: ("INVENTORY" | "COGS" | "SALES_REVENUE" | "SALES_RETURNS" | "PURCHASE_EXPENSE" | "PURCHASE_RETURNS" | "GRNI" | "PURCHASE_PRICE_VARIANCE" | "STOCK_ADJUSTMENT_EXPENSE" | "AR_CONTROL" | "AP_CONTROL" | "VAT_OUTPUT" | "VAT_INPUT" | "VAT_CLEARING" | "YEAR_END_CLEARING" | "BANK_CHARGES" | "INTEREST" | "WRITE_OFF" | "FREIGHT_IN" | "FREIGHT_OUT") | null;
+            role?: ("INVENTORY" | "COGS" | "SALES_REVENUE" | "SALES_RETURNS" | "PURCHASE_EXPENSE" | "PURCHASE_RETURNS" | "GRNI" | "PURCHASE_PRICE_VARIANCE" | "STOCK_ADJUSTMENT_EXPENSE" | "AR_CONTROL" | "AP_CONTROL" | "VAT_OUTPUT" | "VAT_INPUT" | "VAT_CLEARING" | "YEAR_END_CLEARING" | "BANK_CHARGES" | "BANK" | "INTEREST" | "WRITE_OFF" | "FREIGHT_IN" | "FREIGHT_OUT") | null;
             /** Account Id */
             account_id?: string | null;
             /** Warehouse Id */
@@ -7185,6 +7481,242 @@ export interface components {
             pagination: components["schemas"]["PageMeta"];
         };
         /**
+         * PartyCreditApplyOut
+         * @description Result of applying held credit: updated credit plus invoice effect.
+         */
+        PartyCreditApplyOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Status */
+            status: string;
+            /** Amount */
+            amount: string;
+            /** Applied Amount */
+            applied_amount: string;
+            /** Remaining Amount */
+            remaining_amount: string;
+            /**
+             * Allocation Id
+             * Format: uuid
+             */
+            allocation_id: string;
+            /**
+             * Purchase Invoice Id
+             * Format: uuid
+             */
+            purchase_invoice_id: string;
+            /** Invoice Status */
+            invoice_status: string;
+            /** Invoice Open Balance */
+            invoice_open_balance: string;
+        };
+        /**
+         * PartyCreditApplyRequest
+         * @description Apply held supplier credit to one purchase invoice (DEC-17).
+         */
+        PartyCreditApplyRequest: {
+            /**
+             * Purchase Invoice Id
+             * Format: uuid
+             */
+            purchase_invoice_id: string;
+            /** Amount */
+            amount: number | string;
+        };
+        /**
+         * PartyCreditOut
+         * @description Held credit on account with its drawn-down remainder.
+         */
+        PartyCreditOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Party Type */
+            party_type: string;
+            /** Supplier Id */
+            supplier_id: string | null;
+            /** Customer Id */
+            customer_id: string | null;
+            /** Status */
+            status: string;
+            /** Version */
+            version: number;
+            /** Amount */
+            amount: string;
+            /** Applied Amount */
+            applied_amount: string;
+            /** Remaining Amount */
+            remaining_amount: string;
+            /** Source Payment Id */
+            source_payment_id: string | null;
+            /** Reference */
+            reference: string | null;
+            /** Created By */
+            created_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * PartyCreditPageOut
+         * @description List envelope for party credits.
+         */
+        PartyCreditPageOut: {
+            /** Data */
+            data: components["schemas"]["PartyCreditOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
+        /**
+         * PaymentAllocationOut
+         * @description One allocation row with its sourcing and live/reversed state.
+         */
+        PaymentAllocationOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Payment Id */
+            payment_id: string | null;
+            /** Party Credit Id */
+            party_credit_id: string | null;
+            /**
+             * Purchase Invoice Id
+             * Format: uuid
+             */
+            purchase_invoice_id: string;
+            /** Source Type */
+            source_type: string;
+            /** Amount */
+            amount: string;
+            /** Status */
+            status: string;
+            /** Reversed By */
+            reversed_by: string | null;
+            /** Reversed At */
+            reversed_at: string | null;
+        };
+        /**
+         * PaymentAllocationRequest
+         * @description Allocate part of a payment (or held credit) to one invoice.
+         */
+        PaymentAllocationRequest: {
+            /**
+             * Purchase Invoice Id
+             * Format: uuid
+             */
+            purchase_invoice_id: string;
+            /** Amount */
+            amount: number | string;
+            /** Party Credit Id */
+            party_credit_id?: string | null;
+        };
+        /**
+         * PaymentCreateRequest
+         * @description Post a supplier payment, optionally allocated and/or flagged prepaid.
+         */
+        PaymentCreateRequest: {
+            /**
+             * Supplier Id
+             * Format: uuid
+             */
+            supplier_id: string;
+            /**
+             * Payment Method Id
+             * Format: uuid
+             */
+            payment_method_id: string;
+            /** Amount */
+            amount: number | string;
+            /** Document Date */
+            document_date?: string | null;
+            /** Reference */
+            reference?: string | null;
+            /**
+             * Is Prepayment
+             * @default false
+             */
+            is_prepayment: boolean;
+            /** Allocations */
+            allocations?: components["schemas"]["PaymentAllocationRequest"][];
+        };
+        /**
+         * PaymentListOut
+         * @description One list row: header and amounts (no allocations).
+         */
+        PaymentListOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Document Number */
+            document_number: string;
+            /** Status */
+            status: string;
+            /** Status Label */
+            status_label: string;
+            /** Version */
+            version: number;
+            /** Payment Type */
+            payment_type: string;
+            /** Party Type */
+            party_type: string;
+            /** Source Type */
+            source_type: string;
+            /** Supplier Id */
+            supplier_id: string | null;
+            /**
+             * Payment Method Id
+             * Format: uuid
+             */
+            payment_method_id: string;
+            /** Amount */
+            amount: string;
+            /** Allocated Amount */
+            allocated_amount: string;
+            /** Unallocated Amount */
+            unallocated_amount: string;
+            /** Is Prepayment */
+            is_prepayment: boolean;
+            /**
+             * Document Date
+             * Format: date
+             */
+            document_date: string;
+            /**
+             * Accounting Date
+             * Format: date
+             */
+            accounting_date: string;
+            /** Is Late */
+            is_late: boolean;
+            /** Journal Entry Id */
+            journal_entry_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
          * PaymentMethodCreateRequest
          * @description Create a payment method.
          */
@@ -7243,6 +7775,113 @@ export interface components {
             name?: string | null;
             /** Is Active */
             is_active?: boolean | null;
+        };
+        /**
+         * PaymentOut
+         * @description A posted payment with allocations, dates and journal links.
+         */
+        PaymentOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Document Type */
+            document_type: string;
+            /** Document Number */
+            document_number: string;
+            /** Status */
+            status: string;
+            /** Status Label */
+            status_label: string;
+            /** Version */
+            version: number;
+            /** Currency Code */
+            currency_code: string;
+            /** Payment Type */
+            payment_type: string;
+            /** Party Type */
+            party_type: string;
+            /** Source Type */
+            source_type: string;
+            /** Supplier Id */
+            supplier_id: string | null;
+            /** Customer Id */
+            customer_id: string | null;
+            /**
+             * Payment Method Id
+             * Format: uuid
+             */
+            payment_method_id: string;
+            /** Ap Gl Account Id */
+            ap_gl_account_id: string | null;
+            /** Bank Gl Account Id */
+            bank_gl_account_id: string | null;
+            /** Amount */
+            amount: string;
+            /** Allocated Amount */
+            allocated_amount: string;
+            /** Unallocated Amount */
+            unallocated_amount: string;
+            /** Is Prepayment */
+            is_prepayment: boolean;
+            /** Reference */
+            reference: string | null;
+            /**
+             * Document Date
+             * Format: date
+             */
+            document_date: string;
+            /**
+             * Accounting Date
+             * Format: date
+             */
+            accounting_date: string;
+            /** Is Late */
+            is_late: boolean;
+            /** Journal Entry Id */
+            journal_entry_id: string | null;
+            /** Reversal Journal Entry Id */
+            reversal_journal_entry_id: string | null;
+            /** Party Credit Id */
+            party_credit_id?: string | null;
+            /** Reversed By */
+            reversed_by: string | null;
+            /** Reversed At */
+            reversed_at: string | null;
+            /** Reversal Reason */
+            reversal_reason: string | null;
+            /** Created By */
+            created_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Allocations */
+            allocations?: components["schemas"]["PaymentAllocationOut"][];
+        };
+        /**
+         * PaymentPageOut
+         * @description List envelope for payments.
+         */
+        PaymentPageOut: {
+            /** Data */
+            data: components["schemas"]["PaymentListOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
+        /**
+         * PaymentReverseRequest
+         * @description Reverse a posted payment; the reason is optional and audited.
+         */
+        PaymentReverseRequest: {
+            /** Reason */
+            reason?: string | null;
         };
         /**
          * PaymentTermCreateRequest
@@ -8942,6 +9581,294 @@ export interface components {
             charges?: components["schemas"]["PurchaseOrderChargeRequest"][] | null;
         };
         /**
+         * PurchaseReturnCreateRequest
+         * @description Post a purchase return (stock OUT) with its debit note.
+         */
+        PurchaseReturnCreateRequest: {
+            /** Lines */
+            lines: components["schemas"]["PurchaseReturnLineRequest"][];
+            /** Document Date */
+            document_date?: string | null;
+            /** Reference */
+            reference?: string | null;
+        };
+        /**
+         * PurchaseReturnLineOut
+         * @description One return line with lineage, original costs and PPV difference.
+         */
+        PurchaseReturnLineOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Line Number */
+            line_number: number;
+            /**
+             * Goods Receipt Line Id
+             * Format: uuid
+             */
+            goods_receipt_line_id: string;
+            /**
+             * Purchase Invoice Line Id
+             * Format: uuid
+             */
+            purchase_invoice_line_id: string;
+            /**
+             * Purchase Order Line Id
+             * Format: uuid
+             */
+            purchase_order_line_id: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Product Sku */
+            product_sku: string;
+            /** Product Description */
+            product_description: string;
+            /** Product Type Code */
+            product_type_code: string;
+            /**
+             * Uom Id
+             * Format: uuid
+             */
+            uom_id: string;
+            /** Uom Code */
+            uom_code: string;
+            /** Quantity */
+            quantity: string;
+            /** Invoice Unit Cost */
+            invoice_unit_cost: string;
+            /** Receipt Unit Cost */
+            receipt_unit_cost: string;
+            /** Net Amount */
+            net_amount: string;
+            /** Vat Code Id */
+            vat_code_id: string | null;
+            /** Vat Rate Pct */
+            vat_rate_pct: string;
+            /** Vat Amount */
+            vat_amount: string;
+            /** Gross Amount */
+            gross_amount: string;
+            /** Inventory Amount */
+            inventory_amount: string;
+            /** Price Variance Amount */
+            price_variance_amount: string;
+            /** Location Id */
+            location_id: string | null;
+            /** Lot Id */
+            lot_id: string | null;
+            /** Lot Number */
+            lot_number: string | null;
+            /** Serial Number */
+            serial_number: string | null;
+        };
+        /**
+         * PurchaseReturnLineRequest
+         * @description One returned line against original receipt + invoice lines (X-27).
+         */
+        PurchaseReturnLineRequest: {
+            /**
+             * Goods Receipt Line Id
+             * Format: uuid
+             */
+            goods_receipt_line_id: string;
+            /**
+             * Purchase Invoice Line Id
+             * Format: uuid
+             */
+            purchase_invoice_line_id: string;
+            /** Quantity */
+            quantity: number | string;
+            /** Location Id */
+            location_id?: string | null;
+            /** Lot Id */
+            lot_id?: string | null;
+        };
+        /**
+         * PurchaseReturnListOut
+         * @description One list row: header and totals (no lines).
+         */
+        PurchaseReturnListOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Document Number */
+            document_number: string;
+            /** Status */
+            status: string;
+            /** Status Label */
+            status_label: string;
+            /** Version */
+            version: number;
+            /**
+             * Purchase Order Id
+             * Format: uuid
+             */
+            purchase_order_id: string;
+            /**
+             * Purchase Invoice Id
+             * Format: uuid
+             */
+            purchase_invoice_id: string;
+            /**
+             * Supplier Id
+             * Format: uuid
+             */
+            supplier_id: string;
+            /**
+             * Document Date
+             * Format: date
+             */
+            document_date: string;
+            /**
+             * Accounting Date
+             * Format: date
+             */
+            accounting_date: string;
+            /** Is Late */
+            is_late: boolean;
+            /** Total Quantity */
+            total_quantity: string;
+            /** Grand Total */
+            grand_total: string;
+            /** Ppv Total */
+            ppv_total: string;
+            /** Journal Entry Id */
+            journal_entry_id: string | null;
+            /** Debit Note Id */
+            debit_note_id?: string | null;
+            /** Debit Note Number */
+            debit_note_number?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * PurchaseReturnOut
+         * @description A posted purchase return with lines and its debit note.
+         */
+        PurchaseReturnOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Document Type */
+            document_type: string;
+            /** Document Number */
+            document_number: string;
+            /** Status */
+            status: string;
+            /** Status Label */
+            status_label: string;
+            /** Version */
+            version: number;
+            /** Currency Code */
+            currency_code: string;
+            /**
+             * Purchase Order Id
+             * Format: uuid
+             */
+            purchase_order_id: string;
+            /**
+             * Purchase Invoice Id
+             * Format: uuid
+             */
+            purchase_invoice_id: string;
+            /**
+             * Supplier Id
+             * Format: uuid
+             */
+            supplier_id: string;
+            /** Warehouse Id */
+            warehouse_id: string | null;
+            /** Reference */
+            reference: string | null;
+            /**
+             * Document Date
+             * Format: date
+             */
+            document_date: string;
+            /**
+             * Accounting Date
+             * Format: date
+             */
+            accounting_date: string;
+            /** Is Late */
+            is_late: boolean;
+            /** Total Quantity */
+            total_quantity: string;
+            /** Net Total */
+            net_total: string;
+            /** Vat Total */
+            vat_total: string;
+            /** Grand Total */
+            grand_total: string;
+            /** Inventory Total */
+            inventory_total: string;
+            /** Ppv Total */
+            ppv_total: string;
+            /** Stock Document Id */
+            stock_document_id: string | null;
+            /** Journal Entry Id */
+            journal_entry_id: string | null;
+            /** Reversal Stock Document Id */
+            reversal_stock_document_id: string | null;
+            /** Reversal Journal Entry Id */
+            reversal_journal_entry_id: string | null;
+            /** Reversed By */
+            reversed_by: string | null;
+            /** Reversed At */
+            reversed_at: string | null;
+            /** Reversal Reason */
+            reversal_reason: string | null;
+            /** Created By */
+            created_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Lines */
+            lines?: components["schemas"]["PurchaseReturnLineOut"][];
+            debit_note?: components["schemas"]["DebitNoteOut"] | null;
+        };
+        /**
+         * PurchaseReturnPageOut
+         * @description List envelope for purchase returns.
+         */
+        PurchaseReturnPageOut: {
+            /** Data */
+            data: components["schemas"]["PurchaseReturnListOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
+        /**
+         * PurchaseReturnReverseRequest
+         * @description Reverse a posted purchase return; the reason is optional and audited.
+         */
+        PurchaseReturnReverseRequest: {
+            /** Reason */
+            reason?: string | null;
+        };
+        /**
          * QuantityValidationOut
          * @description The canonical quantity and the precision it was checked against.
          */
@@ -10361,7 +11288,7 @@ export interface components {
              * Role
              * @enum {string}
              */
-            role: "INVENTORY" | "COGS" | "SALES_REVENUE" | "SALES_RETURNS" | "PURCHASE_EXPENSE" | "PURCHASE_RETURNS" | "GRNI" | "PURCHASE_PRICE_VARIANCE" | "STOCK_ADJUSTMENT_EXPENSE" | "AR_CONTROL" | "AP_CONTROL" | "VAT_OUTPUT" | "VAT_INPUT" | "VAT_CLEARING" | "YEAR_END_CLEARING" | "BANK_CHARGES" | "INTEREST" | "WRITE_OFF" | "FREIGHT_IN" | "FREIGHT_OUT";
+            role: "INVENTORY" | "COGS" | "SALES_REVENUE" | "SALES_RETURNS" | "PURCHASE_EXPENSE" | "PURCHASE_RETURNS" | "GRNI" | "PURCHASE_PRICE_VARIANCE" | "STOCK_ADJUSTMENT_EXPENSE" | "AR_CONTROL" | "AP_CONTROL" | "VAT_OUTPUT" | "VAT_INPUT" | "VAT_CLEARING" | "YEAR_END_CLEARING" | "BANK_CHARGES" | "BANK" | "INTEREST" | "WRITE_OFF" | "FREIGHT_IN" | "FREIGHT_OUT";
             /** Warehouse Id */
             warehouse_id?: string | null;
             /** Product Category Id */
@@ -10800,6 +11727,41 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /**
+         * SupplierPerformanceOut
+         * @description Derived supplier performance (P2P-24); rates are 0..1 fractions.
+         */
+        SupplierPerformanceOut: {
+            /**
+             * Supplier Id
+             * Format: uuid
+             */
+            supplier_id: string;
+            /** On Time Rate */
+            on_time_rate: string | null;
+            /** On Time Receipt Lines */
+            on_time_receipt_lines: number;
+            /** Receipt Lines With Expected Date */
+            receipt_lines_with_expected_date: number;
+            /** Fill Rate */
+            fill_rate: string | null;
+            /** Ordered Quantity */
+            ordered_quantity: string;
+            /** Received Quantity */
+            received_quantity: string;
+            /** Price Variance Amount */
+            price_variance_amount: string;
+            /** Invoiced Quantity */
+            invoiced_quantity: string;
+            /** Price Variance Lines */
+            price_variance_lines: number;
+            /** Return Rate */
+            return_rate: string | null;
+            /** Returned Quantity */
+            returned_quantity: string;
+            /** Credit On Account */
+            credit_on_account: string;
         };
         /**
          * SupplierUpdateRequest
@@ -20304,6 +21266,433 @@ export interface operations {
                 };
             };
             /** @description Purchase invoice not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_payments_api_v1_payments_get: {
+        parameters: {
+            query?: {
+                supplier_id?: string | null;
+                status?: string | null;
+                payment_type?: string | null;
+                party_type?: string | null;
+                is_prepayment?: boolean | null;
+                search?: string | null;
+                date_from?: string | null;
+                date_to?: string | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentPageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_payment_api_v1_payments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_payment_api_v1_payments__payment_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentOut"];
+                };
+            };
+            /** @description Payment not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reverse_payment_api_v1_payments__payment_id__reverse_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PaymentReverseRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentOut"];
+                };
+            };
+            /** @description Payment not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_party_credits_api_v1_party_credits_get: {
+        parameters: {
+            query?: {
+                supplier_id?: string | null;
+                status?: string | null;
+                party_type?: string | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartyCreditPageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    apply_party_credit_api_v1_party_credits__party_credit_id__apply_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                party_credit_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartyCreditApplyRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartyCreditApplyOut"];
+                };
+            };
+            /** @description Party credit not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_purchase_returns_api_v1_purchase_returns_get: {
+        parameters: {
+            query?: {
+                purchase_order_id?: string | null;
+                purchase_invoice_id?: string | null;
+                supplier_id?: string | null;
+                status?: string | null;
+                is_late?: boolean | null;
+                search?: string | null;
+                date_from?: string | null;
+                date_to?: string | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseReturnPageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_purchase_return_api_v1_purchase_returns_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchaseReturnCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseReturnOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_purchase_return_api_v1_purchase_returns__purchase_return_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                purchase_return_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseReturnOut"];
+                };
+            };
+            /** @description Purchase return not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reverse_purchase_return_api_v1_purchase_returns__purchase_return_id__reverse_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                purchase_return_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PurchaseReturnReverseRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseReturnOut"];
+                };
+            };
+            /** @description Purchase return not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_supplier_performance_api_v1_suppliers__supplier_id__performance_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                supplier_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierPerformanceOut"];
+                };
+            };
+            /** @description Supplier not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
