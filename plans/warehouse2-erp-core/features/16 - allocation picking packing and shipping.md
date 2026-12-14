@@ -113,16 +113,16 @@
 
 ## Acceptance Criteria
 
-- [ ] Allocation changes `allocated` only and writes no stock movement.
-- [ ] Location, lot and serial selection follows O2C-19; available stock is never exceeded.
-- [ ] Line allocation state is derived; release and cancellation return quantity to available.
-- [ ] Editing preserves fulfilled quantities and re-allocates increases; shipped orders are locked.
-- [ ] Dispatch posts the Stock OUT and one COGS journal per shipment at WAC through feature 06A; COGS excludes header charges.
-- [ ] Shipment-level charges recalculate on the shipped stock lines, link to the source SO charge and post no GL at shipment.
-- [ ] Short-picks release the unfulfilled allocation and leave the line backordered.
-- [ ] Partial shipments stay at `40`; all lines dispatched reaches `60`; invoiceable only when
+- [x] Allocation changes `allocated` only and writes no stock movement.
+- [x] Location, lot and serial selection follows O2C-19; available stock is never exceeded.
+- [x] Line allocation state is derived; release and cancellation return quantity to available.
+- [x] Editing preserves fulfilled quantities and re-allocates increases; shipped orders are locked.
+- [x] Dispatch posts the Stock OUT and one COGS journal per shipment at WAC through feature 06A; COGS excludes header charges.
+- [x] Shipment-level charges recalculate on the shipped stock lines, link to the source SO charge and post no GL at shipment.
+- [x] Short-picks release the unfulfilled allocation and leave the line backordered.
+- [x] Partial shipments stay at `40`; all lines dispatched reaches `60`; invoiceable only when
       dispatched.
-- [ ] Backorders reopen and auto-allocate on receipt by required date then order date.
-- [ ] Non-stock lines are never allocated, picked or shipped.
-- [ ] UI matches `DESIGN.md`; backend and frontend quality gates pass, including the migration
+- [x] Backorders reopen and auto-allocate on receipt by required date then order date.
+- [x] Non-stock lines are never allocated, picked or shipped.
+- [x] UI matches `DESIGN.md`; backend and frontend quality gates pass, including the migration
       round trip.

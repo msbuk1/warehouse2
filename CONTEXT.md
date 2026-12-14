@@ -7,8 +7,9 @@ Do not port its code or copy its documentation as authority.
 
 ## Current status
 
-Features 01–11, 14, 15, 27 and 28 are implemented. The rest of the plan
-(features 12, 13, 16–26, plus 00 go-live) is not started. Status per feature is tracked in
+Features 01–11, 14–16, 27 and 28 are implemented; feature 12's backend is
+implemented and its frontend is the next build. The rest of the plan (feature
+13, 17–26, plus 00 go-live) is not started. Status per feature is tracked in
 [`plans/warehouse2-erp-core/REQUIREMENTS.md`](plans/warehouse2-erp-core/REQUIREMENTS.md).
 
 - **Done:**
@@ -114,12 +115,48 @@ Features 01–11, 14, 15, 27 and 28 are implemented. The rest of the plan
     credit-exposure calculation behind a port (stub invoice/credit side until
     17; over-limit blocks unless warn-only or permissioned override with
     reason) and customer hold, triggering allocation for stock lines only
-    through a port (stub until 16; shortfalls never block). Screens: list with
+    through a port (real allocation since feature 16; shortfalls never block). Screens: list with
     KPIs, form/acknowledged view with credit panel, hold indicator and
     hold/unhold, line fulfilment states, shared charges panel
     (`backend/app/domains/sales/orders/`; screens under
     `frontend/src/features/sales/`). Acknowledgement PDF rendering is still a
     follow-up in the documents module (sample template only).
+  - **12 Supplier payments, purchase returns and performance (backend)** —
+    built in parallel with 16 and merged first: the shared `Payment`/
+    `PaymentAllocation`/`PartyCredit` aggregate (feature 17 reuses it for AR
+    receipts; `PAYMENT`/`SUPPLIER` now, `RECEIPT`/`CUSTOMER` reserved) as the
+    only payment write path — allocations bounded by payment amount and open
+    invoice balance, excess only as explicit prepayment held as supplier
+    credit, credit settling invoices only when allocated to them (DEC-16/17),
+    invoice PAID/PARTIALLY_PAID derived from allocations, reversal reopens
+    invoices and cascades credits; bank GL resolved through a new 06A `BANK`
+    role (seeded to the system bank account until feature 13 scopes it per
+    bank account); purchase returns issue stock through the stock engine with
+    a linked debit note (Dr AP, Cr Inventory at receipt cost, VAT Input, PPV
+    difference per R2R-48) under the AP cutoff with late flag; supplier
+    performance derived read-only (fill/on-time/price-variance/return rates).
+    Invoice void is now guarded against live payment allocations. Frontend
+    screens are the next build (`backend/app/domains/finance/payments/` and
+    `backend/app/domains/purchasing/returns/`).
+  - **16 Allocation, picking, packing and shipping** — built in a parallel
+    worktree and merged (migration chained after 12): allocation as the real
+    adapter behind feature 15's port (reservations only, no stock-log rows;
+    default location first, then zone/rack/shelf split; FEFO/FIFO lots and
+    specific serials; expired/QC lots never allocated — the feature-08
+    sellability limit is fixed here; sales-UoM conversion; derived line
+    allocation state; cancel releases allocations); shipments per warehouse
+    with partial/short picks (actual qty + reason, unfulfilled allocation
+    released), packages with weights/dimensions, dispatch posting Stock OUT
+    plus one COGS journal per shipment at WAC through 06A (shipment-level
+    charges recalculated and stored with no GL), invoiceable only when
+    dispatched, order 40→60 only when every stock line is dispatched;
+    backorders auto-allocate on goods receipt by required date then order
+    date; real package-label PDF assembler wired. Known limit: reversing a
+    GRN does not yet un-allocate auto-allocations made by that receipt.
+    Screens: allocation worklist/detail with shortfall quantities, shipment
+    list/detail with pick list, pack station, dispatch form, COGS journal and
+    package-label download (`backend/app/domains/sales/fulfilment/`; screens
+    under `frontend/src/features/fulfilment/`).
   - **28 Document designer** — company-level profile (name, address, VAT number, contact,
     PNG/JPG logo) in Settings, plus structured block templates per document type (page
     header/footer, document header/footer, pre-grid, grid, post-grid) with per-element
@@ -127,20 +164,21 @@ Features 01–11, 14, 15, 27 and 28 are implemented. The rest of the plan
     real-record preview; browser print page and server ReportLab PDF from the same blocks;
     PO PDFs stored on the order; putaway labels printable from the location screen;
     templates may carry a supplier/customer party default over the doctype default;
-    package-label is sample-only until feature 16 and the sales-acknowledgement
-    real-data assembler is still to wire (feature 15 has landed)
+    the package label renders real shipment/package data (wired at feature 16)
+    and the sales-acknowledgement real-data assembler is still to wire
     (`backend/app/domains/documents/`; screens under `frontend/src/features/documents/`).
-  - Dev database is at Alembic head `20261214_0034` (features 11 and 15 built
-    in parallel; 15's migration chained after 11's at merge). The backend and
+  - Dev database is at Alembic head `20261214_0036` (features 12 and 16 built
+    in parallel; 16's migration chained after 12's at merge). The backend and
     Playwright suites pass at the merged tree's last verified run.
-- **Next:** 12 (supplier payments, purchase returns and performance) is
-  unblocked now that 11 has landed — start there; 16 (allocation, picking,
-  packing and shipping) is unblocked now that 15 has landed and supplies the
-  real allocation adapter behind 15's port. 23 (bulk master data import),
+- **Next:** finish feature 12's frontend (payment/returns screens), then 17
+  (sales invoices, receipts, credit notes and returns) — unblocked now that
+  12 and 16 have landed; it supplies the real credit adapter behind feature
+  15's port and reuses 12's payment aggregate for receipts. 13 (bank
+  accounts and reconciliation, needs 12), 23 (bulk master data import),
   18 (forecasting, DEC-08/12 in ADR-0035/0036) and 20 (stock counts, DEC-13
-  in ADR-0037) remain independently available. All decision gates
-  (DEC-01…DEC-33) are now recorded (ADR-0032…0045 closed the remaining ones);
-  build order is set by feature dependencies alone.
+  in ADR-0037) are also available. All decision gates (DEC-01…DEC-33) are now
+  recorded (ADR-0032…0045 closed the remaining ones); build order is set by
+  feature dependencies alone.
 - **Canonical requirements:** [`docs/00-domain/ERP_DOMAIN_MODEL.md`](docs/00-domain/ERP_DOMAIN_MODEL.md).
 - **Entry point:** [`docs/README.md`](docs/README.md).
 - **Backend:** [`backend/`](backend/) — FastAPI app with the platform, identity, catalog and
