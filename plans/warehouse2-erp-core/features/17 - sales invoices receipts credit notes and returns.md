@@ -163,27 +163,27 @@
 
 ## Acceptance Criteria
 
-- [ ] Stock invoices are created only from dispatched quantities; non-stock lines follow the
+- [x] Stock invoices are created only from dispatched quantities; non-stock lines follow the
       documented exception.
-- [ ] Sales documents use the document date as the accounting date; a prior-period sales document is rejected after month end.
-- [ ] Receipts carry a bank date and an accounting date, post while the period is open, and keep the bank date after close.
-- [ ] `quantity_invoiced` prevents over-invoicing; invoice lines copy order snapshots.
-- [ ] Charges copy from the order or shipment with source links, post to charge income and VAT, and never post COGS.
-- [ ] Issuing posts Dr AR / Cr Revenue / Cr VAT with AR, revenue and VAT accounts resolved through
+- [x] Sales documents use the document date as the accounting date; a prior-period sales document is rejected after month end.
+- [x] Receipts carry a bank date and an accounting date, post while the period is open, and keep the bank date after close.
+- [x] `quantity_invoiced` prevents over-invoicing; invoice lines copy order snapshots.
+- [x] Charges copy from the order or shipment with source links, post to charge income and VAT, and never post COGS.
+- [x] Issuing posts Dr AR / Cr Revenue / Cr VAT with AR, revenue and VAT accounts resolved through
       06A; COGS is not posted again.
-- [ ] Invoice status is derived from receipt allocations; voiding posts a reversal and removes the
+- [x] Invoice status is derived from receipt allocations; voiding posts a reversal and removes the
       document from VAT and aging.
-- [ ] Credit notes link the original, cannot exceed the creditable amount and apply to the balance
+- [x] Credit notes link the original, cannot exceed the creditable amount and apply to the balance
       before creating customer credit.
-- [ ] A write-off posts a journal from the AR control to the company write-off account and an
+- [x] A write-off posts a journal from the AR control to the company write-off account and an
       allocation that reconciles it to the invoice, with a mandatory reason, a dedicated
       permission, no automatic VAT relief and a reversible journal.
-- [ ] Returns record RMA, reason and disposition, and pair the Stock IN with the credit note;
+- [x] Returns record RMA, reason and disposition, and pair the Stock IN with the credit note;
       restock uses original COGS/WAC or writes off with a reason.
-- [ ] Receipts reuse the shared payment aggregate, allocate across invoices and support reversal.
-- [ ] `CreditExposurePort` is the single credit calculation used by feature 15.
-- [ ] AR aging groups by the snapshotted control account.
-- [ ] A full write-off sets `WRITTEN_OFF`; a partial write-off keeps the invoice open; written-off
+- [x] Receipts reuse the shared payment aggregate, allocate across invoices and support reversal.
+- [x] `CreditExposurePort` is the single credit calculation used by feature 15.
+- [x] AR aging groups by the snapshotted control account.
+- [x] A full write-off sets `WRITTEN_OFF`; a partial write-off keeps the invoice open; written-off
       balances leave aged debt and appear on the customer statement.
-- [ ] UI matches `DESIGN.md`; backend and frontend quality gates pass, including the migration
+- [x] UI matches `DESIGN.md`; backend and frontend quality gates pass, including the migration
       round trip.

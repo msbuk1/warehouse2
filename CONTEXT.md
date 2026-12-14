@@ -7,8 +7,8 @@ Do not port its code or copy its documentation as authority.
 
 ## Current status
 
-Features 01–12, 14–16, 27 and 28 are implemented. The rest of the plan (feature
-13, 17–26, plus 00 go-live) is not started. Status per feature is tracked in
+Features 01–12, 14–17, 27 and 28 are implemented. The rest of the plan (feature
+13, 18–26, plus 00 go-live) is not started. Status per feature is tracked in
 [`plans/warehouse2-erp-core/REQUIREMENTS.md`](plans/warehouse2-erp-core/REQUIREMENTS.md).
 
 - **Done:**
@@ -160,6 +160,31 @@ Features 01–12, 14–16, 27 and 28 are implemented. The rest of the plan (feat
     list/detail with pick list, pack station, dispatch form, COGS journal and
     package-label download (`backend/app/domains/sales/fulfilment/`; screens
     under `frontend/src/features/fulfilment/`).
+  - **17 Sales invoices, receipts, credit notes and returns** — the sell-side
+    money loop: sales invoices issued from dispatched shipments (and
+    acknowledged non-stock lines) in one transaction (AR date must be
+    document date, prior-period rejected; quantity_invoiced tracked in sales
+    and stock units preventing over-invoice; order charge copied once and
+    shipment charges copied from feature 16, both to charge income; Dr AR /
+    Cr Revenue / Cr VAT Output with the customer AR control account
+    snapshotted; COGS never re-posted); balance/status derived in one place
+    from receipt allocations, credit-note applications and write-offs;
+    customer receipts reuse feature 12's shared payment aggregate
+    (`RECEIPT`/`CUSTOMER`, Dr Bank / Cr AR grouped by control account,
+    excess held as customer credit); credit notes on the same aggregate
+    apply to the original invoice first, excess to unapplied customer
+    credit; write-offs post Dr Write-Off Expense / Cr AR (new seeded
+    WRITE_OFF account 5160) with a reconciling allocation and mandatory
+    reason, no VAT relief; RMA returns pair a Stock IN (restock at the
+    COGS cost snapshotted at dispatch, quarantine, or scrap) with a linked
+    credit note, completing only when both parts are recorded (non-stocked
+    RMA lines complete on credit alone); the real `CreditExposurePort`
+    adapter now feeds feature 15's single credit calculation; AR aging
+    groups open balances by snapshotted control account. Screens:
+    invoice-from-shipment/SO entry, invoice/credit-note detail with
+    journal and AR account, customer receipts workbench, customer credits,
+    RMA flow, write-off dialog, AR aging (`backend/app/domains/sales/invoices/`;
+    screens under `frontend/src/features/sales-invoicing/`).
   - **28 Document designer** — company-level profile (name, address, VAT number, contact,
     PNG/JPG logo) in Settings, plus structured block templates per document type (page
     header/footer, document header/footer, pre-grid, grid, post-grid) with per-element
@@ -173,15 +198,17 @@ Features 01–12, 14–16, 27 and 28 are implemented. The rest of the plan (feat
   - Dev database is at Alembic head `20261214_0036` (features 12 and 16 built
     in parallel; 16's migration chained after 12's at merge). The backend and
     Playwright suites pass at the merged tree's last verified run.
-- **Next:** 17 (sales invoices, receipts, credit notes and returns) —
-  unblocked now that 12 and 16 have landed; it supplies the real credit
-  adapter behind feature 15's port and reuses 12's payment aggregate for
-  receipts. 13 (bank
-  accounts and reconciliation, needs 12), 23 (bulk master data import),
-  18 (forecasting, DEC-08/12 in ADR-0035/0036) and 20 (stock counts, DEC-13
-  in ADR-0037) are also available. All decision gates (DEC-01…DEC-33) are now
-  recorded (ADR-0032…0045 closed the remaining ones); build order is set by
-  feature dependencies alone.
+- **Next:** the core buy/sell loop is complete. Available now: 13 (bank
+  accounts and reconciliation, needs 12 — its bank accounts scope the
+  `BANK` determination rule payments currently resolve generically), 23
+  (bulk master data import), 18 (forecasting, DEC-08/12 in ADR-0035/0036;
+  unblocks 19 planned POs) and 20 (stock counts, DEC-13 in ADR-0037).
+  21 (reporting) needs 13, 18, 19 and 20; 25 (statements/credit control)
+  needs 21; 00 go-live remains last. All decision gates (DEC-01…DEC-33) are
+  now recorded (ADR-0032…0045 closed the remaining ones); build order is set
+  by feature dependencies alone. The sales-acknowledgement PDF assembler
+  (feature 28 follow-up) and GRN-reversal un-allocation (feature 16 limit)
+  remain noted follow-ups.
 - **Canonical requirements:** [`docs/00-domain/ERP_DOMAIN_MODEL.md`](docs/00-domain/ERP_DOMAIN_MODEL.md).
 - **Entry point:** [`docs/README.md`](docs/README.md).
 - **Backend:** [`backend/`](backend/) — FastAPI app with the platform, identity, catalog and

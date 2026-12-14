@@ -1,7 +1,7 @@
 # Warehouse 2 ERP Core — Domain Slice Plan
 
 - **Initiative:** `warehouse2-erp-core`
-- **Status:** Features 01–12, 14–16, 27 and 28 are implemented. The remaining features (00, 13, 17–26) are planned, not started.
+- **Status:** Features 01–12, 14–17, 27 and 28 are implemented. The remaining features (00, 13, 18–26) are planned, not started.
 - **Sources of truth:** [`CONTEXT.md`](../../CONTEXT.md), [`docs/00-domain/ERP_DOMAIN_MODEL.md`](../../docs/00-domain/ERP_DOMAIN_MODEL.md), [`docs/01-requirements/README.md`](../../docs/01-requirements/README.md), ADRs 0001–0045 in [`docs/adr/`](../../docs/adr/).
 - **When this plan and the model disagree:** the model wins. When the model and an ADR disagree, the later ADR wins.
 
@@ -237,7 +237,7 @@ Also required when the OpenAPI contract changes: regenerate the client, typechec
 | 14 | Customer pricing | 04, 05 | DEC-07 Recorded | Done | Parallel with 09 |
 | 15 | Sales orders, credit and acknowledgment | 03, 05, 06C, 06D, 14 | DEC-30 Recorded, DEC-31 Recorded | Done | SO lifecycle, credit check behind port (real adapter at 17), allocation port stub (real at 16), header charges, customer hold; acknowledgement PDF assembler still to wire in documents |
 | 16 | Allocation, picking, packing and shipping | 06A, 06C, 07, 08, 15 | — | Done | Real allocation adapter behind 15's port (sellable lots only), pick/pack/dispatch, COGS at shipment, shipment charges, backorder auto-allocation on receipt, package labels |
-| 17 | Sales invoices, receipts, credit notes and returns | 06A, 06C, 12, 16 | — | Not started | Reuses the payment aggregate from 12; charge income; DEC-14/15/17/24/28 recorded (ADR-0038/0039/0041/0042/0044) |
+| 17 | Sales invoices, receipts, credit notes and returns | 06A, 06C, 12, 16 | — | Done | Invoice per shipment with quantity_invoiced caps, receipts on 12's aggregate, credit notes to balance-then-credit, RMA stock+credit pairing, write-offs, real credit port for 15, AR aging; DEC-14/15/17/24/28 recorded (ADR-0038/0039/0041/0042/0044) |
 | 18 | Forecasting and reorder suggestions | 04, 07, 09 | — | Not started | Forecast per product + warehouse (DEC-12, ADR-0036), ROP with safety stock included (DEC-08, ADR-0035), suggestions |
 | 19 | Planned POs and release | 09, 18 | DEC-30 Recorded | Not started | Separate aggregate; release creates a PO |
 | 20 | Stock counts | 03, 06A, 07 | — | Not started | Count session, approval before posting (DEC-13 recorded, ADR-0037; DEC-30 recorded, ADR-0029), adjustment posting |
