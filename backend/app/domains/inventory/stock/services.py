@@ -1173,8 +1173,19 @@ class StockPostingService:
         location_id: uuid.UUID,
         quantity: Decimal,
         request_id: str | None = None,
+        lot_id: uuid.UUID | None = None,
+        today: date | None = None,
     ) -> InventoryBalance:
-        """Allocate stock without moving it: change ``allocated`` only."""
+        """Allocate stock without moving it: change ``allocated`` only.
+
+        Feature 16 seam: ``lot_id`` pins the reservation to one lot/serial
+        row. The lot must belong to the product, be sellable on ``today``
+        (expired/QC-held/blocked lots are never allocatable, P2I-32) and
+        hold at least ``quantity`` at the location. The generic balance is
+        locked before the lot balance (the order the allocation service
+        pre-locks in), so concurrent reservations serialise on both rows.
+        Callers without ``lot_id`` keep the pre-feature-16 generic behaviour.
+        """
 
         login, _user_id = _actor_parts(self._session, actor)
         product = self._require_product(product_id)
@@ -1186,6 +1197,28 @@ class StockPostingService:
                 details={"field": "location_id", "reason": "virtual_location"},
             )
         qty = self._validate_quantity(product, quantity, field="quantity")
+        lot: InventoryLot | None = None
+        if lot_id is not None:
+            lot = self._session.get(InventoryLot, lot_id)
+            if lot is None or lot.product_id != product.id:
+                raise UnprocessableError(
+                    "lot_id does not reference a lot of this product.",
+                    details={"field": "lot_id", "reason": "lot_not_found"},
+                )
+            if not lot.is_sellable(today or date.today()):
+                raise UnprocessableError(
+                    "The lot is not sellable (expired, QC-held or blocked) and "
+                    "cannot be reserved (P2I-32).",
+                    details={
+                        "field": "lot_id",
+                        "lot_id": str(lot.id),
+                        "lot_number": lot.lot_number,
+                        "serial_number": lot.serial_number,
+                        "status": lot.status,
+                        "expiry_date": lot.expiry_date.isoformat() if lot.expiry_date else None,
+                        "reason": "lot_blocked",
+                    },
+                )
         balance = self._lock_balance(product_id, location_id, actor_login=login)
         available = balance.on_hand - balance.allocated
         if qty > available:
@@ -1197,6 +1230,19 @@ class StockPostingService:
                     "reason": "insufficient_available_stock",
                 },
             )
+        if lot is not None:
+            lot_balance = self._lock_lot_balance(lot.id, location_id, actor_login=login)
+            if qty > lot_balance.qty:
+                raise UnprocessableError(
+                    f"Insufficient stock in the pinned lot at this location "
+                    f"(available {lot_balance.qty}, requested {qty}).",
+                    details={
+                        "field": "lot_id",
+                        "lot_id": str(lot.id),
+                        "available": str(lot_balance.qty),
+                        "reason": "insufficient_lot_stock",
+                    },
+                )
         balance.allocated = balance.allocated + qty
         self._touch_balance(balance, actor_login=login)
         self._audit.record(
@@ -1209,6 +1255,7 @@ class StockPostingService:
                 "location_id": str(location_id),
                 "quantity": str(qty),
                 "allocated": str(balance.allocated),
+                **({"lot_id": str(lot.id)} if lot is not None else {}),
             },
             request_id=request_id,
         )

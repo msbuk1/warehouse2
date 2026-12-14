@@ -455,6 +455,44 @@ PERMISSION_CATALOGUE: tuple[PermissionDefinition, ...] = (
         "Hold customers",
         "Place a customer on credit hold or release the hold, with a reason (O2C-24).",
     ),
+    # Allocation, picking and shipping scopes (feature 16, O2C-18..28).
+    # sales:shipment:create/view/edit already exist above (features 03/27).
+    PermissionDefinition(
+        "sales:allocation:view",
+        "sales",
+        "View allocations",
+        "Read sales order allocations and derived line allocation state.",
+    ),
+    PermissionDefinition(
+        "sales:allocation:allocate",
+        "sales",
+        "Allocate sales orders",
+        "Reserve stock against acknowledged sales orders.",
+    ),
+    PermissionDefinition(
+        "sales:allocation:release",
+        "sales",
+        "Release allocations",
+        "Release a sales allocation back to available stock.",
+    ),
+    PermissionDefinition(
+        "warehouse:pick:view",
+        "warehouse",
+        "View picks",
+        "Read pick lists for packed shipments.",
+    ),
+    PermissionDefinition(
+        "warehouse:pick:execute",
+        "warehouse",
+        "Execute picks and packing",
+        "Record picks (including short-picks) and register packages on a shipment.",
+    ),
+    PermissionDefinition(
+        "warehouse:ship:dispatch",
+        "warehouse",
+        "Dispatch shipments",
+        "Dispatch a packed shipment: Stock OUT, COGS journal and charge recalculation.",
+    ),
     # Partner master-data scopes (feature 05). The supplier, customer and
     # banking scopes above already exist; the group and payment-term pairs
     # are added here so every partner route declares its own scope.
@@ -914,6 +952,13 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "sales:order:close",
             "partners:customer:hold",
             "sales:shipment:create",
+            "sales:shipment:view",
+            "sales:allocation:view",
+            "sales:allocation:allocate",
+            "sales:allocation:release",
+            "warehouse:pick:view",
+            "warehouse:pick:execute",
+            "warehouse:ship:dispatch",
             "sales:pricing:view",
             "sales:pricing:edit",
             "charges:definition:view",
@@ -953,6 +998,9 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "purchasing:payment:view",
             "purchasing:return:view",
             "purchasing:performance:view",
+            "sales:allocation:view",
+            "sales:shipment:view",
+            "warehouse:pick:view",
             "approvals:view",
             "approvals:decide",
             "stock:post",
@@ -1003,6 +1051,9 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "purchasing:performance:view",
             "sales:view",
             "sales:order:view",
+            "sales:allocation:view",
+            "sales:shipment:view",
+            "warehouse:pick:view",
             "sales:pricing:view",
             "partners:view",
             "partners:supplier:view",
@@ -1076,7 +1127,7 @@ ROLE_DEFINITIONS: tuple[dict[str, object], ...] = (
 
 ROLE_PERMISSION_BUNDLES: dict[str, frozenset[str]] = _ROLE_PERMISSIONS
 
-PERMISSION_CATALOGUE_VERSION = "2026-12-13.5"
+PERMISSION_CATALOGUE_VERSION = "2026-12-13.6"
 
 assert {definition.code for definition in PERMISSION_CATALOGUE} >= BREAK_GLASS_WITHHELD_PERMISSIONS
 

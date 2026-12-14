@@ -31,7 +31,7 @@ import uuid
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
-from typing import Any
+from typing import Any, cast
 
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
@@ -84,7 +84,6 @@ from app.domains.sales.orders.ports import (
     AllocationOutcome,
     AllocationRequestLine,
     SalesAllocationPort,
-    StubSalesAllocationPort,
 )
 from app.domains.sales.pricing.models import PriceList
 from app.domains.sales.pricing.service import PricingService
@@ -99,7 +98,7 @@ CREDIT_OVERRIDE_PERMISSION = "sales:credit:override"
 _PLANNED_HINT = (
     " Demote this sales order to Planned (status 10) via POST /plan to save incomplete work."
 )
-_EDITABLE_STATUSES = (10, 20, 30)
+_EDITABLE_STATUSES = (10, 20, 30, 40)
 _OPEN_STATUSES = (20, 30, 40, 50, 60)
 _CLOSABLE_STATUSES = (30, 40)
 _DEFAULT_SALES_LEADTIME_DAYS = 5
@@ -255,9 +254,15 @@ class SalesOrderService:
         self._session = session
         self._audit = AuditService(session)
         self._outbox = OutboxService(session)
-        # Feature 16 supplies the real allocation adapter; until then the stub
-        # allocates nothing (shortfalls never block acknowledgment).
-        self._allocation_port: SalesAllocationPort = allocation_port or StubSalesAllocationPort()
+        # Feature 16 supplies the real allocation adapter over the stock
+        # engine (lazy import: fulfilment services call back into this
+        # service's counter seam). Shortfalls never block acknowledgment.
+        if allocation_port is not None:
+            self._allocation_port: SalesAllocationPort = allocation_port
+        else:
+            from app.domains.sales.fulfilment.services import StockSalesAllocationAdapter
+
+            self._allocation_port = StockSalesAllocationAdapter(session)
         # Feature 17 supplies real invoice/credit balances; stub is zeros.
         self._credit_port: CreditExposurePort = credit_port or StubCreditExposurePort()
 
@@ -511,7 +516,13 @@ class SalesOrderService:
         request_id: str | None = None,
         today: date | None = None,
     ) -> SalesOrder:
-        """Replace an order's header/lines/charges in 10/20/30 (status never changes)."""
+        """Replace an order's header/lines/charges in 10/20/30/40 (status never changes).
+
+        Feature 16 (O2C-23): 40 Allocated is editable under the same guard as
+        30 Acknowledged, matched lines are mutated in place so allocation and
+        shipment rows keep pointing at the same line (and its fulfilled
+        counters), and any increase re-runs allocation through the port.
+        """
 
         login, _user_id, permissions = _actor_parts(self._session, actor)
         order, old_lines, old_charges = self._lock(sales_order_id)
@@ -526,7 +537,7 @@ class SalesOrderService:
                 f"If-Match does not match the current version ({order.version}).",
                 details={"field": "If-Match", "reason": "stale_version"},
             )
-        strict = order.status in (20, 30)
+        strict = order.status in (20, 30, 40)
         hint = strict
         before = self._snapshot(order, old_lines)
 
@@ -571,7 +582,7 @@ class SalesOrderService:
             [] if isinstance(lines, _Unset) or lines is None else lines
         )
         prepared: builtins.list[_PreparedLine] = []
-        carried_counters: dict[int, SalesOrderLine] = {}
+        matched_lines: dict[int, SalesOrderLine] = {}
         if replacing_lines:
             prepared = [
                 self._prepare_line(
@@ -587,12 +598,12 @@ class SalesOrderService:
                 )
                 for index, line in enumerate(input_lines, start=1)
             ]
-            if order.status == 30:
-                carried_counters = self._check_acknowledged_lines(
+            if order.status in (30, 40):
+                matched_lines = self._check_acknowledged_lines(
                     order, old_lines, input_lines, prepared
                 )
             else:
-                carried_counters = self._match_old_lines(old_lines, input_lines)
+                matched_lines = self._match_old_lines(old_lines, input_lines)
 
         if strict:
             self._require_strict_header(
@@ -630,27 +641,46 @@ class SalesOrderService:
                     row.warehouse_id = warehouse.id if warehouse is not None else None
                     row.warehouse_code = warehouse.code if warehouse is not None else None
 
-        # Lines: wholesale replacement (counters carry over for matched lines
-        # in 30; see _check_acknowledged_lines), else header-list reprice.
+        # Lines: matched rows are mutated in place (feature 16: wholesale
+        # delete/recreate would orphan allocation/shipment rows and lose the
+        # fulfilled counters they reference); unmatched inputs are new rows
+        # and unmatched old rows are deleted (the 30/40 guard has already
+        # refused to drop a floored line). Renumbering goes through a
+        # 1000-offset phase so the (order, line_number) unique constraint
+        # never clashes mid-flush. Else header-list reprice.
         line_rows: builtins.list[SalesOrderLine]
         if replacing_lines:
+            matched_ids = {row.id for row in matched_lines.values()}
+            for position, row in matched_lines.items():
+                row.line_number = 1000 + position
+            self._session.flush()
             for old_line in old_lines:
-                self._session.delete(old_line)
+                if old_line.id not in matched_ids:
+                    self._session.delete(old_line)
             self._session.flush()
             line_rows = []
             for position, item in enumerate(prepared):
-                row = self._add_line(
-                    order, position + 1, item, warehouse, login=login, request_id=request_id
-                )
-                matched = carried_counters.get(position)
-                if matched is not None and order.status == 30:
-                    row.quantity_allocated = matched.quantity_allocated
-                    row.quantity_fulfilled = matched.quantity_fulfilled
-                    row.quantity_invoiced = matched.quantity_invoiced
-                    row.quantity_closed = matched.quantity_closed
-                    row.fulfilment_status = matched.fulfilment_status
-                line_rows.append(row)
+                matched = matched_lines.get(position)
+                if matched is not None:
+                    matched.line_number = position + 1
+                    self._update_line_in_place(
+                        matched, item, warehouse, login=login, request_id=request_id
+                    )
+                    line_rows.append(matched)
+                else:
+                    line_rows.append(
+                        self._add_line(
+                            order,
+                            position + 1,
+                            item,
+                            warehouse,
+                            login=login,
+                            request_id=request_id,
+                        )
+                    )
             self._session.flush()
+            if order.status in (30, 40):
+                self._reallocate_after_edit(order, line_rows, login=login)
         else:
             line_rows = old_lines
             if effective_price_list_id != old_price_list_id:
@@ -871,6 +901,7 @@ class SalesOrderService:
             )
 
         assert order.warehouse_id is not None
+        self._set_allocation_actor(login)
         allocation = self._allocation_port.allocate_for_order(
             sales_order_id=order.id,
             lines=self._stock_request_lines(lines, order.warehouse_id),
@@ -974,7 +1005,10 @@ class SalesOrderService:
         login, _user_id, _permissions = _actor_parts(self._session, actor)
         clean_reason = self._clean_reason(reason, field="reason")
         order, lines, _charges = self._lock(sales_order_id)
-        if order.status not in _EDITABLE_STATUSES:
+        # O2C-28: cancellation is before any shipment (10/20/30, plus 40 while
+        # nothing has been fulfilled yet - the fulfilled guard below is the
+        # operative "before any shipment" check).
+        if order.status not in (10, 20, 30, 40):
             raise ConflictError(
                 f"A sales order at status {order.status} ({order.status_label}) cannot "
                 "be cancelled.",
@@ -985,8 +1019,8 @@ class SalesOrderService:
                 "A sales order with fulfilled quantity cannot be cancelled; use a return.",
                 details={"field": "status", "reason": "already_fulfilled"},
             )
-        if order.status == 30:
-            self._release_allocations(order, lines)
+        if order.status in (30, 40):
+            self._release_allocations(order, lines, actor_login=login)
         previous_status = order.status
         now = datetime.now(UTC)
         order.status = 99
@@ -1052,7 +1086,7 @@ class SalesOrderService:
                 details={"field": "status", "reason": "nothing_open"},
             )
         # Release the closed remainder's allocations before counters move.
-        self._release_allocations_for_lines(order, open_lines)
+        self._release_allocations_for_lines(order, open_lines, actor_login=login)
         now = datetime.now(UTC)
         for line in open_lines:
             remainder = line.open_quantity
@@ -1122,6 +1156,292 @@ class SalesOrderService:
                 "lines_closed": len(open_lines),
             },
             deduplication_key=f"sales-order-closed-short:{order.id}",
+        )
+        self._session.flush()
+        return self._load(order.id)
+
+    # -- fulfilment progress (feature 16, O2C-19..28) --------------------------------
+    #
+    # Fulfilment services must never write ``sales_order*`` rows directly
+    # (one aggregate, one write path, X-12). They lock the order through
+    # ``lock_for_fulfilment`` for validation, post stock/GL through their own
+    # services, then call ``record_allocation_progress`` /
+    # ``record_fulfilment_progress`` inside the same transaction: these are
+    # the only places (besides acknowledge/close-short above) where the
+    # allocated/fulfilled counters and the 30/40/60 status move. Deltas are
+    # in ENTERED (sales-UoM) units; fulfilment converts stock quantities via
+    # each line's snapshotted conversion before calling.
+
+    def lock_for_fulfilment(
+        self, sales_order_id: uuid.UUID
+    ) -> tuple[SalesOrder, builtins.list[SalesOrderLine], builtins.list[SalesOrderCharge]]:
+        """Row-lock an order's header/lines/charges for allocation/shipment work."""
+
+        return self._lock(sales_order_id)
+
+    @staticmethod
+    def derived_line_fulfilment_status(line: SalesOrderLine) -> str:
+        """Derive a line's fulfilment status from its counters (O2C-21 spirit)."""
+
+        if line.quantity_fulfilled > 0:
+            return "shipped"
+        if line.quantity_allocated > 0:
+            return "allocated"
+        if line.quantity_closed >= line.quantity and line.quantity > 0:
+            return line.fulfilment_status
+        return "unfulfilled"
+
+    def record_allocation_progress(
+        self,
+        actor: str | ActorContext,
+        sales_order_id: uuid.UUID,
+        *,
+        deltas: dict[uuid.UUID, Decimal],
+        request_id: str | None = None,
+        source_number: str | None = None,
+    ) -> SalesOrder:
+        """Apply signed allocated-quantity deltas (entered units) to SO lines.
+
+        Positive deltas record manual/auto allocation outside acknowledgment
+        (acknowledgment itself applies its outcome in ``acknowledge``);
+        negative deltas record releases and short-pick releases. The counter
+        may never go negative or exceed the open quantity. An Acknowledged
+        (30) order with allocated stock moves to Allocated (40); the status
+        derivation to 60 lives in ``record_fulfilment_progress``.
+        """
+
+        login, _user_id, _permissions = _actor_parts(self._session, actor)
+        order, lines, _charges = self._lock(sales_order_id)
+        if order.status not in (30, 40):
+            raise ConflictError(
+                f"A sales order at status {order.status} ({order.status_label}) cannot "
+                "record allocation progress.",
+                details={"field": "status", "reason": "not_allocatable"},
+            )
+        by_id = {line.id: line for line in lines}
+        applied: builtins.list[dict[str, Any]] = []
+        for line_id in sorted(
+            deltas, key=lambda value: by_id[value].line_number if value in by_id else 0
+        ):
+            delta = deltas[line_id]
+            if delta == 0:
+                continue
+            line = by_id.get(line_id)
+            if line is None:
+                raise NotFoundError("Sales order line not found.")
+            before = line.quantity_allocated
+            after = before + delta
+            if after < 0:
+                raise UnprocessableError(
+                    f"Sales order line {line.line_number}: allocated quantity would go "
+                    f"negative ({before} + {delta}).",
+                    details={"field": "quantity_allocated", "reason": "allocated_negative"},
+                )
+            if after > line.open_quantity:
+                raise UnprocessableError(
+                    f"Sales order line {line.line_number}: allocated quantity ({after}) "
+                    f"would exceed the open quantity ({line.open_quantity}).",
+                    details={"field": "quantity_allocated", "reason": "allocated_exceeds_open"},
+                )
+            line.quantity_allocated = after
+            line.fulfilment_status = self.derived_line_fulfilment_status(line)
+            applied.append(
+                {
+                    "line_id": str(line.id),
+                    "line_number": line.line_number,
+                    "quantity_allocated_before": str(before),
+                    "quantity_allocated_after": str(after),
+                    "delta": str(delta),
+                }
+            )
+        previous_status = order.status
+        if order.status == 30 and any(line.quantity_allocated > 0 for line in lines):
+            order.status = 40
+        order.version += 1
+        order.updated_by = login
+        self._session.flush()
+        self._audit.record(
+            actor=login,
+            action="sales_order.allocation_recorded",
+            entity_type="sales_order",
+            entity_id=str(order.id),
+            before={"status": previous_status},
+            after={
+                "status": order.status,
+                "source_number": source_number,
+                "lines": applied,
+            },
+            source_document_type="SHIPMENT" if source_number else None,
+            source_document_id=source_number,
+            request_id=request_id,
+        )
+        if order.status != previous_status:
+            self._audit.record_state_change(
+                actor=login,
+                entity_type="sales_order",
+                entity_id=str(order.id),
+                from_status=previous_status,
+                to_status=order.status,
+                action="sales_order.allocation_status_changed",
+                source_document_type="SHIPMENT" if source_number else None,
+                source_document_id=source_number,
+                request_id=request_id,
+            )
+        self._outbox.add(
+            event_type="SalesOrderAllocationProgress",
+            aggregate_type="sales_order",
+            aggregate_id=str(order.id),
+            payload={
+                "document_number": order.document_number,
+                "status": order.status,
+                "source_number": source_number,
+                "lines": applied,
+            },
+            deduplication_key=(f"sales-order-allocation-progress:{order.id}:{order.version}"),
+        )
+        self._session.flush()
+        return self._load(order.id)
+
+    def record_fulfilment_progress(
+        self,
+        actor: str | ActorContext,
+        sales_order_id: uuid.UUID,
+        *,
+        fulfilled_deltas: dict[uuid.UUID, Decimal],
+        allocated_deltas: dict[uuid.UUID, Decimal] | None = None,
+        request_id: str | None = None,
+        shipment_number: str | None = None,
+    ) -> SalesOrder:
+        """Apply shipped quantities (entered units) and derive 40/60 (O2C-28).
+
+        Called by shipment dispatch after the Stock OUT and COGS journal:
+        allocated deltas (negative for the shipped quantity) are applied
+        first, then fulfilled deltas. The header reaches ``60 Shipped`` only
+        when every STOCK line is dispatched (fulfilled plus closed-short
+        meets ordered); a partial shipment keeps/returns the order to ``40
+        Allocated``. Non-stock lines never drive the header status, and
+        ``50`` stays reserved (unused).
+        """
+
+        login, _user_id, _permissions = _actor_parts(self._session, actor)
+        order, lines, _charges = self._lock(sales_order_id)
+        if order.status not in (30, 40, 50, 60):
+            raise ConflictError(
+                f"A sales order at status {order.status} ({order.status_label}) cannot "
+                "record fulfilment progress.",
+                details={"field": "status", "reason": "not_fulfillable"},
+            )
+        by_id = {line.id: line for line in lines}
+        applied: builtins.list[dict[str, Any]] = []
+        for line_id, delta in (allocated_deltas or {}).items():
+            if delta == 0:
+                continue
+            line = by_id.get(line_id)
+            if line is None:
+                raise NotFoundError("Sales order line not found.")
+            after_allocated = line.quantity_allocated + delta
+            if after_allocated < 0:
+                raise UnprocessableError(
+                    f"Sales order line {line.line_number}: allocated quantity would go "
+                    f"negative ({line.quantity_allocated} + {delta}).",
+                    details={"field": "quantity_allocated", "reason": "allocated_negative"},
+                )
+            line.quantity_allocated = after_allocated
+        for line_id in sorted(
+            fulfilled_deltas, key=lambda value: by_id[value].line_number if value in by_id else 0
+        ):
+            delta = fulfilled_deltas[line_id]
+            if delta == 0:
+                continue
+            line = by_id.get(line_id)
+            if line is None:
+                raise NotFoundError("Sales order line not found.")
+            before_fulfilled = line.quantity_fulfilled
+            after_fulfilled = before_fulfilled + delta
+            if after_fulfilled < 0:
+                raise UnprocessableError(
+                    f"Sales order line {line.line_number}: fulfilled quantity would go "
+                    f"negative ({before_fulfilled} + {delta}).",
+                    details={"field": "quantity_fulfilled", "reason": "fulfilled_negative"},
+                )
+            if after_fulfilled + line.quantity_closed > line.quantity:
+                raise UnprocessableError(
+                    f"Sales order line {line.line_number}: fulfilled quantity would exceed "
+                    f"the ordered quantity ({after_fulfilled} + closed "
+                    f"{line.quantity_closed} > {line.quantity}).",
+                    details={"field": "quantity_fulfilled", "reason": "fulfilled_exceeds_ordered"},
+                )
+            line.quantity_fulfilled = after_fulfilled
+            applied.append(
+                {
+                    "line_id": str(line.id),
+                    "line_number": line.line_number,
+                    "quantity_fulfilled_before": str(before_fulfilled),
+                    "quantity_fulfilled_after": str(after_fulfilled),
+                    "delta": str(delta),
+                    "quantity_allocated_after": str(line.quantity_allocated),
+                }
+            )
+        touched = {*fulfilled_deltas, *(allocated_deltas or {})}
+        for line in lines:
+            if line.id in touched:
+                line.fulfilment_status = self.derived_line_fulfilment_status(line)
+        previous_status = order.status
+        stock_lines = [line for line in lines if line.is_stock_line]
+        if stock_lines and all(
+            line.quantity_fulfilled + line.quantity_closed >= line.quantity for line in stock_lines
+        ):
+            order.status = 60
+        elif (
+            stock_lines
+            and order.status in (30, 40, 50)
+            and (
+                any(line.quantity_fulfilled > 0 for line in stock_lines)
+                or any(line.quantity_allocated > 0 for line in stock_lines)
+            )
+        ):
+            order.status = 40
+        order.version += 1
+        order.updated_by = login
+        self._session.flush()
+        self._audit.record(
+            actor=login,
+            action="sales_order.fulfilment_recorded",
+            entity_type="sales_order",
+            entity_id=str(order.id),
+            before={"status": previous_status},
+            after={
+                "status": order.status,
+                "shipment_number": shipment_number,
+                "lines": applied,
+            },
+            source_document_type="SHIPMENT" if shipment_number else None,
+            source_document_id=shipment_number,
+            request_id=request_id,
+        )
+        if order.status != previous_status:
+            self._audit.record_state_change(
+                actor=login,
+                entity_type="sales_order",
+                entity_id=str(order.id),
+                from_status=previous_status,
+                to_status=order.status,
+                action="sales_order.fulfilment_status_changed",
+                source_document_type="SHIPMENT" if shipment_number else None,
+                source_document_id=shipment_number,
+                request_id=request_id,
+            )
+        self._outbox.add(
+            event_type="SalesOrderFulfilmentProgress",
+            aggregate_type="sales_order",
+            aggregate_id=str(order.id),
+            payload={
+                "document_number": order.document_number,
+                "status": order.status,
+                "shipment_number": shipment_number,
+                "lines": applied,
+            },
+            deduplication_key=f"sales-order-fulfilment-progress:{order.id}:{order.version}",
         )
         self._session.flush()
         return self._load(order.id)
@@ -1709,6 +2029,103 @@ class SalesOrderService:
                 )
         return {**resolved_map, **explicit_map}, needs_override
 
+    def _update_line_in_place(
+        self,
+        row: SalesOrderLine,
+        item: _PreparedLine,
+        warehouse: Warehouse | None,
+        *,
+        login: str,
+        request_id: str | None,
+    ) -> None:
+        """Refresh a matched line's snapshots in place (feature 16, O2C-23).
+
+        The row identity - and therefore its fulfilment counters and any
+        allocation/shipment rows referencing it - is preserved; only the
+        entered snapshots are overwritten from the prepared line.
+        """
+
+        row.product_id = item.product.id
+        row.product_sku = item.product.sku
+        row.product_description = item.product.description
+        row.product_type_code = item.product_type_code
+        row.uom_id = item.entered_uom.id if item.entered_uom is not None else item.product.uom_id
+        row.uom_code = item.entered_uom.code if item.entered_uom is not None else ""
+        row.stock_uom_id = item.stock_uom.id if item.stock_uom is not None else item.product.uom_id
+        row.stock_uom_code = item.stock_uom.code if item.stock_uom is not None else ""
+        row.sales_uom_conversion = item.sales_uom_conversion
+        row.gross_weight_kg = item.product.gross_weight_kg
+        row.unit_volume_m3 = item.product.unit_volume_m3
+        row.warehouse_id = warehouse.id if warehouse is not None else None
+        row.warehouse_code = warehouse.code if warehouse is not None else None
+        row.quantity = item.quantity
+        row.unit_price = item.unit_price
+        row.discount_percent = item.discount_percent
+        row.price_source = item.price_source
+        row.is_price_override = item.is_price_override
+        row.vat_code_id = item.vat_code.id
+        row.vat_rate_pct = item.vat_rate_pct
+        row.net_amount = item.net_amount
+        row.vat_amount = item.vat_amount
+        row.gross_amount = item.gross_amount
+        if item.dimension_map:
+            write_dimension_map(row, item.dimension_map)
+        else:
+            row.dimensions = None
+        self._session.flush()
+        if item.dimension_overridden:
+            self._audit.record(
+                actor=login,
+                action="sales_order.line_dimension_overridden",
+                entity_type="sales_order_line",
+                entity_id=str(row.id),
+                after={
+                    "line_number": row.line_number,
+                    "dimensions": item.dimension_map,
+                    "override_reason": (item.source.dimension_override_reason or "").strip(),
+                },
+                reason=(item.source.dimension_override_reason or "").strip(),
+                request_id=request_id,
+            )
+            self._session.flush()
+
+    def _reallocate_after_edit(
+        self,
+        order: SalesOrder,
+        lines: builtins.list[SalesOrderLine],
+        *,
+        login: str,
+    ) -> None:
+        """Re-run allocation for any increase after a 30/40 edit (O2C-23).
+
+        Requests only the still-unallocated open quantity per stock line
+        (open minus already allocated); the outcome is added to the line
+        counters by ``_apply_allocation_outcome``. Shortfalls never block.
+        """
+
+        assert order.warehouse_id is not None
+        requests: builtins.list[AllocationRequestLine] = []
+        for line in lines:
+            if not line.is_stock_line:
+                continue
+            outstanding_entered = line.open_quantity - line.quantity_allocated
+            if outstanding_entered <= 0:
+                continue
+            requests.append(
+                AllocationRequestLine(
+                    line_id=line.id,
+                    line_number=line.line_number,
+                    product_id=line.product_id,
+                    warehouse_id=order.warehouse_id,
+                    quantity=outstanding_entered * line.sales_uom_conversion,
+                )
+            )
+        if not requests:
+            return
+        self._set_allocation_actor(login)
+        outcome = self._allocation_port.allocate_for_order(sales_order_id=order.id, lines=requests)
+        self._apply_allocation_outcome(lines, outcome)
+
     def _add_line(
         self,
         order: SalesOrder,
@@ -1910,10 +2327,20 @@ class SalesOrderService:
             )
         return requests
 
+    def _set_allocation_actor(self, login: str) -> None:
+        """Tell the real adapter who is acting (the port protocol has no actor)."""
+
+        cast(Any, self._allocation_port).actor = login
+
     def _apply_allocation_outcome(
         self, lines: builtins.list[SalesOrderLine], outcome: AllocationOutcome
     ) -> None:
-        """Record allocated quantities (entered units) and line states."""
+        """Add allocated quantities (entered units) to the line counters.
+
+        Additive since feature 16: at acknowledgment the counter starts at
+        zero (same result as the old assignment), and an edit at 30/40 that
+        reallocates an increase adds to the quantity already allocated.
+        """
 
         by_id = {line.id: line for line in lines}
         for result in outcome.results:
@@ -1923,19 +2350,29 @@ class SalesOrderService:
             allocated_entered = (result.allocated_quantity / line.sales_uom_conversion).quantize(
                 QUANTITY_QUANTUM, rounding=ROUND_HALF_UP
             )
-            if allocated_entered > line.open_quantity:
-                allocated_entered = line.open_quantity
-            line.quantity_allocated = allocated_entered
-            if allocated_entered >= line.open_quantity and line.open_quantity > 0:
+            new_allocated = line.quantity_allocated + allocated_entered
+            if new_allocated > line.open_quantity:
+                new_allocated = line.open_quantity
+            line.quantity_allocated = new_allocated
+            if (
+                new_allocated >= line.open_quantity
+                and line.open_quantity > 0
+                and line.quantity_fulfilled == 0
+            ):
                 line.fulfilment_status = "allocated"
         self._session.flush()
 
     def _release_allocations_for_lines(
-        self, order: SalesOrder, lines: builtins.list[SalesOrderLine]
+        self,
+        order: SalesOrder,
+        lines: builtins.list[SalesOrderLine],
+        actor_login: str | None = None,
     ) -> None:
         """Ask the port to release the lines' allocated stock quantities."""
 
         assert order.warehouse_id is not None
+        if actor_login is not None:
+            self._set_allocation_actor(actor_login)
         requests = [
             AllocationRequestLine(
                 line_id=line.id,
@@ -1950,10 +2387,15 @@ class SalesOrderService:
         if requests:
             self._allocation_port.release_for_order(sales_order_id=order.id, lines=requests)
 
-    def _release_allocations(self, order: SalesOrder, lines: builtins.list[SalesOrderLine]) -> None:
+    def _release_allocations(
+        self,
+        order: SalesOrder,
+        lines: builtins.list[SalesOrderLine],
+        actor_login: str | None = None,
+    ) -> None:
         """Release allocated stock lines through the port; zero their counters."""
 
-        self._release_allocations_for_lines(order, lines)
+        self._release_allocations_for_lines(order, lines, actor_login=actor_login)
         for line in lines:
             if line.quantity_allocated > 0:
                 line.quantity_allocated = ZERO

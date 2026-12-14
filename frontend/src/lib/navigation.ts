@@ -38,6 +38,8 @@ export type NavPath =
   | "/sales/customer-prices"
   | "/sales/discounts"
   | "/sales/sales-orders"
+  | "/sales/allocations"
+  | "/sales/shipments"
   | "/purchasing/purchase-orders"
   | "/purchasing/goods-receipts"
   | "/purchasing/receiving-discrepancies"
@@ -123,7 +125,8 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: "Customer Prices", to: "/sales/customer-prices" },
       { label: "Discounts", to: "/sales/discounts" },
       { label: "Sales Orders", to: "/sales/sales-orders" },
-      { label: "Shipments", stub: true },
+      { label: "Allocations", to: "/sales/allocations" },
+      { label: "Shipments", to: "/sales/shipments" },
       { label: "Invoices", stub: true },
     ],
   },

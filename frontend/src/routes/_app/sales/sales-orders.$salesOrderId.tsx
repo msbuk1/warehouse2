@@ -25,6 +25,20 @@ function SalesOrderRoute() {
         "accounting:dimension:override",
       )}
       canHoldCustomer={auth.hasPermission(session, "partners:customer:hold")}
+      canViewAllocations={auth.hasPermission(
+        session,
+        "sales:allocation:view",
+      )}
+      canAllocate={auth.hasPermission(session, "sales:allocation:allocate")}
+      canReleaseAllocation={auth.hasPermission(
+        session,
+        "sales:allocation:release",
+      )}
+      canCreateShipment={auth.hasPermission(
+        session,
+        "sales:shipment:create",
+      )}
+      canViewShipments={auth.hasPermission(session, "sales:shipment:view")}
     />
   );
 }

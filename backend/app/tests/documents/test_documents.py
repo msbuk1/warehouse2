@@ -584,12 +584,14 @@ def test_DOC_10_so_ack_and_package_sample_preview_only(admin_client: TestClient)
     assert package_sample.status_code == 200, package_sample.text
     assert package_sample.json()["sample"] is True
 
+    # Feature 16 wired the real package assembler: an unknown package id is
+    # now a plain 404 (sample preview above still works with no record).
     real_package = admin_client.get(
         f"/api/v1/documents/templates/{package_default['id']}/preview-data",
         params={"record_id": str(uuid.uuid4())},
     )
-    assert real_package.status_code == 422, real_package.text
-    assert "feature 16" in real_package.text
+    assert real_package.status_code == 404, real_package.text
+    assert "Shipment package not found" in real_package.text
 
 
 # ---------------------------------------------------------------------------
