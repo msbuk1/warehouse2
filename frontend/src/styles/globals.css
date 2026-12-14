@@ -2772,6 +2772,71 @@ dialog .form-section .field > .field-label,
   min-width: 200px;
 }
 
+/* Purchase-invoice lines only: 10-column edit grid. The shared
+   .data-table header is nowrap, so "GRN LINE / EXPENSE ACCOUNT" overflowed
+   into "INVOICE QTY" and crushed the GRN select. Scoped here (not global)
+   so other dense tables keep single-line headers: headers wrap, the GRN /
+   expense column keeps a floor width so the selected GRN number stays
+   readable (the select text may still ellipsis), qty/cost stay usable,
+   and below 980px the .table-scroll wrapper scrolls instead of crushing. */
+.doc-table.invoice-lines-table {
+  min-width: 980px;
+}
+
+.invoice-lines-table thead th {
+  white-space: normal;
+}
+
+.invoice-lines-table th:nth-child(1),
+.invoice-lines-table td:nth-child(1) {
+  width: 82px;
+}
+
+.invoice-lines-table th:nth-child(3),
+.invoice-lines-table td:nth-child(3) {
+  width: 64px;
+}
+
+.invoice-lines-table th:nth-child(4),
+.invoice-lines-table td:nth-child(4) {
+  width: 70px;
+}
+
+.invoice-lines-table th:nth-child(5),
+.invoice-lines-table td:nth-child(5) {
+  width: 62px;
+}
+
+.invoice-lines-table th:nth-child(6),
+.invoice-lines-table td:nth-child(6) {
+  width: 70px;
+}
+
+.invoice-lines-table th:nth-child(7),
+.invoice-lines-table td:nth-child(7) {
+  width: 74px;
+}
+
+.invoice-lines-table th:nth-child(8),
+.invoice-lines-table td:nth-child(8) {
+  width: 190px;
+}
+
+.invoice-lines-table th:nth-child(9),
+.invoice-lines-table td:nth-child(9) {
+  width: 108px;
+}
+
+.invoice-lines-table th:nth-child(10),
+.invoice-lines-table td:nth-child(10) {
+  width: 118px;
+}
+
+.invoice-lines-table td:nth-child(9) .input,
+.invoice-lines-table td:nth-child(10) .input {
+  min-width: 84px;
+}
+
 /* Journal lines (entry + detail): dimension controls sit inline in the
    cell so a line stays one control-high instead of stacking a heading per
    dimension above its select. The full label is sr-only (htmlFor/id and

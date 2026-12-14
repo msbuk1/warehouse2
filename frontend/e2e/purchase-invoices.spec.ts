@@ -1206,6 +1206,48 @@ test("quantity above the remaining received quantity is blocked client-side", as
   expect(state.createBodies).toHaveLength(0);
 });
 
+test("leading-dot unit cost and quantity post as normalized decimals", async ({ page }) => {
+  const state = await setup(page);
+  await page.goto(`/purchasing/purchase-invoices/new?purchaseOrderId=${PO_B_ID}`);
+  await expect(page.getByRole("heading", { name: "NEW PURCHASE INVOICE" })).toBeVisible();
+  // Table fix: GRN header must not overlap INVOICE QTY and keeps its floor width.
+  const grnHeader = page.locator(".invoice-lines-table thead th").nth(7);
+  const qtyHeader = page.locator(".invoice-lines-table thead th").nth(8);
+  const grnBox = await grnHeader.boundingBox();
+  const qtyBox = await qtyHeader.boundingBox();
+  expect(grnBox).not.toBeNull();
+  expect(qtyBox).not.toBeNull();
+  expect((grnBox?.width ?? 0)).toBeGreaterThanOrEqual(180);
+  expect((grnBox?.x ?? 0) + (grnBox?.width ?? 0)).toBeLessThanOrEqual((qtyBox?.x ?? 0) + 1);
+  await page.locator("#invoice-reference").fill("INV-B-DECIMAL");
+
+  const quantity = page.locator("#invoice-line-0-quantity");
+  await quantity.fill(".5");
+  await quantity.blur();
+  await expect(quantity).toHaveValue("0.5");
+  await expect(quantity).not.toHaveAttribute("aria-invalid", "true");
+
+  const unitCost = page.locator("#invoice-line-0-unit-cost");
+  await unitCost.fill(".8");
+  await unitCost.blur();
+  await expect(unitCost).toHaveValue("0.8");
+  await expect(unitCost).not.toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByText(/QTY MUST BE > 0/)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "[ RECORD INVOICE ]" })).toBeEnabled();
+
+  await page.getByRole("button", { name: "[ RECORD INVOICE ]" }).click();
+  await expect(page.getByRole("heading", { name: /PIN-20261213-/ })).toBeVisible();
+
+  const body = state.createBodies[0];
+  const lines = body?.lines as Array<Record<string, unknown>>;
+  expect(lines).toHaveLength(1);
+  expect(lines[0]).toMatchObject({
+    purchase_order_line_id: PO_B_LOT_LINE_ID,
+    quantity: "0.5",
+    unit_cost: "0.8",
+  });
+});
+
 test("non-stock-only invoice from a Confirmed PO succeeds and shows the expense account", async ({ page }) => {
   const state = await setup(page);
   await page.goto(`/purchasing/purchase-invoices/new?purchaseOrderId=${PO_A_ID}`);

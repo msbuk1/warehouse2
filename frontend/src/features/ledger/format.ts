@@ -70,7 +70,11 @@ export function decimalPlaces(value: string): number {
   return parts ? parts.fraction.length : 0;
 }
 
-/** True when the text is a plain unsigned decimal with at most N places. */
+/**
+ * True when the text is a plain unsigned decimal with at most N places.
+ * Leading-dot (`.8`) and trailing-dot (`8.`) forms are accepted because
+ * splitDecimal already parses them; `.`, `` and `..8` are not.
+ */
 export function isValidUnsignedDecimal(
   value: string,
   maxDecimals = 2,
@@ -81,6 +85,25 @@ export function isValidUnsignedDecimal(
     !parts.negative &&
     parts.fraction.length <= maxDecimals
   );
+}
+
+/**
+ * Canonical text for a hand-typed decimal: trims whitespace, `.8` -> `0.8`
+ * and `8.` -> `8` (sign and fraction digits, including trailing zeros,
+ * preserved). Text splitDecimal cannot parse (``, `.`, `..8`) is returned
+ * trimmed so validators still report it. String math only, never a float.
+ */
+export function normalizeDecimalText(value: string): string {
+  const trimmed = value.trim();
+  const parts = splitDecimal(trimmed);
+  if (!parts) {
+    return trimmed;
+  }
+  const integer = parts.integer.replace(/^0+(?=\d)/, "");
+  const sign = parts.negative ? "-" : "";
+  return parts.fraction === ""
+    ? `${sign}${integer}`
+    : `${sign}${integer}.${parts.fraction}`;
 }
 
 /** Pads (or truncates, without rounding) to exactly `places` decimals. */

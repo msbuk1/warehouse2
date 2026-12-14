@@ -14,6 +14,7 @@ import { formatQuantity } from "@/features/inventory/format";
 import {
   compareDecimalStrings,
   formatMoneyGBP,
+  normalizeDecimalText,
   todayISODate,
 } from "@/features/ledger/format";
 import { accountingSettingsQueryOptions, effectiveAccountQueryOptions } from "@/features/ledger/queries";
@@ -374,7 +375,7 @@ export function PurchaseInvoiceEntryPage({
   const lineChecks = (draft: DraftLine) => {
     const quantityOk =
       isPositiveQuantity(draft.quantity) &&
-      compareDecimalStrings(draft.quantity.trim(), draft.cap) <= 0 &&
+      compareDecimalStrings(normalizeDecimalText(draft.quantity), draft.cap) <= 0 &&
       lineEligible(draft) &&
       (!draft.isStock || effectiveGrnLineId(draft) !== "");
     const costOk = isValidUnitCost(effectiveUnitCost(draft));
@@ -453,8 +454,8 @@ export function PurchaseInvoiceEntryPage({
       ...(draft.isStock
         ? { goods_receipt_line_id: effectiveGrnLineId(draft) }
         : {}),
-      quantity: draft.quantity.trim(),
-      unit_cost: effectiveUnitCost(draft).trim(),
+      quantity: normalizeDecimalText(draft.quantity),
+      unit_cost: normalizeDecimalText(effectiveUnitCost(draft)),
     }));
     const charge_overrides: PurchaseChargeOverrideRequest[] = activeOverrides.map(
       (candidate) => {
@@ -463,7 +464,7 @@ export function PurchaseInvoiceEntryPage({
           ...(candidate.sourceReceiptChargeId
             ? { source_receipt_charge_id: candidate.sourceReceiptChargeId }
             : { source_charge_id: candidate.sourceChargeId }),
-          override_amount: edit?.amount.trim() ?? "",
+          override_amount: normalizeDecimalText(edit?.amount ?? ""),
           override_reason: edit?.reason.trim() ?? "",
         };
       },
@@ -689,7 +690,7 @@ export function PurchaseInvoiceEntryPage({
               </div>
             ) : (
               <div className="table-scroll">
-                <table className="data-table doc-table doc-edit-table">
+                <table className="data-table doc-table doc-edit-table invoice-lines-table">
                   <caption className="sr-only">
                     Purchase order lines with received and invoiced quantities,
                     the quantity to invoice now and the invoiced unit cost.
@@ -717,7 +718,10 @@ export function PurchaseInvoiceEntryPage({
                       const overCap =
                         isEntered(draft) &&
                         isPositiveQuantity(draft.quantity) &&
-                        compareDecimalStrings(draft.quantity.trim(), draft.cap) > 0;
+                        compareDecimalStrings(
+                          normalizeDecimalText(draft.quantity),
+                          draft.cap,
+                        ) > 0;
                       const qtyInvalid =
                         isEntered(draft) &&
                         (!isPositiveQuantity(draft.quantity) || overCap || !eligible);
@@ -824,6 +828,14 @@ export function PurchaseInvoiceEntryPage({
                               onChange={(event) =>
                                 updateDraft(index, { quantity: event.target.value })
                               }
+                              onBlur={(event) => {
+                                const normalized = normalizeDecimalText(
+                                  event.target.value,
+                                );
+                                if (normalized !== event.target.value) {
+                                  updateDraft(index, { quantity: normalized });
+                                }
+                              }}
                             />
                             {stockBlocked ? (
                               <p className="field-hint">
@@ -870,6 +882,17 @@ export function PurchaseInvoiceEntryPage({
                                   costTouched: true,
                                 })
                               }
+                              onBlur={(event) => {
+                                const normalized = normalizeDecimalText(
+                                  event.target.value,
+                                );
+                                if (normalized !== event.target.value) {
+                                  updateDraft(index, {
+                                    unitCost: normalized,
+                                    costTouched: true,
+                                  });
+                                }
+                              }}
                             />
                             {priceVariance && expected ? (
                               <p className="field-hint" data-testid={`invoice-price-variance-hint-${index}`}>
@@ -968,6 +991,20 @@ export function PurchaseInvoiceEntryPage({
                                     },
                                   }))
                                 }
+                                onBlur={(event) => {
+                                  const normalized = normalizeDecimalText(
+                                    event.target.value,
+                                  );
+                                  if (normalized !== event.target.value) {
+                                    setChargeEdits((current) => ({
+                                      ...current,
+                                      [candidate.key]: {
+                                        amount: normalized,
+                                        reason: current[candidate.key]?.reason ?? "",
+                                      },
+                                    }));
+                                  }
+                                }}
                               />
                             </td>
                             <td>

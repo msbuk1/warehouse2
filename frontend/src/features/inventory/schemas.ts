@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   compareDecimalStrings,
   isValidUnsignedDecimal,
+  normalizeDecimalText,
 } from "@/features/ledger/format";
 
 /**
@@ -12,16 +13,15 @@ import {
  * through a float.
  */
 
-const QUANTITY_PATTERN = /^\d+(\.\d{1,4})?$/;
-
 export function isValidQuantityText(value: string): boolean {
-  const text = value.trim();
-  return QUANTITY_PATTERN.test(text) && isValidUnsignedDecimal(text, 4);
+  // Unsigned ledger decimal at 4dp: `.8` and `8.` are valid (normalized
+  // first so compare points never carry leading-dot text).
+  return isValidUnsignedDecimal(normalizeDecimalText(value), 4);
 }
 
 /** Quantity for IN/OUT/MOVE/TRANSFER lines: valid text and > 0. */
 export function isPositiveQuantity(value: string): boolean {
-  const text = value.trim();
+  const text = normalizeDecimalText(value);
   return isValidQuantityText(text) && compareDecimalStrings(text, "0") > 0;
 }
 
@@ -37,7 +37,7 @@ export function isValidUnitCost(value: string): boolean {
 
 function quantityField(label: string, allowZero: boolean) {
   return z.string().superRefine((value, ctx) => {
-    const text = value.trim();
+    const text = normalizeDecimalText(value);
     if (!text) {
       ctx.addIssue({ code: "custom", message: `${label} IS REQUIRED.` });
       return;

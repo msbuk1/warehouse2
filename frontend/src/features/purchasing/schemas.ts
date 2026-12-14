@@ -2,6 +2,8 @@ import { z } from "zod";
 
 import {
   compareDecimalStrings,
+  isValidUnsignedDecimal,
+  normalizeDecimalText,
   normalizeMoney2dp,
 } from "@/features/ledger/format";
 
@@ -12,10 +14,10 @@ import {
  * (the ledger helpers) — never through a binary float.
  */
 
-const DECIMAL_TEXT = /^\d+(\.\d{1,4})?$/;
-
 export function isDecimalText(value: string): boolean {
-  return DECIMAL_TEXT.test(value.trim());
+  // Unsigned ledger decimal at 4dp: `.8` and `8.` are valid (normalized
+  // first so compare points never carry leading-dot text).
+  return isValidUnsignedDecimal(normalizeDecimalText(value), 4);
 }
 
 export function isValidQuantityText(value: string): boolean {
@@ -23,7 +25,7 @@ export function isValidQuantityText(value: string): boolean {
 }
 
 export function isPositiveQuantity(value: string): boolean {
-  const text = value.trim();
+  const text = normalizeDecimalText(value);
   return isDecimalText(text) && compareDecimalStrings(text, "0") > 0;
 }
 
@@ -34,7 +36,7 @@ export function isValidUnitCost(value: string): boolean {
 
 /** Discount percent: valid text between 0 and 100 inclusive. */
 export function isValidDiscountPercent(value: string): boolean {
-  const text = value.trim();
+  const text = normalizeDecimalText(value);
   return (
     isDecimalText(text) &&
     compareDecimalStrings(text, "100") <= 0
@@ -94,9 +96,9 @@ export function lineNetAmount(
   unitCost: string,
   discountPercent: string,
 ): string {
-  const qty = quantity.trim();
-  const cost = unitCost.trim();
-  const disc = discountPercent.trim() || "0";
+  const qty = normalizeDecimalText(quantity);
+  const cost = normalizeDecimalText(unitCost);
+  const disc = normalizeDecimalText(discountPercent) || "0";
   if (!isDecimalText(qty) || !isDecimalText(cost) || !isDecimalText(disc)) {
     return "0";
   }
