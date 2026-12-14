@@ -18,6 +18,7 @@ import {
   todayISODate,
 } from "@/features/ledger/format";
 import { accountingSettingsQueryOptions, effectiveAccountQueryOptions } from "@/features/ledger/queries";
+import { uomsQueryOptions } from "@/features/master-data/queries";
 import { ApiError } from "@/lib/api/client";
 import { apiErrorMessage } from "./errors";
 import { isStockTypeCode, statusLabel, statusTone } from "./constants";
@@ -41,7 +42,7 @@ import {
   goodsReceiptQueryOptions,
   goodsReceiptsQueryOptions,
 } from "./receiving-queries";
-import { isPositiveQuantity, isValidUnitCost } from "./schemas";
+import { hasTooManyDecimalPlaces, isPositiveQuantity, isValidUnitCost } from "./schemas";
 import { purchaseOrderQueryOptions, purchaseOrdersQueryOptions } from "./queries";
 import type { PurchaseOrderLineOut } from "./api";
 
@@ -298,6 +299,24 @@ export function PurchaseInvoiceEntryPage({
   });
   const tolerancePercent = settingsQuery.data?.invoice_price_tolerance_percent ?? "0";
 
+  // UoM precision (EA 0dp, KG 3dp, ...) for inline quantity validation,
+  // reusing the master-data UoM list. While loading or unavailable the
+  // map is empty and precision checks pass, leaving the generic <=4dp
+  // validators in charge — never block on missing lookup data.
+  const uomsQuery = useQuery({
+    ...uomsQueryOptions({ pageSize: 100 }),
+    retry: false,
+  });
+  const precisionByUomCode = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const row of uomsQuery.data?.data ?? []) {
+      map.set(row.code.toUpperCase(), row.precision);
+    }
+    return map;
+  }, [uomsQuery.data?.data]);
+  const precisionForUom = (uomCode: string): number | undefined =>
+    precisionByUomCode.get(uomCode.toUpperCase());
+
   // Build one draft per PO line whenever a new PO detail loads.
   useEffect(() => {
     if (!poDetail) return;
@@ -375,6 +394,7 @@ export function PurchaseInvoiceEntryPage({
   const lineChecks = (draft: DraftLine) => {
     const quantityOk =
       isPositiveQuantity(draft.quantity) &&
+      !hasTooManyDecimalPlaces(draft.quantity, precisionForUom(draft.uomCode)) &&
       compareDecimalStrings(normalizeDecimalText(draft.quantity), draft.cap) <= 0 &&
       lineEligible(draft) &&
       (!draft.isStock || effectiveGrnLineId(draft) !== "");
@@ -722,9 +742,16 @@ export function PurchaseInvoiceEntryPage({
                           normalizeDecimalText(draft.quantity),
                           draft.cap,
                         ) > 0;
+                      const uomPrecision = precisionForUom(draft.uomCode);
+                      const precisionExceeded =
+                        isEntered(draft) &&
+                        hasTooManyDecimalPlaces(draft.quantity, uomPrecision);
                       const qtyInvalid =
                         isEntered(draft) &&
-                        (!isPositiveQuantity(draft.quantity) || overCap || !eligible);
+                        (!isPositiveQuantity(draft.quantity) ||
+                          overCap ||
+                          precisionExceeded ||
+                          !eligible);
                       const selectedGrn = effectiveGrnOption(draft);
                       const shownUnitCost = effectiveUnitCost(draft);
                       const expected = poLine
@@ -849,6 +876,14 @@ export function PurchaseInvoiceEntryPage({
                             ) : capZero ? (
                               <p className="field-hint">
                                 [!] RECEIVED QUANTITY IS FULLY INVOICED
+                              </p>
+                            ) : precisionExceeded ? (
+                              <p
+                                className="field-error"
+                                data-testid={`invoice-quantity-precision-error-${index}`}
+                              >
+                                [!] QUANTITY FOR {draft.uomCode} ALLOWS{" "}
+                                {uomPrecision} DECIMAL PLACES
                               </p>
                             ) : qtyInvalid && overCap ? (
                               <p className="field-error">

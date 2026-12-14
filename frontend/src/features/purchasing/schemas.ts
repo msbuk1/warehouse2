@@ -29,6 +29,53 @@ export function isPositiveQuantity(value: string): boolean {
   return isDecimalText(text) && compareDecimalStrings(text, "0") > 0;
 }
 
+/**
+ * True when a quantity text has a non-zero digit beyond the UoM precision
+ * (EA = 0 decimal places, KG = 3). String math only, never a float: the
+ * text is normalized first (`.5` -> `0.5`), then the fraction digits past
+ * `precision` are inspected.
+ *
+ * Trailing zeros beyond the precision are NOT a violation, mirroring the
+ * backend rule `quantity != quantity.quantize(quantum)` in
+ * `validate_quantity_precision` (DEC-19/X-04): the check is by numeric
+ * value, so `21.0`/`21.00` pass for EA while `0.5`/`.5` do not. A missing
+ * or invalid precision (UoM lookup unavailable/loading) returns false so
+ * the generic <=4dp validators above govern — never block on missing
+ * lookup data. Unparseable text also returns false; the other validators
+ * report it.
+ */
+export function hasTooManyDecimalPlaces(
+  value: string,
+  precision: number | null | undefined,
+): boolean {
+  if (
+    precision === null ||
+    precision === undefined ||
+    !Number.isInteger(precision) ||
+    precision < 0 ||
+    precision > 4
+  ) {
+    return false;
+  }
+  const normalized = normalizeDecimalText(value);
+  if (!/^-?\d*\.\d*$/.test(normalized)) {
+    return false;
+  }
+  const fraction = normalized.slice(normalized.indexOf(".") + 1);
+  if (fraction.length <= precision) {
+    return false;
+  }
+  return /[1-9]/.test(fraction.slice(precision));
+}
+
+/** Alias naming the quantity context of {@link hasTooManyDecimalPlaces}. */
+export function quantityExceedsPrecision(
+  value: string,
+  precision: number | null | undefined,
+): boolean {
+  return hasTooManyDecimalPlaces(value, precision);
+}
+
 /** Unit cost: valid text and >= 0 (the unsigned pattern guarantees >= 0). */
 export function isValidUnitCost(value: string): boolean {
   return isDecimalText(value);

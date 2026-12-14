@@ -17,6 +17,7 @@ import {
   locationsQueryOptions,
   productsQueryOptions,
   productWarehousesQueryOptions,
+  uomsQueryOptions,
 } from "@/features/master-data/queries";
 import { apiErrorMessage } from "./errors";
 import { isStockTypeCode, statusLabel, statusTone } from "./constants";
@@ -35,7 +36,7 @@ import {
   toleranceHeadroom,
   type OverReceiptTolerance,
 } from "./receiving-schemas";
-import { isPositiveQuantity, isValidUnitCost } from "./schemas";
+import { hasTooManyDecimalPlaces, isPositiveQuantity, isValidUnitCost } from "./schemas";
 import {
   purchaseOrderQueryOptions,
   purchaseOrdersQueryOptions,
@@ -152,6 +153,23 @@ export function GoodsReceiptEntryPage({
     () => new Map((productsQuery.data?.data ?? []).map((row) => [row.id, row])),
     [productsQuery.data?.data],
   );
+  // UoM precision (EA 0dp, KG 3dp, ...) for inline quantity validation,
+  // reusing the master-data UoM list. While loading or unavailable the
+  // map is empty and precision checks pass, leaving the generic <=4dp
+  // validators in charge — never block on missing lookup data.
+  const uomsQuery = useQuery({
+    ...uomsQueryOptions({ pageSize: 100 }),
+    retry: false,
+  });
+  const precisionByUomCode = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const row of uomsQuery.data?.data ?? []) {
+      map.set(row.code.toUpperCase(), row.precision);
+    }
+    return map;
+  }, [uomsQuery.data?.data]);
+  const precisionForUom = (uomCode: string): number | undefined =>
+    precisionByUomCode.get(uomCode.toUpperCase());
   const locationsQuery = useQuery(locationsQueryOptions({ pageSize: 100 }));
   const locations = useMemo(
     () =>
@@ -254,7 +272,9 @@ export function GoodsReceiptEntryPage({
   const lineChecks = (draft: DraftLine) => {
     const product = productById.get(draft.productId);
     const stock = isStockTypeCode(draft.productTypeCode);
-    const quantityOk = isPositiveQuantity(draft.quantity);
+    const quantityOk =
+      isPositiveQuantity(draft.quantity) &&
+      !hasTooManyDecimalPlaces(draft.quantity, precisionForUom(draft.uomCode));
     let locationOk = true;
     let lotOk = true;
     if (stock && isEntered(draft)) {
@@ -623,8 +643,13 @@ export function GoodsReceiptEntryPage({
                       const line = poDetail.lines.find(
                         (row) => row.id === draft.poLineId,
                       );
+                      const uomPrecision = precisionForUom(draft.uomCode);
+                      const precisionExceeded =
+                        isEntered(draft) &&
+                        hasTooManyDecimalPlaces(draft.quantity, uomPrecision);
                       const qtyInvalid =
-                        isEntered(draft) && !isPositiveQuantity(draft.quantity);
+                        isEntered(draft) &&
+                        (!isPositiveQuantity(draft.quantity) || precisionExceeded);
                       const costInvalid =
                         draft.unitCost.trim() !== "" &&
                         !isValidUnitCost(draft.unitCost);
@@ -675,7 +700,15 @@ export function GoodsReceiptEntryPage({
                                 updateDraft(index, { quantity: event.target.value })
                               }
                             />
-                            {qtyInvalid ? (
+                            {precisionExceeded ? (
+                              <p
+                                className="field-error"
+                                data-testid={`grn-quantity-precision-error-${index}`}
+                              >
+                                [!] QUANTITY FOR {draft.uomCode} ALLOWS{" "}
+                                {uomPrecision} DECIMAL PLACES
+                              </p>
+                            ) : qtyInvalid ? (
                               <p className="field-error">[!] QTY MUST BE &gt; 0</p>
                             ) : isEntered(draft) ? (
                               <p className="field-hint">

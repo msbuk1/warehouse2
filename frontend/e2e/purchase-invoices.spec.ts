@@ -282,7 +282,7 @@ async function mockShared(page: Page) {
       json(route, JSON.parse(pagePayload([])))],
     ["**/api/v1/uoms**", async (route) =>
       json(route, JSON.parse(pagePayload([
-        { id: UOM_EA_ID, code: "EA", description: "Each", precision: 4, base_uom_id: null, conversion_factor: null, is_active: true, version: 1, created_by: "MSBUK1", updated_by: "MSBUK1", created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z" },
+        { id: UOM_EA_ID, code: "EA", description: "Each", precision: 0, base_uom_id: null, conversion_factor: null, is_active: true, version: 1, created_by: "MSBUK1", updated_by: "MSBUK1", created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z" },
       ])))],
     ["**/api/v1/payment-terms**", async (route) => json(route, JSON.parse(pagePayload([])))],
     ["**/api/v1/vat-codes**", async (route) => json(route, JSON.parse(pagePayload([])))],
@@ -1206,7 +1206,7 @@ test("quantity above the remaining received quantity is blocked client-side", as
   expect(state.createBodies).toHaveLength(0);
 });
 
-test("leading-dot unit cost and quantity post as normalized decimals", async ({ page }) => {
+test("leading-dot unit cost posts as a normalized decimal on an EA line", async ({ page }) => {
   const state = await setup(page);
   await page.goto(`/purchasing/purchase-invoices/new?purchaseOrderId=${PO_B_ID}`);
   await expect(page.getByRole("heading", { name: "NEW PURCHASE INVOICE" })).toBeVisible();
@@ -1221,10 +1221,13 @@ test("leading-dot unit cost and quantity post as normalized decimals", async ({ 
   expect((grnBox?.x ?? 0) + (grnBox?.width ?? 0)).toBeLessThanOrEqual((qtyBox?.x ?? 0) + 1);
   await page.locator("#invoice-reference").fill("INV-B-DECIMAL");
 
+  // Quantity uses a trailing-dot integer (EA allows 0dp; the fractional
+  // `.5` case is covered by the precision test below). Unit cost is a
+  // money value, so a leading-dot cost stays valid on an EA line.
   const quantity = page.locator("#invoice-line-0-quantity");
-  await quantity.fill(".5");
+  await quantity.fill("1.");
   await quantity.blur();
-  await expect(quantity).toHaveValue("0.5");
+  await expect(quantity).toHaveValue("1");
   await expect(quantity).not.toHaveAttribute("aria-invalid", "true");
 
   const unitCost = page.locator("#invoice-line-0-unit-cost");
@@ -1243,8 +1246,46 @@ test("leading-dot unit cost and quantity post as normalized decimals", async ({ 
   expect(lines).toHaveLength(1);
   expect(lines[0]).toMatchObject({
     purchase_order_line_id: PO_B_LOT_LINE_ID,
-    quantity: "0.5",
+    quantity: "1",
     unit_cost: "0.8",
+  });
+});
+
+test("EA precision blocks a fractional invoice quantity inline but allows a trailing-zero quantity", async ({ page }) => {
+  const state = await setup(page);
+  await page.goto(`/purchasing/purchase-invoices/new?purchaseOrderId=${PO_B_ID}`);
+  await expect(page.getByRole("heading", { name: "NEW PURCHASE INVOICE" })).toBeVisible();
+  await page.locator("#invoice-reference").fill("INV-B-PRECISION");
+
+  const quantity = page.locator("#invoice-line-0-quantity");
+  await quantity.fill(".5");
+  await quantity.blur();
+  await expect(quantity).toHaveValue("0.5");
+  await expect(page.getByTestId("invoice-quantity-precision-error-0")).toContainText(
+    "QUANTITY FOR EA ALLOWS 0 DECIMAL PLACES",
+  );
+  await expect(quantity).toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByRole("button", { name: "[ RECORD INVOICE ]" })).toBeDisabled();
+  expect(state.createBodies).toHaveLength(0);
+
+  // Trailing zeros beyond the precision are value-equal and pass, like
+  // the backend quantize check: 21.0 is not a precision violation...
+  await quantity.fill("21.0");
+  await expect(page.getByTestId("invoice-quantity-precision-error-0")).toHaveCount(0);
+
+  // ...and a within-cap trailing-zero quantity posts.
+  await quantity.fill("2.0");
+  await expect(page.getByTestId("invoice-quantity-precision-error-0")).toHaveCount(0);
+  await expect(quantity).not.toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByRole("button", { name: "[ RECORD INVOICE ]" })).toBeEnabled();
+  await page.getByRole("button", { name: "[ RECORD INVOICE ]" }).click();
+  await expect(page.getByRole("heading", { name: /PIN-20261213-/ })).toBeVisible();
+  const body = state.createBodies[0];
+  const lines = body?.lines as Array<Record<string, unknown>>;
+  expect(lines).toHaveLength(1);
+  expect(lines[0]).toMatchObject({
+    purchase_order_line_id: PO_B_LOT_LINE_ID,
+    quantity: "2.0",
   });
 });
 

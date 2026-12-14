@@ -272,7 +272,7 @@ async function mockShared(page: Page) {
     }],
     ["**/api/v1/uoms**", async (route) =>
       json(route, JSON.parse(pagePayload([
-        { id: UOM_EA_ID, code: "EA", description: "Each", precision: 4, base_uom_id: null, conversion_factor: null, is_active: true, version: 1, created_by: "MSBUK1", updated_by: "MSBUK1", created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z" },
+        { id: UOM_EA_ID, code: "EA", description: "Each", precision: 0, base_uom_id: null, conversion_factor: null, is_active: true, version: 1, created_by: "MSBUK1", updated_by: "MSBUK1", created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z" },
       ])))],
     ["**/api/v1/payment-terms**", async (route) => json(route, JSON.parse(pagePayload([])))],
     ["**/api/v1/vat-codes**", async (route) => json(route, JSON.parse(pagePayload([])))],
@@ -1095,6 +1095,44 @@ test("discrepancy list filters by purchase order and resets", async ({ page }) =
   await page.getByRole("button", { name: "[ RESET ]" }).click();
   await expect(page.getByText("Recorded receipt cost 19.0000 differs").first()).toBeVisible();
   await expect(page.getByText("outside the configured over-receipt tolerance").first()).toBeVisible();
+});
+
+test("EA precision blocks a fractional received quantity inline but allows a trailing-zero quantity", async ({ page }) => {
+  const state = await setup(page);
+  await page.goto(`/purchasing/goods-receipts/new?purchaseOrderId=${PO_A_ID}`);
+  await expect(page.getByRole("heading", { name: "NEW GOODS RECEIPT" })).toBeVisible();
+  // Lot/expiry first so the quantity precision is the only blocker.
+  await page.locator("#grn-line-0-lot-number").fill("LOT-PRECISION");
+  await page.locator("#grn-line-0-expiry-date").fill("2027-01-31");
+
+  const quantity = page.locator("#grn-line-0-quantity");
+  await quantity.fill(".5");
+  await expect(page.getByTestId("grn-quantity-precision-error-0")).toContainText(
+    "QUANTITY FOR EA ALLOWS 0 DECIMAL PLACES",
+  );
+  await expect(quantity).toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByRole("button", { name: "[ POST RECEIPT ]" })).toBeDisabled();
+  expect(state.createBodies).toHaveLength(0);
+
+  // Trailing zeros beyond the precision are value-equal and pass, like
+  // the backend quantize check: 21.0 is not a precision violation...
+  await quantity.fill("21.0");
+  await expect(page.getByTestId("grn-quantity-precision-error-0")).toHaveCount(0);
+
+  // ...and a trailing-zero quantity posts.
+  await quantity.fill("2.0");
+  await expect(page.getByTestId("grn-quantity-precision-error-0")).toHaveCount(0);
+  await expect(quantity).not.toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByRole("button", { name: "[ POST RECEIPT ]" })).toBeEnabled();
+  await page.getByRole("button", { name: "[ POST RECEIPT ]" }).click();
+  await expect(page.getByRole("heading", { name: /GRN-20261213-/ })).toBeVisible();
+  const body = state.createBodies[0];
+  const lines = body?.lines as Array<Record<string, unknown>>;
+  expect(lines).toHaveLength(1);
+  expect(lines[0]).toMatchObject({
+    purchase_order_line_id: PO_A_LOT_LINE_ID,
+    quantity: "2.0",
+  });
 });
 
 test("manual discrepancy blocks posting until notes are entered", async ({ page }) => {
