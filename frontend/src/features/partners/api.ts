@@ -105,6 +105,8 @@ export interface CustomerOut extends PostalAddressFields {
   vat_code_id: string | null;
   customer_group_id: string | null;
   credit_hold: boolean;
+  /** Feature 15: over-limit breaches warn instead of blocking (O2C-17). */
+  credit_warn_only?: boolean;
   email: string | null;
   phone: string | null;
   has_bank_details: boolean;
@@ -125,6 +127,7 @@ export interface CustomerCreateInput {
   vat_code_id?: string | null;
   customer_group_id?: string | null;
   credit_hold?: boolean;
+  credit_warn_only?: boolean;
   email?: string | null;
   phone?: string | null;
   address_line1?: string | null;
@@ -146,6 +149,7 @@ export interface CustomerUpdateInput {
   vat_code_id?: string | null;
   customer_group_id?: string | null;
   credit_hold?: boolean;
+  credit_warn_only?: boolean;
   email?: string | null;
   phone?: string | null;
   address_line1?: string | null;

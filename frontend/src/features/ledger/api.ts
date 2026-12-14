@@ -171,6 +171,8 @@ export interface AccountingSettingsOut {
   over_receipt_tolerance_quantity?: string;
   /** Feature 11: invoice price tolerance percent (P2P-19), decimal string. */
   invoice_price_tolerance_percent?: string;
+  /** Feature 15: default sales-order required date = today + this (O2C-04). */
+  sales_leadtime_days?: number;
 }
 
 export interface AccountingSettingsUpdateInput {
@@ -185,6 +187,7 @@ export interface AccountingSettingsUpdateInput {
   over_receipt_tolerance_percent?: string | null;
   over_receipt_tolerance_quantity?: string | null;
   invoice_price_tolerance_percent?: string | null;
+  sales_leadtime_days?: number | null;
 }
 
 export interface VatRateOut {

@@ -3214,6 +3214,161 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sales-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List sales orders */
+        get: operations["list_sales_orders_api_v1_sales_orders_get"];
+        put?: never;
+        /** Create a sales order */
+        post: operations["create_sales_order_api_v1_sales_orders_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-orders/{sales_order_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one sales order */
+        get: operations["get_sales_order_api_v1_sales_orders__sales_order_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update a sales order */
+        patch: operations["update_sales_order_api_v1_sales_orders__sales_order_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/sales-orders/{sales_order_id}/enter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Enter a Planned sales order */
+        post: operations["enter_sales_order_api_v1_sales_orders__sales_order_id__enter_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-orders/{sales_order_id}/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Return an Entered sales order to Planned */
+        post: operations["plan_sales_order_api_v1_sales_orders__sales_order_id__plan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-orders/{sales_order_id}/acknowledge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Acknowledge a sales order */
+        post: operations["acknowledge_sales_order_api_v1_sales_orders__sales_order_id__acknowledge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-orders/{sales_order_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel a sales order */
+        post: operations["cancel_sales_order_api_v1_sales_orders__sales_order_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-orders/{sales_order_id}/close-short": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close a sales order short */
+        post: operations["close_short_sales_order_api_v1_sales_orders__sales_order_id__close_short_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers/{customer_id}/hold": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Place a customer on credit hold */
+        post: operations["hold_customer_api_v1_customers__customer_id__hold_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers/{customer_id}/unhold": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Release a customer credit hold */
+        post: operations["unhold_customer_api_v1_customers__customer_id__unhold_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3339,6 +3494,11 @@ export interface components {
              * @default 0
              */
             invoice_price_tolerance_percent: string;
+            /**
+             * Sales Leadtime Days
+             * @default 5
+             */
+            sales_leadtime_days: number;
         };
         /**
          * AccountingSettingsUpdateRequest
@@ -3367,6 +3527,8 @@ export interface components {
             over_receipt_tolerance_quantity?: number | string | null;
             /** Invoice Price Tolerance Percent */
             invoice_price_tolerance_percent?: number | string | null;
+            /** Sales Leadtime Days */
+            sales_leadtime_days?: number | null;
         };
         /** ActiveBreakGlassOut */
         ActiveBreakGlassOut: {
@@ -4224,6 +4386,11 @@ export interface components {
              * @default false
              */
             credit_hold: boolean;
+            /**
+             * Credit Warn Only
+             * @default false
+             */
+            credit_warn_only: boolean;
             /** Email */
             email?: string | null;
             /** Phone */
@@ -4322,6 +4489,14 @@ export interface components {
             is_active?: boolean | null;
         };
         /**
+         * CustomerHoldRequest
+         * @description Hold/unhold body; the service trims and requires a non-empty reason (R2R-74).
+         */
+        CustomerHoldRequest: {
+            /** Reason */
+            reason: string;
+        };
+        /**
          * CustomerOut
          * @description A customer as returned by the API; bank data is masked or absent.
          */
@@ -4351,6 +4526,11 @@ export interface components {
             customer_group_id: string | null;
             /** Credit Hold */
             credit_hold: boolean;
+            /**
+             * Credit Warn Only
+             * @default false
+             */
+            credit_warn_only: boolean;
             /** Email */
             email: string | null;
             /** Phone */
@@ -4522,6 +4702,8 @@ export interface components {
             customer_group_id?: string | null;
             /** Credit Hold */
             credit_hold?: boolean | null;
+            /** Credit Warn Only */
+            credit_warn_only?: boolean | null;
             /** Email */
             email?: string | null;
             /** Phone */
@@ -8876,6 +9058,660 @@ export interface components {
             description?: string | null;
             /** Requires Mfa */
             requires_mfa?: boolean | null;
+        };
+        /**
+         * SalesOrderAcknowledgeOut
+         * @description The acknowledged order plus the credit/allocation decision detail.
+         */
+        SalesOrderAcknowledgeOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Document Type */
+            document_type: string;
+            /** Document Number */
+            document_number: string;
+            /** Status */
+            status: number;
+            /** Status Label */
+            status_label: string;
+            /** Version */
+            version: number;
+            /** Currency Code */
+            currency_code: string;
+            /** Customer Id */
+            customer_id: string | null;
+            /** Customer Code */
+            customer_code: string | null;
+            /** Customer Name */
+            customer_name: string | null;
+            /** Customer Address Line1 */
+            customer_address_line1: string | null;
+            /** Customer Address Line2 */
+            customer_address_line2: string | null;
+            /** Customer City */
+            customer_city: string | null;
+            /** Customer County */
+            customer_county: string | null;
+            /** Customer Postcode */
+            customer_postcode: string | null;
+            /** Customer Country Code */
+            customer_country_code: string | null;
+            /** Delivery Address Line1 */
+            delivery_address_line1: string | null;
+            /** Delivery Address Line2 */
+            delivery_address_line2: string | null;
+            /** Delivery City */
+            delivery_city: string | null;
+            /** Delivery County */
+            delivery_county: string | null;
+            /** Delivery Postcode */
+            delivery_postcode: string | null;
+            /** Delivery Country Code */
+            delivery_country_code: string | null;
+            /** Warehouse Id */
+            warehouse_id: string | null;
+            /** Warehouse Code */
+            warehouse_code: string | null;
+            /** Warehouse Name */
+            warehouse_name: string | null;
+            /**
+             * Order Date
+             * Format: date
+             */
+            order_date: string;
+            /** Required Date */
+            required_date: string | null;
+            /** Due Date */
+            due_date: string | null;
+            /** Payment Term Id */
+            payment_term_id: string | null;
+            /** Payment Term Code */
+            payment_term_code?: string | null;
+            /** Price List Id */
+            price_list_id: string | null;
+            /** Reference */
+            reference: string | null;
+            /** Line Net Total */
+            line_net_total: string;
+            /** Line Vat Total */
+            line_vat_total: string;
+            /** Charge Net Total */
+            charge_net_total: string;
+            /** Charge Vat Total */
+            charge_vat_total: string;
+            /** Grand Total */
+            grand_total: string;
+            /** Acknowledged By */
+            acknowledged_by: string | null;
+            /** Acknowledged At */
+            acknowledged_at: string | null;
+            /** Credit Exposure At Acknowledgement */
+            credit_exposure_at_acknowledgement: string | null;
+            /** Credit Override Reason */
+            credit_override_reason: string | null;
+            /** Credit Override By */
+            credit_override_by: string | null;
+            /** Credit Override At */
+            credit_override_at: string | null;
+            /** Approval Id */
+            approval_id: string | null;
+            /** Cancelled By */
+            cancelled_by: string | null;
+            /** Cancelled At */
+            cancelled_at: string | null;
+            /** Cancel Reason */
+            cancel_reason: string | null;
+            /** Closed By */
+            closed_by: string | null;
+            /** Closed At */
+            closed_at: string | null;
+            /** Created By */
+            created_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Lines */
+            lines?: components["schemas"]["SalesOrderLineOut"][];
+            /** Charges */
+            charges?: components["schemas"]["SalesOrderChargeOut"][];
+            /** Credit Exposure */
+            credit_exposure: string;
+            /** Credit Limit */
+            credit_limit: string;
+            /** Credit Warning */
+            credit_warning: string | null;
+            /** Credit Override Used */
+            credit_override_used: boolean;
+            /** Allocation Requested Lines */
+            allocation_requested_lines: number;
+            /** Allocation Allocated Lines */
+            allocation_allocated_lines: number;
+            /** Allocation Shortfall Lines */
+            allocation_shortfall_lines: number;
+        };
+        /**
+         * SalesOrderAcknowledgeRequest
+         * @description Acknowledge body; an override reason is only read when over the limit.
+         */
+        SalesOrderAcknowledgeRequest: {
+            /** Credit Override Reason */
+            credit_override_reason?: string | null;
+        };
+        /**
+         * SalesOrderChargeOut
+         * @description One snapshotted header charge with its effective amount and VAT.
+         */
+        SalesOrderChargeOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Line Number */
+            line_number: number;
+            /** Charge Definition Id */
+            charge_definition_id: string | null;
+            /** Definition Code */
+            definition_code: string;
+            /** Definition Name */
+            definition_name: string | null;
+            /** Side */
+            side: string;
+            /** Basis */
+            basis: string;
+            /** Applies Per */
+            applies_per: string;
+            /** Rate */
+            rate: string;
+            /** Basis Quantity */
+            basis_quantity: string;
+            /** Amount */
+            amount: string;
+            /** Vat Code Id */
+            vat_code_id: string | null;
+            /** Vat Rate Pct */
+            vat_rate_pct: string | null;
+            /** Account Role */
+            account_role: string;
+            /** Resolved Account Id */
+            resolved_account_id: string | null;
+            /** Determination Rule Id */
+            determination_rule_id: string | null;
+            /** Override Amount */
+            override_amount: string | null;
+            /** Override Reason */
+            override_reason: string | null;
+            /** Override By */
+            override_by: string | null;
+            /** Override At */
+            override_at: string | null;
+            /** Is Overridden */
+            is_overridden: boolean;
+            /** Effective Amount */
+            effective_amount: string;
+            /** Vat Amount */
+            vat_amount: string;
+            /** Gross Amount */
+            gross_amount: string;
+        };
+        /**
+         * SalesOrderChargeRequest
+         * @description One header charge input, mirroring the charges panel's snapshot contract.
+         */
+        SalesOrderChargeRequest: {
+            /**
+             * Charge Definition Id
+             * Format: uuid
+             */
+            charge_definition_id: string;
+            /** Override Amount */
+            override_amount?: number | string | null;
+            /** Override Reason */
+            override_reason?: string | null;
+            /** Is Overridden */
+            is_overridden?: boolean | null;
+        };
+        /**
+         * SalesOrderCommandRequest
+         * @description Empty body for enter/plan commands.
+         */
+        SalesOrderCommandRequest: Record<string, never>;
+        /**
+         * SalesOrderCreateRequest
+         * @description Create a sales order at 20 Entered (default) or 10 Planned.
+         */
+        SalesOrderCreateRequest: {
+            /** Delivery Address Line1 */
+            delivery_address_line1?: string | null;
+            /** Delivery Address Line2 */
+            delivery_address_line2?: string | null;
+            /** Delivery City */
+            delivery_city?: string | null;
+            /** Delivery County */
+            delivery_county?: string | null;
+            /** Delivery Postcode */
+            delivery_postcode?: string | null;
+            /** Delivery Country Code */
+            delivery_country_code?: string | null;
+            /**
+             * Initial Status
+             * @default 20
+             * @enum {integer}
+             */
+            initial_status: 10 | 20;
+            /** Customer Id */
+            customer_id?: string | null;
+            /** Warehouse Id */
+            warehouse_id?: string | null;
+            /** Order Date */
+            order_date?: string | null;
+            /** Required Date */
+            required_date?: string | null;
+            /** Payment Term Id */
+            payment_term_id?: string | null;
+            /** Price List Id */
+            price_list_id?: string | null;
+            /** Reference */
+            reference?: string | null;
+            /** Lines */
+            lines?: components["schemas"]["SalesOrderLineRequest"][];
+            /** Charges */
+            charges?: components["schemas"]["SalesOrderChargeRequest"][];
+        };
+        /**
+         * SalesOrderLineOut
+         * @description One order line with its frozen snapshots and fulfilment counters.
+         */
+        SalesOrderLineOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Line Number */
+            line_number: number;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Product Sku */
+            product_sku: string;
+            /** Product Description */
+            product_description: string;
+            /** Product Type Code */
+            product_type_code: string;
+            /**
+             * Uom Id
+             * Format: uuid
+             */
+            uom_id: string;
+            /** Uom Code */
+            uom_code: string;
+            /**
+             * Stock Uom Id
+             * Format: uuid
+             */
+            stock_uom_id: string;
+            /** Stock Uom Code */
+            stock_uom_code: string;
+            /** Sales Uom Conversion */
+            sales_uom_conversion: string;
+            /** Gross Weight Kg */
+            gross_weight_kg: string;
+            /** Unit Volume M3 */
+            unit_volume_m3: string;
+            /** Warehouse Id */
+            warehouse_id: string | null;
+            /** Warehouse Code */
+            warehouse_code: string | null;
+            /** Quantity */
+            quantity: string;
+            /** Unit Price */
+            unit_price: string;
+            /** Discount Percent */
+            discount_percent: string;
+            /** Price Source */
+            price_source: string | null;
+            /** Is Price Override */
+            is_price_override: boolean;
+            /** Vat Code Id */
+            vat_code_id: string | null;
+            /** Vat Rate Pct */
+            vat_rate_pct: string | null;
+            /** Net Amount */
+            net_amount: string;
+            /** Vat Amount */
+            vat_amount: string;
+            /** Gross Amount */
+            gross_amount: string;
+            /** Fulfilment Status */
+            fulfilment_status: string;
+            /** Quantity Allocated */
+            quantity_allocated: string;
+            /** Quantity Fulfilled */
+            quantity_fulfilled: string;
+            /** Quantity Invoiced */
+            quantity_invoiced: string;
+            /** Quantity Closed */
+            quantity_closed: string;
+            /** Closed By */
+            closed_by: string | null;
+            /** Closed At */
+            closed_at: string | null;
+            /** Close Reason */
+            close_reason: string | null;
+            /** Dimensions */
+            dimensions: {
+                [key: string]: unknown;
+            } | {
+                [key: string]: unknown;
+            }[] | null;
+            /** Source Document Type */
+            source_document_type: string | null;
+            /** Source Document Id */
+            source_document_id: string | null;
+            /** Source Line Id */
+            source_line_id: string | null;
+        };
+        /**
+         * SalesOrderLineRequest
+         * @description One order line; `id` echoes an existing line on PATCH (guard matching).
+         */
+        SalesOrderLineRequest: {
+            /** Id */
+            id?: string | null;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Quantity */
+            quantity: number | string;
+            /** Unit Price */
+            unit_price?: number | string | null;
+            /** Discount Percent */
+            discount_percent?: number | string | null;
+            /** Vat Code Id */
+            vat_code_id?: string | null;
+            /** Dimensions */
+            dimensions?: {
+                [key: string]: unknown;
+            } | {
+                [key: string]: unknown;
+            }[] | null;
+            /** Dimension Override Reason */
+            dimension_override_reason?: string | null;
+        };
+        /**
+         * SalesOrderListOut
+         * @description One list row: header and totals (no lines).
+         */
+        SalesOrderListOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Document Number */
+            document_number: string;
+            /** Status */
+            status: number;
+            /** Status Label */
+            status_label: string;
+            /** Version */
+            version: number;
+            /** Customer Id */
+            customer_id: string | null;
+            /** Customer Code */
+            customer_code: string | null;
+            /** Customer Name */
+            customer_name: string | null;
+            /** Warehouse Id */
+            warehouse_id: string | null;
+            /** Warehouse Code */
+            warehouse_code: string | null;
+            /** Warehouse Name */
+            warehouse_name: string | null;
+            /**
+             * Order Date
+             * Format: date
+             */
+            order_date: string;
+            /** Required Date */
+            required_date: string | null;
+            /** Due Date */
+            due_date: string | null;
+            /** Payment Term Id */
+            payment_term_id: string | null;
+            /** Price List Id */
+            price_list_id: string | null;
+            /** Reference */
+            reference: string | null;
+            /** Line Net Total */
+            line_net_total: string;
+            /** Line Vat Total */
+            line_vat_total: string;
+            /** Charge Net Total */
+            charge_net_total: string;
+            /** Charge Vat Total */
+            charge_vat_total: string;
+            /** Grand Total */
+            grand_total: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * SalesOrderOut
+         * @description A sales order header with lines, charges and recomputed totals.
+         */
+        SalesOrderOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Document Type */
+            document_type: string;
+            /** Document Number */
+            document_number: string;
+            /** Status */
+            status: number;
+            /** Status Label */
+            status_label: string;
+            /** Version */
+            version: number;
+            /** Currency Code */
+            currency_code: string;
+            /** Customer Id */
+            customer_id: string | null;
+            /** Customer Code */
+            customer_code: string | null;
+            /** Customer Name */
+            customer_name: string | null;
+            /** Customer Address Line1 */
+            customer_address_line1: string | null;
+            /** Customer Address Line2 */
+            customer_address_line2: string | null;
+            /** Customer City */
+            customer_city: string | null;
+            /** Customer County */
+            customer_county: string | null;
+            /** Customer Postcode */
+            customer_postcode: string | null;
+            /** Customer Country Code */
+            customer_country_code: string | null;
+            /** Delivery Address Line1 */
+            delivery_address_line1: string | null;
+            /** Delivery Address Line2 */
+            delivery_address_line2: string | null;
+            /** Delivery City */
+            delivery_city: string | null;
+            /** Delivery County */
+            delivery_county: string | null;
+            /** Delivery Postcode */
+            delivery_postcode: string | null;
+            /** Delivery Country Code */
+            delivery_country_code: string | null;
+            /** Warehouse Id */
+            warehouse_id: string | null;
+            /** Warehouse Code */
+            warehouse_code: string | null;
+            /** Warehouse Name */
+            warehouse_name: string | null;
+            /**
+             * Order Date
+             * Format: date
+             */
+            order_date: string;
+            /** Required Date */
+            required_date: string | null;
+            /** Due Date */
+            due_date: string | null;
+            /** Payment Term Id */
+            payment_term_id: string | null;
+            /** Payment Term Code */
+            payment_term_code?: string | null;
+            /** Price List Id */
+            price_list_id: string | null;
+            /** Reference */
+            reference: string | null;
+            /** Line Net Total */
+            line_net_total: string;
+            /** Line Vat Total */
+            line_vat_total: string;
+            /** Charge Net Total */
+            charge_net_total: string;
+            /** Charge Vat Total */
+            charge_vat_total: string;
+            /** Grand Total */
+            grand_total: string;
+            /** Acknowledged By */
+            acknowledged_by: string | null;
+            /** Acknowledged At */
+            acknowledged_at: string | null;
+            /** Credit Exposure At Acknowledgement */
+            credit_exposure_at_acknowledgement: string | null;
+            /** Credit Override Reason */
+            credit_override_reason: string | null;
+            /** Credit Override By */
+            credit_override_by: string | null;
+            /** Credit Override At */
+            credit_override_at: string | null;
+            /** Approval Id */
+            approval_id: string | null;
+            /** Cancelled By */
+            cancelled_by: string | null;
+            /** Cancelled At */
+            cancelled_at: string | null;
+            /** Cancel Reason */
+            cancel_reason: string | null;
+            /** Closed By */
+            closed_by: string | null;
+            /** Closed At */
+            closed_at: string | null;
+            /** Created By */
+            created_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Lines */
+            lines?: components["schemas"]["SalesOrderLineOut"][];
+            /** Charges */
+            charges?: components["schemas"]["SalesOrderChargeOut"][];
+        };
+        /**
+         * SalesOrderPageOut
+         * @description List envelope: paged rows plus the all-orders summary.
+         */
+        SalesOrderPageOut: {
+            /** Data */
+            data: components["schemas"]["SalesOrderListOut"][];
+            pagination: components["schemas"]["PageMeta"];
+            summary: components["schemas"]["SalesOrderSummaryOut"];
+        };
+        /**
+         * SalesOrderReasonRequest
+         * @description Cancel / close-short body; the service trims and requires non-empty.
+         */
+        SalesOrderReasonRequest: {
+            /** Reason */
+            reason: string;
+        };
+        /**
+         * SalesOrderSummaryOut
+         * @description Open-order league figures over ALL sales orders (unfiltered).
+         */
+        SalesOrderSummaryOut: {
+            /** Open So Count */
+            open_so_count: number;
+            /** Open Customer Count */
+            open_customer_count: number;
+            /** Value On Order */
+            value_on_order: string;
+            /** Overdue Count */
+            overdue_count: number;
+        };
+        /**
+         * SalesOrderUpdateRequest
+         * @description PATCH a sales order; omitted fields are unchanged, lines/charges replace wholesale.
+         */
+        SalesOrderUpdateRequest: {
+            /** Delivery Address Line1 */
+            delivery_address_line1?: string | null;
+            /** Delivery Address Line2 */
+            delivery_address_line2?: string | null;
+            /** Delivery City */
+            delivery_city?: string | null;
+            /** Delivery County */
+            delivery_county?: string | null;
+            /** Delivery Postcode */
+            delivery_postcode?: string | null;
+            /** Delivery Country Code */
+            delivery_country_code?: string | null;
+            /** Customer Id */
+            customer_id?: string | null;
+            /** Warehouse Id */
+            warehouse_id?: string | null;
+            /** Order Date */
+            order_date?: string | null;
+            /** Required Date */
+            required_date?: string | null;
+            /** Payment Term Id */
+            payment_term_id?: string | null;
+            /** Price List Id */
+            price_list_id?: string | null;
+            /** Reference */
+            reference?: string | null;
+            /** Lines */
+            lines?: components["schemas"]["SalesOrderLineRequest"][] | null;
+            /** Charges */
+            charges?: components["schemas"]["SalesOrderChargeRequest"][] | null;
         };
         /**
          * ScheduledReversalCancelRequest
@@ -19465,6 +20301,453 @@ export interface operations {
                 };
             };
             /** @description Product, customer or price list not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_sales_orders_api_v1_sales_orders_get: {
+        parameters: {
+            query?: {
+                status?: number | null;
+                customer_id?: string | null;
+                warehouse_id?: string | null;
+                search?: string | null;
+                date_from?: string | null;
+                date_to?: string | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesOrderPageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_sales_order_api_v1_sales_orders_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalesOrderCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesOrderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_sales_order_api_v1_sales_orders__sales_order_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sales_order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesOrderOut"];
+                };
+            };
+            /** @description Sales order not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_sales_order_api_v1_sales_orders__sales_order_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sales_order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalesOrderUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesOrderOut"];
+                };
+            };
+            /** @description Sales order not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    enter_sales_order_api_v1_sales_orders__sales_order_id__enter_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sales_order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SalesOrderCommandRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesOrderOut"];
+                };
+            };
+            /** @description Sales order not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    plan_sales_order_api_v1_sales_orders__sales_order_id__plan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sales_order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SalesOrderCommandRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesOrderOut"];
+                };
+            };
+            /** @description Sales order not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    acknowledge_sales_order_api_v1_sales_orders__sales_order_id__acknowledge_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sales_order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SalesOrderAcknowledgeRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesOrderAcknowledgeOut"];
+                };
+            };
+            /** @description Sales order not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_sales_order_api_v1_sales_orders__sales_order_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sales_order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalesOrderReasonRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesOrderOut"];
+                };
+            };
+            /** @description Sales order not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    close_short_sales_order_api_v1_sales_orders__sales_order_id__close_short_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sales_order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalesOrderReasonRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesOrderOut"];
+                };
+            };
+            /** @description Sales order not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hold_customer_api_v1_customers__customer_id__hold_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerHoldRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerOut"];
+                };
+            };
+            /** @description Customer not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unhold_customer_api_v1_customers__customer_id__unhold_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerHoldRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerOut"];
+                };
+            };
+            /** @description Customer not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
