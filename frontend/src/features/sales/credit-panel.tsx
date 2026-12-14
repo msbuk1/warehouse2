@@ -145,8 +145,8 @@ function CreditPanelBody({
             </div>
           </dl>
           <p className="cell-sub" data-testid="allocation-note">
-            ALLOCATION QUEUED — PICKING ARRIVES WITH FULFILMENT. SHORTFALLS
-            NEVER BLOCK ACKNOWLEDGMENT.
+            ALLOCATION RUN AT ACKNOWLEDGMENT — SHORTFALLS NEVER BLOCK
+            ACKNOWLEDGMENT. SEE THE ALLOCATIONS SECTION FOR DETAIL.
           </p>
           {result.credit_override_reason ? (
             <p className="cell-sub">

@@ -1716,7 +1716,7 @@ test("acknowledge success shows credit panel data and honest stub allocation cou
   await expect(page.getByTestId("allocation-allocated")).toContainText("0 LINES");
   await expect(page.getByTestId("allocation-shortfall")).toContainText("1 LINES");
   await expect(page.getByTestId("allocation-note")).toContainText(
-    "ALLOCATION QUEUED",
+    "SEE THE ALLOCATIONS SECTION",
   );
 
   await page.getByTestId("credit-panel-done").click();

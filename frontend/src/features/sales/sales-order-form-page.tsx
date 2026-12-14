@@ -17,6 +17,7 @@ import { StatusPill } from "@/components/ui/status-pill";
 import { useToast } from "@/components/ui/toast";
 import { WorkflowStrip, type WorkflowStep } from "@/components/ui/workflow-strip";
 import { AttachmentsPanel } from "@/features/attachments/attachments-panel";
+import { AllocationSection } from "@/features/fulfilment/allocation-section";
 import { SharedChargesPanel } from "@/features/charges/charges-panel";
 import { trimDecimalZeros } from "@/features/charges/constants";
 import type { DocumentChargeSnapshot } from "@/features/charges/api";
@@ -112,6 +113,12 @@ export interface SalesOrderFormPageProps {
   canOverrideCharges: boolean;
   canOverrideDimension: boolean;
   canHoldCustomer: boolean;
+  /** Feature 16 fulfilment permissions; the section hides without them. */
+  canViewAllocations?: boolean;
+  canAllocate?: boolean;
+  canReleaseAllocation?: boolean;
+  canCreateShipment?: boolean;
+  canViewShipments?: boolean;
 }
 
 interface DraftLine {
@@ -362,6 +369,11 @@ export function SalesOrderFormPage({
   canOverrideCharges,
   canOverrideDimension,
   canHoldCustomer,
+  canViewAllocations = false,
+  canAllocate = false,
+  canReleaseAllocation = false,
+  canCreateShipment = false,
+  canViewShipments = false,
 }: SalesOrderFormPageProps) {
   const isNew = salesOrderId === undefined;
   const navigate = useNavigate();
@@ -2119,6 +2131,19 @@ export function SalesOrderFormPage({
             canOverride={canOverrideCharges}
             ordinal="03"
           />
+
+          {detail && (canViewAllocations || canViewShipments) ? (
+            <AllocationSection
+              salesOrderId={detail.id}
+              status={detail.status}
+              lines={detail.lines}
+              canViewAllocations={canViewAllocations}
+              canAllocate={canAllocate}
+              canRelease={canReleaseAllocation}
+              canCreateShipment={canCreateShipment}
+              canViewShipments={canViewShipments}
+            />
+          ) : null}
         </div>
 
         <aside className="rail" aria-label="Sales order rail">
@@ -2283,8 +2308,8 @@ export function SalesOrderFormPage({
                   <p className="cell-sub" data-testid="so-allocation-at-ack">
                     ALLOCATION: {ackOutcome.allocation_requested_lines} REQUESTED
                     · {ackOutcome.allocation_allocated_lines} ALLOCATED ·{" "}
-                    {ackOutcome.allocation_shortfall_lines} SHORTFALL —
-                    ALLOCATION QUEUED, PICKING ARRIVES WITH FULFILMENT.
+                    {ackOutcome.allocation_shortfall_lines} SHORTFALL — SEE
+                    THE ALLOCATIONS SECTION BELOW FOR DETAIL.
                   </p>
                 ) : (
                   <p className="cell-sub">

@@ -298,6 +298,17 @@ export function generatePutawayLabelPdf(
   );
 }
 
+/** Feature 16: real package label for one shipment package. */
+export function generatePackageLabelPdf(
+  packageId: string,
+  templateId?: string,
+): Promise<Blob> {
+  return postPdfBlob(
+    `${BASE}/package-labels/${packageId}/document.pdf`,
+    templateId,
+  );
+}
+
 /** Downloads a blob to the user's disk (same helper shape as attachments). */
 export function downloadPdfBlob(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);

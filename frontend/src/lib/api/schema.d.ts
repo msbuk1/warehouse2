@@ -1033,6 +1033,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/documents/package-labels/{package_id}/document.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Download a package label PDF */
+        post: operations["generate_package_pdf_api_v1_documents_package_labels__package_id__document_pdf_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/uoms": {
         parameters: {
             query?: never;
@@ -3369,6 +3386,143 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sales-orders/{sales_order_id}/allocations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List a sales order's allocations (worklist) */
+        get: operations["list_allocations_api_v1_sales_orders__sales_order_id__allocations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-orders/{sales_order_id}/allocate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Allocate a sales order's outstanding stock lines */
+        post: operations["allocate_sales_order_api_v1_sales_orders__sales_order_id__allocate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/allocations/{allocation_id}/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Release one allocation back to available stock */
+        post: operations["release_allocation_api_v1_allocations__allocation_id__release_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shipments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List shipments */
+        get: operations["list_shipments_api_v1_shipments_get"];
+        put?: never;
+        /** Create shipment(s) from a sales order's active allocations */
+        post: operations["create_shipment_api_v1_shipments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shipments/{shipment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one shipment */
+        get: operations["get_shipment_api_v1_shipments__shipment_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shipments/{shipment_id}/pick": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record picked quantities (short-picks release the remainder) */
+        post: operations["record_pick_api_v1_shipments__shipment_id__pick_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shipments/{shipment_id}/packages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Register packages on a shipment */
+        post: operations["register_packages_api_v1_shipments__shipment_id__packages_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shipments/{shipment_id}/dispatch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dispatch a shipment (Stock OUT + COGS journal) */
+        post: operations["dispatch_shipment_api_v1_shipments__shipment_id__dispatch_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3546,6 +3700,121 @@ export interface components {
             expires_at: string;
             /** Reason */
             reason: string | null;
+        };
+        /**
+         * AllocationLineResultOut
+         * @description Per-line allocation outcome (stock quantities).
+         */
+        AllocationLineResultOut: {
+            /**
+             * Line Id
+             * Format: uuid
+             */
+            line_id: string;
+            /** Line Number */
+            line_number: number;
+            /** Requested Quantity */
+            requested_quantity: string;
+            /** Allocated Quantity */
+            allocated_quantity: string;
+            /** Shortfall Quantity */
+            shortfall_quantity: string;
+        };
+        /**
+         * AllocationOut
+         * @description One allocation row with location/lot display fields and derived line state.
+         */
+        AllocationOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Sales Order Id
+             * Format: uuid
+             */
+            sales_order_id: string;
+            /**
+             * Sales Order Line Id
+             * Format: uuid
+             */
+            sales_order_line_id: string;
+            /** Line Number */
+            line_number?: number | null;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /**
+             * Warehouse Id
+             * Format: uuid
+             */
+            warehouse_id: string;
+            /**
+             * Location Id
+             * Format: uuid
+             */
+            location_id: string;
+            /** Location Code */
+            location_code?: string | null;
+            /** Lot Id */
+            lot_id: string | null;
+            /** Lot Number */
+            lot_number: string | null;
+            /** Serial Number */
+            serial_number: string | null;
+            /** Quantity */
+            quantity: string;
+            /** State */
+            state: string;
+            /** Line Allocation State */
+            line_allocation_state?: string | null;
+            /** Created By */
+            created_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Released At */
+            released_at: string | null;
+            /** Released By */
+            released_by: string | null;
+            /** Fulfilled At */
+            fulfilled_at: string | null;
+            /** Fulfilled By */
+            fulfilled_by: string | null;
+        };
+        /** AllocationPageOut */
+        AllocationPageOut: {
+            /** Data */
+            data: components["schemas"]["AllocationOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
+        /**
+         * AllocationReleaseRequest
+         * @description Release body; the release itself needs no extra input today.
+         */
+        AllocationReleaseRequest: {
+            /** Reason */
+            reason?: string | null;
+        };
+        /**
+         * AllocationRunOut
+         * @description Outcome of a manual allocate run for one sales order.
+         */
+        AllocationRunOut: {
+            /**
+             * Sales Order Id
+             * Format: uuid
+             */
+            sales_order_id: string;
+            /** Version */
+            version?: number | null;
+            /** Results */
+            results?: components["schemas"]["AllocationLineResultOut"][];
         };
         /** AnonymousSessionOut */
         AnonymousSessionOut: {
@@ -5205,6 +5474,15 @@ export interface components {
             /** Is Active */
             is_active?: boolean | null;
         };
+        /** DispatchRequest */
+        DispatchRequest: {
+            /** Carrier */
+            carrier?: string | null;
+            /** Tracking Number */
+            tracking_number?: string | null;
+            /** Dispatch Date */
+            dispatch_date?: string | null;
+        };
         /** DocumentTypeCatalogueOut */
         DocumentTypeCatalogueOut: {
             /** Document Type */
@@ -6638,6 +6916,24 @@ export interface components {
             /** Code */
             code: string;
         };
+        /** PackageRequest */
+        PackageRequest: {
+            /** Weight Kg */
+            weight_kg: number | string;
+            /** Length M */
+            length_m?: number | string | null;
+            /** Width M */
+            width_m?: number | string | null;
+            /** Height M */
+            height_m?: number | string | null;
+            /** Dimensions Text */
+            dimensions_text?: string | null;
+        };
+        /** PackagesRequest */
+        PackagesRequest: {
+            /** Packages */
+            packages: components["schemas"]["PackageRequest"][];
+        };
         /** PageBreakBlock */
         PageBreakBlock: {
             /**
@@ -7083,6 +7379,25 @@ export interface components {
             name: string;
             /** Description */
             description: string;
+        };
+        /** PickLineRequest */
+        PickLineRequest: {
+            /**
+             * Shipment Line Id
+             * Format: uuid
+             */
+            shipment_line_id: string;
+            /** Quantity Picked */
+            quantity_picked: number | string;
+            /** Short Pick Reason */
+            short_pick_reason?: string | null;
+            /** Barcode */
+            barcode?: string | null;
+        };
+        /** PickRequest */
+        PickRequest: {
+            /** Lines */
+            lines: components["schemas"]["PickLineRequest"][];
         };
         /**
          * PriceListCreateRequest
@@ -9758,6 +10073,272 @@ export interface components {
             exception_reason?: string | null;
             /** Cancelled Reason */
             cancelled_reason?: string | null;
+        };
+        /** ShipmentChargeOut */
+        ShipmentChargeOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Line Number */
+            line_number: number;
+            /** Charge Definition Id */
+            charge_definition_id: string | null;
+            /** Definition Code */
+            definition_code: string;
+            /** Definition Name */
+            definition_name: string | null;
+            /** Side */
+            side: string;
+            /** Basis */
+            basis: string;
+            /** Applies Per */
+            applies_per: string;
+            /** Rate */
+            rate: string;
+            /** Basis Quantity */
+            basis_quantity: string;
+            /** Amount */
+            amount: string;
+            /** Vat Code Id */
+            vat_code_id: string | null;
+            /** Vat Rate Pct */
+            vat_rate_pct: string | null;
+            /** Account Role */
+            account_role: string;
+            /** Source Charge Id */
+            source_charge_id: string | null;
+            /** Source Fulfilment Type */
+            source_fulfilment_type: string | null;
+            /** Source Fulfilment Id */
+            source_fulfilment_id: string | null;
+        };
+        /**
+         * ShipmentCreateOut
+         * @description Shipments created by one command (one per warehouse, O2C-25).
+         */
+        ShipmentCreateOut: {
+            /** Data */
+            data?: components["schemas"]["ShipmentOut"][];
+        };
+        /**
+         * ShipmentCreateRequest
+         * @description Create shipment(s) from a sales order's ACTIVE allocations.
+         */
+        ShipmentCreateRequest: {
+            /**
+             * Sales Order Id
+             * Format: uuid
+             */
+            sales_order_id: string;
+            /** Warehouse Id */
+            warehouse_id?: string | null;
+        };
+        /** ShipmentLineOut */
+        ShipmentLineOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Line Number */
+            line_number: number;
+            /**
+             * Sales Order Id
+             * Format: uuid
+             */
+            sales_order_id: string;
+            /**
+             * Sales Order Line Id
+             * Format: uuid
+             */
+            sales_order_line_id: string;
+            /**
+             * Sales Order Allocation Id
+             * Format: uuid
+             */
+            sales_order_allocation_id: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Product Sku */
+            product_sku: string;
+            /** Product Type Code */
+            product_type_code: string;
+            /** Quantity Allocated */
+            quantity_allocated: string;
+            /** Quantity Picked */
+            quantity_picked: string | null;
+            /** Quantity Shipped */
+            quantity_shipped: string | null;
+            /** Short Pick Reason */
+            short_pick_reason: string | null;
+            /** Scanned Barcode */
+            scanned_barcode: string | null;
+            /** Stock Document Line Id */
+            stock_document_line_id: string | null;
+        };
+        /** ShipmentListOut */
+        ShipmentListOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Document Type */
+            document_type: string;
+            /** Document Number */
+            document_number: string;
+            /** Status */
+            status: string;
+            /** Version */
+            version: number;
+            /**
+             * Sales Order Id
+             * Format: uuid
+             */
+            sales_order_id: string;
+            /** Customer Name */
+            customer_name: string | null;
+            /**
+             * Warehouse Id
+             * Format: uuid
+             */
+            warehouse_id: string;
+            /** Warehouse Code */
+            warehouse_code: string | null;
+            /** Carrier */
+            carrier: string | null;
+            /** Tracking Number */
+            tracking_number: string | null;
+            /** Dispatch Date */
+            dispatch_date: string | null;
+            /** Stock Document Id */
+            stock_document_id: string | null;
+            /** Journal Entry Id */
+            journal_entry_id: string | null;
+            /** Is Invoiceable */
+            is_invoiceable: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * ShipmentOut
+         * @description One shipment with lines, packages and charges; invoiceable is derived.
+         */
+        ShipmentOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Document Type */
+            document_type: string;
+            /** Document Number */
+            document_number: string;
+            /** Status */
+            status: string;
+            /** Version */
+            version: number;
+            /**
+             * Sales Order Id
+             * Format: uuid
+             */
+            sales_order_id: string;
+            /** Customer Id */
+            customer_id: string | null;
+            /** Customer Name */
+            customer_name: string | null;
+            /**
+             * Warehouse Id
+             * Format: uuid
+             */
+            warehouse_id: string;
+            /** Warehouse Code */
+            warehouse_code: string | null;
+            /** Carrier */
+            carrier: string | null;
+            /** Tracking Number */
+            tracking_number: string | null;
+            /** Dispatch Date */
+            dispatch_date: string | null;
+            /** Delivery Address Line1 */
+            delivery_address_line1: string | null;
+            /** Delivery Address Line2 */
+            delivery_address_line2: string | null;
+            /** Delivery City */
+            delivery_city: string | null;
+            /** Delivery County */
+            delivery_county: string | null;
+            /** Delivery Postcode */
+            delivery_postcode: string | null;
+            /** Delivery Country Code */
+            delivery_country_code: string | null;
+            /** Stock Document Id */
+            stock_document_id: string | null;
+            /** Journal Entry Id */
+            journal_entry_id: string | null;
+            /** Is Invoiceable */
+            is_invoiceable: boolean;
+            /** Dispatched At */
+            dispatched_at: string | null;
+            /** Dispatched By */
+            dispatched_by: string | null;
+            /** Created By */
+            created_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Lines */
+            lines?: components["schemas"]["ShipmentLineOut"][];
+            /** Packages */
+            packages?: components["schemas"]["ShipmentPackageOut"][];
+            /** Charges */
+            charges?: components["schemas"]["ShipmentChargeOut"][];
+        };
+        /** ShipmentPackageOut */
+        ShipmentPackageOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Package Index */
+            package_index: number;
+            /** Weight Kg */
+            weight_kg: string;
+            /** Length M */
+            length_m: string | null;
+            /** Width M */
+            width_m: string | null;
+            /** Height M */
+            height_m: string | null;
+            /** Dimensions Text */
+            dimensions_text: string | null;
+        };
+        /** ShipmentPageOut */
+        ShipmentPageOut: {
+            /** Data */
+            data: components["schemas"]["ShipmentListOut"][];
+            pagination: components["schemas"]["PageMeta"];
         };
         /** SignInRequest */
         SignInRequest: {
@@ -13269,6 +13850,41 @@ export interface operations {
             header?: never;
             path: {
                 location_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["GeneratePdfRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    generate_package_pdf_api_v1_documents_package_labels__package_id__document_pdf_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                package_id: string;
             };
             cookie?: never;
         };
@@ -20748,6 +21364,368 @@ export interface operations {
                 };
             };
             /** @description Customer not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_allocations_api_v1_sales_orders__sales_order_id__allocations_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path: {
+                sales_order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AllocationPageOut"];
+                };
+            };
+            /** @description Sales order not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    allocate_sales_order_api_v1_sales_orders__sales_order_id__allocate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sales_order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["AllocationReleaseRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AllocationRunOut"];
+                };
+            };
+            /** @description Sales order not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    release_allocation_api_v1_allocations__allocation_id__release_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                allocation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AllocationReleaseRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AllocationOut"];
+                };
+            };
+            /** @description Allocation not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_shipments_api_v1_shipments_get: {
+        parameters: {
+            query?: {
+                sales_order_id?: string | null;
+                warehouse_id?: string | null;
+                status?: string | null;
+                search?: string | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipmentPageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_shipment_api_v1_shipments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShipmentCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipmentCreateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_shipment_api_v1_shipments__shipment_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shipment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipmentOut"];
+                };
+            };
+            /** @description Shipment not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    record_pick_api_v1_shipments__shipment_id__pick_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shipment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PickRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipmentOut"];
+                };
+            };
+            /** @description Shipment not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    register_packages_api_v1_shipments__shipment_id__packages_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shipment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PackagesRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipmentOut"];
+                };
+            };
+            /** @description Shipment not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dispatch_shipment_api_v1_shipments__shipment_id__dispatch_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shipment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DispatchRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipmentOut"];
+                };
+            };
+            /** @description Shipment not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
