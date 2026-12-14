@@ -289,6 +289,13 @@ class CompanyAccountingSetting(Base, TimestampMixin):
     over_receipt_tolerance_quantity: Mapped[Decimal] = mapped_column(
         Quantity, nullable=False, default=Decimal("0"), server_default=text("0")
     )
+    # Purchase-invoice price-match tolerance percent (R2R-24, feature 11):
+    # an invoiced unit cost within this percent of the PO/receipt cost matches
+    # cleanly; outside it the line is flagged PRICE_VARIANCE, never blocked.
+    # Zero means any nonzero difference is a variance.
+    invoice_price_tolerance_percent: Mapped[Decimal] = mapped_column(
+        Money, nullable=False, default=Decimal("0"), server_default=text("0")
+    )
     # Payment-run origin details (X-35, consumed by feature 24).
     payment_run_sun: Mapped[str | None] = mapped_column(String(10), nullable=True)
     originating_sort_code: Mapped[str | None] = mapped_column(String(20), nullable=True)
@@ -313,6 +320,10 @@ class CompanyAccountingSetting(Base, TimestampMixin):
         CheckConstraint(
             "over_receipt_tolerance_quantity >= 0",
             name="over_receipt_tolerance_quantity_non_negative",
+        ),
+        CheckConstraint(
+            "invoice_price_tolerance_percent >= 0",
+            name="invoice_price_tolerance_percent_range",
         ),
         CheckConstraint("version >= 1", name="version_positive"),
         CheckConstraint("length(btrim(created_by)) > 0", name="created_by_present"),

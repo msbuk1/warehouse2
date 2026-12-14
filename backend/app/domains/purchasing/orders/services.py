@@ -1142,6 +1142,109 @@ class PurchaseOrderService:
         self._session.flush()
         return self._load(order.id)
 
+    # -- purchase invoice progress (feature 11, P2P-17..20) ---------------------------
+    #
+    # Recording a purchase invoice must never write ``purchase_order*`` rows
+    # directly (one aggregate, one write path, X-12). It locks the order
+    # through ``lock_for_invoice`` for validation, posts its journal, then
+    # calls ``record_invoice_progress`` inside the same transaction: this
+    # method is the only place invoiced quantities move the PO line counters
+    # (``quantity_invoiced``). Invoicing never changes the order status —
+    # fulfilment status is driven by receipts (40/50) and the manual close.
+
+    def lock_for_invoice(
+        self, purchase_order_id: uuid.UUID
+    ) -> tuple[PurchaseOrder, builtins.list[PurchaseOrderLine], builtins.list[PurchaseOrderCharge]]:
+        """Row-lock an order's header/lines/charges for a purchase invoice."""
+
+        return self._lock(purchase_order_id)
+
+    def record_invoice_progress(
+        self,
+        actor: str | ActorContext,
+        purchase_order_id: uuid.UUID,
+        *,
+        deltas: dict[uuid.UUID, Decimal],
+        request_id: str | None = None,
+        purchase_invoice_number: str | None = None,
+    ) -> PurchaseOrder:
+        """Apply signed invoiced-quantity deltas to the PO line counters.
+
+        Positive deltas record a purchase invoice (feature 11); negative
+        deltas roll it back on void. The cumulative counter may never go
+        negative. The order status is left untouched.
+        """
+
+        login, _user_id, _permissions = _actor_parts(self._session, actor)
+        order, lines, _charges = self._lock(purchase_order_id)
+        by_id = {line.id: line for line in lines}
+        applied: builtins.list[dict[str, Any]] = []
+        for line_id in sorted(
+            deltas, key=lambda value: by_id[value].line_number if value in by_id else 0
+        ):
+            delta = deltas[line_id]
+            if delta == 0:
+                continue
+            line = by_id.get(line_id)
+            if line is None:
+                raise NotFoundError("Purchase order line not found.")
+            before_invoiced = line.quantity_invoiced
+            after_invoiced = before_invoiced + delta
+            if after_invoiced < 0:
+                raise UnprocessableError(
+                    f"Purchase order line {line.line_number}: invoiced quantity would go "
+                    f"negative ({before_invoiced} + {delta}).",
+                    details={"field": "quantity_invoiced", "reason": "invoiced_negative"},
+                )
+            line.quantity_invoiced = after_invoiced
+            applied.append(
+                {
+                    "line_id": str(line.id),
+                    "line_number": line.line_number,
+                    "quantity_invoiced_before": str(before_invoiced),
+                    "quantity_invoiced_after": str(after_invoiced),
+                    "delta": str(delta),
+                }
+            )
+        order.version += 1
+        order.updated_by = login
+        self._session.flush()
+        is_reversal = any(Decimal(item["delta"]) < 0 for item in applied)
+        self._audit.record(
+            actor=login,
+            action="purchase_order.invoice_progress_reversed"
+            if is_reversal
+            else "purchase_order.invoice_progress_recorded",
+            entity_type="purchase_order",
+            entity_id=str(order.id),
+            after={
+                "status": order.status,
+                "purchase_invoice_number": purchase_invoice_number,
+                "lines": applied,
+            },
+            source_document_type="PURCHASE_INVOICE" if purchase_invoice_number else None,
+            source_document_id=purchase_invoice_number,
+            request_id=request_id,
+        )
+        self._outbox.add(
+            event_type="PurchaseOrderInvoiceProgress",
+            aggregate_type="purchase_order",
+            aggregate_id=str(order.id),
+            payload={
+                "document_number": order.document_number,
+                "status": order.status,
+                "purchase_invoice_number": purchase_invoice_number,
+                "lines": applied,
+            },
+            deduplication_key=(
+                f"purchase-order-invoice-progress:{purchase_invoice_number}:{order.id}:{order.version}"
+                if purchase_invoice_number
+                else f"purchase-order-invoice-progress:{order.id}:{order.version}"
+            ),
+        )
+        self._session.flush()
+        return self._load(order.id)
+
     # -- internal: loading / locking ---------------------------------------------------
 
     def _load(self, purchase_order_id: uuid.UUID) -> PurchaseOrder:

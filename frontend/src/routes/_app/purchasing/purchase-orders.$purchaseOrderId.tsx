@@ -21,6 +21,7 @@ function PurchaseOrderRoute() {
       canReceive={auth.hasPermission(session, "purchasing:receipt:create")}
       canClose={auth.hasPermission(session, "purchasing:order:close")}
       canViewReceipts={auth.hasPermission(session, "purchasing:receipt:view")}
+      canCreateInvoice={auth.hasPermission(session, "purchasing:invoice:create")}
       buyerLabel={session.user.displayName || session.user.login}
     />
   );

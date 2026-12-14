@@ -88,6 +88,8 @@ export interface PurchaseOrderLineOut {
   gross_amount: string;
   quantity_received: string;
   quantity_closed: string;
+  /** Feature 11: cumulative quantity invoiced against this line. */
+  quantity_invoiced: string;
   closed_by: string | null;
   closed_at: string | null;
   close_reason: string | null;

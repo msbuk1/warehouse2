@@ -2966,6 +2966,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/purchase-invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List purchase invoices */
+        get: operations["list_purchase_invoices_api_v1_purchase_invoices_get"];
+        put?: never;
+        /** Record a purchase invoice */
+        post: operations["create_purchase_invoice_api_v1_purchase_invoices_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-invoices/{purchase_invoice_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one purchase invoice */
+        get: operations["get_purchase_invoice_api_v1_purchase_invoices__purchase_invoice_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-invoices/{purchase_invoice_id}/match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the three-way match result */
+        get: operations["get_purchase_invoice_match_api_v1_purchase_invoices__purchase_invoice_id__match_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-invoices/{purchase_invoice_id}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Void a recorded purchase invoice */
+        post: operations["void_purchase_invoice_api_v1_purchase_invoices__purchase_invoice_id__void_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/price-lists": {
         parameters: {
             query?: never;
@@ -3265,6 +3334,11 @@ export interface components {
              * @default 0
              */
             over_receipt_tolerance_quantity: string;
+            /**
+             * Invoice Price Tolerance Percent
+             * @default 0
+             */
+            invoice_price_tolerance_percent: string;
         };
         /**
          * AccountingSettingsUpdateRequest
@@ -3291,6 +3365,8 @@ export interface components {
             over_receipt_tolerance_percent?: number | string | null;
             /** Over Receipt Tolerance Quantity */
             over_receipt_tolerance_quantity?: number | string | null;
+            /** Invoice Price Tolerance Percent */
+            invoice_price_tolerance_percent?: number | string | null;
         };
         /** ActiveBreakGlassOut */
         ActiveBreakGlassOut: {
@@ -7499,6 +7575,408 @@ export interface components {
             default_location_id?: string | null;
         };
         /**
+         * PurchaseChargeOverrideRequest
+         * @description Override one copied charge's amount; a reason is mandatory (X-28).
+         */
+        PurchaseChargeOverrideRequest: {
+            /** Source Charge Id */
+            source_charge_id?: string | null;
+            /** Source Receipt Charge Id */
+            source_receipt_charge_id?: string | null;
+            /** Override Amount */
+            override_amount: number | string;
+            /** Override Reason */
+            override_reason?: string | null;
+        };
+        /**
+         * PurchaseInvoiceChargeOut
+         * @description One charge copied onto this invoice and posted to expense (X-28).
+         */
+        PurchaseInvoiceChargeOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Line Number */
+            line_number: number;
+            /** Charge Definition Id */
+            charge_definition_id: string | null;
+            /** Definition Code */
+            definition_code: string;
+            /** Definition Name */
+            definition_name: string | null;
+            /** Side */
+            side: string;
+            /** Basis */
+            basis: string;
+            /** Applies Per */
+            applies_per: string;
+            /** Rate */
+            rate: string;
+            /** Basis Quantity */
+            basis_quantity: string;
+            /** Amount */
+            amount: string;
+            /** Vat Code Id */
+            vat_code_id: string | null;
+            /** Vat Rate Pct */
+            vat_rate_pct: string | null;
+            /** Account Role */
+            account_role: string;
+            /** Resolved Account Id */
+            resolved_account_id: string | null;
+            /** Determination Rule Id */
+            determination_rule_id: string | null;
+            /** Source Charge Id */
+            source_charge_id: string | null;
+            /** Source Purchase Order Charge Id */
+            source_purchase_order_charge_id?: string | null;
+            /** Source Receipt Charge Id */
+            source_receipt_charge_id: string | null;
+            /** Source Fulfilment Type */
+            source_fulfilment_type: string | null;
+            /** Source Fulfilment Id */
+            source_fulfilment_id: string | null;
+            /** Is Overridden */
+            is_overridden: boolean;
+            /** Effective Amount */
+            effective_amount: string;
+            /** Vat Amount */
+            vat_amount: string;
+            /** Gross Amount */
+            gross_amount: string;
+        };
+        /**
+         * PurchaseInvoiceCreateRequest
+         * @description Record a supplier invoice against one received purchase order.
+         */
+        PurchaseInvoiceCreateRequest: {
+            /**
+             * Purchase Order Id
+             * Format: uuid
+             */
+            purchase_order_id: string;
+            /** Invoice Reference */
+            invoice_reference: string;
+            /** Document Date */
+            document_date?: string | null;
+            /** Lines */
+            lines: components["schemas"]["PurchaseInvoiceLineRequest"][];
+            /** Charge Overrides */
+            charge_overrides?: components["schemas"]["PurchaseChargeOverrideRequest"][];
+        };
+        /**
+         * PurchaseInvoiceLineOut
+         * @description One invoiced line with lineage, snapshots and its match result.
+         */
+        PurchaseInvoiceLineOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Line Number */
+            line_number: number;
+            /**
+             * Purchase Order Line Id
+             * Format: uuid
+             */
+            purchase_order_line_id: string;
+            /** Goods Receipt Line Id */
+            goods_receipt_line_id: string | null;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Product Sku */
+            product_sku: string;
+            /** Product Description */
+            product_description: string;
+            /** Product Type Code */
+            product_type_code: string;
+            /** Is Stock Line */
+            is_stock_line: boolean;
+            /**
+             * Uom Id
+             * Format: uuid
+             */
+            uom_id: string;
+            /** Uom Code */
+            uom_code: string;
+            /** Quantity */
+            quantity: string;
+            /** Unit Cost */
+            unit_cost: string;
+            /** Expected Unit Cost */
+            expected_unit_cost: string;
+            /** Price Variance Amount */
+            price_variance_amount: string;
+            /** Vat Code Id */
+            vat_code_id: string | null;
+            /** Vat Rate Pct */
+            vat_rate_pct: string;
+            /** Net Amount */
+            net_amount: string;
+            /** Vat Amount */
+            vat_amount: string;
+            /** Gross Amount */
+            gross_amount: string;
+            /** Match Result */
+            match_result: string;
+            /** Purchase Expense Account Id */
+            purchase_expense_account_id: string | null;
+        };
+        /**
+         * PurchaseInvoiceLineRequest
+         * @description One invoiced line against a PO line (and its GRN line for stock).
+         */
+        PurchaseInvoiceLineRequest: {
+            /**
+             * Purchase Order Line Id
+             * Format: uuid
+             */
+            purchase_order_line_id: string;
+            /** Goods Receipt Line Id */
+            goods_receipt_line_id?: string | null;
+            /** Quantity */
+            quantity: number | string;
+            /** Unit Cost */
+            unit_cost: number | string;
+            /** Vat Code Id */
+            vat_code_id?: string | null;
+        };
+        /**
+         * PurchaseInvoiceListOut
+         * @description One list row: header and totals (no lines).
+         */
+        PurchaseInvoiceListOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Document Number */
+            document_number: string;
+            /** Status */
+            status: string;
+            /** Status Label */
+            status_label: string;
+            /** Version */
+            version: number;
+            /**
+             * Purchase Order Id
+             * Format: uuid
+             */
+            purchase_order_id: string;
+            /** Purchase Order Number */
+            purchase_order_number?: string | null;
+            /**
+             * Supplier Id
+             * Format: uuid
+             */
+            supplier_id: string;
+            /** Warehouse Id */
+            warehouse_id: string | null;
+            /** Invoice Reference */
+            invoice_reference: string;
+            /**
+             * Document Date
+             * Format: date
+             */
+            document_date: string;
+            /**
+             * Accounting Date
+             * Format: date
+             */
+            accounting_date: string;
+            /** Is Late */
+            is_late: boolean;
+            /** Match Result */
+            match_result: string;
+            /** Grand Total */
+            grand_total: string;
+            /** Journal Entry Id */
+            journal_entry_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * PurchaseInvoiceMatchLineOut
+         * @description One line's stored three-way match outcome (P2P-19).
+         */
+        PurchaseInvoiceMatchLineOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Line Number */
+            line_number: number;
+            /**
+             * Purchase Order Line Id
+             * Format: uuid
+             */
+            purchase_order_line_id: string;
+            /** Goods Receipt Line Id */
+            goods_receipt_line_id: string | null;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Product Sku */
+            product_sku: string;
+            /** Is Stock Line */
+            is_stock_line: boolean;
+            /** Quantity */
+            quantity: string;
+            /** Unit Cost */
+            unit_cost: string;
+            /** Expected Unit Cost */
+            expected_unit_cost: string;
+            /** Price Variance Amount */
+            price_variance_amount: string;
+            /** Match Result */
+            match_result: string;
+        };
+        /**
+         * PurchaseInvoiceMatchOut
+         * @description The stored overall and per-line match results for one invoice.
+         */
+        PurchaseInvoiceMatchOut: {
+            /**
+             * Purchase Invoice Id
+             * Format: uuid
+             */
+            purchase_invoice_id: string;
+            /** Document Number */
+            document_number: string;
+            /** Status */
+            status: string;
+            /** Match Result */
+            match_result: string;
+            /** Is Late */
+            is_late?: boolean | null;
+            /** Lines */
+            lines?: components["schemas"]["PurchaseInvoiceMatchLineOut"][];
+        };
+        /**
+         * PurchaseInvoiceOut
+         * @description A recorded purchase invoice with lines, charges and match result.
+         */
+        PurchaseInvoiceOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Document Type */
+            document_type: string;
+            /** Document Number */
+            document_number: string;
+            /** Status */
+            status: string;
+            /** Status Label */
+            status_label: string;
+            /** Version */
+            version: number;
+            /** Currency Code */
+            currency_code: string;
+            /**
+             * Purchase Order Id
+             * Format: uuid
+             */
+            purchase_order_id: string;
+            /** Purchase Order Number */
+            purchase_order_number?: string | null;
+            /**
+             * Supplier Id
+             * Format: uuid
+             */
+            supplier_id: string;
+            /** Warehouse Id */
+            warehouse_id: string | null;
+            /** Invoice Reference */
+            invoice_reference: string;
+            /**
+             * Document Date
+             * Format: date
+             */
+            document_date: string;
+            /**
+             * Accounting Date
+             * Format: date
+             */
+            accounting_date: string;
+            /** Is Late */
+            is_late: boolean;
+            /** Match Result */
+            match_result: string;
+            /** Line Net Total */
+            line_net_total: string;
+            /** Line Vat Total */
+            line_vat_total: string;
+            /** Charge Net Total */
+            charge_net_total: string;
+            /** Charge Vat Total */
+            charge_vat_total: string;
+            /** Grand Total */
+            grand_total: string;
+            /** Journal Entry Id */
+            journal_entry_id: string | null;
+            /** Reversal Journal Entry Id */
+            reversal_journal_entry_id: string | null;
+            /** Voided By */
+            voided_by: string | null;
+            /** Voided At */
+            voided_at: string | null;
+            /** Void Reason */
+            void_reason: string | null;
+            /** Created By */
+            created_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Lines */
+            lines?: components["schemas"]["PurchaseInvoiceLineOut"][];
+            /** Charges */
+            charges?: components["schemas"]["PurchaseInvoiceChargeOut"][];
+        };
+        /**
+         * PurchaseInvoicePageOut
+         * @description List envelope for purchase invoices.
+         */
+        PurchaseInvoicePageOut: {
+            /** Data */
+            data: components["schemas"]["PurchaseInvoiceListOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
+        /**
+         * PurchaseInvoiceVoidRequest
+         * @description Void a recorded invoice; the reason is optional and audited.
+         */
+        PurchaseInvoiceVoidRequest: {
+            /** Reason */
+            reason?: string | null;
+        };
+        /**
          * PurchaseOrderChargeOut
          * @description One snapshotted header charge with its effective amount and VAT.
          */
@@ -7679,6 +8157,8 @@ export interface components {
             quantity_received: string;
             /** Quantity Closed */
             quantity_closed: string;
+            /** Quantity Invoiced */
+            quantity_invoiced: string;
             /** Closed By */
             closed_by: string | null;
             /** Closed At */
@@ -18184,6 +18664,199 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ReceivingDiscrepancyPageOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_purchase_invoices_api_v1_purchase_invoices_get: {
+        parameters: {
+            query?: {
+                purchase_order_id?: string | null;
+                supplier_id?: string | null;
+                status?: string | null;
+                match_result?: string | null;
+                is_late?: boolean | null;
+                search?: string | null;
+                date_from?: string | null;
+                date_to?: string | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseInvoicePageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_purchase_invoice_api_v1_purchase_invoices_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchaseInvoiceCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseInvoiceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_purchase_invoice_api_v1_purchase_invoices__purchase_invoice_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                purchase_invoice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseInvoiceOut"];
+                };
+            };
+            /** @description Purchase invoice not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_purchase_invoice_match_api_v1_purchase_invoices__purchase_invoice_id__match_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                purchase_invoice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseInvoiceMatchOut"];
+                };
+            };
+            /** @description Purchase invoice not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    void_purchase_invoice_api_v1_purchase_invoices__purchase_invoice_id__void_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                purchase_invoice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PurchaseInvoiceVoidRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseInvoiceOut"];
+                };
+            };
+            /** @description Purchase invoice not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

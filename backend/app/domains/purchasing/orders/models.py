@@ -270,6 +270,11 @@ class PurchaseOrderLine(Base, DimensionedLineMixin, TimestampMixin):
     quantity_closed: Mapped[Decimal] = mapped_column(
         Quantity, nullable=False, default=ZERO, server_default=text("0")
     )
+    # Cumulative quantity invoiced against this line (feature 11, P2P-17),
+    # maintained only by ``PurchaseOrderService.record_invoice_progress``.
+    quantity_invoiced: Mapped[Decimal] = mapped_column(
+        Quantity, nullable=False, default=ZERO, server_default=text("0")
+    )
     closed_by: Mapped[str | None] = mapped_column(String(100), nullable=True)
     closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     close_reason: Mapped[str | None] = mapped_column(String(500), nullable=True)
@@ -295,6 +300,7 @@ class PurchaseOrderLine(Base, DimensionedLineMixin, TimestampMixin):
         CheckConstraint("vat_rate_pct IS NULL OR vat_rate_pct >= 0", name="vat_rate_non_negative"),
         CheckConstraint("quantity_received >= 0", name="quantity_received_non_negative"),
         CheckConstraint("quantity_closed >= 0", name="quantity_closed_non_negative"),
+        CheckConstraint("quantity_invoiced >= 0", name="quantity_invoiced_non_negative"),
         CheckConstraint(
             "(closed_by IS NULL AND closed_at IS NULL AND close_reason IS NULL) "
             "OR (length(btrim(closed_by)) > 0 AND closed_at IS NOT NULL "

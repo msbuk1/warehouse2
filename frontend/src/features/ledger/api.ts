@@ -169,6 +169,8 @@ export interface AccountingSettingsOut {
   /** Feature 10: over-receipt tolerance (P2P-11), decimal strings. */
   over_receipt_tolerance_percent?: string;
   over_receipt_tolerance_quantity?: string;
+  /** Feature 11: invoice price tolerance percent (P2P-19), decimal string. */
+  invoice_price_tolerance_percent?: string;
 }
 
 export interface AccountingSettingsUpdateInput {
@@ -182,6 +184,7 @@ export interface AccountingSettingsUpdateInput {
   originating_account_number?: string | null;
   over_receipt_tolerance_percent?: string | null;
   over_receipt_tolerance_quantity?: string | null;
+  invoice_price_tolerance_percent?: string | null;
 }
 
 export interface VatRateOut {

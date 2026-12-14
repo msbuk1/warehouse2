@@ -118,6 +118,7 @@ class PurchaseOrderLineOut(BaseModel):
     gross_amount: Decimal
     quantity_received: Decimal
     quantity_closed: Decimal
+    quantity_invoiced: Decimal
     closed_by: str | None
     closed_at: datetime | None
     close_reason: str | None

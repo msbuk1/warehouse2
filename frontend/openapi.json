@@ -14893,6 +14893,421 @@
         }
       }
     },
+    "/api/v1/purchase-invoices": {
+      "post": {
+        "tags": [
+          "purchasing"
+        ],
+        "summary": "Record a purchase invoice",
+        "operationId": "create_purchase_invoice_api_v1_purchase_invoices_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseInvoiceCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseInvoiceOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "purchasing"
+        ],
+        "summary": "List purchase invoices",
+        "operationId": "list_purchase_invoices_api_v1_purchase_invoices_get",
+        "parameters": [
+          {
+            "name": "purchase_order_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Purchase Order Id"
+            }
+          },
+          {
+            "name": "supplier_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Supplier Id"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "match_result",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Match Result"
+            }
+          },
+          {
+            "name": "is_late",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Is Late"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Search"
+            }
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date From"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date To"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Page Size"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Filter"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseInvoicePageOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/purchase-invoices/{purchase_invoice_id}": {
+      "get": {
+        "tags": [
+          "purchasing"
+        ],
+        "summary": "Get one purchase invoice",
+        "operationId": "get_purchase_invoice_api_v1_purchase_invoices__purchase_invoice_id__get",
+        "parameters": [
+          {
+            "name": "purchase_invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Purchase Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseInvoiceOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Purchase invoice not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/purchase-invoices/{purchase_invoice_id}/match": {
+      "get": {
+        "tags": [
+          "purchasing"
+        ],
+        "summary": "Get the three-way match result",
+        "operationId": "get_purchase_invoice_match_api_v1_purchase_invoices__purchase_invoice_id__match_get",
+        "parameters": [
+          {
+            "name": "purchase_invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Purchase Invoice Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseInvoiceMatchOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Purchase invoice not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/purchase-invoices/{purchase_invoice_id}/void": {
+      "post": {
+        "tags": [
+          "purchasing"
+        ],
+        "summary": "Void a recorded purchase invoice",
+        "operationId": "void_purchase_invoice_api_v1_purchase_invoices__purchase_invoice_id__void_post",
+        "parameters": [
+          {
+            "name": "purchase_invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Purchase Invoice Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/PurchaseInvoiceVoidRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseInvoiceOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Purchase invoice not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/price-lists": {
       "get": {
         "tags": [
@@ -16255,6 +16670,11 @@
             "type": "string",
             "title": "Over Receipt Tolerance Quantity",
             "default": "0"
+          },
+          "invoice_price_tolerance_percent": {
+            "type": "string",
+            "title": "Invoice Price Tolerance Percent",
+            "default": "0"
           }
         },
         "type": "object",
@@ -16399,6 +16819,21 @@
               }
             ],
             "title": "Over Receipt Tolerance Quantity"
+          },
+          "invoice_price_tolerance_percent": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invoice Price Tolerance Percent"
           }
         },
         "type": "object",
@@ -28614,6 +29049,1071 @@
         "title": "ProductWarehouseUpdateRequest",
         "description": "Change an editable product/warehouse field; omitted fields are unchanged.\n\n``default_location_id`` may be sent as null (with the field present) to\nclear the default location."
       },
+      "PurchaseChargeOverrideRequest": {
+        "properties": {
+          "source_charge_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Charge Id"
+          },
+          "source_receipt_charge_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Receipt Charge Id"
+          },
+          "override_amount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Override Amount"
+          },
+          "override_reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Override Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "override_amount"
+        ],
+        "title": "PurchaseChargeOverrideRequest",
+        "description": "Override one copied charge's amount; a reason is mandatory (X-28)."
+      },
+      "PurchaseInvoiceChargeOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "line_number": {
+            "type": "integer",
+            "title": "Line Number"
+          },
+          "charge_definition_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Charge Definition Id"
+          },
+          "definition_code": {
+            "type": "string",
+            "title": "Definition Code"
+          },
+          "definition_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Definition Name"
+          },
+          "side": {
+            "type": "string",
+            "title": "Side"
+          },
+          "basis": {
+            "type": "string",
+            "title": "Basis"
+          },
+          "applies_per": {
+            "type": "string",
+            "title": "Applies Per"
+          },
+          "rate": {
+            "type": "string",
+            "title": "Rate"
+          },
+          "basis_quantity": {
+            "type": "string",
+            "title": "Basis Quantity"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          },
+          "vat_code_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vat Code Id"
+          },
+          "vat_rate_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vat Rate Pct"
+          },
+          "account_role": {
+            "type": "string",
+            "title": "Account Role"
+          },
+          "resolved_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved Account Id"
+          },
+          "determination_rule_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Determination Rule Id"
+          },
+          "source_charge_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Charge Id"
+          },
+          "source_purchase_order_charge_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Purchase Order Charge Id"
+          },
+          "source_receipt_charge_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Receipt Charge Id"
+          },
+          "source_fulfilment_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Fulfilment Type"
+          },
+          "source_fulfilment_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Fulfilment Id"
+          },
+          "is_overridden": {
+            "type": "boolean",
+            "title": "Is Overridden"
+          },
+          "effective_amount": {
+            "type": "string",
+            "title": "Effective Amount"
+          },
+          "vat_amount": {
+            "type": "string",
+            "title": "Vat Amount"
+          },
+          "gross_amount": {
+            "type": "string",
+            "title": "Gross Amount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "line_number",
+          "charge_definition_id",
+          "definition_code",
+          "definition_name",
+          "side",
+          "basis",
+          "applies_per",
+          "rate",
+          "basis_quantity",
+          "amount",
+          "vat_code_id",
+          "vat_rate_pct",
+          "account_role",
+          "resolved_account_id",
+          "determination_rule_id",
+          "source_charge_id",
+          "source_receipt_charge_id",
+          "source_fulfilment_type",
+          "source_fulfilment_id",
+          "is_overridden",
+          "effective_amount",
+          "vat_amount",
+          "gross_amount"
+        ],
+        "title": "PurchaseInvoiceChargeOut",
+        "description": "One charge copied onto this invoice and posted to expense (X-28)."
+      },
+      "PurchaseInvoiceCreateRequest": {
+        "properties": {
+          "purchase_order_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Purchase Order Id"
+          },
+          "invoice_reference": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Invoice Reference"
+          },
+          "document_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Date"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/PurchaseInvoiceLineRequest"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Lines"
+          },
+          "charge_overrides": {
+            "items": {
+              "$ref": "#/components/schemas/PurchaseChargeOverrideRequest"
+            },
+            "type": "array",
+            "title": "Charge Overrides"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "purchase_order_id",
+          "invoice_reference",
+          "lines"
+        ],
+        "title": "PurchaseInvoiceCreateRequest",
+        "description": "Record a supplier invoice against one received purchase order."
+      },
+      "PurchaseInvoiceLineOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "line_number": {
+            "type": "integer",
+            "title": "Line Number"
+          },
+          "purchase_order_line_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Purchase Order Line Id"
+          },
+          "goods_receipt_line_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goods Receipt Line Id"
+          },
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "product_sku": {
+            "type": "string",
+            "title": "Product Sku"
+          },
+          "product_description": {
+            "type": "string",
+            "title": "Product Description"
+          },
+          "product_type_code": {
+            "type": "string",
+            "title": "Product Type Code"
+          },
+          "is_stock_line": {
+            "type": "boolean",
+            "title": "Is Stock Line"
+          },
+          "uom_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Uom Id"
+          },
+          "uom_code": {
+            "type": "string",
+            "title": "Uom Code"
+          },
+          "quantity": {
+            "type": "string",
+            "title": "Quantity"
+          },
+          "unit_cost": {
+            "type": "string",
+            "title": "Unit Cost"
+          },
+          "expected_unit_cost": {
+            "type": "string",
+            "title": "Expected Unit Cost"
+          },
+          "price_variance_amount": {
+            "type": "string",
+            "title": "Price Variance Amount"
+          },
+          "vat_code_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vat Code Id"
+          },
+          "vat_rate_pct": {
+            "type": "string",
+            "title": "Vat Rate Pct"
+          },
+          "net_amount": {
+            "type": "string",
+            "title": "Net Amount"
+          },
+          "vat_amount": {
+            "type": "string",
+            "title": "Vat Amount"
+          },
+          "gross_amount": {
+            "type": "string",
+            "title": "Gross Amount"
+          },
+          "match_result": {
+            "type": "string",
+            "title": "Match Result"
+          },
+          "purchase_expense_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purchase Expense Account Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "line_number",
+          "purchase_order_line_id",
+          "goods_receipt_line_id",
+          "product_id",
+          "product_sku",
+          "product_description",
+          "product_type_code",
+          "is_stock_line",
+          "uom_id",
+          "uom_code",
+          "quantity",
+          "unit_cost",
+          "expected_unit_cost",
+          "price_variance_amount",
+          "vat_code_id",
+          "vat_rate_pct",
+          "net_amount",
+          "vat_amount",
+          "gross_amount",
+          "match_result",
+          "purchase_expense_account_id"
+        ],
+        "title": "PurchaseInvoiceLineOut",
+        "description": "One invoiced line with lineage, snapshots and its match result."
+      },
+      "PurchaseInvoiceLineRequest": {
+        "properties": {
+          "purchase_order_line_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Purchase Order Line Id"
+          },
+          "goods_receipt_line_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goods Receipt Line Id"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "unit_cost": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Unit Cost"
+          },
+          "vat_code_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vat Code Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "purchase_order_line_id",
+          "quantity",
+          "unit_cost"
+        ],
+        "title": "PurchaseInvoiceLineRequest",
+        "description": "One invoiced line against a PO line (and its GRN line for stock)."
+      },
+      "PurchaseInvoiceListOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "document_number": {
+            "type": "string",
+            "title": "Document Number"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "status_label": {
+            "type": "string",
+            "title": "Status Label"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "purchase_order_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Purchase Order Id"
+          },
+          "purchase_order_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purchase Order Number"
+          },
+          "supplier_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Supplier Id"
+          },
+          "warehouse_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warehouse Id"
+          },
+          "invoice_reference": {
+            "type": "string",
+            "title": "Invoice Reference"
+          },
+          "document_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Document Date"
+          },
+          "accounting_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Accounting Date"
+          },
+          "is_late": {
+            "type": "boolean",
+            "title": "Is Late"
+          },
+          "match_result": {
+            "type": "string",
+            "title": "Match Result"
+          },
+          "grand_total": {
+            "type": "string",
+            "title": "Grand Total"
+          },
+          "journal_entry_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Journal Entry Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "document_number",
+          "status",
+          "status_label",
+          "version",
+          "purchase_order_id",
+          "supplier_id",
+          "warehouse_id",
+          "invoice_reference",
+          "document_date",
+          "accounting_date",
+          "is_late",
+          "match_result",
+          "grand_total",
+          "journal_entry_id",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "PurchaseInvoiceListOut",
+        "description": "One list row: header and totals (no lines)."
+      },
+      "PurchaseInvoiceMatchLineOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "line_number": {
+            "type": "integer",
+            "title": "Line Number"
+          },
+          "purchase_order_line_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Purchase Order Line Id"
+          },
+          "goods_receipt_line_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goods Receipt Line Id"
+          },
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "product_sku": {
+            "type": "string",
+            "title": "Product Sku"
+          },
+          "is_stock_line": {
+            "type": "boolean",
+            "title": "Is Stock Line"
+          },
+          "quantity": {
+            "type": "string",
+            "title": "Quantity"
+          },
+          "unit_cost": {
+            "type": "string",
+            "title": "Unit Cost"
+          },
+          "expected_unit_cost": {
+            "type": "string",
+            "title": "Expected Unit Cost"
+          },
+          "price_variance_amount": {
+            "type": "string",
+            "title": "Price Variance Amount"
+          },
+          "match_result": {
+            "type": "string",
+            "title": "Match Result"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "line_number",
+          "purchase_order_line_id",
+          "goods_receipt_line_id",
+          "product_id",
+          "product_sku",
+          "is_stock_line",
+          "quantity",
+          "unit_cost",
+          "expected_unit_cost",
+          "price_variance_amount",
+          "match_result"
+        ],
+        "title": "PurchaseInvoiceMatchLineOut",
+        "description": "One line's stored three-way match outcome (P2P-19)."
+      },
+      "PurchaseInvoiceMatchOut": {
+        "properties": {
+          "purchase_invoice_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Purchase Invoice Id"
+          },
+          "document_number": {
+            "type": "string",
+            "title": "Document Number"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "match_result": {
+            "type": "string",
+            "title": "Match Result"
+          },
+          "is_late": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Late"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/PurchaseInvoiceMatchLineOut"
+            },
+            "type": "array",
+            "title": "Lines"
+          }
+        },
+        "type": "object",
+        "required": [
+          "purchase_invoice_id",
+          "document_number",
+          "status",
+          "match_result"
+        ],
+        "title": "PurchaseInvoiceMatchOut",
+        "description": "The stored overall and per-line match results for one invoice."
+      },
+      "PurchaseInvoiceOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "document_type": {
+            "type": "string",
+            "title": "Document Type"
+          },
+          "document_number": {
+            "type": "string",
+            "title": "Document Number"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "status_label": {
+            "type": "string",
+            "title": "Status Label"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "currency_code": {
+            "type": "string",
+            "title": "Currency Code"
+          },
+          "purchase_order_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Purchase Order Id"
+          },
+          "purchase_order_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purchase Order Number"
+          },
+          "supplier_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Supplier Id"
+          },
+          "warehouse_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warehouse Id"
+          },
+          "invoice_reference": {
+            "type": "string",
+            "title": "Invoice Reference"
+          },
+          "document_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Document Date"
+          },
+          "accounting_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Accounting Date"
+          },
+          "is_late": {
+            "type": "boolean",
+            "title": "Is Late"
+          },
+          "match_result": {
+            "type": "string",
+            "title": "Match Result"
+          },
+          "line_net_total": {
+            "type": "string",
+            "title": "Line Net Total"
+          },
+          "line_vat_total": {
+            "type": "string",
+            "title": "Line Vat Total"
+          },
+          "charge_net_total": {
+            "type": "string",
+            "title": "Charge Net Total"
+          },
+          "charge_vat_total": {
+            "type": "string",
+            "title": "Charge Vat Total"
+          },
+          "grand_total": {
+            "type": "string",
+            "title": "Grand Total"
+          },
+          "journal_entry_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Journal Entry Id"
+          },
+          "reversal_journal_entry_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reversal Journal Entry Id"
+          },
+          "voided_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voided By"
+          },
+          "voided_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voided At"
+          },
+          "void_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Void Reason"
+          },
+          "created_by": {
+            "type": "string",
+            "title": "Created By"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/PurchaseInvoiceLineOut"
+            },
+            "type": "array",
+            "title": "Lines"
+          },
+          "charges": {
+            "items": {
+              "$ref": "#/components/schemas/PurchaseInvoiceChargeOut"
+            },
+            "type": "array",
+            "title": "Charges"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "document_type",
+          "document_number",
+          "status",
+          "status_label",
+          "version",
+          "currency_code",
+          "purchase_order_id",
+          "supplier_id",
+          "warehouse_id",
+          "invoice_reference",
+          "document_date",
+          "accounting_date",
+          "is_late",
+          "match_result",
+          "line_net_total",
+          "line_vat_total",
+          "charge_net_total",
+          "charge_vat_total",
+          "grand_total",
+          "journal_entry_id",
+          "reversal_journal_entry_id",
+          "voided_by",
+          "voided_at",
+          "void_reason",
+          "created_by",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "PurchaseInvoiceOut",
+        "description": "A recorded purchase invoice with lines, charges and match result."
+      },
+      "PurchaseInvoicePageOut": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/PurchaseInvoiceListOut"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/PageMeta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "pagination"
+        ],
+        "title": "PurchaseInvoicePageOut",
+        "description": "List envelope for purchase invoices."
+      },
+      "PurchaseInvoiceVoidRequest": {
+        "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "PurchaseInvoiceVoidRequest",
+        "description": "Void a recorded invoice; the reason is optional and audited."
+      },
       "PurchaseOrderChargeOut": {
         "properties": {
           "id": {
@@ -29177,6 +30677,10 @@
             "type": "string",
             "title": "Quantity Closed"
           },
+          "quantity_invoiced": {
+            "type": "string",
+            "title": "Quantity Invoiced"
+          },
           "closed_by": {
             "anyOf": [
               {
@@ -29287,6 +30791,7 @@
           "gross_amount",
           "quantity_received",
           "quantity_closed",
+          "quantity_invoiced",
           "closed_by",
           "closed_at",
           "close_reason",

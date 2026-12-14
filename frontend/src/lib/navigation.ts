@@ -39,7 +39,8 @@ export type NavPath =
   | "/sales/discounts"
   | "/purchasing/purchase-orders"
   | "/purchasing/goods-receipts"
-  | "/purchasing/receiving-discrepancies";
+  | "/purchasing/receiving-discrepancies"
+  | "/purchasing/purchase-invoices";
 
 export interface NavItem {
   label: string;
@@ -110,7 +111,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: "Purchase Orders", to: "/purchasing/purchase-orders" },
       { label: "Goods Receipts", to: "/purchasing/goods-receipts" },
       { label: "Discrepancies", to: "/purchasing/receiving-discrepancies" },
-      { label: "Invoices", stub: true },
+      { label: "Purchase Invoices", to: "/purchasing/purchase-invoices" },
     ],
   },
   {

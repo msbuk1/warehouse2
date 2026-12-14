@@ -714,6 +714,7 @@ class FiscalCalendarService:
         originating_account_number: str | _Unset | None = UNSET,
         over_receipt_tolerance_percent: Decimal | None = None,
         over_receipt_tolerance_quantity: Decimal | None = None,
+        invoice_price_tolerance_percent: Decimal | None = None,
         request_id: str | None = None,
     ) -> CompanyAccountingSetting:
         row = self.get_settings_row()
@@ -728,6 +729,7 @@ class FiscalCalendarService:
             "originating_account_number": row.originating_account_number,
             "over_receipt_tolerance_percent": str(row.over_receipt_tolerance_percent),
             "over_receipt_tolerance_quantity": str(row.over_receipt_tolerance_quantity),
+            "invoice_price_tolerance_percent": str(row.invoice_price_tolerance_percent),
             "version": row.version,
         }
         if fiscal_year_start_month is not None:
@@ -787,6 +789,15 @@ class FiscalCalendarService:
                     details={"field": "over_receipt_tolerance_quantity"},
                 )
             row.over_receipt_tolerance_quantity = over_receipt_tolerance_quantity
+        # Purchase-invoice price-match tolerance (R2R-24, feature 11). ``None``
+        # leaves the stored value; zero means any price difference is flagged.
+        if invoice_price_tolerance_percent is not None:
+            if invoice_price_tolerance_percent < 0:
+                raise UnprocessableError(
+                    "invoice_price_tolerance_percent must not be negative.",
+                    details={"field": "invoice_price_tolerance_percent"},
+                )
+            row.invoice_price_tolerance_percent = invoice_price_tolerance_percent
         row.version += 1
         row.updated_by = actor
         self._audit.record(
@@ -806,6 +817,7 @@ class FiscalCalendarService:
                 "originating_account_number": row.originating_account_number,
                 "over_receipt_tolerance_percent": str(row.over_receipt_tolerance_percent),
                 "over_receipt_tolerance_quantity": str(row.over_receipt_tolerance_quantity),
+                "invoice_price_tolerance_percent": str(row.invoice_price_tolerance_percent),
                 "version": row.version,
             },
             request_id=request_id,

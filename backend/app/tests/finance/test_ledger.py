@@ -1202,7 +1202,7 @@ def test_permission_catalogue_includes_ledger_scopes_and_roles(
 ) -> None:
     catalogue = set(ledger_session.execute(select(Permission.code)).scalars().all())
     assert catalogue >= LEDGER_SCOPES
-    assert PERMISSION_CATALOGUE_VERSION == "2026-12-13.2"
+    assert PERMISSION_CATALOGUE_VERSION == "2026-12-13.3"
 
     finance = _role_permissions(ledger_session, "FINANCE")
     assert finance >= {

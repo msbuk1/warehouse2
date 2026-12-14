@@ -47,6 +47,7 @@ from app.domains.partners.routes import (
     suppliers_router,
 )
 from app.domains.platform.attachments.routes import router as attachments_router
+from app.domains.purchasing.invoices.routes import router as purchase_invoices_router
 from app.domains.purchasing.orders.routes import router as purchase_orders_router
 from app.domains.purchasing.receiving.routes import (
     discrepancies_router as receiving_discrepancies_router,
@@ -105,6 +106,7 @@ router.include_router(serials_router)
 router.include_router(purchase_orders_router)
 router.include_router(goods_receipts_router)
 router.include_router(receiving_discrepancies_router)
+router.include_router(purchase_invoices_router)
 router.include_router(price_lists_router)
 router.include_router(customer_prices_router)
 router.include_router(discounts_router)

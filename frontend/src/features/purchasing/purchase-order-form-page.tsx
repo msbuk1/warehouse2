@@ -107,6 +107,8 @@ export interface PurchaseOrderFormPageProps {
   canClose: boolean;
   /** Feature 10: `purchasing:receipt:view` — loads related GRNs in the rail. */
   canViewReceipts: boolean;
+  /** Feature 11: `purchasing:invoice:create` — shows RECORD INVOICE at 30/40/50. */
+  canCreateInvoice?: boolean;
   buyerLabel?: string;
 }
 
@@ -126,6 +128,7 @@ interface DraftLine {
   vatRatePct: string | null;
   quantityReceived: string;
   quantityClosed: string;
+  quantityInvoiced: string;
   dimensions: Record<string, string>;
 }
 
@@ -149,6 +152,7 @@ function blankLine(expectedDate: string): DraftLine {
     vatRatePct: null,
     quantityReceived: "0",
     quantityClosed: "0",
+    quantityInvoiced: "0",
     dimensions: {},
   };
 }
@@ -223,6 +227,7 @@ function draftLineFromServer(line: PurchaseOrderLineOut): DraftLine {
     vatRatePct: line.vat_rate_pct,
     quantityReceived: line.quantity_received,
     quantityClosed: line.quantity_closed,
+    quantityInvoiced: line.quantity_invoiced ?? "0",
     dimensions: dimensionsFromLine(line.dimensions),
   };
 }
@@ -300,6 +305,7 @@ export function PurchaseOrderFormPage({
   canReceive,
   canClose,
   canViewReceipts,
+  canCreateInvoice = false,
   buyerLabel,
 }: PurchaseOrderFormPageProps) {
   const isNew = purchaseOrderId === undefined;
@@ -472,6 +478,34 @@ export function PurchaseOrderFormPage({
   // Feature 10: receiving is open only at Confirmed/Partially Received.
   const showReceiveAction =
     detail !== null && (status === 30 || status === 40) && canReceive;
+  // Feature 11: invoicing opens at Confirmed (non-stock lines) and from
+  // Partially Received onward for stock.
+  const showInvoiceAction =
+    detail !== null &&
+    (status === 30 || status === 40 || status === 50) &&
+    canCreateInvoice;
+  const showInvoicingProgress =
+    detail !== null &&
+    (status === 30 || status === 40 || status === 50 || status === 90);
+  const invoicingTotals = useMemo(() => {
+    let invoiced = "0";
+    let remaining = "0";
+    for (const line of lines) {
+      if (!line.productId) continue;
+      const lineInvoiced = line.quantityInvoiced || "0";
+      invoiced = addDecimalStrings(invoiced, lineInvoiced);
+      const base = NON_STOCK_PRODUCT_TYPE_CODES.has(
+        line.productTypeCode.toUpperCase(),
+      )
+        ? subtractDecimalStrings(line.quantity, line.quantityClosed)
+        : line.quantityReceived;
+      const left = subtractDecimalStrings(base, lineInvoiced);
+      if (compareDecimalStrings(left, "0") > 0) {
+        remaining = addDecimalStrings(remaining, left);
+      }
+    }
+    return { invoiced, remaining };
+  }, [lines]);
   const showCloseOrderAction =
     detail !== null && (status === 30 || status === 40) && canClose && !isDirty;
   // Line-level close-short is offered on the read-only (40) progress view;
@@ -1295,6 +1329,15 @@ export function PurchaseOrderFormPage({
                 [ RECEIVE GOODS ]
               </Link>
             ) : null}
+            {showInvoiceAction && detail ? (
+              <Link
+                className="btn"
+                to="/purchasing/purchase-invoices/new"
+                search={{ purchaseOrderId: detail.id }}
+              >
+                [ RECORD INVOICE ]
+              </Link>
+            ) : null}
             {showCloseOrderAction ? (
               <Button
                 type="button"
@@ -1538,6 +1581,7 @@ export function PurchaseOrderFormPage({
                     {readOnly ? (
                       <>
                         <th scope="col" className="num">RECEIVED</th>
+                        <th scope="col" className="num">INVOICED</th>
                         <th scope="col" className="num">CLOSED</th>
                         <th scope="col" className="num">OPEN</th>
                       </>
@@ -1714,6 +1758,9 @@ export function PurchaseOrderFormPage({
                               {formatQuantity(line.quantityReceived)}
                             </td>
                             <td className="num">
+                              {formatQuantity(line.quantityInvoiced)}
+                            </td>
+                            <td className="num">
                               {formatQuantity(line.quantityClosed)}
                             </td>
                             <td className="num">{formatQuantity(openQty)}</td>
@@ -1843,6 +1890,13 @@ export function PurchaseOrderFormPage({
                       sumDecimalStrings(lines.map((line) => line.quantityClosed)),
                     )}{" "}
                     CLOSED SHORT
+                  </p>
+                ) : null}
+                {showInvoicingProgress ? (
+                  <p className="doc-summary-note" data-testid="po-invoiced-progress">
+                    INVOICING PROGRESS: INVOICED{" "}
+                    {formatQuantity(invoicingTotals.invoiced)} · REMAINING TO
+                    INVOICE {formatQuantity(invoicingTotals.remaining)}
                   </p>
                 ) : null}
               </div>

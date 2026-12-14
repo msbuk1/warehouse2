@@ -226,6 +226,7 @@ class AccountingSettingsOut(BaseModel):
     originating_account_number: str | None
     over_receipt_tolerance_percent: Decimal = Decimal("0")
     over_receipt_tolerance_quantity: Decimal = Decimal("0")
+    invoice_price_tolerance_percent: Decimal = Decimal("0")
 
 
 class AccountingSettingsUpdateRequest(BaseModel):
@@ -241,6 +242,7 @@ class AccountingSettingsUpdateRequest(BaseModel):
     originating_account_number: str | None = Field(default=None, max_length=30)
     over_receipt_tolerance_percent: Decimal | None = Field(default=None, ge=0)
     over_receipt_tolerance_quantity: Decimal | None = Field(default=None, ge=0)
+    invoice_price_tolerance_percent: Decimal | None = Field(default=None, ge=0)
 
 
 class PeriodReopenRequest(BaseModel):

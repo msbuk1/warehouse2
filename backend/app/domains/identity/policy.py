@@ -338,6 +338,14 @@ PERMISSION_CATALOGUE: tuple[PermissionDefinition, ...] = (
         "Edit purchase invoices",
         "Edit purchase invoices.",
     ),
+    # Purchase-invoice void (feature 11, R2R-23): recorded invoices are frozen
+    # at entry, so voiding with a reversal journal is its own finance scope.
+    PermissionDefinition(
+        "purchasing:invoice:void",
+        "purchasing",
+        "Void purchase invoices",
+        "Void a recorded purchase invoice with a linked reversal journal.",
+    ),
     PermissionDefinition("partners:supplier:view", "partners", "View suppliers", "Read suppliers."),
     PermissionDefinition("partners:supplier:edit", "partners", "Edit suppliers", "Edit suppliers."),
     PermissionDefinition("sales:order:view", "sales", "View sales orders", "Read sales orders."),
@@ -760,7 +768,9 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "inventory:lot:view",
             "purchasing:view",
             "purchasing:receipt:view",
+            "purchasing:invoice:view",
             "purchasing:invoice:create",
+            "purchasing:invoice:void",
             "reports:view",
         }
     ),
@@ -801,6 +811,8 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "purchasing:receipt:view",
             "purchasing:receipt:create",
             "purchasing:receipt:reverse",
+            "purchasing:invoice:view",
+            "purchasing:invoice:create",
             "sales:view",
             "sales:order:create",
             "sales:order:confirm",
@@ -840,6 +852,7 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "inventory:lot:override",
             "purchasing:receipt:view",
             "purchasing:receipt:reverse",
+            "purchasing:invoice:view",
             "approvals:view",
             "approvals:decide",
             "stock:post",
@@ -883,6 +896,7 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "inventory:lot:view",
             "purchasing:view",
             "purchasing:receipt:view",
+            "purchasing:invoice:view",
             "sales:view",
             "sales:pricing:view",
             "partners:view",
@@ -957,7 +971,7 @@ ROLE_DEFINITIONS: tuple[dict[str, object], ...] = (
 
 ROLE_PERMISSION_BUNDLES: dict[str, frozenset[str]] = _ROLE_PERMISSIONS
 
-PERMISSION_CATALOGUE_VERSION = "2026-12-13.2"
+PERMISSION_CATALOGUE_VERSION = "2026-12-13.3"
 
 assert {definition.code for definition in PERMISSION_CATALOGUE} >= BREAK_GLASS_WITHHELD_PERMISSIONS
 
