@@ -610,6 +610,7 @@ def update_accounting_settings(
         ),
         over_receipt_tolerance_percent=payload.over_receipt_tolerance_percent,
         over_receipt_tolerance_quantity=payload.over_receipt_tolerance_quantity,
+        sales_leadtime_days=payload.sales_leadtime_days,
         request_id=request_id(request),
     )
     result = AccountingSettingsOut.model_validate(row)

@@ -47,6 +47,7 @@ from app.domains.partners.models import (
 from app.domains.platform.audit import AuditService
 from app.domains.platform.listing import parse_bool, parse_filter_terms, parse_sort, parse_uuid
 from app.domains.platform.money import MoneyError, to_money
+from app.domains.platform.outbox import OutboxService
 
 BANK_FIELDS = ("account_name", "account_number", "sort_code", "iban", "swift_bic")
 
@@ -1139,6 +1140,7 @@ class CustomerService:
         tax_status: str | None = None,
         customer_group_id: uuid.UUID | None = None,
         credit_hold: bool = False,
+        credit_warn_only: bool = False,
         email: str | None = None,
         phone: str | None = None,
         address_line1: str | None = None,
@@ -1172,6 +1174,7 @@ class CustomerService:
             tax_status=_optional_text(tax_status, field="tax_status", max_length=50),
             customer_group_id=customer_group_id,
             credit_hold=credit_hold,
+            credit_warn_only=credit_warn_only,
             email=_optional_text(email, field="email", max_length=255),
             phone=_optional_text(phone, field="phone", max_length=50),
             address_line1=_optional_text(address_line1, field="address_line1", max_length=200),
@@ -1212,6 +1215,7 @@ class CustomerService:
         tax_status: str | None = None,
         customer_group_id: uuid.UUID | None = None,
         credit_hold: bool | None = None,
+        credit_warn_only: bool | None = None,
         email: str | None = None,
         phone: str | None = None,
         address_line1: str | None = None,
@@ -1247,6 +1251,8 @@ class CustomerService:
             customer.customer_group_id = customer_group_id
         if credit_hold is not None:
             customer.credit_hold = credit_hold
+        if credit_warn_only is not None:
+            customer.credit_warn_only = credit_warn_only
         if email is not None:
             customer.email = _optional_text(email, field="email", max_length=255)
         if phone is not None:
@@ -1306,6 +1312,69 @@ class CustomerService:
         self._session.flush()
         return customer
 
+    def set_credit_hold(
+        self,
+        *,
+        actor: str,
+        customer_id: uuid.UUID,
+        hold: bool,
+        reason: str,
+        request_id: str | None = None,
+    ) -> Customer:
+        """Place or release a credit hold (O2C-24, R2R-74; feature 15).
+
+        A reason is mandatory and audited; the change blocks new sales-order
+        acknowledgments (and, from feature 16, shipments) without touching
+        historical documents. Setting the state the customer is already in
+        is a conflict.
+        """
+
+        cleaned_reason = reason.strip() if isinstance(reason, str) else ""
+        if not cleaned_reason:
+            raise UnprocessableError("A reason is required.", details={"field": "reason"})
+        if len(cleaned_reason) > 500:
+            raise UnprocessableError(
+                "reason must be at most 500 characters.", details={"field": "reason"}
+            )
+        customer = self.get(customer_id)
+        if customer.credit_hold == hold:
+            state = "already on credit hold" if hold else "not on credit hold"
+            raise ConflictError(
+                f"Customer {customer.code!r} is {state}.",
+                details={"field": "credit_hold", "reason": "hold_state_unchanged"},
+            )
+        before = self._snapshot(customer)
+        customer.credit_hold = hold
+        customer.version += 1
+        customer.updated_by = actor
+        self._session.flush()
+        self._audit.record(
+            actor=actor,
+            action="partners.customer_credit_hold_set"
+            if hold
+            else "partners.customer_credit_hold_cleared",
+            entity_type="customer",
+            entity_id=str(customer.id),
+            before=before,
+            after=self._snapshot(customer),
+            reason=cleaned_reason,
+            request_id=request_id,
+        )
+        OutboxService(self._session).add(
+            event_type="CustomerCreditHoldChanged",
+            aggregate_type="customer",
+            aggregate_id=str(customer.id),
+            payload={
+                "customer_code": customer.code,
+                "credit_hold": hold,
+                "reason": cleaned_reason,
+                "changed_by": actor,
+            },
+            deduplication_key=f"customer-credit-hold:{customer.id}:{customer.version}",
+        )
+        self._session.flush()
+        return customer
+
     def _require_payment_term(self, payment_term_id: uuid.UUID | None) -> None:
         if payment_term_id is not None and self._session.get(PaymentTerm, payment_term_id) is None:
             raise UnprocessableError(
@@ -1333,6 +1402,7 @@ class CustomerService:
             "tax_status": customer.tax_status,
             "customer_group_id": customer.customer_group_id,
             "credit_hold": customer.credit_hold,
+            "credit_warn_only": customer.credit_warn_only,
             "email": customer.email,
             "phone": customer.phone,
             "address_line1": customer.address_line1,

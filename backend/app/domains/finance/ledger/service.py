@@ -714,6 +714,7 @@ class FiscalCalendarService:
         originating_account_number: str | _Unset | None = UNSET,
         over_receipt_tolerance_percent: Decimal | None = None,
         over_receipt_tolerance_quantity: Decimal | None = None,
+        sales_leadtime_days: int | None = None,
         request_id: str | None = None,
     ) -> CompanyAccountingSetting:
         row = self.get_settings_row()
@@ -728,6 +729,7 @@ class FiscalCalendarService:
             "originating_account_number": row.originating_account_number,
             "over_receipt_tolerance_percent": str(row.over_receipt_tolerance_percent),
             "over_receipt_tolerance_quantity": str(row.over_receipt_tolerance_quantity),
+            "sales_leadtime_days": row.sales_leadtime_days,
             "version": row.version,
         }
         if fiscal_year_start_month is not None:
@@ -787,6 +789,14 @@ class FiscalCalendarService:
                     details={"field": "over_receipt_tolerance_quantity"},
                 )
             row.over_receipt_tolerance_quantity = over_receipt_tolerance_quantity
+        # Sales required-date default (O2C-04). ``None`` leaves the stored value.
+        if sales_leadtime_days is not None:
+            if sales_leadtime_days < 0:
+                raise UnprocessableError(
+                    "sales_leadtime_days must not be negative.",
+                    details={"field": "sales_leadtime_days"},
+                )
+            row.sales_leadtime_days = sales_leadtime_days
         row.version += 1
         row.updated_by = actor
         self._audit.record(
@@ -806,6 +816,7 @@ class FiscalCalendarService:
                 "originating_account_number": row.originating_account_number,
                 "over_receipt_tolerance_percent": str(row.over_receipt_tolerance_percent),
                 "over_receipt_tolerance_quantity": str(row.over_receipt_tolerance_quantity),
+                "sales_leadtime_days": row.sales_leadtime_days,
                 "version": row.version,
             },
             request_id=request_id,
