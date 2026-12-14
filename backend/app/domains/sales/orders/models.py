@@ -376,6 +376,11 @@ class SalesOrderLine(Base, DimensionedLineMixin, TimestampMixin):
     quantity_invoiced: Mapped[Decimal] = mapped_column(
         Quantity, nullable=False, default=ZERO, server_default=text("0")
     )
+    # The same invoiced quantity in stock-UoM units (O2C-38, feature 17):
+    # quantity_invoiced converted through sales_uom_conversion.
+    quantity_invoiced_stock_uom: Mapped[Decimal] = mapped_column(
+        Quantity, nullable=False, default=ZERO, server_default=text("0")
+    )
     quantity_closed: Mapped[Decimal] = mapped_column(
         Quantity, nullable=False, default=ZERO, server_default=text("0")
     )
@@ -409,6 +414,9 @@ class SalesOrderLine(Base, DimensionedLineMixin, TimestampMixin):
         CheckConstraint("quantity_allocated >= 0", name="quantity_allocated_non_negative"),
         CheckConstraint("quantity_fulfilled >= 0", name="quantity_fulfilled_non_negative"),
         CheckConstraint("quantity_invoiced >= 0", name="quantity_invoiced_non_negative"),
+        CheckConstraint(
+            "quantity_invoiced_stock_uom >= 0", name="quantity_invoiced_stock_non_negative"
+        ),
         CheckConstraint("quantity_closed >= 0", name="quantity_closed_non_negative"),
         CheckConstraint(
             "(closed_by IS NULL AND closed_at IS NULL AND close_reason IS NULL) "

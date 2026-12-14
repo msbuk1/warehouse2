@@ -146,6 +146,7 @@ class SalesOrderLineOut(BaseModel):
     quantity_allocated: Decimal
     quantity_fulfilled: Decimal
     quantity_invoiced: Decimal
+    quantity_invoiced_stock_uom: Decimal = Decimal("0")
     quantity_closed: Decimal
     closed_by: str | None
     closed_at: datetime | None

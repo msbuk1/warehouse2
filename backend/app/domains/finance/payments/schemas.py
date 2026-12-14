@@ -22,17 +22,29 @@ class _StrictModel(BaseModel):
 
 
 class PaymentAllocationRequest(_StrictModel):
-    """Allocate part of a payment (or held credit) to one invoice."""
+    """Allocate part of a payment/receipt (or held credit) to one invoice.
 
-    purchase_invoice_id: uuid.UUID
+    Exactly one of ``purchase_invoice_id`` (PAYMENT) or
+    ``sales_invoice_id`` (RECEIPT) must be set; the route enforces the
+    pairing with ``payment_type``.
+    """
+
+    purchase_invoice_id: uuid.UUID | None = None
+    sales_invoice_id: uuid.UUID | None = None
     amount: Decimal = Field(gt=0)
     party_credit_id: uuid.UUID | None = None
 
 
 class PaymentCreateRequest(_StrictModel):
-    """Post a supplier payment, optionally allocated and/or flagged prepaid."""
+    """Post a supplier payment or a customer receipt (feature 17).
 
-    supplier_id: uuid.UUID
+    ``payment_type`` PAYMENT (default) keeps feature-12 behaviour exactly;
+    RECEIPT posts against a customer and sales invoices.
+    """
+
+    payment_type: str = "PAYMENT"
+    supplier_id: uuid.UUID | None = None
+    customer_id: uuid.UUID | None = None
     payment_method_id: uuid.UUID
     amount: Decimal = Field(gt=0)
     document_date: date | None = None
@@ -48,9 +60,14 @@ class PaymentReverseRequest(_StrictModel):
 
 
 class PartyCreditApplyRequest(_StrictModel):
-    """Apply held supplier credit to one purchase invoice (DEC-17)."""
+    """Apply held party credit to one invoice (DEC-17).
 
-    purchase_invoice_id: uuid.UUID
+    Exactly one of ``purchase_invoice_id`` (supplier credit) or
+    ``sales_invoice_id`` (customer credit) must be set.
+    """
+
+    purchase_invoice_id: uuid.UUID | None = None
+    sales_invoice_id: uuid.UUID | None = None
     amount: Decimal = Field(gt=0)
 
 
@@ -62,7 +79,8 @@ class PaymentAllocationOut(BaseModel):
     id: uuid.UUID
     payment_id: uuid.UUID | None
     party_credit_id: uuid.UUID | None
-    purchase_invoice_id: uuid.UUID
+    purchase_invoice_id: uuid.UUID | None
+    sales_invoice_id: uuid.UUID | None = None
     source_type: str
     amount: Decimal
     status: str
@@ -89,6 +107,7 @@ class PaymentOut(BaseModel):
     customer_id: uuid.UUID | None
     payment_method_id: uuid.UUID
     ap_gl_account_id: uuid.UUID | None
+    ar_gl_account_id: uuid.UUID | None = None
     bank_gl_account_id: uuid.UUID | None
     amount: Decimal
     allocated_amount: Decimal
@@ -124,6 +143,7 @@ class PaymentListOut(BaseModel):
     party_type: str
     source_type: str
     supplier_id: uuid.UUID | None
+    customer_id: uuid.UUID | None = None
     payment_method_id: uuid.UUID
     amount: Decimal
     allocated_amount: Decimal
@@ -181,7 +201,8 @@ class PartyCreditApplyOut(BaseModel):
     applied_amount: Decimal
     remaining_amount: Decimal
     allocation_id: uuid.UUID
-    purchase_invoice_id: uuid.UUID
+    purchase_invoice_id: uuid.UUID | None
+    sales_invoice_id: uuid.UUID | None = None
     invoice_status: str
     invoice_open_balance: Decimal
 

@@ -209,6 +209,7 @@ GENERIC_DEFAULTS: tuple[tuple[str, str], ...] = (
     ("VAT_INPUT", "2300"),
     ("PURCHASE_PRICE_VARIANCE", "5150"),
     ("BANK", "1100"),
+    ("WRITE_OFF", "5160"),
 )
 
 SOURCE_RULE = "RULE"

@@ -49,7 +49,7 @@ from sqlalchemy.dialects.postgresql import UUID as PgUUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.domains.charges.models import DocumentChargeMixin, document_charge_table_args
-from app.domains.platform.money import ZERO
+from app.domains.platform.money import ZERO, Money
 from app.domains.platform.quantity import Measurement, Quantity
 from app.models.base import Base, TimestampMixin
 
@@ -332,6 +332,11 @@ class ShipmentLine(Base, TimestampMixin):
         ForeignKey("stock_document_line.id", ondelete="RESTRICT"),
         nullable=True,
     )
+    # The COGS unit cost (product WAC) this line shipped at, snapshotted
+    # at dispatch (feature 17 restock valuation, R2R-49); null on shipments
+    # dispatched before feature 17, where returns fall back to the stock
+    # document line cost or the product's current WAC.
+    cogs_unit_cost: Mapped[Decimal | None] = mapped_column(Money, nullable=True)
 
     shipment: Mapped[Shipment] = relationship(back_populates="lines")
 
@@ -352,6 +357,9 @@ class ShipmentLine(Base, TimestampMixin):
             "quantity_shipped IS NULL OR quantity_picked IS NULL "
             "OR quantity_shipped <= quantity_picked",
             name="quantity_shipped_within_picked",
+        ),
+        CheckConstraint(
+            "cogs_unit_cost IS NULL OR cogs_unit_cost >= 0", name="cogs_unit_cost_non_negative"
         ),
         CheckConstraint(
             "short_pick_reason IS NULL OR length(btrim(short_pick_reason)) BETWEEN 1 AND 500",

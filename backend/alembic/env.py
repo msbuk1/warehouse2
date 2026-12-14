@@ -25,6 +25,7 @@ from app.domains.purchasing.orders import models as purchase_orders_models
 from app.domains.purchasing.receiving import models as receiving_models
 from app.domains.purchasing.returns import models as purchase_return_models
 from app.domains.sales.fulfilment import models as sales_fulfilment_models
+from app.domains.sales.invoices import models as sales_invoice_models
 from app.domains.sales.orders import models as sales_order_models
 from app.domains.sales.pricing import models as pricing_models
 from app.domains.warehouse import models as warehouse_models
@@ -52,6 +53,7 @@ _ = purchase_invoice_models
 _ = documents_models
 _ = payment_models
 _ = purchase_return_models
+_ = sales_invoice_models
 
 config = context.config
 

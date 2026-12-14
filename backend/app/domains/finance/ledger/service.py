@@ -73,6 +73,7 @@ SYSTEM_ACCOUNTS: tuple[tuple[str, str, str, bool], ...] = (
     ("4100", "Sales Revenue", "REVENUE", False),
     ("5100", "COGS", "EXPENSE", False),
     ("5150", "PPV", "EXPENSE", False),
+    ("5160", "Bad Debt Write-Off", "EXPENSE", False),
 )
 
 SEED_VAT_CODES: tuple[tuple[str, str, str], ...] = (

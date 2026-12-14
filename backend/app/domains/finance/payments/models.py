@@ -40,6 +40,7 @@ from __future__ import annotations
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
+from typing import TYPE_CHECKING
 
 from sqlalchemy import (
     Boolean,
@@ -58,6 +59,9 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.domains.platform.money import ZERO, Money
 from app.models.base import Base, TimestampMixin
+
+if TYPE_CHECKING:
+    from app.domains.sales.invoices.models import SalesInvoice
 
 PAYMENT_TYPES = ("PAYMENT", "RECEIPT")
 _payment_type_sql = ", ".join(f"'{value}'" for value in PAYMENT_TYPES)
@@ -140,6 +144,14 @@ class Payment(Base, TimestampMixin):
     # control account and the bank GL account. Feature 13 owns company bank
     # accounts; until then the BANK role carries the company-default bank.
     ap_gl_account_id: Mapped[uuid.UUID | None] = mapped_column(
+        PgUUID(as_uuid=True),
+        ForeignKey("account.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
+    # Feature 17: the customer's AR control account resolved at posting
+    # (the default the unallocated remainder credits; allocated portions
+    # credit each invoice's own snapshotted control instead).
+    ar_gl_account_id: Mapped[uuid.UUID | None] = mapped_column(
         PgUUID(as_uuid=True),
         ForeignKey("account.id", ondelete="RESTRICT"),
         nullable=True,
@@ -245,6 +257,7 @@ class Payment(Base, TimestampMixin):
         Index("ix_payment_journal_entry_id", "journal_entry_id"),
         Index("ix_payment_reversal_journal_entry_id", "reversal_journal_entry_id"),
         Index("ix_payment_ap_gl_account_id", "ap_gl_account_id"),
+        Index("ix_payment_ar_gl_account_id", "ar_gl_account_id"),
         Index("ix_payment_bank_gl_account_id", "bank_gl_account_id"),
     )
 
@@ -357,10 +370,17 @@ class PaymentAllocation(Base, TimestampMixin):
         ForeignKey("party_credit.id", ondelete="RESTRICT"),
         nullable=True,
     )
-    purchase_invoice_id: Mapped[uuid.UUID] = mapped_column(
+    # Exactly one side is set (feature 17): purchase invoices for PAYMENTs,
+    # sales invoices for RECEIPTs.
+    purchase_invoice_id: Mapped[uuid.UUID | None] = mapped_column(
         PgUUID(as_uuid=True),
         ForeignKey("purchase_invoice.id", ondelete="RESTRICT"),
-        nullable=False,
+        nullable=True,
+    )
+    sales_invoice_id: Mapped[uuid.UUID | None] = mapped_column(
+        PgUUID(as_uuid=True),
+        ForeignKey("sales_invoice.id", ondelete="RESTRICT"),
+        nullable=True,
     )
     source_type: Mapped[str] = mapped_column(String(20), nullable=False)
     amount: Mapped[Decimal] = mapped_column(Money, nullable=False)
@@ -371,6 +391,7 @@ class PaymentAllocation(Base, TimestampMixin):
     updated_by: Mapped[str] = mapped_column(String(100), nullable=False)
 
     payment: Mapped[Payment | None] = relationship(back_populates="allocations")
+    sales_invoice: Mapped[SalesInvoice | None] = relationship(back_populates="payment_allocations")
 
     __table_args__ = (
         CheckConstraint(f"source_type IN ({_allocation_source_sql})", name="source_type_allowed"),
@@ -380,6 +401,11 @@ class PaymentAllocation(Base, TimestampMixin):
             "(source_type = 'CASH' AND payment_id IS NOT NULL AND party_credit_id IS NULL) "
             "OR (source_type = 'PARTY_CREDIT' AND party_credit_id IS NOT NULL)",
             name="source_consistent",
+        ),
+        CheckConstraint(
+            "(purchase_invoice_id IS NOT NULL AND sales_invoice_id IS NULL) "
+            "OR (purchase_invoice_id IS NULL AND sales_invoice_id IS NOT NULL)",
+            name="invoice_consistent",
         ),
         CheckConstraint(
             "(reversed_by IS NULL AND reversed_at IS NULL) "
@@ -394,9 +420,18 @@ class PaymentAllocation(Base, TimestampMixin):
             unique=True,
             postgresql_where=text("payment_id IS NOT NULL AND status = 'ACTIVE'"),
         ),
+        Index(
+            "uq_payment_allocation_payment_sales_invoice_source",
+            "payment_id",
+            "sales_invoice_id",
+            "source_type",
+            unique=True,
+            postgresql_where=text("payment_id IS NOT NULL AND status = 'ACTIVE'"),
+        ),
         Index("ix_payment_allocation_payment_id", "payment_id"),
         Index("ix_payment_allocation_party_credit_id", "party_credit_id"),
         Index("ix_payment_allocation_purchase_invoice_id", "purchase_invoice_id"),
+        Index("ix_payment_allocation_sales_invoice_id", "sales_invoice_id"),
         Index("ix_payment_allocation_status", "status"),
         Index("ix_payment_allocation_source_type", "source_type"),
     )

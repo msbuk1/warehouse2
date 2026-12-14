@@ -762,6 +762,58 @@ PERMISSION_CATALOGUE: tuple[PermissionDefinition, ...] = (
     PermissionDefinition(
         "system:admin", "system", "System administration", "Administer system configuration."
     ),
+    # Sales invoices, receipts, credit notes, returns and write-offs
+    # (feature 17, O2C-29..37, R2R-10..20/82/83). sales:invoice:view/issue/edit
+    # already exist above (features 03/27); receipts ride the shared
+    # payment aggregate under the finance:receipt family.
+    PermissionDefinition(
+        "sales:invoice:void",
+        "sales",
+        "Void sales invoices",
+        "Void an issued sales invoice or credit note with a reversal journal.",
+    ),
+    PermissionDefinition(
+        "sales:invoice:writeoff",
+        "sales",
+        "Write off sales invoices",
+        "Write off an unpaid sales invoice balance with a reason (R2R-82).",
+    ),
+    PermissionDefinition(
+        "sales:creditnote:issue",
+        "sales",
+        "Issue credit notes",
+        "Issue a sales credit note against an original invoice.",
+    ),
+    PermissionDefinition(
+        "sales:return:view",
+        "sales",
+        "View sales returns",
+        "Read RMAs and their receipts/credits.",
+    ),
+    PermissionDefinition(
+        "sales:return:process",
+        "sales",
+        "Process sales returns",
+        "Open RMAs, record stock receipts and issue linked credit notes.",
+    ),
+    PermissionDefinition(
+        "finance:receipt:view",
+        "finance",
+        "View customer receipts",
+        "Read customer receipts, allocations and customer credit.",
+    ),
+    PermissionDefinition(
+        "finance:receipt:post",
+        "finance",
+        "Post customer receipts",
+        "Post a customer receipt and apply held customer credit.",
+    ),
+    PermissionDefinition(
+        "finance:receipt:reverse",
+        "finance",
+        "Reverse customer receipts",
+        "Reverse a posted customer receipt with a linked reversal journal.",
+    ),
 )
 
 # Scopes that may change access, money configuration or bank details. A session
@@ -896,6 +948,15 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "purchasing:return:create",
             "purchasing:return:reverse",
             "purchasing:performance:view",
+            "sales:invoice:view",
+            "sales:invoice:void",
+            "sales:invoice:writeoff",
+            "sales:creditnote:issue",
+            "sales:return:view",
+            "sales:return:process",
+            "finance:receipt:view",
+            "finance:receipt:post",
+            "finance:receipt:reverse",
             "reports:view",
         }
     ),
@@ -953,6 +1014,11 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "partners:customer:hold",
             "sales:shipment:create",
             "sales:shipment:view",
+            "sales:invoice:view",
+            "sales:invoice:issue",
+            "sales:creditnote:issue",
+            "sales:return:view",
+            "sales:return:process",
             "sales:allocation:view",
             "sales:allocation:allocate",
             "sales:allocation:release",
@@ -998,6 +1064,8 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "purchasing:payment:view",
             "purchasing:return:view",
             "purchasing:performance:view",
+            "sales:invoice:view",
+            "sales:return:view",
             "sales:allocation:view",
             "sales:shipment:view",
             "warehouse:pick:view",
@@ -1051,6 +1119,9 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "purchasing:performance:view",
             "sales:view",
             "sales:order:view",
+            "sales:invoice:view",
+            "sales:return:view",
+            "finance:receipt:view",
             "sales:allocation:view",
             "sales:shipment:view",
             "warehouse:pick:view",
@@ -1127,7 +1198,7 @@ ROLE_DEFINITIONS: tuple[dict[str, object], ...] = (
 
 ROLE_PERMISSION_BUNDLES: dict[str, frozenset[str]] = _ROLE_PERMISSIONS
 
-PERMISSION_CATALOGUE_VERSION = "2026-12-13.6"
+PERMISSION_CATALOGUE_VERSION = "2026-12-13.7"
 
 assert {definition.code for definition in PERMISSION_CATALOGUE} >= BREAK_GLASS_WITHHELD_PERMISSIONS
 

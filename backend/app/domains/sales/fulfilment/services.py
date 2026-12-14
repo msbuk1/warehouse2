@@ -1579,6 +1579,8 @@ class ShipmentService:
             allocation.fulfilled_by = login
             allocation.version += 1
             sline.quantity_shipped = shipped
+            shipped_product = products.get(allocation.product_id)
+            sline.cogs_unit_cost = shipped_product.wac if shipped_product is not None else None
             if sline.quantity_picked is None:
                 sline.quantity_picked = shipped
 

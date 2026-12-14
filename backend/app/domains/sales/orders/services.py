@@ -71,7 +71,6 @@ from app.domains.platform.quantity import (
 from app.domains.sales.orders.credit import (
     CreditExposurePort,
     CreditService,
-    StubCreditExposurePort,
 )
 from app.domains.sales.orders.models import (
     NON_STOCK_PRODUCT_TYPE_CODES,
@@ -263,8 +262,17 @@ class SalesOrderService:
             from app.domains.sales.fulfilment.services import StockSalesAllocationAdapter
 
             self._allocation_port = StockSalesAllocationAdapter(session)
-        # Feature 17 supplies real invoice/credit balances; stub is zeros.
-        self._credit_port: CreditExposurePort = credit_port or StubCreditExposurePort()
+        # Feature 17 supplies the real adapter over live AR balances;
+        # the stub stays for injected tests. Lazy import keeps the
+        # orders -> invoices direction one-way at module load.
+        if credit_port is not None:
+            self._credit_port: CreditExposurePort = credit_port
+        else:
+            from app.domains.sales.invoices.credit_port import (
+                SalesInvoiceCreditExposurePort,
+            )
+
+            self._credit_port = SalesInvoiceCreditExposurePort(session)
 
     # -- reads ----------------------------------------------------------------
 
@@ -1442,6 +1450,209 @@ class SalesOrderService:
                 "lines": applied,
             },
             deduplication_key=f"sales-order-fulfilment-progress:{order.id}:{order.version}",
+        )
+        self._session.flush()
+        return self._load(order.id)
+
+    # -- invoice progress (feature 17, O2C-29/30, DEC-15) -------------------------
+    #
+    # Sales-invoice services must never write ``sales_order*`` rows directly
+    # (one aggregate, one write path, X-12). They lock the order through
+    # ``lock_for_invoice`` for validation, post the AR journal through their
+    # own service, then call ``record_invoice_progress`` inside the same
+    # transaction (the ``record_invoice_progress`` PO pattern of feature 11):
+    # this is the only place ``quantity_invoiced`` (both units, O2C-38)
+    # moves and the 70/90 derivation lands.
+
+    def lock_for_invoice(
+        self, sales_order_id: uuid.UUID
+    ) -> tuple[SalesOrder, builtins.list[SalesOrderLine], builtins.list[SalesOrderCharge]]:
+        """Row-lock an order's header/lines/charges for a sales invoice."""
+
+        return self._lock(sales_order_id)
+
+    @staticmethod
+    def _invoice_complete(lines: builtins.list[SalesOrderLine]) -> bool:
+        """Fully shipped (or service-completed) and fully invoiced (O2C-30).
+
+        Stock lines must be fulfilled (shipped) or closed short up to the
+        ordered quantity; every line must be invoiced or closed short up
+        to it. Non-stock lines have no shipment, so invoicing them in full
+        is their completion (feature 17: acknowledged-state invoicing with
+        the ordered-minus-closed cap — there is no service-completion
+        command in v1).
+        """
+        if not lines:
+            return False
+        for line in lines:
+            if (
+                line.is_stock_line
+                and line.quantity_fulfilled + line.quantity_closed < line.quantity
+            ):
+                return False
+            if line.quantity_invoiced + line.quantity_closed < line.quantity:
+                return False
+        return True
+
+    def record_invoice_progress(
+        self,
+        actor: str | ActorContext,
+        sales_order_id: uuid.UUID,
+        *,
+        deltas: dict[uuid.UUID, Decimal],
+        stock_deltas: dict[uuid.UUID, Decimal] | None = None,
+        request_id: str | None = None,
+        sales_invoice_number: str | None = None,
+    ) -> SalesOrder:
+        """Apply signed invoiced-quantity deltas and derive 70/90 (O2C-30).
+
+        Deltas are in ENTERED (sales-UoM) units; ``stock_deltas`` carries
+        the same movement in stock-UoM units (O2C-38) and defaults to the
+        entered delta converted through the line snapshot. Positive deltas
+        record a sales invoice; negative deltas roll it back on void. The
+        header derives ``90 Closed`` operationally (DEC-15) once every line
+        is shipped/service-completed and invoiced; a rollback from 90
+        re-derives 60/40. A corrective invoice against a closed (90) order
+        moves counters without reopening satisfied lines.
+        """
+
+        login, _user_id, _permissions = _actor_parts(self._session, actor)
+        order, lines, _charges = self._lock(sales_order_id)
+        if order.status not in (30, 40, 50, 60, 70, 90):
+            raise ConflictError(
+                f"A sales order at status {order.status} ({order.status_label}) cannot "
+                "record invoice progress.",
+                details={"field": "status", "reason": "not_invoiceable"},
+            )
+        by_id = {line.id: line for line in lines}
+        applied: builtins.list[dict[str, Any]] = []
+        for line_id in sorted(
+            deltas, key=lambda value: by_id[value].line_number if value in by_id else 0
+        ):
+            delta = deltas[line_id]
+            if delta == 0:
+                continue
+            line = by_id.get(line_id)
+            if line is None:
+                raise NotFoundError("Sales order line not found.")
+            stock_delta = (
+                stock_deltas.get(line_id, ZERO)
+                if stock_deltas is not None
+                else delta * line.sales_uom_conversion
+            )
+            before_invoiced = line.quantity_invoiced
+            after_invoiced = before_invoiced + delta
+            if after_invoiced < 0:
+                raise UnprocessableError(
+                    f"Sales order line {line.line_number}: invoiced quantity would go "
+                    f"negative ({before_invoiced} + {delta}).",
+                    details={"field": "quantity_invoiced", "reason": "invoiced_negative"},
+                )
+            if after_invoiced > line.quantity:
+                raise UnprocessableError(
+                    f"Sales order line {line.line_number}: invoiced quantity ({after_invoiced}) "
+                    f"would exceed the ordered quantity ({line.quantity}).",
+                    details={"field": "quantity_invoiced", "reason": "invoiced_exceeds_ordered"},
+                )
+            after_stock = line.quantity_invoiced_stock_uom + stock_delta
+            if after_stock < 0:
+                raise UnprocessableError(
+                    f"Sales order line {line.line_number}: invoiced stock quantity would "
+                    f"go negative ({line.quantity_invoiced_stock_uom} + {stock_delta}).",
+                    details={
+                        "field": "quantity_invoiced_stock_uom",
+                        "reason": "invoiced_stock_negative",
+                    },
+                )
+            line.quantity_invoiced = after_invoiced
+            line.quantity_invoiced_stock_uom = after_stock
+            if after_invoiced + line.quantity_closed >= line.quantity:
+                line.fulfilment_status = "invoiced"
+            elif line.fulfilment_status == "invoiced":
+                line.fulfilment_status = self.derived_line_fulfilment_status(line)
+            applied.append(
+                {
+                    "line_id": str(line.id),
+                    "line_number": line.line_number,
+                    "quantity_invoiced_before": str(before_invoiced),
+                    "quantity_invoiced_after": str(after_invoiced),
+                    "delta": str(delta),
+                    "quantity_invoiced_stock_after": str(after_stock),
+                }
+            )
+        previous_status = order.status
+        now = datetime.now(UTC)
+        if self._invoice_complete(lines):
+            # DEC-15 operational close (O2C-30): shipped + invoiced closes
+            # the order; payment is a separate fact on the invoice.
+            if order.status != 90:
+                order.status = 90
+                order.closed_by = login
+                order.closed_at = now
+        elif previous_status == 90:
+            # Rollback (void) of the completing invoice reopens derivation.
+            order.closed_by = None
+            order.closed_at = None
+            stock_lines = [line for line in lines if line.is_stock_line]
+            if stock_lines and all(
+                line.quantity_fulfilled + line.quantity_closed >= line.quantity
+                for line in stock_lines
+            ):
+                order.status = 60
+            elif any(line.quantity_invoiced > 0 for line in lines) or any(
+                line.quantity_fulfilled > 0 for line in stock_lines
+            ):
+                order.status = 40 if stock_lines else 30
+            else:
+                order.status = 30
+        order.version += 1
+        order.updated_by = login
+        self._session.flush()
+        is_reversal = any(Decimal(str(item["delta"])) < 0 for item in applied)
+        self._audit.record(
+            actor=login,
+            action="sales_order.invoice_progress_reversed"
+            if is_reversal
+            else "sales_order.invoice_progress_recorded",
+            entity_type="sales_order",
+            entity_id=str(order.id),
+            before={"status": previous_status},
+            after={
+                "status": order.status,
+                "sales_invoice_number": sales_invoice_number,
+                "lines": applied,
+            },
+            source_document_type="SALES_INVOICE" if sales_invoice_number else None,
+            source_document_id=sales_invoice_number,
+            request_id=request_id,
+        )
+        if order.status != previous_status:
+            self._audit.record_state_change(
+                actor=login,
+                entity_type="sales_order",
+                entity_id=str(order.id),
+                from_status=previous_status,
+                to_status=order.status,
+                action="sales_order.invoice_status_changed",
+                source_document_type="SALES_INVOICE" if sales_invoice_number else None,
+                source_document_id=sales_invoice_number,
+                request_id=request_id,
+            )
+        self._outbox.add(
+            event_type="SalesOrderInvoiceProgress",
+            aggregate_type="sales_order",
+            aggregate_id=str(order.id),
+            payload={
+                "document_number": order.document_number,
+                "status": order.status,
+                "sales_invoice_number": sales_invoice_number,
+                "lines": applied,
+            },
+            deduplication_key=(
+                f"sales-order-invoice-progress:{sales_invoice_number}:{order.id}:{order.version}"
+                if sales_invoice_number
+                else f"sales-order-invoice-progress:{order.id}:{order.version}"
+            ),
         )
         self._session.flush()
         return self._load(order.id)

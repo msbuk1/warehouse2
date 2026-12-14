@@ -153,6 +153,38 @@ def _shipment_exists(session: Session, record_id: object) -> bool:
     )
 
 
+def _sales_invoice_exists(session: Session, record_id: object) -> bool:
+    """Whether a sales invoice / credit note row exists (feature 17)."""
+
+    from app.domains.sales.invoices.models import SalesInvoice
+
+    invoice_id = _as_uuid(record_id)
+    if invoice_id is None:
+        return False
+    return (
+        session.execute(
+            select(SalesInvoice.id).where(SalesInvoice.id == invoice_id)
+        ).scalar_one_or_none()
+        is not None
+    )
+
+
+def _sales_return_exists(session: Session, record_id: object) -> bool:
+    """Whether a sales return row exists (feature 17)."""
+
+    from app.domains.sales.invoices.models import SalesReturn
+
+    return_id = _as_uuid(record_id)
+    if return_id is None:
+        return False
+    return (
+        session.execute(
+            select(SalesReturn.id).where(SalesReturn.id == return_id)
+        ).scalar_one_or_none()
+        is not None
+    )
+
+
 def _customer_exists(session: Session, record_id: object) -> bool:
     """Whether a customer row exists (feature 05)."""
 
@@ -236,6 +268,7 @@ RECORD_TYPES: dict[str, RecordTypeDefinition] = {
             "sales:invoice:view",
             "sales:invoice:edit",
             "17 - sales invoices receipts credit notes and returns",
+            existence_checker=_sales_invoice_exists,
         ),
         RecordTypeDefinition(
             # Credit notes are the same aggregate as sales invoices (R2R-17),
@@ -245,6 +278,15 @@ RECORD_TYPES: dict[str, RecordTypeDefinition] = {
             "sales:invoice:view",
             "sales:invoice:edit",
             "17 - sales invoices receipts credit notes and returns",
+            existence_checker=_sales_invoice_exists,
+        ),
+        RecordTypeDefinition(
+            "sales_return",
+            "Sales return",
+            "sales:return:view",
+            "sales:return:process",
+            "17 - sales invoices receipts credit notes and returns",
+            existence_checker=_sales_return_exists,
         ),
         RecordTypeDefinition(
             # A posted payment's edit scope is its create scope (like a

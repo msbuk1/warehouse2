@@ -242,8 +242,16 @@ class StockPostingService:
         capacity_override: bool = False,
         request_id: str | None = None,
         today: date | None = None,
+        allow_existing_serial: bool = False,
     ) -> StockDocument:
-        """Post a receipt: on-hand up, log IN, blend global WAC (P2I-17)."""
+        """Post a receipt: on-hand up, log IN, blend global WAC (P2I-17).
+
+        ``allow_existing_serial`` is the sales-return seam (feature 17): a
+        physical serial unit coming back from a customer is the *same*
+        unit whose serial row already exists, so its lot row is re-credited
+        instead of the never-reuse rejection (P2I-30) that guards ordinary
+        goods receipts against duplicate new units.
+        """
 
         login, _user_id = _actor_parts(self._session, actor)
         document_date = today or date.today()
@@ -308,7 +316,11 @@ class StockPostingService:
             lot: InventoryLot | None = None
             if item.product.lot_tracked or item.product.serial_tracked:
                 lot = self._resolve_receipt_lot(
-                    item, index=index, actor_login=login, document_date=document_date
+                    item,
+                    index=index,
+                    actor_login=login,
+                    document_date=document_date,
+                    allow_existing_serial=allow_existing_serial,
                 )
             balance.on_hand = balance.on_hand + item.quantity
             self._touch_balance(balance, actor_login=login)
@@ -1860,6 +1872,7 @@ class StockPostingService:
         index: int,
         actor_login: str,
         document_date: date,
+        allow_existing_serial: bool = False,
     ) -> InventoryLot:
         """Create-or-reuse the lot (or serial unit) a tracked receipt credits."""
 
@@ -1884,6 +1897,10 @@ class StockPostingService:
             if line.lot_id is not None:
                 pinned = self._session.get(InventoryLot, line.lot_id)
                 assert pinned is not None  # _validate_lot_shape checked it
+                if allow_existing_serial:
+                    # Feature 17 return seam: the same physical unit coming
+                    # back re-credits its existing serial row (see post_in).
+                    return pinned
                 reject(
                     f"Line {index}: serial {pinned.serial_number} already exists; "
                     "serial numbers cannot be reused (P2I-30).",
@@ -1899,6 +1916,8 @@ class StockPostingService:
                 )
             ).scalar_one_or_none()
             if existing is not None:
+                if allow_existing_serial:
+                    return existing
                 reject(
                     f"Line {index}: serial {serial} already exists; "
                     "serial numbers cannot be reused (P2I-30).",
