@@ -1,7 +1,7 @@
 # Warehouse 2 ERP Core — Domain Slice Plan
 
 - **Initiative:** `warehouse2-erp-core`
-- **Status:** Features 01–11, 14–16, 27 and 28 are implemented; feature 12's backend is implemented (frontend next). The remaining features (00, 13, 17–26) are planned, not started.
+- **Status:** Features 01–12, 14–16, 27 and 28 are implemented. The remaining features (00, 13, 17–26) are planned, not started.
 - **Sources of truth:** [`CONTEXT.md`](../../CONTEXT.md), [`docs/00-domain/ERP_DOMAIN_MODEL.md`](../../docs/00-domain/ERP_DOMAIN_MODEL.md), [`docs/01-requirements/README.md`](../../docs/01-requirements/README.md), ADRs 0001–0045 in [`docs/adr/`](../../docs/adr/).
 - **When this plan and the model disagree:** the model wins. When the model and an ADR disagree, the later ADR wins.
 
@@ -232,7 +232,7 @@ Also required when the OpenAPI contract changes: regenerate the client, typechec
 | 09 | Purchase orders | 03, 04, 05, 06C, 06D | DEC-30 Recorded | Done | Planned WIP/editable confirmed, on-order at confirm (link must exist), line/order close-short backend; receipts in 10, no approval/email in v1 |
 | 10 | Goods receipt and discrepancies | 06A, 06C, 07, 08, 09 | — | Done | GRN, stock IN, GRNI, over/under receipt within tolerance (DEC-09 recorded, ADR-0034), discrepancies, receipt charges, reversal |
 | 11 | Purchase invoices and three-way match | 06A, 06C, 09, 10 | — | Done | Invoice recording, match, PPV (DEC-25 recorded, ADR-0043), GRNI/AP/VAT posting, copied charges, void reversal, late flag |
-| 12 | Supplier payments, purchase returns and performance | 06A, 11 | — | Backend done | Shared payment/credit aggregate (DEC-16/17 recorded, ADR-0040/0041), purchase returns + debit notes, derived supplier performance; frontend next; feature 17 reuses the aggregate, 24 consumes it |
+| 12 | Supplier payments, purchase returns and performance | 06A, 11 | — | Done | Shared payment/credit aggregate (DEC-16/17 recorded, ADR-0040/0041), purchase returns + debit notes, derived supplier performance; feature 17 reuses the aggregate, 24 consumes it |
 | 13 | Bank accounts and reconciliation | 06, 12 | — | Not started | Statement import, matching, reconciliation |
 | 14 | Customer pricing | 04, 05 | DEC-07 Recorded | Done | Parallel with 09 |
 | 15 | Sales orders, credit and acknowledgment | 03, 05, 06C, 06D, 14 | DEC-30 Recorded, DEC-31 Recorded | Done | SO lifecycle, credit check behind port (real adapter at 17), allocation port stub (real at 16), header charges, customer hold; acknowledgement PDF assembler still to wire in documents |

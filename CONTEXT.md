@@ -7,8 +7,7 @@ Do not port its code or copy its documentation as authority.
 
 ## Current status
 
-Features 01–11, 14–16, 27 and 28 are implemented; feature 12's backend is
-implemented and its frontend is the next build. The rest of the plan (feature
+Features 01–12, 14–16, 27 and 28 are implemented. The rest of the plan (feature
 13, 17–26, plus 00 go-live) is not started. Status per feature is tracked in
 [`plans/warehouse2-erp-core/REQUIREMENTS.md`](plans/warehouse2-erp-core/REQUIREMENTS.md).
 
@@ -121,7 +120,7 @@ implemented and its frontend is the next build. The rest of the plan (feature
     (`backend/app/domains/sales/orders/`; screens under
     `frontend/src/features/sales/`). Acknowledgement PDF rendering is still a
     follow-up in the documents module (sample template only).
-  - **12 Supplier payments, purchase returns and performance (backend)** —
+  - **12 Supplier payments, purchase returns and performance** —
     built in parallel with 16 and merged first: the shared `Payment`/
     `PaymentAllocation`/`PartyCredit` aggregate (feature 17 reuses it for AR
     receipts; `PAYMENT`/`SUPPLIER` now, `RECEIPT`/`CUSTOMER` reserved) as the
@@ -135,9 +134,13 @@ implemented and its frontend is the next build. The rest of the plan (feature
     a linked debit note (Dr AP, Cr Inventory at receipt cost, VAT Input, PPV
     difference per R2R-48) under the AP cutoff with late flag; supplier
     performance derived read-only (fill/on-time/price-variance/return rates).
-    Invoice void is now guarded against live payment allocations. Frontend
-    screens are the next build (`backend/app/domains/finance/payments/` and
-    `backend/app/domains/purchasing/returns/`).
+    Invoice void is now guarded against live payment allocations. Screens:
+    payment entry/allocation workbench, payments list/detail with reverse,
+    supplier credits with apply flow, purchase-return entry/list/detail with
+    debit-note view, derived performance panel on the supplier screen
+    (`backend/app/domains/finance/payments/` and
+    `backend/app/domains/purchasing/returns/`; screens under
+    `frontend/src/features/purchasing/`).
   - **16 Allocation, picking, packing and shipping** — built in a parallel
     worktree and merged (migration chained after 12): allocation as the real
     adapter behind feature 15's port (reservations only, no stock-log rows;
@@ -170,10 +173,10 @@ implemented and its frontend is the next build. The rest of the plan (feature
   - Dev database is at Alembic head `20261214_0036` (features 12 and 16 built
     in parallel; 16's migration chained after 12's at merge). The backend and
     Playwright suites pass at the merged tree's last verified run.
-- **Next:** finish feature 12's frontend (payment/returns screens), then 17
-  (sales invoices, receipts, credit notes and returns) — unblocked now that
-  12 and 16 have landed; it supplies the real credit adapter behind feature
-  15's port and reuses 12's payment aggregate for receipts. 13 (bank
+- **Next:** 17 (sales invoices, receipts, credit notes and returns) —
+  unblocked now that 12 and 16 have landed; it supplies the real credit
+  adapter behind feature 15's port and reuses 12's payment aggregate for
+  receipts. 13 (bank
   accounts and reconciliation, needs 12), 23 (bulk master data import),
   18 (forecasting, DEC-08/12 in ADR-0035/0036) and 20 (stock counts, DEC-13
   in ADR-0037) are also available. All decision gates (DEC-01…DEC-33) are now

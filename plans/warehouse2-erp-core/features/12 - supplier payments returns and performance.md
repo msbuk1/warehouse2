@@ -30,15 +30,15 @@
 
 ## Acceptance Criteria
 
-- [ ] A payment can be allocated across several invoices; partial payment sets `PARTIALLY_PAID` and full payment sets `PAID`.
-- [ ] Allocations never exceed the payment or the open invoice balance; excess is held as supplier credit.
-- [ ] A payment reversal creates a linked reversal journal, removes allocations and reopens the invoice.
-- [ ] A purchase return issues stock through the stock engine and reduces AP/VAT; any difference from the invoice posts to PPV.
-- [ ] Payments carry a bank date and an accounting date; they post while the period is open, and after close they post in the current period with the bank date preserved.
-- [ ] Purchase returns follow the AP cutoff and keep their document date when posted late.
-- [ ] Supplier performance is derived from posted records and is read-only.
-- [ ] The payment aggregate is the single write path for both AP and the later AR receipts.
-- [ ] All accounts come from feature 06A.
-- [ ] UI shows allocation, credit balance and performance clearly.
-- [ ] Every endpoint declares a permission scope; writes are idempotent and audited.
-- [ ] Quality gates pass, including the migration round trip.
+- [x] A payment can be allocated across several invoices; partial payment sets `PARTIALLY_PAID` and full payment sets `PAID`.
+- [x] Allocations never exceed the payment or the open invoice balance; excess is held as supplier credit.
+- [x] A payment reversal creates a linked reversal journal, removes allocations and reopens the invoice.
+- [x] A purchase return issues stock through the stock engine and reduces AP/VAT; any difference from the invoice posts to PPV.
+- [x] Payments carry a bank date and an accounting date; they post while the period is open, and after close they post in the current period with the bank date preserved.
+- [x] Purchase returns follow the AP cutoff and keep their document date when posted late.
+- [x] Supplier performance is derived from posted records and is read-only.
+- [x] The payment aggregate is the single write path for both AP and the later AR receipts.
+- [x] All accounts come from feature 06A.
+- [x] UI shows allocation, credit balance and performance clearly.
+- [x] Every endpoint declares a permission scope; writes are idempotent and audited.
+- [x] Quality gates pass, including the migration round trip.
