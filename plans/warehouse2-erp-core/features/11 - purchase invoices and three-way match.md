@@ -31,15 +31,15 @@
 
 ## Acceptance Criteria
 
-- [ ] A stock invoice cannot be recorded before receipt has started; non-stock lines have an explicit exception.
-- [ ] Invoiced quantity cannot exceed received quantity for stock lines.
-- [ ] A duplicate supplier invoice reference is rejected per supplier.
-- [ ] The three-way match result is stored and visible; price variance is flagged, not blocked.
-- [ ] Stock lines post GRNI, VAT Input, PPV and AP; non-stock lines post Purchase Expense, VAT and AP; Inventory is not debited again and WAC is unchanged.
-- [ ] Voiding creates a linked reversal and keeps the original visible.
-- [ ] Charges copy from the PO or receipt with source links, post to expense and VAT, and never debit Inventory or change WAC.
-- [ ] Invoice totals are the sum of rounded line totals plus charges; tax and currency are snapshotted.
-- [ ] The invoice stores a document date and an accounting date; a late invoice keeps its document date, posts in the current period and is flagged.
-- [ ] All accounts come from feature 06A.
-- [ ] The invoice screen shows the match result, variance and non-stock expense account.
-- [ ] Quality gates pass, including the migration round trip.
+- [x] A stock invoice cannot be recorded before receipt has started; non-stock lines have an explicit exception.
+- [x] Invoiced quantity cannot exceed received quantity for stock lines.
+- [x] A duplicate supplier invoice reference is rejected per supplier.
+- [x] The three-way match result is stored and visible; price variance is flagged, not blocked.
+- [x] Stock lines post GRNI, VAT Input, PPV and AP; non-stock lines post Purchase Expense, VAT and AP; Inventory is not debited again and WAC is unchanged.
+- [x] Voiding creates a linked reversal and keeps the original visible.
+- [x] Charges copy from the PO or receipt with source links, post to expense and VAT, and never debit Inventory or change WAC.
+- [x] Invoice totals are the sum of rounded line totals plus charges; tax and currency are snapshotted.
+- [x] The invoice stores a document date and an accounting date; a late invoice keeps its document date, posts in the current period and is flagged.
+- [x] All accounts come from feature 06A.
+- [x] The invoice screen shows the match result, variance and non-stock expense account.
+- [x] Quality gates pass, including the migration round trip.

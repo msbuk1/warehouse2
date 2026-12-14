@@ -7,8 +7,8 @@ Do not port its code or copy its documentation as authority.
 
 ## Current status
 
-Features 01–10, 14, 27 and 28 are implemented. The rest of the plan (features
-11–13, 15–26, plus 00 go-live) is not started. Status per feature is tracked in
+Features 01–11, 14, 15, 27 and 28 are implemented. The rest of the plan
+(features 12, 13, 16–26, plus 00 go-live) is not started. Status per feature is tracked in
 [`plans/warehouse2-erp-core/REQUIREMENTS.md`](plans/warehouse2-erp-core/REQUIREMENTS.md).
 
 - **Done:**
@@ -87,6 +87,39 @@ Features 01–10, 14, 27 and 28 are implemented. The rest of the plan (features
     list/detail with reverse, discrepancy list, PO receiving progress
     (`backend/app/domains/purchasing/receiving/`; screens under
     `frontend/src/features/purchasing/`).
+  - **11 Purchase invoices and three-way match** — supplier invoice recording
+    against received POs in one transaction (duplicate per-supplier reference
+    rejected, voided references reissuable; cumulative invoiced qty tracked on
+    PO lines via the PO write path and capped at received for stock lines;
+    three-way match stored per line/overall with price variance flagged not
+    blocked against a configurable tolerance, default 0; journal Dr GRNI /
+    Dr VAT Input / Dr-Cr PPV / Cr AP for stock lines with Inventory never
+    debited again, Dr Purchase Expense for non-stock lines invoiced from
+    Confirmed; document date preserved as tax point with accounting date and
+    late flag from the fiscal calendar AP cutoff; order-level charges copied
+    once and receipt-level charges copied from goods receipts, overrides need
+    a reason and post to expense; void reverses the journal and invoiced
+    progress). Screens: invoice entry from a PO with GRN-line picker and
+    match/variance hints, list/detail with match panel and dates/late flag,
+    PO invoicing progress (`backend/app/domains/purchasing/invoices/`;
+    screens under `frontend/src/features/purchasing/`). Known gap: no seeded
+    PURCHASE_EXPENSE/FREIGHT_IN determination defaults yet (admin-configured).
+  - **15 Sales orders, credit and acknowledgment** — sales orders built in a
+    parallel worktree and merged (migration chained after 11): planned/entered
+    lifecycle mirroring POs, active-customer/warehouse/line/price/VAT
+    validation, frozen line snapshots incl. sales-UoM conversion, server
+    totals with shared header charges, accounting dimensions with
+    override-reason, required-date default from `sales_leadtime_days` (new
+    setting, default 5); acknowledgment in one transaction checking the single
+    credit-exposure calculation behind a port (stub invoice/credit side until
+    17; over-limit blocks unless warn-only or permissioned override with
+    reason) and customer hold, triggering allocation for stock lines only
+    through a port (stub until 16; shortfalls never block). Screens: list with
+    KPIs, form/acknowledged view with credit panel, hold indicator and
+    hold/unhold, line fulfilment states, shared charges panel
+    (`backend/app/domains/sales/orders/`; screens under
+    `frontend/src/features/sales/`). Acknowledgement PDF rendering is still a
+    follow-up in the documents module (sample template only).
   - **28 Document designer** — company-level profile (name, address, VAT number, contact,
     PNG/JPG logo) in Settings, plus structured block templates per document type (page
     header/footer, document header/footer, pre-grid, grid, post-grid) with per-element
@@ -94,18 +127,20 @@ Features 01–10, 14, 27 and 28 are implemented. The rest of the plan (features
     real-record preview; browser print page and server ReportLab PDF from the same blocks;
     PO PDFs stored on the order; putaway labels printable from the location screen;
     templates may carry a supplier/customer party default over the doctype default;
-    sales-acknowledgement and package-label types are sample-only until features 15/16
+    package-label is sample-only until feature 16 and the sales-acknowledgement
+    real-data assembler is still to wire (feature 15 has landed)
     (`backend/app/domains/documents/`; screens under `frontend/src/features/documents/`).
-  - 28 Alembic revisions (`backend/alembic/versions/`). The backend and Playwright suites
-    pass (full suites green at the last verified run, including 435 Playwright tests).
-- **Next:** stage 5 — 15 (sales orders) is the next unblocked build (14 pricing is done);
-  23 (bulk master data import) is independently available, and 11 (purchase
-  invoices) is now unblocked too (10 landed). 18 (forecasting) and
-  20 (stock counts) are also unblocked (DEC-08/12 in ADR-0035/0036; DEC-13 in
-  ADR-0037). All decision gates (DEC-01…DEC-33) are now recorded
-  (ADR-0032…0045 closed the remaining ones); build order is set by feature
-  dependencies alone.
-  The sales section of the frontend navigation is still stubs.
+  - Dev database is at Alembic head `20261214_0034` (features 11 and 15 built
+    in parallel; 15's migration chained after 11's at merge). The backend and
+    Playwright suites pass at the merged tree's last verified run.
+- **Next:** 12 (supplier payments, purchase returns and performance) is
+  unblocked now that 11 has landed — start there; 16 (allocation, picking,
+  packing and shipping) is unblocked now that 15 has landed and supplies the
+  real allocation adapter behind 15's port. 23 (bulk master data import),
+  18 (forecasting, DEC-08/12 in ADR-0035/0036) and 20 (stock counts, DEC-13
+  in ADR-0037) remain independently available. All decision gates
+  (DEC-01…DEC-33) are now recorded (ADR-0032…0045 closed the remaining ones);
+  build order is set by feature dependencies alone.
 - **Canonical requirements:** [`docs/00-domain/ERP_DOMAIN_MODEL.md`](docs/00-domain/ERP_DOMAIN_MODEL.md).
 - **Entry point:** [`docs/README.md`](docs/README.md).
 - **Backend:** [`backend/`](backend/) — FastAPI app with the platform, identity, catalog and

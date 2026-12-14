@@ -36,15 +36,15 @@
 
 ## Acceptance Criteria
 
-- [ ] An order cannot be created without an active customer, a warehouse, at least one line, a resolved price and a valid VAT code.
-- [ ] Required date defaults correctly and is mandatory before acknowledgment.
-- [ ] Line snapshots do not change when master data changes; totals are server-derived.
-- [ ] Acknowledgment records actor/time, sends the confirmation, sets `30` and triggers allocation for stock lines only; a shortfall does not block it.
-- [ ] Non-stock lines are allowed on the same order as stock lines and are not allocated or shipped.
-- [ ] Header charges calculate from stock lines, carry VAT and roll into the order total; they are not stock lines.
-- [ ] Credit exposure uses the single formula and port; exceeding the limit blocks by default.
-- [ ] Override requires `sales:credit:override`, a reason and an audit record; warn-only customers behave as configured.
-- [ ] Cancel is limited to 10/20/30 and releases allocations; shipped orders use returns.
-- [ ] Line-level fulfilment lets a mixed order close without a stock shipment for non-stock lines.
-- [ ] The sales-order screens match `DESIGN.md` and show the credit panel and line types.
-- [ ] Quality gates pass for backend and frontend, including the migration round trip.
+- [x] An order cannot be created without an active customer, a warehouse, at least one line, a resolved price and a valid VAT code.
+- [x] Required date defaults correctly and is mandatory before acknowledgment.
+- [x] Line snapshots do not change when master data changes; totals are server-derived.
+- [x] Acknowledgment records actor/time, sends the confirmation, sets `30` and triggers allocation for stock lines only; a shortfall does not block it.
+- [x] Non-stock lines are allowed on the same order as stock lines and are not allocated or shipped.
+- [x] Header charges calculate from stock lines, carry VAT and roll into the order total; they are not stock lines.
+- [x] Credit exposure uses the single formula and port; exceeding the limit blocks by default.
+- [x] Override requires `sales:credit:override`, a reason and an audit record; warn-only customers behave as configured.
+- [x] Cancel is limited to 10/20/30 and releases allocations; shipped orders use returns.
+- [x] Line-level fulfilment lets a mixed order close without a stock shipment for non-stock lines.
+- [x] The sales-order screens match `DESIGN.md` and show the credit panel and line types.
+- [x] Quality gates pass for backend and frontend, including the migration round trip.
