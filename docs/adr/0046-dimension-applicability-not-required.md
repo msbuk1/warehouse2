@@ -30,6 +30,11 @@ source PO line did.
   dimension maps from source document lines (DIM-05) so reporting keeps the
   values the business actually supplied; defaults fill gaps only within the
   applicable scope.
+- **Misplaced explicit values reject.** Supplying a dimension value on a line
+  whose account type is outside its applicability (a `PL_ONLY` cost-centre
+  dimension on a balance-sheet line) is a 422 naming the line and dimension.
+  System-generated journals filter copied maps per line by applicability, so
+  they never trip this. (`NONE` dimensions are optional capture-anywhere.)
 
 ## Consequences
 
