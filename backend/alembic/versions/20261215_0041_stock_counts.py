@@ -1,7 +1,7 @@
 """Stock counts (feature 20, chunk A worktree-local revision).
 
-Revision ID: 20261215_0040
-Revises: 20261215_0039
+Revision ID: 20261215_0041
+Revises: 20261215_0040
 Create Date: 2026-12-15
 
 Adds ``stock_count`` (one warehouse/session, resolved JSONB scope,
@@ -18,8 +18,7 @@ account 5190 Stock Adjustment Expense plus the GENERIC
 a count posting resolves Inventory/Stock Adjustment Expense through
 feature 06A with no hard-coded nominal in code. Permission rows are NOT
 seeded here: the identity seed syncs them from ``identity/policy.py``
-(worktree catalogue 2026-12-13.10; coordinator renumbers this revision
-and the catalogue at merge).
+(catalogue 2026-12-13.11 after merge renumbering).
 
 Downgrade drops the composite log index and both tables, then removes
 the seeded rule and account in FK-safe order.
@@ -32,8 +31,8 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
-revision: str = "20261215_0040"
-down_revision: str | None = "20261215_0039"
+revision: str = "20261215_0041"
+down_revision: str | None = "20261215_0040"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
