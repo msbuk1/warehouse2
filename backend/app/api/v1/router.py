@@ -56,6 +56,7 @@ from app.domains.partners.routes import (
 )
 from app.domains.planning.routes import accuracy_router as planning_accuracy_router
 from app.domains.planning.routes import forecasts_router as planning_forecasts_router
+from app.domains.planning.routes import planned_pos_router as planned_pos_router
 from app.domains.planning.routes import router as planning_policies_router
 from app.domains.planning.routes import suggestions_router as planning_suggestions_router
 from app.domains.platform.attachments.routes import router as attachments_router
@@ -106,6 +107,7 @@ router.include_router(planning_policies_router)
 router.include_router(planning_forecasts_router)
 router.include_router(planning_suggestions_router)
 router.include_router(planning_accuracy_router)
+router.include_router(planned_pos_router)
 router.include_router(suppliers_router)
 router.include_router(customers_router)
 router.include_router(customer_groups_router)

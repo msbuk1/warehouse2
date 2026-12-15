@@ -25,10 +25,17 @@ from app.api.deps import (
     require_idempotency,
     require_if_match,
     require_permission,
+    require_reauthentication,
 )
 from app.core.db import get_db
 from app.core.errors import ConflictError, UnprocessableError
-from app.domains.planning.models import DemandForecast, ReorderSuggestion
+from app.domains.planning.models import DemandForecast, PlannedPurchaseOrder, ReorderSuggestion
+from app.domains.planning.planned_pos import (
+    UNSET,
+    DbPlannedPoSuppressor,
+    PlannedPoLineInput,
+    PlannedPoService,
+)
 from app.domains.planning.schemas import (
     ForecastAccuracyOut,
     ForecastImportOut,
@@ -36,6 +43,13 @@ from app.domains.planning.schemas import (
     ForecastOut,
     ForecastUpdateRequest,
     ForecastUpsertRequest,
+    PlannedPoCancelRequest,
+    PlannedPoDecideRequest,
+    PlannedPoSubmitRequest,
+    PlannedPurchaseOrderCreateRequest,
+    PlannedPurchaseOrderLineRequest,
+    PlannedPurchaseOrderOut,
+    PlannedPurchaseOrderUpdateRequest,
     ProductWarehousePolicyOut,
     ProductWarehousePolicyUpdateRequest,
     ReorderSuggestionOut,
@@ -60,6 +74,7 @@ router = APIRouter(prefix="/planning/policies", tags=["planning"])
 forecasts_router = APIRouter(prefix="/planning/forecasts", tags=["planning"])
 suggestions_router = APIRouter(prefix="/planning/suggestions", tags=["planning"])
 accuracy_router = APIRouter(prefix="/planning/accuracy", tags=["planning"])
+planned_pos_router = APIRouter(prefix="/planning/planned-pos", tags=["planning"])
 
 
 def _page[T](data: list[T], paging: PaginationParams, total: int) -> Page[T]:
@@ -100,6 +115,30 @@ def _suggestion_out(row: ReorderSuggestion) -> ReorderSuggestionOut:
             "no_supplier": row.supplier_id is None,
         }
     )
+
+
+def _planned_service(session: Session, request: Request) -> PlannedPoService:
+    return PlannedPoService(session, request.app.state.settings)
+
+
+def _planned_out(row: PlannedPurchaseOrder) -> PlannedPurchaseOrderOut:
+    return PlannedPurchaseOrderOut.model_validate(row)
+
+
+def _line_inputs(
+    lines: list[PlannedPurchaseOrderLineRequest],
+) -> list[PlannedPoLineInput]:
+    return [
+        PlannedPoLineInput(
+            product_id=line.product_id,
+            quantity=line.quantity,
+            required_date=line.required_date,
+            estimated_unit_cost=line.estimated_unit_cost,
+            notes=line.notes,
+            source_suggestion_id=line.source_suggestion_id,
+        )
+        for line in lines
+    ]
 
 
 def _reserve_multipart_idempotency(
@@ -452,7 +491,9 @@ def generate_suggestions(
     payload: SuggestionGenerateRequest | None = None,
 ) -> SuggestionGenerateOut:
     body = payload or SuggestionGenerateRequest()
-    summary = SuggestionService(session).generate(
+    summary = SuggestionService(
+        session, planned_po_suppressor=DbPlannedPoSuppressor(session)
+    ).generate(
         actor=actor.login,
         warehouse_id=body.warehouse_id,
         supplier_id=body.supplier_id,
@@ -495,6 +536,232 @@ def review_suggestion(
         actor=actor.login, suggestion_id=suggestion_id, request_id=request_id(request)
     )
     result = _suggestion_out(row)
+    headers = etag_headers(row.version)
+    idempotency.complete(status_code=200, body=result.model_dump(mode="json"), headers=headers)
+    session.commit()
+    response.headers.update(headers)
+    return result
+
+
+# ---------------------------------------------------------------------------
+# Planned purchase orders (feature 19, chunk A)
+# ---------------------------------------------------------------------------
+
+
+@planned_pos_router.get(
+    "",
+    response_model=Page[PlannedPurchaseOrderOut],
+    summary="List planned purchase orders",
+)
+def list_planned_pos(
+    request: Request,
+    session: Annotated[Session, Depends(get_db)],
+    paging: Annotated[PaginationParams, Depends(pagination)],
+    _permission: Annotated[
+        PermissionScope, Depends(require_permission("purchasing:planned_po:view"))
+    ],
+    supplier_id: Annotated[uuid.UUID | None, Query()] = None,
+    warehouse_id: Annotated[uuid.UUID | None, Query()] = None,
+    status: Annotated[str | None, Query(max_length=20)] = None,
+) -> Page[PlannedPurchaseOrderOut]:
+    rows, total, changed = _planned_service(session, request).list_and_sync(
+        offset=paging.offset,
+        limit=paging.limit,
+        supplier_id=supplier_id,
+        warehouse_id=warehouse_id,
+        status=status,
+    )
+    if changed:
+        session.commit()
+    return _page([_planned_out(row) for row in rows], paging, total)
+
+
+@planned_pos_router.post(
+    "",
+    summary="Create a draft planned purchase order",
+)
+def create_planned_po(
+    payload: PlannedPurchaseOrderCreateRequest,
+    request: Request,
+    session: Annotated[Session, Depends(get_db)],
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
+    _permission: Annotated[
+        PermissionScope, Depends(require_permission("purchasing:planned_po:create"))
+    ],
+    idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
+) -> Response:
+    row = _planned_service(session, request).create(
+        actor,
+        supplier_id=payload.supplier_id,
+        warehouse_id=payload.warehouse_id,
+        lines=_line_inputs(payload.lines),
+        notes=payload.notes,
+        requested_date=payload.requested_date,
+        request_id=request_id(request),
+    )
+    result = _planned_out(row)
+    headers = etag_headers(row.version)
+    idempotency.complete(status_code=201, body=result.model_dump(mode="json"), headers=headers)
+    session.commit()
+    return JSONResponse(status_code=201, content=result.model_dump(mode="json"), headers=headers)
+
+
+@planned_pos_router.get(
+    "/{planned_po_id}",
+    response_model=PlannedPurchaseOrderOut,
+    summary="Get one planned purchase order",
+    responses={404: {"description": "Planned purchase order not found."}},
+)
+def get_planned_po(
+    planned_po_id: uuid.UUID,
+    response: Response,
+    request: Request,
+    session: Annotated[Session, Depends(get_db)],
+    _permission: Annotated[
+        PermissionScope, Depends(require_permission("purchasing:planned_po:view"))
+    ],
+) -> PlannedPurchaseOrderOut:
+    row, changed = _planned_service(session, request).get_and_sync(planned_po_id)
+    if changed:
+        session.commit()
+    response.headers.update(etag_headers(row.version))
+    return _planned_out(row)
+
+
+@planned_pos_router.patch(
+    "/{planned_po_id}",
+    response_model=PlannedPurchaseOrderOut,
+    summary="Update a draft planned purchase order",
+    responses={404: {"description": "Planned purchase order not found."}},
+)
+def update_planned_po(
+    planned_po_id: uuid.UUID,
+    payload: PlannedPurchaseOrderUpdateRequest,
+    response: Response,
+    request: Request,
+    session: Annotated[Session, Depends(get_db)],
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
+    _permission: Annotated[
+        PermissionScope, Depends(require_permission("purchasing:planned_po:edit"))
+    ],
+    idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
+) -> PlannedPurchaseOrderOut:
+    service = _planned_service(session, request)
+    row = service.get(planned_po_id)
+    require_if_match(request, row.version)
+    fields = payload.model_fields_set
+    row = service.update(
+        actor,
+        planned_po_id,
+        supplier_id=payload.supplier_id if "supplier_id" in fields else UNSET,
+        warehouse_id=payload.warehouse_id if "warehouse_id" in fields else UNSET,
+        notes=payload.notes if "notes" in fields else UNSET,
+        requested_date=payload.requested_date if "requested_date" in fields else UNSET,
+        lines=_line_inputs(payload.lines) if payload.lines is not None else UNSET,
+        request_id=request_id(request),
+    )
+    result = _planned_out(row)
+    headers = etag_headers(row.version)
+    idempotency.complete(status_code=200, body=result.model_dump(mode="json"), headers=headers)
+    session.commit()
+    response.headers.update(headers)
+    return result
+
+
+@planned_pos_router.post(
+    "/{planned_po_id}/submit",
+    response_model=PlannedPurchaseOrderOut,
+    summary="Submit a planned purchase order for approval",
+    responses={404: {"description": "Planned purchase order not found."}},
+)
+def submit_planned_po(
+    planned_po_id: uuid.UUID,
+    payload: PlannedPoSubmitRequest,
+    response: Response,
+    request: Request,
+    session: Annotated[Session, Depends(get_db)],
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
+    _permission: Annotated[
+        PermissionScope, Depends(require_permission("purchasing:planned_po:create"))
+    ],
+    idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
+) -> PlannedPurchaseOrderOut:
+    # ApprovalService.request commits internally; complete + commit below
+    # persists the linking transaction (admin decide route precedent).
+    row = _planned_service(session, request).submit(
+        actor,
+        planned_po_id,
+        reason=payload.reason,
+        request_id=request_id(request),
+    )
+    result = _planned_out(row)
+    headers = etag_headers(row.version)
+    idempotency.complete(status_code=200, body=result.model_dump(mode="json"), headers=headers)
+    session.commit()
+    response.headers.update(headers)
+    return result
+
+
+@planned_pos_router.post(
+    "/{planned_po_id}/decide",
+    response_model=PlannedPurchaseOrderOut,
+    summary="Approve or reject a planned purchase order",
+    responses={404: {"description": "Planned purchase order not found."}},
+)
+def decide_planned_po(
+    planned_po_id: uuid.UUID,
+    payload: PlannedPoDecideRequest,
+    response: Response,
+    request: Request,
+    session: Annotated[Session, Depends(get_db)],
+    actor: Annotated[ActorContext, Depends(require_reauthentication)],
+    _permission: Annotated[
+        PermissionScope, Depends(require_permission("purchasing:planned_po:release"))
+    ],
+    idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
+) -> PlannedPurchaseOrderOut:
+    # ApprovalService.decide commits internally; complete + commit below
+    # persists the sync transaction (admin decide route precedent).
+    row = _planned_service(session, request).decide(
+        actor,
+        planned_po_id,
+        decision=payload.decision,
+        reason=payload.reason,
+        request_id=request_id(request),
+    )
+    result = _planned_out(row)
+    headers = etag_headers(row.version)
+    idempotency.complete(status_code=200, body=result.model_dump(mode="json"), headers=headers)
+    session.commit()
+    response.headers.update(headers)
+    return result
+
+
+@planned_pos_router.post(
+    "/{planned_po_id}/cancel",
+    response_model=PlannedPurchaseOrderOut,
+    summary="Cancel a planned purchase order",
+    responses={404: {"description": "Planned purchase order not found."}},
+)
+def cancel_planned_po(
+    planned_po_id: uuid.UUID,
+    payload: PlannedPoCancelRequest,
+    response: Response,
+    request: Request,
+    session: Annotated[Session, Depends(get_db)],
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
+    _permission: Annotated[
+        PermissionScope, Depends(require_permission("purchasing:planned_po:cancel"))
+    ],
+    idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
+) -> PlannedPurchaseOrderOut:
+    row = _planned_service(session, request).cancel(
+        actor,
+        planned_po_id,
+        reason=payload.reason,
+        request_id=request_id(request),
+    )
+    result = _planned_out(row)
     headers = etag_headers(row.version)
     idempotency.complete(status_code=200, body=result.model_dump(mode="json"), headers=headers)
     session.commit()

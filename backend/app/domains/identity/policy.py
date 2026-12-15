@@ -216,6 +216,26 @@ PERMISSION_CATALOGUE: tuple[PermissionDefinition, ...] = (
         "Release planned purchase orders",
         "Release a planned purchase order.",
     ),
+    # Planned purchase order scopes (feature 19, catalogue .10): view/edit/
+    # cancel sit beside the pre-existing create/release pair.
+    PermissionDefinition(
+        "purchasing:planned_po:view",
+        "purchasing",
+        "View planned purchase orders",
+        "Read planned purchase orders.",
+    ),
+    PermissionDefinition(
+        "purchasing:planned_po:edit",
+        "purchasing",
+        "Edit planned purchase orders",
+        "Edit a draft planned purchase order.",
+    ),
+    PermissionDefinition(
+        "purchasing:planned_po:cancel",
+        "purchasing",
+        "Cancel planned purchase orders",
+        "Cancel a planned purchase order with a reason.",
+    ),
     PermissionDefinition(
         "purchasing:receipt:create",
         "purchasing",
@@ -1022,6 +1042,7 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "inventory:stock:adjust",
             "inventory:lot:view",
             "purchasing:view",
+            "purchasing:planned_po:view",
             "purchasing:receipt:view",
             "purchasing:invoice:view",
             "purchasing:invoice:create",
@@ -1079,6 +1100,9 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "stock:transfer",
             "purchasing:view",
             "approvals:request",
+            # decide() needs approvals:decide as well as the document-type
+            # approve scope (planned-po release), or Ops approve buttons are dead.
+            "approvals:decide",
             "purchasing:order:view",
             "purchasing:order:create",
             "purchasing:order:edit",
@@ -1088,6 +1112,10 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "accounting:dimension:override",
             "charges:override",
             "purchasing:planned_po:create",
+            "purchasing:planned_po:view",
+            "purchasing:planned_po:edit",
+            "purchasing:planned_po:cancel",
+            "purchasing:planned_po:release",
             "purchasing:receipt:view",
             "purchasing:receipt:create",
             "purchasing:receipt:reverse",
@@ -1177,6 +1205,8 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "approvals:decide",
             "stock:post",
             "purchasing:view",
+            "purchasing:planned_po:view",
+            "purchasing:planned_po:release",
             "sales:view",
             "sales:order:view",
             "sales:pricing:view",
@@ -1310,7 +1340,7 @@ ROLE_DEFINITIONS: tuple[dict[str, object], ...] = (
 
 ROLE_PERMISSION_BUNDLES: dict[str, frozenset[str]] = _ROLE_PERMISSIONS
 
-PERMISSION_CATALOGUE_VERSION = "2026-12-13.9"
+PERMISSION_CATALOGUE_VERSION = "2026-12-13.10"
 
 assert {definition.code for definition in PERMISSION_CATALOGUE} >= BREAK_GLASS_WITHHELD_PERMISSIONS
 

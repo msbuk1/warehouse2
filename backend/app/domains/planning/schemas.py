@@ -7,13 +7,14 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 PlanningMethod = Literal["MANUAL", "CALCULATED"]
 ForecastPeriodType = Literal["MONTH", "WEEK"]
 ForecastSource = Literal["MANUAL", "STATISTICAL", "PROMOTIONAL"]
 SuggestionStatus = Literal["OPEN", "SUPPRESSED", "REVIEWED", "CONVERTED"]
 SuppressionReason = Literal["OPEN_PO_COVERS_GAP", "PLANNED_PO_ACTIVE"]
+PlannedPoStatus = Literal["DRAFT", "APPROVED", "ORDERED", "CANCELLED"]
 
 
 class ProductWarehousePolicyOut(BaseModel):
@@ -178,3 +179,90 @@ class SuggestionGenerateOut(BaseModel):
     suppressed: int
     deleted_stale: int
     skipped_no_rop: int
+
+
+class PlannedPurchaseOrderLineOut(BaseModel):
+    """One planned PO line (feature 19)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    line_number: int
+    product_id: uuid.UUID
+    quantity: Decimal
+    required_date: date | None
+    estimated_unit_cost: Decimal | None
+    notes: str | None
+    source_suggestion_id: uuid.UUID | None
+
+
+class PlannedPurchaseOrderOut(BaseModel):
+    """A planned PO header with its lines (feature 19, P2I-12/13)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    document_type: str
+    document_number: str
+    status: PlannedPoStatus
+    version: int
+    currency_code: str
+    supplier_id: uuid.UUID
+    warehouse_id: uuid.UUID
+    notes: str | None
+    requested_date: date | None
+    approval_id: uuid.UUID | None
+    released_po_id: uuid.UUID | None
+    created_by_user_id: uuid.UUID | None
+    cancel_reason: str | None
+    cancelled_at: datetime | None
+    cancelled_by: str | None
+    lines: list[PlannedPurchaseOrderLineOut] = []
+    created_by: str
+    updated_by: str
+    created_at: datetime
+    updated_at: datetime
+
+
+class PlannedPurchaseOrderLineRequest(BaseModel):
+    """One requested planned PO line."""
+
+    product_id: uuid.UUID
+    quantity: Decimal = Field(gt=0)
+    required_date: date | None = None
+    estimated_unit_cost: Decimal | None = Field(default=None, ge=0)
+    notes: str | None = Field(default=None, max_length=500)
+    source_suggestion_id: uuid.UUID | None = None
+
+
+class PlannedPurchaseOrderCreateRequest(BaseModel):
+    """Create a draft planned PO (feature 19)."""
+
+    supplier_id: uuid.UUID
+    warehouse_id: uuid.UUID
+    notes: str | None = Field(default=None, max_length=500)
+    requested_date: date | None = None
+    lines: list[PlannedPurchaseOrderLineRequest] = Field(min_length=1)
+
+
+class PlannedPurchaseOrderUpdateRequest(BaseModel):
+    """Patch a draft planned PO; omitted fields are unchanged."""
+
+    supplier_id: uuid.UUID | None = None
+    warehouse_id: uuid.UUID | None = None
+    notes: str | None = Field(default=None, max_length=500)
+    requested_date: date | None = None
+    lines: list[PlannedPurchaseOrderLineRequest] | None = Field(default=None, min_length=1)
+
+
+class PlannedPoSubmitRequest(BaseModel):
+    reason: str = Field(min_length=3, max_length=500)
+
+
+class PlannedPoDecideRequest(BaseModel):
+    decision: Literal["APPROVED", "REJECTED"]
+    reason: str = Field(min_length=3, max_length=500)
+
+
+class PlannedPoCancelRequest(BaseModel):
+    reason: str = Field(min_length=1, max_length=500)

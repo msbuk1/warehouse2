@@ -126,6 +126,13 @@ class PurchaseOrder(Base, DocumentMixin, TimestampMixin):
         ForeignKey("app_user.id", ondelete="SET NULL"),
         nullable=True,
     )
+    # Typed link back to the source planned PO (feature 19, chunk B stamps
+    # it at release); UNIQUE so a planned PO releases onto at most one PO.
+    planned_po_id: Mapped[uuid.UUID | None] = mapped_column(
+        PgUUID(as_uuid=True),
+        ForeignKey("planned_purchase_order.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
     confirmed_by: Mapped[str | None] = mapped_column(String(100), nullable=True)
     confirmed_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
         PgUUID(as_uuid=True),
@@ -151,6 +158,7 @@ class PurchaseOrder(Base, DocumentMixin, TimestampMixin):
     )
 
     __table_args__ = document_table_args(
+        UniqueConstraint("planned_po_id", name="uq_purchase_order_planned_po_id"),
         CheckConstraint(f"status IN ({_status_sql})", name="status_allowed"),
         CheckConstraint(
             "reference IS NULL OR length(btrim(reference)) BETWEEN 1 AND 100",
@@ -200,6 +208,7 @@ class PurchaseOrder(Base, DocumentMixin, TimestampMixin):
         Index("ix_purchase_order_payment_term_id", "payment_term_id"),
         Index("ix_purchase_order_created_by_user_id", "created_by_user_id"),
         Index("ix_purchase_order_confirmed_by_user_id", "confirmed_by_user_id"),
+        Index("ix_purchase_order_planned_po_id", "planned_po_id"),
         table_name="purchase_order",
     )
 
