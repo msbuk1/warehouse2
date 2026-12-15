@@ -9,8 +9,9 @@ as decimal strings via ``Decimal`` serialisation.
 from __future__ import annotations
 
 import uuid
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict
 
@@ -319,25 +320,454 @@ class VatReturnOut(BaseModel):
     box7_net_raw: Decimal
 
 
+# ---------------------------------------------------------------------------
+# Operational reports + dashboard (feature 21, chunk 3)
+# ---------------------------------------------------------------------------
+
+
+class InventoryValuationRowOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    product_id: uuid.UUID
+    product_code: str
+    product_name: str
+    category_id: uuid.UUID | None
+    category_name: str | None
+    warehouse_id: uuid.UUID
+    warehouse_code: str
+    location_id: uuid.UUID
+    location_code: str
+    location_type: str
+    qty_on_hand: Decimal
+    wac: Decimal
+    value: Decimal
+    is_negative: bool
+
+
+class InventoryValuationTotalsOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    total_value: Decimal
+    negative_value_total: Decimal
+    positive_value_total: Decimal
+
+
+class InventoryValuationMetaOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    report_key: str
+    semantics: str
+    as_of: date
+    warehouse_id: uuid.UUID | None
+    category_id: uuid.UUID | None
+
+
+class InventoryValuationOut(BaseModel):
+    data: list[InventoryValuationRowOut]
+    pagination: PageMeta
+    totals: InventoryValuationTotalsOut
+    meta: InventoryValuationMetaOut
+
+
+class StockPositionRowOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    link_id: uuid.UUID
+    product_id: uuid.UUID
+    product_code: str
+    product_name: str
+    warehouse_id: uuid.UUID
+    warehouse_code: str
+    warehouse_name: str
+    sellable_on_hand: Decimal
+    allocated: Decimal
+    available: Decimal
+    backordered: Decimal
+    committed: Decimal
+    on_order: Decimal
+    inventory_position: Decimal
+    projected: Decimal
+    effective_reorder_point: Decimal | None
+    rop_flags: list[str]
+    below_rop: bool
+
+
+class StockPositionMetaOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    report_key: str
+    warehouse_id: uuid.UUID | None
+    product_id: uuid.UUID | None
+    below_rop: bool
+
+
+class StockPositionOut(BaseModel):
+    data: list[StockPositionRowOut]
+    pagination: PageMeta
+    meta: StockPositionMetaOut
+
+
+class DormantStockRowOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    product_id: uuid.UUID
+    product_code: str
+    product_name: str
+    warehouse_id: uuid.UUID
+    warehouse_code: str
+    location_id: uuid.UUID
+    location_code: str
+    location_type: str
+    qty_on_hand: Decimal
+    wac: Decimal
+    value: Decimal
+    last_movement_at: datetime | None
+
+
+class DormantStockMetaOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    report_key: str
+    days: int
+    cutoff: date
+    as_of: date
+    warehouse_id: uuid.UUID | None
+
+
+class DormantStockOut(BaseModel):
+    data: list[DormantStockRowOut]
+    pagination: PageMeta
+    meta: DormantStockMetaOut
+
+
+class PurchaseOrderStatusRowOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    purchase_order_id: uuid.UUID
+    document_number: str
+    supplier_id: uuid.UUID | None
+    supplier_code: str | None
+    supplier_name: str | None
+    warehouse_id: uuid.UUID | None
+    warehouse_code: str | None
+    warehouse_name: str | None
+    order_date: date
+    status: int
+    status_label: str
+    total: Decimal
+    received_pct: Decimal
+    open_quantity_total: Decimal
+    line_count: int
+
+
+class PurchaseOrderStatusMetaOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    report_key: str
+    status: int | None
+    supplier_id: uuid.UUID | None
+    warehouse_id: uuid.UUID | None
+
+
+class PurchaseOrderStatusOut(BaseModel):
+    data: list[PurchaseOrderStatusRowOut]
+    pagination: PageMeta
+    meta: PurchaseOrderStatusMetaOut
+
+
+class SalesOrderFulfilmentRowOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    sales_order_id: uuid.UUID
+    document_number: str
+    customer_id: uuid.UUID | None
+    customer_code: str | None
+    customer_name: str | None
+    warehouse_id: uuid.UUID | None
+    warehouse_code: str | None
+    warehouse_name: str | None
+    status: int
+    status_label: str
+    line_count: int
+    qty_ordered: Decimal
+    qty_allocated: Decimal
+    qty_fulfilled: Decimal
+    qty_open: Decimal
+    backordered_qty: Decimal
+
+
+class SalesOrderFulfilmentMetaOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    report_key: str
+    status: int | None
+    customer_id: uuid.UUID | None
+    warehouse_id: uuid.UUID | None
+
+
+class SalesOrderFulfilmentOut(BaseModel):
+    data: list[SalesOrderFulfilmentRowOut]
+    pagination: PageMeta
+    meta: SalesOrderFulfilmentMetaOut
+
+
+class SupplierPerformanceRowOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    supplier_id: uuid.UUID
+    supplier_code: str | None
+    supplier_name: str | None
+    fill_rate: Decimal | None
+    ordered_quantity: Decimal
+    received_quantity: Decimal
+    on_time_rate: Decimal | None
+    on_time_receipt_lines: int
+    receipt_lines_with_expected_date: int
+    price_variance_total: Decimal
+    variance_line_count: int
+    return_rate: Decimal | None
+    returned_quantity: Decimal
+
+
+class SupplierPerformanceMetaOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    report_key: str
+    from_date: date | None
+    to_date: date | None
+    population_current_only: bool
+    semantics_note: str
+
+
+class SupplierPerformanceOut(BaseModel):
+    data: list[SupplierPerformanceRowOut]
+    pagination: PageMeta
+    meta: SupplierPerformanceMetaOut
+
+
+class SalesAnalysisRowOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    party_id: uuid.UUID | None
+    party_code: str | None
+    party_name: str | None
+    product_id: uuid.UUID | None
+    product_code: str | None
+    product_name: str | None
+    category_id: uuid.UUID | None
+    category_name: str | None
+    net_revenue: Decimal
+    vat_amount: Decimal
+    document_count: int
+
+
+class PurchaseAnalysisRowOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    party_id: uuid.UUID | None
+    party_code: str | None
+    party_name: str | None
+    product_id: uuid.UUID | None
+    product_code: str | None
+    product_name: str | None
+    category_id: uuid.UUID | None
+    category_name: str | None
+    net_amount: Decimal
+    vat_amount: Decimal
+    document_count: int
+
+
+class AnalysisMetaOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    report_key: str
+    from_date: date | None
+    to_date: date | None
+    group_by: str
+    semantics_note: str
+
+
+class SalesAnalysisOut(BaseModel):
+    data: list[SalesAnalysisRowOut]
+    pagination: PageMeta
+    meta: AnalysisMetaOut
+
+
+class PurchaseAnalysisOut(BaseModel):
+    data: list[PurchaseAnalysisRowOut]
+    pagination: PageMeta
+    meta: AnalysisMetaOut
+
+
+class CashAtBankAccountOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    bank_account_id: uuid.UUID
+    bank_account_name: str
+    gl_account_id: uuid.UUID
+    gl_account_code: str | None
+    gl_account_name: str | None
+    balance: Decimal
+
+
+class CashAtBankOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    total: Decimal
+    per_account: list[CashAtBankAccountOut]
+    note: str
+
+
+class AgedBucketsOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    current: Decimal
+    days_1_30: Decimal
+    days_31_60: Decimal
+    days_61_90: Decimal
+    days_91_120: Decimal
+    over_120: Decimal
+    total: Decimal
+
+
+class ArOverdueOut(AgedBucketsOut):
+    total_overdue: Decimal
+
+
+class ApDue30dOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    amount: Decimal
+    current: Decimal
+    days_1_30: Decimal
+    null_due_count: int
+
+
+class StockValuationSummaryOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    total: Decimal
+    negative_total: Decimal
+
+
+class StockByCategoryOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    category_name: str
+    value: Decimal
+
+
+class ReceiptsByWeekOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    week_start: date
+    quantity: Decimal
+
+
+class ReorderWatchRowOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    product_id: uuid.UUID
+    product_code: str
+    product_name: str
+    warehouse_id: uuid.UUID
+    warehouse_code: str
+    warehouse_name: str
+    inventory_position: Decimal
+    effective_rop: Decimal
+    gap: Decimal
+
+
+class OpenOrdersOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    purchase_orders_open: int
+    sales_orders_open: int
+
+
+class DashboardSectionsOut(BaseModel):
+    """Only the sections the actor is entitled to appear (others omitted)."""
+
+    cash_at_bank: CashAtBankOut | None = None
+    ar_overdue: ArOverdueOut | None = None
+    ap_due_30d: ApDue30dOut | None = None
+    aged_summary: AgedBucketsOut | None = None
+    stock_valuation: StockValuationSummaryOut | None = None
+    stock_by_category: list[StockByCategoryOut] | None = None
+    receipts_by_week: list[ReceiptsByWeekOut] | None = None
+    reorder_watch: list[ReorderWatchRowOut] | None = None
+    open_orders: OpenOrdersOut | None = None
+
+
+class DashboardMetaOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    financial_included: bool
+    operational_included: bool
+    generated_at: datetime
+    as_of: date
+
+
+class DashboardOut(BaseModel):
+    sections: dict[str, Any]
+    meta: DashboardMetaOut
+
+
 __all__ = [
     "AgedControlTotalOut",
     "AgedMetaOut",
     "AgedPayablesOut",
     "AgedReceivablesOut",
     "AgedRowOut",
+    "AnalysisMetaOut",
+    "ApDue30dOut",
+    "ArOverdueOut",
     "BalanceSheetBucketTotalOut",
     "BalanceSheetMetaOut",
     "BalanceSheetOut",
     "BalanceSheetRowOut",
     "BalanceSheetTotalsOut",
     "BucketTotalsOut",
+    "CashAtBankAccountOut",
+    "CashAtBankOut",
+    "DashboardMetaOut",
+    "DashboardOut",
+    "DashboardSectionsOut",
+    "DormantStockMetaOut",
+    "DormantStockOut",
+    "DormantStockRowOut",
+    "InventoryValuationMetaOut",
+    "InventoryValuationOut",
+    "InventoryValuationRowOut",
+    "InventoryValuationTotalsOut",
+    "OpenOrdersOut",
     "ProfitLossBucketTotalOut",
     "ProfitLossMetaOut",
     "ProfitLossOut",
     "ProfitLossRowOut",
     "ProfitLossTotalsOut",
+    "PurchaseAnalysisOut",
+    "PurchaseAnalysisRowOut",
+    "PurchaseOrderStatusMetaOut",
+    "PurchaseOrderStatusOut",
+    "PurchaseOrderStatusRowOut",
+    "ReceiptsByWeekOut",
     "ReconciliationControlOut",
     "ReconciliationOut",
+    "ReorderWatchRowOut",
+    "SalesAnalysisOut",
+    "SalesAnalysisRowOut",
+    "SalesOrderFulfilmentMetaOut",
+    "SalesOrderFulfilmentOut",
+    "SalesOrderFulfilmentRowOut",
+    "StockByCategoryOut",
+    "StockPositionMetaOut",
+    "StockPositionOut",
+    "StockPositionRowOut",
+    "StockValuationSummaryOut",
+    "SupplierPerformanceMetaOut",
+    "SupplierPerformanceOut",
+    "SupplierPerformanceRowOut",
     "TrialBalanceBucketTotalOut",
     "TrialBalanceMetaOut",
     "TrialBalanceOut",
