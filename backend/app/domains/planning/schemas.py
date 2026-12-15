@@ -266,3 +266,26 @@ class PlannedPoDecideRequest(BaseModel):
 
 class PlannedPoCancelRequest(BaseModel):
     reason: str = Field(min_length=1, max_length=500)
+
+
+class SuggestionConvertRequest(BaseModel):
+    """Convert selected reorder suggestions into draft planned POs."""
+
+    suggestion_ids: list[uuid.UUID] = Field(min_length=1)
+
+
+class SuggestionConvertedPlannedPoOut(BaseModel):
+    """One planned PO created by conversion, with its source suggestions."""
+
+    id: uuid.UUID
+    document_number: str
+    supplier_id: uuid.UUID
+    warehouse_id: uuid.UUID
+    line_count: int
+    suggestion_ids: list[uuid.UUID]
+
+
+class SuggestionConvertOut(BaseModel):
+    """Conversion result: one entry per created planned PO (feature 19)."""
+
+    planned_purchase_orders: list[SuggestionConvertedPlannedPoOut]

@@ -34,6 +34,11 @@ class PurchaseOrderLineRequest(_StrictModel):
     expected_date: date | None = None
     vat_code_id: uuid.UUID | None = None
     dimensions: dict[str, Any] | list[dict[str, Any]] | None = None
+    # Optional lineage stamps (X-27): all three together or none; the
+    # service rejects changes to an existing line's stamps on PATCH.
+    source_document_type: str | None = None
+    source_document_id: str | None = None
+    source_line_id: str | None = None
 
 
 class PurchaseOrderChargeRequest(_StrictModel):

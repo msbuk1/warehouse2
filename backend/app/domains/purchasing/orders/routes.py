@@ -200,6 +200,9 @@ def _line_inputs(lines: list[PurchaseOrderLineRequest]) -> list[LineInput]:
             vat_code_id=line.vat_code_id,
             dimensions=line.dimensions,
             line_id=line.id,
+            source_document_type=line.source_document_type,
+            source_document_id=line.source_document_id,
+            source_line_id=line.source_line_id,
         )
         for line in lines
     ]

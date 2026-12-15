@@ -24,7 +24,7 @@ from __future__ import annotations
 
 import builtins
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
@@ -119,7 +119,13 @@ def _actor_parts(
 
 @dataclass(frozen=True)
 class LineInput:
-    """One requested order line (any supplied line is structurally validated)."""
+    """One requested order line (any supplied line is structurally validated).
+
+    The ``source_*`` stamps are optional lineage (X-27, stamped at planned-PO
+    release): all three together or none, with a non-empty document type.
+    On PATCH, a line echoing an existing ``line_id`` must carry that line's
+    stamps unchanged (omitted stamps preserve them; different ones reject).
+    """
 
     product_id: uuid.UUID
     quantity: Decimal
@@ -129,6 +135,34 @@ class LineInput:
     vat_code_id: uuid.UUID | None = None
     dimensions: Any = None
     line_id: uuid.UUID | None = None
+    source_document_type: str | None = None
+    source_document_id: str | None = None
+    source_line_id: str | None = None
+
+
+def _source_stamp(line: LineInput, index: int) -> tuple[str, str, str] | None:
+    """Validate one line's source stamps; return the cleaned triple or None."""
+
+    raw = (line.source_document_type, line.source_document_id, line.source_line_id)
+    if all(value is None for value in raw):
+        return None
+    if any(value is None for value in raw):
+        raise UnprocessableError(
+            f"Line {index}: source_document_type, source_document_id and "
+            "source_line_id must be supplied together or not at all.",
+            details={"field": "source_document_type", "line": index, "reason": "partial_source"},
+        )
+    cleaned: builtins.list[str] = []
+    for field_name, value in zip(
+        ("source_document_type", "source_document_id", "source_line_id"), raw, strict=True
+    ):
+        if not isinstance(value, str) or not value.strip():
+            raise UnprocessableError(
+                f"Line {index}: {field_name} must be a non-empty string.",
+                details={"field": field_name, "line": index, "reason": "empty_source"},
+            )
+        cleaned.append(value.strip())
+    return cleaned[0], cleaned[1], cleaned[2]
 
 
 @dataclass(frozen=True)
@@ -549,6 +583,48 @@ class PurchaseOrderService:
         prepared: builtins.list[_PreparedLine] = []
         preserved_ids: builtins.list[uuid.UUID] = []
         if replacing_lines:
+            # Source stamps (X-27) survive wholesale replacement: a line
+            # matched by line_id must keep its existing stamps. Omitting
+            # them preserves them (the PO screens never send them);
+            # supplying different ones rejects. New lines may stamp fresh.
+            old_by_id = {old_line.id: old_line for old_line in old_lines}
+            stamped_lines: builtins.list[LineInput] = []
+            for position, raw_line in enumerate(input_lines, start=1):
+                supplied = _source_stamp(raw_line, position)
+                existing_line = (
+                    old_by_id.get(raw_line.line_id) if raw_line.line_id is not None else None
+                )
+                if existing_line is None:
+                    stamped_lines.append(raw_line)
+                    continue
+                existing_stamp = (
+                    (
+                        existing_line.source_document_type,
+                        existing_line.source_document_id,
+                        existing_line.source_line_id,
+                    )
+                    if existing_line.source_document_type is not None
+                    else None
+                )
+                if supplied is not None and supplied != existing_stamp:
+                    raise UnprocessableError(
+                        f"Line {position}: source stamps do not match the existing line "
+                        "and cannot be changed.",
+                        details={
+                            "field": "source_document_type",
+                            "line": position,
+                            "reason": "source_stamp_mismatch",
+                        },
+                    )
+                if supplied is None and existing_stamp is not None:
+                    raw_line = replace(
+                        raw_line,
+                        source_document_type=existing_stamp[0],
+                        source_document_id=existing_stamp[1],
+                        source_line_id=existing_stamp[2],
+                    )
+                stamped_lines.append(raw_line)
+            input_lines = stamped_lines
             prepared = [
                 self._prepare_line(
                     line,
@@ -1507,6 +1583,7 @@ class PurchaseOrderService:
         permissions: frozenset[str],
     ) -> _PreparedLine:
         label = f"Line {index}"
+        _source_stamp(line, index)
         product = self._session.get(Product, line.product_id)
         if product is None:
             raise UnprocessableError(
@@ -1747,6 +1824,9 @@ class PurchaseOrderService:
             gross_amount=item.gross_amount,
             quantity_received=ZERO,
             quantity_closed=ZERO,
+            source_document_type=item.source.source_document_type,
+            source_document_id=item.source.source_document_id,
+            source_line_id=item.source.source_line_id,
         )
         if item.dimension_map:
             write_dimension_map(row, item.dimension_map)

@@ -53,6 +53,9 @@ from app.domains.planning.schemas import (
     ProductWarehousePolicyOut,
     ProductWarehousePolicyUpdateRequest,
     ReorderSuggestionOut,
+    SuggestionConvertedPlannedPoOut,
+    SuggestionConvertOut,
+    SuggestionConvertRequest,
     SuggestionGenerateOut,
     SuggestionGenerateRequest,
 )
@@ -68,6 +71,8 @@ from app.domains.platform.idempotency import (
     IdempotencyReplay,
     IdempotencyService,
 )
+from app.domains.purchasing.orders.routes import _detail_out as _po_detail_out
+from app.domains.purchasing.orders.schemas import PurchaseOrderOut
 from app.domains.warehouse.models import ProductWarehouse
 
 router = APIRouter(prefix="/planning/policies", tags=["planning"])
@@ -543,6 +548,45 @@ def review_suggestion(
     return result
 
 
+@suggestions_router.post(
+    "/convert",
+    response_model=SuggestionConvertOut,
+    status_code=201,
+    summary="Convert reorder suggestions into draft planned purchase orders",
+)
+def convert_suggestions(
+    payload: SuggestionConvertRequest,
+    request: Request,
+    session: Annotated[Session, Depends(get_db)],
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
+    _permission: Annotated[
+        PermissionScope, Depends(require_permission("purchasing:planned_po:create"))
+    ],
+    idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
+) -> SuggestionConvertOut:
+    converted = _planned_service(session, request).convert_suggestions(
+        actor,
+        payload.suggestion_ids,
+        request_id=request_id(request),
+    )
+    result = SuggestionConvertOut(
+        planned_purchase_orders=[
+            SuggestionConvertedPlannedPoOut(
+                id=item.id,
+                document_number=item.document_number,
+                supplier_id=item.supplier_id,
+                warehouse_id=item.warehouse_id,
+                line_count=item.line_count,
+                suggestion_ids=item.suggestion_ids,
+            )
+            for item in converted
+        ]
+    )
+    idempotency.complete(status_code=201, body=result.model_dump(mode="json"))
+    session.commit()
+    return result
+
+
 # ---------------------------------------------------------------------------
 # Planned purchase orders (feature 19, chunk A)
 # ---------------------------------------------------------------------------
@@ -763,6 +807,38 @@ def cancel_planned_po(
     )
     result = _planned_out(row)
     headers = etag_headers(row.version)
+    idempotency.complete(status_code=200, body=result.model_dump(mode="json"), headers=headers)
+    session.commit()
+    response.headers.update(headers)
+    return result
+
+
+@planned_pos_router.post(
+    "/{planned_po_id}/release",
+    response_model=PurchaseOrderOut,
+    summary="Release an approved planned purchase order onto a purchase order",
+    responses={404: {"description": "Planned purchase order not found."}},
+)
+def release_planned_po(
+    planned_po_id: uuid.UUID,
+    response: Response,
+    request: Request,
+    session: Annotated[Session, Depends(get_db)],
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
+    _permission: Annotated[
+        PermissionScope, Depends(require_permission("purchasing:planned_po:release"))
+    ],
+    idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
+) -> PurchaseOrderOut:
+    # Reuse the purchasing detail presenter (no import cycle: purchasing
+    # routes never import planning) so release returns the PO shape.
+    po = _planned_service(session, request).release(
+        actor,
+        planned_po_id,
+        request_id=request_id(request),
+    )
+    result = _po_detail_out(po, session)
+    headers = etag_headers(result.version)
     idempotency.complete(status_code=200, body=result.model_dump(mode="json"), headers=headers)
     session.commit()
     response.headers.update(headers)

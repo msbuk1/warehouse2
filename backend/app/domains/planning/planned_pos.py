@@ -1,9 +1,9 @@
-"""Planned purchase order use cases (feature 19, chunk A: foundation).
+"""Planned purchase order use cases (feature 19).
 
 Create/update in DRAFT, submit for approval through the feature-03
 approval machinery, decide through the same machinery, and cancel before
-release. Release/convert to a purchase order is chunk B and deliberately
-absent here.
+release. Chunk B adds suggestion conversion (grouped DRAFT planned POs)
+and transactional release onto a real purchase order at status 20.
 
 Approval sequencing mirrors the identity admin routes: ``ApprovalService``
 commits internally on ``request``/``decide``, so this service re-locks and
@@ -20,7 +20,7 @@ import builtins
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
 from sqlalchemy import func, select
@@ -28,7 +28,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
 from app.core.errors import ConflictError, NotFoundError, UnprocessableError
-from app.domains.catalog.models import Product, Uom
+from app.domains.catalog.models import ItemSupplier, Product, Uom
 from app.domains.identity.approvals import ApprovalPolicyService, ApprovalService
 from app.domains.identity.context import ActorContext
 from app.domains.identity.models import Approval, AppUser
@@ -44,7 +44,11 @@ from app.domains.platform.documents import DocumentNumberService, register_docum
 from app.domains.platform.money import as_decimal, to_money
 from app.domains.platform.outbox import OutboxService
 from app.domains.platform.quantity import QUANTITY_SCALE, QuantityError, validate_quantity_precision
-from app.domains.warehouse.models import Warehouse
+from app.domains.purchasing.orders.models import PurchaseOrder
+from app.domains.purchasing.orders.services import UNSET as _PO_UNSET
+from app.domains.purchasing.orders.services import LineInput as PoLineInput
+from app.domains.purchasing.orders.services import PurchaseOrderService
+from app.domains.warehouse.models import ProductWarehouse, Warehouse
 
 PLANNED_PO_DOCUMENT_TYPE = "PLANNED_PURCHASE_ORDER"
 register_document_prefix(PLANNED_PO_DOCUMENT_TYPE, "PPO")
@@ -72,6 +76,18 @@ class PlannedPoLineInput:
     estimated_unit_cost: Decimal | None = None
     notes: str | None = None
     source_suggestion_id: uuid.UUID | None = None
+
+
+@dataclass(frozen=True)
+class ConvertedPlannedPo:
+    """One planned PO created by suggestion conversion, with its sources."""
+
+    id: uuid.UUID
+    document_number: str
+    supplier_id: uuid.UUID
+    warehouse_id: uuid.UUID
+    line_count: int
+    suggestion_ids: builtins.list[uuid.UUID]
 
 
 @dataclass(frozen=True)
@@ -395,6 +411,43 @@ class PlannedPoService:
         if not warehouse.is_active:
             raise UnprocessableError("Warehouse is not active.", details={"field": "warehouse_id"})
         return warehouse
+
+    def _item_supplier(self, product_id: uuid.UUID, supplier_id: uuid.UUID) -> ItemSupplier | None:
+        return self._session.execute(
+            select(ItemSupplier).where(
+                ItemSupplier.product_id == product_id,
+                ItemSupplier.supplier_id == supplier_id,
+            )
+        ).scalar_one_or_none()
+
+    def _resolve_lead_days(
+        self,
+        *,
+        product_id: uuid.UUID,
+        warehouse_id: uuid.UUID,
+        supplier_id: uuid.UUID,
+        suggestion_lead_time_days: int | None = None,
+    ) -> int | None:
+        """Lead-time chain shared by conversion and release (feature 19).
+
+        Suggestion snapshot → item_supplier (group supplier + product) →
+        product_warehouse for the pair → None when no source has one.
+        """
+
+        if suggestion_lead_time_days is not None:
+            return suggestion_lead_time_days
+        item_supplier = self._item_supplier(product_id, supplier_id)
+        if item_supplier is not None and item_supplier.lead_time_days is not None:
+            return item_supplier.lead_time_days
+        link = self._session.execute(
+            select(ProductWarehouse).where(
+                ProductWarehouse.product_id == product_id,
+                ProductWarehouse.warehouse_id == warehouse_id,
+            )
+        ).scalar_one_or_none()
+        if link is not None:
+            return link.lead_time_days
+        return None
 
     def _prepare_lines(self, lines: Sequence[PlannedPoLineInput]) -> builtins.list[_PreparedLine]:
         if not lines:
@@ -947,10 +1000,269 @@ class PlannedPoService:
         self._session.flush()
         return row
 
+    # -- convert suggestions (chunk B) -------------------------------------------
+
+    def convert_suggestions(
+        self,
+        actor: ActorContext | str,
+        suggestion_ids: Sequence[uuid.UUID],
+        *,
+        request_id: str | None = None,
+        today: date | None = None,
+    ) -> builtins.list[ConvertedPlannedPo]:
+        """Convert selected suggestions into grouped DRAFT planned POs.
+
+        Every selected suggestion is locked FOR UPDATE (deterministic id
+        order) and re-validated: any ineligible id rejects the whole batch
+        with 422 and creates nothing. Eligible suggestions group by
+        (supplier_id, warehouse_id), one DRAFT planned PO per group.
+        Cancelling a converted DRAFT later leaves suggestions CONVERTED.
+        """
+
+        login, _user_id = _actor_login(self._session, actor)
+        effective_today = today or date.today()
+        requested = sorted(set(suggestion_ids))
+        rows = (
+            self._session.execute(
+                select(ReorderSuggestion)
+                .where(ReorderSuggestion.id.in_(requested))
+                .order_by(ReorderSuggestion.id)
+                .with_for_update()
+            )
+            .scalars()
+            .all()
+        )
+        by_id = {row.id: row for row in rows}
+        ineligible: builtins.list[dict[str, object]] = []
+        for suggestion_id in requested:
+            row = by_id.get(suggestion_id)
+            reason: str | None = None
+            if row is None:
+                reason = "not_found"
+            elif row.status not in ("OPEN", "REVIEWED"):
+                reason = f"status_{row.status.lower()}"
+            elif row.supplier_id is None:
+                reason = "no_supplier"
+            elif row.recommended_qty is None:
+                reason = "missing_recommended_qty"
+            elif row.recommended_qty <= 0:
+                reason = "non_positive_recommended_qty"
+            if reason is not None:
+                ineligible.append({"suggestion_id": str(suggestion_id), "reason": reason})
+        if ineligible:
+            raise UnprocessableError(
+                "One or more suggestions cannot be converted; no planned purchase "
+                "orders were created.",
+                details={
+                    "field": "suggestion_ids",
+                    "ineligible_suggestion_ids": [item["suggestion_id"] for item in ineligible],
+                    "ineligible": ineligible,
+                },
+            )
+        groups: dict[tuple[uuid.UUID, uuid.UUID], builtins.list[ReorderSuggestion]] = {}
+        for row in rows:
+            assert row.supplier_id is not None
+            groups.setdefault((row.supplier_id, row.warehouse_id), []).append(row)
+        converted: builtins.list[ConvertedPlannedPo] = []
+        for supplier_id, warehouse_id in sorted(groups):
+            group_rows = groups[(supplier_id, warehouse_id)]
+            lines: builtins.list[PlannedPoLineInput] = []
+            for suggestion in group_rows:
+                assert suggestion.recommended_qty is not None
+                lead_days = self._resolve_lead_days(
+                    product_id=suggestion.product_id,
+                    warehouse_id=warehouse_id,
+                    supplier_id=supplier_id,
+                    suggestion_lead_time_days=suggestion.lead_time_days,
+                )
+                required_date = (
+                    effective_today + timedelta(days=lead_days) if lead_days is not None else None
+                )
+                item_supplier = self._item_supplier(suggestion.product_id, supplier_id)
+                lines.append(
+                    PlannedPoLineInput(
+                        product_id=suggestion.product_id,
+                        quantity=suggestion.recommended_qty,
+                        required_date=required_date,
+                        estimated_unit_cost=(
+                            item_supplier.unit_cost if item_supplier is not None else None
+                        ),
+                        notes=None,
+                        source_suggestion_id=suggestion.id,
+                    )
+                )
+            planned = self.create(
+                actor,
+                supplier_id=supplier_id,
+                warehouse_id=warehouse_id,
+                lines=lines,
+                request_id=request_id,
+            )
+            for suggestion in group_rows:
+                before = {
+                    "status": suggestion.status,
+                    "planned_po_id": suggestion.planned_po_id,
+                    "version": suggestion.version,
+                }
+                suggestion.status = "CONVERTED"
+                suggestion.planned_po_id = planned.id
+                suggestion.version += 1
+                suggestion.updated_by = login
+                self._audit.record(
+                    actor=login,
+                    action="planning.suggestion_converted",
+                    entity_type="reorder_suggestion",
+                    entity_id=str(suggestion.id),
+                    before=before,
+                    after={
+                        "status": suggestion.status,
+                        "planned_po_id": str(planned.id),
+                        "planned_po_number": planned.document_number,
+                        "version": suggestion.version,
+                    },
+                    source_document_type=PLANNED_PO_DOCUMENT_TYPE,
+                    source_document_id=str(planned.id),
+                    request_id=request_id,
+                )
+            self._session.flush()
+            converted.append(
+                ConvertedPlannedPo(
+                    id=planned.id,
+                    document_number=planned.document_number,
+                    supplier_id=supplier_id,
+                    warehouse_id=warehouse_id,
+                    line_count=len(lines),
+                    suggestion_ids=[suggestion.id for suggestion in group_rows],
+                )
+            )
+        return converted
+
+    # -- release (chunk B) ---------------------------------------------------------
+
+    def release(
+        self,
+        actor: ActorContext | str,
+        planned_po_id: uuid.UUID,
+        *,
+        request_id: str | None = None,
+        today: date | None = None,
+    ) -> PurchaseOrder:
+        """Release an APPROVED planned PO onto a real PO at status 20.
+
+        One transaction (the route commits): the planned row locks FOR
+        UPDATE first, so concurrent releases serialize and the loser sees
+        ORDERED and returns the same PO. On-order quantities are not
+        touched — PO creation at 20 applies no deltas (P2I-14).
+        """
+
+        login, _user_id = _actor_login(self._session, actor)
+        effective_today = today or date.today()
+        po_service = PurchaseOrderService(self._session)
+        row = self._get_locked(planned_po_id)
+        # sync_approval_state is flush-only (verified: it flushes but never
+        # commits), so the lazy sync joins this transaction.
+        self.sync_approval_state(row, actor_for_audit=login, request_id=request_id)
+        if row.status == "ORDERED":
+            assert row.released_po_id is not None
+            return po_service.get(row.released_po_id)
+        if row.status != "APPROVED":
+            raise UnprocessableError(
+                f"A planned purchase order at status {row.status} cannot be released; "
+                "only APPROVED planned purchase orders can be released.",
+                details={"field": "status", "reason": "not_approved"},
+            )
+        po_lines: builtins.list[PoLineInput] = []
+        for line in row.lines:
+            expected_date = line.required_date
+            if expected_date is None:
+                suggestion_lead: int | None = None
+                if line.source_suggestion_id is not None:
+                    suggestion = self._session.get(ReorderSuggestion, line.source_suggestion_id)
+                    if suggestion is not None:
+                        suggestion_lead = suggestion.lead_time_days
+                lead_days = self._resolve_lead_days(
+                    product_id=line.product_id,
+                    warehouse_id=row.warehouse_id,
+                    supplier_id=row.supplier_id,
+                    suggestion_lead_time_days=suggestion_lead,
+                )
+                expected_date = (
+                    effective_today + timedelta(days=lead_days)
+                    if lead_days is not None
+                    else effective_today
+                )
+            po_lines.append(
+                PoLineInput(
+                    product_id=line.product_id,
+                    quantity=line.quantity,
+                    unit_cost=line.estimated_unit_cost or Decimal("0"),
+                    discount_percent=Decimal("0"),
+                    expected_date=expected_date,
+                    vat_code_id=None,
+                    dimensions=None,
+                    line_id=None,
+                    source_document_type=PLANNED_PO_DOCUMENT_TYPE,
+                    source_document_id=str(row.id),
+                    source_line_id=str(line.id),
+                )
+            )
+        po = po_service.create(
+            actor,
+            supplier_id=row.supplier_id,
+            warehouse_id=row.warehouse_id,
+            order_date=effective_today,
+            payment_term_id=_PO_UNSET,
+            reference=row.document_number,
+            initial_status=20,
+            lines=po_lines,
+            charges=[],
+            request_id=request_id,
+            today=effective_today,
+        )
+        po.planned_po_id = row.id
+        self._session.flush()
+        before = _planned_snapshot(row)
+        row.status = "ORDERED"
+        row.released_po_id = po.id
+        row.version += 1
+        row.updated_by = login
+        self._audit.record(
+            actor=login,
+            action="planning.planned_po_released",
+            entity_type="planned_purchase_order",
+            entity_id=str(row.id),
+            before=before,
+            after={
+                **_planned_snapshot(row),
+                "released_po_id": str(po.id),
+                "purchase_order_id": str(po.id),
+                "purchase_order_number": po.document_number,
+            },
+            source_document_type=PLANNED_PO_DOCUMENT_TYPE,
+            source_document_id=str(row.id),
+            request_id=request_id,
+        )
+        self._outbox.add(
+            event_type="PlannedPurchaseOrderReleased",
+            aggregate_type="planned_purchase_order",
+            aggregate_id=str(row.id),
+            payload={
+                "document_number": row.document_number,
+                "status": row.status,
+                "planned_po_id": str(row.id),
+                "purchase_order_id": str(po.id),
+                "purchase_order_number": po.document_number,
+            },
+            deduplication_key=f"planned-purchase-order-released:{row.id}:{po.id}",
+        )
+        self._session.flush()
+        return po
+
 
 __all__ = [
     "PLANNED_PO_DOCUMENT_TYPE",
     "UNSET",
+    "ConvertedPlannedPo",
     "DbPlannedPoSuppressor",
     "PlannedPoLineInput",
     "PlannedPoService",
