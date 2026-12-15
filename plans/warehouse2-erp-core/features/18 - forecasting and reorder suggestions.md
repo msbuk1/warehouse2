@@ -99,14 +99,29 @@
 
 ## Acceptance Criteria
 
-- [ ] Forecasts are unique per product/warehouse/period and accuracy uses shipments.
-- [ ] Policy supports manual and calculated reorder points without silent mixing; safety stock
+- [x] Forecasts are unique per product/warehouse/period and accuracy uses shipments.
+- [x] Policy supports manual and calculated reorder points without silent mixing; safety stock
       cannot exceed a manual reorder point.
-- [ ] Inventory position is calculated once and equals sellable on-hand − allocated + on order.
-- [ ] Suggestions appear only below the reorder point and use `max(gap, MOQ)` rounded to the
+- [x] Inventory position is calculated once and equals sellable on-hand − allocated + on order.
+- [x] Suggestions appear only below the reorder point and use `max(gap, MOQ)` rounded to the
       multiple; safety stock is not double-counted.
-- [ ] Covered products are suppressed unless explicitly reviewed.
-- [ ] Suggestions group by supplier and warehouse and record every input for audit.
-- [ ] The planning horizon is explicit and past actuals are immutable.
-- [ ] UI matches `DESIGN.md`; backend and frontend quality gates pass, including the migration
+- [x] Covered products are suppressed unless explicitly reviewed.
+- [x] Suggestions group by supplier and warehouse and record every input for audit.
+- [x] The planning horizon is explicit and past actuals are immutable.
+- [x] UI matches `DESIGN.md`; backend and frontend quality gates pass, including the migration
       round trip.
+
+## Implementation note (2026-12-15)
+
+Built in three chunks (policy foundation → planning core → frontend) with the
+product owner's decisions: manual + import forecasts (source is a label; no
+statistical engine in v1), calendar periods, one live forecast row with
+audited edits, policy columns on `product_warehouse` written through
+`/planning/policies`, forecast-based calculated reorder point (unavailable →
+flagged, never substituted), inventory position summing ACTIVE allocation
+rows, and on-demand persistent suggestions. Two points defer to feature 19 by
+design: planned-PO suppression ships behind a `PlannedPoSuppressor` port
+(stub returns false; the `PLANNED_PO_ACTIVE` reason is already in the enum),
+and there is no convert / "create planned PO" action in 18 — the `CONVERTED`
+status literal is reserved for the 19 handoff. Migration renumbered at merge
+to `20261215_0039`; permission catalogue `2026-12-13.9`.

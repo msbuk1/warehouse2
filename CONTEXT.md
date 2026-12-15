@@ -7,8 +7,8 @@ Do not port its code or copy its documentation as authority.
 
 ## Current status
 
-Features 01–12, 14–17, 27 and 28 are implemented. The rest of the plan (feature
-13, 18–26, plus 00 go-live) is not started. Status per feature is tracked in
+Features 01–13, 14–18, 27 and 28 are implemented. The rest of the plan (features
+19–26, plus 00 go-live) is not started. Status per feature is tracked in
 [`plans/warehouse2-erp-core/REQUIREMENTS.md`](plans/warehouse2-erp-core/REQUIREMENTS.md).
 
 - **Done:**
@@ -185,6 +185,29 @@ Features 01–12, 14–17, 27 and 28 are implemented. The rest of the plan (feat
     journal and AR account, customer receipts workbench, customer credits,
     RMA flow, write-off dialog, AR aging (`backend/app/domains/sales/invoices/`;
     screens under `frontend/src/features/sales-invoicing/`).
+  - **13 Bank accounts and reconciliation** — company bank accounts linked to
+    GL accounts (numbers encrypted at rest, masked, audited reveal), party
+    default company bank accounts feeding the payment/receipt picker with
+    generic-`BANK` fallback (R2R-30, ADR-0047), idempotent fixed-template
+    statement CSV import with line-level dedupe (R2R-35), and per-bank +
+    as-at-date reconciliation sessions matching journal lines exact → fuzzy
+    (±0.01/±3 days) → manual with derived reconciled state and immutable
+    finalised sessions (R2R-36); charges/interest post from the rec screen by
+    kind to the seeded 5170/4110 roles or are excluded with a reason (R2R-37)
+    (`backend/app/domains/finance/banking/`; screens under
+    `frontend/src/features/banking/`).
+  - **18 Forecasting and reorder suggestions** — one live forecast row per
+    product + warehouse + calendar period (manual entry/import,
+    source-labelled, audited edits), reorder policy columns on
+    `product_warehouse` (manual reorder point or calculated from forecast
+    demand, safety ≤ reorder point enforced, mode switches audited,
+    unavailable derivations flagged never substituted), one inventory-position
+    calculation (`sellable − ACTIVE allocations + stored on-order`, with
+    committed/backordered derived), on-demand persistent suggestions with
+    `OPEN`/`SUPPRESSED` reasons (planned-PO check behind a port for feature
+    19) recording every input, and forecast accuracy vs dispatched shipments
+    (`backend/app/domains/planning/`; screens under
+    `frontend/src/features/planning/`).
   - **28 Document designer** — company-level profile (name, address, VAT number, contact,
     PNG/JPG logo) in Settings, plus structured block templates per document type (page
     header/footer, document header/footer, pre-grid, grid, post-grid) with per-element
@@ -195,26 +218,26 @@ Features 01–12, 14–17, 27 and 28 are implemented. The rest of the plan (feat
     the package label renders real shipment/package data (wired at feature 16)
     and the sales-acknowledgement real-data assembler is still to wire
     (`backend/app/domains/documents/`; screens under `frontend/src/features/documents/`).
-  - Dev database is at Alembic head `20261214_0036` (features 12 and 16 built
-    in parallel; 16's migration chained after 12's at merge). The backend and
-    Playwright suites pass at the merged tree's last verified run.
-- **Next:** the core buy/sell loop is complete. Available now: 13 (bank
-  accounts and reconciliation, needs 12 — its bank accounts scope the
-  `BANK` determination rule payments currently resolve generically), 23
-  (bulk master data import), 18 (forecasting, DEC-08/12 in ADR-0035/0036;
-  unblocks 19 planned POs) and 20 (stock counts, DEC-13 in ADR-0037).
-  21 (reporting) needs 13, 18, 19 and 20; 25 (statements/credit control)
-  needs 21; 00 go-live remains last. All decision gates (DEC-01…DEC-33) are
-  now recorded (ADR-0032…0045 closed the remaining ones); build order is set
-  by feature dependencies alone. The sales-acknowledgement PDF assembler
-  (feature 28 follow-up) and GRN-reversal un-allocation (feature 16 limit)
-  remain noted follow-ups.
+  - Dev database is at Alembic head `20261215_0039` (features 13 and 18 built
+    in parallel; 18's migration renumbered after 13's at merge, permission
+    catalogue `2026-12-13.9`).
+- **Next:** the core buy/sell loop plus banking and forecasting are complete.
+  Available now: 19 (planned POs and release, needs 18 — the suggestion
+  handoff), 20 (stock counts, DEC-13 in ADR-0037), 23 (bulk master data
+  import) and 24 (payment runs, needs 13). 21 (reporting) still needs 19 and
+  20; 25 (statements/credit control) needs 21; 22 (query writer) and 26
+  (budgets) need 21; 00 go-live remains last. All decision gates
+  (DEC-01…DEC-33) are now recorded (ADR-0032…0045 closed the remaining ones,
+  ADR-0047 covers bank GL sourcing); build order is set by feature
+  dependencies alone. Follow-ups remain: the sales-acknowledgement PDF
+  assembler (feature 28), GRN-reversal un-allocation (feature 16 limit), and
+  wiring the planned-PO suppression port when feature 19 lands.
 - **Canonical requirements:** [`docs/00-domain/ERP_DOMAIN_MODEL.md`](docs/00-domain/ERP_DOMAIN_MODEL.md).
 - **Entry point:** [`docs/README.md`](docs/README.md).
 - **Backend:** [`backend/`](backend/) — FastAPI app with the platform, identity, catalog and
   warehouse domains above.
 - **Reviews and rationale:** [`docs/02-reviews/`](docs/02-reviews/).
-- **Architecture decisions:** [`docs/adr/`](docs/adr/) — GL built in-house (ADR-0004); new database from the canonical model, existing `warehouse` DB reference only (ADR-0005); shared order status codes and confirmation semantics (ADR-0006); event documents commit on entry (ADR-0007); planned POs stay separate from purchase orders (ADR-0008); permissioned read-only query builder for the reporting role (ADR-0009); central GL account determination with visible accounts (ADR-0010); fiscal calendar and AR/AP/cash cutoffs (ADR-0011); journal templates and recurring journals with scheduled reversal (ADR-0012); document lineage with line-level source references and a derived chain view (ADR-0013); document charges with flat/weight/volume basis and no landed cost in v1 (ADR-0014); opening balances through one cutover path with control-account reconciliation (ADR-0015); bulk master data import through one shared CSV engine with whole-file validation and audited batches (ADR-0016); payment runs that propose, review and confirm supplier payments through the shared payment aggregate (ADR-0017); customer statements and credit control with reviewed reminders, disputes, promises and holds (ADR-0018); a generic accounting-dimension registry captured on journal and document lines (ADR-0019); versioned budgets by account, period and dimension with budget-vs-actual (ADR-0020); VAT return export for the accountant or bridging software, with no direct HMRC submission in v1 (ADR-0021); sales invoice write-offs as a journal from AR to the company write-off account, reconciled to the invoice by an allocation (ADR-0022); attachment files in one content-addressed store linked to allowlisted documents (ADR-0023); product master legacy parity, with category/type masters and three-decimal weights (ADR-0024); decimal quantities governed by UoM precision and the multiple-role segregation-of-duties model (ADR-0025); one default price list per customer group with an order-header override (ADR-0026); negative stock disallowed by default with a per product/warehouse override on Stock OUT only (ADR-0027); a single global product WAC in v1 (ADR-0028); approval thresholds as per-document-type configuration seeded at zero (ADR-0029); credit limits blocking confirmation by default with a permissioned override (ADR-0030); VAT default priority of product before partner (ADR-0031); a lot number unique per product, with one lot able to split across locations on per-location lot balances (ADR-0032); inventory and lot balances always decremented together (ADR-0033); over-receipts accepted and flagged as discrepancies outside a configurable tolerance (ADR-0034); safety stock held once, inside the reorder point (ADR-0035); forecasts unique per product + warehouse + period (ADR-0036); stock counts posting adjustments only after approval (ADR-0037); sales invoicing per shipment with invoiced quantity tracked per line (ADR-0038); orders closing operationally once shipped and invoiced, payment tracked separately (ADR-0039); overpayments held as unapplied party credit (ADR-0040); payments and credits settling invoices only when reconciled to them, credit held on account until then (ADR-0041); returns flagged per line as stocked (with disposition) or non-stocked RMA credit-only on evidence (ADR-0042); purchase price variance posted to PPV rather than capitalised into stock (ADR-0043); invoice date as the VAT tax point in v1 (ADR-0044); GBP only in v1 with currency fields reserved (ADR-0045); dimension `required_for` is applicability scope and never blocks posting (ADR-0046, supersedes DIM-03). All DEC-01…DEC-33 decisions are now recorded — no decision gates remain open.
+- **Architecture decisions:** [`docs/adr/`](docs/adr/) — GL built in-house (ADR-0004); new database from the canonical model, existing `warehouse` DB reference only (ADR-0005); shared order status codes and confirmation semantics (ADR-0006); event documents commit on entry (ADR-0007); planned POs stay separate from purchase orders (ADR-0008); permissioned read-only query builder for the reporting role (ADR-0009); central GL account determination with visible accounts (ADR-0010); fiscal calendar and AR/AP/cash cutoffs (ADR-0011); journal templates and recurring journals with scheduled reversal (ADR-0012); document lineage with line-level source references and a derived chain view (ADR-0013); document charges with flat/weight/volume basis and no landed cost in v1 (ADR-0014); opening balances through one cutover path with control-account reconciliation (ADR-0015); bulk master data import through one shared CSV engine with whole-file validation and audited batches (ADR-0016); payment runs that propose, review and confirm supplier payments through the shared payment aggregate (ADR-0017); customer statements and credit control with reviewed reminders, disputes, promises and holds (ADR-0018); a generic accounting-dimension registry captured on journal and document lines (ADR-0019); versioned budgets by account, period and dimension with budget-vs-actual (ADR-0020); VAT return export for the accountant or bridging software, with no direct HMRC submission in v1 (ADR-0021); sales invoice write-offs as a journal from AR to the company write-off account, reconciled to the invoice by an allocation (ADR-0022); attachment files in one content-addressed store linked to allowlisted documents (ADR-0023); product master legacy parity, with category/type masters and three-decimal weights (ADR-0024); decimal quantities governed by UoM precision and the multiple-role segregation-of-duties model (ADR-0025); one default price list per customer group with an order-header override (ADR-0026); negative stock disallowed by default with a per product/warehouse override on Stock OUT only (ADR-0027); a single global product WAC in v1 (ADR-0028); approval thresholds as per-document-type configuration seeded at zero (ADR-0029); credit limits blocking confirmation by default with a permissioned override (ADR-0030); VAT default priority of product before partner (ADR-0031); a lot number unique per product, with one lot able to split across locations on per-location lot balances (ADR-0032); inventory and lot balances always decremented together (ADR-0033); over-receipts accepted and flagged as discrepancies outside a configurable tolerance (ADR-0034); safety stock held once, inside the reorder point (ADR-0035); forecasts unique per product + warehouse + period (ADR-0036); stock counts posting adjustments only after approval (ADR-0037); sales invoicing per shipment with invoiced quantity tracked per line (ADR-0038); orders closing operationally once shipped and invoiced, payment tracked separately (ADR-0039); overpayments held as unapplied party credit (ADR-0040); payments and credits settling invoices only when reconciled to them, credit held on account until then (ADR-0041); returns flagged per line as stocked (with disposition) or non-stocked RMA credit-only on evidence (ADR-0042); purchase price variance posted to PPV rather than capitalised into stock (ADR-0043); invoice date as the VAT tax point in v1 (ADR-0044); GBP only in v1 with currency fields reserved (ADR-0045); dimension `required_for` is applicability scope and never blocks posting (ADR-0046, supersedes DIM-03); the selected bank account is the payment GL source with party defaults and generic fallback, encrypted masked account numbers with audited reveal, and seeded charge/interest-income roles (ADR-0047). All DEC-01…DEC-33 decisions are now recorded — no decision gates remain open.
 - **Superseded material:** [`docs/99-archive/`](docs/99-archive/) — provenance only.
 
 Do not scaffold a domain slice until its rules and any dependent `DECISION` items are agreed.

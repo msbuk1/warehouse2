@@ -1,8 +1,8 @@
 # Warehouse 2 ERP Core — Domain Slice Plan
 
 - **Initiative:** `warehouse2-erp-core`
-- **Status:** Features 01–12, 14–17, 27 and 28 are implemented. The remaining features (00, 13, 18–26) are planned, not started.
-- **Sources of truth:** [`CONTEXT.md`](../../CONTEXT.md), [`docs/00-domain/ERP_DOMAIN_MODEL.md`](../../docs/00-domain/ERP_DOMAIN_MODEL.md), [`docs/01-requirements/README.md`](../../docs/01-requirements/README.md), ADRs 0001–0045 in [`docs/adr/`](../../docs/adr/).
+- **Status:** Features 01–13, 14–18, 27 and 28 are implemented. The remaining features (00, 19–26) are planned, not started.
+- **Sources of truth:** [`CONTEXT.md`](../../CONTEXT.md), [`docs/00-domain/ERP_DOMAIN_MODEL.md`](../../docs/00-domain/ERP_DOMAIN_MODEL.md), [`docs/01-requirements/README.md`](../../docs/01-requirements/README.md), ADRs 0001–0047 in [`docs/adr/`](../../docs/adr/).
 - **When this plan and the model disagree:** the model wins. When the model and an ADR disagree, the later ADR wins.
 
 ## Overview
@@ -233,12 +233,12 @@ Also required when the OpenAPI contract changes: regenerate the client, typechec
 | 10 | Goods receipt and discrepancies | 06A, 06C, 07, 08, 09 | — | Done | GRN, stock IN, GRNI, over/under receipt within tolerance (DEC-09 recorded, ADR-0034), discrepancies, receipt charges, reversal |
 | 11 | Purchase invoices and three-way match | 06A, 06C, 09, 10 | — | Done | Invoice recording, match, PPV (DEC-25 recorded, ADR-0043), GRNI/AP/VAT posting, copied charges, void reversal, late flag |
 | 12 | Supplier payments, purchase returns and performance | 06A, 11 | — | Done | Shared payment/credit aggregate (DEC-16/17 recorded, ADR-0040/0041), purchase returns + debit notes, derived supplier performance; feature 17 reuses the aggregate, 24 consumes it |
-| 13 | Bank accounts and reconciliation | 06, 12 | — | Not started | Statement import, matching, reconciliation |
+| 13 | Bank accounts and reconciliation | 06, 12 | — | Done | Statement import, matching, reconciliation; party-default bank sourcing (ADR-0047), encrypted/masked account numbers with audited reveal, seeded charge + interest-income roles |
 | 14 | Customer pricing | 04, 05 | DEC-07 Recorded | Done | Parallel with 09 |
 | 15 | Sales orders, credit and acknowledgment | 03, 05, 06C, 06D, 14 | DEC-30 Recorded, DEC-31 Recorded | Done | SO lifecycle, credit check behind port (real adapter at 17), allocation port stub (real at 16), header charges, customer hold; acknowledgement PDF assembler still to wire in documents |
 | 16 | Allocation, picking, packing and shipping | 06A, 06C, 07, 08, 15 | — | Done | Real allocation adapter behind 15's port (sellable lots only), pick/pack/dispatch, COGS at shipment, shipment charges, backorder auto-allocation on receipt, package labels |
 | 17 | Sales invoices, receipts, credit notes and returns | 06A, 06C, 12, 16 | — | Done | Invoice per shipment with quantity_invoiced caps, receipts on 12's aggregate, credit notes to balance-then-credit, RMA stock+credit pairing, write-offs, real credit port for 15, AR aging; DEC-14/15/17/24/28 recorded (ADR-0038/0039/0041/0042/0044) |
-| 18 | Forecasting and reorder suggestions | 04, 07, 09 | — | Not started | Forecast per product + warehouse (DEC-12, ADR-0036), ROP with safety stock included (DEC-08, ADR-0035), suggestions |
+| 18 | Forecasting and reorder suggestions | 04, 07, 09 | — | Done | Forecast per product + warehouse (DEC-12, ADR-0036), ROP with safety stock included (DEC-08, ADR-0035), suggestions; planned-PO suppression port and convert handoff land with 19 |
 | 19 | Planned POs and release | 09, 18 | DEC-30 Recorded | Not started | Separate aggregate; release creates a PO |
 | 20 | Stock counts | 03, 06A, 07 | — | Not started | Count session, approval before posting (DEC-13 recorded, ADR-0037; DEC-30 recorded, ADR-0029), adjustment posting |
 | 21 | Reporting and dashboard | 06, 06A, 07, 11, 12, 13, 17, 18, 19, 20 | — | Not started | Read-only; posted records only; async exports; DEC-15/28 recorded (ADR-0039/0044) |

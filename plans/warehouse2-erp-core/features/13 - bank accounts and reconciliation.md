@@ -28,11 +28,20 @@
 
 ## Acceptance Criteria
 
-- [ ] Importing the same statement twice does not duplicate lines.
-- [ ] Matching tries exact, then fuzzy, then manual, and a line cannot be matched twice.
-- [ ] Finalising locks matched lines and updates the reconciled balance; a finalised reconciliation cannot be edited.
-- [ ] Bank charges, interest and fees are posted or explicitly excluded, never ignored.
-- [ ] Bank-account numbers are masked unless the user has the banking permission.
-- [ ] The reconciliation workbench shows matched/unmatched state and the suggested matches.
-- [ ] Every endpoint declares a permission scope; writes are idempotent and audited.
-- [ ] Quality gates pass, including the migration round trip.
+- [x] Importing the same statement twice does not duplicate lines.
+- [x] Matching tries exact, then fuzzy, then manual, and a line cannot be matched twice.
+- [x] Finalising locks matched lines and updates the reconciled balance; a finalised reconciliation cannot be edited.
+- [x] Bank charges, interest and fees are posted or explicitly excluded, never ignored.
+- [x] Bank-account numbers are masked unless the user has the banking permission.
+- [x] The reconciliation workbench shows matched/unmatched state and the suggested matches.
+- [x] Every endpoint declares a permission scope; writes are idempotent and audited.
+- [x] Quality gates pass, including the migration round trip.
+
+## Implementation note (2026-12-15)
+
+Built in three chunks (foundation → reconciliation core → frontend). Bank GL
+sourcing (selected bank account with party defaults and generic fallback),
+encrypted/masked account numbers with the audited reveal scope, and the seeded
+charge/interest-income roles are recorded in ADR-0047; R2R-30, R2R-35 and
+R2R-37 are amended in place there. Migration `20261215_0038`; permission
+catalogue `2026-12-13.8` at build, `2026-12-13.9` after merging feature 18.
