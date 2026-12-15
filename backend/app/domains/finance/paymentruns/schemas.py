@@ -56,6 +56,23 @@ class PaymentRunCancelRequest(_StrictModel):
     reason: str = Field(max_length=500)
 
 
+class PaymentRunStandaloneReverseRequest(_StrictModel):
+    """Reverse one stand-alone allocation a confirmation created (R2R-68)."""
+
+    reason: str = Field(max_length=500)
+
+
+class PaymentRunLineAllocationOut(BaseModel):
+    """Link from a run line to the allocation confirmation made for it."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    run_line_id: uuid.UUID
+    allocation_id: uuid.UUID
+    source_type: str
+
+
 class PaymentRunLineOut(BaseModel):
     """One snapshotted invoice line with its planned split."""
 
@@ -75,6 +92,7 @@ class PaymentRunLineOut(BaseModel):
     credit_amount: Decimal
     cash_amount: Decimal
     version: int
+    allocations: list[PaymentRunLineAllocationOut] = Field(default_factory=list)
 
 
 class PaymentRunSupplierOut(BaseModel):
@@ -181,11 +199,13 @@ __all__ = [
     "PaymentRunCancelRequest",
     "PaymentRunExceptionOut",
     "PaymentRunLineAdjustRequest",
+    "PaymentRunLineAllocationOut",
     "PaymentRunLineOut",
     "PaymentRunListOut",
     "PaymentRunOut",
     "PaymentRunPageOut",
     "PaymentRunProposeRequest",
+    "PaymentRunStandaloneReverseRequest",
     "PaymentRunSupplierAdjustRequest",
     "PaymentRunSupplierOut",
 ]

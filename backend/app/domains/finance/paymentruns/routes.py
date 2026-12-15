@@ -1,10 +1,11 @@
-"""Payment run API routes (feature 24, chunk 1: propose/adjust/cancel).
+"""Payment run API routes (feature 24: propose/adjust/cancel/confirm).
 
 Routes only translate HTTP into ``PaymentRunService`` calls — the service is
 the sole write path. Every write requires an Idempotency-Key and commits
 through the idempotency record in one transaction (X-10). Detail reads
-return an ETag header (X-11). Confirmation, the BACS file and remittances
-are chunk 2 and deliberately have no routes yet.
+return an ETag header (X-11). Confirmation requires recent re-authentication
+(the stock-count precedent: the re-authentication dependency runs before
+the permission scope) and its downloads audit before the response is sent.
 """
 
 from __future__ import annotations
@@ -13,6 +14,7 @@ import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Request, Response
+from fastapi.responses import Response as FileResponse
 from sqlalchemy.orm import Session
 
 from app.api.deps import (
@@ -27,9 +29,11 @@ from app.api.deps import (
     require_authenticated,
     require_idempotency,
     require_permission,
+    require_reauthentication,
 )
 from app.core.db import get_db
 from app.core.errors import NotFoundError
+from app.core.field_crypto import FieldCipher
 from app.domains.finance.paymentruns.models import (
     STATUS_LABELS,
     PaymentRun,
@@ -40,21 +44,44 @@ from app.domains.finance.paymentruns.schemas import (
     PaymentRunCancelRequest,
     PaymentRunExceptionOut,
     PaymentRunLineAdjustRequest,
+    PaymentRunLineAllocationOut,
     PaymentRunLineOut,
     PaymentRunListOut,
     PaymentRunOut,
     PaymentRunPageOut,
     PaymentRunProposeRequest,
+    PaymentRunStandaloneReverseRequest,
     PaymentRunSupplierAdjustRequest,
     PaymentRunSupplierOut,
 )
 from app.domains.finance.paymentruns.services import PaymentRunService, line_order_key
+from app.domains.platform.attachments.storage import AttachmentStorage
 
 router = APIRouter(prefix="/payment-runs", tags=["payment-runs"])
 
 _VIEW = "accounting:payment:view"
 _RUN = "accounting:payment:run"
+_PAY = "accounting:payment:pay"
 _CANCEL = "accounting:payment:cancel"
+_REVERSE = "purchasing:payment:reverse"
+
+
+def _service(session: Session, request: Request) -> PaymentRunService:
+    settings = request.app.state.settings
+    return PaymentRunService(
+        session,
+        cipher=FieldCipher.from_settings(settings),
+        storage=AttachmentStorage(settings.attachment_root),
+    )
+
+
+def _attachment_response(content: bytes, *, media_type: str, filename: str) -> FileResponse:
+    safe_name = filename.replace('"', "_").replace("\\", "_")
+    return FileResponse(
+        content=content,
+        media_type=media_type,
+        headers={"Content-Disposition": f'attachment; filename="{safe_name}"'},
+    )
 
 
 def _status_label(status: str) -> str:
@@ -62,7 +89,11 @@ def _status_label(status: str) -> str:
 
 
 def _line_out(line: PaymentRunLine) -> PaymentRunLineOut:
-    return PaymentRunLineOut.model_validate(line)
+    base = PaymentRunLineOut.model_validate(line)
+    base.allocations = [
+        PaymentRunLineAllocationOut.model_validate(link) for link in line.line_allocations
+    ]
+    return base
 
 
 def _supplier_out(row: PaymentRunSupplier) -> PaymentRunSupplierOut:
@@ -304,6 +335,95 @@ def cancel_payment_run(
     run = PaymentRunService(session).cancel(
         actor,
         run_id,
+        reason=payload.reason,
+        request_id=request_id(request),
+    )
+    result = _detail_out(run)
+    return _complete(idempotency, session, response, result, 200)
+
+
+@router.post(
+    "/{run_id}/confirm",
+    response_model=PaymentRunOut,
+    summary="Confirm a payment run (re-authenticated)",
+    responses={404: {"description": "Payment run not found."}},
+)
+def confirm_payment_run(
+    run_id: uuid.UUID,
+    response: Response,
+    request: Request,
+    session: Annotated[Session, Depends(get_db)],
+    actor: Annotated[ActorContext, Depends(require_reauthentication)],
+    _permission: Annotated[PermissionScope, Depends(require_permission(_PAY))],
+    idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
+) -> PaymentRunOut:
+    run = _service(session, request).confirm(actor, run_id, request_id=request_id(request))
+    result = _detail_out(run)
+    return _complete(idempotency, session, response, result, 200)
+
+
+@router.get(
+    "/{run_id}/file",
+    summary="Download the confirmed run's BACS file",
+    responses={404: {"description": "Payment run not found."}},
+)
+def download_payment_run_file(
+    run_id: uuid.UUID,
+    request: Request,
+    session: Annotated[Session, Depends(get_db)],
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
+    _permission: Annotated[PermissionScope, Depends(require_permission(_PAY))],
+) -> FileResponse:
+    content, filename = _service(session, request).download_file(
+        actor, run_id, request_id=request_id(request)
+    )
+    session.commit()
+    return _attachment_response(content, media_type="text/plain", filename=filename)
+
+
+@router.get(
+    "/{run_id}/remittances/{supplier_id}",
+    summary="Download one supplier's remittance advice",
+    responses={404: {"description": "Payment run or supplier not found."}},
+)
+def download_payment_run_remittance(
+    run_id: uuid.UUID,
+    supplier_id: uuid.UUID,
+    request: Request,
+    session: Annotated[Session, Depends(get_db)],
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
+    _permission: Annotated[PermissionScope, Depends(require_permission(_PAY))],
+) -> FileResponse:
+    content, filename = _service(session, request).download_remittance(
+        actor, run_id, supplier_id, request_id=request_id(request)
+    )
+    session.commit()
+    return _attachment_response(content, media_type="application/pdf", filename=filename)
+
+
+@router.post(
+    "/{run_id}/lines/{line_id}/allocations/{allocation_id}/reverse",
+    response_model=PaymentRunOut,
+    summary="Reverse a stand-alone allocation created by confirmation",
+    responses={404: {"description": "Payment run, line or allocation not found."}},
+)
+def reverse_standalone_allocation(
+    run_id: uuid.UUID,
+    line_id: uuid.UUID,
+    allocation_id: uuid.UUID,
+    payload: PaymentRunStandaloneReverseRequest,
+    response: Response,
+    request: Request,
+    session: Annotated[Session, Depends(get_db)],
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
+    _permission: Annotated[PermissionScope, Depends(require_permission(_REVERSE))],
+    idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
+) -> PaymentRunOut:
+    run = _service(session, request).reverse_standalone(
+        actor,
+        run_id,
+        line_id,
+        allocation_id,
         reason=payload.reason,
         request_id=request_id(request),
     )

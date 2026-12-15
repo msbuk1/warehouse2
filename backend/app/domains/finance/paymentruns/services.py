@@ -1,22 +1,33 @@
-"""Payment run service: propose, adjust and cancel (feature 24, chunk 1).
+"""Payment run service: propose, adjust, cancel and confirm (feature 24).
 
 One write path per aggregate (X-12): routes call ``PaymentRunService`` and
 nothing else writes ``payment_run*`` rows. A run is a reviewed proposal —
 ``propose`` snapshots the due invoices, their DN/credit/cash split plan and
 every exception; ``adjust_line``/``adjust_supplier`` re-plan one supplier
 against *current* debit-note/credit remainders (earlier lines in proposal
-order keep priority); ``cancel`` closes a still-proposed run. Confirmation
-(chunk 2) posts through the feature-12 payment aggregate and is deliberately
-absent here: a run never writes a payment, an allocation or an invoice
-status itself.
+order keep priority); ``cancel`` closes a still-proposed run.
 
-Split planning lives in :func:`plan_supplier_lines`, shared with chunk 2:
-given each line's target amount plus the supplier's debit-note pools (per
-linked invoice, oldest first) and party-credit pool (oldest first), it
-returns the DN -> credit -> cash split per line (with the exact note/credit
-ids chunk 2 will allocate) and whatever note/credit balance remains
-unapplied. The proposal persists only the per-line totals; chunk 2 re-runs
-the same planner at confirm time against live remainders.
+``confirm`` (chunk 2) is the only place a run touches money, and it does so
+exclusively through the feature-12 payment aggregate (``PaymentService``):
+it locks the run and then the source rows (invoices -> credits -> debit
+notes), re-plans every supplier against live remainders and aborts with 422
+on any drift from the stored proposal, pre-checks the SUN, the originating
+bank account and every payee's bank details (decrypting server-side; each
+use is privileged-audited with masked values), posts one stamped payment
+per net-positive supplier (or stand-alone DN/credit allocations for a
+zero-net supplier), links the resulting allocations to the run lines, then
+generates the BACS file and remittance PDFs into the content-addressed
+store before marking the run CONFIRMED — all in the caller's transaction.
+Any failure after a blob is stored rolls back and deletes the new blobs
+only while nothing else references them (the report-export precedent).
+
+Split planning lives in :func:`plan_supplier_lines`: given each line's
+target amount plus the supplier's debit-note pools (per linked invoice,
+oldest first) and party-credit pool (oldest first), it returns the
+DN -> credit -> cash split per line (with the exact note/credit ids
+confirmation allocates) and whatever note/credit balance remains unapplied.
+The proposal persists only the per-line totals; confirmation re-runs the
+same planner against live remainders.
 
 Services flush without committing so routes complete the idempotency
 record in the same transaction (X-10); any failure rolls back everything.
@@ -25,6 +36,9 @@ record in the same transaction (X-10); any failure rolls back everything.
 from __future__ import annotations
 
 import builtins
+import io
+import logging
+import re
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -36,18 +50,40 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.errors import ConflictError, NotFoundError, UnprocessableError
+from app.core.field_crypto import FieldCipher
+from app.domains.documents.models import CompanyDocumentProfile
 from app.domains.finance.banking.models import BankAccount
+from app.domains.finance.banking.services import BankAccountService
+from app.domains.finance.ledger.models import CompanyAccountingSetting
+from app.domains.finance.paymentruns.bacs import (
+    MAX_BACS_PENCE,
+    BacsPayee,
+    BacsStandard18Writer,
+    amount_to_pence,
+    normalise_account_number,
+    normalise_sort_code,
+    sanitise_bacs_text,
+)
 from app.domains.finance.paymentruns.models import (
     PAYMENT_RUN_STATUSES,
     PaymentRun,
     PaymentRunException,
     PaymentRunLine,
+    PaymentRunLineAllocation,
     PaymentRunSupplier,
 )
-from app.domains.finance.payments.models import PartyCredit, PaymentAllocation
+from app.domains.finance.paymentruns.remittance import (
+    RemittanceLine,
+    _address_lines,
+    render_remittance_pdf,
+)
+from app.domains.finance.payments.models import PartyCredit, Payment, PaymentAllocation
+from app.domains.finance.payments.services import AllocationInput, PaymentService
 from app.domains.identity.context import ActorContext
 from app.domains.identity.models import AppUser
-from app.domains.partners.models import Supplier, SupplierBankDetails
+from app.domains.partners.models import PaymentMethod, Supplier, SupplierBankDetails
+from app.domains.partners.service import SupplierBankDetailsService, mask_account_number
+from app.domains.platform.attachments.storage import AttachmentStorage
 from app.domains.platform.audit import AuditService
 from app.domains.platform.documents import DocumentNumberService, register_document_prefix
 from app.domains.platform.listing import parse_sort
@@ -55,6 +91,8 @@ from app.domains.platform.money import ZERO, MoneyError, round_line_money
 from app.domains.platform.outbox import OutboxService
 from app.domains.purchasing.invoices.models import PurchaseInvoice
 from app.domains.purchasing.returns.models import DebitNote
+
+logger = logging.getLogger(__name__)
 
 register_document_prefix("PAYMENT_RUN", "PRUN")
 
@@ -266,11 +304,32 @@ class _ExceptionDraft:
     message: str
 
 
-class PaymentRunService:
-    """Proposes, adjusts and cancels payment runs; owns the run snapshot."""
+@dataclass(frozen=True)
+class _PayeeDetails:
+    """One payee supplier's decrypted, normalised destination account."""
 
-    def __init__(self, session: Session) -> None:
+    account_name: str
+    sort_code: str
+    account_number: str
+
+
+class PaymentRunService:
+    """Proposes, adjusts, cancels and confirms payment runs; owns the snapshot.
+
+    ``cipher``/``storage`` are needed only by ``confirm`` and the downloads
+    (server-side decryption of bank details and content-addressed output
+    files); chunk-1 routes construct the service without them.
+    """
+
+    def __init__(
+        self,
+        session: Session,
+        cipher: FieldCipher | None = None,
+        storage: AttachmentStorage | None = None,
+    ) -> None:
         self._session = session
+        self._cipher = cipher
+        self._storage = storage
         self._audit = AuditService(session)
         self._outbox = OutboxService(session)
 
@@ -830,6 +889,915 @@ class PaymentRunService:
             aggregate_id=str(run.id),
             payload={"document_number": run.document_number},
             deduplication_key=f"payment-run-cancellation:{run.id}",
+        )
+        self._session.flush()
+        return self.get(run.id)
+
+    # -- confirm (R2R-68/69/70) -----------------------------------------------------
+
+    def confirm(
+        self,
+        actor: str | ActorContext,
+        run_id: uuid.UUID,
+        *,
+        request_id: str | None = None,
+    ) -> PaymentRun:
+        """Post the run's payments, BACS file and remittances atomically.
+
+        Lock order: the run row first (serialising concurrent confirms),
+        then purchase invoices, party credits and debit notes, each in id
+        order — the same order ``PaymentService.post`` takes internally, so
+        its re-locks are harmless. A CONFIRMED run returns its existing
+        detail unchanged (idempotent under any key); a CANCELLED run is a
+        409. Any drift between the stored proposal and a re-plan against
+        live remainders aborts with 422 before anything is posted.
+        """
+
+        login, _user_id = _actor_parts(self._session, actor)
+        run = self._lock_run(run_id, login=login)
+        if run.status == "CONFIRMED":
+            return self.get(run.id)
+        if run.status == "CANCELLED":
+            raise ConflictError(
+                "A cancelled payment run cannot be confirmed.",
+                details={"field": "status", "reason": "run_cancelled"},
+            )
+
+        supplier_rows = builtins.list(
+            self._session.execute(
+                select(PaymentRunSupplier)
+                .where(PaymentRunSupplier.run_id == run.id)
+                .order_by(PaymentRunSupplier.supplier_id)
+            )
+            .scalars()
+            .all()
+        )
+        lines_by_row: dict[uuid.UUID, builtins.list[PaymentRunLine]] = {
+            row.id: self._supplier_lines(row.id) for row in supplier_rows
+        }
+        all_lines = [line for row in supplier_rows for line in lines_by_row[row.id]]
+        included_supplier_ids = {
+            row.supplier_id
+            for row in supplier_rows
+            if any(line.included for line in lines_by_row[row.id])
+        }
+        suppliers = self._suppliers_by_id({row.supplier_id for row in supplier_rows})
+
+        # Lock source rows in payments order: invoices -> credits -> DNs.
+        invoice_ids = sorted({line.purchase_invoice_id for line in all_lines}, key=str)
+        invoices: dict[uuid.UUID, PurchaseInvoice] = {}
+        if invoice_ids:
+            invoice_rows = builtins.list(
+                self._session.execute(
+                    select(PurchaseInvoice)
+                    .where(PurchaseInvoice.id.in_(invoice_ids))
+                    .order_by(PurchaseInvoice.id)
+                    .with_for_update()
+                )
+                .scalars()
+                .all()
+            )
+            invoices = {row.id: row for row in invoice_rows}
+        if included_supplier_ids:
+            ordered_suppliers = sorted(included_supplier_ids, key=str)
+            self._session.execute(
+                select(PartyCredit)
+                .where(
+                    PartyCredit.supplier_id.in_(ordered_suppliers),
+                    PartyCredit.party_type == "SUPPLIER",
+                    PartyCredit.status == "OPEN",
+                )
+                .order_by(PartyCredit.id)
+                .with_for_update()
+            ).scalars().all()
+            self._session.execute(
+                select(DebitNote)
+                .where(
+                    DebitNote.supplier_id.in_(ordered_suppliers),
+                    DebitNote.status == "POSTED",
+                )
+                .order_by(DebitNote.id)
+                .with_for_update()
+            ).scalars().all()
+
+        # Live open balances under the locks, for the stale comparison.
+        live_open: dict[uuid.UUID, Decimal] = {}
+        if invoice_ids:
+            allocated_rows = self._session.execute(
+                select(
+                    PaymentAllocation.purchase_invoice_id,
+                    func.coalesce(func.sum(PaymentAllocation.amount), ZERO),
+                )
+                .where(
+                    PaymentAllocation.purchase_invoice_id.in_(invoice_ids),
+                    PaymentAllocation.status == "ACTIVE",
+                )
+                .group_by(PaymentAllocation.purchase_invoice_id)
+            ).all()
+            allocated = {
+                invoice_id: Decimal(str(amount))
+                for invoice_id, amount in allocated_rows
+                if invoice_id is not None
+            }
+            live_open = {
+                invoice_id: round_line_money(
+                    invoices[invoice_id].grand_total - allocated.get(invoice_id, ZERO)
+                )
+                for invoice_id in invoice_ids
+                if invoice_id in invoices
+            }
+
+        # Re-plan every supplier against live remainders and compare.
+        plans: dict[uuid.UUID, SupplierPlan] = {}
+        changed: builtins.list[dict[str, Any]] = []
+        for row in supplier_rows:
+            lines = lines_by_row[row.id]
+            plan = plan_supplier_lines(
+                [
+                    LinePlanInput(
+                        purchase_invoice_id=line.purchase_invoice_id,
+                        adjusted_amount=line.adjusted_amount,
+                        included=line.included,
+                    )
+                    for line in lines
+                ],
+                self._debit_note_pools(row.supplier_id),
+                self._credit_pools(row.supplier_id),
+            )
+            plans[row.id] = plan
+            supplier = suppliers.get(row.supplier_id)
+            supplier_inactive = supplier is None or not supplier.is_active
+            supplier_changed = False
+            for line, planned in zip(lines, plan.lines, strict=True):
+                if not line.included:
+                    continue
+                invoice = invoices.get(line.purchase_invoice_id)
+                reason: str | None = None
+                if invoice is None:
+                    reason = "invoice_missing"
+                elif invoice.status == "VOID":
+                    reason = "invoice_void"
+                elif supplier_inactive:
+                    reason = "supplier_inactive"
+                elif live_open.get(line.purchase_invoice_id) != line.open_balance_at_proposal:
+                    reason = "open_balance_changed"
+                elif (
+                    planned.dn_amount != line.dn_amount
+                    or planned.credit_amount != line.credit_amount
+                    or planned.cash_amount != line.cash_amount
+                ):
+                    reason = "plan_split_changed"
+                if reason is not None:
+                    supplier_changed = True
+                    changed.append(
+                        {
+                            "line_id": str(line.id),
+                            "purchase_invoice_id": str(line.purchase_invoice_id),
+                            "invoice_number": line.invoice_number,
+                            "supplier_id": str(row.supplier_id),
+                            "reason": reason,
+                        }
+                    )
+            if (
+                any(line.included for line in lines)
+                and not supplier_changed
+                and (
+                    plan.total_invoice_amount != row.total_invoice_amount
+                    or plan.total_debit_note_amount != row.total_debit_note_amount
+                    or plan.total_credit_amount != row.total_credit_amount
+                    or plan.total_cash_amount != row.total_cash_amount
+                )
+            ):
+                changed.append(
+                    {
+                        "line_id": None,
+                        "purchase_invoice_id": None,
+                        "invoice_number": None,
+                        "supplier_id": str(row.supplier_id),
+                        "reason": "supplier_totals_changed",
+                    }
+                )
+        if changed:
+            raise UnprocessableError(
+                "The payment run proposal has changed since it was proposed; "
+                "review the changed lines before confirming.",
+                details={
+                    "field": "lines",
+                    "reason": "run_stale",
+                    "changed_lines": changed,
+                },
+            )
+
+        payee_rows = [row for row in supplier_rows if plans[row.id].total_cash_amount > 0]
+        if not payee_rows:
+            raise UnprocessableError(
+                "This payment run has no payments to make.",
+                details={"field": "status", "reason": "no_payments"},
+            )
+
+        # -- pre-checks (nothing posted yet) ------------------------------------
+        settings_row = self._session.get(CompanyAccountingSetting, 1)
+        sun = (settings_row.payment_run_sun or "").strip() if settings_row else ""
+        if re.fullmatch(r"\d{6}", sun) is None:
+            raise UnprocessableError(
+                "A valid six-digit Service User Number (SUN) must be set in "
+                "company accounting settings before a run can be confirmed.",
+                details={
+                    "field": "payment_run_sun",
+                    "reason": "invalid_sun",
+                    "payment_run_sun": sun or None,
+                },
+            )
+        if self._storage is None:
+            raise UnprocessableError(
+                "File storage is unavailable for this request.",
+                details={"field": "file_storage", "reason": "storage_unavailable"},
+            )
+        bank_account = self._session.get(BankAccount, run.bank_account_id)
+        assert bank_account is not None  # FK from propose
+        if not bank_account.is_active:
+            raise UnprocessableError(
+                f"Bank account {bank_account.name!r} is inactive and cannot run payments.",
+                details={
+                    "field": "bank_account_id",
+                    "reason": "inactive_bank_account",
+                    "bank_account_id": str(bank_account.id),
+                },
+            )
+        plain = BankAccountService(self._session, self._cipher).plain_numbers(bank_account)
+        orig_sort = normalise_sort_code(plain["sort_code"])
+        if orig_sort is None:
+            raise UnprocessableError(
+                "The run bank account is missing a usable sort code.",
+                details={
+                    "field": "bank_account_id",
+                    "reason": "invalid_originating_sort_code",
+                    "bank_account_id": str(bank_account.id),
+                },
+            )
+        orig_account = normalise_account_number(plain["account_number"])
+        if orig_account is None:
+            raise UnprocessableError(
+                "The run bank account is missing a usable account number.",
+                details={
+                    "field": "bank_account_id",
+                    "reason": "invalid_originating_account_number",
+                    "bank_account_id": str(bank_account.id),
+                },
+            )
+        method = self._session.execute(
+            select(PaymentMethod).where(PaymentMethod.code == "BACS")
+        ).scalar_one_or_none()
+        if method is None or not method.is_active:
+            raise UnprocessableError(
+                "The BACS payment method is unavailable; run payments cannot be posted.",
+                details={"field": "payment_method_id", "reason": "bacs_method_unavailable"},
+            )
+
+        def _supplier_sort_key(row: PaymentRunSupplier) -> tuple[str, str]:
+            supplier = suppliers.get(row.supplier_id)
+            return (supplier.code if supplier is not None else "", str(row.supplier_id))
+
+        payee_rows_sorted = sorted(payee_rows, key=_supplier_sort_key)
+        bank_rows = self._bank_details_by_supplier({row.supplier_id for row in payee_rows})
+        payee_details: dict[uuid.UUID, _PayeeDetails] = {}
+        problems: builtins.list[dict[str, Any]] = []
+        total_pence = 0
+        for row in payee_rows_sorted:
+            supplier = suppliers.get(row.supplier_id)
+            supplier_problems: builtins.list[str] = []
+            decrypted: dict[str, str | None] = {
+                "account_name": None,
+                "account_number": None,
+                "sort_code": None,
+            }
+            if self._cipher is None:
+                if bank_rows.get(row.supplier_id) is not None:
+                    supplier_problems.append("field_encryption_unavailable")
+            else:
+                decrypted = SupplierBankDetailsService(self._session, self._cipher).decrypt_row(
+                    bank_rows.get(row.supplier_id)
+                )
+            account_name = (decrypted["account_name"] or "").strip()
+            if not account_name:
+                supplier_problems.append("missing_account_name")
+            elif not sanitise_bacs_text(account_name):
+                supplier_problems.append("account_name_not_ascii")
+            if not (decrypted["account_number"] or "").strip():
+                supplier_problems.append("missing_account_number")
+            if not (decrypted["sort_code"] or "").strip():
+                supplier_problems.append("missing_sort_code")
+            dest_sort = normalise_sort_code(decrypted["sort_code"])
+            if (decrypted["sort_code"] or "").strip() and dest_sort is None:
+                supplier_problems.append("invalid_sort_code")
+            dest_account = normalise_account_number(decrypted["account_number"])
+            if (decrypted["account_number"] or "").strip() and dest_account is None:
+                supplier_problems.append("invalid_account_number")
+            try:
+                total_pence += amount_to_pence(plans[row.id].total_cash_amount)
+            except ValueError:
+                supplier_problems.append("amount_exceeds_bacs_limit")
+            if supplier_problems:
+                problems.append(
+                    {
+                        "supplier_id": str(row.supplier_id),
+                        "supplier_code": supplier.code if supplier is not None else None,
+                        "problems": supplier_problems,
+                    }
+                )
+            elif dest_sort is not None and dest_account is not None:
+                payee_details[row.supplier_id] = _PayeeDetails(
+                    account_name=account_name,
+                    sort_code=dest_sort,
+                    account_number=dest_account,
+                )
+        if total_pence > MAX_BACS_PENCE and all(
+            "amount_exceeds_bacs_limit" not in item["problems"] for item in problems
+        ):
+            problems.append(
+                {
+                    "supplier_id": None,
+                    "supplier_code": None,
+                    "problems": ["total_exceeds_bacs_limit"],
+                }
+            )
+        if problems:
+            raise UnprocessableError(
+                "One or more payees cannot be paid by BACS; fix their bank "
+                "details or the amounts and confirm again.",
+                details={
+                    "field": "suppliers",
+                    "reason": "invalid_bank_details",
+                    "suppliers": problems,
+                },
+            )
+
+        for row in payee_rows_sorted:
+            details = payee_details[row.supplier_id]
+            self._audit.record(
+                actor=login,
+                action="payment_run.bank_details_used",
+                entity_type="supplier",
+                entity_id=str(row.supplier_id),
+                after={
+                    "run_id": str(run.id),
+                    "account_name": details.account_name,
+                    "sort_code": mask_account_number(details.sort_code),
+                    "account_number": mask_account_number(details.account_number),
+                },
+                privileged=True,
+                request_id=request_id,
+            )
+
+        profile = self._session.get(CompanyDocumentProfile, 1)
+        originator_name = (
+            sanitise_bacs_text(profile.company_name if profile is not None else "")
+            or sanitise_bacs_text(bank_account.name)
+            or "ORIGINATOR"
+        )
+        confirmed_today = int(
+            self._session.execute(
+                select(func.count())
+                .select_from(PaymentRun)
+                .where(PaymentRun.run_date == run.run_date, PaymentRun.status == "CONFIRMED")
+            ).scalar_one()
+        )
+        serial = f"{run.run_date.timetuple().tm_yday:03d}{(confirmed_today + 1) % 1000:03d}"
+
+        # -- posting through the feature-12 write path ---------------------------
+        payment_service = PaymentService(self._session)
+        payments: dict[uuid.UUID, Payment] = {}
+        stored_shas: builtins.list[str] = []
+        try:
+            for row in sorted(supplier_rows, key=_supplier_sort_key):
+                plan = plans[row.id]
+                lines = lines_by_row[row.id]
+                if plan.total_cash_amount > 0:
+                    inputs: builtins.list[AllocationInput] = []
+                    for line, planned in zip(lines, plan.lines, strict=True):
+                        if not line.included:
+                            continue
+                        for note_id, part_amount in planned.debit_note_parts:
+                            inputs.append(
+                                AllocationInput(
+                                    purchase_invoice_id=line.purchase_invoice_id,
+                                    amount=part_amount,
+                                    debit_note_id=note_id,
+                                )
+                            )
+                        for credit_id, part_amount in planned.credit_parts:
+                            inputs.append(
+                                AllocationInput(
+                                    purchase_invoice_id=line.purchase_invoice_id,
+                                    amount=part_amount,
+                                    party_credit_id=credit_id,
+                                )
+                            )
+                        if planned.cash_amount > 0:
+                            inputs.append(
+                                AllocationInput(
+                                    purchase_invoice_id=line.purchase_invoice_id,
+                                    amount=planned.cash_amount,
+                                )
+                            )
+                    payment = payment_service.post(
+                        actor,
+                        supplier_id=row.supplier_id,
+                        bank_account_id=run.bank_account_id,
+                        payment_method_id=method.id,
+                        amount=plan.total_cash_amount,
+                        allocations=inputs,
+                        document_date=run.run_date,
+                        reference=run.document_number,
+                        source_type="PAYMENT_RUN",
+                        source_document_type="PAYMENT_RUN",
+                        source_document_id=str(run.id),
+                        request_id=request_id,
+                    )
+                    payments[row.id] = payment
+                    row.resulting_payment_id = payment.id
+                    self._link_payment_allocations(login, lines, plan, payment)
+                elif any(line.included for line in lines):
+                    for line, planned in zip(lines, plan.lines, strict=True):
+                        if not line.included:
+                            continue
+                        for note_id, part_amount in planned.debit_note_parts:
+                            result = payment_service.apply_debit_note(
+                                actor,
+                                debit_note_id=note_id,
+                                amount=part_amount,
+                                reason=f"Payment run {run.document_number}",
+                                request_id=request_id,
+                            )
+                            self._session.add(
+                                PaymentRunLineAllocation(
+                                    run_line_id=line.id,
+                                    allocation_id=result.allocation.id,
+                                    source_type="DEBIT_NOTE",
+                                    created_by=login,
+                                    updated_by=login,
+                                )
+                            )
+                        for credit_id, part_amount in planned.credit_parts:
+                            credit_result = payment_service.apply_credit(
+                                actor,
+                                credit_id,
+                                purchase_invoice_id=line.purchase_invoice_id,
+                                amount=part_amount,
+                                request_id=request_id,
+                            )
+                            self._session.add(
+                                PaymentRunLineAllocation(
+                                    run_line_id=line.id,
+                                    allocation_id=credit_result.allocation.id,
+                                    source_type="PARTY_CREDIT",
+                                    created_by=login,
+                                    updated_by=login,
+                                )
+                            )
+                    self._session.flush()
+
+            # -- BACS file from the posted payment rows --------------------------
+            writer = BacsStandard18Writer()
+            payees: builtins.list[BacsPayee] = []
+            for row in payee_rows_sorted:
+                details = payee_details[row.supplier_id]
+                payees.append(
+                    BacsPayee(
+                        supplier_id=str(row.supplier_id),
+                        sort_code=details.sort_code,
+                        account_number=details.account_number,
+                        account_name=details.account_name,
+                        amount=payments[row.id].amount,
+                    )
+                )
+            file_bytes = writer.build(
+                sun=sun,
+                originating_sort_code=orig_sort,
+                originating_account_number=orig_account,
+                originator_name=originator_name,
+                processing_date=run.run_date,
+                reference=run.document_number,
+                payees=payees,
+                serial=serial,
+            )
+            posted_total_pence = sum(
+                amount_to_pence(payments[row.id].amount) for row in payee_rows_sorted
+            )
+            writer.verify(
+                file_bytes,
+                expected_total_pence=posted_total_pence,
+                expected_payment_count=len(payments),
+            )
+            assert self._storage is not None
+            stored = self._storage.store_stream(
+                io.BytesIO(file_bytes), max_bytes=max(1, len(file_bytes))
+            )
+            stored_shas.append(stored.sha256)
+            run.file_name = f"{run.document_number}.txt"
+            run.file_sha256 = stored.sha256
+            run.file_byte_size = stored.byte_size
+
+            # -- remittance advice per supplier with included lines --------------
+            for row in sorted(supplier_rows, key=_supplier_sort_key):
+                lines = lines_by_row[row.id]
+                included_lines = [line for line in lines if line.included]
+                if not included_lines:
+                    continue
+                plan = plans[row.id]
+                supplier = suppliers.get(row.supplier_id)
+                plan_by_invoice = {item.purchase_invoice_id: item for item in plan.lines}
+                remittance_lines = [
+                    RemittanceLine(
+                        invoice_number=line.invoice_number,
+                        document_date=line.document_date,
+                        due_date=line.due_date,
+                        adjusted_amount=line.adjusted_amount,
+                        dn_amount=plan_by_invoice[line.purchase_invoice_id].dn_amount,
+                        credit_amount=plan_by_invoice[line.purchase_invoice_id].credit_amount,
+                        cash_amount=plan_by_invoice[line.purchase_invoice_id].cash_amount,
+                    )
+                    for line in included_lines
+                ]
+                posted_payment = payments.get(row.id)
+                pdf_bytes = render_remittance_pdf(
+                    company_name=profile.company_name if profile is not None else "",
+                    company_address=_address_lines(
+                        profile.address_line1 if profile is not None else None,
+                        profile.address_line2 if profile is not None else None,
+                        profile.city if profile is not None else None,
+                        profile.county if profile is not None else None,
+                        profile.postcode if profile is not None else None,
+                        profile.country_code if profile is not None else None,
+                    ),
+                    run_number=run.document_number,
+                    run_date=run.run_date,
+                    supplier_name=supplier.name if supplier is not None else "",
+                    supplier_address=_address_lines(
+                        supplier.address_line1 if supplier is not None else None,
+                        supplier.address_line2 if supplier is not None else None,
+                        supplier.city if supplier is not None else None,
+                        supplier.county if supplier is not None else None,
+                        supplier.postcode if supplier is not None else None,
+                        supplier.country_code if supplier is not None else None,
+                    ),
+                    lines=remittance_lines,
+                    cash_total=plan.total_cash_amount,
+                    payment_number=posted_payment.document_number
+                    if posted_payment is not None
+                    else None,
+                )
+                stored_pdf = self._storage.store_stream(
+                    io.BytesIO(pdf_bytes), max_bytes=max(1, len(pdf_bytes))
+                )
+                stored_shas.append(stored_pdf.sha256)
+                code = supplier.code if supplier is not None else "supplier"
+                row.remittance_sha256 = stored_pdf.sha256
+                row.remittance_byte_size = stored_pdf.byte_size
+                row.remittance_file_name = f"{run.document_number}-{code}-remittance.pdf"
+                row.updated_by = login
+
+            # -- finalise the run --------------------------------------------------
+            run.status = "CONFIRMED"
+            run.confirmed_at = datetime.now(UTC)
+            run.confirmed_by = login
+            run.total_invoice_amount = round_line_money(
+                sum((plans[row.id].total_invoice_amount for row in supplier_rows), ZERO)
+            )
+            run.total_debit_note_amount = round_line_money(
+                sum((plans[row.id].total_debit_note_amount for row in supplier_rows), ZERO)
+            )
+            run.total_credit_amount = round_line_money(
+                sum((plans[row.id].total_credit_amount for row in supplier_rows), ZERO)
+            )
+            run.total_cash_amount = round_line_money(
+                sum((posted.amount for posted in payments.values()), ZERO)
+            )
+            run.payment_count = len(payments)
+            run.version += 1
+            run.updated_by = login
+            self._session.flush()
+            self._audit.record(
+                actor=login,
+                action="payment_run.confirmed",
+                entity_type="payment_run",
+                entity_id=str(run.id),
+                after={
+                    "document_number": run.document_number,
+                    "status": "CONFIRMED",
+                    "total_cash_amount": str(run.total_cash_amount),
+                    "payment_count": run.payment_count,
+                    "file_name": run.file_name,
+                    "file_sha256": run.file_sha256,
+                },
+                request_id=request_id,
+            )
+            self._outbox.add(
+                event_type="PaymentRunConfirmed",
+                aggregate_type="payment_run",
+                aggregate_id=str(run.id),
+                payload={
+                    "document_number": run.document_number,
+                    "run_date": run.run_date.isoformat(),
+                    "total_cash_amount": str(run.total_cash_amount),
+                    "payment_count": run.payment_count,
+                },
+                deduplication_key=f"payment-run:{run.id}:confirmed",
+            )
+            self._session.flush()
+        except Exception:
+            self._session.rollback()
+            self._delete_blobs_if_unreferenced(stored_shas)
+            raise
+        return self.get(run.id)
+
+    def _link_payment_allocations(
+        self,
+        login: str,
+        lines: builtins.list[PaymentRunLine],
+        plan: SupplierPlan,
+        payment: Payment,
+    ) -> None:
+        """Link each planned DN/credit/cash part to its posted allocation."""
+
+        by_key: dict[tuple[Any, ...], builtins.list[PaymentAllocation]] = {}
+        for allocation in payment.allocations:
+            key = (
+                allocation.purchase_invoice_id,
+                allocation.source_type,
+                allocation.debit_note_id,
+                allocation.party_credit_id,
+                allocation.amount,
+            )
+            by_key.setdefault(key, []).append(allocation)
+        for line, planned in zip(lines, plan.lines, strict=True):
+            if not line.included:
+                continue
+            expected: builtins.list[tuple[Any, ...]] = []
+            for note_id, part_amount in planned.debit_note_parts:
+                expected.append(
+                    (line.purchase_invoice_id, "DEBIT_NOTE", note_id, None, part_amount)
+                )
+            for credit_id, part_amount in planned.credit_parts:
+                expected.append(
+                    (line.purchase_invoice_id, "PARTY_CREDIT", None, credit_id, part_amount)
+                )
+            if planned.cash_amount > 0:
+                expected.append((line.purchase_invoice_id, "CASH", None, None, planned.cash_amount))
+            for key in expected:
+                matches = by_key.get(key)
+                if not matches:  # pragma: no cover - post() bounds guarantee a match
+                    raise RuntimeError("Posted payment allocation missing for a planned part.")
+                allocation = matches.pop(0)
+                self._session.add(
+                    PaymentRunLineAllocation(
+                        run_line_id=line.id,
+                        allocation_id=allocation.id,
+                        source_type=allocation.source_type,
+                        created_by=login,
+                        updated_by=login,
+                    )
+                )
+        self._session.flush()
+
+    def _delete_blobs_if_unreferenced(self, shas: Sequence[str]) -> None:
+        """Delete freshly stored blobs nothing live references (post-rollback).
+
+        Mirrors the worker's report-export cleanup: a fresh session checks
+        the run tables, report exports, attachments and document logos, and
+        only an unreferenced blob is removed. Best-effort — the original
+        exception matters more than a leftover orphan.
+        """
+
+        if not shas or self._storage is None:
+            return
+        try:
+            from app.domains.documents.models import DocumentLogo
+            from app.domains.platform.attachments.models import Attachment
+            from app.domains.reporting.models import ReportExport
+
+            with Session(bind=self._session.get_bind()) as fresh:
+                for sha in dict.fromkeys(shas):
+                    references = int(
+                        fresh.execute(
+                            select(func.count())
+                            .select_from(PaymentRun)
+                            .where(PaymentRun.file_sha256 == sha)
+                        ).scalar_one()
+                    )
+                    references += int(
+                        fresh.execute(
+                            select(func.count())
+                            .select_from(PaymentRunSupplier)
+                            .where(PaymentRunSupplier.remittance_sha256 == sha)
+                        ).scalar_one()
+                    )
+                    references += int(
+                        fresh.execute(
+                            select(func.count())
+                            .select_from(Attachment)
+                            .where(Attachment.sha256 == sha)
+                        ).scalar_one()
+                    )
+                    references += int(
+                        fresh.execute(
+                            select(func.count())
+                            .select_from(ReportExport)
+                            .where(ReportExport.sha256 == sha)
+                        ).scalar_one()
+                    )
+                    references += int(
+                        fresh.execute(
+                            select(func.count())
+                            .select_from(DocumentLogo)
+                            .where(DocumentLogo.sha256 == sha)
+                        ).scalar_one()
+                    )
+                    if references == 0:
+                        self._storage.delete_orphan(sha)
+        except Exception:
+            logger.exception("payment_run_blob_cleanup_failed shas=%s", list(shas))
+
+    # -- downloads (R2R-69) ---------------------------------------------------------
+
+    def _require_storage(self) -> AttachmentStorage:
+        if self._storage is None:
+            raise UnprocessableError(
+                "File storage is unavailable for this request.",
+                details={"field": "file_storage", "reason": "storage_unavailable"},
+            )
+        return self._storage
+
+    def download_file(
+        self,
+        actor: str | ActorContext,
+        run_id: uuid.UUID,
+        *,
+        request_id: str | None = None,
+    ) -> tuple[bytes, str]:
+        """Verified BACS bytes for a confirmed run; audits the download."""
+
+        login, _user_id = _actor_parts(self._session, actor)
+        run = self.get(run_id)
+        if run.status != "CONFIRMED":
+            raise ConflictError(
+                "Only a confirmed payment run has a BACS file.",
+                details={"field": "status", "reason": "run_not_confirmed"},
+            )
+        if not run.file_sha256 or run.file_byte_size is None or not run.file_name:
+            raise ConflictError(
+                "The confirmed run has no stored BACS file.",
+                details={"field": "file_sha256", "reason": "file_missing"},
+            )
+        storage = self._require_storage()
+        if not storage.verify(run.file_sha256, run.file_byte_size):
+            raise ConflictError(
+                "The stored BACS file is missing or corrupt.",
+                details={"field": "file_sha256", "reason": "file_corrupt_or_missing"},
+            )
+        data = storage.read(run.file_sha256)
+        try:
+            BacsStandard18Writer().verify(
+                data,
+                expected_total_pence=amount_to_pence(run.total_cash_amount),
+                expected_payment_count=run.payment_count,
+            )
+        except ValueError as exc:
+            raise ConflictError(
+                "The stored BACS file is missing or corrupt.",
+                details={"field": "file_sha256", "reason": "file_corrupt_or_missing"},
+            ) from exc
+        self._audit.record(
+            actor=login,
+            action="payment_run.file_downloaded",
+            entity_type="payment_run",
+            entity_id=str(run.id),
+            after={
+                "file_name": run.file_name,
+                "file_sha256": run.file_sha256,
+                "file_byte_size": run.file_byte_size,
+            },
+            request_id=request_id,
+        )
+        return data, run.file_name
+
+    def download_remittance(
+        self,
+        actor: str | ActorContext,
+        run_id: uuid.UUID,
+        supplier_id: uuid.UUID,
+        *,
+        request_id: str | None = None,
+    ) -> tuple[bytes, str]:
+        """Verified remittance PDF for one supplier row; audits the download."""
+
+        login, _user_id = _actor_parts(self._session, actor)
+        run = self.get(run_id)
+        row = self._session.execute(
+            select(PaymentRunSupplier).where(
+                PaymentRunSupplier.run_id == run.id,
+                PaymentRunSupplier.supplier_id == supplier_id,
+            )
+        ).scalar_one_or_none()
+        if row is None:
+            raise NotFoundError("Payment run supplier not found.")
+        if (
+            not row.remittance_sha256
+            or row.remittance_byte_size is None
+            or not row.remittance_file_name
+        ):
+            raise ConflictError(
+                "This supplier has no remittance advice for the run.",
+                details={"field": "remittance_sha256", "reason": "remittance_not_available"},
+            )
+        storage = self._require_storage()
+        if not storage.verify(row.remittance_sha256, row.remittance_byte_size):
+            raise ConflictError(
+                "The stored remittance advice is missing or corrupt.",
+                details={"field": "remittance_sha256", "reason": "file_corrupt_or_missing"},
+            )
+        data = storage.read(row.remittance_sha256)
+        self._audit.record(
+            actor=login,
+            action="payment_run.remittance_downloaded",
+            entity_type="payment_run_supplier",
+            entity_id=str(row.id),
+            after={
+                "run_id": str(run.id),
+                "supplier_id": str(supplier_id),
+                "remittance_file_name": row.remittance_file_name,
+                "remittance_sha256": row.remittance_sha256,
+            },
+            request_id=request_id,
+        )
+        return data, row.remittance_file_name
+
+    # -- stand-alone reversal (zero-net allocations) --------------------------------
+
+    def reverse_standalone(
+        self,
+        actor: str | ActorContext,
+        run_id: uuid.UUID,
+        line_id: uuid.UUID,
+        allocation_id: uuid.UUID,
+        *,
+        reason: str,
+        request_id: str | None = None,
+    ) -> PaymentRun:
+        """Reverse one stand-alone allocation a confirmation created (R2R-68).
+
+        Only confirmed runs carry allocations; the allocation must be
+        linked to the named line and be payment-less (zero-net suppliers).
+        The reversal itself is the feature-12 write path.
+        """
+
+        login, _user_id = _actor_parts(self._session, actor)
+        clean_reason = _require_reason(reason)
+        run = self._lock_run(run_id, login=login)
+        if run.status != "CONFIRMED":
+            raise ConflictError(
+                "Stand-alone allocations can only be reversed on a confirmed payment run.",
+                details={"field": "status", "reason": "run_not_confirmed"},
+            )
+        line = self._session.get(PaymentRunLine, line_id)
+        if line is None:
+            raise NotFoundError("Payment run line not found.")
+        supplier_row = self._session.get(PaymentRunSupplier, line.supplier_row_id)
+        if supplier_row is None or supplier_row.run_id != run.id:
+            raise NotFoundError("Payment run line not found.")
+        link = self._session.execute(
+            select(PaymentRunLineAllocation).where(
+                PaymentRunLineAllocation.run_line_id == line.id,
+                PaymentRunLineAllocation.allocation_id == allocation_id,
+            )
+        ).scalar_one_or_none()
+        if link is None:
+            raise NotFoundError("Payment run line allocation not found.")
+        allocation = self._session.get(PaymentAllocation, allocation_id)
+        if allocation is None:
+            raise NotFoundError("Payment allocation not found.")
+        if allocation.payment_id is not None:
+            raise ConflictError(
+                "Only a stand-alone allocation can be reversed here; "
+                "reverse the payment it belongs to instead.",
+                details={"field": "status", "reason": "allocation_not_standalone"},
+            )
+        PaymentService(self._session).reverse_standalone_allocation(
+            actor, allocation_id, reason=clean_reason, request_id=request_id
+        )
+        self._audit.record(
+            actor=login,
+            action="payment_run.standalone_reversed",
+            entity_type="payment_run_line",
+            entity_id=str(line.id),
+            after={
+                "run_id": str(run.id),
+                "allocation_id": str(allocation_id),
+                "source_type": allocation.source_type,
+                "purchase_invoice_id": str(line.purchase_invoice_id),
+            },
+            reason=clean_reason,
+            request_id=request_id,
         )
         self._session.flush()
         return self.get(run.id)
