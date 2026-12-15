@@ -75,14 +75,26 @@
 
 ## Acceptance Criteria
 
-- [ ] Planned POs are a separate aggregate with header and lines only.
-- [ ] The status flow is `DRAFT → APPROVED → ORDERED` plus `CANCELLED`; approval is a separate
+- [x] Planned POs are a separate aggregate with header and lines only.
+- [x] The status flow is `DRAFT → APPROVED → ORDERED` plus `CANCELLED`; approval is a separate
       record.
-- [ ] Release creates exactly one PO at `20 Entered` in the same transaction, snapshots the lines
+- [x] Release creates exactly one PO at `20 Entered` in the same transaction, snapshots the lines
       and links both records.
-- [ ] Repeated release is idempotent and never creates a second PO.
-- [ ] A PO in `10 Planned` cannot be released through this feature.
-- [ ] `on_order` is unchanged by release (it changes at confirm) and is not manually editable.
-- [ ] Released proposals cannot be reopened; cancelling the PO does not reverse the conversion.
-- [ ] UI matches `DESIGN.md`; backend and frontend quality gates pass, including the migration
+- [x] Repeated release is idempotent and never creates a second PO.
+- [x] A PO in `10 Planned` cannot be released through this feature.
+- [x] `on_order` is unchanged by release (it changes at confirm) and is not manually editable.
+- [x] Released proposals cannot be reopened; cancelling the PO does not reverse the conversion.
+- [x] UI matches `DESIGN.md`; backend and frontend quality gates pass, including the migration
       round trip.
+
+## Implementation note (2026-12-15)
+
+Built in three chunks (aggregate + approval → convert + release → frontend).
+Bulk-select conversion on the suggestions worklist creates grouped DRAFTs and
+marks suggestions `CONVERTED`; the real `PlannedPoSuppressor` (DRAFT/APPROVED
+planned POs) replaced the feature-18 stub. Approval syncs back to the planned
+PO from both the screen buttons and lazy reads (the feature-03 services
+commit internally; wrappers adopt/re-lock around that). Release stamps
+PO-line `source_*` through the PO write path, preserved across later PO edits
+(X-27), and links both headers. Migration `20261215_0040`; permission
+catalogue `2026-12-13.10` at build, `.11` after merging feature 20.

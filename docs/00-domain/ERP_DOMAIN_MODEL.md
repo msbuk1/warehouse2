@@ -776,7 +776,7 @@ flowchart LR
 | P2I-21 | Stock ADJUST sets the absolute physical quantity, computes variance, requires a reason code, posts on entry and writes an adjustment log. It has no approval gate; corrections use reversal. | `PROC` |
 | P2I-22 | A stock count is a session, not a direct adjustment: count scope, snapshot of system quantities, counted quantities, variance approval and posting. | `PROC` `DECISION` |
 | P2I-23 | Count sessions have status `DRAFT → COUNTING → SUBMITTED → APPROVED → POSTED`, plus `CANCELLED`. The counter and approver should be different users. | `PROC` |
-| P2I-24 | Count variance posts one ADJUST document per location/warehouse, linked to the count session. Variances cannot be posted without approval. | `PROC` |
+| P2I-24 | Count variance posts one ADJUST document per warehouse (sessions are single-warehouse; locations are lines on the document), linked to the count session. Variances cannot be posted without approval. | `PROC` |
 | P2I-25 | Location capacity limits (weight/volume) are validated on receipt/putaway if configured; exceeding a limit requires override and audit. | `POL` |
 | P2I-26 | Warehouse and location codes are unique and immutable after use; locations can be deactivated but not deleted while they hold stock or history. | `INV` |
 | P2I-35 | Products store net and gross weight in kilograms and unit volume in cubic metres per stocking UoM. Both weights and volume are recorded to three decimal places and are non-negative; gross weight is never less than net weight. A product used in a weight or volume charge must have the relevant value greater than zero. | `INV` |

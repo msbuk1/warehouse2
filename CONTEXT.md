@@ -7,8 +7,8 @@ Do not port its code or copy its documentation as authority.
 
 ## Current status
 
-Features 01–13, 14–18, 27 and 28 are implemented. The rest of the plan (features
-19–26, plus 00 go-live) is not started. Status per feature is tracked in
+Features 01–20, 27 and 28 are implemented. The rest of the plan (features
+21–26, plus 00 go-live) is not started. Status per feature is tracked in
 [`plans/warehouse2-erp-core/REQUIREMENTS.md`](plans/warehouse2-erp-core/REQUIREMENTS.md).
 
 - **Done:**
@@ -208,6 +208,26 @@ Features 01–13, 14–18, 27 and 28 are implemented. The rest of the plan (feat
     19) recording every input, and forecast accuracy vs dispatched shipments
     (`backend/app/domains/planning/`; screens under
     `frontend/src/features/planning/`).
+  - **19 Planned purchase orders and release** — separate P2I aggregate
+    (`DRAFT → APPROVED → ORDERED`, approval as a separate feature-03 record
+    with screen buttons plus lazy sync, auto-approve below threshold), bulk
+    conversion of feature-18 suggestions into grouped DRAFTs (`CONVERTED`
+    plus source links), the real planned-PO suppression wired into suggestion
+    generation, and idempotent transactional release creating exactly one PO
+    at `20 Entered` with line-level source stamps preserved through later PO
+    edits; `on_order` still moves only at confirm
+    (`backend/app/domains/planning/`; screens under
+    `frontend/src/features/planning/`).
+  - **20 Stock counts** — single-warehouse count sessions
+    (`DRAFT → COUNTING → SUBMITTED → APPROVED → POSTED`) with immutable
+    snapshots, blind counting for counters (snapshot hidden until submit or
+    approvers), gross-variance approval with counter-level segregation of
+    duties, expected quantities recomputed per line as of `counted_at` so
+    interim movements survive posting, and one WAC-valued ADJUST document per
+    warehouse through the stock engine to the seeded Inventory / Stock
+    Adjustment Expense accounts (5190)
+    (`backend/app/domains/inventory/counts/`; screens under
+    `frontend/src/features/counts/`).
   - **28 Document designer** — company-level profile (name, address, VAT number, contact,
     PNG/JPG logo) in Settings, plus structured block templates per document type (page
     header/footer, document header/footer, pre-grid, grid, post-grid) with per-element
@@ -218,20 +238,18 @@ Features 01–13, 14–18, 27 and 28 are implemented. The rest of the plan (feat
     the package label renders real shipment/package data (wired at feature 16)
     and the sales-acknowledgement real-data assembler is still to wire
     (`backend/app/domains/documents/`; screens under `frontend/src/features/documents/`).
-  - Dev database is at Alembic head `20261215_0039` (features 13 and 18 built
-    in parallel; 18's migration renumbered after 13's at merge, permission
-    catalogue `2026-12-13.9`).
-- **Next:** the core buy/sell loop plus banking and forecasting are complete.
-  Available now: 19 (planned POs and release, needs 18 — the suggestion
-  handoff), 20 (stock counts, DEC-13 in ADR-0037), 23 (bulk master data
-  import) and 24 (payment runs, needs 13). 21 (reporting) still needs 19 and
-  20; 25 (statements/credit control) needs 21; 22 (query writer) and 26
-  (budgets) need 21; 00 go-live remains last. All decision gates
+  - Dev database is at Alembic head `20261215_0041` (features 19 and 20 built
+    in parallel; 20's migration renumbered after 19's at merge, permission
+    catalogue `2026-12-13.11`).
+- **Next:** reporting (21) is unblocked — every posting slice it reads from
+  (13 banking, 18 forecasting, 19 planned POs, 20 stock counts) is done.
+  Also available: 23 (bulk master data import) and 24 (payment runs, needs
+  13). 25 (statements/credit control), 22 (query writer) and 26 (budgets)
+  all need 21; 00 go-live remains last. All decision gates
   (DEC-01…DEC-33) are now recorded (ADR-0032…0045 closed the remaining ones,
   ADR-0047 covers bank GL sourcing); build order is set by feature
   dependencies alone. Follow-ups remain: the sales-acknowledgement PDF
-  assembler (feature 28), GRN-reversal un-allocation (feature 16 limit), and
-  wiring the planned-PO suppression port when feature 19 lands.
+  assembler (feature 28) and GRN-reversal un-allocation (feature 16 limit).
 - **Canonical requirements:** [`docs/00-domain/ERP_DOMAIN_MODEL.md`](docs/00-domain/ERP_DOMAIN_MODEL.md).
 - **Entry point:** [`docs/README.md`](docs/README.md).
 - **Backend:** [`backend/`](backend/) — FastAPI app with the platform, identity, catalog and

@@ -1,7 +1,7 @@
 # Warehouse 2 ERP Core — Domain Slice Plan
 
 - **Initiative:** `warehouse2-erp-core`
-- **Status:** Features 01–13, 14–18, 27 and 28 are implemented. The remaining features (00, 19–26) are planned, not started.
+- **Status:** Features 01–20, 27 and 28 are implemented. The remaining features (00, 21–26) are planned, not started.
 - **Sources of truth:** [`CONTEXT.md`](../../CONTEXT.md), [`docs/00-domain/ERP_DOMAIN_MODEL.md`](../../docs/00-domain/ERP_DOMAIN_MODEL.md), [`docs/01-requirements/README.md`](../../docs/01-requirements/README.md), ADRs 0001–0047 in [`docs/adr/`](../../docs/adr/).
 - **When this plan and the model disagree:** the model wins. When the model and an ADR disagree, the later ADR wins.
 
@@ -239,8 +239,8 @@ Also required when the OpenAPI contract changes: regenerate the client, typechec
 | 16 | Allocation, picking, packing and shipping | 06A, 06C, 07, 08, 15 | — | Done | Real allocation adapter behind 15's port (sellable lots only), pick/pack/dispatch, COGS at shipment, shipment charges, backorder auto-allocation on receipt, package labels |
 | 17 | Sales invoices, receipts, credit notes and returns | 06A, 06C, 12, 16 | — | Done | Invoice per shipment with quantity_invoiced caps, receipts on 12's aggregate, credit notes to balance-then-credit, RMA stock+credit pairing, write-offs, real credit port for 15, AR aging; DEC-14/15/17/24/28 recorded (ADR-0038/0039/0041/0042/0044) |
 | 18 | Forecasting and reorder suggestions | 04, 07, 09 | — | Done | Forecast per product + warehouse (DEC-12, ADR-0036), ROP with safety stock included (DEC-08, ADR-0035), suggestions; planned-PO suppression port and convert handoff land with 19 |
-| 19 | Planned POs and release | 09, 18 | DEC-30 Recorded | Not started | Separate aggregate; release creates a PO |
-| 20 | Stock counts | 03, 06A, 07 | — | Not started | Count session, approval before posting (DEC-13 recorded, ADR-0037; DEC-30 recorded, ADR-0029), adjustment posting |
+| 19 | Planned POs and release | 09, 18 | DEC-30 Recorded | Done | Separate aggregate; release creates a PO; bulk suggestion conversion, feature-03 approval with lazy sync, real suppressor wired, X-27 line source stamps |
+| 20 | Stock counts | 03, 06A, 07 | — | Done | Count session, approval before posting (DEC-13 recorded, ADR-0037; DEC-30 recorded, ADR-0029), adjustment posting; blind counts, counted-at expected bound, seeded 5190 adjustment-expense role |
 | 21 | Reporting and dashboard | 06, 06A, 07, 11, 12, 13, 17, 18, 19, 20 | — | Not started | Read-only; posted records only; async exports; DEC-15/28 recorded (ADR-0039/0044) |
 | 22 | Query report writer | 01, 03, 21 | — | Not started | Dedicated reporting role; visual + raw SQL; read-only; timeout, row cap, audit |
 | 23 | Bulk master data import | 01, 04, 05, 06C, 14 | — | Not started | Templates, dry run, per-row errors, create/update, import centre; master data only |

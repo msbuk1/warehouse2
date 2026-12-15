@@ -78,12 +78,28 @@
 
 ## Acceptance Criteria
 
-- [ ] A count is a session with an immutable snapshot, counted quantities and a variance approval.
-- [ ] The status flow is `DRAFT → COUNTING → SUBMITTED → APPROVED → POSTED` plus `CANCELLED`.
-- [ ] The counter and approver are different users; blank lines are not treated as zero.
-- [ ] Posting recomputes expected from the snapshot plus movements since the snapshot.
-- [ ] One ADJUST document per location/warehouse is created and linked to the session.
-- [ ] Variance posts at WAC to Inventory and Stock Adjustment Expense through feature 06A.
-- [ ] Posting requires approval and is idempotent; posted counts are immutable.
-- [ ] UI matches `DESIGN.md`; backend and frontend quality gates pass, including the migration
+- [x] A count is a session with an immutable snapshot, counted quantities and a variance approval.
+- [x] The status flow is `DRAFT → COUNTING → SUBMITTED → APPROVED → POSTED` plus `CANCELLED`.
+- [x] The counter and approver are different users; blank lines are not treated as zero.
+- [x] Posting recomputes expected from the snapshot plus movements since the snapshot.
+- [x] One ADJUST document per location/warehouse is created and linked to the session.
+- [x] Variance posts at WAC to Inventory and Stock Adjustment Expense through feature 06A.
+- [x] Posting requires approval and is idempotent; posted counts are immutable.
+- [x] UI matches `DESIGN.md`; backend and frontend quality gates pass, including the migration
       round trip.
+
+## Implementation note (2026-12-15)
+
+Built in two chunks (backend → frontend) with two corrections to the draft
+formula, agreed at plan review: expected quantities are bounded at each
+line's `counted_at` (not at posting), so movements after a line was counted
+are preserved rather than duplicated or resurrected — with a
+snapshot-boundary cross-check that blocks posting ("cancel and recount") when
+the log math does not tie to locked balances; and a lazy-synced approval by a
+counter or the creator syncs back to `COUNTING` instead of stranding the
+session. Posting sits under `inventory:count:execute` (approval is the
+control); one ADJUST document per warehouse (P2I-24 clarified in the model).
+Blind counting is server-enforced through a single presenter. The
+`STOCK_ADJUSTMENT_EXPENSE` role is seeded (account 5190) by the migration.
+Migration `20261215_0041` after merge renumbering; permission catalogue
+`2026-12-13.11`.
