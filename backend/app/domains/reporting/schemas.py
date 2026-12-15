@@ -194,20 +194,154 @@ class BalanceSheetOut(BaseModel):
     meta: BalanceSheetMetaOut
 
 
+# ---------------------------------------------------------------------------
+# Aged AR/AP + VAT return (feature 21, chunk 2)
+# ---------------------------------------------------------------------------
+
+
+class AgedBucketFields(BaseModel):
+    """Bucket sums shared by aged rows, control totals and grand totals."""
+
+    current: Decimal
+    days_1_30: Decimal
+    days_31_60: Decimal
+    days_61_90: Decimal
+    days_91_120: Decimal
+    over_120: Decimal
+    total: Decimal
+
+
+class AgedRowOut(AgedBucketFields):
+    model_config = ConfigDict(from_attributes=True)
+
+    control_account_id: uuid.UUID | None
+    control_account_code: str | None
+    control_account_name: str | None
+    party_id: uuid.UUID
+    party_code: str | None
+    party_name: str | None
+    nearest_due_date: date | None
+    invoice_count: int
+
+
+class AgedControlTotalOut(AgedBucketFields):
+    model_config = ConfigDict(from_attributes=True)
+
+    control_account_id: uuid.UUID | None
+    control_account_code: str | None
+    control_account_name: str | None
+    invoice_count: int
+
+
+class BucketTotalsOut(AgedBucketFields):
+    model_config = ConfigDict(from_attributes=True)
+
+
+class ReconciliationControlOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    control_account_id: uuid.UUID
+    control_account_code: str | None
+    control_account_name: str | None
+    aged_total: Decimal
+    tb_balance: Decimal
+    difference: Decimal
+    unapplied_credit: Decimal
+    debit_notes: Decimal
+    residual_other: Decimal
+
+
+class ReconciliationOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    as_of: date
+    tie_claimed: bool
+    per_control: list[ReconciliationControlOut]
+    grand_aged_total: Decimal
+    grand_tb_balance: Decimal
+    grand_difference: Decimal
+    grand_unapplied_credit: Decimal
+    grand_debit_notes: Decimal
+    grand_residual_other: Decimal
+
+
+class AgedMetaOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    report_key: str
+    as_of: date
+    null_due_count: int
+    no_control_count: int
+    semantics_note: str
+    tie_claimed: bool
+
+
+class AgedReceivablesOut(BaseModel):
+    data: list[AgedRowOut]
+    pagination: PageMeta
+    control_totals: list[AgedControlTotalOut]
+    grand_total_buckets: BucketTotalsOut
+    reconciliation: ReconciliationOut
+    meta: AgedMetaOut
+
+
+class AgedPayablesOut(BaseModel):
+    data: list[AgedRowOut]
+    pagination: PageMeta
+    control_totals: list[AgedControlTotalOut]
+    grand_total_buckets: BucketTotalsOut
+    reconciliation: ReconciliationOut
+    meta: AgedMetaOut
+
+
+class VatReturnOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    from_date: date
+    to_date: date
+    due_date: date
+    box1: Decimal
+    box2: Decimal
+    box3: Decimal
+    box4: Decimal
+    box5: Decimal
+    box6: Decimal
+    box7: Decimal
+    box8: Decimal
+    box9: Decimal
+    is_repayment: bool
+    box5_label: str
+    sales_output_vat: Decimal
+    credit_note_output_vat: Decimal
+    purchase_input_vat: Decimal
+    debit_note_input_vat: Decimal
+    box6_net_raw: Decimal
+    box7_net_raw: Decimal
+
+
 __all__ = [
+    "AgedControlTotalOut",
+    "AgedMetaOut",
+    "AgedPayablesOut",
+    "AgedReceivablesOut",
+    "AgedRowOut",
     "BalanceSheetBucketTotalOut",
     "BalanceSheetMetaOut",
     "BalanceSheetOut",
     "BalanceSheetRowOut",
     "BalanceSheetTotalsOut",
+    "BucketTotalsOut",
     "ProfitLossBucketTotalOut",
     "ProfitLossMetaOut",
     "ProfitLossOut",
     "ProfitLossRowOut",
     "ProfitLossTotalsOut",
+    "ReconciliationControlOut",
+    "ReconciliationOut",
     "TrialBalanceBucketTotalOut",
     "TrialBalanceMetaOut",
     "TrialBalanceOut",
     "TrialBalanceRowOut",
     "TrialBalanceTotalsOut",
+    "VatReturnOut",
 ]

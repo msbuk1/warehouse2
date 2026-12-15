@@ -1,6 +1,6 @@
-"""GL financial report routes (feature 21, chunk 1).
+"""GL financial report routes (feature 21, chunks 1-2).
 
-All three reports are scoped ``reports:financial:view``. They are
+All reports are scoped ``reports:financial:view``. They are
 read-only except for the audit row: every run records
 ``report.financial_run`` and the **route commits the session afterwards**
 (GET handlers must commit for the audit row to persist; the service
@@ -30,21 +30,31 @@ from app.core.db import get_db
 from app.core.errors import UnprocessableError
 from app.domains.finance.ledger.service import FiscalCalendarService
 from app.domains.platform.audit import AuditService
+from app.domains.reporting.aged import AgedReportService
 from app.domains.reporting.gl_reports import GlFinancialReportService
 from app.domains.reporting.schemas import (
+    AgedControlTotalOut,
+    AgedMetaOut,
+    AgedPayablesOut,
+    AgedReceivablesOut,
+    AgedRowOut,
     BalanceSheetMetaOut,
     BalanceSheetOut,
     BalanceSheetRowOut,
     BalanceSheetTotalsOut,
+    BucketTotalsOut,
     ProfitLossMetaOut,
     ProfitLossOut,
     ProfitLossRowOut,
     ProfitLossTotalsOut,
+    ReconciliationOut,
     TrialBalanceMetaOut,
     TrialBalanceOut,
     TrialBalanceRowOut,
     TrialBalanceTotalsOut,
+    VatReturnOut,
 )
+from app.domains.reporting.vat import compute_vat_return
 
 router = APIRouter(prefix="/reports/financial", tags=["reports"])
 
@@ -221,6 +231,116 @@ def balance_sheet(
             "page": paging.page,
             "page_size": paging.page_size,
         },
+    )
+    return response
+
+
+# ---------------------------------------------------------------------------
+# Aged AR/AP + VAT return (feature 21, chunk 2)
+# ---------------------------------------------------------------------------
+
+
+def _aged_response(
+    session: Session,
+    actor: ActorContext,
+    *,
+    report_key: str,
+    as_of: date,
+    paging: PaginationParams,
+    receivables: bool,
+) -> Any:
+    service = AgedReportService(session)
+    result = (
+        service.aged_receivables(as_of=as_of) if receivables else service.aged_payables(as_of=as_of)
+    )
+    page_rows = result.rows[paging.offset : paging.offset + paging.limit]
+    response_model = AgedReceivablesOut if receivables else AgedPayablesOut
+    response = response_model(
+        data=[AgedRowOut.model_validate(row) for row in page_rows],
+        pagination=_page_meta(paging, len(result.rows)),
+        control_totals=[AgedControlTotalOut.model_validate(c) for c in result.control_totals],
+        grand_total_buckets=BucketTotalsOut.model_validate(result.grand_total_buckets),
+        reconciliation=ReconciliationOut.model_validate(result.reconciliation),
+        meta=AgedMetaOut.model_validate(result.meta),
+    )
+    _audit_and_commit(
+        session,
+        actor,
+        report_key,
+        {
+            "as_of": as_of,
+            "page": paging.page,
+            "page_size": paging.page_size,
+        },
+    )
+    return response
+
+
+@router.get("/aged-receivables", response_model=AgedReceivablesOut, summary="Aged receivables")
+def aged_receivables(
+    session: Annotated[Session, Depends(get_db)],
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
+    _permission: Annotated[PermissionScope, Depends(require_permission("reports:financial:view"))],
+    paging: Annotated[PaginationParams, Depends(pagination)],
+    as_of: Annotated[date | None, Query()] = None,
+) -> AgedReceivablesOut:
+    resolved_as_of = as_of or date.today()
+    return _aged_response(  # type: ignore[no-any-return]
+        session,
+        actor,
+        report_key="aged_receivables",
+        as_of=resolved_as_of,
+        paging=paging,
+        receivables=True,
+    )
+
+
+@router.get("/aged-payables", response_model=AgedPayablesOut, summary="Aged payables")
+def aged_payables(
+    session: Annotated[Session, Depends(get_db)],
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
+    _permission: Annotated[PermissionScope, Depends(require_permission("reports:financial:view"))],
+    paging: Annotated[PaginationParams, Depends(pagination)],
+    as_of: Annotated[date | None, Query()] = None,
+) -> AgedPayablesOut:
+    resolved_as_of = as_of or date.today()
+    return _aged_response(  # type: ignore[no-any-return]
+        session,
+        actor,
+        report_key="aged_payables",
+        as_of=resolved_as_of,
+        paging=paging,
+        receivables=False,
+    )
+
+
+@router.get("/vat-return", response_model=VatReturnOut, summary="VAT return")
+def vat_return(
+    session: Annotated[Session, Depends(get_db)],
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
+    _permission: Annotated[PermissionScope, Depends(require_permission("reports:financial:view"))],
+    from_date: Annotated[date | None, Query(alias="from")] = None,
+    to_date: Annotated[date | None, Query(alias="to")] = None,
+) -> VatReturnOut:
+    resolved_from = from_date
+    resolved_to = to_date
+    if resolved_from is None or resolved_to is None:
+        today = date.today()
+        period = FiscalCalendarService(session).period_containing(today)
+        if period is None:
+            raise UnprocessableError(
+                "There is no current fiscal period for today; supply from and to explicitly.",
+                details={"field": "from"},
+            )
+        resolved_from = resolved_from if resolved_from is not None else period.start_date
+        resolved_to = resolved_to if resolved_to is not None else period.end_date
+    result = compute_vat_return(session, resolved_from, resolved_to)
+    response = VatReturnOut.model_validate(result)
+    _audit_and_commit(
+        session,
+        actor,
+        "vat_return",
+        {"from_date": resolved_from, "to_date": resolved_to},
     )
     return response
 
