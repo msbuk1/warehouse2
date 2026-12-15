@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import date as date_type
+from datetime import datetime
 from decimal import Decimal
 from typing import Literal
 
@@ -168,7 +169,132 @@ class StatementRunOut(BaseModel):
     counts: StatementCountsOut
 
 
+# ---------------------------------------------------------------------------
+# Disputes, promises and account history (chunk 3)
+# ---------------------------------------------------------------------------
+
+
+class DisputeCreateRequest(BaseModel):
+    """Open a dispute against a sales invoice (R2R-74)."""
+
+    reason: str = Field(min_length=1)
+
+
+class DisputeCloseRequest(BaseModel):
+    """Close a dispute with its outcome (trimmed, at least 3 chars)."""
+
+    outcome: str = Field(min_length=1)
+
+
+class DisputeOut(BaseModel):
+    """One invoice dispute as returned by the API."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    sales_invoice_id: uuid.UUID
+    status: str
+    reason: str
+    outcome: str | None = None
+    opened_by: str
+    opened_at: datetime
+    closed_by: str | None = None
+    closed_at: datetime | None = None
+    created_at: datetime
+    updated_at: datetime
+
+
+class PromiseCreateRequest(BaseModel):
+    """Record a promise to pay for a customer (R2R-74)."""
+
+    promised_date: date_type
+    amount: Decimal = Field(gt=0)
+    note: str | None = Field(default=None, max_length=1000)
+
+
+class PromiseCancelRequest(BaseModel):
+    """Cancel an active promise; a reason is required."""
+
+    reason: str = Field(min_length=1)
+
+
+class PromiseBreakRequest(BaseModel):
+    """Manually break an active promise; the reason is optional."""
+
+    reason: str | None = Field(default=None, max_length=1000)
+
+
+class PromiseOut(BaseModel):
+    """One promise to pay; ``is_overdue`` is computed, never stored."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    customer_id: uuid.UUID
+    promised_date: date_type
+    amount: Decimal
+    note: str | None = None
+    status: str
+    fulfilled_at: datetime | None = None
+    fulfilled_by: str | None = None
+    broken_at: datetime | None = None
+    broken_by: str | None = None
+    broken_reason: str | None = None
+    cancelled_at: datetime | None = None
+    cancelled_by: str | None = None
+    cancel_reason: str | None = None
+    is_overdue: bool = False
+    created_by: str
+    updated_by: str
+    created_at: datetime
+    updated_at: datetime
+
+
+class AccountHistoryEntryOut(BaseModel):
+    """One merged account-history entry (chunk 3).
+
+    ``kind`` is one of statement/reminder/dispute/promise/hold; the
+    kind-specific fields are populated only for their own kind and are
+    ``None`` otherwise.
+    """
+
+    kind: Literal["statement", "reminder", "dispute", "promise", "hold"]
+    occurred_at: datetime
+    id: str
+    title: str | None = None
+    status: str | None = None
+    # Statement fields.
+    period_from: date_type | None = None
+    period_to: date_type | None = None
+    version: int | None = None
+    closing_balance: Decimal | None = None
+    # Reminder fields.
+    step_days_overdue: int | None = None
+    interval_days: int | None = None
+    # Dispute fields.
+    sales_invoice_id: uuid.UUID | None = None
+    reason: str | None = None
+    outcome: str | None = None
+    opened_at: datetime | None = None
+    closed_at: datetime | None = None
+    # Promise fields.
+    promised_date: date_type | None = None
+    amount: Decimal | None = None
+    note: str | None = None
+    # Hold fields (from the partners audit stream).
+    action: str | None = None
+    actor: str | None = None
+
+
 __all__: list[str] = [
+    "AccountHistoryEntryOut",
+    "DisputeCloseRequest",
+    "DisputeCreateRequest",
+    "DisputeOut",
+    "PromiseBreakRequest",
+    "PromiseCancelRequest",
+    "PromiseCreateRequest",
+    "PromiseOut",
     "StatementAgeingOut",
     "StatementCountsOut",
     "StatementDetailOut",

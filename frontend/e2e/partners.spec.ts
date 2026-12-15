@@ -290,6 +290,10 @@ async function mockSuppliers(page: Page, capture: SupplierMockCapture) {
 interface CustomerMockCapture {
   patchBody: Record<string, unknown> | null;
   patchCount: number;
+  holdBody: Record<string, unknown> | null;
+  holdCount: number;
+  unholdBody: Record<string, unknown> | null;
+  unholdCount: number;
 }
 
 async function mockCustomers(
@@ -310,6 +314,30 @@ async function mockCustomers(
       const id = url.pathname.split("/").pop();
       const found = id === CUSTOMER_ID ? record : record;
       return json(route, found, 200, '"1"');
+    }
+    if (
+      request.method() === "POST" &&
+      url.pathname === `/api/v1/customers/${CUSTOMER_ID}/hold`
+    ) {
+      const body = request.postDataJSON() as Record<string, unknown>;
+      if (options?.capture) {
+        options.capture.holdBody = body;
+        options.capture.holdCount += 1;
+      }
+      record.credit_hold = true;
+      return json(route, record, 200, '"2"');
+    }
+    if (
+      request.method() === "POST" &&
+      url.pathname === `/api/v1/customers/${CUSTOMER_ID}/unhold`
+    ) {
+      const body = request.postDataJSON() as Record<string, unknown>;
+      if (options?.capture) {
+        options.capture.unholdBody = body;
+        options.capture.unholdCount += 1;
+      }
+      record.credit_hold = false;
+      return json(route, record, 200, '"3"');
     }
     if (request.method() === "PATCH") {
       const body = request.postDataJSON() as Record<string, unknown>;
@@ -445,9 +473,17 @@ test("bank edit button is absent without banking:edit", async ({ page }) => {
   await expect(page.getByRole("button", { name: "[ REVEAL ]" })).toBeVisible();
 });
 
-test("customer form shows credit limit and hold toggle", async ({ page }) => {
-  await mockSession(page, EDIT_PERMISSIONS);
-  await mockCustomers(page);
+test("customer form shows credit limit and hold commands", async ({ page }) => {
+  const capture: CustomerMockCapture = {
+    patchBody: null,
+    patchCount: 0,
+    holdBody: null,
+    holdCount: 0,
+    unholdBody: null,
+    unholdCount: 0,
+  };
+  await mockSession(page, [...EDIT_PERMISSIONS, "partners:customer:hold"]);
+  await mockCustomers(page, { capture });
   await mockPaymentTerms(page);
   await mockCustomerGroups(page);
 
@@ -461,17 +497,64 @@ test("customer form shows credit limit and hold toggle", async ({ page }) => {
   await expect(
     page.getByText("Blocks new order acknowledgements"),
   ).toBeVisible();
-  await expect(page.locator("#customer-credit-hold")).not.toBeChecked();
+  // Read-only hold status pill; no editable checkbox any more.
+  await expect(page.getByTestId("customer-credit-hold-status")).toContainText(
+    "CLEAR",
+  );
+  await expect(page.locator("#customer-credit-hold")).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "[ PLACE HOLD ]" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "[ LIFT HOLD ]" }),
+  ).toHaveCount(0);
 
-  await page.locator("#customer-credit-hold").check();
-  await expect(page.locator("#customer-credit-hold")).toBeChecked();
-  await expect(page.getByText("[ ON HOLD ]").first()).toBeVisible();
+  await page.getByRole("button", { name: "[ PLACE HOLD ]" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(
+    dialog.getByRole("heading", { name: "PLACE CREDIT HOLD" }),
+  ).toBeVisible();
+
+  // Reasons under 3 characters are refused client-side (no POST).
+  await dialog.locator("input").fill("ab");
+  await dialog.getByRole("button", { name: "[ PLACE HOLD ]" }).click();
+  await expect(dialog.getByText("A REASON OF AT LEAST 3 CHARACTERS IS REQUIRED.")).toBeVisible();
+  expect(capture.holdCount).toBe(0);
+
+  await dialog.locator("input").fill("Overdue beyond terms.");
+  await dialog.getByRole("button", { name: "[ PLACE HOLD ]" }).click();
+  await expect.poll(() => capture.holdCount).toBe(1);
+  expect(capture.holdBody).toMatchObject({ reason: "Overdue beyond terms." });
+  await expect(dialog).toBeHidden();
+  await expect(page.getByTestId("customer-credit-hold-status")).toContainText(
+    "ON HOLD",
+  );
+  await expect(
+    page.getByRole("button", { name: "[ LIFT HOLD ]" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "[ PLACE HOLD ]" }),
+  ).toHaveCount(0);
+
+  // Saving the form never sends credit_hold in the PATCH body.
+  await page.locator("#customer-name").fill("Northwind Traders Ltd");
+  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await expect.poll(() => capture.patchBody).not.toBeNull();
+  expect(capture.patchBody).not.toHaveProperty("credit_hold");
+  await expect(page).toHaveURL(/\/master-data\/customers$/);
 });
 
 test("editing a customer with a 4dp credit limit shows 2dp and saves unchanged limit", async ({
   page,
 }) => {
-  const capture: CustomerMockCapture = { patchBody: null, patchCount: 0 };
+  const capture: CustomerMockCapture = {
+    patchBody: null,
+    patchCount: 0,
+    holdBody: null,
+    holdCount: 0,
+    unholdBody: null,
+    unholdCount: 0,
+  };
   await mockSession(page, EDIT_PERMISSIONS);
   await mockCustomers(page, { creditLimit: "5000.0000", capture });
   await mockPaymentTerms(page);
@@ -488,6 +571,7 @@ test("editing a customer with a 4dp credit limit shows 2dp and saves unchanged l
     name: "Northwind Traders Ltd",
     credit_limit: "5000.00",
   });
+  expect(capture.patchBody).not.toHaveProperty("credit_hold");
   await expect(page).toHaveURL(/\/master-data\/customers$/);
 });
 

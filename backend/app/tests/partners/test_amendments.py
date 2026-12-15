@@ -25,7 +25,7 @@ from app.tests.masterdata_helpers import (
     idempotency_headers,
 )
 
-ADDRESS = {
+ADDRESS: dict[str, Any] = {
     "address_line1": "1 High Street",
     "address_line2": "Unit 2",
     "city": "Leeds",

@@ -172,7 +172,6 @@ export const customerSchema = z.object({
   paymentTermId: z.string(),
   customerGroupId: z.string(),
   creditLimit: creditLimitField(),
-  creditHold: z.boolean(),
   currency: currencyField(),
   vatRegistrationNumber: optionalText("VAT REGISTRATION NUMBER", 50),
   taxStatus: optionalText("TAX STATUS", 50),

@@ -24,10 +24,12 @@ import { LookupField } from "@/components/ui/lookup-field";
 import { Panel, PanelBody, PanelHead } from "@/components/ui/panel";
 import { StatusPill } from "@/components/ui/status-pill";
 import { useToast } from "@/components/ui/toast";
+import { ReasonDialog } from "@/features/ledger/reason-dialog";
 import {
   createCustomer,
   deactivateCustomer,
   maskedBankLabel,
+  setCustomerCreditHold,
   updateCustomer,
   type CustomerGroupOut,
   type CustomerOut,
@@ -56,6 +58,8 @@ export interface CustomerFormPageProps {
   canEditPostingAccounts?: boolean;
   /** documents:design:edit — gates the party acknowledgement design section. */
   canDesignDocuments?: boolean;
+  /** partners:customer:hold — gates the credit-hold place/lift buttons. */
+  canHoldCustomer?: boolean;
 }
 
 const EMPTY_VALUES: CustomerFormValues = {
@@ -65,7 +69,6 @@ const EMPTY_VALUES: CustomerFormValues = {
   paymentTermId: "",
   customerGroupId: "",
   creditLimit: "0.00",
-  creditHold: false,
   currency: "GBP",
   vatRegistrationNumber: "",
   taxStatus: "",
@@ -89,7 +92,6 @@ function toFormValues(customer: CustomerOut): CustomerFormValues {
     paymentTermId: customer.payment_term_id ?? "",
     customerGroupId: customer.customer_group_id ?? "",
     creditLimit: normalizeMoney2dp(customer.credit_limit),
-    creditHold: customer.credit_hold,
     currency: customer.currency,
     vatRegistrationNumber: customer.vat_registration_number ?? "",
     taxStatus: customer.tax_status ?? "",
@@ -170,6 +172,7 @@ export function CustomerFormPage({
   canViewPostingAccounts,
   canEditPostingAccounts,
   canDesignDocuments = false,
+  canHoldCustomer = false,
 }: CustomerFormPageProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -181,6 +184,8 @@ export function CustomerFormPage({
   const [customerGroupPickerOpen, setCustomerGroupPickerOpen] = useState(false);
   const [deactivateOpen, setDeactivateOpen] = useState(false);
   const [deactivateError, setDeactivateError] = useState<string | null>(null);
+  const [holdDialogOpen, setHoldDialogOpen] = useState(false);
+  const [holdError, setHoldError] = useState<string | null>(null);
 
   const customerQuery = useQuery({
     ...customerQueryOptions(customerId ?? ""),
@@ -213,7 +218,6 @@ export function CustomerFormPage({
   });
 
   const isActive = useWatch({ control, name: "isActive" });
-  const creditHold = useWatch({ control, name: "creditHold" });
   const creditLimit = useWatch({ control, name: "creditLimit" });
   const selectedPaymentTermId = useWatch({ control, name: "paymentTermId" });
   const selectedCustomerGroupId = useWatch({
@@ -222,6 +226,9 @@ export function CustomerFormPage({
   });
   const selectedVatCodeId = useWatch({ control, name: "vatCodeId" });
   const customer = customerQuery.data?.data;
+  // Credit hold is server-owned state (changed only via the hold/unhold
+  // commands with a reason), read from the loaded record, never the form.
+  const creditHold = customer?.credit_hold ?? false;
 
   const selectedPaymentTerm = (paymentTermsQuery.data?.data ?? []).find(
     (term) => term.id === selectedPaymentTermId,
@@ -262,7 +269,6 @@ export function CustomerFormPage({
         default_bank_account_id: values.defaultBankAccountId || null,
         payment_term_id: values.paymentTermId || null,
         credit_limit: normalizeMoney2dp(values.creditLimit),
-        credit_hold: values.creditHold,
         currency: values.currency,
         vat_registration_number: values.vatRegistrationNumber.trim() || null,
         tax_status: values.taxStatus.trim() || null,
@@ -339,6 +345,36 @@ export function CustomerFormPage({
       );
     },
   });
+
+  const creditHoldMutation = useMutation({
+    mutationFn: (reason: string) => {
+      if (!customerId) {
+        throw new Error("NO CUSTOMER SELECTED.");
+      }
+      return setCustomerCreditHold(customerId, !creditHold, reason.trim());
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["partners", "customers"] });
+      void queryClient.invalidateQueries({ queryKey: ["partners", "customer"] });
+      showToast(creditHold ? "CREDIT HOLD LIFTED." : "CREDIT HOLD PLACED.");
+      setHoldDialogOpen(false);
+      setHoldError(null);
+    },
+    onError: (error) => {
+      setHoldError(
+        apiErrorMessage(error, "THE CREDIT HOLD COULD NOT BE CHANGED."),
+      );
+    },
+  });
+
+  const confirmCreditHold = (reason: string) => {
+    if (reason.trim().length < 3) {
+      setHoldError("A REASON OF AT LEAST 3 CHARACTERS IS REQUIRED.");
+      return;
+    }
+    setHoldError(null);
+    creditHoldMutation.mutate(reason.trim());
+  };
 
   const onSubmit = handleSubmit((values) => {
     setFormError(null);
@@ -627,21 +663,31 @@ export function CustomerFormPage({
                 </Field>
                 <Field
                   label="CREDIT HOLD"
-                  htmlFor="customer-credit-hold"
+                  htmlFor="customer-credit-hold-status"
                   hint="Blocks new order acknowledgements"
                 >
-                  <label
-                    className="check-control"
-                    htmlFor="customer-credit-hold"
-                  >
-                    <input
-                      id="customer-credit-hold"
-                      type="checkbox"
-                      disabled={!canEdit}
-                      {...register("creditHold")}
-                    />
-                    <span>{creditHold ? "ON HOLD" : "CLEAR"}</span>
-                  </label>
+                  <div className="form-actions-inline">
+                    <span
+                      id="customer-credit-hold-status"
+                      data-testid="customer-credit-hold-status"
+                    >
+                      <StatusPill tone={creditHold ? "danger" : "success"}>
+                        {creditHold ? "ON HOLD" : "CLEAR"}
+                      </StatusPill>
+                    </span>
+                    {editing && canHoldCustomer ? (
+                      <Button
+                        type="button"
+                        disabled={creditHoldMutation.isPending}
+                        onClick={() => {
+                          setHoldError(null);
+                          setHoldDialogOpen(true);
+                        }}
+                      >
+                        {creditHold ? "[ LIFT HOLD ]" : "[ PLACE HOLD ]"}
+                      </Button>
+                    ) : null}
+                  </div>
                 </Field>
                 <Field
                   label="DEFAULT COMPANY BANK ACCOUNT"
@@ -931,6 +977,28 @@ export function CustomerFormPage({
           setCustomerGroupPickerOpen(false);
         }}
         onClose={() => setCustomerGroupPickerOpen(false)}
+      />
+
+      <ReasonDialog
+        open={holdDialogOpen}
+        title={creditHold ? "LIFT CREDIT HOLD" : "PLACE CREDIT HOLD"}
+        subject={
+          customer
+            ? `${customer.code} · ${customer.name}`
+            : undefined
+        }
+        note="A REASON OF AT LEAST 3 CHARACTERS IS REQUIRED AND IS AUDITED."
+        confirmLabel={creditHold ? "[ LIFT HOLD ]" : "[ PLACE HOLD ]"}
+        busyLabel="[ WORKING ... ]"
+        busy={creditHoldMutation.isPending}
+        error={holdError}
+        onConfirm={confirmCreditHold}
+        onClose={() => {
+          if (!creditHoldMutation.isPending) {
+            setHoldDialogOpen(false);
+            setHoldError(null);
+          }
+        }}
       />
 
       <ConfirmDialog

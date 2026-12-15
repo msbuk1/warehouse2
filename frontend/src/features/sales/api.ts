@@ -4,7 +4,9 @@ import {
   apiRequestWithMeta,
   type ApiResult,
 } from "@/lib/api/client";
-import type { CustomerOut } from "@/features/partners/api";
+// Credit hold moved to the partners client (feature 25 chunk 3); the
+// re-export keeps existing sales imports unchanged.
+export { setCustomerCreditHold } from "@/features/partners/api";
 
 /**
  * Hand-written client for feature 15 (sales orders). Types mirror
@@ -379,19 +381,3 @@ export function closeShortSalesOrder(
   );
 }
 
-/**
- * Customer credit hold (O2C-24, `partners:customer:hold`). The routes
- * live under the sales prefix but write through the partners write
- * path; the response is the updated customer record.
- */
-export function setCustomerCreditHold(
-  customerId: string,
-  hold: boolean,
-  reason: string,
-): Promise<ApiResult<CustomerOut>> {
-  const action = hold ? "hold" : "unhold";
-  return apiMutationWithMeta<CustomerOut>(
-    `${BASE}/customers/${customerId}/${action}`,
-    { method: "POST", body: { reason } },
-  );
-}

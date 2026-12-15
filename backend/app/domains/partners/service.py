@@ -1185,6 +1185,12 @@ class CustomerService:
         is_active: bool = True,
         request_id: str | None = None,
     ) -> Customer:
+        if credit_hold:
+            raise UnprocessableError(
+                "Credit hold cannot be set when creating a customer; "
+                "use POST /api/v1/customers/{id}/hold with a reason.",
+                details={"field": "credit_hold"},
+            )
         normalised = _normalise_code(code, field="code")
         clean_name = _text(name, field="name", max_length=200)
         self._require_payment_term(payment_term_id)
@@ -1264,6 +1270,13 @@ class CustomerService:
         request_id: str | None = None,
     ) -> Customer:
         customer = self.get(customer_id)
+        if credit_hold is not None and credit_hold != customer.credit_hold:
+            raise UnprocessableError(
+                "Credit hold cannot be changed via customer update; "
+                "use POST /api/v1/customers/{id}/hold or "
+                "POST /api/v1/customers/{id}/unhold with a reason.",
+                details={"field": "credit_hold"},
+            )
         before = self._snapshot(customer)
         _check_code_immutable(customer.code, code, label="Customer")
         if name is not None:

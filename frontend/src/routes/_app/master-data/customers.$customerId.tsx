@@ -44,6 +44,7 @@ function EditCustomerRoute() {
         session,
         "documents:design:edit",
       )}
+      canHoldCustomer={auth.hasPermission(session, "partners:customer:hold")}
     />
   );
 }
