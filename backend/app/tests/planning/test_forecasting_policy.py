@@ -250,6 +250,29 @@ def test_P2I_04_modes_do_not_mix_silently(
     )
     assert manual_again["planning_method"] == "MANUAL"
     assert _decimal(manual_again["reorder_point"]) == Decimal("30")
+    assert _decimal(manual_again["effective_reorder_point"]) == Decimal("30")
+    assert manual_again["rop_flags"] == []
+
+    # CALCULATED with a lead time but no forecast: effective is null and
+    # flagged NO_FORECAST (never silently mixed with the old manual point).
+    calculated_again = _patch_ok(
+        admin_client,
+        link_id=link["id"],
+        version=manual_again["version"],
+        payload={"planning_method": "CALCULATED"},
+    )
+    assert calculated_again["effective_reorder_point"] is None
+    assert calculated_again["rop_flags"] == ["NO_FORECAST"]
+
+    # CALCULATED without a lead time is flagged NO_LEAD_TIME instead.
+    no_lead = _patch_ok(
+        admin_client,
+        link_id=link["id"],
+        version=calculated_again["version"],
+        payload={"lead_time_days": None},
+    )
+    assert no_lead["effective_reorder_point"] is None
+    assert no_lead["rop_flags"] == ["NO_LEAD_TIME"]
 
     rows = masterdata_session.execute(
         text(
