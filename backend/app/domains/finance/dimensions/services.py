@@ -19,7 +19,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -1167,6 +1167,16 @@ class DimensionValidationService:
 # ---------------------------------------------------------------------------
 
 
+@dataclass(frozen=True)
+class AccountDimensionTotal:
+    """Debit/credit sums for one (account, dimension value) bucket (DIM-07)."""
+
+    account_id: uuid.UUID
+    dimension_value_id: uuid.UUID | None
+    debit: Decimal
+    credit: Decimal
+
+
 class DimensionReportingService:
     """Dimensioned totals over posted journal lines, reconciling to the whole."""
 
@@ -1253,10 +1263,133 @@ class DimensionReportingService:
             )
         return rows
 
+    def account_dimension_matrix(
+        self,
+        *,
+        dimension_id: uuid.UUID | None = None,
+        dimension_value_id: uuid.UUID | None = None,
+        account_ids: Iterable[uuid.UUID] | None = None,
+        from_date: date | None = None,
+        to_date: date | None = None,
+        as_at: date | None = None,
+        include_closing: bool = False,
+    ) -> builtins.list[AccountDimensionTotal]:
+        """Per-(account, dimension value) debit/credit sums over posted lines.
+
+        Modes (DIM-07):
+
+        - **Group** (``dimension_id`` set, no value): every ``(account_id,
+          value_id)`` group including a ``None`` bucket for lines lacking
+          that dimension, via one outer-join query grouped by IDs.
+        - **Filter** (``dimension_value_id`` set): only lines carrying that
+          exact value; the dimension is implied by the value and validated.
+        - **No dimension** (neither set): plain per-account sums with
+          ``dimension_value_id=None``.
+
+        Only ``POSTED``/``REVERSED`` journals count (reversal pairs net);
+        closing entries are excluded unless ``include_closing``. Date bounds
+        apply to ``accounting_date`` (``<= as_at`` and/or within
+        ``[from_date, to_date]``). Grouping is by value **ID**, never code,
+        so a renamed value cannot split a bucket; display codes are resolved
+        caller-side by ID.
+        """
+        if from_date is not None and to_date is not None and from_date > to_date:
+            raise UnprocessableError(
+                "from_date must be on or before to_date.", details={"field": "from_date"}
+            )
+        effective_dimension_id = dimension_id
+        if dimension_value_id is not None:
+            value = self._session.get(DimensionValue, dimension_value_id)
+            if value is None:
+                raise UnprocessableError(
+                    "dimension_value_id does not exist.",
+                    details={"field": "dimension_value_id"},
+                )
+            effective_dimension_id = value.dimension_id
+            if dimension_id is not None and dimension_id != effective_dimension_id:
+                raise UnprocessableError(
+                    "dimension_value_id does not belong to dimension_id.",
+                    details={"field": "dimension_value_id"},
+                )
+        elif dimension_id is not None and self._session.get(Dimension, dimension_id) is None:
+            raise UnprocessableError(
+                "dimension_id does not exist.", details={"field": "dimension_id"}
+            )
+        account_filter = list(account_ids) if account_ids is not None else None
+        if account_filter is not None and not account_filter:
+            return []
+        filters: builtins.list[Any] = [JournalEntry.status.in_(("POSTED", "REVERSED"))]
+        if not include_closing:
+            filters.append(JournalEntry.is_closing.is_(False))
+        if account_filter is not None:
+            filters.append(JournalLine.account_id.in_(account_filter))
+        if from_date is not None:
+            filters.append(JournalEntry.accounting_date >= from_date)
+        if to_date is not None:
+            filters.append(JournalEntry.accounting_date <= to_date)
+        if as_at is not None:
+            filters.append(JournalEntry.accounting_date <= as_at)
+        debit_sum = func.coalesce(func.sum(JournalLine.debit), Decimal("0"))
+        credit_sum = func.coalesce(func.sum(JournalLine.credit), Decimal("0"))
+        if dimension_value_id is not None:
+            rows = self._session.execute(
+                select(JournalLine.account_id, JournalLineDimension.value_id, debit_sum, credit_sum)
+                .join(JournalEntry, JournalLine.journal_entry_id == JournalEntry.id)
+                .join(
+                    JournalLineDimension,
+                    and_(
+                        JournalLineDimension.journal_line_id == JournalLine.id,
+                        JournalLineDimension.value_id == dimension_value_id,
+                    ),
+                )
+                .where(*filters)
+                .group_by(JournalLine.account_id, JournalLineDimension.value_id)
+            ).all()
+        elif effective_dimension_id is not None:
+            rows = self._session.execute(
+                select(JournalLine.account_id, JournalLineDimension.value_id, debit_sum, credit_sum)
+                .join(JournalEntry, JournalLine.journal_entry_id == JournalEntry.id)
+                .outerjoin(
+                    JournalLineDimension,
+                    and_(
+                        JournalLineDimension.journal_line_id == JournalLine.id,
+                        JournalLineDimension.dimension_id == effective_dimension_id,
+                    ),
+                )
+                .where(*filters)
+                .group_by(JournalLine.account_id, JournalLineDimension.value_id)
+            ).all()
+        else:
+            plain_rows = self._session.execute(
+                select(JournalLine.account_id, debit_sum, credit_sum)
+                .join(JournalEntry, JournalLine.journal_entry_id == JournalEntry.id)
+                .where(*filters)
+                .group_by(JournalLine.account_id)
+            ).all()
+            return [
+                AccountDimensionTotal(
+                    account_id=account_id,
+                    dimension_value_id=None,
+                    debit=Decimal(str(debit)),
+                    credit=Decimal(str(credit)),
+                )
+                for account_id, debit, credit in plain_rows
+            ]
+        return [
+            AccountDimensionTotal(
+                account_id=account_id,
+                dimension_value_id=value_id,
+                debit=Decimal(str(debit)),
+                credit=Decimal(str(credit)),
+            )
+            for account_id, value_id, debit, credit in rows
+        ]
+
 
 __all__ = [
     "OVERRIDE_PERMISSION",
     "UNSET",
+    "AccountDimensionTotal",
     "DimensionRegistry",
     "DimensionReportingService",
     "DimensionResolution",

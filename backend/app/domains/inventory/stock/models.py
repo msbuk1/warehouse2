@@ -291,6 +291,13 @@ class StockLog(Base):
         Index("ix_stock_log_stock_document_line_id", "stock_document_line_id"),
         Index("ix_stock_log_lot_id", "lot_id"),
         Index("ix_stock_log_created_at", "created_at"),
+        Index(
+            "ix_stock_log_product_location_lot_created_at",
+            "product_id",
+            "location_id",
+            "lot_id",
+            "created_at",
+        ),
     )
 
 

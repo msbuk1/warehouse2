@@ -69,6 +69,7 @@ from app.domains.purchasing.receiving.routes import (
 from app.domains.purchasing.receiving.routes import router as goods_receipts_router
 from app.domains.purchasing.returns.routes import performance_router as supplier_performance_router
 from app.domains.purchasing.returns.routes import router as purchase_returns_router
+from app.domains.reporting.routes import router as reporting_financial_router
 from app.domains.sales.fulfilment.routes import allocation_actions_router
 from app.domains.sales.fulfilment.routes import allocations_router as sales_allocations_router
 from app.domains.sales.fulfilment.routes import router as shipments_router
@@ -158,3 +159,4 @@ router.include_router(sales_invoices_router)
 router.include_router(credit_notes_router)
 router.include_router(sales_returns_router)
 router.include_router(writeoffs_router)
+router.include_router(reporting_financial_router)
