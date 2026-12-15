@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
 
 MASTER_DATA_TABLES = (
+    "report_export",
     "stock_count_line",
     "stock_count",
     "reconciliation_match",

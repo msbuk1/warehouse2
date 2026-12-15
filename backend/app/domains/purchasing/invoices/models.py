@@ -104,6 +104,22 @@ class PurchaseInvoice(Base, TimestampMixin):
     invoice_reference: Mapped[str] = mapped_column(String(100), nullable=False)
     document_date: Mapped[date] = mapped_column(Date, nullable=False)
     accounting_date: Mapped[date] = mapped_column(Date, nullable=False)
+    # Due date snapshotted at recording (feature 21): document date plus the
+    # supplier's payment terms (fallback 0 days). Nullable only for rows
+    # recorded before migration 0042 that the backfill could not date.
+    due_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    # AP control account resolved through 06A at posting and snapshotted
+    # (mirrors the sales AR snapshot): aged AP groups by this account.
+    ap_control_account_id: Mapped[uuid.UUID | None] = mapped_column(
+        PgUUID(as_uuid=True),
+        ForeignKey("account.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
+    # Opening-balance cutover marker (feature 21, R2R-62): the VAT return
+    # excludes opening items; no write path sets it yet (feature 00 owns it).
+    is_opening: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
     is_late: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=text("false")
     )
@@ -159,6 +175,9 @@ class PurchaseInvoice(Base, TimestampMixin):
         CheckConstraint("version >= 1", name="version_positive"),
         CheckConstraint("currency_code ~ '^[A-Z]{3}$'", name="currency_code_format"),
         CheckConstraint(
+            "due_date IS NULL OR due_date >= document_date", name="due_date_consistent"
+        ),
+        CheckConstraint(
             "length(btrim(invoice_reference)) BETWEEN 1 AND 100",
             name="invoice_reference_present",
         ),
@@ -190,6 +209,13 @@ class PurchaseInvoice(Base, TimestampMixin):
         Index("ix_purchase_invoice_document_date", "document_date"),
         Index("ix_purchase_invoice_accounting_date", "accounting_date"),
         Index("ix_purchase_invoice_match_result", "match_result"),
+        Index("ix_purchase_invoice_ap_control_account_id", "ap_control_account_id"),
+        Index("ix_purchase_invoice_due_date", "due_date"),
+        Index(
+            "ix_purchase_invoice_is_opening",
+            "is_opening",
+            postgresql_where=text("is_opening"),
+        ),
         Index("ix_purchase_invoice_journal_entry_id", "journal_entry_id"),
         Index("ix_purchase_invoice_reversal_journal_entry_id", "reversal_journal_entry_id"),
     )

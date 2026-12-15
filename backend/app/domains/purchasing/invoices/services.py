@@ -33,7 +33,7 @@ from __future__ import annotations
 import builtins
 import uuid
 from dataclasses import dataclass
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -61,7 +61,7 @@ from app.domains.finance.ledger.service import (
 from app.domains.finance.payments.services import live_allocation_exists
 from app.domains.identity.context import ActorContext
 from app.domains.identity.models import AppUser
-from app.domains.partners.models import Supplier
+from app.domains.partners.models import PaymentTerm, Supplier
 from app.domains.platform.audit import AuditService
 from app.domains.platform.documents import DocumentNumberService, register_document_prefix
 from app.domains.platform.listing import parse_bool, parse_filter_terms, parse_sort, parse_uuid
@@ -407,6 +407,10 @@ class PurchaseInvoiceService:
             warehouse_id=order.warehouse_id,
             invoice_reference=clean_reference,
             document_date=effective_document_date,
+            # Feature 21: due date + AP control snapshots for aged AP. The due
+            # date stamps even on zero-total invoices (no journal); the
+            # control account stamps in ``_post_journal`` at resolution.
+            due_date=self._due_date(supplier, effective_document_date),
             accounting_date=resolved_date.accounting_date,
             is_late=resolved_date.is_late,
             match_result=overall_match,
@@ -1344,6 +1348,10 @@ class PurchaseInvoiceService:
             )
         )
         assert ap.account is not None
+        # Feature 21: snapshot the resolved AP control on the invoice row
+        # whenever resolution succeeds (mirrors the sales AR snapshot), even
+        # when the aggregated journal below turns out empty (zero total).
+        invoice.ap_control_account_id = ap.account.id
         # AP credits mirror the debit contributions map-for-map (line gross
         # per PO-line map, charge gross per charge map) so no map group is
         # left unbalanced; together they total the invoice grand total.
@@ -1397,6 +1405,18 @@ class PurchaseInvoiceService:
         )
 
     # -- helpers -------------------------------------------------------------------
+
+    def _due_date(self, supplier: Supplier | None, document_date: date) -> date:
+        """Document date + supplier payment terms (R2R-12 mirror; feature 21).
+
+        Falls back to 0 days when the supplier carries no payment term,
+        matching the sales-invoice precedent.
+        """
+        term = None
+        if supplier is not None and supplier.payment_term_id is not None:
+            term = self._session.get(PaymentTerm, supplier.payment_term_id)
+        days = term.days if term is not None else 0
+        return document_date + timedelta(days=days)
 
     @staticmethod
     def _validate_status(status: str) -> str:

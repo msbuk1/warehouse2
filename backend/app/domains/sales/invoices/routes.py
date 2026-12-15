@@ -174,6 +174,7 @@ def _detail_out(invoice: SalesInvoice, session: Session) -> SalesInvoiceOut:
         document_date=invoice.document_date,
         accounting_date=invoice.accounting_date,
         due_date=invoice.due_date,
+        is_opening=invoice.is_opening,
         line_net_total=invoice.line_net_total,
         line_vat_total=invoice.line_vat_total,
         charge_net_total=invoice.charge_net_total,

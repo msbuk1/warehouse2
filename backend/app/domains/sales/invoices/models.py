@@ -173,6 +173,11 @@ class SalesInvoice(Base, TimestampMixin):
     document_date: Mapped[date] = mapped_column(Date, nullable=False)
     accounting_date: Mapped[date] = mapped_column(Date, nullable=False)
     due_date: Mapped[date] = mapped_column(Date, nullable=False)
+    # Opening-balance cutover marker (feature 21, R2R-62): the VAT return
+    # excludes opening items; no write path sets it yet (feature 00 owns it).
+    is_opening: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
     line_net_total: Mapped[Decimal] = mapped_column(
         Money, nullable=False, default=ZERO, server_default=text("0")
     )
@@ -280,6 +285,11 @@ class SalesInvoice(Base, TimestampMixin):
         Index("ix_sales_invoice_invoice_type", "invoice_type"),
         Index("ix_sales_invoice_document_date", "document_date"),
         Index("ix_sales_invoice_due_date", "due_date"),
+        Index(
+            "ix_sales_invoice_is_opening",
+            "is_opening",
+            postgresql_where=text("is_opening"),
+        ),
         Index("ix_sales_invoice_journal_entry_id", "journal_entry_id"),
         Index("ix_sales_invoice_reversal_journal_entry_id", "reversal_journal_entry_id"),
         Index("ix_sales_invoice_party_credit_id", "party_credit_id"),

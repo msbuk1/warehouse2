@@ -214,6 +214,7 @@ class SalesInvoiceOut(BaseModel):
     document_date: date
     accounting_date: date
     due_date: date
+    is_opening: bool
     line_net_total: Decimal
     line_vat_total: Decimal
     charge_net_total: Decimal

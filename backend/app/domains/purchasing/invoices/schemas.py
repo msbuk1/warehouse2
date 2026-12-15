@@ -137,6 +137,9 @@ class PurchaseInvoiceOut(BaseModel):
     warehouse_id: uuid.UUID | None
     invoice_reference: str
     document_date: date
+    due_date: date | None
+    ap_control_account_id: uuid.UUID | None
+    is_opening: bool
     accounting_date: date
     is_late: bool
     match_result: str

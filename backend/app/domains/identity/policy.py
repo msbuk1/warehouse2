@@ -705,6 +705,26 @@ PERMISSION_CATALOGUE: tuple[PermissionDefinition, ...] = (
         "Override a resolved dimension value on a document line, with a reason.",
     ),
     PermissionDefinition("reports:view", "reports", "View reports", "Run read-only reports."),
+    # Reporting scopes (feature 21, catalogue .12). There is deliberately no
+    # ``reports:audit:view``: report-run audit reads reuse ``audit:view``.
+    PermissionDefinition(
+        "reports:financial:view",
+        "reports",
+        "View financial reports",
+        "Read financial reports (trial balance, P&L, aged AR/AP, VAT return).",
+    ),
+    PermissionDefinition(
+        "reports:operational:view",
+        "reports",
+        "View operational reports",
+        "Read operational reports (stock position, order status and fulfilment).",
+    ),
+    PermissionDefinition(
+        "reports:export",
+        "reports",
+        "Export reports",
+        "Create and download asynchronous report exports.",
+    ),
     # Document charge scopes (feature 06C, X-28). charges:override is granted
     # to OPERATIONS since feature 09 (purchase-order charge overrides).
     PermissionDefinition(
@@ -1086,6 +1106,9 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "planning:policy:view",
             "planning:suggestion:view",
             "reports:view",
+            "reports:financial:view",
+            "reports:operational:view",
+            "reports:export",
         }
     ),
     OPERATIONS_CODE: frozenset(
@@ -1189,6 +1212,8 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "planning:suggestion:view",
             "planning:suggestion:review",
             "reports:view",
+            "reports:operational:view",
+            "reports:export",
         }
     ),
     SUPERVISOR_CODE: frozenset(
@@ -1253,6 +1278,7 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "planning:policy:view",
             "planning:suggestion:view",
             "reports:view",
+            "reports:operational:view",
         }
     ),
     VIEWER_CODE: frozenset(
@@ -1300,6 +1326,7 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "planning:policy:view",
             "planning:suggestion:view",
             "reports:view",
+            "reports:operational:view",
         }
     ),
     BREAK_GLASS_CODE: frozenset(item.code for item in PERMISSION_CATALOGUE)
@@ -1359,7 +1386,7 @@ ROLE_DEFINITIONS: tuple[dict[str, object], ...] = (
 
 ROLE_PERMISSION_BUNDLES: dict[str, frozenset[str]] = _ROLE_PERMISSIONS
 
-PERMISSION_CATALOGUE_VERSION = "2026-12-13.11"
+PERMISSION_CATALOGUE_VERSION = "2026-12-13.12"
 
 assert {definition.code for definition in PERMISSION_CATALOGUE} >= BREAK_GLASS_WITHHELD_PERMISSIONS
 

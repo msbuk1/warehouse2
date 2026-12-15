@@ -66,6 +66,14 @@ class Settings(BaseSettings):
     attachment_root: str = "data/attachments"
     attachment_max_bytes: int = Field(default=20 * 1024 * 1024, ge=1)
     attachment_max_per_record: int = Field(default=20, ge=1)
+    # Report exports (feature 21, X-23): asynchronous CSV jobs are bounded by
+    # row count and wall-clock deadline; finished files expire by default.
+    # ``dormant_default_days`` is the no-movement window the dormant-stock
+    # report applies when the caller does not pin one.
+    report_export_max_rows: int = Field(default=100000, ge=1)
+    report_export_deadline_seconds: int = Field(default=120, ge=1)
+    report_export_expiry_days: int = Field(default=7, ge=1)
+    dormant_default_days: int = Field(default=90, ge=1)
     worker_lease_minutes: int = Field(default=15, ge=1, le=1440)
     test_database_url: SecretStr | None = None
     secret_key: SecretStr = SecretStr(_DEFAULT_SECRET_KEY)
