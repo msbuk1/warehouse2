@@ -54,6 +54,10 @@ from app.domains.partners.routes import (
     payment_terms_router,
     suppliers_router,
 )
+from app.domains.planning.routes import accuracy_router as planning_accuracy_router
+from app.domains.planning.routes import forecasts_router as planning_forecasts_router
+from app.domains.planning.routes import router as planning_policies_router
+from app.domains.planning.routes import suggestions_router as planning_suggestions_router
 from app.domains.platform.attachments.routes import router as attachments_router
 from app.domains.purchasing.invoices.routes import router as purchase_invoices_router
 from app.domains.purchasing.orders.routes import router as purchase_orders_router
@@ -98,6 +102,10 @@ router.include_router(products_router)
 router.include_router(warehouses_router)
 router.include_router(locations_router)
 router.include_router(product_warehouses_router)
+router.include_router(planning_policies_router)
+router.include_router(planning_forecasts_router)
+router.include_router(planning_suggestions_router)
+router.include_router(planning_accuracy_router)
 router.include_router(suppliers_router)
 router.include_router(customers_router)
 router.include_router(customer_groups_router)

@@ -44,6 +44,9 @@ LOCATION_TYPES = (
 VIRTUAL_LOCATION_TYPES = frozenset({"DAMAGED", "QC_HOLD", "IN_TRANSIT"})
 _LOCATION_TYPE_SQL = ", ".join(f"'{value}'" for value in LOCATION_TYPES)
 
+PLANNING_METHODS = ("MANUAL", "CALCULATED")
+_PLANNING_METHOD_SQL = ", ".join(f"'{value}'" for value in PLANNING_METHODS)
+
 
 class Warehouse(Base, MasterDataMixin):
     """A physical warehouse."""
@@ -115,11 +118,14 @@ class Location(Base, MasterDataMixin):
 class ProductWarehouse(Base, TimestampMixin):
     """The unique product/warehouse planning key.
 
-    Feature 18 adds reorder point, safety stock, MOQ, order multiple and the
-    planning method to this row; this slice creates only the key and its
-    uniqueness. ``on_order_qty`` (feature 09, P2I-14) is maintained
-    transactionally by the purchase-order service only — it is not exposed
-    by the warehouse schemas and cannot be written through this API.
+    Feature 18 stores the reorder policy values (reorder point, safety
+    stock, MOQ, order multiple, lead time and planning method, P2I-03) on
+    this row; the planning write path is
+    ``ProductWarehouseService.update_planning_values`` and the effective
+    reorder point derivation is feature 18 chunk 2. ``on_order_qty``
+    (feature 09, P2I-14) is maintained transactionally by the
+    purchase-order service only — it is not exposed by the warehouse
+    schemas and cannot be written through this API.
     """
 
     __tablename__ = "product_warehouse"
@@ -148,6 +154,18 @@ class ProductWarehouse(Base, TimestampMixin):
         ForeignKey("location.id", ondelete="RESTRICT"),
         nullable=True,
     )
+    reorder_point: Mapped[Decimal | None] = mapped_column(Quantity, nullable=True)
+    safety_stock: Mapped[Decimal] = mapped_column(
+        Quantity, nullable=False, default=Decimal("0"), server_default=text("0")
+    )
+    moq: Mapped[Decimal] = mapped_column(
+        Quantity, nullable=False, default=Decimal("0"), server_default=text("0")
+    )
+    order_multiple: Mapped[Decimal | None] = mapped_column(Quantity, nullable=True)
+    lead_time_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    planning_method: Mapped[str] = mapped_column(
+        Text, nullable=False, default="MANUAL", server_default=text("'MANUAL'")
+    )
     version: Mapped[int] = mapped_column(
         Integer, nullable=False, default=1, server_default=text("1")
     )
@@ -166,6 +184,24 @@ class ProductWarehouse(Base, TimestampMixin):
         ),
         CheckConstraint("version >= 1", name="version_positive"),
         CheckConstraint("on_order_qty >= 0", name="on_order_qty_non_negative"),
+        CheckConstraint(
+            f"planning_method IN ({_PLANNING_METHOD_SQL})", name="planning_method_allowed"
+        ),
+        CheckConstraint("safety_stock >= 0", name="safety_stock_non_negative"),
+        CheckConstraint("moq >= 0", name="moq_non_negative"),
+        CheckConstraint(
+            "reorder_point IS NULL OR reorder_point >= 0", name="reorder_point_non_negative"
+        ),
+        CheckConstraint(
+            "order_multiple IS NULL OR order_multiple > 0", name="order_multiple_positive"
+        ),
+        CheckConstraint(
+            "lead_time_days IS NULL OR lead_time_days >= 1", name="lead_time_days_at_least_one"
+        ),
+        CheckConstraint(
+            "planning_method <> 'MANUAL' OR reorder_point IS NULL OR safety_stock <= reorder_point",
+            name="manual_safety_within_reorder_point",
+        ),
         CheckConstraint("length(btrim(created_by)) > 0", name="created_by_present"),
         CheckConstraint("length(btrim(updated_by)) > 0", name="updated_by_present"),
         Index("ix_product_warehouse_warehouse_id", "warehouse_id"),
@@ -175,6 +211,7 @@ class ProductWarehouse(Base, TimestampMixin):
 
 __all__ = [
     "LOCATION_TYPES",
+    "PLANNING_METHODS",
     "VIRTUAL_LOCATION_TYPES",
     "Location",
     "ProductWarehouse",

@@ -48,6 +48,9 @@ export type NavPath =
   | "/sales/customer-credits"
   | "/sales/sales-returns"
   | "/sales/ar-aging"
+  | "/planning/forecasts"
+  | "/planning/accuracy"
+  | "/planning/suggestions"
   | "/purchasing/purchase-orders"
   | "/purchasing/goods-receipts"
   | "/purchasing/receiving-discrepancies"
@@ -147,6 +150,15 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: "Customer Credits", to: "/sales/customer-credits" },
       { label: "Sales Returns", to: "/sales/sales-returns" },
       { label: "AR Aging", to: "/sales/ar-aging" },
+    ],
+  },
+  {
+    key: "planning",
+    label: "Planning",
+    items: [
+      { label: "Forecasts", to: "/planning/forecasts" },
+      { label: "Accuracy", to: "/planning/accuracy" },
+      { label: "Suggestions", to: "/planning/suggestions" },
     ],
   },
   {

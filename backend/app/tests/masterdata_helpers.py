@@ -13,6 +13,8 @@ MASTER_DATA_TABLES = (
     "reconciliation",
     "bank_transaction",
     "bank_account",
+    "reorder_suggestion",
+    "demand_forecast",
     "debit_note_line",
     "debit_note",
     "purchase_return_line",

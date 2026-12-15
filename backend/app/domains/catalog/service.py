@@ -1409,6 +1409,17 @@ class ItemSupplierService:
             )
         ).scalar_one_or_none()
 
+    def active_default(self, product_id: uuid.UUID) -> ItemSupplier | None:
+        """The active default row itself, for per-field planning pre-fill."""
+
+        return self._session.execute(
+            select(ItemSupplier).where(
+                ItemSupplier.product_id == product_id,
+                ItemSupplier.is_default.is_(True),
+                ItemSupplier.is_active.is_(True),
+            )
+        ).scalar_one_or_none()
+
     def create(
         self,
         *,

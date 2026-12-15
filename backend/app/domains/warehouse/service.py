@@ -9,6 +9,7 @@ queries use one contract (DEC-21, P2I-08).
 from __future__ import annotations
 
 import uuid
+from collections.abc import Mapping
 from decimal import Decimal
 from typing import Any
 
@@ -17,12 +18,14 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, NotFoundError, UnprocessableError
-from app.domains.catalog.models import Product
+from app.domains.catalog.models import Product, Uom
+from app.domains.catalog.service import ItemSupplierService
 from app.domains.platform.audit import AuditService
 from app.domains.platform.listing import parse_bool, parse_filter_terms, parse_sort, parse_uuid
 from app.domains.platform.quantity import QUANTITY_SCALE, QuantityError, validate_quantity_precision
 from app.domains.warehouse.models import (
     LOCATION_TYPES,
+    PLANNING_METHODS,
     VIRTUAL_LOCATION_TYPES,
     Location,
     ProductWarehouse,
@@ -55,6 +58,17 @@ _LOCATION_SORT_COLUMNS: dict[str, Any] = {
 }
 _LOCATION_FILTER_FIELDS = frozenset(
     {"code", "warehouse_id", "zone", "rack", "shelf", "location_type", "is_virtual", "is_active"}
+)
+
+_PLANNING_FIELDS = frozenset(
+    {
+        "reorder_point",
+        "safety_stock",
+        "moq",
+        "order_multiple",
+        "lead_time_days",
+        "planning_method",
+    }
 )
 
 
@@ -618,7 +632,8 @@ class ProductWarehouseService:
         default_location_id: uuid.UUID | None = None,
         request_id: str | None = None,
     ) -> ProductWarehouse:
-        if self._session.get(Product, product_id) is None:
+        product = self._session.get(Product, product_id)
+        if product is None:
             raise UnprocessableError("Product does not exist.", details={"field": "product_id"})
         if self._session.get(Warehouse, warehouse_id) is None:
             raise UnprocessableError("Warehouse does not exist.", details={"field": "warehouse_id"})
@@ -628,11 +643,33 @@ class ProductWarehouseService:
                 "This product is already linked to the warehouse.",
                 details={"field": "warehouse_id"},
             )
+        # Planning pre-fill (P2I-03/P2I-36), per field from the active
+        # default item_supplier row: lead falls back to the product lead,
+        # MOQ to 0 and order multiple to null when the row (or the field
+        # on it) is absent. A default-row lead of 0 cannot satisfy the
+        # policy check (lead >= 1 when present), so it falls back too.
+        default_row = ItemSupplierService(self._session).active_default(product_id)
+        default_lead = default_row.lead_time_days if default_row is not None else None
+        product_lead = product.lead_time_days
+        lead_time_days = (
+            default_lead
+            if default_lead is not None and default_lead >= 1
+            else (product_lead if product_lead is not None and product_lead >= 1 else None)
+        )
         link = ProductWarehouse(
             product_id=product_id,
             warehouse_id=warehouse_id,
             allow_negative_stock=bool(allow_negative_stock),
             default_location_id=default_location_id,
+            safety_stock=Decimal("0"),
+            moq=(
+                default_row.moq
+                if default_row is not None and default_row.moq is not None
+                else Decimal("0")
+            ),
+            order_multiple=default_row.order_multiple if default_row is not None else None,
+            lead_time_days=lead_time_days,
+            planning_method="MANUAL",
             created_by=actor,
             updated_by=actor,
         )
@@ -704,6 +741,162 @@ class ProductWarehouseService:
                 details={"field": "default_location_id"},
             )
 
+    def update_planning_values(
+        self,
+        *,
+        actor: str,
+        link_id: uuid.UUID,
+        values: Mapping[str, Any],
+        request_id: str | None = None,
+    ) -> ProductWarehouse:
+        """The single mutation path for the planning values on a link row.
+
+        ``values`` contains only the fields the caller sent (explicit
+        nulls preserved). Quantities are validated against the product
+        UoM precision and rejected — never rounded. Mode rules (P2I-04,
+        P2I-05): switching to MANUAL requires a reorder point in the
+        merged result; switching to CALCULATED clears the stored manual
+        reorder point; in CALCULATED mode a non-null reorder point is
+        rejected rather than mixed in silently. A MANUAL row may save
+        with a null reorder point (incomplete policy); the
+        safety-stock-vs-reorder-point check applies when one is present.
+        Every accepted change is audited with before/after snapshots
+        including the planning method, so a mode switch is recorded.
+        """
+        unknown = sorted(set(values) - _PLANNING_FIELDS)
+        if unknown:
+            raise UnprocessableError(
+                "Unknown planning field(s): " + ", ".join(unknown),
+                details={"field": unknown[0]},
+            )
+        link = self.get(link_id)
+        product = self._session.get(Product, link.product_id)
+        if product is None:  # pragma: no cover - FK makes this unreachable
+            raise UnprocessableError("Product does not exist.", details={"field": "product_id"})
+        uom = self._session.get(Uom, product.uom_id)
+        precision = uom.precision if uom is not None else QUANTITY_SCALE
+        before = self._snapshot(link)
+
+        def quantity(field: str, *, allow_zero: bool = True) -> Decimal | None:
+            raw = values[field]
+            if raw is None:
+                return None
+            try:
+                return validate_quantity_precision(
+                    raw,
+                    precision,
+                    allow_zero=allow_zero,
+                    allow_negative=False,
+                )
+            except QuantityError as exc:
+                raise UnprocessableError(f"{field}: {exc}", details={"field": field}) from exc
+
+        current_method = (link.planning_method or "MANUAL").strip().upper()
+        merged_method = current_method
+        mode_switch = False
+        if "planning_method" in values:
+            raw_method = values["planning_method"]
+            if raw_method is None or not isinstance(raw_method, str) or not raw_method.strip():
+                raise UnprocessableError(
+                    "planning_method must not be blank.",
+                    details={"field": "planning_method"},
+                )
+            merged_method = raw_method.strip().upper()
+            if merged_method not in PLANNING_METHODS:
+                raise UnprocessableError(
+                    "planning_method is not a recognised planning method.",
+                    details={"field": "planning_method"},
+                )
+            mode_switch = merged_method != current_method
+
+        merged_rop = link.reorder_point
+        if "reorder_point" in values:
+            merged_rop = quantity("reorder_point")
+
+        merged_safety: Decimal | None = link.safety_stock
+        if "safety_stock" in values:
+            if values["safety_stock"] is None:
+                raise UnprocessableError(
+                    "safety_stock must not be null.", details={"field": "safety_stock"}
+                )
+            merged_safety = quantity("safety_stock")
+
+        merged_moq: Decimal | None = link.moq
+        if "moq" in values:
+            if values["moq"] is None:
+                raise UnprocessableError("moq must not be null.", details={"field": "moq"})
+            merged_moq = quantity("moq")
+
+        merged_multiple = link.order_multiple
+        if "order_multiple" in values:
+            merged_multiple = quantity("order_multiple", allow_zero=False)
+
+        merged_lead = link.lead_time_days
+        if "lead_time_days" in values:
+            raw_lead = values["lead_time_days"]
+            if raw_lead is None:
+                merged_lead = None
+            elif isinstance(raw_lead, bool) or not isinstance(raw_lead, int):
+                raise UnprocessableError(
+                    "lead_time_days must be an integer.",
+                    details={"field": "lead_time_days"},
+                )
+            elif raw_lead < 1:
+                raise UnprocessableError(
+                    "lead_time_days must be at least 1.",
+                    details={"field": "lead_time_days"},
+                )
+            else:
+                merged_lead = raw_lead
+
+        if mode_switch and merged_method == "MANUAL" and merged_rop is None:
+            raise UnprocessableError(
+                "Switching to MANUAL planning requires a reorder_point.",
+                details={"field": "reorder_point"},
+            )
+        if merged_method == "CALCULATED":
+            if (
+                not mode_switch
+                and "reorder_point" in values
+                and values["reorder_point"] is not None
+            ):
+                raise UnprocessableError(
+                    "reorder_point is managed by CALCULATED mode; "
+                    "switch to MANUAL to set it directly.",
+                    details={"field": "reorder_point"},
+                )
+            merged_rop = None
+        if (
+            merged_method == "MANUAL"
+            and merged_rop is not None
+            and merged_safety is not None
+            and merged_safety > merged_rop
+        ):
+            raise UnprocessableError(
+                "Safety stock may not exceed the manual reorder point (P2I-05).",
+                details={"field": "safety_stock"},
+            )
+
+        link.reorder_point = merged_rop
+        link.safety_stock = merged_safety if merged_safety is not None else Decimal("0")
+        link.moq = merged_moq if merged_moq is not None else Decimal("0")
+        link.order_multiple = merged_multiple
+        link.lead_time_days = merged_lead
+        link.planning_method = merged_method
+        link.version += 1
+        link.updated_by = actor
+        self._audit.record(
+            actor=actor,
+            action="planning.policy_updated",
+            entity_type="product_warehouse",
+            entity_id=str(link.id),
+            before=before,
+            after=self._snapshot(link),
+            request_id=request_id,
+        )
+        self._session.flush()
+        return link
+
     @staticmethod
     def _snapshot(link: ProductWarehouse) -> dict[str, object]:
         return {
@@ -711,5 +904,11 @@ class ProductWarehouseService:
             "warehouse_id": link.warehouse_id,
             "allow_negative_stock": link.allow_negative_stock,
             "default_location_id": link.default_location_id,
+            "reorder_point": link.reorder_point,
+            "safety_stock": link.safety_stock,
+            "moq": link.moq,
+            "order_multiple": link.order_multiple,
+            "lead_time_days": link.lead_time_days,
+            "planning_method": link.planning_method,
             "version": link.version,
         }

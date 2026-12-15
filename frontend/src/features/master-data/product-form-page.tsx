@@ -16,6 +16,7 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { LookupField } from "@/components/ui/lookup-field";
 import { Panel, PanelBody, PanelFoot, PanelHead } from "@/components/ui/panel";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select } from "@/components/ui/select";
 import { StatusPill } from "@/components/ui/status-pill";
 import { useToast } from "@/components/ui/toast";
@@ -40,9 +41,20 @@ import {
   updateProduct,
   updateProductWarehouse,
 } from "@/lib/api/catalog";
+import {
+  isValidUnsignedDecimal,
+  normalizeDecimalText,
+} from "@/features/ledger/format";
+import { formatQuantity } from "@/features/inventory/format";
 import { VatCodePicker } from "@/features/ledger/vat-code-picker";
 import { PostingAccountsPanel } from "@/features/ledger/posting-accounts-panel";
 import { DimensionDefaultsPanel } from "@/features/ledger/dimension-defaults-panel";
+import type { PlanningMethod } from "@/features/planning/api";
+import { isStaleVersion } from "@/features/planning/errors";
+import {
+  policyQueryOptions,
+  updatePolicyAndInvalidate,
+} from "@/features/planning/queries";
 import type { SupplierOut } from "@/features/partners/api";
 import { suppliersQueryOptions } from "@/features/partners/queries";
 import type { WarehouseRecord } from "@/lib/api/warehouse";
@@ -86,7 +98,29 @@ export interface ProductFormPageProps {
   canViewPostingAccounts?: boolean;
   /** accounting:determination:edit — gates CHANGE on the panel. */
   canEditPostingAccounts?: boolean;
+  /** planning:policy:view — gates loading the planning values in §04. */
+  canViewPlanningPolicy?: boolean;
+  /** planning:policy:edit — gates editing the planning values in §04. */
+  canEditPlanningPolicy?: boolean;
 }
+
+interface PolicyDraft {
+  reorderPoint: string;
+  safetyStock: string;
+  moq: string;
+  orderMultiple: string;
+  leadTimeDays: string;
+  planningMethod: PlanningMethod;
+}
+
+const EMPTY_POLICY_DRAFT: PolicyDraft = {
+  reorderPoint: "",
+  safetyStock: "",
+  moq: "",
+  orderMultiple: "",
+  leadTimeDays: "",
+  planningMethod: "MANUAL",
+};
 
 function toThreeDp(value: string): string {
   const numeric = Number(value);
@@ -157,6 +191,8 @@ export function ProductFormPage({
   canViewSuppliers,
   canViewPostingAccounts,
   canEditPostingAccounts,
+  canViewPlanningPolicy = false,
+  canEditPlanningPolicy = false,
 }: ProductFormPageProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -189,6 +225,16 @@ export function ProductFormPage({
   const [pwDefaultLocationId, setPwDefaultLocationId] = useState("");
   const [pwLocationPickerOpen, setPwLocationPickerOpen] = useState(false);
   const [pwError, setPwError] = useState<string | null>(null);
+  const [pwPolicyDraft, setPwPolicyDraft] = useState<PolicyDraft>({
+    reorderPoint: "",
+    safetyStock: "",
+    moq: "",
+    orderMultiple: "",
+    leadTimeDays: "",
+    planningMethod: "MANUAL",
+  });
+  const [pwPolicyDraftFor, setPwPolicyDraftFor] = useState<string | null>(null);
+  const [pwPolicyError, setPwPolicyError] = useState<string | null>(null);
   const [deactivateOpen, setDeactivateOpen] = useState(false);
   const [deactivateError, setDeactivateError] = useState<string | null>(null);
 
@@ -236,6 +282,33 @@ export function ProductFormPage({
     }),
     enabled: Boolean(pwEditLink) && canViewWarehouses,
   });
+  const pwPolicyQuery = useQuery({
+    ...policyQueryOptions(pwEditLink?.id ?? ""),
+    enabled: Boolean(pwEditLink) && canViewPlanningPolicy,
+  });
+  const pwPolicy = pwPolicyQuery.data?.data;
+  // Draft derives from the loaded policy until the user edits a field; a
+  // stale-version refetch clears pwPolicyDraftFor so fresh values win.
+  const policyDraft: PolicyDraft =
+    pwPolicy && pwPolicyDraftFor === pwPolicy.id
+      ? pwPolicyDraft
+      : pwPolicy
+        ? {
+            reorderPoint: pwPolicy.reorder_point ?? "",
+            safetyStock: pwPolicy.safety_stock ?? "",
+            moq: pwPolicy.moq ?? "",
+            orderMultiple: pwPolicy.order_multiple ?? "",
+            leadTimeDays:
+              pwPolicy.lead_time_days === null
+                ? ""
+                : String(pwPolicy.lead_time_days),
+            planningMethod: pwPolicy.planning_method,
+          }
+        : pwPolicyDraft;
+  const patchPolicyDraft = (next: Partial<PolicyDraft>) => {
+    setPwPolicyDraft((current) => ({ ...current, ...next }));
+    setPwPolicyDraftFor(pwPolicy?.id ?? pwEditLink?.id ?? null);
+  };
 
   const {
     register,
@@ -657,6 +730,90 @@ export function ProductFormPage({
     },
   });
 
+  const savePlanningPolicy = useMutation({
+    mutationFn: () => {
+      if (!pwEditLink || !pwPolicy) {
+        throw new Error("NO PLANNING POLICY SELECTED.");
+      }
+      const reorderPoint = policyDraft.reorderPoint.trim();
+      const safetyStock = policyDraft.safetyStock.trim();
+      const moq = policyDraft.moq.trim();
+      const orderMultiple = policyDraft.orderMultiple.trim();
+      const leadTime = policyDraft.leadTimeDays.trim();
+      return updatePolicyAndInvalidate(
+        queryClient,
+        pwEditLink.id,
+        {
+          reorder_point:
+            reorderPoint === "" ? null : normalizeDecimalText(reorderPoint),
+          safety_stock: normalizeDecimalText(safetyStock),
+          moq: normalizeDecimalText(moq),
+          order_multiple:
+            orderMultiple === "" ? null : normalizeDecimalText(orderMultiple),
+          lead_time_days: leadTime === "" ? null : Number(leadTime),
+          planning_method: policyDraft.planningMethod,
+        },
+        pwPolicy.version,
+      );
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: ["master-data", "product-warehouses"],
+      });
+      showToast("PLANNING POLICY UPDATED.");
+      setPwPolicyError(null);
+    },
+    onError: (error) => {
+      if (isStaleVersion(error)) {
+        setPwPolicyDraftFor(null);
+        void linksQuery.refetch();
+        void pwPolicyQuery.refetch();
+        setPwPolicyError(
+          "THE PLANNING POLICY CHANGED SINCE THIS PANEL WAS LOADED. VALUES WERE REFRESHED — CHECK AND SAVE AGAIN.",
+        );
+        return;
+      }
+      setPwPolicyError(
+        apiErrorMessage(error, "THE PLANNING POLICY COULD NOT BE SAVED."),
+      );
+    },
+  });
+
+  const handleSavePlanningPolicy = () => {
+    setPwPolicyError(null);
+    if (!canEditPlanningPolicy) {
+      setPwPolicyError("planning:policy:edit IS REQUIRED TO CHANGE PLANNING VALUES.");
+      return;
+    }
+    const checks: Array<[string, string]> = [
+      ["REORDER POINT", policyDraft.reorderPoint],
+      ["SAFETY STOCK", policyDraft.safetyStock],
+      ["MOQ", policyDraft.moq],
+      ["ORDER MULTIPLE", policyDraft.orderMultiple],
+    ];
+    for (const [label, value] of checks) {
+      const isNullable = label === "REORDER POINT" || label === "ORDER MULTIPLE";
+      const trimmed = value.trim();
+      if (trimmed === "") {
+        if (!isNullable) {
+          setPwPolicyError(`${label} IS REQUIRED.`);
+          return;
+        }
+        continue;
+      }
+      if (!isValidUnsignedDecimal(trimmed, 4)) {
+        setPwPolicyError(`${label} MUST BE A NUMBER WITH AT MOST 4 DECIMALS.`);
+        return;
+      }
+    }
+    const leadTime = policyDraft.leadTimeDays.trim();
+    if (leadTime !== "" && !/^\d+$/.test(leadTime)) {
+      setPwPolicyError("LEAD TIME (DAYS) MUST BE A WHOLE NUMBER OR BLANK.");
+      return;
+    }
+    savePlanningPolicy.mutate();
+  };
+
   const deactivate = useMutation({
     mutationFn: () => {
       if (!productId) {
@@ -769,6 +926,9 @@ export function ProductFormPage({
               setPwAllowNegative(link.allow_negative_stock ?? false);
               setPwDefaultLocationId(link.default_location_id ?? "");
               setPwError(null);
+              setPwPolicyDraft(EMPTY_POLICY_DRAFT);
+              setPwPolicyDraftFor(null);
+              setPwPolicyError(null);
             }}
           >
             [ EDIT ]
@@ -1550,7 +1710,7 @@ export function ProductFormPage({
                     columns={linkColumns}
                     rows={linkedWarehouses}
                     getRowKey={(link) => link.id}
-                    caption="Warehouses linked to this product. Planning values are filled by the planning feature."
+                    caption="Warehouses linked to this product. Planning values are edited per warehouse link below."
                     emptyTitle="NO WAREHOUSE LINKS"
                     emptyMessage="LINK A WAREHOUSE TO CREATE THE PLANNING KEY."
                   />
@@ -1622,6 +1782,154 @@ export function ProductFormPage({
                           testId="pw-default-location-display"
                         />
                       </div>
+                      {!canViewPlanningPolicy ? (
+                        <div className="empty-state" data-testid="policy-scope">
+                          PLANNING VALUES REQUIRE planning:policy:view.
+                        </div>
+                      ) : pwPolicyQuery.isPending ? (
+                        <div className="empty-state">
+                          LOADING PLANNING VALUES ...
+                        </div>
+                      ) : pwPolicyQuery.isError ? (
+                        <div className="error-state" role="alert">
+                          [!]{" "}
+                          {apiErrorMessage(
+                            pwPolicyQuery.error,
+                            "THE PLANNING VALUES COULD NOT BE LOADED.",
+                          )}
+                          <div className="form-actions">
+                            <Button onClick={() => void pwPolicyQuery.refetch()}>
+                              [ RETRY ]
+                            </Button>
+                          </div>
+                        </div>
+                      ) : pwPolicy ? (
+                        <div data-testid="policy-panel">
+                          {pwPolicyError ? (
+                            <div className="error-state" role="alert" data-testid="policy-error">
+                              [!] {pwPolicyError}
+                            </div>
+                          ) : null}
+                          <div className="form-grid">
+                            <Field
+                              label="REORDER POINT"
+                              htmlFor="pw-reorder-point"
+                              hint="BLANK = NONE · IN PRODUCT UOM"
+                            >
+                              <Input
+                                id="pw-reorder-point"
+                                aria-label="Planning reorder point"
+                                inputMode="decimal"
+                                autoComplete="off"
+                                disabled={!canEditPlanningPolicy || savePlanningPolicy.isPending}
+                                value={policyDraft.reorderPoint}
+                                onChange={(event) => patchPolicyDraft({ reorderPoint: event.target.value })}
+                              />
+                            </Field>
+                            <Field
+                              label="SAFETY STOCK"
+                              htmlFor="pw-safety-stock"
+                              required
+                              hint="IN PRODUCT UOM"
+                            >
+                              <Input
+                                id="pw-safety-stock"
+                                aria-label="Planning safety stock"
+                                inputMode="decimal"
+                                autoComplete="off"
+                                disabled={!canEditPlanningPolicy || savePlanningPolicy.isPending}
+                                value={policyDraft.safetyStock}
+                                onChange={(event) => patchPolicyDraft({ safetyStock: event.target.value })}
+                              />
+                            </Field>
+                            <Field
+                              label="MOQ"
+                              htmlFor="pw-moq"
+                              required
+                              hint="MINIMUM ORDER QUANTITY"
+                            >
+                              <Input
+                                id="pw-moq"
+                                aria-label="Planning minimum order quantity"
+                                inputMode="decimal"
+                                autoComplete="off"
+                                disabled={!canEditPlanningPolicy || savePlanningPolicy.isPending}
+                                value={policyDraft.moq}
+                                onChange={(event) => patchPolicyDraft({ moq: event.target.value })}
+                              />
+                            </Field>
+                            <Field
+                              label="ORDER MULTIPLE"
+                              htmlFor="pw-order-multiple"
+                              hint="BLANK = NONE"
+                            >
+                              <Input
+                                id="pw-order-multiple"
+                                aria-label="Planning order multiple"
+                                inputMode="decimal"
+                                autoComplete="off"
+                                disabled={!canEditPlanningPolicy || savePlanningPolicy.isPending}
+                                value={policyDraft.orderMultiple}
+                                onChange={(event) => patchPolicyDraft({ orderMultiple: event.target.value })}
+                              />
+                            </Field>
+                            <Field
+                              label="LEAD TIME (DAYS)"
+                              htmlFor="pw-lead-time-days"
+                              hint="BLANK = NONE"
+                            >
+                              <Input
+                                id="pw-lead-time-days"
+                                aria-label="Planning lead time days"
+                                inputMode="numeric"
+                                autoComplete="off"
+                                disabled={!canEditPlanningPolicy || savePlanningPolicy.isPending}
+                                value={policyDraft.leadTimeDays}
+                                onChange={(event) => patchPolicyDraft({ leadTimeDays: event.target.value })}
+                              />
+                            </Field>
+                            <Field
+                              label="PLANNING METHOD"
+                              htmlFor="pw-planning-method"
+                              hint="MANUAL USES THE REORDER POINT ABOVE"
+                            >
+                              <SegmentedControl
+                                label="Planning method"
+                                options={[
+                                  { value: "MANUAL", label: "MANUAL" },
+                                  { value: "CALCULATED", label: "CALCULATED" },
+                                ]}
+                                value={policyDraft.planningMethod}
+                                onChange={(value) =>
+                                  patchPolicyDraft({ planningMethod: value as PlanningMethod })
+                                }
+                              />
+                            </Field>
+                          </div>
+                          <p className="field-hint" data-testid="policy-derived">
+                            EFFECTIVE ROP{" "}
+                            {formatQuantity(pwPolicy.effective_reorder_point)} ·
+                            ACTUAL LEAD TIME{" "}
+                            {formatQuantity(pwPolicy.actual_lead_time_days)}
+                          </p>
+                          <span data-testid="policy-rop-flags">
+                            {pwPolicy.rop_flags.map((flag) => (
+                              <StatusPill key={flag} tone="warning">
+                                {flag}
+                              </StatusPill>
+                            ))}
+                            {pwPolicy.is_incomplete ? (
+                              <StatusPill tone="muted">INCOMPLETE</StatusPill>
+                            ) : null}
+                          </span>
+                          {!canEditPlanningPolicy ? (
+                            <span className="cell-sub" data-testid="policy-read-only-hint">
+                              READ ONLY · planning:policy:edit REQUIRED TO CHANGE
+                              PLANNING VALUES
+                            </span>
+                          ) : null}
+                        </div>
+                      ) : null}
                       <div className="form-actions">
                         <Button
                           type="button"
@@ -1632,6 +1940,19 @@ export function ProductFormPage({
                           {saveProductWarehouseSettings.isPending
                             ? "[ SAVING ... ]"
                             : "[ SAVE LINK ]"}
+                        </Button>
+                        <Button
+                          type="button"
+                          disabled={
+                            !canViewPlanningPolicy ||
+                            !pwPolicy ||
+                            savePlanningPolicy.isPending
+                          }
+                          onClick={handleSavePlanningPolicy}
+                        >
+                          {savePlanningPolicy.isPending
+                            ? "[ SAVING ... ]"
+                            : "[ SAVE PLANNING ]"}
                         </Button>
                         <Button
                           type="button"

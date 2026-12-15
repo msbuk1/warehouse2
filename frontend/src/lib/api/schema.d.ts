@@ -1422,6 +1422,162 @@ export interface paths {
         patch: operations["update_product_warehouse_api_v1_product_warehouses__link_id__patch"];
         trace?: never;
     };
+    "/api/v1/planning/policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List planning policies */
+        get: operations["list_policies_api_v1_planning_policies_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/planning/policies/{link_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one planning policy */
+        get: operations["get_policy_api_v1_planning_policies__link_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update planning values */
+        patch: operations["update_policy_api_v1_planning_policies__link_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/planning/forecasts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List demand forecasts */
+        get: operations["list_forecasts_api_v1_planning_forecasts_get"];
+        put?: never;
+        /** Create or update a demand forecast */
+        post: operations["upsert_forecast_api_v1_planning_forecasts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/planning/forecasts/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Import demand forecasts from CSV (partial success) */
+        post: operations["import_forecasts_api_v1_planning_forecasts_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/planning/forecasts/{forecast_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one demand forecast */
+        get: operations["get_forecast_api_v1_planning_forecasts__forecast_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update a demand forecast */
+        patch: operations["update_forecast_api_v1_planning_forecasts__forecast_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/planning/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List reorder suggestions */
+        get: operations["list_suggestions_api_v1_planning_suggestions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/planning/suggestions/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Generate reorder suggestions */
+        post: operations["generate_suggestions_api_v1_planning_suggestions_generate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/planning/suggestions/{suggestion_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Review a reorder suggestion */
+        post: operations["review_suggestion_api_v1_planning_suggestions__suggestion_id__review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/planning/accuracy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Forecast accuracy vs shipments */
+        get: operations["forecast_accuracy_api_v1_planning_accuracy_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/suppliers": {
         parameters: {
             query?: never;
@@ -5224,6 +5380,14 @@ export interface components {
              */
             product_uom_id: string;
         };
+        /** Body_import_forecasts_api_v1_planning_forecasts_import_post */
+        Body_import_forecasts_api_v1_planning_forecasts_import_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+        };
         /** Body_import_journals_api_v1_journals_import_post */
         Body_import_journals_api_v1_journals_import_post: {
             /**
@@ -6960,6 +7124,160 @@ export interface components {
             /** Periods */
             periods: components["schemas"]["PeriodOut"][];
         };
+        /** ForecastAccuracyOut */
+        ForecastAccuracyOut: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Product Code */
+            product_code: string;
+            /**
+             * Warehouse Id
+             * Format: uuid
+             */
+            warehouse_id: string;
+            /** Warehouse Code */
+            warehouse_code: string;
+            /**
+             * Period Type
+             * @enum {string}
+             */
+            period_type: "MONTH" | "WEEK";
+            /**
+             * Period Start
+             * Format: date
+             */
+            period_start: string;
+            /** Forecast Quantity */
+            forecast_quantity: string;
+            /** Actual Quantity */
+            actual_quantity: string;
+            /** Accuracy */
+            accuracy: string | null;
+        };
+        /** ForecastImportOut */
+        ForecastImportOut: {
+            /** Created */
+            created: number;
+            /** Updated */
+            updated: number;
+            /** Unchanged */
+            unchanged: number;
+            /** Rejected */
+            rejected: components["schemas"]["ForecastImportRejectedOut"][];
+        };
+        /** ForecastImportRejectedOut */
+        ForecastImportRejectedOut: {
+            /** Row */
+            row: number;
+            /** Message */
+            message: string;
+        };
+        /**
+         * ForecastOut
+         * @description One demand forecast row.
+         */
+        ForecastOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /**
+             * Warehouse Id
+             * Format: uuid
+             */
+            warehouse_id: string;
+            /**
+             * Period Type
+             * @enum {string}
+             */
+            period_type: "MONTH" | "WEEK";
+            /**
+             * Period Start
+             * Format: date
+             */
+            period_start: string;
+            /** Quantity */
+            quantity: string;
+            /** Confidence */
+            confidence: number | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "MANUAL" | "STATISTICAL" | "PROMOTIONAL";
+            /** Version */
+            version: number;
+            /** Created By */
+            created_by: string;
+            /** Updated By */
+            updated_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * ForecastUpdateRequest
+         * @description Patch quantity/confidence/source; omitted fields are unchanged.
+         */
+        ForecastUpdateRequest: {
+            /** Quantity */
+            quantity?: number | string | null;
+            /** Confidence */
+            confidence?: number | null;
+            /** Source */
+            source?: ("MANUAL" | "STATISTICAL" | "PROMOTIONAL") | null;
+        };
+        /**
+         * ForecastUpsertRequest
+         * @description Create or update the live forecast for its unique key (P2I-01).
+         */
+        ForecastUpsertRequest: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /**
+             * Warehouse Id
+             * Format: uuid
+             */
+            warehouse_id: string;
+            /**
+             * Period Type
+             * @enum {string}
+             */
+            period_type: "MONTH" | "WEEK";
+            /**
+             * Period Start
+             * Format: date
+             */
+            period_start: string;
+            /** Quantity */
+            quantity: number | string;
+            /** Confidence */
+            confidence?: number | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "MANUAL" | "STATISTICAL" | "PROMOTIONAL";
+        };
         /**
          * GeneratePdfRequest
          * @description Optional body for PDF generation; empty means the resolved default.
@@ -8405,6 +8723,12 @@ export interface components {
             data: components["schemas"]["FiscalYearOut"][];
             pagination: components["schemas"]["PageMeta"];
         };
+        /** Page[ForecastOut] */
+        Page_ForecastOut_: {
+            /** Data */
+            data: components["schemas"]["ForecastOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
         /** Page[ImportBatchResponse] */
         Page_ImportBatchResponse_: {
             /** Data */
@@ -8495,6 +8819,12 @@ export interface components {
             data: components["schemas"]["ProductWarehouseOut"][];
             pagination: components["schemas"]["PageMeta"];
         };
+        /** Page[ProductWarehousePolicyOut] */
+        Page_ProductWarehousePolicyOut_: {
+            /** Data */
+            data: components["schemas"]["ProductWarehousePolicyOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
         /** Page[ReconciliationOut] */
         Page_ReconciliationOut_: {
             /** Data */
@@ -8511,6 +8841,12 @@ export interface components {
         Page_RecurringJournalRunOut_: {
             /** Data */
             data: components["schemas"]["RecurringJournalRunOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
+        /** Page[ReorderSuggestionOut] */
+        Page_ReorderSuggestionOut_: {
+            /** Data */
+            data: components["schemas"]["ReorderSuggestionOut"][];
             pagination: components["schemas"]["PageMeta"];
         };
         /** Page[ScheduledReversalOut] */
@@ -9821,6 +10157,18 @@ export interface components {
             default_location_code?: string | null;
             /** Default Location Name */
             default_location_name?: string | null;
+            /** Reorder Point */
+            reorder_point: string | null;
+            /** Safety Stock */
+            safety_stock: string;
+            /** Moq */
+            moq: string;
+            /** Order Multiple */
+            order_multiple: string | null;
+            /** Lead Time Days */
+            lead_time_days: number | null;
+            /** Planning Method */
+            planning_method: string;
             /** Version */
             version: number;
             /** Created By */
@@ -9837,6 +10185,96 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /**
+         * ProductWarehousePolicyOut
+         * @description A product/warehouse reorder policy as returned by the planning API.
+         */
+        ProductWarehousePolicyOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /**
+             * Warehouse Id
+             * Format: uuid
+             */
+            warehouse_id: string;
+            /** Reorder Point */
+            reorder_point: string | null;
+            /** Safety Stock */
+            safety_stock: string;
+            /** Moq */
+            moq: string;
+            /** Order Multiple */
+            order_multiple: string | null;
+            /** Lead Time Days */
+            lead_time_days: number | null;
+            /**
+             * Planning Method
+             * @enum {string}
+             */
+            planning_method: "MANUAL" | "CALCULATED";
+            /**
+             * Is Incomplete
+             * @default false
+             */
+            is_incomplete: boolean;
+            /** Effective Reorder Point */
+            effective_reorder_point?: string | null;
+            /**
+             * Rop Flags
+             * @default []
+             */
+            rop_flags: string[];
+            /** Actual Lead Time Days */
+            actual_lead_time_days?: string | null;
+            /** Version */
+            version: number;
+            /** Created By */
+            created_by: string;
+            /** Updated By */
+            updated_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * ProductWarehousePolicyUpdateRequest
+         * @description Change planning values; omitted fields are unchanged.
+         *
+         *     A field sent as explicit null clears it (``reorder_point``,
+         *     ``order_multiple``, ``lead_time_days``) except where the service
+         *     rejects nulls (``safety_stock``, ``moq``, ``planning_method`` are
+         *     NOT NULL columns). Mode-switch rules are enforced by
+         *     ``ProductWarehouseService.update_planning_values``.
+         */
+        ProductWarehousePolicyUpdateRequest: {
+            /** Reorder Point */
+            reorder_point?: number | string | null;
+            /** Safety Stock */
+            safety_stock?: number | string | null;
+            /** Moq */
+            moq?: number | string | null;
+            /** Order Multiple */
+            order_multiple?: number | string | null;
+            /** Lead Time Days */
+            lead_time_days?: number | null;
+            /** Planning Method */
+            planning_method?: ("MANUAL" | "CALCULATED") | null;
         };
         /**
          * ProductWarehouseUpdateRequest
@@ -11419,6 +11857,104 @@ export interface components {
             direction: "upstream" | "downstream" | "both";
             /** Links */
             links: components["schemas"]["RelatedDocumentLink"][];
+        };
+        /**
+         * ReorderSuggestionOut
+         * @description A generated suggestion with its full input snapshot (P2I-11).
+         */
+        ReorderSuggestionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /**
+             * Warehouse Id
+             * Format: uuid
+             */
+            warehouse_id: string;
+            /** Supplier Id */
+            supplier_id: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "OPEN" | "SUPPRESSED" | "REVIEWED" | "CONVERTED";
+            /** Suppression Reason */
+            suppression_reason: ("OPEN_PO_COVERS_GAP" | "PLANNED_PO_ACTIVE") | null;
+            /** Sellable On Hand */
+            sellable_on_hand: string;
+            /** Allocated */
+            allocated: string;
+            /** Backordered */
+            backordered: string;
+            /** Committed */
+            committed: string;
+            /** On Order */
+            on_order: string;
+            /** Inventory Position */
+            inventory_position: string;
+            /** Rop Used */
+            rop_used: string | null;
+            /** Safety Stock */
+            safety_stock: string;
+            /** Moq */
+            moq: string;
+            /** Order Multiple */
+            order_multiple: string | null;
+            /** Lead Time Days */
+            lead_time_days: number | null;
+            /** Forecast Period Type */
+            forecast_period_type: ("MONTH" | "WEEK") | null;
+            /** Forecast Period Start */
+            forecast_period_start: string | null;
+            /** Forecast Quantity */
+            forecast_quantity: string | null;
+            /** Recommended Qty */
+            recommended_qty: string | null;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Generated By */
+            generated_by: string;
+            /**
+             * Horizon As At
+             * Format: date
+             */
+            horizon_as_at: string;
+            /**
+             * Available
+             * @default 0
+             */
+            available: string;
+            /**
+             * No Supplier
+             * @default false
+             */
+            no_supplier: boolean;
+            /** Version */
+            version: number;
+            /** Created By */
+            created_by: string;
+            /** Updated By */
+            updated_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
         };
         /**
          * ReturnLineRequest
@@ -13502,6 +14038,29 @@ export interface components {
              * @default false
              */
             capacity_override: boolean;
+        };
+        /** SuggestionGenerateOut */
+        SuggestionGenerateOut: {
+            /**
+             * Horizon As At
+             * Format: date
+             */
+            horizon_as_at: string;
+            /** Open */
+            open: number;
+            /** Suppressed */
+            suppressed: number;
+            /** Deleted Stale */
+            deleted_stale: number;
+            /** Skipped No Rop */
+            skipped_no_rop: number;
+        };
+        /** SuggestionGenerateRequest */
+        SuggestionGenerateRequest: {
+            /** Warehouse Id */
+            warehouse_id?: string | null;
+            /** Supplier Id */
+            supplier_id?: string | null;
         };
         /**
          * SuggestionsOut
@@ -18338,6 +18897,464 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_policies_api_v1_planning_policies_get: {
+        parameters: {
+            query?: {
+                product_id?: string | null;
+                warehouse_id?: string | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ProductWarehousePolicyOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_policy_api_v1_planning_policies__link_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                link_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductWarehousePolicyOut"];
+                };
+            };
+            /** @description Planning policy not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_policy_api_v1_planning_policies__link_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                link_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductWarehousePolicyUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductWarehousePolicyOut"];
+                };
+            };
+            /** @description Planning policy not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_forecasts_api_v1_planning_forecasts_get: {
+        parameters: {
+            query?: {
+                product_id?: string | null;
+                warehouse_id?: string | null;
+                period_type?: string | null;
+                period_start_from?: string | null;
+                period_start_to?: string | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ForecastOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upsert_forecast_api_v1_planning_forecasts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForecastUpsertRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Forecast not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_forecasts_api_v1_planning_forecasts_import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_import_forecasts_api_v1_planning_forecasts_import_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForecastImportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_forecast_api_v1_planning_forecasts__forecast_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                forecast_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForecastOut"];
+                };
+            };
+            /** @description Demand forecast not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_forecast_api_v1_planning_forecasts__forecast_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                forecast_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForecastUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForecastOut"];
+                };
+            };
+            /** @description Demand forecast not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_suggestions_api_v1_planning_suggestions_get: {
+        parameters: {
+            query?: {
+                status?: string | null;
+                warehouse_id?: string | null;
+                supplier_id?: string | null;
+                no_supplier?: boolean | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ReorderSuggestionOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    generate_suggestions_api_v1_planning_suggestions_generate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SuggestionGenerateRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuggestionGenerateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_suggestion_api_v1_planning_suggestions__suggestion_id__review_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                suggestion_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                } | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReorderSuggestionOut"];
+                };
+            };
+            /** @description Reorder suggestion not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    forecast_accuracy_api_v1_planning_accuracy_get: {
+        parameters: {
+            query?: {
+                period_type?: string;
+                period_from?: string | null;
+                period_to?: string | null;
+                product_id?: string | null;
+                warehouse_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForecastAccuracyOut"][];
+                };
             };
             /** @description Validation Error */
             422: {
