@@ -171,6 +171,18 @@ PERMISSION_CATALOGUE: tuple[PermissionDefinition, ...] = (
         "Approve a stock count variance.",
     ),
     PermissionDefinition(
+        "inventory:count:execute",
+        "inventory",
+        "Execute stock counts",
+        "Count stock, submit counts for approval and post approved counts.",
+    ),
+    PermissionDefinition(
+        "inventory:count:cancel",
+        "inventory",
+        "Cancel stock counts",
+        "Cancel a stock count before posting, with a reason.",
+    ),
+    PermissionDefinition(
         "stock:post", "inventory", "Post stock movements", "Post stock movements and adjustments."
     ),
     PermissionDefinition("stock:adjust", "inventory", "Adjust stock", "Create stock adjustments."),
@@ -1021,6 +1033,7 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "inventory:stock:view",
             "inventory:stock:adjust",
             "inventory:lot:view",
+            "inventory:count:view",
             "purchasing:view",
             "purchasing:receipt:view",
             "purchasing:invoice:view",
@@ -1069,6 +1082,10 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "warehouse:location:edit",
             "inventory:view",
             "inventory:count:create",
+            "inventory:count:execute",
+            "inventory:count:view",
+            "inventory:count:edit",
+            "inventory:count:cancel",
             "inventory:stock:view",
             "inventory:stock:post",
             "inventory:stock:adjust",
@@ -1157,6 +1174,8 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "warehouse:location:view",
             "inventory:view",
             "inventory:count:approve",
+            "inventory:count:view",
+            "inventory:count:cancel",
             "inventory:stock:view",
             "inventory:stock:post",
             "inventory:lot:view",
@@ -1310,7 +1329,7 @@ ROLE_DEFINITIONS: tuple[dict[str, object], ...] = (
 
 ROLE_PERMISSION_BUNDLES: dict[str, frozenset[str]] = _ROLE_PERMISSIONS
 
-PERMISSION_CATALOGUE_VERSION = "2026-12-13.9"
+PERMISSION_CATALOGUE_VERSION = "2026-12-13.10"
 
 assert {definition.code for definition in PERMISSION_CATALOGUE} >= BREAK_GLASS_WITHHELD_PERMISSIONS
 

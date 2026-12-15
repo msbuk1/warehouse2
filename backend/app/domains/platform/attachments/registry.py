@@ -14,8 +14,9 @@ still carry ``None`` and accept record ids unchecked until their tables land.
 
 TODO: wire the remaining existence checkers per ``owner_feature`` when the
 owning feature's table lands (10 goods receipts,
-17 sales invoices/credit notes/receipts, 20 stock counts).
-The payment checker was wired by feature 12 and the shipment checker by feature 16.
+17 sales invoices/credit notes/receipts).
+The payment checker was wired by feature 12, the shipment checker by
+feature 16, and the stock-count checker by feature 20.
 """
 
 from __future__ import annotations
@@ -185,6 +186,20 @@ def _sales_return_exists(session: Session, record_id: object) -> bool:
     )
 
 
+def _stock_count_exists(session: Session, record_id: object) -> bool:
+    """Whether a stock-count row exists (feature 20)."""
+
+    from app.domains.inventory.counts.models import StockCount
+
+    count_id = _as_uuid(record_id)
+    if count_id is None:
+        return False
+    return (
+        session.execute(select(StockCount.id).where(StockCount.id == count_id)).scalar_one_or_none()
+        is not None
+    )
+
+
 def _customer_exists(session: Session, record_id: object) -> bool:
     """Whether a customer row exists (feature 05)."""
 
@@ -314,6 +329,7 @@ RECORD_TYPES: dict[str, RecordTypeDefinition] = {
             "inventory:count:view",
             "inventory:count:edit",
             "20 - stock counts",
+            existence_checker=_stock_count_exists,
         ),
         RecordTypeDefinition(
             "customer",
