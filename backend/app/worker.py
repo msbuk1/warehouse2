@@ -32,6 +32,10 @@ from app.core.config import Settings, get_settings
 from app.core.db import get_session_factory
 from app.core.logging import configure_logging
 from app.domains.finance.creditcontrol.models import Reminder, Statement, StatementRun
+from app.domains.finance.creditcontrol.reminders import (
+    REMINDER_SUGGEST_JOB_TYPE,
+    ReminderService,
+)
 from app.domains.finance.creditcontrol.rendering import render_statement_pdf
 from app.domains.finance.creditcontrol.runs import (
     STATEMENT_RUN_JOB_TYPE,
@@ -819,6 +823,54 @@ def _process_statement_run_job(
         _record_statement_run_failure(factory, claim, exc)
 
 
+def _record_reminder_suggest_failure(
+    factory: sessionmaker[Session],
+    claim: JobClaim,
+    exc: Exception,
+) -> None:
+    """Record a crashed reminder-suggest job while this claim is current."""
+
+    with factory() as session, session.begin():
+        job = _lock_claimed_job(session, claim)
+        if job is None:
+            return
+        JobService(session).fail(job, str(exc))
+
+
+def _process_reminder_suggest_job(
+    factory: sessionmaker[Session],
+    claim: JobClaim,
+) -> None:
+    """Run one claimed reminder suggestion generation in its own transaction.
+
+    Mirrors the recurring-journals tick: claim the job, generate suggestions
+    as of today (SUGGESTED only — release is a separate reviewed step), and
+    succeed with the counts committed on the job row.
+    """
+
+    try:
+        with factory() as session:
+            job = _lock_claimed_job(session, claim)
+            if job is None:
+                session.rollback()
+                logger.info("reminder_suggest_claim_lost id=%s", claim.job_id)
+                return
+            result = ReminderService(session).suggest(date.today(), actor="system")
+            JobService(session).succeed(
+                job,
+                result={
+                    "customers_considered": result.customers_considered,
+                    "reminders_created": result.reminders_created,
+                    "invoices_covered": result.invoices_covered,
+                    "last_run_at": datetime.now(UTC).isoformat(),
+                },
+            )
+            session.commit()
+    except Exception as exc:
+        logger.exception("reminder_suggest_job_failed id=%s", claim.job_id)
+        _record_reminder_suggest_failure(factory, claim, exc)
+
+
 def _sweep_expired_report_exports(
     factory: sessionmaker[Session],
     *,
@@ -947,6 +999,15 @@ def process_once(
         )
         if statement_claim is not None:
             _process_statement_run_job(factory, statement_claim, settings=resolved)
+            return WorkerRun(jobs_processed=1, outbox_dispatched=outbox_dispatched)
+        # Reminder suggestions run after statement runs, before cleanup.
+        suggest_claim = _claim_job(
+            factory,
+            job_type=REMINDER_SUGGEST_JOB_TYPE,
+            lease_minutes=resolved.worker_lease_minutes,
+        )
+        if suggest_claim is not None:
+            _process_reminder_suggest_job(factory, suggest_claim)
             return WorkerRun(jobs_processed=1, outbox_dispatched=outbox_dispatched)
         cleanup_claim = _claim_job(
             factory,

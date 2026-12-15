@@ -33,9 +33,11 @@ from reportlab.platypus import (
 from sqlalchemy.orm import Session
 
 from app.domains.documents.models import CompanyDocumentProfile, DocumentLogo
-from app.domains.finance.creditcontrol.models import Statement
+from app.domains.finance.creditcontrol.models import Reminder, Statement
 from app.domains.finance.creditcontrol.statements import StatementBuild
+from app.domains.partners.models import Customer
 from app.domains.platform.attachments.storage import AttachmentStorage
+from app.domains.sales.invoices.models import SalesInvoice
 
 _COUNTER = itertools.count()
 
@@ -272,4 +274,129 @@ def render_statement_pdf(
     return buffer.getvalue()
 
 
-__all__ = ["render_statement_pdf"]
+def render_reminder_pdf(
+    session: Session,
+    storage: AttachmentStorage,
+    *,
+    reminder: Reminder,
+    customer: Customer,
+    subject: str,
+    body: str,
+    covered: list[tuple[SalesInvoice, Decimal]],
+    closing_balance: Decimal,
+) -> bytes:
+    """Render one released reminder letter to PDF bytes (fixed layout).
+
+    ``subject``/``body`` are the already merge-substituted template texts;
+    every value is XML-escaped by ``_paragraph`` here (body newlines become
+    ``<br/>``). The customer block comes from the live customer record at
+    release, and the covered table shows the live open amount per invoice.
+    """
+    profile = _profile(session)
+    logo = _logo_flowable(_logo_bytes(session, storage, profile))
+
+    company_style = _style("company", size=14, bold=True)
+    normal = _style("normal", size=10)
+    small = _style("small", size=9)
+    title_style = _style("title", size=20, bold=True)
+    heading_style = _style("heading", size=11, bold=True)
+    bold = _style("bold", size=10, bold=True)
+    right = _style("right", size=9, align=TA_RIGHT)
+    right_bold = _style("rightbold", size=9, bold=True, align=TA_RIGHT)
+
+    story: list[object] = []
+    story.append(logo)
+    if profile.company_name.strip():
+        story.append(_paragraph(profile.company_name, company_style))
+    for line in (
+        profile.address_line1,
+        profile.address_line2,
+        profile.city,
+        profile.county,
+        profile.postcode,
+        profile.country_code,
+    ):
+        if line.strip():
+            story.append(_paragraph(line, normal))
+    if profile.email.strip():
+        story.append(_paragraph(profile.email, small))
+    if profile.phone.strip():
+        story.append(_paragraph(profile.phone, small))
+    story.append(Spacer(1, 14))
+
+    story.append(
+        _paragraph(f"REMINDER \u2014 {reminder.step_days_overdue} DAYS OVERDUE", title_style)
+    )
+    story.append(Spacer(1, 8))
+    if subject.strip():
+        story.append(_paragraph(subject, bold))
+        story.append(Spacer(1, 8))
+    customer_lines = [
+        value
+        for value in (
+            customer.name,
+            customer.address_line1,
+            customer.address_line2,
+            customer.city,
+            customer.county,
+            customer.postcode,
+            customer.country_code,
+        )
+        if value and value.strip()
+    ]
+    for line in customer_lines:
+        story.append(_paragraph(line, normal))
+    story.append(Spacer(1, 12))
+    story.append(_paragraph(body, normal))
+    story.append(Spacer(1, 12))
+
+    header = [
+        _paragraph("INVOICE", heading_style),
+        _paragraph("DUE", heading_style),
+        _paragraph("OPEN AMOUNT", right_bold),
+    ]
+    data: list[list[object]] = [header]
+    for invoice, live_open in sorted(
+        covered, key=lambda item: (item[0].due_date, item[0].document_number)
+    ):
+        data.append(
+            [
+                _paragraph(invoice.document_number, small),
+                _paragraph(invoice.due_date.isoformat(), small),
+                _paragraph(_money(live_open), right),
+            ]
+        )
+    covered_table = Table(data, colWidths=[220, 120, 140], repeatRows=1)
+    covered_table.setStyle(
+        TableStyle(
+            [
+                ("BOX", (0, 0), (-1, -1), 0.5, (0, 0, 0)),
+                ("INNERGRID", (0, 0), (-1, -1), 0.25, (0, 0, 0)),
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                ("LEFTPADDING", (0, 0), (-1, -1), 3),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 3),
+                ("TOPPADDING", (0, 0), (-1, -1), 2),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
+                ("BACKGROUND", (0, 0), (-1, 0), (0.9, 0.9, 0.9)),
+            ]
+        )
+    )
+    story.append(covered_table)
+    story.append(Spacer(1, 8))
+    story.append(_paragraph(f"Closing balance: £{_money(closing_balance)}", bold))
+
+    buffer = io.BytesIO()
+    doc = SimpleDocTemplate(
+        buffer,
+        pagesize=A4,
+        leftMargin=36,
+        rightMargin=36,
+        topMargin=36,
+        bottomMargin=36,
+        title="REMINDER",
+    )
+    doc.build(story)
+    return buffer.getvalue()
+
+
+__all__ = ["render_reminder_pdf", "render_statement_pdf"]

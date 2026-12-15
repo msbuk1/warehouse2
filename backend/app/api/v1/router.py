@@ -22,6 +22,7 @@ from app.domains.finance.banking.routes import router as bank_accounts_router
 from app.domains.finance.creditcontrol.disputes import router as creditcontrol_disputes_router
 from app.domains.finance.creditcontrol.history import router as creditcontrol_history_router
 from app.domains.finance.creditcontrol.promises import router as creditcontrol_promises_router
+from app.domains.finance.creditcontrol.reminders import router as creditcontrol_reminders_router
 from app.domains.finance.creditcontrol.routes import router as creditcontrol_statements_router
 from app.domains.finance.dimensions.routes import (
     dimension_defaults_router,
@@ -174,3 +175,4 @@ router.include_router(creditcontrol_statements_router)
 router.include_router(creditcontrol_disputes_router)
 router.include_router(creditcontrol_promises_router)
 router.include_router(creditcontrol_history_router)
+router.include_router(creditcontrol_reminders_router)
