@@ -33,12 +33,15 @@ the residual to the difference):
   ``SalesInvoice.party_credit_id`` (the credit note's snapshot is copied
   from the original invoice). AP supplier credits are payment-sourced
   only, via ``Payment.ap_gl_account_id``.
-- ``debit_notes`` (AP only, negative): POSTED debit-note totals grouped
-  by the AP account actually journalled — the debit lines on control
-  accounts of the debit note's journal (``DebitNote.journal_entry_id``).
+- ``debit_notes`` (AP only, negative): the *unapplied remainder* of each
+  POSTED debit note (``grand_total`` less live ``DEBIT_NOTE`` allocations
+  against it; feature 24), grouped by the AP account actually journalled —
+  the debit lines on control accounts of the debit note's journal
+  (``DebitNote.journal_entry_id``), with the remainder attributed pro-rata
+  across those lines (residue to the largest share). A fully consumed note
+  contributes zero: its allocation already reduced the aged open balance.
   Fallback when no journal/control debit line resolves: the original
-  purchase invoice's ``ap_control_account_id`` snapshot at the debit
-  note's stored ``grand_total``.
+  purchase invoice's ``ap_control_account_id`` snapshot at the remainder.
 - ``residual_other``: ``difference`` less the signed components; absorbs
   cross-control applied credit and any unattributed remainder.
 
@@ -59,7 +62,7 @@ from sqlalchemy.orm import Session
 
 from app.domains.finance.ledger.models import Account, JournalLine
 from app.domains.finance.ledger.service import AccountService
-from app.domains.finance.payments.models import PartyCredit, Payment
+from app.domains.finance.payments.models import PartyCredit, Payment, PaymentAllocation
 from app.domains.finance.payments.services import PaymentService
 from app.domains.partners.models import Supplier
 from app.domains.platform.money import ZERO, round_line_money
@@ -526,7 +529,14 @@ class AgedReportService:
         return totals
 
     def _debit_notes_by_control(self) -> dict[uuid.UUID, Decimal]:
-        """POSTED debit-note AP reductions per AP account actually journalled."""
+        """Unapplied POSTED debit-note remainders per AP account journalled.
+
+        Feature 24: live ``DEBIT_NOTE`` allocations settle the linked
+        invoice, so the aged open balance already reflects the consumed
+        portion — only each note's remainder (``grand_total`` less live
+        ``DEBIT_NOTE`` allocations) explains a TB difference now. With no
+        allocations the remainder is the stored total, exactly as before.
+        """
         today = date.today()
         notes = list(
             self._session.execute(
@@ -538,28 +548,71 @@ class AgedReportService:
             .scalars()
             .all()
         )
+        if not notes:
+            return {}
+        allocated_rows = self._session.execute(
+            select(
+                PaymentAllocation.debit_note_id,
+                func.coalesce(func.sum(PaymentAllocation.amount), ZERO),
+            )
+            .where(
+                PaymentAllocation.debit_note_id.in_([note.id for note in notes]),
+                PaymentAllocation.source_type == "DEBIT_NOTE",
+                PaymentAllocation.status == "ACTIVE",
+            )
+            .group_by(PaymentAllocation.debit_note_id)
+        ).all()
+        allocated_by_note: dict[uuid.UUID, Decimal] = {
+            note_id: Decimal(str(amount)) for note_id, amount in allocated_rows if note_id
+        }
         totals: dict[uuid.UUID, Decimal] = {}
         for note in notes:
+            remaining = round_line_money(note.grand_total - allocated_by_note.get(note.id, ZERO))
+            if remaining <= 0:
+                continue
             attributed: dict[uuid.UUID, Decimal] = {}
             if note.journal_entry_id is not None:
-                journal_rows = self._session.execute(
-                    select(JournalLine.account_id, func.coalesce(func.sum(JournalLine.debit), ZERO))
-                    .join(Account, JournalLine.account_id == Account.id)
-                    .where(
-                        JournalLine.journal_entry_id == note.journal_entry_id,
-                        JournalLine.debit > 0,
-                        Account.is_control.is_(True),
-                    )
-                    .group_by(JournalLine.account_id)
-                ).all()
-                for control_id, amount in journal_rows:
-                    attributed[control_id] = Decimal(str(amount))
+                journal_rows = list(
+                    self._session.execute(
+                        select(JournalLine.account_id, JournalLine.debit)
+                        .join(Account, JournalLine.account_id == Account.id)
+                        .where(
+                            JournalLine.journal_entry_id == note.journal_entry_id,
+                            JournalLine.debit > 0,
+                            Account.is_control.is_(True),
+                        )
+                        .order_by(JournalLine.debit.desc(), JournalLine.id)
+                    ).all()
+                )
+                control_debits = [
+                    (control_id, Decimal(str(amount)))
+                    for control_id, amount in journal_rows
+                    if control_id is not None and Decimal(str(amount)) > 0
+                ]
+                total_control_debit = sum((amount for _cid, amount in control_debits), ZERO)
+                if control_debits and total_control_debit > 0:
+                    # Pro-rata the remainder across the control-debit lines;
+                    # rounding residue lands on the largest share (first row
+                    # under the debit-descending order).
+                    shares: list[Decimal] = []
+                    running = ZERO
+                    for index, (_control_id, amount) in enumerate(control_debits):
+                        if index == 0:
+                            share = ZERO  # filled from the residue below
+                        else:
+                            share = round_line_money(remaining * amount / total_control_debit)
+                            running = running + share
+                        shares.append(share)
+                    shares[0] = round_line_money(remaining - running)
+                    for (control_id, _amount), share in zip(control_debits, shares, strict=True):
+                        if share != 0:
+                            attributed[control_id] = attributed.get(control_id, ZERO) + share
             if not attributed:
                 # Fallback (stated choice): original invoice's AP snapshot
-                # at the debit note's stored grand total.
+                # at the debit note's unapplied remainder.
                 invoice = self._session.get(PurchaseInvoice, note.purchase_invoice_id)
                 if invoice is not None and invoice.ap_control_account_id is not None:
-                    attributed[invoice.ap_control_account_id] = note.grand_total
+                    attributed[invoice.ap_control_account_id] = remaining
             for control_id, amount in attributed.items():
                 totals[control_id] = totals.get(control_id, ZERO) + amount
         return {key: round_line_money(value) for key, value in totals.items() if value != 0}

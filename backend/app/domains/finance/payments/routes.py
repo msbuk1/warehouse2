@@ -124,6 +124,8 @@ def _detail_out(payment: Payment, session: Session) -> PaymentOut:
         payment_type=payment.payment_type,
         party_type=payment.party_type,
         source_type=payment.source_type,
+        source_document_type=payment.source_document_type,
+        source_document_id=payment.source_document_id,
         supplier_id=payment.supplier_id,
         customer_id=payment.customer_id,
         payment_method_id=payment.payment_method_id,

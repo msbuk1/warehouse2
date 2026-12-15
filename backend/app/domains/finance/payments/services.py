@@ -17,11 +17,16 @@ derive the touched invoice statuses from allocations (R2R-32), and write
 audit + outbox.
 
 Allocation sourcing (DEC-17, ADR-0041): an allocation is ``CASH`` (bounded
-by this payment's amount) or ``PARTY_CREDIT`` (bounded by the held credit
-it draws on, named per allocation line). Credit already posted Dr AP at
-its origin payment, so credit-sourced allocations post no journal — they
-settle the invoice only now, when reconciled to it. The stand-alone
-``apply_credit`` path writes allocations with no payment row.
+by this payment's amount), ``PARTY_CREDIT`` (bounded by the held credit
+it draws on, named per allocation line) or ``DEBIT_NOTE`` (bounded by the
+posted debit note's remaining total, named per allocation line; feature
+24). Credit already posted Dr AP at its origin payment, so credit- and
+debit-note-sourced allocations post no journal — they settle the invoice
+only now, when reconciled to it (a debit note already posted Dr AP at the
+purchase return). The stand-alone ``apply_credit``/``apply_debit_note``
+paths write allocations with no payment row. ``post`` stamps run-created
+payments additively (``source_type``/``source_document_*`` keyword
+arguments defaulting to the manual-entry stamps; ADR-0017 addendum).
 
 ``reverse`` posts the linked reversal journal, marks allocations REVERSED
 (rows stay visible), restores credit consumed by this payment's
@@ -63,6 +68,7 @@ from app.domains.finance.ledger.service import (
 )
 from app.domains.finance.payments.models import (
     PARTY_TYPES,
+    PAYMENT_SOURCE_TYPES,
     PAYMENT_STATUSES,
     PAYMENT_TYPES,
     PartyCredit,
@@ -79,6 +85,7 @@ from app.domains.platform.money import ZERO, MoneyError, round_line_money
 from app.domains.platform.outbox import OutboxService
 from app.domains.purchasing.invoices.models import PurchaseInvoice
 from app.domains.purchasing.orders.models import PurchaseOrderLine
+from app.domains.purchasing.returns.models import DebitNote
 from app.domains.sales.invoices.balances import (
     open_balance as sales_open_balance,
 )
@@ -322,13 +329,16 @@ class AllocationInput:
     """One requested allocation of a payment to a purchase invoice (X-27).
 
     ``party_credit_id`` sources this portion from held supplier credit
-    instead of this payment's cash (DEC-17); without it the portion is
-    cash from the payment amount.
+    instead of this payment's cash (DEC-17); ``debit_note_id`` sources it
+    from a posted debit note against its linked invoice instead (feature
+    24). The two sources are mutually exclusive; without either, the
+    portion is cash from the payment amount.
     """
 
     purchase_invoice_id: uuid.UUID
     amount: Decimal
     party_credit_id: uuid.UUID | None = None
+    debit_note_id: uuid.UUID | None = None
 
 
 @dataclass(frozen=True)
@@ -340,11 +350,21 @@ class CreditApplicationResult:
     purchase_invoice: PurchaseInvoice
 
 
+@dataclass(frozen=True)
+class DebitNoteApplicationResult:
+    """Outcome of applying a debit note to its linked invoice (feature 24)."""
+
+    debit_note: DebitNote
+    allocation: PaymentAllocation
+    purchase_invoice: PurchaseInvoice
+
+
 @dataclass
 class _PreparedAllocation:
     purchase_invoice: PurchaseInvoice
     party_credit: PartyCredit | None
     amount: Decimal
+    debit_note: DebitNote | None = None
 
 
 @dataclass(frozen=True)
@@ -541,6 +561,21 @@ class PaymentService:
         """Grand total less live allocations (assumes the row is loaded)."""
         return round_line_money(invoice.grand_total - self.active_allocated_amount(invoice.id))
 
+    def active_debit_note_amount(self, debit_note_id: uuid.UUID) -> Decimal:
+        """Live DEBIT_NOTE-sourced allocations against one debit note."""
+        total = self._session.execute(
+            select(func.coalesce(func.sum(PaymentAllocation.amount), ZERO)).where(
+                PaymentAllocation.debit_note_id == debit_note_id,
+                PaymentAllocation.source_type == "DEBIT_NOTE",
+                PaymentAllocation.status == "ACTIVE",
+            )
+        ).scalar_one()
+        return round_line_money(Decimal(str(total)))
+
+    def debit_note_remaining(self, note: DebitNote) -> Decimal:
+        """Debit-note total less live DEBIT_NOTE allocations (feature 24)."""
+        return round_line_money(note.grand_total - self.active_debit_note_amount(note.id))
+
     def refresh_invoice_status(self, invoice: PurchaseInvoice, *, login: str) -> None:
         """Derive and store the invoice payment status from allocations.
 
@@ -580,10 +615,40 @@ class PaymentService:
         is_prepayment: bool = False,
         request_id: str | None = None,
         today: date | None = None,
+        source_type: str = "MANUAL_ENTRY",
+        source_document_type: str = "SUPPLIER",
+        source_document_id: str | uuid.UUID | None = None,
     ) -> Payment:
-        """Post one supplier payment atomically (Dr AP / Cr Bank)."""
+        """Post one supplier payment atomically (Dr AP / Cr Bank).
+
+        ``source_type``/``source_document_type``/``source_document_id`` are
+        additive stamps (feature 24, ADR-0017 addendum): they default to
+        the manual-entry lineage (``MANUAL_ENTRY``/``SUPPLIER``/<supplier
+        id>) so existing callers are unchanged, while a payment run stamps
+        ``PAYMENT_RUN`` with the run as its source document.
+        """
 
         login, _user_id = _actor_parts(self._session, actor)
+        clean_source_type = source_type.strip().upper()
+        if clean_source_type not in PAYMENT_SOURCE_TYPES:
+            raise UnprocessableError(
+                f"source_type must be one of {', '.join(PAYMENT_SOURCE_TYPES)}.",
+                details={"field": "source_type"},
+            )
+        clean_source_document_type = source_document_type.strip().upper()
+        if not clean_source_document_type:
+            raise UnprocessableError(
+                "source_document_type must not be blank.",
+                details={"field": "source_document_type"},
+            )
+        clean_source_document_id = (
+            str(supplier_id) if source_document_id is None else str(source_document_id).strip()
+        )
+        if not clean_source_document_id:
+            raise UnprocessableError(
+                "source_document_id must not be blank.",
+                details={"field": "source_document_id"},
+            )
         resolved_today = today or date.today()
         effective_document_date = document_date or resolved_today
         clean_reference = _clean_ref(reference)
@@ -617,7 +682,14 @@ class PaymentService:
         prepared = self._prepare_allocations(
             allocations or [], supplier_id=supplier_id, login=login
         )
-        cash_allocated = sum((item.amount for item in prepared if item.party_credit is None), ZERO)
+        cash_allocated = sum(
+            (
+                item.amount
+                for item in prepared
+                if item.party_credit is None and item.debit_note is None
+            ),
+            ZERO,
+        )
         if cash_allocated > cash_amount:
             raise UnprocessableError(
                 f"Allocations from this payment ({cash_allocated}) exceed the payment "
@@ -664,7 +736,7 @@ class PaymentService:
             currency_code="GBP",
             payment_type="PAYMENT",
             party_type="SUPPLIER",
-            source_type="MANUAL_ENTRY",
+            source_type=clean_source_type,
             supplier_id=supplier_id,
             payment_method_id=payment_method_id,
             ap_gl_account_id=ap.account.id,
@@ -678,8 +750,8 @@ class PaymentService:
             document_date=effective_document_date,
             accounting_date=resolved_date.accounting_date,
             is_late=resolved_date.is_late,
-            source_document_type="SUPPLIER",
-            source_document_id=str(supplier_id),
+            source_document_type=clean_source_document_type,
+            source_document_id=clean_source_document_id,
             created_by=login,
             updated_by=login,
             posted_at=datetime.now(UTC),
@@ -693,8 +765,13 @@ class PaymentService:
                 PaymentAllocation(
                     payment_id=payment.id,
                     party_credit_id=item.party_credit.id if item.party_credit else None,
+                    debit_note_id=item.debit_note.id if item.debit_note else None,
                     purchase_invoice_id=item.purchase_invoice.id,
-                    source_type="PARTY_CREDIT" if item.party_credit else "CASH",
+                    source_type=(
+                        "DEBIT_NOTE"
+                        if item.debit_note
+                        else ("PARTY_CREDIT" if item.party_credit else "CASH")
+                    ),
                     amount=item.amount,
                     status="ACTIVE",
                     created_by=login,
@@ -737,7 +814,7 @@ class PaymentService:
             bank_by_key[bank_key] = bank_by_key.get(bank_key, ZERO) + amount
 
         for item in prepared:
-            if item.party_credit is None:
+            if item.party_credit is None and item.debit_note is None:
                 for share_dimensions, share_amount in purchase_invoice_dimension_shares(
                     self._session, item.purchase_invoice, item.amount
                 ):
@@ -826,9 +903,12 @@ class PaymentService:
                 "journal_entry_id": str(journal.id),
                 "party_credit_id": str(credit.id) if credit is not None else None,
                 "allocations": len(prepared),
+                "source_type": clean_source_type,
+                "source_document_type": clean_source_document_type,
+                "source_document_id": clean_source_document_id,
             },
-            source_document_type="SUPPLIER",
-            source_document_id=str(supplier_id),
+            source_document_type=clean_source_document_type,
+            source_document_id=clean_source_document_id,
             request_id=request_id,
         )
         self._outbox.add(
@@ -1455,6 +1535,258 @@ class PaymentService:
             party_credit=credit, allocation=allocation, purchase_invoice=invoice
         )
 
+    def apply_debit_note(
+        self,
+        actor: str | ActorContext,
+        *,
+        debit_note_id: uuid.UUID,
+        amount: Decimal,
+        reason: str | None = None,
+        request_id: str | None = None,
+    ) -> DebitNoteApplicationResult:
+        """Settle a posted debit note against its linked invoice (feature 24).
+
+        The purchase-return journal already posted Dr AP when the note was
+        issued, so applying the note posts no new journal — it settles the
+        linked invoice only now, reconciled to it (the mirror of
+        ``apply_credit``). This is the stand-alone path a payment run uses
+        for a zero-net supplier, where no cash payment is posted. Lock
+        order mirrors ``_prepare_allocations``: the invoice row locks
+        before the debit-note row.
+        """
+
+        login, _user_id = _actor_parts(self._session, actor)
+        clean_reason = _clean_ref(reason)
+        if clean_reason is not None and len(clean_reason) > 500:
+            raise UnprocessableError(
+                "reason must be at most 500 characters.", details={"field": "reason"}
+            )
+        peek = self._session.get(DebitNote, debit_note_id)
+        if peek is None:
+            raise NotFoundError("Debit note not found.")
+        apply_amount = _money(amount, field="amount")
+        if apply_amount <= 0:
+            raise UnprocessableError(
+                "amount must be greater than zero.", details={"field": "amount"}
+            )
+        invoices = self._lock_invoices({peek.purchase_invoice_id}, supplier_id=peek.supplier_id)
+        invoice = invoices[peek.purchase_invoice_id]
+        note = self._session.execute(
+            select(DebitNote).where(DebitNote.id == debit_note_id).with_for_update()
+        ).scalar_one_or_none()
+        assert note is not None  # the peek above proved the row exists
+        if note.status != "POSTED":
+            raise ConflictError(
+                "Only a posted debit note can be applied.",
+                details={"field": "debit_note_id", "reason": "debit_note_not_posted"},
+            )
+        if note.supplier_id != invoice.supplier_id:
+            raise UnprocessableError(
+                "The debit note does not belong to the invoice supplier.",
+                details={"field": "debit_note_id", "reason": "debit_note_supplier_mismatch"},
+            )
+        if note.purchase_invoice_id != invoice.id:
+            raise UnprocessableError(
+                "The debit note is linked to a different purchase invoice.",
+                details={"field": "debit_note_id", "reason": "debit_note_invoice_mismatch"},
+            )
+        remaining = self.debit_note_remaining(note)
+        if apply_amount > remaining:
+            raise UnprocessableError(
+                f"Amount {apply_amount} exceeds the debit note remaining ({remaining}).",
+                details={
+                    "field": "amount",
+                    "reason": "amount_exceeds_debit_note",
+                    "debit_note_id": str(note.id),
+                    "remaining_amount": str(remaining),
+                },
+            )
+        open_balance = self.open_balance(invoice)
+        if apply_amount > open_balance:
+            raise UnprocessableError(
+                f"Amount {apply_amount} exceeds the open balance ({open_balance}) of this invoice.",
+                details={
+                    "field": "amount",
+                    "reason": "allocation_exceeds_open_balance",
+                    "open_balance": str(open_balance),
+                },
+            )
+        existing = self._session.execute(
+            select(PaymentAllocation)
+            .where(
+                PaymentAllocation.debit_note_id == note.id,
+                PaymentAllocation.purchase_invoice_id == invoice.id,
+                PaymentAllocation.source_type == "DEBIT_NOTE",
+                PaymentAllocation.payment_id.is_(None),
+                PaymentAllocation.status == "ACTIVE",
+            )
+            .with_for_update()
+        ).scalar_one_or_none()
+        if existing is not None:
+            existing.amount = round_line_money(existing.amount + apply_amount)
+            existing.updated_by = login
+            allocation = existing
+        else:
+            allocation = PaymentAllocation(
+                payment_id=None,
+                party_credit_id=None,
+                debit_note_id=note.id,
+                purchase_invoice_id=invoice.id,
+                source_type="DEBIT_NOTE",
+                amount=apply_amount,
+                status="ACTIVE",
+                created_by=login,
+                updated_by=login,
+            )
+            self._session.add(allocation)
+        self._session.flush()
+        self.refresh_invoice_status(invoice, login=login)
+        self._session.flush()
+        applied_total = self.active_debit_note_amount(note.id)
+        self._audit.record(
+            actor=login,
+            action="debit_note.applied",
+            entity_type="debit_note",
+            entity_id=str(note.id),
+            after={
+                "purchase_invoice_id": str(invoice.id),
+                "allocation_id": str(allocation.id),
+                "amount": str(apply_amount),
+                "applied_amount": str(applied_total),
+                "remaining_amount": str(round_line_money(note.grand_total - applied_total)),
+                "invoice_status": invoice.status,
+            },
+            reason=clean_reason,
+            request_id=request_id,
+        )
+        self._outbox.add(
+            event_type="DebitNoteApplied",
+            aggregate_type="debit_note",
+            aggregate_id=str(note.id),
+            payload={
+                "purchase_invoice_id": str(invoice.id),
+                "amount": str(apply_amount),
+                "invoice_status": invoice.status,
+            },
+            deduplication_key=f"debit-note-apply:{allocation.id}:{allocation.amount}",
+        )
+        self._session.flush()
+        return DebitNoteApplicationResult(
+            debit_note=note, allocation=allocation, purchase_invoice=invoice
+        )
+
+    def reverse_standalone_allocation(
+        self,
+        actor: str | ActorContext,
+        allocation_id: uuid.UUID,
+        *,
+        reason: str | None = None,
+        request_id: str | None = None,
+    ) -> PaymentAllocation:
+        """Reverse one stand-alone (payment-less) allocation: credit or DN.
+
+        Only allocations written by ``apply_credit``/``apply_debit_note``
+        (``payment_id`` NULL) can be reversed here; payment-attached
+        allocations reverse with their payment. Reversing restores any
+        held credit the allocation consumed and re-derives the invoice
+        status (feature 24, used by the chunk-2 zero-net endpoint).
+        """
+
+        login, _user_id = _actor_parts(self._session, actor)
+        clean_reason = _clean_ref(reason)
+        if clean_reason is not None and len(clean_reason) > 500:
+            raise UnprocessableError(
+                "reason must be at most 500 characters.", details={"field": "reason"}
+            )
+        allocation = self._session.execute(
+            select(PaymentAllocation).where(PaymentAllocation.id == allocation_id).with_for_update()
+        ).scalar_one_or_none()
+        if allocation is None:
+            raise NotFoundError("Payment allocation not found.")
+        if allocation.payment_id is not None:
+            raise ConflictError(
+                "Only a stand-alone allocation can be reversed here; "
+                "reverse the payment it belongs to instead.",
+                details={"field": "status", "reason": "allocation_not_standalone"},
+            )
+        if allocation.status != "ACTIVE":
+            raise ConflictError(
+                "Only an active allocation can be reversed.",
+                details={"field": "status", "reason": "allocation_not_active"},
+            )
+        invoice: PurchaseInvoice | None = None
+        sales_invoice: SalesInvoice | None = None
+        if allocation.purchase_invoice_id is not None:
+            invoices = self._lock_invoices({allocation.purchase_invoice_id}, supplier_id=None)
+            invoice = invoices[allocation.purchase_invoice_id]
+        elif allocation.sales_invoice_id is not None:
+            sales_invoices = self._lock_sales_invoices(
+                {allocation.sales_invoice_id}, customer_id=None
+            )
+            sales_invoice = sales_invoices[allocation.sales_invoice_id]
+        now = datetime.now(UTC)
+        allocation.status = "REVERSED"
+        allocation.reversed_by = login
+        allocation.reversed_at = now
+        allocation.updated_by = login
+        if allocation.source_type == "PARTY_CREDIT" and allocation.party_credit_id is not None:
+            credit = self._session.execute(
+                select(PartyCredit)
+                .where(PartyCredit.id == allocation.party_credit_id)
+                .with_for_update()
+            ).scalar_one_or_none()
+            if credit is not None:
+                self._restore_credit(credit, allocation.amount, login=login)
+        self._session.flush()
+        if invoice is not None:
+            self.refresh_invoice_status(invoice, login=login)
+        if sales_invoice is not None:
+            refresh_sales_invoice_status(self._session, sales_invoice, login=login)
+        self._session.flush()
+        self._audit.record(
+            actor=login,
+            action="payment_allocation.standalone_reversed",
+            entity_type="payment_allocation",
+            entity_id=str(allocation.id),
+            before={"status": "ACTIVE"},
+            after={
+                "status": "REVERSED",
+                "source_type": allocation.source_type,
+                "amount": str(allocation.amount),
+                "debit_note_id": (
+                    str(allocation.debit_note_id) if allocation.debit_note_id else None
+                ),
+                "party_credit_id": (
+                    str(allocation.party_credit_id) if allocation.party_credit_id else None
+                ),
+                "purchase_invoice_id": (
+                    str(allocation.purchase_invoice_id) if allocation.purchase_invoice_id else None
+                ),
+                "sales_invoice_id": (
+                    str(allocation.sales_invoice_id) if allocation.sales_invoice_id else None
+                ),
+                "invoice_status": (
+                    invoice.status
+                    if invoice is not None
+                    else (sales_invoice.status if sales_invoice is not None else None)
+                ),
+            },
+            reason=clean_reason,
+            request_id=request_id,
+        )
+        self._outbox.add(
+            event_type="StandaloneAllocationReversed",
+            aggregate_type="payment_allocation",
+            aggregate_id=str(allocation.id),
+            payload={
+                "source_type": allocation.source_type,
+                "amount": str(allocation.amount),
+            },
+            deduplication_key=f"standalone-allocation-reversal:{allocation.id}",
+        )
+        self._session.flush()
+        return allocation
+
     def apply_customer_credit(
         self,
         actor: str | ActorContext,
@@ -1625,32 +1957,94 @@ class PaymentService:
                         "A reversed party credit cannot be applied.",
                         details={"field": "party_credit_id", "reason": "credit_reversed"},
                     )
-        # Merge duplicate lines per (invoice, credit-or-cash) before bounds.
-        merged: dict[tuple[uuid.UUID, uuid.UUID | None], Decimal] = {}
-        order: builtins.list[tuple[uuid.UUID, uuid.UUID | None]] = []
+        # Lock order is invoices -> credits -> debit notes (id-sorted within
+        # each family) so concurrent postings cannot deadlock across families.
+        dn_ids = {item.debit_note_id for item in allocations if item.debit_note_id is not None}
+        debit_notes: dict[uuid.UUID, DebitNote] = {}
+        if dn_ids:
+            note_rows = builtins.list(
+                self._session.execute(
+                    select(DebitNote)
+                    .where(DebitNote.id.in_(sorted(dn_ids, key=str)))
+                    .order_by(DebitNote.id)
+                    .with_for_update()
+                )
+                .scalars()
+                .all()
+            )
+            debit_notes = {row.id: row for row in note_rows}
+            for debit_note_id in dn_ids:
+                note = debit_notes.get(debit_note_id)
+                if note is None:
+                    raise UnprocessableError(
+                        "debit_note_id does not reference an existing debit note.",
+                        details={"field": "debit_note_id"},
+                    )
+                if note.supplier_id != supplier_id:
+                    raise UnprocessableError(
+                        "The debit note does not belong to this supplier.",
+                        details={
+                            "field": "debit_note_id",
+                            "reason": "debit_note_supplier_mismatch",
+                        },
+                    )
+                if note.status != "POSTED":
+                    raise ConflictError(
+                        "Only a posted debit note can be allocated.",
+                        details={
+                            "field": "debit_note_id",
+                            "reason": "debit_note_not_posted",
+                            "debit_note_id": str(note.id),
+                        },
+                    )
+        # Merge duplicate lines per (invoice, credit, debit note) before bounds.
+        merged: dict[tuple[uuid.UUID, uuid.UUID | None, uuid.UUID | None], Decimal] = {}
+        order: builtins.list[tuple[uuid.UUID, uuid.UUID | None, uuid.UUID | None]] = []
         for index, raw in enumerate(allocations, start=1):
+            if raw.party_credit_id is not None and raw.debit_note_id is not None:
+                raise UnprocessableError(
+                    f"Allocation {index}: party_credit_id and debit_note_id are mutually "
+                    "exclusive sources.",
+                    details={"field": "allocations", "line": index},
+                )
             amount = _money(raw.amount, field="amount")
             if amount <= 0:
                 raise UnprocessableError(
                     f"Allocation {index}: amount must be greater than zero.",
                     details={"field": "amount", "line": index},
                 )
-            key = (raw.purchase_invoice_id, raw.party_credit_id)
+            key = (raw.purchase_invoice_id, raw.party_credit_id, raw.debit_note_id)
             if key not in merged:
                 order.append(key)
             merged[key] = round_line_money(merged.get(key, ZERO) + amount)
         prepared: builtins.list[_PreparedAllocation] = []
         per_invoice: dict[uuid.UUID, Decimal] = {}
         per_credit: dict[uuid.UUID, Decimal] = {}
-        for invoice_id, source_credit_id in order:
-            amount = merged[(invoice_id, source_credit_id)]
+        per_debit_note: dict[uuid.UUID, Decimal] = {}
+        for invoice_id, source_credit_id, source_debit_note_id in order:
+            amount = merged[(invoice_id, source_credit_id, source_debit_note_id)]
             invoice = invoices[invoice_id]
             credit = credits.get(source_credit_id) if source_credit_id is not None else None
+            note = debit_notes.get(source_debit_note_id) if source_debit_note_id else None
+            if note is not None and note.purchase_invoice_id != invoice_id:
+                raise UnprocessableError(
+                    "The debit note is linked to a different purchase invoice.",
+                    details={
+                        "field": "debit_note_id",
+                        "reason": "debit_note_invoice_mismatch",
+                        "debit_note_id": str(note.id),
+                        "purchase_invoice_id": str(invoice_id),
+                    },
+                )
             per_invoice[invoice_id] = per_invoice.get(invoice_id, ZERO) + amount
             if credit is not None:
                 per_credit[credit.id] = per_credit.get(credit.id, ZERO) + amount
+            if note is not None:
+                per_debit_note[note.id] = per_debit_note.get(note.id, ZERO) + amount
             prepared.append(
-                _PreparedAllocation(purchase_invoice=invoice, party_credit=credit, amount=amount)
+                _PreparedAllocation(
+                    purchase_invoice=invoice, party_credit=credit, amount=amount, debit_note=note
+                )
             )
         for invoice_id, total in per_invoice.items():
             open_balance = self.open_balance(invoices[invoice_id])
@@ -1675,6 +2069,18 @@ class PaymentService:
                         "field": "allocations",
                         "reason": "amount_exceeds_credit",
                         "party_credit_id": str(credit_id),
+                        "remaining_amount": str(remaining),
+                    },
+                )
+        for debit_note_id, total in per_debit_note.items():
+            remaining = self.debit_note_remaining(debit_notes[debit_note_id])
+            if total > remaining:
+                raise UnprocessableError(
+                    f"Allocations of {total} exceed the debit note remaining ({remaining}).",
+                    details={
+                        "field": "allocations",
+                        "reason": "amount_exceeds_debit_note",
+                        "debit_note_id": str(debit_note_id),
                         "remaining_amount": str(remaining),
                     },
                 )
@@ -2051,6 +2457,7 @@ def live_allocation_exists(session: Session, purchase_invoice_id: uuid.UUID) -> 
 __all__ = [
     "AllocationInput",
     "CreditApplicationResult",
+    "DebitNoteApplicationResult",
     "PaymentService",
     "ReceiptAllocationInput",
     "SalesCreditApplicationResult",

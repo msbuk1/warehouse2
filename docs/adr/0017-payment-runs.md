@@ -41,3 +41,8 @@ The payment aggregate in feature 12 is already the single write path for money o
 - **A separate payment table for runs** — rejected: it duplicates posting, allocation and reversal, and drifts from feature 12.
 - **An approval gate before confirmation** — rejected: it contradicts ADR-0007; confirmation is the control.
 - **Write the bank-specific format into the core** — rejected: the format varies by bank; the BACS writer sits behind an interface so a template can be added later.
+
+## Addendum (2026-12-15)
+
+- **Additive stamping is compatible with the "unchanged" intent above.** `PaymentService.post()` gains optional source stamps (`source_type`/`source_document_type`/`source_document_id`) defaulting to the manual-entry behaviour (`MANUAL_ENTRY`/`SUPPLIER`/<supplier id>), so existing callers and behaviour are unchanged while a confirmed run can stamp its payments `PAYMENT_RUN` with the run as source.
+- **Debit-note allocation source added.** `payment_allocation` gains a `DEBIT_NOTE` source (a `debit_note_id` alongside `party_credit_id`): a debit note settles its linked invoice either inside a posted payment or stand-alone via `apply_debit_note()` (used for zero-net suppliers), bounded by the note's remaining total; aged AP then explains only the unapplied remainder of each note.

@@ -41,6 +41,7 @@ from app.domains.finance.ledger.routes import (
     periods_router,
     vat_codes_router,
 )
+from app.domains.finance.paymentruns.routes import router as payment_runs_router
 from app.domains.finance.payments.routes import party_credits_router
 from app.domains.finance.payments.routes import router as payments_router
 from app.domains.identity.routes import router as identity_router
@@ -143,6 +144,7 @@ router.include_router(receiving_discrepancies_router)
 router.include_router(purchase_invoices_router)
 router.include_router(payments_router)
 router.include_router(party_credits_router)
+router.include_router(payment_runs_router)
 router.include_router(bank_accounts_router)
 router.include_router(statements_router)
 router.include_router(reconciliations_router)

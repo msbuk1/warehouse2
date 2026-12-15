@@ -55,7 +55,7 @@ from app.domains.finance.ledger.service import (
     FiscalCalendarService,
     JournalPostingService,
 )
-from app.domains.finance.payments.models import PartyCredit
+from app.domains.finance.payments.models import PartyCredit, PaymentAllocation
 from app.domains.identity.context import ActorContext
 from app.domains.identity.models import AppUser
 from app.domains.inventory.stock.services import MovementLine, StockPostingService
@@ -508,6 +508,31 @@ class PurchaseReturnService:
                 "Only a posted purchase return can be reversed.",
                 details={"field": "status", "reason": "not_posted"},
             )
+        # Feature 24 guard (mirrors the feature-11 live-allocation void
+        # guard): a debit note already consumed by live DEBIT_NOTE
+        # allocations cannot be reversed under them — reverse those
+        # allocations first, then the return.
+        linked_note = self._session.execute(
+            select(DebitNote).where(DebitNote.purchase_return_id == ret.id).with_for_update()
+        ).scalar_one_or_none()
+        if linked_note is not None:
+            live_dn_total = self._session.execute(
+                select(func.coalesce(func.sum(PaymentAllocation.amount), ZERO)).where(
+                    PaymentAllocation.debit_note_id == linked_note.id,
+                    PaymentAllocation.source_type == "DEBIT_NOTE",
+                    PaymentAllocation.status == "ACTIVE",
+                )
+            ).scalar_one()
+            if Decimal(str(live_dn_total)) > 0:
+                raise ConflictError(
+                    "This purchase return's debit note has live allocations and cannot "
+                    "be reversed; reverse the allocations first.",
+                    details={
+                        "field": "status",
+                        "reason": "debit_note_has_live_allocations",
+                        "debit_note_id": str(linked_note.id),
+                    },
+                )
         now = datetime.now(UTC)
         reversal_stock_id: uuid.UUID | None = None
         if ret.stock_document_id is not None:

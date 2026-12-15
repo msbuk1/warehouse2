@@ -14,6 +14,7 @@ from app.domains.documents import models as documents_models
 from app.domains.finance.banking import models as banking_models
 from app.domains.finance.dimensions import models as dimension_models
 from app.domains.finance.ledger import models as ledger_models
+from app.domains.finance.paymentruns import models as payment_run_models
 from app.domains.finance.payments import models as payment_models
 from app.domains.identity import models as identity_models
 from app.domains.inventory.counts import models as count_models
@@ -58,6 +59,7 @@ _ = receiving_models
 _ = purchase_invoice_models
 _ = documents_models
 _ = payment_models
+_ = payment_run_models
 _ = banking_models
 _ = purchase_return_models
 _ = sales_invoice_models

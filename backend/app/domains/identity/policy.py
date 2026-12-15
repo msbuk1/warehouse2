@@ -318,6 +318,14 @@ PERMISSION_CATALOGUE: tuple[PermissionDefinition, ...] = (
     PermissionDefinition(
         "accounting:payment:pay", "accounting", "Pay suppliers", "Confirm and pay a payment run."
     ),
+    # Payment-run cancel (feature 24, catalogue .13). accounting:payment:view
+    # already exists above (Read payments); the run routes reuse it.
+    PermissionDefinition(
+        "accounting:payment:cancel",
+        "accounting",
+        "Cancel payment runs",
+        "Cancel a proposed payment run with a reason.",
+    ),
     # Attachment record-type permissions (feature 27, X-32). Each type maps to
     # a view/edit pair following the catalog pattern; credit_note shares the
     # sales invoice pair (same aggregate) and a journal's edit is its create
@@ -1070,6 +1078,8 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "partners:customer:hold",
             "accounting:payment:run",
             "accounting:payment:pay",
+            "accounting:payment:view",
+            "accounting:payment:cancel",
             "inventory:stock:view",
             "inventory:stock:adjust",
             "inventory:lot:view",
@@ -1204,6 +1214,9 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             # Masked bank-account list only, for the payment picker (feature
             # 13): no edit, no reveal, no reconciliation scopes.
             "accounting:bank:view",
+            # Payment runs are read-only for Operations (feature 24): no
+            # propose/pay/cancel scopes.
+            "accounting:payment:view",
             "planning:forecast:view",
             "planning:forecast:edit",
             "planning:forecast:import",
@@ -1386,7 +1399,7 @@ ROLE_DEFINITIONS: tuple[dict[str, object], ...] = (
 
 ROLE_PERMISSION_BUNDLES: dict[str, frozenset[str]] = _ROLE_PERMISSIONS
 
-PERMISSION_CATALOGUE_VERSION = "2026-12-13.12"
+PERMISSION_CATALOGUE_VERSION = "2026-12-13.13"
 
 assert {definition.code for definition in PERMISSION_CATALOGUE} >= BREAK_GLASS_WITHHELD_PERMISSIONS
 

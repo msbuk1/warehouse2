@@ -83,6 +83,7 @@ class PaymentAllocationOut(BaseModel):
     id: uuid.UUID
     payment_id: uuid.UUID | None
     party_credit_id: uuid.UUID | None
+    debit_note_id: uuid.UUID | None = None
     purchase_invoice_id: uuid.UUID | None
     sales_invoice_id: uuid.UUID | None = None
     source_type: str
@@ -107,6 +108,8 @@ class PaymentOut(BaseModel):
     payment_type: str
     party_type: str
     source_type: str
+    source_document_type: str | None = None
+    source_document_id: str | None = None
     supplier_id: uuid.UUID | None
     customer_id: uuid.UUID | None
     payment_method_id: uuid.UUID

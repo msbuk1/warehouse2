@@ -20,12 +20,15 @@ linked reversal journal (R2R-33), never edits or deletes.
 
 An allocation settles a purchase invoice only when reconciled to it
 (DEC-17, ADR-0041): ``source_type`` is ``CASH`` for money from this
-payment's bank amount or ``PARTY_CREDIT`` for held credit applied to the
-invoice. Credit-sourced allocations decrement the ``PartyCredit`` row they
-draw on; cash-sourced allocations are bounded by the payment amount.
-Reversal marks allocations ``REVERSED`` (rows stay visible) and restores
-any credit they consumed. Allocations written by the stand-alone
-credit-apply path carry no payment row.
+payment's bank amount, ``PARTY_CREDIT`` for held credit applied to the
+invoice, or ``DEBIT_NOTE`` for a posted debit note settled against its
+linked invoice (feature 24; ADR-0017 addendum). Credit-sourced allocations
+decrement the ``PartyCredit`` row they draw on; cash-sourced allocations
+are bounded by the payment amount; debit-note-sourced allocations are
+bounded by the note's remaining total. Reversal marks allocations
+``REVERSED`` (rows stay visible) and restores any credit they consumed.
+Allocations written by the stand-alone credit/debit-note apply paths
+carry no payment row.
 
 ``PartyCredit`` is unapplied money held on account (DEC-16, ADR-0040):
 created from a payment's unallocated remainder, drawn down as it is
@@ -75,7 +78,7 @@ _payment_status_sql = ", ".join(f"'{value}'" for value in PAYMENT_STATUSES)
 PAYMENT_SOURCE_TYPES = ("MANUAL_ENTRY", "PAYMENT_RUN")
 _source_type_sql = ", ".join(f"'{value}'" for value in PAYMENT_SOURCE_TYPES)
 
-ALLOCATION_SOURCE_TYPES = ("CASH", "PARTY_CREDIT")
+ALLOCATION_SOURCE_TYPES = ("CASH", "PARTY_CREDIT", "DEBIT_NOTE")
 _allocation_source_sql = ", ".join(f"'{value}'" for value in ALLOCATION_SOURCE_TYPES)
 
 ALLOCATION_STATUSES = ("ACTIVE", "REVERSED")
@@ -380,6 +383,13 @@ class PaymentAllocation(Base, TimestampMixin):
         ForeignKey("party_credit.id", ondelete="RESTRICT"),
         nullable=True,
     )
+    # Feature 24: the posted debit note this allocation settles (only on
+    # DEBIT_NOTE-sourced rows; its linked invoice must be the invoice here).
+    debit_note_id: Mapped[uuid.UUID | None] = mapped_column(
+        PgUUID(as_uuid=True),
+        ForeignKey("debit_note.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
     # Exactly one side is set (feature 17): purchase invoices for PAYMENTs,
     # sales invoices for RECEIPTs.
     purchase_invoice_id: Mapped[uuid.UUID | None] = mapped_column(
@@ -408,8 +418,12 @@ class PaymentAllocation(Base, TimestampMixin):
         CheckConstraint(f"status IN ({_allocation_status_sql})", name="status_allowed"),
         CheckConstraint("amount > 0", name="amount_positive"),
         CheckConstraint(
-            "(source_type = 'CASH' AND payment_id IS NOT NULL AND party_credit_id IS NULL) "
-            "OR (source_type = 'PARTY_CREDIT' AND party_credit_id IS NOT NULL)",
+            "(source_type = 'CASH' AND payment_id IS NOT NULL AND party_credit_id IS NULL "
+            "AND debit_note_id IS NULL) "
+            "OR (source_type = 'PARTY_CREDIT' AND party_credit_id IS NOT NULL "
+            "AND debit_note_id IS NULL) "
+            "OR (source_type = 'DEBIT_NOTE' AND debit_note_id IS NOT NULL "
+            "AND party_credit_id IS NULL)",
             name="source_consistent",
         ),
         CheckConstraint(
@@ -422,12 +436,18 @@ class PaymentAllocation(Base, TimestampMixin):
             "OR (length(btrim(reversed_by)) > 0 AND reversed_at IS NOT NULL)",
             name="reversed_consistent",
         ),
+        # Feature 24: credit/debit-note ids join the key (NULLS NOT DISTINCT,
+        # so two cash lines on one invoice still collide while different
+        # credits/notes on the same invoice coexist).
         Index(
             "uq_payment_allocation_payment_invoice_source",
             "payment_id",
             "purchase_invoice_id",
             "source_type",
+            "party_credit_id",
+            "debit_note_id",
             unique=True,
+            postgresql_nulls_not_distinct=True,
             postgresql_where=text("payment_id IS NOT NULL AND status = 'ACTIVE'"),
         ),
         Index(
@@ -440,6 +460,7 @@ class PaymentAllocation(Base, TimestampMixin):
         ),
         Index("ix_payment_allocation_payment_id", "payment_id"),
         Index("ix_payment_allocation_party_credit_id", "party_credit_id"),
+        Index("ix_payment_allocation_debit_note_id", "debit_note_id"),
         Index("ix_payment_allocation_purchase_invoice_id", "purchase_invoice_id"),
         Index("ix_payment_allocation_sales_invoice_id", "sales_invoice_id"),
         Index("ix_payment_allocation_status", "status"),

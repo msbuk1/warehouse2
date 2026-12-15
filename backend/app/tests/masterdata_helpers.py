@@ -9,6 +9,11 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
 
 MASTER_DATA_TABLES = (
+    "payment_run_line_allocation",
+    "payment_run_exception",
+    "payment_run_line",
+    "payment_run_supplier",
+    "payment_run",
     "report_export",
     "stock_count_line",
     "stock_count",
