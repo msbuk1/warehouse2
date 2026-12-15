@@ -814,6 +814,48 @@ PERMISSION_CATALOGUE: tuple[PermissionDefinition, ...] = (
         "Reverse customer receipts",
         "Reverse a posted customer receipt with a linked reversal journal.",
     ),
+    # Forecasting and reorder planning scopes (feature 18, P2I-01..11;
+    # chunk 1 seeds the catalogue and the policy routes, generation and
+    # suggestion review follow in chunk 2).
+    PermissionDefinition(
+        "planning:forecast:view", "planning", "View forecasts", "Read demand forecasts."
+    ),
+    PermissionDefinition(
+        "planning:forecast:edit",
+        "planning",
+        "Edit forecasts",
+        "Create and update demand forecasts.",
+    ),
+    PermissionDefinition(
+        "planning:forecast:import",
+        "planning",
+        "Import forecasts",
+        "Import demand forecasts in bulk.",
+    ),
+    PermissionDefinition(
+        "planning:policy:view",
+        "planning",
+        "View reorder policies",
+        "Read per-product/warehouse reorder policies.",
+    ),
+    PermissionDefinition(
+        "planning:policy:edit",
+        "planning",
+        "Edit reorder policies",
+        "Update reorder point, safety stock, MOQ, multiple and lead time.",
+    ),
+    PermissionDefinition(
+        "planning:suggestion:view",
+        "planning",
+        "View reorder suggestions",
+        "Read generated reorder suggestions and their inputs.",
+    ),
+    PermissionDefinition(
+        "planning:suggestion:review",
+        "planning",
+        "Review reorder suggestions",
+        "Review or suppress generated reorder suggestions.",
+    ),
 )
 
 # Scopes that may change access, money configuration or bank details. A session
@@ -957,6 +999,9 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "finance:receipt:view",
             "finance:receipt:post",
             "finance:receipt:reverse",
+            "planning:forecast:view",
+            "planning:policy:view",
+            "planning:suggestion:view",
             "reports:view",
         }
     ),
@@ -1039,6 +1084,13 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "partners:payment-term:edit",
             "partners:payment-method:view",
             "partners:payment-method:edit",
+            "planning:forecast:view",
+            "planning:forecast:edit",
+            "planning:forecast:import",
+            "planning:policy:view",
+            "planning:policy:edit",
+            "planning:suggestion:view",
+            "planning:suggestion:review",
             "reports:view",
         }
     ),
@@ -1096,6 +1148,9 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "accounting:dimension:view",
             "accounting:dimension:value:view",
             "charges:definition:view",
+            "planning:forecast:view",
+            "planning:policy:view",
+            "planning:suggestion:view",
             "reports:view",
         }
     ),
@@ -1138,6 +1193,9 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "accounting:settings:view",
             "accounting:vat:view",
             "accounting:determination:view",
+            "planning:forecast:view",
+            "planning:policy:view",
+            "planning:suggestion:view",
             "reports:view",
         }
     ),
@@ -1198,7 +1256,7 @@ ROLE_DEFINITIONS: tuple[dict[str, object], ...] = (
 
 ROLE_PERMISSION_BUNDLES: dict[str, frozenset[str]] = _ROLE_PERMISSIONS
 
-PERMISSION_CATALOGUE_VERSION = "2026-12-13.7"
+PERMISSION_CATALOGUE_VERSION = "2026-12-13.8"
 
 assert {definition.code for definition in PERMISSION_CATALOGUE} >= BREAK_GLASS_WITHHELD_PERMISSIONS
 

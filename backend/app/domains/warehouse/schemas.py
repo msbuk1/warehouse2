@@ -120,6 +120,14 @@ class ProductWarehouseOut(BaseModel):
     # when there is no default location (or it no longer resolves).
     default_location_code: str | None = None
     default_location_name: str | None = None
+    # Planning values (feature 18, P2I-03); written only through the
+    # planning policy endpoints, never the product-warehouse PATCH.
+    reorder_point: Decimal | None
+    safety_stock: Decimal
+    moq: Decimal
+    order_multiple: Decimal | None
+    lead_time_days: int | None
+    planning_method: str
     version: int
     created_by: str
     updated_by: str
