@@ -45,6 +45,14 @@ function EditCustomerRoute() {
         "documents:design:edit",
       )}
       canHoldCustomer={auth.hasPermission(session, "partners:customer:hold")}
+      canViewCreditControl={auth.hasPermission(
+        session,
+        "sales:creditcontrol:view",
+      )}
+      canManageCreditControl={auth.hasPermission(
+        session,
+        "sales:creditcontrol:manage",
+      )}
     />
   );
 }

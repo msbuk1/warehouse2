@@ -25,6 +25,7 @@ import { Panel, PanelBody, PanelHead } from "@/components/ui/panel";
 import { StatusPill } from "@/components/ui/status-pill";
 import { useToast } from "@/components/ui/toast";
 import { ReasonDialog } from "@/features/ledger/reason-dialog";
+import { AccountHistorySection } from "@/features/credit-control/account-history-section";
 import {
   createCustomer,
   deactivateCustomer,
@@ -60,6 +61,10 @@ export interface CustomerFormPageProps {
   canDesignDocuments?: boolean;
   /** partners:customer:hold — gates the credit-hold place/lift buttons. */
   canHoldCustomer?: boolean;
+  /** sales:creditcontrol:view — gates account history and promises reads. */
+  canViewCreditControl?: boolean;
+  /** sales:creditcontrol:manage — gates promise create/cancel/break. */
+  canManageCreditControl?: boolean;
 }
 
 const EMPTY_VALUES: CustomerFormValues = {
@@ -173,6 +178,8 @@ export function CustomerFormPage({
   canEditPostingAccounts,
   canDesignDocuments = false,
   canHoldCustomer = false,
+  canViewCreditControl = false,
+  canManageCreditControl = false,
 }: CustomerFormPageProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -861,6 +868,16 @@ export function CustomerFormPage({
                 partyKind="customer"
                 partyId={customerId}
                 ordinal="08"
+              />
+            ) : null}
+
+            {editing && customerId && canViewCreditControl ? (
+              <AccountHistorySection
+                customerId={customerId}
+                canView={canViewCreditControl}
+                canManage={canManageCreditControl}
+                historyOrdinal="10"
+                promisesOrdinal="09"
               />
             ) : null}
           </div>

@@ -15,6 +15,14 @@ function SalesInvoiceDetailRoute() {
       canVoid={auth.hasPermission(session, "sales:invoice:void")}
       canCredit={auth.hasPermission(session, "sales:creditnote:issue")}
       canWriteoff={auth.hasPermission(session, "sales:invoice:writeoff")}
+      canManageCreditControl={auth.hasPermission(
+        session,
+        "sales:creditcontrol:manage",
+      )}
+      canViewCreditControl={auth.hasPermission(
+        session,
+        "sales:creditcontrol:view",
+      )}
     />
   );
 }
