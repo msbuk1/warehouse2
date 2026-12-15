@@ -32,6 +32,10 @@ export interface AccountFormPageProps {
   canEdit: boolean;
   /** accounting:account:view; the route guard enforces it, this hides the section defensively. */
   canViewBalance?: boolean;
+  /** Report drill prefill for the balance panel (all optional). */
+  initialFromDate?: string;
+  initialToDate?: string;
+  initialAsAt?: string;
 }
 
 const EMPTY_VALUES: AccountFormValues = {
@@ -62,6 +66,9 @@ export function AccountFormPage({
   accountId,
   canEdit,
   canViewBalance = true,
+  initialFromDate,
+  initialToDate,
+  initialAsAt,
 }: AccountFormPageProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -515,7 +522,13 @@ export function AccountFormPage({
       </form>
 
       {editing && canViewBalance && account ? (
-        <AccountBalancePanel accountId={account.id} accountCode={account.code} />
+        <AccountBalancePanel
+          accountId={account.id}
+          accountCode={account.code}
+          initialFrom={initialFromDate}
+          initialTo={initialToDate}
+          asAt={initialAsAt}
+        />
       ) : null}
 
       <EntityPicker

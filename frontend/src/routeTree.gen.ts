@@ -18,6 +18,7 @@ import { Route as AppAuditRouteImport } from './routes/_app/audit'
 import { Route as AppDeniedRouteImport } from './routes/_app/denied'
 import { Route as AppFilesRouteImport } from './routes/_app/files'
 import { Route as AppPlanningRouteImport } from './routes/_app/planning'
+import { Route as AppReportsRouteImport } from './routes/_app/reports'
 import { Route as AppAdminApprovalsRouteImport } from './routes/_app/admin/approvals'
 import { Route as AppAdminBreakGlassRouteImport } from './routes/_app/admin/break-glass'
 import { Route as AppAdminRolesRouteImport } from './routes/_app/admin/roles'
@@ -63,6 +64,21 @@ import { Route as AppPurchasingPurchaseReturnsRouteImport } from './routes/_app/
 import { Route as AppPurchasingReceivingDiscrepanciesRouteImport } from './routes/_app/purchasing/receiving-discrepancies'
 import { Route as AppPurchasingSupplierCreditsRouteImport } from './routes/_app/purchasing/supplier-credits'
 import { Route as AppPurchasingSupplierPaymentsRouteImport } from './routes/_app/purchasing/supplier-payments'
+import { Route as AppReportsIndexRouteImport } from './routes/_app/reports.index'
+import { Route as AppReportsAgedPayablesRouteImport } from './routes/_app/reports.aged-payables'
+import { Route as AppReportsAgedReceivablesRouteImport } from './routes/_app/reports.aged-receivables'
+import { Route as AppReportsBalanceSheetRouteImport } from './routes/_app/reports.balance-sheet'
+import { Route as AppReportsDormantStockRouteImport } from './routes/_app/reports.dormant-stock'
+import { Route as AppReportsInventoryValuationRouteImport } from './routes/_app/reports.inventory-valuation'
+import { Route as AppReportsProfitLossRouteImport } from './routes/_app/reports.profit-loss'
+import { Route as AppReportsPurchaseAnalysisRouteImport } from './routes/_app/reports.purchase-analysis'
+import { Route as AppReportsPurchaseOrderStatusRouteImport } from './routes/_app/reports.purchase-order-status'
+import { Route as AppReportsSalesAnalysisRouteImport } from './routes/_app/reports.sales-analysis'
+import { Route as AppReportsSalesOrderFulfilmentRouteImport } from './routes/_app/reports.sales-order-fulfilment'
+import { Route as AppReportsStockPositionRouteImport } from './routes/_app/reports.stock-position'
+import { Route as AppReportsSupplierPerformanceRouteImport } from './routes/_app/reports.supplier-performance'
+import { Route as AppReportsTrialBalanceRouteImport } from './routes/_app/reports.trial-balance'
+import { Route as AppReportsVatReturnRouteImport } from './routes/_app/reports.vat-return'
 import { Route as AppSalesAllocationsRouteImport } from './routes/_app/sales/allocations'
 import { Route as AppSalesArAgingRouteImport } from './routes/_app/sales/ar-aging'
 import { Route as AppSalesCreditNotesRouteImport } from './routes/_app/sales/credit-notes'
@@ -242,6 +258,11 @@ const AppFilesRoute = AppFilesRouteImport.update({
 const AppPlanningRoute = AppPlanningRouteImport.update({
   id: '/planning',
   path: '/planning',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppReportsRoute = AppReportsRouteImport.update({
+  id: '/reports',
+  path: '/reports',
   getParentRoute: () => AppRoute,
 } as any)
 const AppAdminApprovalsRoute = AppAdminApprovalsRouteImport.update({
@@ -482,6 +503,87 @@ const AppPurchasingSupplierPaymentsRoute =
     path: '/purchasing/supplier-payments',
     getParentRoute: () => AppRoute,
   } as any)
+const AppReportsIndexRoute = AppReportsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppReportsRoute,
+} as any)
+const AppReportsAgedPayablesRoute = AppReportsAgedPayablesRouteImport.update({
+  id: '/aged-payables',
+  path: '/aged-payables',
+  getParentRoute: () => AppReportsRoute,
+} as any)
+const AppReportsAgedReceivablesRoute =
+  AppReportsAgedReceivablesRouteImport.update({
+    id: '/aged-receivables',
+    path: '/aged-receivables',
+    getParentRoute: () => AppReportsRoute,
+  } as any)
+const AppReportsBalanceSheetRoute = AppReportsBalanceSheetRouteImport.update({
+  id: '/balance-sheet',
+  path: '/balance-sheet',
+  getParentRoute: () => AppReportsRoute,
+} as any)
+const AppReportsDormantStockRoute = AppReportsDormantStockRouteImport.update({
+  id: '/dormant-stock',
+  path: '/dormant-stock',
+  getParentRoute: () => AppReportsRoute,
+} as any)
+const AppReportsInventoryValuationRoute =
+  AppReportsInventoryValuationRouteImport.update({
+    id: '/inventory-valuation',
+    path: '/inventory-valuation',
+    getParentRoute: () => AppReportsRoute,
+  } as any)
+const AppReportsProfitLossRoute = AppReportsProfitLossRouteImport.update({
+  id: '/profit-loss',
+  path: '/profit-loss',
+  getParentRoute: () => AppReportsRoute,
+} as any)
+const AppReportsPurchaseAnalysisRoute =
+  AppReportsPurchaseAnalysisRouteImport.update({
+    id: '/purchase-analysis',
+    path: '/purchase-analysis',
+    getParentRoute: () => AppReportsRoute,
+  } as any)
+const AppReportsPurchaseOrderStatusRoute =
+  AppReportsPurchaseOrderStatusRouteImport.update({
+    id: '/purchase-order-status',
+    path: '/purchase-order-status',
+    getParentRoute: () => AppReportsRoute,
+  } as any)
+const AppReportsSalesAnalysisRoute = AppReportsSalesAnalysisRouteImport.update({
+  id: '/sales-analysis',
+  path: '/sales-analysis',
+  getParentRoute: () => AppReportsRoute,
+} as any)
+const AppReportsSalesOrderFulfilmentRoute =
+  AppReportsSalesOrderFulfilmentRouteImport.update({
+    id: '/sales-order-fulfilment',
+    path: '/sales-order-fulfilment',
+    getParentRoute: () => AppReportsRoute,
+  } as any)
+const AppReportsStockPositionRoute = AppReportsStockPositionRouteImport.update({
+  id: '/stock-position',
+  path: '/stock-position',
+  getParentRoute: () => AppReportsRoute,
+} as any)
+const AppReportsSupplierPerformanceRoute =
+  AppReportsSupplierPerformanceRouteImport.update({
+    id: '/supplier-performance',
+    path: '/supplier-performance',
+    getParentRoute: () => AppReportsRoute,
+  } as any)
+const AppReportsTrialBalanceRoute = AppReportsTrialBalanceRouteImport.update({
+  id: '/trial-balance',
+  path: '/trial-balance',
+  getParentRoute: () => AppReportsRoute,
+} as any)
+const AppReportsVatReturnRoute = AppReportsVatReturnRouteImport.update({
+  id: '/vat-return',
+  path: '/vat-return',
+  getParentRoute: () => AppReportsRoute,
+} as any)
 const AppSalesAllocationsRoute = AppSalesAllocationsRouteImport.update({
   id: '/sales/allocations',
   path: '/sales/allocations',
@@ -1269,6 +1371,7 @@ export interface FileRoutesByFullPath {
   '/denied': typeof AppDeniedRoute
   '/files': typeof AppFilesRoute
   '/planning': typeof AppPlanningRouteWithChildren
+  '/reports': typeof AppReportsRouteWithChildren
   '/admin/approvals': typeof AppAdminApprovalsRoute
   '/admin/break-glass': typeof AppAdminBreakGlassRoute
   '/admin/roles': typeof AppAdminRolesRoute
@@ -1313,6 +1416,20 @@ export interface FileRoutesByFullPath {
   '/purchasing/receiving-discrepancies': typeof AppPurchasingReceivingDiscrepanciesRoute
   '/purchasing/supplier-credits': typeof AppPurchasingSupplierCreditsRouteWithChildren
   '/purchasing/supplier-payments': typeof AppPurchasingSupplierPaymentsRouteWithChildren
+  '/reports/aged-payables': typeof AppReportsAgedPayablesRoute
+  '/reports/aged-receivables': typeof AppReportsAgedReceivablesRoute
+  '/reports/balance-sheet': typeof AppReportsBalanceSheetRoute
+  '/reports/dormant-stock': typeof AppReportsDormantStockRoute
+  '/reports/inventory-valuation': typeof AppReportsInventoryValuationRoute
+  '/reports/profit-loss': typeof AppReportsProfitLossRoute
+  '/reports/purchase-analysis': typeof AppReportsPurchaseAnalysisRoute
+  '/reports/purchase-order-status': typeof AppReportsPurchaseOrderStatusRoute
+  '/reports/sales-analysis': typeof AppReportsSalesAnalysisRoute
+  '/reports/sales-order-fulfilment': typeof AppReportsSalesOrderFulfilmentRoute
+  '/reports/stock-position': typeof AppReportsStockPositionRoute
+  '/reports/supplier-performance': typeof AppReportsSupplierPerformanceRoute
+  '/reports/trial-balance': typeof AppReportsTrialBalanceRoute
+  '/reports/vat-return': typeof AppReportsVatReturnRoute
   '/sales/allocations': typeof AppSalesAllocationsRouteWithChildren
   '/sales/ar-aging': typeof AppSalesArAgingRoute
   '/sales/credit-notes': typeof AppSalesCreditNotesRouteWithChildren
@@ -1327,6 +1444,7 @@ export interface FileRoutesByFullPath {
   '/sales/shipments': typeof AppSalesShipmentsRouteWithChildren
   '/system/settings': typeof AppSystemSettingsRoute
   '/planning/': typeof AppPlanningIndexRoute
+  '/reports/': typeof AppReportsIndexRoute
   '/admin/users/$userId': typeof AppAdminUsersUserIdRoute
   '/admin/users/new': typeof AppAdminUsersNewRoute
   '/finance/accounts/$accountId': typeof AppFinanceAccountsAccountIdRoute
@@ -1471,9 +1589,24 @@ export interface FileRoutesByTo {
   '/planning/forecasts': typeof AppPlanningForecastsRoute
   '/planning/suggestions': typeof AppPlanningSuggestionsRoute
   '/purchasing/receiving-discrepancies': typeof AppPurchasingReceivingDiscrepanciesRoute
+  '/reports/aged-payables': typeof AppReportsAgedPayablesRoute
+  '/reports/aged-receivables': typeof AppReportsAgedReceivablesRoute
+  '/reports/balance-sheet': typeof AppReportsBalanceSheetRoute
+  '/reports/dormant-stock': typeof AppReportsDormantStockRoute
+  '/reports/inventory-valuation': typeof AppReportsInventoryValuationRoute
+  '/reports/profit-loss': typeof AppReportsProfitLossRoute
+  '/reports/purchase-analysis': typeof AppReportsPurchaseAnalysisRoute
+  '/reports/purchase-order-status': typeof AppReportsPurchaseOrderStatusRoute
+  '/reports/sales-analysis': typeof AppReportsSalesAnalysisRoute
+  '/reports/sales-order-fulfilment': typeof AppReportsSalesOrderFulfilmentRoute
+  '/reports/stock-position': typeof AppReportsStockPositionRoute
+  '/reports/supplier-performance': typeof AppReportsSupplierPerformanceRoute
+  '/reports/trial-balance': typeof AppReportsTrialBalanceRoute
+  '/reports/vat-return': typeof AppReportsVatReturnRoute
   '/sales/ar-aging': typeof AppSalesArAgingRoute
   '/system/settings': typeof AppSystemSettingsRoute
   '/planning': typeof AppPlanningIndexRoute
+  '/reports': typeof AppReportsIndexRoute
   '/admin/users/$userId': typeof AppAdminUsersUserIdRoute
   '/admin/users/new': typeof AppAdminUsersNewRoute
   '/finance/accounts/$accountId': typeof AppFinanceAccountsAccountIdRoute
@@ -1608,6 +1741,7 @@ export interface FileRoutesById {
   '/_app/denied': typeof AppDeniedRoute
   '/_app/files': typeof AppFilesRoute
   '/_app/planning': typeof AppPlanningRouteWithChildren
+  '/_app/reports': typeof AppReportsRouteWithChildren
   '/_app/': typeof AppIndexRoute
   '/_app/admin/approvals': typeof AppAdminApprovalsRoute
   '/_app/admin/break-glass': typeof AppAdminBreakGlassRoute
@@ -1653,6 +1787,20 @@ export interface FileRoutesById {
   '/_app/purchasing/receiving-discrepancies': typeof AppPurchasingReceivingDiscrepanciesRoute
   '/_app/purchasing/supplier-credits': typeof AppPurchasingSupplierCreditsRouteWithChildren
   '/_app/purchasing/supplier-payments': typeof AppPurchasingSupplierPaymentsRouteWithChildren
+  '/_app/reports/aged-payables': typeof AppReportsAgedPayablesRoute
+  '/_app/reports/aged-receivables': typeof AppReportsAgedReceivablesRoute
+  '/_app/reports/balance-sheet': typeof AppReportsBalanceSheetRoute
+  '/_app/reports/dormant-stock': typeof AppReportsDormantStockRoute
+  '/_app/reports/inventory-valuation': typeof AppReportsInventoryValuationRoute
+  '/_app/reports/profit-loss': typeof AppReportsProfitLossRoute
+  '/_app/reports/purchase-analysis': typeof AppReportsPurchaseAnalysisRoute
+  '/_app/reports/purchase-order-status': typeof AppReportsPurchaseOrderStatusRoute
+  '/_app/reports/sales-analysis': typeof AppReportsSalesAnalysisRoute
+  '/_app/reports/sales-order-fulfilment': typeof AppReportsSalesOrderFulfilmentRoute
+  '/_app/reports/stock-position': typeof AppReportsStockPositionRoute
+  '/_app/reports/supplier-performance': typeof AppReportsSupplierPerformanceRoute
+  '/_app/reports/trial-balance': typeof AppReportsTrialBalanceRoute
+  '/_app/reports/vat-return': typeof AppReportsVatReturnRoute
   '/_app/sales/allocations': typeof AppSalesAllocationsRouteWithChildren
   '/_app/sales/ar-aging': typeof AppSalesArAgingRoute
   '/_app/sales/credit-notes': typeof AppSalesCreditNotesRouteWithChildren
@@ -1667,6 +1815,7 @@ export interface FileRoutesById {
   '/_app/sales/shipments': typeof AppSalesShipmentsRouteWithChildren
   '/_app/system/settings': typeof AppSystemSettingsRoute
   '/_app/planning/': typeof AppPlanningIndexRoute
+  '/_app/reports/': typeof AppReportsIndexRoute
   '/_app/admin/users/$userId': typeof AppAdminUsersUserIdRoute
   '/_app/admin/users/new': typeof AppAdminUsersNewRoute
   '/_app/finance/accounts/$accountId': typeof AppFinanceAccountsAccountIdRoute
@@ -1802,6 +1951,7 @@ export interface FileRouteTypes {
     | '/denied'
     | '/files'
     | '/planning'
+    | '/reports'
     | '/admin/approvals'
     | '/admin/break-glass'
     | '/admin/roles'
@@ -1846,6 +1996,20 @@ export interface FileRouteTypes {
     | '/purchasing/receiving-discrepancies'
     | '/purchasing/supplier-credits'
     | '/purchasing/supplier-payments'
+    | '/reports/aged-payables'
+    | '/reports/aged-receivables'
+    | '/reports/balance-sheet'
+    | '/reports/dormant-stock'
+    | '/reports/inventory-valuation'
+    | '/reports/profit-loss'
+    | '/reports/purchase-analysis'
+    | '/reports/purchase-order-status'
+    | '/reports/sales-analysis'
+    | '/reports/sales-order-fulfilment'
+    | '/reports/stock-position'
+    | '/reports/supplier-performance'
+    | '/reports/trial-balance'
+    | '/reports/vat-return'
     | '/sales/allocations'
     | '/sales/ar-aging'
     | '/sales/credit-notes'
@@ -1860,6 +2024,7 @@ export interface FileRouteTypes {
     | '/sales/shipments'
     | '/system/settings'
     | '/planning/'
+    | '/reports/'
     | '/admin/users/$userId'
     | '/admin/users/new'
     | '/finance/accounts/$accountId'
@@ -2004,9 +2169,24 @@ export interface FileRouteTypes {
     | '/planning/forecasts'
     | '/planning/suggestions'
     | '/purchasing/receiving-discrepancies'
+    | '/reports/aged-payables'
+    | '/reports/aged-receivables'
+    | '/reports/balance-sheet'
+    | '/reports/dormant-stock'
+    | '/reports/inventory-valuation'
+    | '/reports/profit-loss'
+    | '/reports/purchase-analysis'
+    | '/reports/purchase-order-status'
+    | '/reports/sales-analysis'
+    | '/reports/sales-order-fulfilment'
+    | '/reports/stock-position'
+    | '/reports/supplier-performance'
+    | '/reports/trial-balance'
+    | '/reports/vat-return'
     | '/sales/ar-aging'
     | '/system/settings'
     | '/planning'
+    | '/reports'
     | '/admin/users/$userId'
     | '/admin/users/new'
     | '/finance/accounts/$accountId'
@@ -2140,6 +2320,7 @@ export interface FileRouteTypes {
     | '/_app/denied'
     | '/_app/files'
     | '/_app/planning'
+    | '/_app/reports'
     | '/_app/'
     | '/_app/admin/approvals'
     | '/_app/admin/break-glass'
@@ -2185,6 +2366,20 @@ export interface FileRouteTypes {
     | '/_app/purchasing/receiving-discrepancies'
     | '/_app/purchasing/supplier-credits'
     | '/_app/purchasing/supplier-payments'
+    | '/_app/reports/aged-payables'
+    | '/_app/reports/aged-receivables'
+    | '/_app/reports/balance-sheet'
+    | '/_app/reports/dormant-stock'
+    | '/_app/reports/inventory-valuation'
+    | '/_app/reports/profit-loss'
+    | '/_app/reports/purchase-analysis'
+    | '/_app/reports/purchase-order-status'
+    | '/_app/reports/sales-analysis'
+    | '/_app/reports/sales-order-fulfilment'
+    | '/_app/reports/stock-position'
+    | '/_app/reports/supplier-performance'
+    | '/_app/reports/trial-balance'
+    | '/_app/reports/vat-return'
     | '/_app/sales/allocations'
     | '/_app/sales/ar-aging'
     | '/_app/sales/credit-notes'
@@ -2199,6 +2394,7 @@ export interface FileRouteTypes {
     | '/_app/sales/shipments'
     | '/_app/system/settings'
     | '/_app/planning/'
+    | '/_app/reports/'
     | '/_app/admin/users/$userId'
     | '/_app/admin/users/new'
     | '/_app/finance/accounts/$accountId'
@@ -2394,6 +2590,13 @@ declare module '@tanstack/react-router' {
       path: '/planning'
       fullPath: '/planning'
       preLoaderRoute: typeof AppPlanningRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/reports': {
+      id: '/_app/reports'
+      path: '/reports'
+      fullPath: '/reports'
+      preLoaderRoute: typeof AppReportsRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/admin/approvals': {
@@ -2710,6 +2913,111 @@ declare module '@tanstack/react-router' {
       fullPath: '/purchasing/supplier-payments'
       preLoaderRoute: typeof AppPurchasingSupplierPaymentsRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/_app/reports/': {
+      id: '/_app/reports/'
+      path: '/'
+      fullPath: '/reports/'
+      preLoaderRoute: typeof AppReportsIndexRouteImport
+      parentRoute: typeof AppReportsRoute
+    }
+    '/_app/reports/aged-payables': {
+      id: '/_app/reports/aged-payables'
+      path: '/aged-payables'
+      fullPath: '/reports/aged-payables'
+      preLoaderRoute: typeof AppReportsAgedPayablesRouteImport
+      parentRoute: typeof AppReportsRoute
+    }
+    '/_app/reports/aged-receivables': {
+      id: '/_app/reports/aged-receivables'
+      path: '/aged-receivables'
+      fullPath: '/reports/aged-receivables'
+      preLoaderRoute: typeof AppReportsAgedReceivablesRouteImport
+      parentRoute: typeof AppReportsRoute
+    }
+    '/_app/reports/balance-sheet': {
+      id: '/_app/reports/balance-sheet'
+      path: '/balance-sheet'
+      fullPath: '/reports/balance-sheet'
+      preLoaderRoute: typeof AppReportsBalanceSheetRouteImport
+      parentRoute: typeof AppReportsRoute
+    }
+    '/_app/reports/dormant-stock': {
+      id: '/_app/reports/dormant-stock'
+      path: '/dormant-stock'
+      fullPath: '/reports/dormant-stock'
+      preLoaderRoute: typeof AppReportsDormantStockRouteImport
+      parentRoute: typeof AppReportsRoute
+    }
+    '/_app/reports/inventory-valuation': {
+      id: '/_app/reports/inventory-valuation'
+      path: '/inventory-valuation'
+      fullPath: '/reports/inventory-valuation'
+      preLoaderRoute: typeof AppReportsInventoryValuationRouteImport
+      parentRoute: typeof AppReportsRoute
+    }
+    '/_app/reports/profit-loss': {
+      id: '/_app/reports/profit-loss'
+      path: '/profit-loss'
+      fullPath: '/reports/profit-loss'
+      preLoaderRoute: typeof AppReportsProfitLossRouteImport
+      parentRoute: typeof AppReportsRoute
+    }
+    '/_app/reports/purchase-analysis': {
+      id: '/_app/reports/purchase-analysis'
+      path: '/purchase-analysis'
+      fullPath: '/reports/purchase-analysis'
+      preLoaderRoute: typeof AppReportsPurchaseAnalysisRouteImport
+      parentRoute: typeof AppReportsRoute
+    }
+    '/_app/reports/purchase-order-status': {
+      id: '/_app/reports/purchase-order-status'
+      path: '/purchase-order-status'
+      fullPath: '/reports/purchase-order-status'
+      preLoaderRoute: typeof AppReportsPurchaseOrderStatusRouteImport
+      parentRoute: typeof AppReportsRoute
+    }
+    '/_app/reports/sales-analysis': {
+      id: '/_app/reports/sales-analysis'
+      path: '/sales-analysis'
+      fullPath: '/reports/sales-analysis'
+      preLoaderRoute: typeof AppReportsSalesAnalysisRouteImport
+      parentRoute: typeof AppReportsRoute
+    }
+    '/_app/reports/sales-order-fulfilment': {
+      id: '/_app/reports/sales-order-fulfilment'
+      path: '/sales-order-fulfilment'
+      fullPath: '/reports/sales-order-fulfilment'
+      preLoaderRoute: typeof AppReportsSalesOrderFulfilmentRouteImport
+      parentRoute: typeof AppReportsRoute
+    }
+    '/_app/reports/stock-position': {
+      id: '/_app/reports/stock-position'
+      path: '/stock-position'
+      fullPath: '/reports/stock-position'
+      preLoaderRoute: typeof AppReportsStockPositionRouteImport
+      parentRoute: typeof AppReportsRoute
+    }
+    '/_app/reports/supplier-performance': {
+      id: '/_app/reports/supplier-performance'
+      path: '/supplier-performance'
+      fullPath: '/reports/supplier-performance'
+      preLoaderRoute: typeof AppReportsSupplierPerformanceRouteImport
+      parentRoute: typeof AppReportsRoute
+    }
+    '/_app/reports/trial-balance': {
+      id: '/_app/reports/trial-balance'
+      path: '/trial-balance'
+      fullPath: '/reports/trial-balance'
+      preLoaderRoute: typeof AppReportsTrialBalanceRouteImport
+      parentRoute: typeof AppReportsRoute
+    }
+    '/_app/reports/vat-return': {
+      id: '/_app/reports/vat-return'
+      path: '/vat-return'
+      fullPath: '/reports/vat-return'
+      preLoaderRoute: typeof AppReportsVatReturnRouteImport
+      parentRoute: typeof AppReportsRoute
     }
     '/_app/sales/allocations': {
       id: '/_app/sales/allocations'
@@ -3703,6 +4011,46 @@ const AppPlanningRouteWithChildren = AppPlanningRoute._addFileChildren(
   AppPlanningRouteChildren,
 )
 
+interface AppReportsRouteChildren {
+  AppReportsAgedPayablesRoute: typeof AppReportsAgedPayablesRoute
+  AppReportsAgedReceivablesRoute: typeof AppReportsAgedReceivablesRoute
+  AppReportsBalanceSheetRoute: typeof AppReportsBalanceSheetRoute
+  AppReportsDormantStockRoute: typeof AppReportsDormantStockRoute
+  AppReportsInventoryValuationRoute: typeof AppReportsInventoryValuationRoute
+  AppReportsProfitLossRoute: typeof AppReportsProfitLossRoute
+  AppReportsPurchaseAnalysisRoute: typeof AppReportsPurchaseAnalysisRoute
+  AppReportsPurchaseOrderStatusRoute: typeof AppReportsPurchaseOrderStatusRoute
+  AppReportsSalesAnalysisRoute: typeof AppReportsSalesAnalysisRoute
+  AppReportsSalesOrderFulfilmentRoute: typeof AppReportsSalesOrderFulfilmentRoute
+  AppReportsStockPositionRoute: typeof AppReportsStockPositionRoute
+  AppReportsSupplierPerformanceRoute: typeof AppReportsSupplierPerformanceRoute
+  AppReportsTrialBalanceRoute: typeof AppReportsTrialBalanceRoute
+  AppReportsVatReturnRoute: typeof AppReportsVatReturnRoute
+  AppReportsIndexRoute: typeof AppReportsIndexRoute
+}
+
+const AppReportsRouteChildren: AppReportsRouteChildren = {
+  AppReportsAgedPayablesRoute: AppReportsAgedPayablesRoute,
+  AppReportsAgedReceivablesRoute: AppReportsAgedReceivablesRoute,
+  AppReportsBalanceSheetRoute: AppReportsBalanceSheetRoute,
+  AppReportsDormantStockRoute: AppReportsDormantStockRoute,
+  AppReportsInventoryValuationRoute: AppReportsInventoryValuationRoute,
+  AppReportsProfitLossRoute: AppReportsProfitLossRoute,
+  AppReportsPurchaseAnalysisRoute: AppReportsPurchaseAnalysisRoute,
+  AppReportsPurchaseOrderStatusRoute: AppReportsPurchaseOrderStatusRoute,
+  AppReportsSalesAnalysisRoute: AppReportsSalesAnalysisRoute,
+  AppReportsSalesOrderFulfilmentRoute: AppReportsSalesOrderFulfilmentRoute,
+  AppReportsStockPositionRoute: AppReportsStockPositionRoute,
+  AppReportsSupplierPerformanceRoute: AppReportsSupplierPerformanceRoute,
+  AppReportsTrialBalanceRoute: AppReportsTrialBalanceRoute,
+  AppReportsVatReturnRoute: AppReportsVatReturnRoute,
+  AppReportsIndexRoute: AppReportsIndexRoute,
+}
+
+const AppReportsRouteWithChildren = AppReportsRoute._addFileChildren(
+  AppReportsRouteChildren,
+)
+
 interface AppAdminUsersRouteChildren {
   AppAdminUsersUserIdRoute: typeof AppAdminUsersUserIdRoute
   AppAdminUsersNewRoute: typeof AppAdminUsersNewRoute
@@ -4417,6 +4765,7 @@ interface AppRouteChildren {
   AppDeniedRoute: typeof AppDeniedRoute
   AppFilesRoute: typeof AppFilesRoute
   AppPlanningRoute: typeof AppPlanningRouteWithChildren
+  AppReportsRoute: typeof AppReportsRouteWithChildren
   AppIndexRoute: typeof AppIndexRoute
   AppAdminApprovalsRoute: typeof AppAdminApprovalsRoute
   AppAdminBreakGlassRoute: typeof AppAdminBreakGlassRoute
@@ -4481,6 +4830,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppDeniedRoute: AppDeniedRoute,
   AppFilesRoute: AppFilesRoute,
   AppPlanningRoute: AppPlanningRouteWithChildren,
+  AppReportsRoute: AppReportsRouteWithChildren,
   AppIndexRoute: AppIndexRoute,
   AppAdminApprovalsRoute: AppAdminApprovalsRoute,
   AppAdminBreakGlassRoute: AppAdminBreakGlassRoute,

@@ -21,6 +21,12 @@ export interface AccountBalancePanelProps {
   accountId: string;
   /** Code of the viewed account; descendant lines on a header rollup differ. */
   accountCode: string;
+  /** Report drill prefill: movement range start (YYYY-MM-DD). */
+  initialFrom?: string;
+  /** Report drill prefill: movement range end (YYYY-MM-DD). */
+  initialTo?: string;
+  /** Report drill prefill: balance as-at date; defaults to today. */
+  asAt?: string;
 }
 
 const PAGE_SIZE = 20;
@@ -134,11 +140,17 @@ function MovementSource({ row }: { row: AccountMovementOut }): ReactNode {
 export function AccountBalancePanel({
   accountId,
   accountCode,
+  initialFrom,
+  initialTo,
+  asAt: initialAsAt,
 }: AccountBalancePanelProps) {
-  const [asAt, setAsAt] = useState(() => todayISODate());
-  const [fromInput, setFromInput] = useState("");
-  const [toInput, setToInput] = useState("");
-  const [applied, setApplied] = useState({ fromDate: "", toDate: "" });
+  const [asAt, setAsAt] = useState(() => initialAsAt ?? todayISODate());
+  const [fromInput, setFromInput] = useState(() => initialFrom ?? "");
+  const [toInput, setToInput] = useState(() => initialTo ?? "");
+  const [applied, setApplied] = useState({
+    fromDate: initialFrom ?? "",
+    toDate: initialTo ?? "",
+  });
   const [page, setPage] = useState(1);
 
   const balanceQuery = useQuery(accountBalanceQueryOptions(accountId, asAt));

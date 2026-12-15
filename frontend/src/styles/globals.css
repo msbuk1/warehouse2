@@ -4495,6 +4495,101 @@ button.list-row:hover .list-row-value {
 }
 
 /* =========================================================================
+   Reports (feature 21)
+   ========================================================================= */
+
+.gl-row-subtotal td {
+  font-weight: 600;
+}
+
+.gl-row-section-total td {
+  font-weight: 700;
+  border-top: 1px solid var(--line-strong);
+}
+
+.gl-row-computed td {
+  font-weight: 700;
+  background: var(--screen-deep);
+}
+
+.report-launch-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.report-launch-list li + li {
+  border-top: 1px dashed var(--line);
+}
+
+.report-launch-link {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  padding: 6px 2px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.report-launch-link:hover,
+.report-launch-link:focus-visible {
+  background: var(--screen-soft);
+}
+
+.report-launch-label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.vat-boxes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 1px dashed var(--line);
+  margin-bottom: 8px;
+}
+
+.vat-box {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 10px;
+  border-right: 1px dashed var(--line);
+  border-bottom: 1px dashed var(--line);
+}
+
+.vat-box:nth-child(3n) {
+  border-right: 0;
+}
+
+.vat-box:nth-last-child(-n + 3) {
+  border-bottom: 0;
+}
+
+.vat-box-value {
+  color: var(--ink-bright);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+@media (max-width: 620px) {
+  .vat-boxes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .vat-box {
+    border-right: 0;
+  }
+
+  .vat-box:last-child {
+    border-bottom: 0;
+  }
+}
+
+/* =========================================================================
    Print
    ========================================================================= */
 

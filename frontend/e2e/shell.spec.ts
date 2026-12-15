@@ -174,6 +174,64 @@ async function mockHealth(page: Page) {
   );
 }
 
+// Feature 21: the dashboard read model. Full sections so the KPI strip
+// renders its four tiles (the palette tests read their hues).
+async function mockDashboard(page: Page) {
+  await page.route("**/api/v1/reports/dashboard", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        sections: {
+          cash_at_bank: {
+            total: "12345.00",
+            per_account: [],
+            note: "Sum of posted GL balances, one row per GL account.",
+          },
+          ar_overdue: {
+            current: "100.00",
+            days_1_30: "750.00",
+            days_31_60: "0.00",
+            days_61_90: "0.00",
+            days_91_120: "0.00",
+            over_120: "0.00",
+            total: "850.00",
+            total_overdue: "750.00",
+          },
+          ap_due_30d: {
+            amount: "300.00",
+            current: "100.00",
+            days_1_30: "200.00",
+            null_due_count: 0,
+          },
+          aged_summary: {
+            current: "100.00",
+            days_1_30: "750.00",
+            days_31_60: "0.00",
+            days_61_90: "0.00",
+            days_91_120: "0.00",
+            over_120: "0.00",
+            total: "850.00",
+          },
+          stock_valuation: { total: "185058.80", negative_total: "0.00" },
+          stock_by_category: [{ category_name: "DRIVES", value: "85250.00" }],
+          receipts_by_week: [
+            { week_start: "2026-12-15", quantity: "710" },
+          ],
+          reorder_watch: [],
+          open_orders: { purchase_orders_open: 7, sales_orders_open: 3 },
+        },
+        meta: {
+          financial_included: true,
+          operational_included: true,
+          generated_at: "2026-12-15T10:00:00Z",
+          as_of: "2026-12-15",
+        },
+      }),
+    }),
+  );
+}
+
 async function mockAuthenticated(page: Page, user: AuthUser = ADMIN_USER) {
   await page.route("**/api/v1/auth/session", (route) =>
     route.fulfill({
@@ -260,6 +318,7 @@ async function openDrawerIfNeeded(page: Page) {
 test.beforeEach(async ({ page }) => {
   await mockHealth(page);
   await mockAuthenticated(page);
+  await mockDashboard(page);
 });
 
 test("shell renders the frame, navigation and page furniture", async ({ page }) => {
@@ -270,7 +329,7 @@ test("shell renders the frame, navigation and page furniture", async ({ page }) 
   await expect(page.getByRole("heading", { name: "DASHBOARD" })).toBeVisible();
   await expect(page.locator("#sidebar")).toBeAttached();
   await expect(page.locator(".kpi")).toHaveCount(4);
-  await expect(page.getByText("PURCHASE ORDER WORKLIST")).toBeVisible();
+  await expect(page.getByText("REORDER WATCH")).toBeVisible();
   await expect(page.getByText("SYSTEM LINK")).toBeVisible();
 
   const width = page.viewportSize()?.width ?? 0;
@@ -313,8 +372,8 @@ test("navigation is a single-open accordion and starts closed", async ({ page })
   await openDrawerIfNeeded(page);
 
   const parents = page.locator(".nav-parent");
-  await expect(parents).toHaveCount(8);
-  for (let index = 0; index < 8; index += 1) {
+  await expect(parents).toHaveCount(9);
+  for (let index = 0; index < 9; index += 1) {
     await expect(parents.nth(index)).toHaveAttribute("aria-expanded", "false");
   }
 
@@ -383,7 +442,9 @@ test("navigation is a single-open accordion and starts closed", async ({ page })
   );
   await expect(page.locator("#nav-panel-ledger-setup")).toContainText("Periods");
   await expect(
-    page.locator("#nav-panel-ledger-setup .nav-link").filter({ hasText: "Accounts" }),
+    page
+      .locator("#nav-panel-ledger-setup")
+      .getByRole("link", { name: "Accounts", exact: true }),
   ).toHaveAttribute("href", "/finance/accounts");
   await expect(
     page.locator("#nav-panel-ledger-setup .nav-link").filter({ hasText: "Periods" }),
@@ -400,6 +461,12 @@ test("navigation is a single-open accordion and starts closed", async ({ page })
   await expect(page.locator("#nav-panel-finance")).toContainText("Workbench");
   await expect(page.locator("#nav-panel-finance")).toContainText("Recurring");
   await expect(page.locator("#nav-panel-finance")).toContainText("Reports");
+  await expect(
+    page.locator("#nav-panel-finance .nav-link").filter({ hasText: "Reports" }),
+  ).toHaveAttribute("href", "/reports");
+  await expect(
+    page.locator("#nav-panel-finance .nav-link").filter({ hasText: "Reports" }),
+  ).not.toHaveClass(/is-stub/);
   await expect(page.locator("#nav-panel-finance")).not.toContainText("[ 4 ]");
 
   const purchasing = page.getByRole("button", { name: "PURCHASING" });
@@ -409,8 +476,7 @@ test("navigation is a single-open accordion and starts closed", async ({ page })
   );
   await expect(page.locator("#nav-panel-purchasing")).not.toContainText("[ 10 ]");
 
-  // Feature 07: Stock, Movements and Transfers are real links now; Counts
-  // is the remaining Inventory stub.
+  // Feature 07+: Stock, Movements, Transfers and Counts are real links.
   const inventoryPanel = page.locator("#nav-panel-inventory .nav-link");
   await expect(
     inventoryPanel.filter({ hasText: "Stock" }),
@@ -422,10 +488,12 @@ test("navigation is a single-open accordion and starts closed", async ({ page })
     inventoryPanel.filter({ hasText: "Transfers" }),
   ).toHaveAttribute("href", /\/inventory\/movements\/new\?type=TRANSFER/);
 
-  const stub = page.locator("#nav-panel-inventory .nav-link.is-stub").first();
-  await expect(stub).toContainText("Counts");
-  await expect(stub).toHaveAttribute("aria-disabled", "true");
-  await expect(stub).toHaveJSProperty("tagName", "SPAN");
+  await expect(
+    inventoryPanel.filter({ hasText: "Counts" }),
+  ).toHaveAttribute("href", "/inventory/counts");
+  await expect(
+    page.locator("#nav-panel-inventory .nav-link.is-stub"),
+  ).toHaveCount(0);
 
   expect(errors).toEqual([]);
 });

@@ -41,7 +41,7 @@ export function SystemLinkPanel() {
           <div className="system-link">
             <div className="empty-state">
               <strong>NO CALL MADE</strong>
-              THE DASHBOARD IS STATIC. CHECK THE API TO EXERCISE THE GENERATED CLIENT.
+              CHECK THE API TO EXERCISE THE GENERATED CLIENT.
             </div>
             <Button onClick={() => setEnabled(true)}>[ CHECK API ]</Button>
           </div>

@@ -4627,6 +4627,324 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/financial/trial-balance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Trial balance */
+        get: operations["trial_balance_api_v1_reports_financial_trial_balance_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/financial/profit-loss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Profit and loss */
+        get: operations["profit_loss_api_v1_reports_financial_profit_loss_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/financial/balance-sheet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Balance sheet */
+        get: operations["balance_sheet_api_v1_reports_financial_balance_sheet_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/financial/aged-receivables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Aged receivables */
+        get: operations["aged_receivables_api_v1_reports_financial_aged_receivables_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/financial/aged-payables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Aged payables */
+        get: operations["aged_payables_api_v1_reports_financial_aged_payables_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/financial/vat-return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** VAT return */
+        get: operations["vat_return_api_v1_reports_financial_vat_return_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/operational/inventory-valuation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Inventory valuation */
+        get: operations["inventory_valuation_api_v1_reports_operational_inventory_valuation_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/operational/stock-position": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Stock position */
+        get: operations["stock_position_api_v1_reports_operational_stock_position_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/operational/dormant-stock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Dormant stock */
+        get: operations["dormant_stock_api_v1_reports_operational_dormant_stock_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/operational/purchase-order-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Purchase order status */
+        get: operations["purchase_order_status_api_v1_reports_operational_purchase_order_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/operational/sales-order-fulfilment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sales order fulfilment */
+        get: operations["sales_order_fulfilment_api_v1_reports_operational_sales_order_fulfilment_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/operational/supplier-performance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Supplier performance */
+        get: operations["supplier_performance_api_v1_reports_operational_supplier_performance_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/operational/sales-analysis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sales analysis */
+        get: operations["sales_analysis_api_v1_reports_operational_sales_analysis_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/operational/purchase-analysis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Purchase analysis */
+        get: operations["purchase_analysis_api_v1_reports_operational_purchase_analysis_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Dashboard */
+        get: operations["dashboard_api_v1_reports_dashboard_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a report export
+         * @description Queue one asynchronous CSV export (202 + reporting status endpoint).
+         */
+        post: operations["create_report_export_api_v1_reports_exports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/exports/{export_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Report export status
+         * @description Export fields plus job status/progress/error (reporting-owned).
+         */
+        get: operations["get_report_export_api_v1_reports_exports__export_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/exports/{export_id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download report export CSV
+         * @description Stream the finished CSV; audited before the response is returned.
+         *
+         *     Pin order: expired (410) first, then job-not-succeeded / missing sha
+         *     (409), then a file missing from storage (404).
+         */
+        get: operations["download_report_export_api_v1_reports_exports__export_id__download_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4942,6 +5260,107 @@ export interface components {
             /** Reason */
             reason: string | null;
         };
+        /** AgedControlTotalOut */
+        AgedControlTotalOut: {
+            /** Current */
+            current: string;
+            /** Days 1 30 */
+            days_1_30: string;
+            /** Days 31 60 */
+            days_31_60: string;
+            /** Days 61 90 */
+            days_61_90: string;
+            /** Days 91 120 */
+            days_91_120: string;
+            /** Over 120 */
+            over_120: string;
+            /** Total */
+            total: string;
+            /** Control Account Id */
+            control_account_id: string | null;
+            /** Control Account Code */
+            control_account_code: string | null;
+            /** Control Account Name */
+            control_account_name: string | null;
+            /** Invoice Count */
+            invoice_count: number;
+        };
+        /** AgedMetaOut */
+        AgedMetaOut: {
+            /** Report Key */
+            report_key: string;
+            /**
+             * As Of
+             * Format: date
+             */
+            as_of: string;
+            /** Null Due Count */
+            null_due_count: number;
+            /** No Control Count */
+            no_control_count: number;
+            /** Semantics Note */
+            semantics_note: string;
+            /** Tie Claimed */
+            tie_claimed: boolean;
+        };
+        /** AgedPayablesOut */
+        AgedPayablesOut: {
+            /** Data */
+            data: components["schemas"]["AgedRowOut"][];
+            pagination: components["schemas"]["PageMeta"];
+            /** Control Totals */
+            control_totals: components["schemas"]["AgedControlTotalOut"][];
+            grand_total_buckets: components["schemas"]["BucketTotalsOut"];
+            reconciliation: components["schemas"]["app__domains__reporting__schemas__ReconciliationOut"];
+            meta: components["schemas"]["AgedMetaOut"];
+        };
+        /** AgedReceivablesOut */
+        AgedReceivablesOut: {
+            /** Data */
+            data: components["schemas"]["AgedRowOut"][];
+            pagination: components["schemas"]["PageMeta"];
+            /** Control Totals */
+            control_totals: components["schemas"]["AgedControlTotalOut"][];
+            grand_total_buckets: components["schemas"]["BucketTotalsOut"];
+            reconciliation: components["schemas"]["app__domains__reporting__schemas__ReconciliationOut"];
+            meta: components["schemas"]["AgedMetaOut"];
+        };
+        /** AgedRowOut */
+        AgedRowOut: {
+            /** Current */
+            current: string;
+            /** Days 1 30 */
+            days_1_30: string;
+            /** Days 31 60 */
+            days_31_60: string;
+            /** Days 61 90 */
+            days_61_90: string;
+            /** Days 91 120 */
+            days_91_120: string;
+            /** Over 120 */
+            over_120: string;
+            /** Total */
+            total: string;
+            /** Control Account Id */
+            control_account_id: string | null;
+            /** Control Account Code */
+            control_account_code: string | null;
+            /** Control Account Name */
+            control_account_name: string | null;
+            /**
+             * Party Id
+             * Format: uuid
+             */
+            party_id: string;
+            /** Party Code */
+            party_code: string | null;
+            /** Party Name */
+            party_name: string | null;
+            /** Nearest Due Date */
+            nearest_due_date: string | null;
+            /** Invoice Count */
+            invoice_count: number;
+        };
         /**
          * AgingControlGroupOut
          * @description Open balances for one snapshotted AR control account (GLD-05).
@@ -5126,6 +5545,19 @@ export interface components {
             version?: number | null;
             /** Results */
             results?: components["schemas"]["AllocationLineResultOut"][];
+        };
+        /** AnalysisMetaOut */
+        AnalysisMetaOut: {
+            /** Report Key */
+            report_key: string;
+            /** From Date */
+            from_date: string | null;
+            /** To Date */
+            to_date: string | null;
+            /** Group By */
+            group_by: string;
+            /** Semantics Note */
+            semantics_note: string;
         };
         /** AnonymousSessionOut */
         AnonymousSessionOut: {
@@ -5375,6 +5807,134 @@ export interface components {
             allocated: string;
             /** Available */
             available: string;
+        };
+        /** BalanceSheetBucketTotalOut */
+        BalanceSheetBucketTotalOut: {
+            /** Dimension Value Id */
+            dimension_value_id: string | null;
+            /** Dimension Value Code */
+            dimension_value_code: string | null;
+            /** Dimension Bucket Label */
+            dimension_bucket_label: string | null;
+            /** Total Assets */
+            total_assets: string;
+            /** Total Liabilities */
+            total_liabilities: string;
+            /** Total Equity */
+            total_equity: string;
+            /** Profit For Period To Date */
+            profit_for_period_to_date: string;
+            /** Total Equity Including Profit */
+            total_equity_including_profit: string;
+            /** Total Liabilities And Equity */
+            total_liabilities_and_equity: string;
+            /** Comparative Total Assets */
+            comparative_total_assets: string | null;
+            /** Comparative Total Liabilities */
+            comparative_total_liabilities: string | null;
+            /** Comparative Total Equity */
+            comparative_total_equity: string | null;
+            /** Comparative Profit For Period To Date */
+            comparative_profit_for_period_to_date: string | null;
+            /** Comparative Total Equity Including Profit */
+            comparative_total_equity_including_profit: string | null;
+            /** Comparative Total Liabilities And Equity */
+            comparative_total_liabilities_and_equity: string | null;
+        };
+        /** BalanceSheetMetaOut */
+        BalanceSheetMetaOut: {
+            /** Dimension Id */
+            dimension_id: string | null;
+            /** Dimension Mode */
+            dimension_mode: string | null;
+            /** Dimension Value Id */
+            dimension_value_id: string | null;
+            /** Dimension Code */
+            dimension_code: string | null;
+            /** Dimension Value Code */
+            dimension_value_code: string | null;
+            /** Report Key */
+            report_key: string;
+            /**
+             * As At
+             * Format: date
+             */
+            as_at: string;
+            /** Show Comparatives */
+            show_comparatives: boolean;
+            /** Comparative As At */
+            comparative_as_at: string | null;
+            /** Show Zeros */
+            show_zeros: boolean;
+        };
+        /** BalanceSheetOut */
+        BalanceSheetOut: {
+            /** Data */
+            data: components["schemas"]["BalanceSheetRowOut"][];
+            pagination: components["schemas"]["PageMeta"];
+            totals: components["schemas"]["BalanceSheetTotalsOut"];
+            meta: components["schemas"]["BalanceSheetMetaOut"];
+        };
+        /**
+         * BalanceSheetRowOut
+         * @description One balance-sheet row: normal-side presented amount.
+         */
+        BalanceSheetRowOut: {
+            /** Account Id */
+            account_id: string | null;
+            /** Account Code */
+            account_code: string | null;
+            /** Account Name */
+            account_name: string;
+            /** Account Type */
+            account_type: string | null;
+            /** Row Kind */
+            row_kind: string;
+            /** Section */
+            section: string | null;
+            /** Depth */
+            depth: number;
+            /** Dimension Value Id */
+            dimension_value_id: string | null;
+            /** Dimension Value Code */
+            dimension_value_code: string | null;
+            /** Dimension Value Name */
+            dimension_value_name: string | null;
+            /** Dimension Bucket Label */
+            dimension_bucket_label: string | null;
+            /** Amount */
+            amount: string;
+            /** Comparative Amount */
+            comparative_amount: string | null;
+        };
+        /** BalanceSheetTotalsOut */
+        BalanceSheetTotalsOut: {
+            /** Total Assets */
+            total_assets: string;
+            /** Total Liabilities */
+            total_liabilities: string;
+            /** Total Equity */
+            total_equity: string;
+            /** Profit For Period To Date */
+            profit_for_period_to_date: string;
+            /** Total Equity Including Profit */
+            total_equity_including_profit: string;
+            /** Total Liabilities And Equity */
+            total_liabilities_and_equity: string;
+            /** Comparative Total Assets */
+            comparative_total_assets: string | null;
+            /** Comparative Total Liabilities */
+            comparative_total_liabilities: string | null;
+            /** Comparative Total Equity */
+            comparative_total_equity: string | null;
+            /** Comparative Profit For Period To Date */
+            comparative_profit_for_period_to_date: string | null;
+            /** Comparative Total Equity Including Profit */
+            comparative_total_equity_including_profit: string | null;
+            /** Comparative Total Liabilities And Equity */
+            comparative_total_liabilities_and_equity: string | null;
+            /** Per Bucket Totals */
+            per_bucket_totals: components["schemas"]["BalanceSheetBucketTotalOut"][];
         };
         /**
          * BankAccountCreateRequest
@@ -5799,6 +6359,23 @@ export interface components {
             reason: string;
             /** Duration Minutes */
             duration_minutes: number;
+        };
+        /** BucketTotalsOut */
+        BucketTotalsOut: {
+            /** Current */
+            current: string;
+            /** Days 1 30 */
+            days_1_30: string;
+            /** Days 31 60 */
+            days_31_60: string;
+            /** Days 61 90 */
+            days_61_90: string;
+            /** Days 91 120 */
+            days_91_120: string;
+            /** Over 120 */
+            over_120: string;
+            /** Total */
+            total: string;
         };
         /**
          * CandidateOut
@@ -6601,6 +7178,31 @@ export interface components {
             /** Is Active */
             is_active?: boolean | null;
         };
+        /** DashboardMetaOut */
+        DashboardMetaOut: {
+            /** Financial Included */
+            financial_included: boolean;
+            /** Operational Included */
+            operational_included: boolean;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /**
+             * As Of
+             * Format: date
+             */
+            as_of: string;
+        };
+        /** DashboardOut */
+        DashboardOut: {
+            /** Sections */
+            sections: {
+                [key: string]: unknown;
+            };
+            meta: components["schemas"]["DashboardMetaOut"];
+        };
         /**
          * DebitNoteLineOut
          * @description One debit-note line mirroring its purchase-return line (X-27).
@@ -7243,6 +7845,68 @@ export interface components {
             allowed_table_sources: string[];
             /** Sections */
             sections: string[];
+        };
+        /** DormantStockMetaOut */
+        DormantStockMetaOut: {
+            /** Report Key */
+            report_key: string;
+            /** Days */
+            days: number;
+            /**
+             * Cutoff
+             * Format: date
+             */
+            cutoff: string;
+            /**
+             * As Of
+             * Format: date
+             */
+            as_of: string;
+            /** Warehouse Id */
+            warehouse_id: string | null;
+        };
+        /** DormantStockOut */
+        DormantStockOut: {
+            /** Data */
+            data: components["schemas"]["DormantStockRowOut"][];
+            pagination: components["schemas"]["PageMeta"];
+            meta: components["schemas"]["DormantStockMetaOut"];
+        };
+        /** DormantStockRowOut */
+        DormantStockRowOut: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Product Code */
+            product_code: string;
+            /** Product Name */
+            product_name: string;
+            /**
+             * Warehouse Id
+             * Format: uuid
+             */
+            warehouse_id: string;
+            /** Warehouse Code */
+            warehouse_code: string;
+            /**
+             * Location Id
+             * Format: uuid
+             */
+            location_id: string;
+            /** Location Code */
+            location_code: string;
+            /** Location Type */
+            location_type: string;
+            /** Qty On Hand */
+            qty_on_hand: string;
+            /** Wac */
+            wac: string;
+            /** Value */
+            value: string;
+            /** Last Movement At */
+            last_movement_at: string | null;
         };
         /**
          * EffectiveAccountOut
@@ -8055,6 +8719,79 @@ export interface components {
             message: string;
             /** Value */
             value?: string | null;
+        };
+        /** InventoryValuationMetaOut */
+        InventoryValuationMetaOut: {
+            /** Report Key */
+            report_key: string;
+            /** Semantics */
+            semantics: string;
+            /**
+             * As Of
+             * Format: date
+             */
+            as_of: string;
+            /** Warehouse Id */
+            warehouse_id: string | null;
+            /** Category Id */
+            category_id: string | null;
+        };
+        /** InventoryValuationOut */
+        InventoryValuationOut: {
+            /** Data */
+            data: components["schemas"]["InventoryValuationRowOut"][];
+            pagination: components["schemas"]["PageMeta"];
+            totals: components["schemas"]["InventoryValuationTotalsOut"];
+            meta: components["schemas"]["InventoryValuationMetaOut"];
+        };
+        /** InventoryValuationRowOut */
+        InventoryValuationRowOut: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Product Code */
+            product_code: string;
+            /** Product Name */
+            product_name: string;
+            /** Category Id */
+            category_id: string | null;
+            /** Category Name */
+            category_name: string | null;
+            /**
+             * Warehouse Id
+             * Format: uuid
+             */
+            warehouse_id: string;
+            /** Warehouse Code */
+            warehouse_code: string;
+            /**
+             * Location Id
+             * Format: uuid
+             */
+            location_id: string;
+            /** Location Code */
+            location_code: string;
+            /** Location Type */
+            location_type: string;
+            /** Qty On Hand */
+            qty_on_hand: string;
+            /** Wac */
+            wac: string;
+            /** Value */
+            value: string;
+            /** Is Negative */
+            is_negative: boolean;
+        };
+        /** InventoryValuationTotalsOut */
+        InventoryValuationTotalsOut: {
+            /** Total Value */
+            total_value: string;
+            /** Negative Value Total */
+            negative_value_total: string;
+            /** Positive Value Total */
+            positive_value_total: string;
         };
         /**
          * ItemSupplierCreateRequest
@@ -10794,6 +11531,149 @@ export interface components {
             /** Default Location Id */
             default_location_id?: string | null;
         };
+        /** ProfitLossBucketTotalOut */
+        ProfitLossBucketTotalOut: {
+            /** Dimension Value Id */
+            dimension_value_id: string | null;
+            /** Dimension Value Code */
+            dimension_value_code: string | null;
+            /** Dimension Bucket Label */
+            dimension_bucket_label: string | null;
+            /** Income Total */
+            income_total: string;
+            /** Expenses Total */
+            expenses_total: string;
+            /** Profit For Period */
+            profit_for_period: string;
+            /** Comparative Income Total */
+            comparative_income_total: string | null;
+            /** Comparative Expenses Total */
+            comparative_expenses_total: string | null;
+            /** Comparative Profit For Period */
+            comparative_profit_for_period: string | null;
+        };
+        /** ProfitLossMetaOut */
+        ProfitLossMetaOut: {
+            /** Dimension Id */
+            dimension_id: string | null;
+            /** Dimension Mode */
+            dimension_mode: string | null;
+            /** Dimension Value Id */
+            dimension_value_id: string | null;
+            /** Dimension Code */
+            dimension_code: string | null;
+            /** Dimension Value Code */
+            dimension_value_code: string | null;
+            /** Report Key */
+            report_key: string;
+            /**
+             * From Date
+             * Format: date
+             */
+            from_date: string;
+            /**
+             * To Date
+             * Format: date
+             */
+            to_date: string;
+            /** Show Comparatives */
+            show_comparatives: boolean;
+            /** Comparative From Date */
+            comparative_from_date: string | null;
+            /** Comparative To Date */
+            comparative_to_date: string | null;
+            /** Show Zeros */
+            show_zeros: boolean;
+        };
+        /** ProfitLossOut */
+        ProfitLossOut: {
+            /** Data */
+            data: components["schemas"]["ProfitLossRowOut"][];
+            pagination: components["schemas"]["PageMeta"];
+            totals: components["schemas"]["ProfitLossTotalsOut"];
+            meta: components["schemas"]["ProfitLossMetaOut"];
+        };
+        /**
+         * ProfitLossRowOut
+         * @description One P&L row: normal-side presented amount (comparative optional).
+         */
+        ProfitLossRowOut: {
+            /** Account Id */
+            account_id: string | null;
+            /** Account Code */
+            account_code: string | null;
+            /** Account Name */
+            account_name: string;
+            /** Account Type */
+            account_type: string | null;
+            /** Row Kind */
+            row_kind: string;
+            /** Section */
+            section: string | null;
+            /** Depth */
+            depth: number;
+            /** Dimension Value Id */
+            dimension_value_id: string | null;
+            /** Dimension Value Code */
+            dimension_value_code: string | null;
+            /** Dimension Value Name */
+            dimension_value_name: string | null;
+            /** Dimension Bucket Label */
+            dimension_bucket_label: string | null;
+            /** Amount */
+            amount: string;
+            /** Comparative Amount */
+            comparative_amount: string | null;
+        };
+        /** ProfitLossTotalsOut */
+        ProfitLossTotalsOut: {
+            /** Income Total */
+            income_total: string;
+            /** Expenses Total */
+            expenses_total: string;
+            /** Profit For Period */
+            profit_for_period: string;
+            /** Comparative Income Total */
+            comparative_income_total: string | null;
+            /** Comparative Expenses Total */
+            comparative_expenses_total: string | null;
+            /** Comparative Profit For Period */
+            comparative_profit_for_period: string | null;
+            /** Per Bucket Totals */
+            per_bucket_totals: components["schemas"]["ProfitLossBucketTotalOut"][];
+        };
+        /** PurchaseAnalysisOut */
+        PurchaseAnalysisOut: {
+            /** Data */
+            data: components["schemas"]["PurchaseAnalysisRowOut"][];
+            pagination: components["schemas"]["PageMeta"];
+            meta: components["schemas"]["AnalysisMetaOut"];
+        };
+        /** PurchaseAnalysisRowOut */
+        PurchaseAnalysisRowOut: {
+            /** Party Id */
+            party_id: string | null;
+            /** Party Code */
+            party_code: string | null;
+            /** Party Name */
+            party_name: string | null;
+            /** Product Id */
+            product_id: string | null;
+            /** Product Code */
+            product_code: string | null;
+            /** Product Name */
+            product_name: string | null;
+            /** Category Id */
+            category_id: string | null;
+            /** Category Name */
+            category_name: string | null;
+            /** Net Amount */
+            net_amount: string;
+            /** Vat Amount */
+            vat_amount: string;
+            /** Document Count */
+            document_count: number;
+        };
         /**
          * PurchaseChargeOverrideRequest
          * @description Override one copied charge's amount; a reason is mandatory (X-28).
@@ -11133,6 +12013,12 @@ export interface components {
              * Format: date
              */
             document_date: string;
+            /** Due Date */
+            due_date: string | null;
+            /** Ap Control Account Id */
+            ap_control_account_id: string | null;
+            /** Is Opening */
+            is_opening: boolean;
             /**
              * Accounting Date
              * Format: date
@@ -11626,6 +12512,63 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** PurchaseOrderStatusMetaOut */
+        PurchaseOrderStatusMetaOut: {
+            /** Report Key */
+            report_key: string;
+            /** Status */
+            status: number | null;
+            /** Supplier Id */
+            supplier_id: string | null;
+            /** Warehouse Id */
+            warehouse_id: string | null;
+        };
+        /** PurchaseOrderStatusOut */
+        PurchaseOrderStatusOut: {
+            /** Data */
+            data: components["schemas"]["PurchaseOrderStatusRowOut"][];
+            pagination: components["schemas"]["PageMeta"];
+            meta: components["schemas"]["PurchaseOrderStatusMetaOut"];
+        };
+        /** PurchaseOrderStatusRowOut */
+        PurchaseOrderStatusRowOut: {
+            /**
+             * Purchase Order Id
+             * Format: uuid
+             */
+            purchase_order_id: string;
+            /** Document Number */
+            document_number: string;
+            /** Supplier Id */
+            supplier_id: string | null;
+            /** Supplier Code */
+            supplier_code: string | null;
+            /** Supplier Name */
+            supplier_name: string | null;
+            /** Warehouse Id */
+            warehouse_id: string | null;
+            /** Warehouse Code */
+            warehouse_code: string | null;
+            /** Warehouse Name */
+            warehouse_name: string | null;
+            /**
+             * Order Date
+             * Format: date
+             */
+            order_date: string;
+            /** Status */
+            status: number;
+            /** Status Label */
+            status_label: string;
+            /** Total */
+            total: string;
+            /** Received Pct */
+            received_pct: string;
+            /** Open Quantity Total */
+            open_quantity_total: string;
+            /** Line Count */
+            line_count: number;
+        };
         /**
          * PurchaseOrderSummaryOut
          * @description Open-order league figures over ALL purchase orders (unfiltered).
@@ -12078,6 +13021,30 @@ export interface components {
             data: components["schemas"]["ReceivingDiscrepancyOut"][];
             pagination: components["schemas"]["PageMeta"];
         };
+        /** ReconciliationControlOut */
+        ReconciliationControlOut: {
+            /**
+             * Control Account Id
+             * Format: uuid
+             */
+            control_account_id: string;
+            /** Control Account Code */
+            control_account_code: string | null;
+            /** Control Account Name */
+            control_account_name: string | null;
+            /** Aged Total */
+            aged_total: string;
+            /** Tb Balance */
+            tb_balance: string;
+            /** Difference */
+            difference: string;
+            /** Unapplied Credit */
+            unapplied_credit: string;
+            /** Debit Notes */
+            debit_notes: string;
+            /** Residual Other */
+            residual_other: string;
+        };
         /**
          * ReconciliationCreateRequest
          * @description Open a reconciliation session for one bank account as at a date.
@@ -12468,6 +13435,75 @@ export interface components {
             updated_at: string;
         };
         /**
+         * ReportExportColumnOut
+         * @description One frozen export column (key + label snapshot).
+         */
+        ReportExportColumnOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+        };
+        /**
+         * ReportExportCreate
+         * @description Create-body for ``POST /reports/exports`` (idempotent).
+         */
+        ReportExportCreate: {
+            /** Report Key */
+            report_key: string;
+            /**
+             * Params
+             * @default {}
+             */
+            params: {
+                [key: string]: unknown;
+            };
+        };
+        /**
+         * ReportExportOut
+         * @description Reporting-owned export status (export fields + job state).
+         */
+        ReportExportOut: {
+            /**
+             * Export Id
+             * Format: uuid
+             */
+            export_id: string;
+            /**
+             * Job Id
+             * Format: uuid
+             */
+            job_id: string;
+            /** Report Key */
+            report_key: string;
+            /** Params */
+            params: {
+                [key: string]: unknown;
+            };
+            /** Columns */
+            columns: components["schemas"]["ReportExportColumnOut"][];
+            /** Requested By */
+            requested_by: string | null;
+            /** Requested By User Id */
+            requested_by_user_id: string | null;
+            /** Status */
+            status: string | null;
+            /** Progress */
+            progress: number | null;
+            /** Error */
+            error: string | null;
+            /** Rows */
+            rows?: number | null;
+            /** Sha256 */
+            sha256: string | null;
+            /** Byte Size */
+            byte_size: number | null;
+            /** Expires At */
+            expires_at: string | null;
+            /** Created At */
+            created_at: string | null;
+        };
+        /**
          * ReturnLineRequest
          * @description One return line: stocked (disposition) or non-stocked RMA (DEC-24).
          */
@@ -12605,6 +13641,38 @@ export interface components {
             description?: string | null;
             /** Requires Mfa */
             requires_mfa?: boolean | null;
+        };
+        /** SalesAnalysisOut */
+        SalesAnalysisOut: {
+            /** Data */
+            data: components["schemas"]["SalesAnalysisRowOut"][];
+            pagination: components["schemas"]["PageMeta"];
+            meta: components["schemas"]["AnalysisMetaOut"];
+        };
+        /** SalesAnalysisRowOut */
+        SalesAnalysisRowOut: {
+            /** Party Id */
+            party_id: string | null;
+            /** Party Code */
+            party_code: string | null;
+            /** Party Name */
+            party_name: string | null;
+            /** Product Id */
+            product_id: string | null;
+            /** Product Code */
+            product_code: string | null;
+            /** Product Name */
+            product_name: string | null;
+            /** Category Id */
+            category_id: string | null;
+            /** Category Name */
+            category_name: string | null;
+            /** Net Revenue */
+            net_revenue: string;
+            /** Vat Amount */
+            vat_amount: string;
+            /** Document Count */
+            document_count: number;
         };
         /**
          * SalesInvoiceChargeOut
@@ -12915,6 +13983,8 @@ export interface components {
              * Format: date
              */
             due_date: string;
+            /** Is Opening */
+            is_opening: boolean;
             /** Line Net Total */
             line_net_total: string;
             /** Line Vat Total */
@@ -13245,6 +14315,62 @@ export interface components {
             lines?: components["schemas"]["SalesOrderLineRequest"][];
             /** Charges */
             charges?: components["schemas"]["SalesOrderChargeRequest"][];
+        };
+        /** SalesOrderFulfilmentMetaOut */
+        SalesOrderFulfilmentMetaOut: {
+            /** Report Key */
+            report_key: string;
+            /** Status */
+            status: number | null;
+            /** Customer Id */
+            customer_id: string | null;
+            /** Warehouse Id */
+            warehouse_id: string | null;
+        };
+        /** SalesOrderFulfilmentOut */
+        SalesOrderFulfilmentOut: {
+            /** Data */
+            data: components["schemas"]["SalesOrderFulfilmentRowOut"][];
+            pagination: components["schemas"]["PageMeta"];
+            meta: components["schemas"]["SalesOrderFulfilmentMetaOut"];
+        };
+        /** SalesOrderFulfilmentRowOut */
+        SalesOrderFulfilmentRowOut: {
+            /**
+             * Sales Order Id
+             * Format: uuid
+             */
+            sales_order_id: string;
+            /** Document Number */
+            document_number: string;
+            /** Customer Id */
+            customer_id: string | null;
+            /** Customer Code */
+            customer_code: string | null;
+            /** Customer Name */
+            customer_name: string | null;
+            /** Warehouse Id */
+            warehouse_id: string | null;
+            /** Warehouse Code */
+            warehouse_code: string | null;
+            /** Warehouse Name */
+            warehouse_name: string | null;
+            /** Status */
+            status: number;
+            /** Status Label */
+            status_label: string;
+            /** Line Count */
+            line_count: number;
+            /** Qty Ordered */
+            qty_ordered: string;
+            /** Qty Allocated */
+            qty_allocated: string;
+            /** Qty Fulfilled */
+            qty_fulfilled: string;
+            /** Qty Open */
+            qty_open: string;
+            /** Backordered Qty */
+            backordered_qty: string;
         };
         /**
          * SalesOrderLineOut
@@ -14778,6 +15904,72 @@ export interface components {
             /** Lot Override Reason */
             lot_override_reason?: string | null;
         };
+        /** StockPositionMetaOut */
+        StockPositionMetaOut: {
+            /** Report Key */
+            report_key: string;
+            /** Warehouse Id */
+            warehouse_id: string | null;
+            /** Product Id */
+            product_id: string | null;
+            /** Below Rop */
+            below_rop: boolean;
+        };
+        /** StockPositionOut */
+        StockPositionOut: {
+            /** Data */
+            data: components["schemas"]["StockPositionRowOut"][];
+            pagination: components["schemas"]["PageMeta"];
+            meta: components["schemas"]["StockPositionMetaOut"];
+        };
+        /** StockPositionRowOut */
+        StockPositionRowOut: {
+            /**
+             * Link Id
+             * Format: uuid
+             */
+            link_id: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Product Code */
+            product_code: string;
+            /** Product Name */
+            product_name: string;
+            /**
+             * Warehouse Id
+             * Format: uuid
+             */
+            warehouse_id: string;
+            /** Warehouse Code */
+            warehouse_code: string;
+            /** Warehouse Name */
+            warehouse_name: string;
+            /** Sellable On Hand */
+            sellable_on_hand: string;
+            /** Allocated */
+            allocated: string;
+            /** Available */
+            available: string;
+            /** Backordered */
+            backordered: string;
+            /** Committed */
+            committed: string;
+            /** On Order */
+            on_order: string;
+            /** Inventory Position */
+            inventory_position: string;
+            /** Projected */
+            projected: string;
+            /** Effective Reorder Point */
+            effective_reorder_point: string | null;
+            /** Rop Flags */
+            rop_flags: string[];
+            /** Below Rop */
+            below_rop: boolean;
+        };
         /**
          * StockTransferRequest
          * @description Post an inter-warehouse MOVE; ``warehouse_id`` is the source warehouse.
@@ -15000,40 +16192,50 @@ export interface components {
              */
             updated_at: string;
         };
-        /**
-         * SupplierPerformanceOut
-         * @description Derived supplier performance (P2P-24); rates are 0..1 fractions.
-         */
-        SupplierPerformanceOut: {
+        /** SupplierPerformanceMetaOut */
+        SupplierPerformanceMetaOut: {
+            /** Report Key */
+            report_key: string;
+            /** From Date */
+            from_date: string | null;
+            /** To Date */
+            to_date: string | null;
+            /** Population Current Only */
+            population_current_only: boolean;
+            /** Semantics Note */
+            semantics_note: string;
+        };
+        /** SupplierPerformanceRowOut */
+        SupplierPerformanceRowOut: {
             /**
              * Supplier Id
              * Format: uuid
              */
             supplier_id: string;
-            /** On Time Rate */
-            on_time_rate: string | null;
-            /** On Time Receipt Lines */
-            on_time_receipt_lines: number;
-            /** Receipt Lines With Expected Date */
-            receipt_lines_with_expected_date: number;
+            /** Supplier Code */
+            supplier_code: string | null;
+            /** Supplier Name */
+            supplier_name: string | null;
             /** Fill Rate */
             fill_rate: string | null;
             /** Ordered Quantity */
             ordered_quantity: string;
             /** Received Quantity */
             received_quantity: string;
-            /** Price Variance Amount */
-            price_variance_amount: string;
-            /** Invoiced Quantity */
-            invoiced_quantity: string;
-            /** Price Variance Lines */
-            price_variance_lines: number;
+            /** On Time Rate */
+            on_time_rate: string | null;
+            /** On Time Receipt Lines */
+            on_time_receipt_lines: number;
+            /** Receipt Lines With Expected Date */
+            receipt_lines_with_expected_date: number;
+            /** Price Variance Total */
+            price_variance_total: string;
+            /** Variance Line Count */
+            variance_line_count: number;
             /** Return Rate */
             return_rate: string | null;
             /** Returned Quantity */
             returned_quantity: string;
-            /** Credit On Account */
-            credit_on_account: string;
         };
         /**
          * SupplierUpdateRequest
@@ -15489,6 +16691,92 @@ export interface components {
              */
             created_at: string;
         };
+        /** TrialBalanceBucketTotalOut */
+        TrialBalanceBucketTotalOut: {
+            /** Dimension Value Id */
+            dimension_value_id: string | null;
+            /** Dimension Value Code */
+            dimension_value_code: string | null;
+            /** Dimension Bucket Label */
+            dimension_bucket_label: string | null;
+            /** Total Debit */
+            total_debit: string;
+            /** Total Credit */
+            total_credit: string;
+        };
+        /** TrialBalanceMetaOut */
+        TrialBalanceMetaOut: {
+            /** Dimension Id */
+            dimension_id: string | null;
+            /** Dimension Mode */
+            dimension_mode: string | null;
+            /** Dimension Value Id */
+            dimension_value_id: string | null;
+            /** Dimension Code */
+            dimension_code: string | null;
+            /** Dimension Value Code */
+            dimension_value_code: string | null;
+            /** Report Key */
+            report_key: string;
+            /**
+             * As At
+             * Format: date
+             */
+            as_at: string;
+            /** Include Closing */
+            include_closing: boolean;
+            /** Show Zeros */
+            show_zeros: boolean;
+        };
+        /** TrialBalanceOut */
+        TrialBalanceOut: {
+            /** Data */
+            data: components["schemas"]["TrialBalanceRowOut"][];
+            pagination: components["schemas"]["PageMeta"];
+            totals: components["schemas"]["TrialBalanceTotalsOut"];
+            meta: components["schemas"]["TrialBalanceMetaOut"];
+        };
+        /**
+         * TrialBalanceRowOut
+         * @description One trial-balance row: rolled-up debit/credit for the account.
+         */
+        TrialBalanceRowOut: {
+            /** Account Id */
+            account_id: string | null;
+            /** Account Code */
+            account_code: string | null;
+            /** Account Name */
+            account_name: string;
+            /** Account Type */
+            account_type: string | null;
+            /** Row Kind */
+            row_kind: string;
+            /** Section */
+            section: string | null;
+            /** Depth */
+            depth: number;
+            /** Dimension Value Id */
+            dimension_value_id: string | null;
+            /** Dimension Value Code */
+            dimension_value_code: string | null;
+            /** Dimension Value Name */
+            dimension_value_name: string | null;
+            /** Dimension Bucket Label */
+            dimension_bucket_label: string | null;
+            /** Debit */
+            debit: string;
+            /** Credit */
+            credit: string;
+        };
+        /** TrialBalanceTotalsOut */
+        TrialBalanceTotalsOut: {
+            /** Total Debit */
+            total_debit: string;
+            /** Total Credit */
+            total_credit: string;
+            /** Per Bucket Totals */
+            per_bucket_totals: components["schemas"]["TrialBalanceBucketTotalOut"][];
+        };
         /**
          * UnexcludeRequest
          * @description Remove the EXCLUDED match on one bank transaction.
@@ -15887,6 +17175,58 @@ export interface components {
             /** Valid To */
             valid_to: string | null;
         };
+        /** VatReturnOut */
+        VatReturnOut: {
+            /**
+             * From Date
+             * Format: date
+             */
+            from_date: string;
+            /**
+             * To Date
+             * Format: date
+             */
+            to_date: string;
+            /**
+             * Due Date
+             * Format: date
+             */
+            due_date: string;
+            /** Box1 */
+            box1: string;
+            /** Box2 */
+            box2: string;
+            /** Box3 */
+            box3: string;
+            /** Box4 */
+            box4: string;
+            /** Box5 */
+            box5: string;
+            /** Box6 */
+            box6: string;
+            /** Box7 */
+            box7: string;
+            /** Box8 */
+            box8: string;
+            /** Box9 */
+            box9: string;
+            /** Is Repayment */
+            is_repayment: boolean;
+            /** Box5 Label */
+            box5_label: string;
+            /** Sales Output Vat */
+            sales_output_vat: string;
+            /** Credit Note Output Vat */
+            credit_note_output_vat: string;
+            /** Purchase Input Vat */
+            purchase_input_vat: string;
+            /** Debit Note Input Vat */
+            debit_note_input_vat: string;
+            /** Box6 Net Raw */
+            box6_net_raw: string;
+            /** Box7 Net Raw */
+            box7_net_raw: string;
+        };
         /**
          * WarehouseCreateRequest
          * @description Create a warehouse.
@@ -16099,6 +17439,72 @@ export interface components {
             checked: number;
             /** Mismatches */
             mismatches: number;
+        };
+        /**
+         * SupplierPerformanceOut
+         * @description Derived supplier performance (P2P-24); rates are 0..1 fractions.
+         */
+        app__domains__purchasing__returns__schemas__SupplierPerformanceOut: {
+            /**
+             * Supplier Id
+             * Format: uuid
+             */
+            supplier_id: string;
+            /** On Time Rate */
+            on_time_rate: string | null;
+            /** On Time Receipt Lines */
+            on_time_receipt_lines: number;
+            /** Receipt Lines With Expected Date */
+            receipt_lines_with_expected_date: number;
+            /** Fill Rate */
+            fill_rate: string | null;
+            /** Ordered Quantity */
+            ordered_quantity: string;
+            /** Received Quantity */
+            received_quantity: string;
+            /** Price Variance Amount */
+            price_variance_amount: string;
+            /** Invoiced Quantity */
+            invoiced_quantity: string;
+            /** Price Variance Lines */
+            price_variance_lines: number;
+            /** Return Rate */
+            return_rate: string | null;
+            /** Returned Quantity */
+            returned_quantity: string;
+            /** Credit On Account */
+            credit_on_account: string;
+        };
+        /** ReconciliationOut */
+        app__domains__reporting__schemas__ReconciliationOut: {
+            /**
+             * As Of
+             * Format: date
+             */
+            as_of: string;
+            /** Tie Claimed */
+            tie_claimed: boolean;
+            /** Per Control */
+            per_control: components["schemas"]["ReconciliationControlOut"][];
+            /** Grand Aged Total */
+            grand_aged_total: string;
+            /** Grand Tb Balance */
+            grand_tb_balance: string;
+            /** Grand Difference */
+            grand_difference: string;
+            /** Grand Unapplied Credit */
+            grand_unapplied_credit: string;
+            /** Grand Debit Notes */
+            grand_debit_notes: string;
+            /** Grand Residual Other */
+            grand_residual_other: string;
+        };
+        /** SupplierPerformanceOut */
+        app__domains__reporting__schemas__SupplierPerformanceOut: {
+            /** Data */
+            data: components["schemas"]["SupplierPerformanceRowOut"][];
+            pagination: components["schemas"]["PageMeta"];
+            meta: components["schemas"]["SupplierPerformanceMetaOut"];
         };
     };
     responses: never;
@@ -27313,7 +28719,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SupplierPerformanceOut"];
+                    "application/json": components["schemas"]["app__domains__purchasing__returns__schemas__SupplierPerformanceOut"];
                 };
             };
             /** @description Supplier not found. */
@@ -29273,6 +30679,670 @@ export interface operations {
             };
             /** @description Write-off allocation not found. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    trial_balance_api_v1_reports_financial_trial_balance_get: {
+        parameters: {
+            query?: {
+                as_at?: string | null;
+                include_closing?: boolean;
+                show_zeros?: boolean;
+                dimension_id?: string | null;
+                dimension_mode?: string | null;
+                dimension_value_id?: string | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrialBalanceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    profit_loss_api_v1_reports_financial_profit_loss_get: {
+        parameters: {
+            query?: {
+                from_date?: string | null;
+                to_date?: string | null;
+                show_comparatives?: boolean;
+                show_zeros?: boolean;
+                dimension_id?: string | null;
+                dimension_mode?: string | null;
+                dimension_value_id?: string | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfitLossOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    balance_sheet_api_v1_reports_financial_balance_sheet_get: {
+        parameters: {
+            query?: {
+                as_at?: string | null;
+                show_comparatives?: boolean;
+                show_zeros?: boolean;
+                dimension_id?: string | null;
+                dimension_mode?: string | null;
+                dimension_value_id?: string | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BalanceSheetOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aged_receivables_api_v1_reports_financial_aged_receivables_get: {
+        parameters: {
+            query?: {
+                as_of?: string | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgedReceivablesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aged_payables_api_v1_reports_financial_aged_payables_get: {
+        parameters: {
+            query?: {
+                as_of?: string | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgedPayablesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    vat_return_api_v1_reports_financial_vat_return_get: {
+        parameters: {
+            query?: {
+                from?: string | null;
+                to?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VatReturnOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    inventory_valuation_api_v1_reports_operational_inventory_valuation_get: {
+        parameters: {
+            query?: {
+                warehouse_id?: string | null;
+                category_id?: string | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryValuationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stock_position_api_v1_reports_operational_stock_position_get: {
+        parameters: {
+            query?: {
+                warehouse_id?: string | null;
+                product_id?: string | null;
+                below_rop?: boolean;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockPositionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dormant_stock_api_v1_reports_operational_dormant_stock_get: {
+        parameters: {
+            query?: {
+                days?: number | null;
+                warehouse_id?: string | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DormantStockOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    purchase_order_status_api_v1_reports_operational_purchase_order_status_get: {
+        parameters: {
+            query?: {
+                status?: number | null;
+                supplier_id?: string | null;
+                warehouse_id?: string | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOrderStatusOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sales_order_fulfilment_api_v1_reports_operational_sales_order_fulfilment_get: {
+        parameters: {
+            query?: {
+                status?: number | null;
+                customer_id?: string | null;
+                warehouse_id?: string | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesOrderFulfilmentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    supplier_performance_api_v1_reports_operational_supplier_performance_get: {
+        parameters: {
+            query?: {
+                from_date?: string | null;
+                to_date?: string | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["app__domains__reporting__schemas__SupplierPerformanceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sales_analysis_api_v1_reports_operational_sales_analysis_get: {
+        parameters: {
+            query?: {
+                group_by?: string;
+                from_date?: string | null;
+                to_date?: string | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesAnalysisOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    purchase_analysis_api_v1_reports_operational_purchase_analysis_get: {
+        parameters: {
+            query?: {
+                group_by?: string;
+                from_date?: string | null;
+                to_date?: string | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseAnalysisOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dashboard_api_v1_reports_dashboard_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardOut"];
+                };
+            };
+        };
+    };
+    create_report_export_api_v1_reports_exports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportExportCreate"];
+            };
+        };
+        responses: {
+            /** @description Export job queued. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Missing reports:export or group view permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unknown report_key. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_report_export_api_v1_reports_exports__export_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                export_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportExportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_report_export_api_v1_reports_exports__export_id__download_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                export_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Not the creator and lacks export + group view. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Export not found or its file is missing from storage. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Job has not succeeded yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Export file has expired. */
+            410: {
                 headers: {
                     [name: string]: unknown;
                 };

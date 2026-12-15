@@ -1,0 +1,822 @@
+import { expect, test, type Page, type Route } from "@playwright/test";
+
+import type { AuthUser } from "../src/features/auth/auth-adapter";
+
+const CASH_ID = "00000000-0000-0000-0000-000000001002";
+const REV_ID = "00000000-0000-0000-0000-000000001005";
+const EXPORT_ID = "00000000-0000-0000-0000-000000002001";
+const JOB_ID = "00000000-0000-0000-0000-000000002002";
+
+const FINANCIAL_PERMISSIONS = [
+  "dashboard:view",
+  "reports:view",
+  "reports:financial:view",
+  "reports:export",
+  "accounting:account:view",
+];
+
+const OPERATIONAL_PERMISSIONS = [
+  "dashboard:view",
+  "reports:view",
+  "reports:operational:view",
+  "reports:export",
+];
+
+const FULL_PERMISSIONS = [...FINANCIAL_PERMISSIONS, ...OPERATIONAL_PERMISSIONS];
+
+const BASE_USER = {
+  id: "00000000-0000-0000-0000-000000000001",
+  login: "MSBUK1",
+  displayName: "MSBUK1",
+  role: "ADMINISTRATOR",
+  roles: ["ADMINISTRATOR"],
+  explicitPermissions: [] as string[],
+  locationScope: null,
+  theme: "as400" as const,
+  themeMode: "dark" as const,
+  breakGlass: [] as never[],
+  reauthenticatedUntil: null,
+};
+
+function authUser(permissions: string[]): AuthUser {
+  return { ...BASE_USER, permissions };
+}
+
+function wireUser(user: AuthUser) {
+  return {
+    id: user.id,
+    login: user.login,
+    display_name: user.displayName,
+    role: user.role,
+    roles: user.roles,
+    permissions: user.permissions,
+    explicit_permissions: user.explicitPermissions,
+    location_scope: user.locationScope,
+    theme: user.theme,
+    theme_mode: user.themeMode,
+    break_glass: [],
+    reauthenticated_until: null,
+  };
+}
+
+type MockRecord = Record<string, unknown>;
+
+function json(route: Route, body: unknown, status = 200) {
+  return route.fulfill({
+    status,
+    contentType: "application/json",
+    body: typeof body === "string" ? body : JSON.stringify(body),
+  });
+}
+
+function bodyJson(route: Route): MockRecord {
+  try {
+    return route.request().postDataJSON() as MockRecord;
+  } catch {
+    return {};
+  }
+}
+
+function pageSlice(rows: MockRecord[], url: URL): MockRecord {
+  const page = Number(url.searchParams.get("page") ?? "1") || 1;
+  const pageSize = Number(url.searchParams.get("page_size") ?? "20") || 20;
+  return {
+    data: rows.slice((page - 1) * pageSize, page * pageSize),
+    pagination: {
+      page,
+      page_size: pageSize,
+      total: rows.length,
+      pages: Math.max(1, Math.ceil(rows.length / pageSize)),
+    },
+  };
+}
+
+function emptyPage(url: URL): MockRecord {
+  return pageSlice([], url);
+}
+
+interface State {
+  exportCreates: MockRecord[];
+  exportStatusCalls: number;
+  downloads: number;
+}
+
+interface SetupOptions {
+  vatRepayment?: boolean;
+}
+
+function glRow(overrides: MockRecord): MockRecord {
+  return {
+    account_id: null,
+    account_code: null,
+    account_name: "",
+    account_type: null,
+    row_kind: "DETAIL",
+    section: null,
+    depth: 0,
+    dimension_value_id: null,
+    dimension_value_code: null,
+    dimension_value_name: null,
+    dimension_bucket_label: null,
+    ...overrides,
+  };
+}
+
+function dashboardPayload(permissions: string[]): MockRecord {
+  const financial = permissions.includes("reports:financial:view");
+  const operational = permissions.includes("reports:operational:view");
+  const sections: MockRecord = {};
+  if (financial) {
+    sections.cash_at_bank = {
+      total: "12345.00",
+      per_account: [
+        {
+          bank_account_id: "bank-1",
+          bank_account_name: "Main Bank Account",
+          gl_account_id: CASH_ID,
+          gl_account_code: "1100",
+          gl_account_name: "Cash at Bank",
+          balance: "12345.00",
+        },
+      ],
+      note: "Sum of posted GL balances, one row per GL account.",
+    };
+    sections.ar_overdue = {
+      current: "100.00",
+      days_1_30: "750.00",
+      days_31_60: "0.00",
+      days_61_90: "0.00",
+      days_91_120: "0.00",
+      over_120: "0.00",
+      total: "850.00",
+      total_overdue: "750.00",
+    };
+    sections.ap_due_30d = {
+      amount: "300.00",
+      current: "100.00",
+      days_1_30: "200.00",
+      null_due_count: 0,
+    };
+    sections.aged_summary = {
+      current: "100.00",
+      days_1_30: "750.00",
+      days_31_60: "0.00",
+      days_61_90: "0.00",
+      days_91_120: "0.00",
+      over_120: "0.00",
+      total: "850.00",
+    };
+  }
+  if (operational) {
+    sections.stock_valuation = { total: "185058.80", negative_total: "0.00" };
+    sections.stock_by_category = [
+      { category_name: "DRIVES", value: "85250.00" },
+      { category_name: "OTHER", value: "10000.00" },
+    ];
+    sections.receipts_by_week = [
+      { week_start: "2026-11-10", quantity: "420" },
+      { week_start: "2026-11-17", quantity: "510" },
+      { week_start: "2026-11-24", quantity: "380" },
+      { week_start: "2026-12-01", quantity: "620" },
+      { week_start: "2026-12-08", quantity: "580" },
+      { week_start: "2026-12-15", quantity: "710" },
+    ];
+    sections.reorder_watch = [
+      {
+        product_id: "prod-1",
+        product_code: "DRV-001",
+        product_name: "Drive Unit",
+        warehouse_id: "wh-1",
+        warehouse_code: "WH1",
+        warehouse_name: "Main Warehouse",
+        inventory_position: "5",
+        effective_rop: "20",
+        gap: "15",
+      },
+    ];
+    sections.open_orders = { purchase_orders_open: 7, sales_orders_open: 3 };
+  }
+  return {
+    sections,
+    meta: {
+      financial_included: financial,
+      operational_included: operational,
+      generated_at: "2026-12-15T10:00:00Z",
+      as_of: "2026-12-15",
+    },
+  };
+}
+
+async function mockApi(
+  page: Page,
+  state: State,
+  permissions: string[],
+  opts: SetupOptions = {},
+) {
+  await page.route("**/api/v1/**", async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const path = url.pathname.replace(/^\/api\/v1/, "") || "";
+    const method = request.method();
+    try {
+      if (path.startsWith("/auth/session")) {
+        return json(route, {
+          status: "authenticated",
+          user: wireUser(authUser(permissions)),
+        });
+      }
+      if (path.startsWith("/auth/preferences")) {
+        return json(route, {
+          status: "authenticated",
+          user: wireUser(authUser(permissions)),
+        });
+      }
+      if (path.startsWith("/auth/sign-out")) {
+        return route.fulfill({ status: 204, body: "" });
+      }
+      if (path === "/health") return json(route, { status: "ok" });
+
+      if (path === "/reports/dashboard" && method === "GET") {
+        return json(route, dashboardPayload(permissions));
+      }
+
+      if (path === "/reports/financial/trial-balance" && method === "GET") {
+        const includeClosing =
+          url.searchParams.get("include_closing") === "true";
+        const rows: MockRecord[] = [
+          glRow({
+            account_id: CASH_ID,
+            account_code: "1100",
+            account_name: "Cash at Bank",
+            account_type: "ASSET",
+            section: "ASSET",
+            debit: "300.00",
+            credit: "0.00",
+          }),
+          glRow({
+            account_id: REV_ID,
+            account_code: "4100",
+            account_name: "Sales Revenue",
+            account_type: "REVENUE",
+            section: "REVENUE",
+            debit: "0.00",
+            credit: "300.00",
+          }),
+          glRow({
+            account_name: "TOTAL ASSETS",
+            account_type: "ASSET",
+            row_kind: "SECTION_TOTAL",
+            section: "ASSET",
+            debit: "300.00",
+            credit: "0.00",
+          }),
+        ];
+        if (includeClosing) {
+          rows.push(
+            glRow({
+              account_code: "9100",
+              account_name: "CLOSING SUSPENSE",
+              account_type: "EQUITY",
+              section: "EQUITY",
+              debit: "0.00",
+              credit: "0.00",
+            }),
+          );
+        }
+        return json(route, {
+          ...pageSlice(rows, url),
+          totals: {
+            total_debit: "300.00",
+            total_credit: "300.00",
+            per_bucket_totals: [],
+          },
+          meta: {
+            report_key: "trial_balance",
+            as_at: url.searchParams.get("as_at") ?? "2026-12-15",
+            include_closing: includeClosing,
+            show_zeros: url.searchParams.get("show_zeros") === "true",
+            dimension_id: null,
+            dimension_mode: null,
+            dimension_value_id: null,
+            dimension_code: null,
+            dimension_value_code: null,
+          },
+        });
+      }
+
+      if (path === "/reports/financial/profit-loss" && method === "GET") {
+        const comparatives =
+          url.searchParams.get("show_comparatives") === "true";
+        const rows: MockRecord[] = [
+          glRow({
+            account_id: REV_ID,
+            account_code: "4100",
+            account_name: "Sales Revenue",
+            account_type: "REVENUE",
+            section: "INCOME",
+            amount: "1000.00",
+            comparative_amount: comparatives ? "900.00" : null,
+          }),
+          glRow({
+            account_name: "TOTAL INCOME",
+            account_type: "REVENUE",
+            row_kind: "SECTION_TOTAL",
+            section: "INCOME",
+            amount: "1000.00",
+            comparative_amount: comparatives ? "900.00" : null,
+          }),
+          glRow({
+            account_code: "5100",
+            account_name: "Cost of Sales",
+            account_type: "EXPENSE",
+            section: "EXPENSES",
+            amount: "400.00",
+            comparative_amount: comparatives ? "350.00" : null,
+          }),
+          glRow({
+            account_name: "Profit for the period",
+            row_kind: "COMPUTED",
+            section: "PROFIT",
+            amount: "600.00",
+            comparative_amount: comparatives ? "550.00" : null,
+          }),
+        ];
+        return json(route, {
+          ...pageSlice(rows, url),
+          totals: {
+            income_total: "1000.00",
+            expenses_total: "400.00",
+            profit_for_period: "600.00",
+            comparative_income_total: comparatives ? "900.00" : null,
+            comparative_expenses_total: comparatives ? "350.00" : null,
+            comparative_profit_for_period: comparatives ? "550.00" : null,
+            per_bucket_totals: [],
+          },
+          meta: {
+            report_key: "profit_loss",
+            from_date: url.searchParams.get("from_date") ?? "2026-12-01",
+            to_date: url.searchParams.get("to_date") ?? "2026-12-31",
+            show_comparatives: comparatives,
+            comparative_from_date: comparatives ? "2025-12-01" : null,
+            comparative_to_date: comparatives ? "2025-12-31" : null,
+            show_zeros: false,
+            dimension_id: null,
+            dimension_mode: null,
+            dimension_value_id: null,
+            dimension_code: null,
+            dimension_value_code: null,
+          },
+        });
+      }
+
+      if (path === "/reports/financial/balance-sheet" && method === "GET") {
+        const comparatives =
+          url.searchParams.get("show_comparatives") === "true";
+        const rows: MockRecord[] = [
+          glRow({
+            account_id: CASH_ID,
+            account_code: "1100",
+            account_name: "Cash at Bank",
+            account_type: "ASSET",
+            section: "ASSETS",
+            amount: "500.00",
+            comparative_amount: comparatives ? "450.00" : null,
+          }),
+          glRow({
+            account_name: "TOTAL ASSETS",
+            account_type: "ASSET",
+            row_kind: "SECTION_TOTAL",
+            section: "ASSETS",
+            amount: "500.00",
+            comparative_amount: comparatives ? "450.00" : null,
+          }),
+          glRow({
+            account_code: "2100",
+            account_name: "Accounts Payable",
+            account_type: "LIABILITY",
+            section: "LIABILITIES",
+            amount: "200.00",
+            comparative_amount: comparatives ? "180.00" : null,
+          }),
+          glRow({
+            account_name: "Profit for the period to date",
+            row_kind: "COMPUTED",
+            section: "EQUITY",
+            amount: "200.00",
+            comparative_amount: comparatives ? "170.00" : null,
+          }),
+        ];
+        return json(route, {
+          ...pageSlice(rows, url),
+          totals: {
+            total_assets: "500.00",
+            total_liabilities: "200.00",
+            total_equity: "100.00",
+            profit_for_period_to_date: "200.00",
+            total_equity_including_profit: "300.00",
+            total_liabilities_and_equity: "500.00",
+            comparative_total_assets: comparatives ? "450.00" : null,
+            comparative_total_liabilities: comparatives ? "180.00" : null,
+            comparative_total_equity: comparatives ? "100.00" : null,
+            comparative_profit_for_period_to_date: comparatives ? "170.00" : null,
+            comparative_total_equity_including_profit: comparatives ? "270.00" : null,
+            comparative_total_liabilities_and_equity: comparatives ? "450.00" : null,
+            per_bucket_totals: [],
+          },
+          meta: {
+            report_key: "balance_sheet",
+            as_at: url.searchParams.get("as_at") ?? "2026-12-15",
+            show_comparatives: comparatives,
+            comparative_as_at: comparatives ? "2025-12-15" : null,
+            show_zeros: false,
+            dimension_id: null,
+            dimension_mode: null,
+            dimension_value_id: null,
+            dimension_code: null,
+            dimension_value_code: null,
+          },
+        });
+      }
+
+      const agedMatch = path.match(/^\/reports\/financial\/aged-(receivables|payables)$/);
+      if (agedMatch && method === "GET") {
+        const buckets = {
+          current: "100.00",
+          days_1_30: "50.00",
+          days_31_60: "0.00",
+          days_61_90: "0.00",
+          days_91_120: "0.00",
+          over_120: "0.00",
+          total: "150.00",
+        };
+        return json(route, {
+          ...pageSlice(
+            [
+              {
+                ...buckets,
+                control_account_id: CASH_ID,
+                control_account_code: "1200",
+                control_account_name: "Accounts Receivable",
+                party_id: "party-1",
+                party_code: "ACME-001",
+                party_name: "Acme Retail",
+                nearest_due_date: "2026-12-20",
+                invoice_count: 2,
+              },
+            ],
+            url,
+          ),
+          control_totals: [
+            {
+              ...buckets,
+              control_account_id: CASH_ID,
+              control_account_code: "1200",
+              control_account_name: "Accounts Receivable",
+              invoice_count: 2,
+            },
+          ],
+          grand_total_buckets: buckets,
+          reconciliation: {
+            as_of: url.searchParams.get("as_of") ?? "2026-12-15",
+            tie_claimed: true,
+            per_control: [
+              {
+                control_account_id: CASH_ID,
+                control_account_code: "1200",
+                control_account_name: "Accounts Receivable",
+                aged_total: "150.00",
+                tb_balance: "150.00",
+                difference: "0.00",
+                unapplied_credit: "0.00",
+                debit_notes: "0.00",
+                residual_other: "0.00",
+              },
+            ],
+            grand_aged_total: "150.00",
+            grand_tb_balance: "150.00",
+            grand_difference: "0.00",
+            grand_unapplied_credit: "0.00",
+            grand_debit_notes: "0.00",
+            grand_residual_other: "0.00",
+          },
+          meta: {
+            report_key: `aged_${agedMatch[1]}`,
+            as_of: url.searchParams.get("as_of") ?? "2026-12-15",
+            null_due_count: 1,
+            no_control_count: 0,
+            semantics_note:
+              "Buckets are by due date versus the as-of date. Current means not yet due.",
+            tie_claimed: true,
+          },
+        });
+      }
+
+      if (path === "/reports/financial/vat-return" && method === "GET") {
+        const repayment = Boolean(opts.vatRepayment);
+        return json(route, {
+          from_date: url.searchParams.get("from") ?? "2026-12-01",
+          to_date: url.searchParams.get("to") ?? "2026-12-31",
+          due_date: "2027-01-31",
+          box1: repayment ? "80.00" : "120.00",
+          box2: "0.00",
+          box3: repayment ? "80.00" : "120.00",
+          box4: repayment ? "120.00" : "80.00",
+          box5: repayment ? "-40.00" : "40.00",
+          box6: "600.00",
+          box7: "400.00",
+          box8: "0.00",
+          box9: "0.00",
+          is_repayment: repayment,
+          box5_label: repayment ? "REPAYMENT" : "PAYABLE",
+          sales_output_vat: "120.00",
+          credit_note_output_vat: "0.00",
+          purchase_input_vat: "80.00",
+          debit_note_input_vat: "0.00",
+          box6_net_raw: "600.00",
+          box7_net_raw: "400.00",
+        });
+      }
+
+      if (path === "/reports/exports" && method === "POST") {
+        const body = bodyJson(route);
+        state.exportCreates.push(body);
+        return json(
+          route,
+          {
+            export_id: EXPORT_ID,
+            job_id: JOB_ID,
+            status: "QUEUED",
+            report_key: body.report_key ?? "trial_balance",
+            expires_at: "2026-12-20T00:00:00Z",
+          },
+          202,
+        );
+      }
+      const exportMatch = path.match(/^\/reports\/exports\/([^/]+)(\/download)?$/);
+      if (exportMatch && method === "GET") {
+        if (exportMatch[2] === "/download") {
+          state.downloads += 1;
+          return route.fulfill({
+            status: 200,
+            contentType: "text/csv",
+            headers: {
+              "Content-Disposition":
+                'attachment; filename="trial_balance-export-1.csv"',
+            },
+            body: "account_code,account_name\n1100,Cash at Bank\n",
+          });
+        }
+        state.exportStatusCalls += 1;
+        const succeeded = state.exportStatusCalls > 1;
+        return json(route, {
+          export_id: EXPORT_ID,
+          job_id: JOB_ID,
+          report_key: "trial_balance",
+          params: {},
+          columns: [],
+          requested_by: "MSBUK1",
+          requested_by_user_id: null,
+          status: succeeded ? "SUCCEEDED" : "RUNNING",
+          progress: succeeded ? 100 : 50,
+          error: null,
+          rows: succeeded ? 3 : null,
+          sha256: succeeded ? "abc123" : null,
+          byte_size: succeeded ? 42 : null,
+          expires_at: "2026-12-20T00:00:00Z",
+          created_at: "2026-12-15T10:00:00Z",
+        });
+      }
+
+      // Ancillary reads (dimensions, accounts, master lists) stay quiet.
+      const accountMatch = path.match(/^\/accounts\/([^/]+)$/);
+      if (accountMatch && method === "GET") {
+        return json(route, {
+          id: accountMatch[1],
+          code: "1100",
+          name: "Cash at Bank",
+          account_type: "ASSET",
+          parent_id: null,
+          is_header: false,
+          is_control: false,
+          is_system: false,
+          is_active: true,
+          description: null,
+        });
+      }
+      if (path.includes("/balance") && method === "GET") {
+        return json(route, {
+          account_id: CASH_ID,
+          account_code: "1100",
+          account_name: "Cash at Bank",
+          account_type: "ASSET",
+          is_header: false,
+          normal_side: "DEBIT",
+          as_at: "2026-12-15",
+          balance: "300.00",
+          total_debit: "300.00",
+          total_credit: "0.00",
+        });
+      }
+      if (path.includes("/movements") && method === "GET") {
+        return json(route, {
+          account_id: CASH_ID,
+          account_code: "1100",
+          account_name: "Cash at Bank",
+          account_type: "ASSET",
+          is_header: false,
+          normal_side: "DEBIT",
+          from_date: url.searchParams.get("from_date"),
+          to_date: url.searchParams.get("to_date"),
+          opening_balance: "0.00",
+          closing_balance: "0.00",
+          total_debit: "0.00",
+          total_credit: "0.00",
+          data: [],
+          pagination: { page: 1, page_size: 20, total: 0 },
+        });
+      }
+
+      if (method === "GET") return json(route, emptyPage(url));
+      return json(route, {});
+    } catch {
+      return json(route, emptyPage(url));
+    }
+  });
+}
+
+async function setup(
+  page: Page,
+  permissions: string[] = FULL_PERMISSIONS,
+  opts: SetupOptions = {},
+) {
+  const state: State = {
+    exportCreates: [],
+    exportStatusCalls: 0,
+    downloads: 0,
+  };
+  await mockApi(page, state, permissions, opts);
+  return state;
+}
+
+test("launcher shows financial links only to a financial session", async ({ page }) => {
+  await setup(page, FINANCIAL_PERMISSIONS);
+  await page.goto("/reports");
+  await expect(
+    page.getByRole("heading", { name: "REPORTS", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByTestId("financial-link-trial_balance"),
+  ).toBeVisible();
+  await expect(page.getByTestId("financial-link-vat_return")).toBeVisible();
+  await expect(
+    page.getByTestId("operational-link-stock_position"),
+  ).toHaveCount(0);
+});
+
+test("launcher shows operational links only to an operational session", async ({ page }) => {
+  await setup(page, OPERATIONAL_PERMISSIONS);
+  await page.goto("/reports");
+  await expect(
+    page.getByTestId("operational-link-stock_position"),
+  ).toBeVisible();
+  await expect(
+    page.getByTestId("operational-link-supplier_performance"),
+  ).toBeVisible();
+  await expect(page.getByTestId("financial-link-trial_balance")).toHaveCount(0);
+});
+
+test("reports routes deny without reports:view", async ({ page }) => {
+  await setup(page, ["dashboard:view"]);
+  await page.goto("/reports");
+  await expect(page).toHaveURL(/\/denied/);
+});
+
+test("financial child route denies an operational-only session", async ({ page }) => {
+  await setup(page, OPERATIONAL_PERMISSIONS);
+  await page.goto("/reports/trial-balance");
+  await expect(page).toHaveURL(/\/denied/);
+});
+
+test("trial balance renders rows, totals and the balanced indicator", async ({ page }) => {
+  await setup(page);
+  await page.goto("/reports/trial-balance?as_at=2026-12-15");
+  await expect(page.getByText("Cash at Bank")).toBeVisible();
+  await expect(page.getByText("Sales Revenue")).toBeVisible();
+  await expect(page.getByTestId("tb-total-debit")).toHaveText("£300.00");
+  await expect(page.getByTestId("tb-total-credit")).toHaveText("£300.00");
+  await expect(page.getByTestId("tb-balanced")).toContainText("BALANCED");
+});
+
+test("include closing toggle switches the trial balance to post-closing", async ({ page }) => {
+  await setup(page);
+  await page.goto("/reports/trial-balance?as_at=2026-12-15");
+  await expect(page.getByText("CLOSING SUSPENSE")).toHaveCount(0);
+  await page.locator("#tb-include-closing").check();
+  await page.getByRole("button", { name: "[ RUN ]" }).click();
+  await expect(page.locator(".page-sub")).toContainText("POST-CLOSING");
+  await expect(page.getByText("CLOSING SUSPENSE")).toBeVisible();
+});
+
+test("trial balance account drill carries the as-at prefill", async ({ page }) => {
+  await setup(page);
+  await page.goto("/reports/trial-balance?as_at=2026-12-15");
+  const link = page.getByRole("link", { name: "Cash at Bank" });
+  await expect(link).toHaveAttribute(
+    "href",
+    new RegExp(`/finance/accounts/${CASH_ID}.*as_at=2026-12-15`),
+  );
+});
+
+test("profit and loss comparatives label the comparative dates", async ({ page }) => {
+  await setup(page);
+  await page.goto("/reports/profit-loss?show_comparatives=true");
+  await expect(page.getByText("Profit for the period").first()).toBeVisible();
+  await expect(
+    page.getByTestId("report-gl-table").getByText(/2025-12-01/),
+  ).toBeVisible();
+  await expect(page.getByTestId("pl-profit-total")).toHaveText("£600.00");
+  await expect(
+    page.getByTestId("pl-comparative-profit-total"),
+  ).toHaveText("£550.00");
+});
+
+test("balance sheet shows profit for the period to date inside equity", async ({ page }) => {
+  await setup(page);
+  await page.goto("/reports/balance-sheet?as_at=2026-12-15");
+  await expect(page.getByTestId("report-row-3")).toContainText(
+    "Profit for the period to date",
+  );
+  await expect(page.getByTestId("report-row-3")).toContainText("[ COMPUTED ]");
+  await expect(page.getByTestId("bs-total-assets")).toHaveText("£500.00");
+  await expect(page.getByTestId("bs-balanced")).toContainText("BALANCED");
+});
+
+test("aged receivables render buckets and the reconciliation panel", async ({ page }) => {
+  await setup(page);
+  await page.goto("/reports/aged-receivables");
+  await expect(page.getByText("Acme Retail")).toBeVisible();
+  await expect(
+    page.getByRole("columnheader", { name: "1–30" }).first(),
+  ).toBeVisible();
+  await expect(page.getByTestId("aged-semantics-note")).toContainText(
+    "due date versus the as-of date",
+  );
+  await expect(page.getByTestId("aged-reconciliation")).toBeVisible();
+  await expect(page.getByTestId("aged-reconciliation")).toContainText(
+    "TB BALANCE",
+  );
+  await expect(page.getByTestId("aged-grand-total")).toHaveText("£150.00");
+});
+
+test("VAT return renders boxes 1-9 with the filing due date", async ({ page }) => {
+  await setup(page);
+  await page.goto("/reports/vat-return");
+  await expect(page.getByTestId("vat-box1")).toContainText("£120.00");
+  await expect(page.getByTestId("vat-box5")).toContainText("PAYABLE");
+  await expect(page.getByTestId("vat-due-date")).toContainText("2027-01-31");
+  await expect(page.getByTestId("vat-breakdown")).toContainText(
+    "SALES OUTPUT VAT",
+  );
+});
+
+test("VAT return labels box 5 as a repayment when is_repayment", async ({ page }) => {
+  await setup(page, FULL_PERMISSIONS, { vatRepayment: true });
+  await page.goto("/reports/vat-return");
+  await expect(page.getByTestId("vat-box5")).toContainText("REPAYMENT");
+  await expect(page.getByText("REPAYMENT DUE TO YOU")).toBeVisible();
+});
+
+test("dashboard KPIs come from the dashboard read model", async ({ page }) => {
+  await setup(page);
+  await page.goto("/");
+  await expect(page.getByText("CASH AT BANK", { exact: true })).toBeVisible();
+  await expect(page.getByText("£12,345.00").first()).toBeVisible();
+  await expect(page.getByText("AR OVERDUE", { exact: true })).toBeVisible();
+  await expect(page.getByText("REORDER WATCH").first()).toBeVisible();
+});
+
+test("operational-only dashboard omits the financial tiles", async ({ page }) => {
+  await setup(page, OPERATIONAL_PERMISSIONS);
+  await page.goto("/");
+  await expect(page.getByText("STOCK VALUE", { exact: true })).toBeVisible();
+  await expect(page.getByText("CASH AT BANK")).toHaveCount(0);
+  await expect(page.getByText("AR OVERDUE", { exact: true })).toHaveCount(0);
+});
+
+test("export flow queues, polls to success and downloads the CSV", async ({ page }) => {
+  const state = await setup(page);
+  await page.goto("/reports/trial-balance?as_at=2026-12-15");
+  await page.getByTestId("report-export-button").click();
+  await expect(page.getByTestId("report-export-status")).toContainText(
+    "EXPORT READY",
+  );
+  expect(state.exportCreates[0]).toMatchObject({
+    report_key: "trial_balance",
+  });
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByTestId("report-export-download").click(),
+  ]);
+  expect(await download.suggestedFilename()).toContain("trial_balance");
+  expect(state.downloads).toBe(1);
+});

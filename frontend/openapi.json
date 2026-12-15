@@ -20253,7 +20253,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SupplierPerformanceOut"
+                  "$ref": "#/components/schemas/app__domains__purchasing__returns__schemas__SupplierPerformanceOut"
                 }
               }
             }
@@ -23626,6 +23626,2023 @@
           }
         }
       }
+    },
+    "/api/v1/reports/financial/trial-balance": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Trial balance",
+        "operationId": "trial_balance_api_v1_reports_financial_trial_balance_get",
+        "parameters": [
+          {
+            "name": "as_at",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As At"
+            }
+          },
+          {
+            "name": "include_closing",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Include Closing"
+            }
+          },
+          {
+            "name": "show_zeros",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Show Zeros"
+            }
+          },
+          {
+            "name": "dimension_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Dimension Id"
+            }
+          },
+          {
+            "name": "dimension_mode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(group|filter)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Dimension Mode"
+            }
+          },
+          {
+            "name": "dimension_value_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Dimension Value Id"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Page Size"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Filter"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrialBalanceOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/financial/profit-loss": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Profit and loss",
+        "operationId": "profit_loss_api_v1_reports_financial_profit_loss_get",
+        "parameters": [
+          {
+            "name": "from_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From Date"
+            }
+          },
+          {
+            "name": "to_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To Date"
+            }
+          },
+          {
+            "name": "show_comparatives",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Show Comparatives"
+            }
+          },
+          {
+            "name": "show_zeros",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Show Zeros"
+            }
+          },
+          {
+            "name": "dimension_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Dimension Id"
+            }
+          },
+          {
+            "name": "dimension_mode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(group|filter)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Dimension Mode"
+            }
+          },
+          {
+            "name": "dimension_value_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Dimension Value Id"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Page Size"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Filter"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfitLossOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/financial/balance-sheet": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Balance sheet",
+        "operationId": "balance_sheet_api_v1_reports_financial_balance_sheet_get",
+        "parameters": [
+          {
+            "name": "as_at",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As At"
+            }
+          },
+          {
+            "name": "show_comparatives",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Show Comparatives"
+            }
+          },
+          {
+            "name": "show_zeros",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Show Zeros"
+            }
+          },
+          {
+            "name": "dimension_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Dimension Id"
+            }
+          },
+          {
+            "name": "dimension_mode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(group|filter)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Dimension Mode"
+            }
+          },
+          {
+            "name": "dimension_value_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Dimension Value Id"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Page Size"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Filter"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BalanceSheetOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/financial/aged-receivables": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Aged receivables",
+        "operationId": "aged_receivables_api_v1_reports_financial_aged_receivables_get",
+        "parameters": [
+          {
+            "name": "as_of",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Page Size"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Filter"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgedReceivablesOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/financial/aged-payables": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Aged payables",
+        "operationId": "aged_payables_api_v1_reports_financial_aged_payables_get",
+        "parameters": [
+          {
+            "name": "as_of",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Page Size"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Filter"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgedPayablesOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/financial/vat-return": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "VAT return",
+        "operationId": "vat_return_api_v1_reports_financial_vat_return_get",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VatReturnOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/operational/inventory-valuation": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Inventory valuation",
+        "operationId": "inventory_valuation_api_v1_reports_operational_inventory_valuation_get",
+        "parameters": [
+          {
+            "name": "warehouse_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Warehouse Id"
+            }
+          },
+          {
+            "name": "category_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category Id"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Page Size"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Filter"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InventoryValuationOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/operational/stock-position": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Stock position",
+        "operationId": "stock_position_api_v1_reports_operational_stock_position_get",
+        "parameters": [
+          {
+            "name": "warehouse_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Warehouse Id"
+            }
+          },
+          {
+            "name": "product_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Product Id"
+            }
+          },
+          {
+            "name": "below_rop",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Below Rop"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Page Size"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Filter"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockPositionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/operational/dormant-stock": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Dormant stock",
+        "operationId": "dormant_stock_api_v1_reports_operational_dormant_stock_get",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Days"
+            }
+          },
+          {
+            "name": "warehouse_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Warehouse Id"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Page Size"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Filter"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DormantStockOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/operational/purchase-order-status": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Purchase order status",
+        "operationId": "purchase_order_status_api_v1_reports_operational_purchase_order_status_get",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "supplier_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Supplier Id"
+            }
+          },
+          {
+            "name": "warehouse_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Warehouse Id"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Page Size"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Filter"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseOrderStatusOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/operational/sales-order-fulfilment": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Sales order fulfilment",
+        "operationId": "sales_order_fulfilment_api_v1_reports_operational_sales_order_fulfilment_get",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "customer_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Customer Id"
+            }
+          },
+          {
+            "name": "warehouse_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Warehouse Id"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Page Size"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Filter"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesOrderFulfilmentOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/operational/supplier-performance": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Supplier performance",
+        "operationId": "supplier_performance_api_v1_reports_operational_supplier_performance_get",
+        "parameters": [
+          {
+            "name": "from_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From Date"
+            }
+          },
+          {
+            "name": "to_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To Date"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Page Size"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Filter"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/app__domains__reporting__schemas__SupplierPerformanceOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/operational/sales-analysis": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Sales analysis",
+        "operationId": "sales_analysis_api_v1_reports_operational_sales_analysis_get",
+        "parameters": [
+          {
+            "name": "group_by",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^(customer|product)$",
+              "default": "customer",
+              "title": "Group By"
+            }
+          },
+          {
+            "name": "from_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From Date"
+            }
+          },
+          {
+            "name": "to_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To Date"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Page Size"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Filter"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesAnalysisOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/operational/purchase-analysis": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Purchase analysis",
+        "operationId": "purchase_analysis_api_v1_reports_operational_purchase_analysis_get",
+        "parameters": [
+          {
+            "name": "group_by",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^(supplier|product)$",
+              "default": "supplier",
+              "title": "Group By"
+            }
+          },
+          {
+            "name": "from_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From Date"
+            }
+          },
+          {
+            "name": "to_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To Date"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Page Size"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Filter"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseAnalysisOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/dashboard": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Dashboard",
+        "operationId": "dashboard_api_v1_reports_dashboard_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/exports": {
+      "post": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Create a report export",
+        "description": "Queue one asynchronous CSV export (202 + reporting status endpoint).",
+        "operationId": "create_report_export_api_v1_reports_exports_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportExportCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Export job queued.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "403": {
+            "description": "Missing reports:export or group view permission."
+          },
+          "422": {
+            "description": "Unknown report_key."
+          }
+        }
+      }
+    },
+    "/api/v1/reports/exports/{export_id}": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Report export status",
+        "description": "Export fields plus job status/progress/error (reporting-owned).",
+        "operationId": "get_report_export_api_v1_reports_exports__export_id__get",
+        "parameters": [
+          {
+            "name": "export_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Export Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportExportOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/exports/{export_id}/download": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Download report export CSV",
+        "description": "Stream the finished CSV; audited before the response is returned.\n\nPin order: expired (410) first, then job-not-succeeded / missing sha\n(409), then a file missing from storage (404).",
+        "operationId": "download_report_export_api_v1_reports_exports__export_id__download_get",
+        "parameters": [
+          {
+            "name": "export_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Export Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "403": {
+            "description": "Not the creator and lacks export + group view."
+          },
+          "404": {
+            "description": "Export not found or its file is missing from storage."
+          },
+          "409": {
+            "description": "Job has not succeeded yet."
+          },
+          "410": {
+            "description": "Export file has expired."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -24538,6 +26555,338 @@
         ],
         "title": "ActiveBreakGlassOut"
       },
+      "AgedControlTotalOut": {
+        "properties": {
+          "current": {
+            "type": "string",
+            "title": "Current"
+          },
+          "days_1_30": {
+            "type": "string",
+            "title": "Days 1 30"
+          },
+          "days_31_60": {
+            "type": "string",
+            "title": "Days 31 60"
+          },
+          "days_61_90": {
+            "type": "string",
+            "title": "Days 61 90"
+          },
+          "days_91_120": {
+            "type": "string",
+            "title": "Days 91 120"
+          },
+          "over_120": {
+            "type": "string",
+            "title": "Over 120"
+          },
+          "total": {
+            "type": "string",
+            "title": "Total"
+          },
+          "control_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Control Account Id"
+          },
+          "control_account_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Control Account Code"
+          },
+          "control_account_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Control Account Name"
+          },
+          "invoice_count": {
+            "type": "integer",
+            "title": "Invoice Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "current",
+          "days_1_30",
+          "days_31_60",
+          "days_61_90",
+          "days_91_120",
+          "over_120",
+          "total",
+          "control_account_id",
+          "control_account_code",
+          "control_account_name",
+          "invoice_count"
+        ],
+        "title": "AgedControlTotalOut"
+      },
+      "AgedMetaOut": {
+        "properties": {
+          "report_key": {
+            "type": "string",
+            "title": "Report Key"
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date",
+            "title": "As Of"
+          },
+          "null_due_count": {
+            "type": "integer",
+            "title": "Null Due Count"
+          },
+          "no_control_count": {
+            "type": "integer",
+            "title": "No Control Count"
+          },
+          "semantics_note": {
+            "type": "string",
+            "title": "Semantics Note"
+          },
+          "tie_claimed": {
+            "type": "boolean",
+            "title": "Tie Claimed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "report_key",
+          "as_of",
+          "null_due_count",
+          "no_control_count",
+          "semantics_note",
+          "tie_claimed"
+        ],
+        "title": "AgedMetaOut"
+      },
+      "AgedPayablesOut": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/AgedRowOut"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/PageMeta"
+          },
+          "control_totals": {
+            "items": {
+              "$ref": "#/components/schemas/AgedControlTotalOut"
+            },
+            "type": "array",
+            "title": "Control Totals"
+          },
+          "grand_total_buckets": {
+            "$ref": "#/components/schemas/BucketTotalsOut"
+          },
+          "reconciliation": {
+            "$ref": "#/components/schemas/app__domains__reporting__schemas__ReconciliationOut"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/AgedMetaOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "pagination",
+          "control_totals",
+          "grand_total_buckets",
+          "reconciliation",
+          "meta"
+        ],
+        "title": "AgedPayablesOut"
+      },
+      "AgedReceivablesOut": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/AgedRowOut"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/PageMeta"
+          },
+          "control_totals": {
+            "items": {
+              "$ref": "#/components/schemas/AgedControlTotalOut"
+            },
+            "type": "array",
+            "title": "Control Totals"
+          },
+          "grand_total_buckets": {
+            "$ref": "#/components/schemas/BucketTotalsOut"
+          },
+          "reconciliation": {
+            "$ref": "#/components/schemas/app__domains__reporting__schemas__ReconciliationOut"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/AgedMetaOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "pagination",
+          "control_totals",
+          "grand_total_buckets",
+          "reconciliation",
+          "meta"
+        ],
+        "title": "AgedReceivablesOut"
+      },
+      "AgedRowOut": {
+        "properties": {
+          "current": {
+            "type": "string",
+            "title": "Current"
+          },
+          "days_1_30": {
+            "type": "string",
+            "title": "Days 1 30"
+          },
+          "days_31_60": {
+            "type": "string",
+            "title": "Days 31 60"
+          },
+          "days_61_90": {
+            "type": "string",
+            "title": "Days 61 90"
+          },
+          "days_91_120": {
+            "type": "string",
+            "title": "Days 91 120"
+          },
+          "over_120": {
+            "type": "string",
+            "title": "Over 120"
+          },
+          "total": {
+            "type": "string",
+            "title": "Total"
+          },
+          "control_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Control Account Id"
+          },
+          "control_account_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Control Account Code"
+          },
+          "control_account_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Control Account Name"
+          },
+          "party_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Party Id"
+          },
+          "party_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Party Code"
+          },
+          "party_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Party Name"
+          },
+          "nearest_due_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nearest Due Date"
+          },
+          "invoice_count": {
+            "type": "integer",
+            "title": "Invoice Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "current",
+          "days_1_30",
+          "days_31_60",
+          "days_61_90",
+          "days_91_120",
+          "over_120",
+          "total",
+          "control_account_id",
+          "control_account_code",
+          "control_account_name",
+          "party_id",
+          "party_code",
+          "party_name",
+          "nearest_due_date",
+          "invoice_count"
+        ],
+        "title": "AgedRowOut"
+      },
       "AgingControlGroupOut": {
         "properties": {
           "ar_control_account_id": {
@@ -24985,6 +27334,55 @@
         ],
         "title": "AllocationRunOut",
         "description": "Outcome of a manual allocate run for one sales order."
+      },
+      "AnalysisMetaOut": {
+        "properties": {
+          "report_key": {
+            "type": "string",
+            "title": "Report Key"
+          },
+          "from_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Date"
+          },
+          "to_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Date"
+          },
+          "group_by": {
+            "type": "string",
+            "title": "Group By"
+          },
+          "semantics_note": {
+            "type": "string",
+            "title": "Semantics Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "report_key",
+          "from_date",
+          "to_date",
+          "group_by",
+          "semantics_note"
+        ],
+        "title": "AnalysisMetaOut"
       },
       "AnonymousSessionOut": {
         "properties": {
@@ -25638,6 +28036,542 @@
         ],
         "title": "BalanceOut",
         "description": "One stock-on-hand row: on-hand, allocated and available separately."
+      },
+      "BalanceSheetBucketTotalOut": {
+        "properties": {
+          "dimension_value_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimension Value Id"
+          },
+          "dimension_value_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimension Value Code"
+          },
+          "dimension_bucket_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimension Bucket Label"
+          },
+          "total_assets": {
+            "type": "string",
+            "title": "Total Assets"
+          },
+          "total_liabilities": {
+            "type": "string",
+            "title": "Total Liabilities"
+          },
+          "total_equity": {
+            "type": "string",
+            "title": "Total Equity"
+          },
+          "profit_for_period_to_date": {
+            "type": "string",
+            "title": "Profit For Period To Date"
+          },
+          "total_equity_including_profit": {
+            "type": "string",
+            "title": "Total Equity Including Profit"
+          },
+          "total_liabilities_and_equity": {
+            "type": "string",
+            "title": "Total Liabilities And Equity"
+          },
+          "comparative_total_assets": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comparative Total Assets"
+          },
+          "comparative_total_liabilities": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comparative Total Liabilities"
+          },
+          "comparative_total_equity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comparative Total Equity"
+          },
+          "comparative_profit_for_period_to_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comparative Profit For Period To Date"
+          },
+          "comparative_total_equity_including_profit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comparative Total Equity Including Profit"
+          },
+          "comparative_total_liabilities_and_equity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comparative Total Liabilities And Equity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dimension_value_id",
+          "dimension_value_code",
+          "dimension_bucket_label",
+          "total_assets",
+          "total_liabilities",
+          "total_equity",
+          "profit_for_period_to_date",
+          "total_equity_including_profit",
+          "total_liabilities_and_equity",
+          "comparative_total_assets",
+          "comparative_total_liabilities",
+          "comparative_total_equity",
+          "comparative_profit_for_period_to_date",
+          "comparative_total_equity_including_profit",
+          "comparative_total_liabilities_and_equity"
+        ],
+        "title": "BalanceSheetBucketTotalOut"
+      },
+      "BalanceSheetMetaOut": {
+        "properties": {
+          "dimension_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimension Id"
+          },
+          "dimension_mode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimension Mode"
+          },
+          "dimension_value_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimension Value Id"
+          },
+          "dimension_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimension Code"
+          },
+          "dimension_value_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimension Value Code"
+          },
+          "report_key": {
+            "type": "string",
+            "title": "Report Key"
+          },
+          "as_at": {
+            "type": "string",
+            "format": "date",
+            "title": "As At"
+          },
+          "show_comparatives": {
+            "type": "boolean",
+            "title": "Show Comparatives"
+          },
+          "comparative_as_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comparative As At"
+          },
+          "show_zeros": {
+            "type": "boolean",
+            "title": "Show Zeros"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dimension_id",
+          "dimension_mode",
+          "dimension_value_id",
+          "dimension_code",
+          "dimension_value_code",
+          "report_key",
+          "as_at",
+          "show_comparatives",
+          "comparative_as_at",
+          "show_zeros"
+        ],
+        "title": "BalanceSheetMetaOut"
+      },
+      "BalanceSheetOut": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/BalanceSheetRowOut"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/PageMeta"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/BalanceSheetTotalsOut"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/BalanceSheetMetaOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "pagination",
+          "totals",
+          "meta"
+        ],
+        "title": "BalanceSheetOut"
+      },
+      "BalanceSheetRowOut": {
+        "properties": {
+          "account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id"
+          },
+          "account_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Code"
+          },
+          "account_name": {
+            "type": "string",
+            "title": "Account Name"
+          },
+          "account_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Type"
+          },
+          "row_kind": {
+            "type": "string",
+            "title": "Row Kind"
+          },
+          "section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section"
+          },
+          "depth": {
+            "type": "integer",
+            "title": "Depth"
+          },
+          "dimension_value_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimension Value Id"
+          },
+          "dimension_value_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimension Value Code"
+          },
+          "dimension_value_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimension Value Name"
+          },
+          "dimension_bucket_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimension Bucket Label"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          },
+          "comparative_amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comparative Amount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account_id",
+          "account_code",
+          "account_name",
+          "account_type",
+          "row_kind",
+          "section",
+          "depth",
+          "dimension_value_id",
+          "dimension_value_code",
+          "dimension_value_name",
+          "dimension_bucket_label",
+          "amount",
+          "comparative_amount"
+        ],
+        "title": "BalanceSheetRowOut",
+        "description": "One balance-sheet row: normal-side presented amount."
+      },
+      "BalanceSheetTotalsOut": {
+        "properties": {
+          "total_assets": {
+            "type": "string",
+            "title": "Total Assets"
+          },
+          "total_liabilities": {
+            "type": "string",
+            "title": "Total Liabilities"
+          },
+          "total_equity": {
+            "type": "string",
+            "title": "Total Equity"
+          },
+          "profit_for_period_to_date": {
+            "type": "string",
+            "title": "Profit For Period To Date"
+          },
+          "total_equity_including_profit": {
+            "type": "string",
+            "title": "Total Equity Including Profit"
+          },
+          "total_liabilities_and_equity": {
+            "type": "string",
+            "title": "Total Liabilities And Equity"
+          },
+          "comparative_total_assets": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comparative Total Assets"
+          },
+          "comparative_total_liabilities": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comparative Total Liabilities"
+          },
+          "comparative_total_equity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comparative Total Equity"
+          },
+          "comparative_profit_for_period_to_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comparative Profit For Period To Date"
+          },
+          "comparative_total_equity_including_profit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comparative Total Equity Including Profit"
+          },
+          "comparative_total_liabilities_and_equity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comparative Total Liabilities And Equity"
+          },
+          "per_bucket_totals": {
+            "items": {
+              "$ref": "#/components/schemas/BalanceSheetBucketTotalOut"
+            },
+            "type": "array",
+            "title": "Per Bucket Totals"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total_assets",
+          "total_liabilities",
+          "total_equity",
+          "profit_for_period_to_date",
+          "total_equity_including_profit",
+          "total_liabilities_and_equity",
+          "comparative_total_assets",
+          "comparative_total_liabilities",
+          "comparative_total_equity",
+          "comparative_profit_for_period_to_date",
+          "comparative_total_equity_including_profit",
+          "comparative_total_liabilities_and_equity",
+          "per_bucket_totals"
+        ],
+        "title": "BalanceSheetTotalsOut"
       },
       "BankAccountCreateRequest": {
         "properties": {
@@ -26756,6 +29690,49 @@
           "duration_minutes"
         ],
         "title": "BreakGlassRequest"
+      },
+      "BucketTotalsOut": {
+        "properties": {
+          "current": {
+            "type": "string",
+            "title": "Current"
+          },
+          "days_1_30": {
+            "type": "string",
+            "title": "Days 1 30"
+          },
+          "days_31_60": {
+            "type": "string",
+            "title": "Days 31 60"
+          },
+          "days_61_90": {
+            "type": "string",
+            "title": "Days 61 90"
+          },
+          "days_91_120": {
+            "type": "string",
+            "title": "Days 91 120"
+          },
+          "over_120": {
+            "type": "string",
+            "title": "Over 120"
+          },
+          "total": {
+            "type": "string",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "current",
+          "days_1_30",
+          "days_31_60",
+          "days_61_90",
+          "days_91_120",
+          "over_120",
+          "total"
+        ],
+        "title": "BucketTotalsOut"
       },
       "CandidateOut": {
         "properties": {
@@ -29302,6 +32279,54 @@
         "title": "CustomerUpdateRequest",
         "description": "Change an editable customer field; omitted fields are unchanged."
       },
+      "DashboardMetaOut": {
+        "properties": {
+          "financial_included": {
+            "type": "boolean",
+            "title": "Financial Included"
+          },
+          "operational_included": {
+            "type": "boolean",
+            "title": "Operational Included"
+          },
+          "generated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Generated At"
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date",
+            "title": "As Of"
+          }
+        },
+        "type": "object",
+        "required": [
+          "financial_included",
+          "operational_included",
+          "generated_at",
+          "as_of"
+        ],
+        "title": "DashboardMetaOut"
+      },
+      "DashboardOut": {
+        "properties": {
+          "sections": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Sections"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/DashboardMetaOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sections",
+          "meta"
+        ],
+        "title": "DashboardOut"
+      },
       "DebitNoteLineOut": {
         "properties": {
           "id": {
@@ -31239,6 +34264,152 @@
           "sections"
         ],
         "title": "DocumentTypeCatalogueOut"
+      },
+      "DormantStockMetaOut": {
+        "properties": {
+          "report_key": {
+            "type": "string",
+            "title": "Report Key"
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
+          "cutoff": {
+            "type": "string",
+            "format": "date",
+            "title": "Cutoff"
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date",
+            "title": "As Of"
+          },
+          "warehouse_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warehouse Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "report_key",
+          "days",
+          "cutoff",
+          "as_of",
+          "warehouse_id"
+        ],
+        "title": "DormantStockMetaOut"
+      },
+      "DormantStockOut": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/DormantStockRowOut"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/PageMeta"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/DormantStockMetaOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "pagination",
+          "meta"
+        ],
+        "title": "DormantStockOut"
+      },
+      "DormantStockRowOut": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "product_code": {
+            "type": "string",
+            "title": "Product Code"
+          },
+          "product_name": {
+            "type": "string",
+            "title": "Product Name"
+          },
+          "warehouse_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Warehouse Id"
+          },
+          "warehouse_code": {
+            "type": "string",
+            "title": "Warehouse Code"
+          },
+          "location_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Location Id"
+          },
+          "location_code": {
+            "type": "string",
+            "title": "Location Code"
+          },
+          "location_type": {
+            "type": "string",
+            "title": "Location Type"
+          },
+          "qty_on_hand": {
+            "type": "string",
+            "title": "Qty On Hand"
+          },
+          "wac": {
+            "type": "string",
+            "title": "Wac"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "last_movement_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Movement At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "product_code",
+          "product_name",
+          "warehouse_id",
+          "warehouse_code",
+          "location_id",
+          "location_code",
+          "location_type",
+          "qty_on_hand",
+          "wac",
+          "value",
+          "last_movement_at"
+        ],
+        "title": "DormantStockRowOut"
       },
       "EffectiveAccountOut": {
         "properties": {
@@ -33285,6 +36456,203 @@
         ],
         "title": "ImportRowErrorResponse",
         "description": "One row/field error in a batch report."
+      },
+      "InventoryValuationMetaOut": {
+        "properties": {
+          "report_key": {
+            "type": "string",
+            "title": "Report Key"
+          },
+          "semantics": {
+            "type": "string",
+            "title": "Semantics"
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date",
+            "title": "As Of"
+          },
+          "warehouse_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warehouse Id"
+          },
+          "category_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "report_key",
+          "semantics",
+          "as_of",
+          "warehouse_id",
+          "category_id"
+        ],
+        "title": "InventoryValuationMetaOut"
+      },
+      "InventoryValuationOut": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/InventoryValuationRowOut"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/PageMeta"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/InventoryValuationTotalsOut"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/InventoryValuationMetaOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "pagination",
+          "totals",
+          "meta"
+        ],
+        "title": "InventoryValuationOut"
+      },
+      "InventoryValuationRowOut": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "product_code": {
+            "type": "string",
+            "title": "Product Code"
+          },
+          "product_name": {
+            "type": "string",
+            "title": "Product Name"
+          },
+          "category_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
+          },
+          "category_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Name"
+          },
+          "warehouse_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Warehouse Id"
+          },
+          "warehouse_code": {
+            "type": "string",
+            "title": "Warehouse Code"
+          },
+          "location_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Location Id"
+          },
+          "location_code": {
+            "type": "string",
+            "title": "Location Code"
+          },
+          "location_type": {
+            "type": "string",
+            "title": "Location Type"
+          },
+          "qty_on_hand": {
+            "type": "string",
+            "title": "Qty On Hand"
+          },
+          "wac": {
+            "type": "string",
+            "title": "Wac"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "is_negative": {
+            "type": "boolean",
+            "title": "Is Negative"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "product_code",
+          "product_name",
+          "category_id",
+          "category_name",
+          "warehouse_id",
+          "warehouse_code",
+          "location_id",
+          "location_code",
+          "location_type",
+          "qty_on_hand",
+          "wac",
+          "value",
+          "is_negative"
+        ],
+        "title": "InventoryValuationRowOut"
+      },
+      "InventoryValuationTotalsOut": {
+        "properties": {
+          "total_value": {
+            "type": "string",
+            "title": "Total Value"
+          },
+          "negative_value_total": {
+            "type": "string",
+            "title": "Negative Value Total"
+          },
+          "positive_value_total": {
+            "type": "string",
+            "title": "Positive Value Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total_value",
+          "negative_value_total",
+          "positive_value_total"
+        ],
+        "title": "InventoryValuationTotalsOut"
       },
       "ItemSupplierCreateRequest": {
         "properties": {
@@ -41119,6 +44487,605 @@
         "title": "ProductWarehouseUpdateRequest",
         "description": "Change an editable product/warehouse field; omitted fields are unchanged.\n\n``default_location_id`` may be sent as null (with the field present) to\nclear the default location."
       },
+      "ProfitLossBucketTotalOut": {
+        "properties": {
+          "dimension_value_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimension Value Id"
+          },
+          "dimension_value_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimension Value Code"
+          },
+          "dimension_bucket_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimension Bucket Label"
+          },
+          "income_total": {
+            "type": "string",
+            "title": "Income Total"
+          },
+          "expenses_total": {
+            "type": "string",
+            "title": "Expenses Total"
+          },
+          "profit_for_period": {
+            "type": "string",
+            "title": "Profit For Period"
+          },
+          "comparative_income_total": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comparative Income Total"
+          },
+          "comparative_expenses_total": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comparative Expenses Total"
+          },
+          "comparative_profit_for_period": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comparative Profit For Period"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dimension_value_id",
+          "dimension_value_code",
+          "dimension_bucket_label",
+          "income_total",
+          "expenses_total",
+          "profit_for_period",
+          "comparative_income_total",
+          "comparative_expenses_total",
+          "comparative_profit_for_period"
+        ],
+        "title": "ProfitLossBucketTotalOut"
+      },
+      "ProfitLossMetaOut": {
+        "properties": {
+          "dimension_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimension Id"
+          },
+          "dimension_mode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimension Mode"
+          },
+          "dimension_value_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimension Value Id"
+          },
+          "dimension_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimension Code"
+          },
+          "dimension_value_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimension Value Code"
+          },
+          "report_key": {
+            "type": "string",
+            "title": "Report Key"
+          },
+          "from_date": {
+            "type": "string",
+            "format": "date",
+            "title": "From Date"
+          },
+          "to_date": {
+            "type": "string",
+            "format": "date",
+            "title": "To Date"
+          },
+          "show_comparatives": {
+            "type": "boolean",
+            "title": "Show Comparatives"
+          },
+          "comparative_from_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comparative From Date"
+          },
+          "comparative_to_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comparative To Date"
+          },
+          "show_zeros": {
+            "type": "boolean",
+            "title": "Show Zeros"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dimension_id",
+          "dimension_mode",
+          "dimension_value_id",
+          "dimension_code",
+          "dimension_value_code",
+          "report_key",
+          "from_date",
+          "to_date",
+          "show_comparatives",
+          "comparative_from_date",
+          "comparative_to_date",
+          "show_zeros"
+        ],
+        "title": "ProfitLossMetaOut"
+      },
+      "ProfitLossOut": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/ProfitLossRowOut"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/PageMeta"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/ProfitLossTotalsOut"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ProfitLossMetaOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "pagination",
+          "totals",
+          "meta"
+        ],
+        "title": "ProfitLossOut"
+      },
+      "ProfitLossRowOut": {
+        "properties": {
+          "account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id"
+          },
+          "account_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Code"
+          },
+          "account_name": {
+            "type": "string",
+            "title": "Account Name"
+          },
+          "account_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Type"
+          },
+          "row_kind": {
+            "type": "string",
+            "title": "Row Kind"
+          },
+          "section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section"
+          },
+          "depth": {
+            "type": "integer",
+            "title": "Depth"
+          },
+          "dimension_value_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimension Value Id"
+          },
+          "dimension_value_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimension Value Code"
+          },
+          "dimension_value_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimension Value Name"
+          },
+          "dimension_bucket_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimension Bucket Label"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          },
+          "comparative_amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comparative Amount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account_id",
+          "account_code",
+          "account_name",
+          "account_type",
+          "row_kind",
+          "section",
+          "depth",
+          "dimension_value_id",
+          "dimension_value_code",
+          "dimension_value_name",
+          "dimension_bucket_label",
+          "amount",
+          "comparative_amount"
+        ],
+        "title": "ProfitLossRowOut",
+        "description": "One P&L row: normal-side presented amount (comparative optional)."
+      },
+      "ProfitLossTotalsOut": {
+        "properties": {
+          "income_total": {
+            "type": "string",
+            "title": "Income Total"
+          },
+          "expenses_total": {
+            "type": "string",
+            "title": "Expenses Total"
+          },
+          "profit_for_period": {
+            "type": "string",
+            "title": "Profit For Period"
+          },
+          "comparative_income_total": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comparative Income Total"
+          },
+          "comparative_expenses_total": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comparative Expenses Total"
+          },
+          "comparative_profit_for_period": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comparative Profit For Period"
+          },
+          "per_bucket_totals": {
+            "items": {
+              "$ref": "#/components/schemas/ProfitLossBucketTotalOut"
+            },
+            "type": "array",
+            "title": "Per Bucket Totals"
+          }
+        },
+        "type": "object",
+        "required": [
+          "income_total",
+          "expenses_total",
+          "profit_for_period",
+          "comparative_income_total",
+          "comparative_expenses_total",
+          "comparative_profit_for_period",
+          "per_bucket_totals"
+        ],
+        "title": "ProfitLossTotalsOut"
+      },
+      "PurchaseAnalysisOut": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/PurchaseAnalysisRowOut"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/PageMeta"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/AnalysisMetaOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "pagination",
+          "meta"
+        ],
+        "title": "PurchaseAnalysisOut"
+      },
+      "PurchaseAnalysisRowOut": {
+        "properties": {
+          "party_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Party Id"
+          },
+          "party_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Party Code"
+          },
+          "party_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Party Name"
+          },
+          "product_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id"
+          },
+          "product_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Code"
+          },
+          "product_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Name"
+          },
+          "category_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
+          },
+          "category_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Name"
+          },
+          "net_amount": {
+            "type": "string",
+            "title": "Net Amount"
+          },
+          "vat_amount": {
+            "type": "string",
+            "title": "Vat Amount"
+          },
+          "document_count": {
+            "type": "integer",
+            "title": "Document Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "party_id",
+          "party_code",
+          "party_name",
+          "product_id",
+          "product_code",
+          "product_name",
+          "category_id",
+          "category_name",
+          "net_amount",
+          "vat_amount",
+          "document_count"
+        ],
+        "title": "PurchaseAnalysisRowOut"
+      },
       "PurchaseChargeOverrideRequest": {
         "properties": {
           "source_charge_id": {
@@ -41989,6 +45956,34 @@
             "format": "date",
             "title": "Document Date"
           },
+          "due_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Date"
+          },
+          "ap_control_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ap Control Account Id"
+          },
+          "is_opening": {
+            "type": "boolean",
+            "title": "Is Opening"
+          },
           "accounting_date": {
             "type": "string",
             "format": "date",
@@ -42123,6 +46118,9 @@
           "warehouse_id",
           "invoice_reference",
           "document_date",
+          "due_date",
+          "ap_control_account_id",
+          "is_opening",
           "accounting_date",
           "is_late",
           "match_result",
@@ -43645,6 +47643,210 @@
         "title": "PurchaseOrderReasonRequest",
         "description": "Cancel / close-short body; the service trims and requires non-empty."
       },
+      "PurchaseOrderStatusMetaOut": {
+        "properties": {
+          "report_key": {
+            "type": "string",
+            "title": "Report Key"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "supplier_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Id"
+          },
+          "warehouse_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warehouse Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "report_key",
+          "status",
+          "supplier_id",
+          "warehouse_id"
+        ],
+        "title": "PurchaseOrderStatusMetaOut"
+      },
+      "PurchaseOrderStatusOut": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/PurchaseOrderStatusRowOut"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/PageMeta"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PurchaseOrderStatusMetaOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "pagination",
+          "meta"
+        ],
+        "title": "PurchaseOrderStatusOut"
+      },
+      "PurchaseOrderStatusRowOut": {
+        "properties": {
+          "purchase_order_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Purchase Order Id"
+          },
+          "document_number": {
+            "type": "string",
+            "title": "Document Number"
+          },
+          "supplier_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Id"
+          },
+          "supplier_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Code"
+          },
+          "supplier_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Name"
+          },
+          "warehouse_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warehouse Id"
+          },
+          "warehouse_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warehouse Code"
+          },
+          "warehouse_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warehouse Name"
+          },
+          "order_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Order Date"
+          },
+          "status": {
+            "type": "integer",
+            "title": "Status"
+          },
+          "status_label": {
+            "type": "string",
+            "title": "Status Label"
+          },
+          "total": {
+            "type": "string",
+            "title": "Total"
+          },
+          "received_pct": {
+            "type": "string",
+            "title": "Received Pct"
+          },
+          "open_quantity_total": {
+            "type": "string",
+            "title": "Open Quantity Total"
+          },
+          "line_count": {
+            "type": "integer",
+            "title": "Line Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "purchase_order_id",
+          "document_number",
+          "supplier_id",
+          "supplier_code",
+          "supplier_name",
+          "warehouse_id",
+          "warehouse_code",
+          "warehouse_name",
+          "order_date",
+          "status",
+          "status_label",
+          "total",
+          "received_pct",
+          "open_quantity_total",
+          "line_count"
+        ],
+        "title": "PurchaseOrderStatusRowOut"
+      },
       "PurchaseOrderSummaryOut": {
         "properties": {
           "open_po_count": {
@@ -44815,6 +49017,74 @@
         "title": "ReceivingDiscrepancyPageOut",
         "description": "List envelope for receiving discrepancies."
       },
+      "ReconciliationControlOut": {
+        "properties": {
+          "control_account_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Control Account Id"
+          },
+          "control_account_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Control Account Code"
+          },
+          "control_account_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Control Account Name"
+          },
+          "aged_total": {
+            "type": "string",
+            "title": "Aged Total"
+          },
+          "tb_balance": {
+            "type": "string",
+            "title": "Tb Balance"
+          },
+          "difference": {
+            "type": "string",
+            "title": "Difference"
+          },
+          "unapplied_credit": {
+            "type": "string",
+            "title": "Unapplied Credit"
+          },
+          "debit_notes": {
+            "type": "string",
+            "title": "Debit Notes"
+          },
+          "residual_other": {
+            "type": "string",
+            "title": "Residual Other"
+          }
+        },
+        "type": "object",
+        "required": [
+          "control_account_id",
+          "control_account_code",
+          "control_account_name",
+          "aged_total",
+          "tb_balance",
+          "difference",
+          "unapplied_credit",
+          "debit_notes",
+          "residual_other"
+        ],
+        "title": "ReconciliationControlOut"
+      },
       "ReconciliationCreateRequest": {
         "properties": {
           "bank_account_id": {
@@ -45804,6 +50074,207 @@
         "title": "ReorderSuggestionOut",
         "description": "A generated suggestion with its full input snapshot (P2I-11)."
       },
+      "ReportExportColumnOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label"
+        ],
+        "title": "ReportExportColumnOut",
+        "description": "One frozen export column (key + label snapshot)."
+      },
+      "ReportExportCreate": {
+        "properties": {
+          "report_key": {
+            "type": "string",
+            "title": "Report Key"
+          },
+          "params": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Params",
+            "default": {}
+          }
+        },
+        "type": "object",
+        "required": [
+          "report_key"
+        ],
+        "title": "ReportExportCreate",
+        "description": "Create-body for ``POST /reports/exports`` (idempotent)."
+      },
+      "ReportExportOut": {
+        "properties": {
+          "export_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Export Id"
+          },
+          "job_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Job Id"
+          },
+          "report_key": {
+            "type": "string",
+            "title": "Report Key"
+          },
+          "params": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Params"
+          },
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/ReportExportColumnOut"
+            },
+            "type": "array",
+            "title": "Columns"
+          },
+          "requested_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requested By"
+          },
+          "requested_by_user_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requested By User Id"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Progress"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "rows": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rows"
+          },
+          "sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sha256"
+          },
+          "byte_size": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Byte Size"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "export_id",
+          "job_id",
+          "report_key",
+          "params",
+          "columns",
+          "requested_by",
+          "requested_by_user_id",
+          "status",
+          "progress",
+          "error",
+          "sha256",
+          "byte_size",
+          "expires_at",
+          "created_at"
+        ],
+        "title": "ReportExportOut",
+        "description": "Reporting-owned export status (export fields + job state)."
+      },
       "ReturnLineRequest": {
         "properties": {
           "sales_order_line_id": {
@@ -46197,6 +50668,152 @@
         },
         "type": "object",
         "title": "RoleUpdateRequest"
+      },
+      "SalesAnalysisOut": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/SalesAnalysisRowOut"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/PageMeta"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/AnalysisMetaOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "pagination",
+          "meta"
+        ],
+        "title": "SalesAnalysisOut"
+      },
+      "SalesAnalysisRowOut": {
+        "properties": {
+          "party_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Party Id"
+          },
+          "party_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Party Code"
+          },
+          "party_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Party Name"
+          },
+          "product_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id"
+          },
+          "product_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Code"
+          },
+          "product_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Name"
+          },
+          "category_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
+          },
+          "category_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Name"
+          },
+          "net_revenue": {
+            "type": "string",
+            "title": "Net Revenue"
+          },
+          "vat_amount": {
+            "type": "string",
+            "title": "Vat Amount"
+          },
+          "document_count": {
+            "type": "integer",
+            "title": "Document Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "party_id",
+          "party_code",
+          "party_name",
+          "product_id",
+          "product_code",
+          "product_name",
+          "category_id",
+          "category_name",
+          "net_revenue",
+          "vat_amount",
+          "document_count"
+        ],
+        "title": "SalesAnalysisRowOut"
       },
       "SalesInvoiceChargeOut": {
         "properties": {
@@ -46984,6 +51601,10 @@
             "format": "date",
             "title": "Due Date"
           },
+          "is_opening": {
+            "type": "boolean",
+            "title": "Is Opening"
+          },
           "line_net_total": {
             "type": "string",
             "title": "Line Net Total"
@@ -47136,6 +51757,7 @@
           "document_date",
           "accounting_date",
           "due_date",
+          "is_opening",
           "line_net_total",
           "line_vat_total",
           "charge_net_total",
@@ -48261,6 +52883,214 @@
         "type": "object",
         "title": "SalesOrderCreateRequest",
         "description": "Create a sales order at 20 Entered (default) or 10 Planned."
+      },
+      "SalesOrderFulfilmentMetaOut": {
+        "properties": {
+          "report_key": {
+            "type": "string",
+            "title": "Report Key"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "customer_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Id"
+          },
+          "warehouse_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warehouse Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "report_key",
+          "status",
+          "customer_id",
+          "warehouse_id"
+        ],
+        "title": "SalesOrderFulfilmentMetaOut"
+      },
+      "SalesOrderFulfilmentOut": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/SalesOrderFulfilmentRowOut"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/PageMeta"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/SalesOrderFulfilmentMetaOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "pagination",
+          "meta"
+        ],
+        "title": "SalesOrderFulfilmentOut"
+      },
+      "SalesOrderFulfilmentRowOut": {
+        "properties": {
+          "sales_order_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Sales Order Id"
+          },
+          "document_number": {
+            "type": "string",
+            "title": "Document Number"
+          },
+          "customer_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Id"
+          },
+          "customer_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Code"
+          },
+          "customer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Name"
+          },
+          "warehouse_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warehouse Id"
+          },
+          "warehouse_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warehouse Code"
+          },
+          "warehouse_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warehouse Name"
+          },
+          "status": {
+            "type": "integer",
+            "title": "Status"
+          },
+          "status_label": {
+            "type": "string",
+            "title": "Status Label"
+          },
+          "line_count": {
+            "type": "integer",
+            "title": "Line Count"
+          },
+          "qty_ordered": {
+            "type": "string",
+            "title": "Qty Ordered"
+          },
+          "qty_allocated": {
+            "type": "string",
+            "title": "Qty Allocated"
+          },
+          "qty_fulfilled": {
+            "type": "string",
+            "title": "Qty Fulfilled"
+          },
+          "qty_open": {
+            "type": "string",
+            "title": "Qty Open"
+          },
+          "backordered_qty": {
+            "type": "string",
+            "title": "Backordered Qty"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sales_order_id",
+          "document_number",
+          "customer_id",
+          "customer_code",
+          "customer_name",
+          "warehouse_id",
+          "warehouse_code",
+          "warehouse_name",
+          "status",
+          "status_label",
+          "line_count",
+          "qty_ordered",
+          "qty_allocated",
+          "qty_fulfilled",
+          "qty_open",
+          "backordered_qty"
+        ],
+        "title": "SalesOrderFulfilmentRowOut"
       },
       "SalesOrderLineOut": {
         "properties": {
@@ -53158,6 +57988,185 @@
         "title": "StockMovementRequest",
         "description": "Post an IN, OUT or intra-warehouse MOVE document.\n\n``lot_override`` with ``lot_override_reason`` requests the audited\nsupervisor override for issuing a blocked lot (P2I-32); the caller\nmust hold ``inventory:lot:override`` and the reason is mandatory."
       },
+      "StockPositionMetaOut": {
+        "properties": {
+          "report_key": {
+            "type": "string",
+            "title": "Report Key"
+          },
+          "warehouse_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warehouse Id"
+          },
+          "product_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id"
+          },
+          "below_rop": {
+            "type": "boolean",
+            "title": "Below Rop"
+          }
+        },
+        "type": "object",
+        "required": [
+          "report_key",
+          "warehouse_id",
+          "product_id",
+          "below_rop"
+        ],
+        "title": "StockPositionMetaOut"
+      },
+      "StockPositionOut": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/StockPositionRowOut"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/PageMeta"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/StockPositionMetaOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "pagination",
+          "meta"
+        ],
+        "title": "StockPositionOut"
+      },
+      "StockPositionRowOut": {
+        "properties": {
+          "link_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Link Id"
+          },
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "product_code": {
+            "type": "string",
+            "title": "Product Code"
+          },
+          "product_name": {
+            "type": "string",
+            "title": "Product Name"
+          },
+          "warehouse_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Warehouse Id"
+          },
+          "warehouse_code": {
+            "type": "string",
+            "title": "Warehouse Code"
+          },
+          "warehouse_name": {
+            "type": "string",
+            "title": "Warehouse Name"
+          },
+          "sellable_on_hand": {
+            "type": "string",
+            "title": "Sellable On Hand"
+          },
+          "allocated": {
+            "type": "string",
+            "title": "Allocated"
+          },
+          "available": {
+            "type": "string",
+            "title": "Available"
+          },
+          "backordered": {
+            "type": "string",
+            "title": "Backordered"
+          },
+          "committed": {
+            "type": "string",
+            "title": "Committed"
+          },
+          "on_order": {
+            "type": "string",
+            "title": "On Order"
+          },
+          "inventory_position": {
+            "type": "string",
+            "title": "Inventory Position"
+          },
+          "projected": {
+            "type": "string",
+            "title": "Projected"
+          },
+          "effective_reorder_point": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective Reorder Point"
+          },
+          "rop_flags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Rop Flags"
+          },
+          "below_rop": {
+            "type": "boolean",
+            "title": "Below Rop"
+          }
+        },
+        "type": "object",
+        "required": [
+          "link_id",
+          "product_id",
+          "product_code",
+          "product_name",
+          "warehouse_id",
+          "warehouse_code",
+          "warehouse_name",
+          "sellable_on_hand",
+          "allocated",
+          "available",
+          "backordered",
+          "committed",
+          "on_order",
+          "inventory_position",
+          "projected",
+          "effective_reorder_point",
+          "rop_flags",
+          "below_rop"
+        ],
+        "title": "StockPositionRowOut"
+      },
       "StockTransferRequest": {
         "properties": {
           "warehouse_id": {
@@ -53832,14 +58841,63 @@
         "title": "SupplierOut",
         "description": "A supplier as returned by the API; bank data is masked or absent."
       },
-      "SupplierPerformanceOut": {
+      "SupplierPerformanceMetaOut": {
+        "properties": {
+          "report_key": {
+            "type": "string",
+            "title": "Report Key"
+          },
+          "from_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Date"
+          },
+          "to_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Date"
+          },
+          "population_current_only": {
+            "type": "boolean",
+            "title": "Population Current Only"
+          },
+          "semantics_note": {
+            "type": "string",
+            "title": "Semantics Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "report_key",
+          "from_date",
+          "to_date",
+          "population_current_only",
+          "semantics_note"
+        ],
+        "title": "SupplierPerformanceMetaOut"
+      },
+      "SupplierPerformanceRowOut": {
         "properties": {
           "supplier_id": {
             "type": "string",
             "format": "uuid",
             "title": "Supplier Id"
           },
-          "on_time_rate": {
+          "supplier_code": {
             "anyOf": [
               {
                 "type": "string"
@@ -53848,15 +58906,18 @@
                 "type": "null"
               }
             ],
-            "title": "On Time Rate"
+            "title": "Supplier Code"
           },
-          "on_time_receipt_lines": {
-            "type": "integer",
-            "title": "On Time Receipt Lines"
-          },
-          "receipt_lines_with_expected_date": {
-            "type": "integer",
-            "title": "Receipt Lines With Expected Date"
+          "supplier_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Name"
           },
           "fill_rate": {
             "anyOf": [
@@ -53877,17 +58938,32 @@
             "type": "string",
             "title": "Received Quantity"
           },
-          "price_variance_amount": {
-            "type": "string",
-            "title": "Price Variance Amount"
+          "on_time_rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "On Time Rate"
           },
-          "invoiced_quantity": {
-            "type": "string",
-            "title": "Invoiced Quantity"
-          },
-          "price_variance_lines": {
+          "on_time_receipt_lines": {
             "type": "integer",
-            "title": "Price Variance Lines"
+            "title": "On Time Receipt Lines"
+          },
+          "receipt_lines_with_expected_date": {
+            "type": "integer",
+            "title": "Receipt Lines With Expected Date"
+          },
+          "price_variance_total": {
+            "type": "string",
+            "title": "Price Variance Total"
+          },
+          "variance_line_count": {
+            "type": "integer",
+            "title": "Variance Line Count"
           },
           "return_rate": {
             "anyOf": [
@@ -53903,30 +58979,25 @@
           "returned_quantity": {
             "type": "string",
             "title": "Returned Quantity"
-          },
-          "credit_on_account": {
-            "type": "string",
-            "title": "Credit On Account"
           }
         },
         "type": "object",
         "required": [
           "supplier_id",
-          "on_time_rate",
-          "on_time_receipt_lines",
-          "receipt_lines_with_expected_date",
+          "supplier_code",
+          "supplier_name",
           "fill_rate",
           "ordered_quantity",
           "received_quantity",
-          "price_variance_amount",
-          "invoiced_quantity",
-          "price_variance_lines",
+          "on_time_rate",
+          "on_time_receipt_lines",
+          "receipt_lines_with_expected_date",
+          "price_variance_total",
+          "variance_line_count",
           "return_rate",
-          "returned_quantity",
-          "credit_on_account"
+          "returned_quantity"
         ],
-        "title": "SupplierPerformanceOut",
-        "description": "Derived supplier performance (P2P-24); rates are 0..1 fractions."
+        "title": "SupplierPerformanceRowOut"
       },
       "SupplierUpdateRequest": {
         "properties": {
@@ -55124,6 +60195,338 @@
         "title": "TraceMovementOut",
         "description": "One stock log movement of the traced lot/serial, oldest first."
       },
+      "TrialBalanceBucketTotalOut": {
+        "properties": {
+          "dimension_value_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimension Value Id"
+          },
+          "dimension_value_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimension Value Code"
+          },
+          "dimension_bucket_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimension Bucket Label"
+          },
+          "total_debit": {
+            "type": "string",
+            "title": "Total Debit"
+          },
+          "total_credit": {
+            "type": "string",
+            "title": "Total Credit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dimension_value_id",
+          "dimension_value_code",
+          "dimension_bucket_label",
+          "total_debit",
+          "total_credit"
+        ],
+        "title": "TrialBalanceBucketTotalOut"
+      },
+      "TrialBalanceMetaOut": {
+        "properties": {
+          "dimension_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimension Id"
+          },
+          "dimension_mode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimension Mode"
+          },
+          "dimension_value_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimension Value Id"
+          },
+          "dimension_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimension Code"
+          },
+          "dimension_value_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimension Value Code"
+          },
+          "report_key": {
+            "type": "string",
+            "title": "Report Key"
+          },
+          "as_at": {
+            "type": "string",
+            "format": "date",
+            "title": "As At"
+          },
+          "include_closing": {
+            "type": "boolean",
+            "title": "Include Closing"
+          },
+          "show_zeros": {
+            "type": "boolean",
+            "title": "Show Zeros"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dimension_id",
+          "dimension_mode",
+          "dimension_value_id",
+          "dimension_code",
+          "dimension_value_code",
+          "report_key",
+          "as_at",
+          "include_closing",
+          "show_zeros"
+        ],
+        "title": "TrialBalanceMetaOut"
+      },
+      "TrialBalanceOut": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/TrialBalanceRowOut"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/PageMeta"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/TrialBalanceTotalsOut"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/TrialBalanceMetaOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "pagination",
+          "totals",
+          "meta"
+        ],
+        "title": "TrialBalanceOut"
+      },
+      "TrialBalanceRowOut": {
+        "properties": {
+          "account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id"
+          },
+          "account_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Code"
+          },
+          "account_name": {
+            "type": "string",
+            "title": "Account Name"
+          },
+          "account_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Type"
+          },
+          "row_kind": {
+            "type": "string",
+            "title": "Row Kind"
+          },
+          "section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section"
+          },
+          "depth": {
+            "type": "integer",
+            "title": "Depth"
+          },
+          "dimension_value_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimension Value Id"
+          },
+          "dimension_value_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimension Value Code"
+          },
+          "dimension_value_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimension Value Name"
+          },
+          "dimension_bucket_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimension Bucket Label"
+          },
+          "debit": {
+            "type": "string",
+            "title": "Debit"
+          },
+          "credit": {
+            "type": "string",
+            "title": "Credit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account_id",
+          "account_code",
+          "account_name",
+          "account_type",
+          "row_kind",
+          "section",
+          "depth",
+          "dimension_value_id",
+          "dimension_value_code",
+          "dimension_value_name",
+          "dimension_bucket_label",
+          "debit",
+          "credit"
+        ],
+        "title": "TrialBalanceRowOut",
+        "description": "One trial-balance row: rolled-up debit/credit for the account."
+      },
+      "TrialBalanceTotalsOut": {
+        "properties": {
+          "total_debit": {
+            "type": "string",
+            "title": "Total Debit"
+          },
+          "total_credit": {
+            "type": "string",
+            "title": "Total Credit"
+          },
+          "per_bucket_totals": {
+            "items": {
+              "$ref": "#/components/schemas/TrialBalanceBucketTotalOut"
+            },
+            "type": "array",
+            "title": "Per Bucket Totals"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total_debit",
+          "total_credit",
+          "per_bucket_totals"
+        ],
+        "title": "TrialBalanceTotalsOut"
+      },
       "UnexcludeRequest": {
         "properties": {
           "bank_transaction_id": {
@@ -56291,6 +61694,117 @@
         "title": "VatRateOut",
         "description": "An effective-dated VAT rate."
       },
+      "VatReturnOut": {
+        "properties": {
+          "from_date": {
+            "type": "string",
+            "format": "date",
+            "title": "From Date"
+          },
+          "to_date": {
+            "type": "string",
+            "format": "date",
+            "title": "To Date"
+          },
+          "due_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Due Date"
+          },
+          "box1": {
+            "type": "string",
+            "title": "Box1"
+          },
+          "box2": {
+            "type": "string",
+            "title": "Box2"
+          },
+          "box3": {
+            "type": "string",
+            "title": "Box3"
+          },
+          "box4": {
+            "type": "string",
+            "title": "Box4"
+          },
+          "box5": {
+            "type": "string",
+            "title": "Box5"
+          },
+          "box6": {
+            "type": "string",
+            "title": "Box6"
+          },
+          "box7": {
+            "type": "string",
+            "title": "Box7"
+          },
+          "box8": {
+            "type": "string",
+            "title": "Box8"
+          },
+          "box9": {
+            "type": "string",
+            "title": "Box9"
+          },
+          "is_repayment": {
+            "type": "boolean",
+            "title": "Is Repayment"
+          },
+          "box5_label": {
+            "type": "string",
+            "title": "Box5 Label"
+          },
+          "sales_output_vat": {
+            "type": "string",
+            "title": "Sales Output Vat"
+          },
+          "credit_note_output_vat": {
+            "type": "string",
+            "title": "Credit Note Output Vat"
+          },
+          "purchase_input_vat": {
+            "type": "string",
+            "title": "Purchase Input Vat"
+          },
+          "debit_note_input_vat": {
+            "type": "string",
+            "title": "Debit Note Input Vat"
+          },
+          "box6_net_raw": {
+            "type": "string",
+            "title": "Box6 Net Raw"
+          },
+          "box7_net_raw": {
+            "type": "string",
+            "title": "Box7 Net Raw"
+          }
+        },
+        "type": "object",
+        "required": [
+          "from_date",
+          "to_date",
+          "due_date",
+          "box1",
+          "box2",
+          "box3",
+          "box4",
+          "box5",
+          "box6",
+          "box7",
+          "box8",
+          "box9",
+          "is_repayment",
+          "box5_label",
+          "sales_output_vat",
+          "credit_note_output_vat",
+          "purchase_input_vat",
+          "debit_note_input_vat",
+          "box6_net_raw",
+          "box7_net_raw"
+        ],
+        "title": "VatReturnOut"
+      },
       "WarehouseCreateRequest": {
         "properties": {
           "code": {
@@ -56839,6 +62353,183 @@
         ],
         "title": "ReconciliationOut",
         "description": "Lot-vs-inventory reconciliation report (P2I-34)."
+      },
+      "app__domains__purchasing__returns__schemas__SupplierPerformanceOut": {
+        "properties": {
+          "supplier_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Supplier Id"
+          },
+          "on_time_rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "On Time Rate"
+          },
+          "on_time_receipt_lines": {
+            "type": "integer",
+            "title": "On Time Receipt Lines"
+          },
+          "receipt_lines_with_expected_date": {
+            "type": "integer",
+            "title": "Receipt Lines With Expected Date"
+          },
+          "fill_rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fill Rate"
+          },
+          "ordered_quantity": {
+            "type": "string",
+            "title": "Ordered Quantity"
+          },
+          "received_quantity": {
+            "type": "string",
+            "title": "Received Quantity"
+          },
+          "price_variance_amount": {
+            "type": "string",
+            "title": "Price Variance Amount"
+          },
+          "invoiced_quantity": {
+            "type": "string",
+            "title": "Invoiced Quantity"
+          },
+          "price_variance_lines": {
+            "type": "integer",
+            "title": "Price Variance Lines"
+          },
+          "return_rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Return Rate"
+          },
+          "returned_quantity": {
+            "type": "string",
+            "title": "Returned Quantity"
+          },
+          "credit_on_account": {
+            "type": "string",
+            "title": "Credit On Account"
+          }
+        },
+        "type": "object",
+        "required": [
+          "supplier_id",
+          "on_time_rate",
+          "on_time_receipt_lines",
+          "receipt_lines_with_expected_date",
+          "fill_rate",
+          "ordered_quantity",
+          "received_quantity",
+          "price_variance_amount",
+          "invoiced_quantity",
+          "price_variance_lines",
+          "return_rate",
+          "returned_quantity",
+          "credit_on_account"
+        ],
+        "title": "SupplierPerformanceOut",
+        "description": "Derived supplier performance (P2P-24); rates are 0..1 fractions."
+      },
+      "app__domains__reporting__schemas__ReconciliationOut": {
+        "properties": {
+          "as_of": {
+            "type": "string",
+            "format": "date",
+            "title": "As Of"
+          },
+          "tie_claimed": {
+            "type": "boolean",
+            "title": "Tie Claimed"
+          },
+          "per_control": {
+            "items": {
+              "$ref": "#/components/schemas/ReconciliationControlOut"
+            },
+            "type": "array",
+            "title": "Per Control"
+          },
+          "grand_aged_total": {
+            "type": "string",
+            "title": "Grand Aged Total"
+          },
+          "grand_tb_balance": {
+            "type": "string",
+            "title": "Grand Tb Balance"
+          },
+          "grand_difference": {
+            "type": "string",
+            "title": "Grand Difference"
+          },
+          "grand_unapplied_credit": {
+            "type": "string",
+            "title": "Grand Unapplied Credit"
+          },
+          "grand_debit_notes": {
+            "type": "string",
+            "title": "Grand Debit Notes"
+          },
+          "grand_residual_other": {
+            "type": "string",
+            "title": "Grand Residual Other"
+          }
+        },
+        "type": "object",
+        "required": [
+          "as_of",
+          "tie_claimed",
+          "per_control",
+          "grand_aged_total",
+          "grand_tb_balance",
+          "grand_difference",
+          "grand_unapplied_credit",
+          "grand_debit_notes",
+          "grand_residual_other"
+        ],
+        "title": "ReconciliationOut"
+      },
+      "app__domains__reporting__schemas__SupplierPerformanceOut": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/SupplierPerformanceRowOut"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/PageMeta"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/SupplierPerformanceMetaOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "pagination",
+          "meta"
+        ],
+        "title": "SupplierPerformanceOut"
       }
     }
   }

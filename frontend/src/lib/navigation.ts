@@ -49,6 +49,7 @@ export type NavPath =
   | "/sales/customer-credits"
   | "/sales/sales-returns"
   | "/sales/ar-aging"
+  | "/reports"
   | "/planning/forecasts"
   | "/planning/accuracy"
   | "/planning/suggestions"
@@ -172,7 +173,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: "Reconciliation", to: "/finance/reconciliation" },
       { label: "Workbench", to: "/finance/workbench" },
       { label: "Recurring", to: "/finance/recurring" },
-      { label: "Reports", stub: true },
+      { label: "Reports", to: "/reports" },
     ],
   },
   {

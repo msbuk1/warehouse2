@@ -29,6 +29,10 @@ import { balancesQueryOptions, valuationQueryOptions } from "./queries";
 export interface StockBalancesPageProps {
   canPost: boolean;
   canAdjust: boolean;
+  /** Report drill prefill: seed the initial filters (all optional). */
+  initialProductId?: string;
+  initialWarehouseId?: string;
+  initialLocationId?: string;
 }
 
 const PAGE_SIZE = 20;
@@ -51,13 +55,28 @@ function productLabel(product: ProductRecord): string {
   return `${product.sku} · ${product.description}`;
 }
 
-export function StockBalancesPage({ canPost, canAdjust }: StockBalancesPageProps) {
-  const [productInput, setProductInput] = useState("");
+export function StockBalancesPage({
+  canPost,
+  canAdjust,
+  initialProductId,
+  initialWarehouseId,
+  initialLocationId,
+}: StockBalancesPageProps) {
+  const [productInput, setProductInput] = useState(() => initialProductId ?? "");
   const [productPickerOpen, setProductPickerOpen] = useState(false);
-  const [warehouseInput, setWarehouseInput] = useState("");
-  const [locationInput, setLocationInput] = useState("");
+  const [warehouseInput, setWarehouseInput] = useState(
+    () => initialWarehouseId ?? "",
+  );
+  const [locationInput, setLocationInput] = useState(
+    () => initialLocationId ?? "",
+  );
   const [negativeInput, setNegativeInput] = useState(false);
-  const [applied, setApplied] = useState<AppliedFilters>(EMPTY_FILTERS);
+  const [applied, setApplied] = useState<AppliedFilters>(() => ({
+    productId: initialProductId ?? "",
+    warehouseId: initialWarehouseId ?? "",
+    locationId: initialLocationId ?? "",
+    negativeOnly: false,
+  }));
   const [page, setPage] = useState(1);
 
   const query = useQuery(

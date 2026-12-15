@@ -1,54 +1,141 @@
-export interface StockCategory {
-  label: string;
-  value: number;
-  width: number;
+import { formatMoneyGBP } from "@/features/ledger/format";
+import { formatQuantity } from "@/features/inventory/format";
+
+/**
+ * Hand-drawn SVG charts fed by the dashboard read model. Bar geometry is
+ * scaled with BigInt integer math on the decimal strings (never floats);
+ * only the final pixel counts become numbers.
+ */
+
+interface ScaledDecimal {
+  scaled: bigint;
+  scale: number;
 }
 
-const STOCK_CATEGORIES: StockCategory[] = [
-  { label: "DRIVES", value: 85250, width: 330 },
-  { label: "HYDRAULICS", value: 41120, width: 159.2 },
-  { label: "ELECTRICAL", value: 25291, width: 97.9 },
-  { label: "RAW MATERIAL", value: 14615, width: 56.6 },
-  { label: "OTHER", value: 18782.8, width: 72.7 },
-];
+function parseScaled(value: string): ScaledDecimal | null {
+  const trimmed = value.trim();
+  const match = /^(-?)(\d*)(?:\.(\d*))?$/.exec(trimmed);
+  if (!match) return null;
+  const [, sign, integerRaw, fractionRaw = ""] = match;
+  if (integerRaw === "" && fractionRaw === "") return null;
+  const digits = `${integerRaw || "0"}${fractionRaw}`.replace(/^0+(?=\d)/, "");
+  const scaled = BigInt(digits === "" ? "0" : digits);
+  return { scaled: sign === "-" ? -scaled : scaled, scale: fractionRaw.length };
+}
 
-const format = (value: number) =>
-  new Intl.NumberFormat("en-GB", {
-    style: "currency",
-    currency: "GBP",
-    minimumFractionDigits: 2,
-  }).format(value);
+function toCommonScale(values: readonly string[]): { scale: number; scaled: bigint[] } {
+  const parsed = values.map((value) => parseScaled(value));
+  let scale = 0;
+  for (const entry of parsed) {
+    if (entry && entry.scale > scale) scale = entry.scale;
+  }
+  const scaled = parsed.map((entry) => {
+    if (!entry) return 0n;
+    return entry.scaled * 10n ** BigInt(scale - entry.scale);
+  });
+  return { scale, scaled };
+}
 
-export function StockValueChart() {
+function fromScaled(scaled: bigint, scale: number): string {
+  const negative = scaled < 0n;
+  let digits = (negative ? -scaled : scaled).toString();
+  if (scale === 0) return `${negative ? "-" : ""}${digits}`;
+  digits = digits.padStart(scale + 1, "0");
+  const integer = digits.slice(0, -scale) || "0";
+  const fraction = digits.slice(-scale);
+  return `${negative ? "-" : ""}${integer}.${fraction}`;
+}
+
+/** Pixel length for `value` against `max` (0 when value <= 0 or max <= 0). */
+function scaledLength(value: string, max: string, maxPx: number): number {
+  const { scaled } = toCommonScale([value, max]);
+  const [valueScaled, maxScaled] = scaled;
+  if (valueScaled === undefined || maxScaled === undefined || maxScaled <= 0n || valueScaled <= 0n) {
+    return 0;
+  }
+  const px = (valueScaled * BigInt(maxPx)) / maxScaled;
+  return px > BigInt(maxPx) ? maxPx : Number(px);
+}
+
+function maxDecimal(values: readonly string[]): string {
+  let best = "0";
+  let bestScaled: bigint | null = null;
+  const { scaled } = toCommonScale(values);
+  scaled.forEach((entry, index) => {
+    if (bestScaled === null || entry > bestScaled) {
+      bestScaled = entry;
+      best = values[index] ?? "0";
+    }
+  });
+  return best;
+}
+
+export interface StockCategoryBar {
+  label: string;
+  value: string;
+}
+
+export function StockValueChart({ categories }: { categories: StockCategoryBar[] }) {
+  if (categories.length === 0) {
+    return (
+      <div className="empty-state">
+        <strong>NO STOCK VALUE</strong>
+        NO CATEGORY VALUES AT WAC.
+      </div>
+    );
+  }
+  const max = maxDecimal(categories.map((c) => c.value));
+  const { scale, scaled: maxScaledList } = toCommonScale([max]);
+  const maxScaled = maxScaledList[0] ?? 0n;
+  const rows = categories.length;
+  const axisY = 18 + rows * 34 + 6;
+  const height = axisY + 22;
+  const ticks = [0, 1, 2, 3, 4].map((index) => {
+    const tickScaled = (maxScaled * BigInt(index)) / 4n;
+    return {
+      x: 100 + index * 82.5,
+      label: index === 0 ? "0" : formatMoneyGBP(fromScaled(tickScaled, scale)),
+    };
+  });
+  const desc = categories
+    .map((c) => `${c.label} ${formatMoneyGBP(c.value)}`)
+    .join(", ");
+
   return (
     <svg
       className="chart-svg"
-      viewBox="0 0 520 220"
+      viewBox={`0 0 520 ${height}`}
       role="img"
       aria-labelledby="stock-chart-title stock-chart-desc"
     >
       <title id="stock-chart-title">Stock value by category at weighted average cost</title>
-      <desc id="stock-chart-desc">
-        Horizontal bar chart: Drives £85,250.00, Hydraulics £41,120.00, Electrical £25,291.00, Raw
-        Material £14,615.00, Other £18,782.80.
-      </desc>
-      <line className="chart-grid-line" x1="177.42" y1="10" x2="177.42" y2="192" />
-      <line className="chart-grid-line" x1="254.84" y1="10" x2="254.84" y2="192" />
-      <line className="chart-grid-line" x1="332.26" y1="10" x2="332.26" y2="192" />
-      <line className="chart-grid-line" x1="409.68" y1="10" x2="409.68" y2="192" />
-      {STOCK_CATEGORIES.map((category, index) => (
-        <rect
-          key={category.label}
-          className={`chart-bar-${index + 1}`}
-          x="100"
-          y={18 + index * 34}
-          width={category.width}
-          height="20"
+      <desc id="stock-chart-desc">Horizontal bar chart: {desc}.</desc>
+      {ticks.slice(1).map((tick) => (
+        <line
+          key={tick.x}
+          className="chart-grid-line"
+          x1={tick.x}
+          y1="10"
+          x2={tick.x}
+          y2={axisY}
         />
       ))}
-      {STOCK_CATEGORIES.map((category, index) => (
+      {categories.map((category, index) => {
+        const width = scaledLength(category.value, max, 330);
+        return (
+          <rect
+            key={category.label}
+            className={`chart-bar-${(index % 5) + 1}`}
+            x="100"
+            y={18 + index * 34}
+            width={width}
+            height="20"
+          />
+        );
+      })}
+      {categories.map((category, index) => (
         <text
-          key={category.label}
+          key={`label-${category.label}`}
           className="chart-label"
           x="92"
           y={31.5 + index * 34}
@@ -57,37 +144,61 @@ export function StockValueChart() {
           {category.label}
         </text>
       ))}
-      {STOCK_CATEGORIES.map((category, index) => (
+      {categories.map((category, index) => {
+        const width = scaledLength(category.value, max, 330);
+        return (
+          <text
+            key={`value-${category.label}`}
+            className="chart-value"
+            x={106 + width}
+            y={31.5 + index * 34}
+            textAnchor="start"
+          >
+            {formatMoneyGBP(category.value)}
+          </text>
+        );
+      })}
+      <line className="chart-axis-line" x1="100" y1={axisY} x2="430" y2={axisY} />
+      {ticks.map((tick) => (
         <text
-          key={category.label}
-          className="chart-value"
-          x={106 + category.width}
-          y={31.5 + index * 34}
-          textAnchor="start"
+          key={`tick-${tick.x}`}
+          className="chart-label"
+          x={tick.x}
+          y={axisY + 14}
+          textAnchor="middle"
         >
-          {format(category.value)}
+          {tick.label}
         </text>
       ))}
-      <line className="chart-axis-line" x1="100" y1="192" x2="430" y2="192" />
-      <text className="chart-label" x="100" y="206" textAnchor="middle">0</text>
-      <text className="chart-label" x="177.42" y="206" textAnchor="middle">20K</text>
-      <text className="chart-label" x="254.84" y="206" textAnchor="middle">40K</text>
-      <text className="chart-label" x="332.26" y="206" textAnchor="middle">60K</text>
-      <text className="chart-label" x="409.68" y="206" textAnchor="middle">80K</text>
     </svg>
   );
 }
 
-const RECEIPT_WEEKS = [
-  { label: "W41", value: 420, height: 92.4, y: 97.6 },
-  { label: "W42", value: 510, height: 112.2, y: 77.8 },
-  { label: "W43", value: 380, height: 83.6, y: 106.4 },
-  { label: "W44", value: 620, height: 136.4, y: 53.6 },
-  { label: "W45", value: 580, height: 127.6, y: 62.4 },
-  { label: "W46", value: 710, height: 156.2, y: 33.8 },
-];
+export interface ReceiptWeekBar {
+  weekStart: string;
+  quantity: string;
+}
 
-export function GoodsReceiptsChart() {
+export function GoodsReceiptsChart({ weeks }: { weeks: ReceiptWeekBar[] }) {
+  if (weeks.length === 0) {
+    return (
+      <div className="empty-state">
+        <strong>NO RECEIPTS</strong>
+        NO UNITS RECEIVED IN THE LAST SIX WEEKS.
+      </div>
+    );
+  }
+  const max = maxDecimal(weeks.map((w) => w.quantity));
+  const { scale, scaled: maxScaledList } = toCommonScale([max]);
+  const maxScaled = maxScaledList[0] ?? 0n;
+  const baseline = 190;
+  const slot = 440 / weeks.length;
+  const barWidth = Math.min(44, Math.max(12, slot * 0.6));
+  const gridLevels = [1, 0.75, 0.5, 0.25];
+  const desc = weeks
+    .map((w) => `Week of ${w.weekStart} ${formatQuantity(w.quantity)}`)
+    .join(", ");
+
   return (
     <svg
       className="chart-svg"
@@ -96,52 +207,66 @@ export function GoodsReceiptsChart() {
       aria-labelledby="receipts-chart-title receipts-chart-desc"
     >
       <title id="receipts-chart-title">Goods receipts by week</title>
-      <desc id="receipts-chart-desc">
-        Vertical bar chart of units received over six weeks: W41 420, W42 510, W43 380, W44 620, W45
-        580, W46 710. Week 46 is the current week.
-      </desc>
-      <line className="chart-grid-line" x1="60" y1="14" x2="500" y2="14" />
-      <line className="chart-grid-line" x1="60" y1="58" x2="500" y2="58" />
-      <line className="chart-grid-line" x1="60" y1="102" x2="500" y2="102" />
-      <line className="chart-grid-line" x1="60" y1="146" x2="500" y2="146" />
-      {RECEIPT_WEEKS.map((week, index) => (
-        <rect
-          key={week.label}
-          className={index === RECEIPT_WEEKS.length - 1 ? "chart-bar-accent" : "chart-bar-2"}
-          x={74.67 + index * 73.33}
-          y={week.y}
-          width="44"
-          height={week.height}
-        />
-      ))}
-      {RECEIPT_WEEKS.map((week, index) => (
-        <text
-          key={week.label}
-          className="chart-value"
-          x={96.67 + index * 73.33}
-          y={week.y - 5}
-          textAnchor="middle"
-        >
-          {week.value}
-        </text>
-      ))}
-      <line className="chart-axis-line" x1="60" y1="190" x2="500" y2="190" />
-      <text className="chart-label" x="52" y="17" textAnchor="end">800</text>
-      <text className="chart-label" x="52" y="61" textAnchor="end">600</text>
-      <text className="chart-label" x="52" y="105" textAnchor="end">400</text>
-      <text className="chart-label" x="52" y="149" textAnchor="end">200</text>
-      <text className="chart-label" x="52" y="193" textAnchor="end">0</text>
-      {RECEIPT_WEEKS.map((week, index) => (
-        <text
-          key={week.label}
-          className="chart-label"
-          x={96.67 + index * 73.33}
-          y="206"
-          textAnchor="middle"
-        >
-          {week.label}
-        </text>
-      ))}
+      <desc id="receipts-chart-desc">Vertical bar chart of units received: {desc}.</desc>
+      {gridLevels.map((level) => {
+        const y = baseline - level * 176;
+        const tickScaled = (maxScaled * BigInt(Math.round(level * 100))) / 100n;
+        return (
+          <g key={level}>
+            <line className="chart-grid-line" x1="60" y1={y} x2="500" y2={y} />
+            <text className="chart-label" x="52" y={y + 3} textAnchor="end">
+              {formatQuantity(fromScaled(tickScaled, scale))}
+            </text>
+          </g>
+        );
+      })}
+      {weeks.map((week, index) => {
+        const h = scaledLength(week.quantity, max, 176);
+        const x = 60 + index * slot + (slot - barWidth) / 2;
+        return (
+          <rect
+            key={week.weekStart}
+            className={index === weeks.length - 1 ? "chart-bar-accent" : "chart-bar-2"}
+            x={x}
+            y={baseline - h}
+            width={barWidth}
+            height={h}
+          />
+        );
+      })}
+      {weeks.map((week, index) => {
+        const h = scaledLength(week.quantity, max, 176);
+        const cx = 60 + index * slot + slot / 2;
+        return (
+          <text
+            key={`value-${week.weekStart}`}
+            className="chart-value"
+            x={cx}
+            y={baseline - h - 5}
+            textAnchor="middle"
+          >
+            {formatQuantity(week.quantity)}
+          </text>
+        );
+      })}
+      <line className="chart-axis-line" x1="60" y1={baseline} x2="500" y2={baseline} />
+      <text className="chart-label" x="52" y={baseline + 3} textAnchor="end">
+        0
+      </text>
+      {weeks.map((week, index) => {
+        const cx = 60 + index * slot + slot / 2;
+        return (
+          <text
+            key={`label-${week.weekStart}`}
+            className="chart-label"
+            x={cx}
+            y="206"
+            textAnchor="middle"
+          >
+            {week.weekStart.slice(5)}
+          </text>
+        );
+      })}
     </svg>
   );
 }
