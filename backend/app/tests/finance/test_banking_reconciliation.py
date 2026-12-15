@@ -861,7 +861,7 @@ def test_R2R_37_bank_charge_is_posted_or_excluded(
 
     # Explicit expense override posts to the supplied account.
     override_gl = Account(
-        code="5190",
+        code="5199",
         name="Statement Fees",
         account_type="EXPENSE",
         is_header=False,
@@ -879,7 +879,7 @@ def test_R2R_37_bank_charge_is_posted_or_excluded(
         headers=_headers(version),
     )
     assert overridden.status_code == 201, overridden.text
-    assert overridden.json()["account_code"] == "5190"
+    assert overridden.json()["account_code"] == "5199"
     version = _etag_version(overridden)
 
     detail = _detail(admin_client, recon["id"])

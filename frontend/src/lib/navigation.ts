@@ -6,6 +6,7 @@ export type NavPath =
   | "/inventory/serials"
   | "/inventory/movements"
   | "/inventory/movements/new"
+  | "/inventory/counts"
   | "/master-data/uoms"
   | "/master-data/warehouses"
   | "/master-data/locations"
@@ -97,7 +98,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: "Lots", to: "/inventory/lots" },
       { label: "Serial Lookup", to: "/inventory/serials" },
       { label: "Movements", to: "/inventory/movements" },
-      { label: "Counts", stub: true },
+      { label: "Counts", to: "/inventory/counts" },
       {
         label: "Transfers",
         to: "/inventory/movements/new",

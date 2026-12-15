@@ -1068,7 +1068,7 @@ def test_system_accounts_cannot_be_retyped_or_deactivated(
     assert accounts.status_code == 200, accounts.text
     seeded = [row for row in accounts.json()["data"] if row["is_system"]]
     assert {row["code"] for row in seeded} == {code for code, _name, _t, _c in SYSTEM_ACCOUNTS}
-    assert len(seeded) == 15
+    assert len(seeded) == 16
 
     cash_id = _api_account_id(admin_client, "1100")
     retyped = admin_client.patch(
@@ -1257,7 +1257,7 @@ def test_0017_migration_reversibility_and_seeds(test_database_url: str) -> None:
             system_accounts = connection.execute(
                 text("SELECT count(*) FROM account WHERE is_system")
             ).scalar_one()
-            assert system_accounts == 15
+            assert system_accounts == 16
             vat_codes = connection.execute(text("SELECT count(*) FROM vat_code")).scalar_one()
             assert vat_codes == 5
             settings_row = connection.execute(

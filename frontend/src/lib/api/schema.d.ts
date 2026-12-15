@@ -2977,6 +2977,196 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/stock-counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List stock counts */
+        get: operations["list_stock_counts_api_v1_stock_counts_get"];
+        put?: never;
+        /** Create a stock count (DRAFT) */
+        post: operations["create_stock_count_api_v1_stock_counts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock-counts/{session_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one stock count (syncs any pending approval first) */
+        get: operations["get_stock_count_api_v1_stock_counts__session_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update DRAFT scope */
+        patch: operations["patch_stock_count_api_v1_stock_counts__session_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/stock-counts/{session_id}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start counting (takes the snapshot) */
+        post: operations["start_stock_count_api_v1_stock_counts__session_id__start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock-counts/{session_id}/lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List count lines (blind while counting) */
+        get: operations["list_stock_count_lines_api_v1_stock_counts__session_id__lines_get"];
+        put?: never;
+        /** Add a found-stock line (snapshot zero) */
+        post: operations["add_stock_count_line_api_v1_stock_counts__session_id__lines_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock-counts/{session_id}/lines/{line_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Enter a counted quantity */
+        put: operations["put_stock_count_line_api_v1_stock_counts__session_id__lines__line_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock-counts/{session_id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit counted lines for approval */
+        post: operations["submit_stock_count_api_v1_stock_counts__session_id__submit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock-counts/{session_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve a submitted stock count (re-authenticated) */
+        post: operations["approve_stock_count_api_v1_stock_counts__session_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock-counts/{session_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject a submitted stock count (re-authenticated) */
+        post: operations["reject_stock_count_api_v1_stock_counts__session_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock-counts/{session_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel a stock count before posting */
+        post: operations["cancel_stock_count_api_v1_stock_counts__session_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock-counts/{session_id}/post": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post the approved variance through the stock engine */
+        post: operations["post_stock_count_api_v1_stock_counts__session_id__post_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock-counts/{session_id}/approvals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Approval history for a stock count */
+        get: operations["list_stock_count_approvals_api_v1_stock_counts__session_id__approvals_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/lots": {
         parameters: {
             query?: never;
@@ -8982,6 +9172,18 @@ export interface components {
             data: components["schemas"]["ScheduledReversalOut"][];
             pagination: components["schemas"]["PageMeta"];
         };
+        /** Page[StockCountLineOut] */
+        Page_StockCountLineOut_: {
+            /** Data */
+            data: components["schemas"]["StockCountLineOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
+        /** Page[StockCountOut] */
+        Page_StockCountOut_: {
+            /** Data */
+            data: components["schemas"]["StockCountOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
         /** Page[StockLogOut] */
         Page_StockLogOut_: {
             /** Data */
@@ -14106,6 +14308,256 @@ export interface components {
             source_id?: string | null;
             /** Lines */
             lines: components["schemas"]["StockAdjustmentLineRequest"][];
+        };
+        /**
+         * StockCountCancelRequest
+         * @description Cancel before posting; the reason is stamped on the session.
+         */
+        StockCountCancelRequest: {
+            /** Reason */
+            reason: string;
+        };
+        /**
+         * StockCountCreateRequest
+         * @description Open a count in DRAFT; omitted scope means sellable locations / all products.
+         */
+        StockCountCreateRequest: {
+            /**
+             * Warehouse Id
+             * Format: uuid
+             */
+            warehouse_id: string;
+            /** Scope Location Ids */
+            scope_location_ids?: string[] | null;
+            /** Scope Product Ids */
+            scope_product_ids?: string[] | null;
+        };
+        /**
+         * StockCountDecisionRequest
+         * @description Approve or reject through the wrapper endpoints (re-authenticated).
+         */
+        StockCountDecisionRequest: {
+            /** Reason */
+            reason: string;
+        };
+        /**
+         * StockCountLineAddRequest
+         * @description Add a found-stock line at snapshot zero; optionally count it in the same call.
+         */
+        StockCountLineAddRequest: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /**
+             * Location Id
+             * Format: uuid
+             */
+            location_id: string;
+            /** Lot Id */
+            lot_id?: string | null;
+            /** Counted Quantity */
+            counted_quantity?: number | string | null;
+            /** Note */
+            note?: string | null;
+        };
+        /**
+         * StockCountLineOut
+         * @description One count line as presented to the API (blind-aware).
+         */
+        StockCountLineOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Stock Count Id
+             * Format: uuid
+             */
+            stock_count_id: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Product Sku */
+            product_sku?: string | null;
+            /** Product Description */
+            product_description?: string | null;
+            /**
+             * Location Id
+             * Format: uuid
+             */
+            location_id: string;
+            /** Location Code */
+            location_code?: string | null;
+            /** Lot Id */
+            lot_id: string | null;
+            /** Lot Number */
+            lot_number?: string | null;
+            /** Serial Number */
+            serial_number?: string | null;
+            /** Snapshot Qty */
+            snapshot_qty: string | null;
+            /** Counted Quantity */
+            counted_quantity: string | null;
+            /** Note */
+            note: string | null;
+            /** Counted By */
+            counted_by: string | null;
+            /** Counted By User Id */
+            counted_by_user_id: string | null;
+            /** Counted At */
+            counted_at: string | null;
+            /** Expected At Submit */
+            expected_at_submit: string | null;
+            /** Variance At Submit */
+            variance_at_submit: string | null;
+            /** Variance Value At Submit */
+            variance_value_at_submit: string | null;
+            /** Expected At Posting */
+            expected_at_posting: string | null;
+            /** Variance At Posting */
+            variance_at_posting: string | null;
+            /** Allocated At Submit */
+            allocated_at_submit: string | null;
+            /**
+             * Allocated Exceeds Counted
+             * @default false
+             */
+            allocated_exceeds_counted: boolean;
+            /** Version */
+            version: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * StockCountLinePutRequest
+         * @description Enter or overwrite one counted quantity (audited when another user recounts).
+         */
+        StockCountLinePutRequest: {
+            /** Counted Quantity */
+            counted_quantity: number | string;
+            /** Note */
+            note?: string | null;
+        };
+        /**
+         * StockCountOut
+         * @description One stock-count session as presented to the API (blind-aware).
+         */
+        StockCountOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Document Number */
+            document_number: string;
+            /**
+             * Warehouse Id
+             * Format: uuid
+             */
+            warehouse_id: string;
+            /** Warehouse Code */
+            warehouse_code?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "DRAFT" | "COUNTING" | "SUBMITTED" | "APPROVED" | "POSTED" | "CANCELLED";
+            /** Scope Location Ids */
+            scope_location_ids: string[];
+            /** Scope Product Ids */
+            scope_product_ids: string[] | null;
+            /** Snapshot At */
+            snapshot_at: string | null;
+            /** Submitted At */
+            submitted_at: string | null;
+            /** Approval Id */
+            approval_id: string | null;
+            /** Stock Document Id */
+            stock_document_id: string | null;
+            /** Variance Value At Submit */
+            variance_value_at_submit: string | null;
+            /**
+             * Counted Line Count
+             * @default 0
+             */
+            counted_line_count: number;
+            /**
+             * Blank Line Count
+             * @default 0
+             */
+            blank_line_count: number;
+            /**
+             * Skipped Blank Line Ids
+             * @default []
+             */
+            skipped_blank_line_ids: string[];
+            /** Cancelled By */
+            cancelled_by: string | null;
+            /** Cancelled By User Id */
+            cancelled_by_user_id: string | null;
+            /** Cancelled At */
+            cancelled_at: string | null;
+            /** Cancellation Reason */
+            cancellation_reason: string | null;
+            /** Version */
+            version: number;
+            /** Created By */
+            created_by: string;
+            /** Created By User Id */
+            created_by_user_id: string | null;
+            /** Updated By */
+            updated_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * StockCountPatchRequest
+         * @description DRAFT-only scope changes (the warehouse is immutable); omitted = unchanged.
+         */
+        StockCountPatchRequest: {
+            /** Warehouse Id */
+            warehouse_id?: string | null;
+            /** Scope Location Ids */
+            scope_location_ids?: string[] | null;
+            /** Scope Product Ids */
+            scope_product_ids?: string[] | null;
+        };
+        /**
+         * StockCountPostRequest
+         * @description Post the approved variance; ``reason`` defaults to the count number.
+         */
+        StockCountPostRequest: {
+            /** Reason */
+            reason?: string | null;
+        };
+        /**
+         * StockCountSubmitRequest
+         * @description Submit for approval; ``reason`` becomes the approval request reason.
+         */
+        StockCountSubmitRequest: {
+            /** Reason */
+            reason?: string | null;
         };
         /**
          * StockDocumentLineOut
@@ -24080,6 +24532,578 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ValuationOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_stock_counts_api_v1_stock_counts_get: {
+        parameters: {
+            query?: {
+                warehouse_id?: string | null;
+                status?: string | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_StockCountOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_stock_count_api_v1_stock_counts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockCountCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockCountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_stock_count_api_v1_stock_counts__session_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockCountOut"];
+                };
+            };
+            /** @description Stock count not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    patch_stock_count_api_v1_stock_counts__session_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockCountPatchRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockCountOut"];
+                };
+            };
+            /** @description Stock count not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_stock_count_api_v1_stock_counts__session_id__start_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockCountOut"];
+                };
+            };
+            /** @description Stock count not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_stock_count_lines_api_v1_stock_counts__session_id__lines_get: {
+        parameters: {
+            query?: {
+                location_id?: string | null;
+                product_id?: string | null;
+                lot_id?: string | null;
+                counted?: string | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_StockCountLineOut_"];
+                };
+            };
+            /** @description Stock count not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_stock_count_line_api_v1_stock_counts__session_id__lines_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockCountLineAddRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockCountLineOut"];
+                };
+            };
+            /** @description Stock count not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_stock_count_line_api_v1_stock_counts__session_id__lines__line_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+                line_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockCountLinePutRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockCountLineOut"];
+                };
+            };
+            /** @description Stock count line not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_stock_count_api_v1_stock_counts__session_id__submit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["StockCountSubmitRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockCountOut"];
+                };
+            };
+            /** @description Stock count not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_stock_count_api_v1_stock_counts__session_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockCountDecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockCountOut"];
+                };
+            };
+            /** @description Stock count not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_stock_count_api_v1_stock_counts__session_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockCountDecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockCountOut"];
+                };
+            };
+            /** @description Stock count not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_stock_count_api_v1_stock_counts__session_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockCountCancelRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockCountOut"];
+                };
+            };
+            /** @description Stock count not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_stock_count_api_v1_stock_counts__session_id__post_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["StockCountPostRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockCountOut"];
+                };
+            };
+            /** @description Stock count not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_stock_count_approvals_api_v1_stock_counts__session_id__approvals_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ApprovalOut_"];
+                };
+            };
+            /** @description Stock count not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

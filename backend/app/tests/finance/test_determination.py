@@ -534,7 +534,7 @@ def test_GLD_04_country_dimension_requires_alpha2(
 ) -> None:
     """The country dimension is ISO alpha-2 only; alpha-3 is rejected."""
     _ = admin_client
-    account = _make_account(ledger_session, "5190", "EXPENSE")
+    account = _make_account(ledger_session, "5199", "EXPENSE")
     for bad in ("GBR", "GB1"):
         with pytest.raises(UnprocessableError) as excinfo:
             _rule(

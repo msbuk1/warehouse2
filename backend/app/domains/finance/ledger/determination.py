@@ -216,6 +216,7 @@ GENERIC_DEFAULTS: tuple[tuple[str, str], ...] = (
     ("INTEREST", "5170"),
     ("BANK_INTEREST_INCOME", "4110"),
     ("WRITE_OFF", "5160"),
+    ("STOCK_ADJUSTMENT_EXPENSE", "5190"),
 )
 
 SOURCE_RULE = "RULE"
