@@ -19,6 +19,7 @@ from app.domains.finance.banking.reconciliation_routes import (
     statements_router,
 )
 from app.domains.finance.banking.routes import router as bank_accounts_router
+from app.domains.finance.creditcontrol.routes import router as creditcontrol_statements_router
 from app.domains.finance.dimensions.routes import (
     dimension_defaults_router,
     dimensions_router,
@@ -166,3 +167,4 @@ router.include_router(reporting_financial_router)
 router.include_router(reporting_operational_router)
 router.include_router(reporting_dashboard_router)
 router.include_router(reporting_exports_router)
+router.include_router(creditcontrol_statements_router)

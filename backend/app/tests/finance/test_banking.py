@@ -395,7 +395,7 @@ def test_bank_account_create_validates_gl_and_gl_is_immutable(
 
 
 def test_bank_permission_catalogue_grants() -> None:
-    assert PERMISSION_CATALOGUE_VERSION == "2026-12-13.12"
+    assert PERMISSION_CATALOGUE_VERSION == "2026-12-13.13"
     assert ROLE_PERMISSION_BUNDLES["FINANCE"] >= BANK_SCOPES
     assert ROLE_PERMISSION_BUNDLES["VIEWER"] >= {
         "accounting:bank:view",

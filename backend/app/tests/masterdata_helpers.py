@@ -9,6 +9,15 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
 
 MASTER_DATA_TABLES = (
+    "reminder_invoice",
+    "promise_to_pay",
+    "invoice_dispute",
+    "reminder",
+    "statement",
+    "statement_run",
+    "reminder_policy_step",
+    "reminder_policy",
+    "message_template",
     "report_export",
     "stock_count_line",
     "stock_count",

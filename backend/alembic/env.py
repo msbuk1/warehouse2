@@ -12,6 +12,7 @@ from app.domains.catalog import models as catalog_models
 from app.domains.charges import models as charges_models
 from app.domains.documents import models as documents_models
 from app.domains.finance.banking import models as banking_models
+from app.domains.finance.creditcontrol import models as creditcontrol_models
 from app.domains.finance.dimensions import models as dimension_models
 from app.domains.finance.ledger import models as ledger_models
 from app.domains.finance.payments import models as payment_models
@@ -59,6 +60,7 @@ _ = purchase_invoice_models
 _ = documents_models
 _ = payment_models
 _ = banking_models
+_ = creditcontrol_models
 _ = purchase_return_models
 _ = sales_invoice_models
 _ = reporting_models

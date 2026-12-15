@@ -866,6 +866,43 @@ PERMISSION_CATALOGUE: tuple[PermissionDefinition, ...] = (
         "Reverse customer receipts",
         "Reverse a posted customer receipt with a linked reversal journal.",
     ),
+    # Customer statements and credit control (feature 25, catalogue .13).
+    PermissionDefinition(
+        "sales:statements:view",
+        "sales",
+        "View customer statements",
+        "Preview and read customer statements.",
+    ),
+    PermissionDefinition(
+        "sales:statements:run",
+        "sales",
+        "Run customer statements",
+        "Create and render customer statement runs.",
+    ),
+    PermissionDefinition(
+        "sales:creditcontrol:view",
+        "sales",
+        "View credit control",
+        "Read reminder policies, suggestions, disputes and promises to pay.",
+    ),
+    PermissionDefinition(
+        "sales:creditcontrol:manage",
+        "sales",
+        "Manage credit control",
+        "Manage reminder policies, disputes and promises to pay.",
+    ),
+    PermissionDefinition(
+        "sales:reminder:suggest",
+        "sales",
+        "Suggest reminders",
+        "Generate reminder suggestions for review.",
+    ),
+    PermissionDefinition(
+        "sales:reminder:release",
+        "sales",
+        "Release reminders",
+        "Release reviewed reminder suggestions for sending.",
+    ),
     # Company bank accounts and reconciliation (feature 13, R2R-30/35/36/37).
     # accounting:bank:view is also granted to OPERATIONS (masked list for
     # the payment picker); the reveal scope is sensitive (MFA) and withheld
@@ -1096,6 +1133,12 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "finance:receipt:view",
             "finance:receipt:post",
             "finance:receipt:reverse",
+            "sales:statements:view",
+            "sales:statements:run",
+            "sales:creditcontrol:view",
+            "sales:creditcontrol:manage",
+            "sales:reminder:suggest",
+            "sales:reminder:release",
             "accounting:bank:view",
             "accounting:bank:edit",
             "accounting:bank:reveal",
@@ -1181,6 +1224,10 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "sales:creditnote:issue",
             "sales:return:view",
             "sales:return:process",
+            "sales:statements:view",
+            "sales:statements:run",
+            "sales:creditcontrol:view",
+            "sales:reminder:suggest",
             "sales:allocation:view",
             "sales:allocation:allocate",
             "sales:allocation:release",
@@ -1242,6 +1289,9 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "purchasing:performance:view",
             "sales:invoice:view",
             "sales:return:view",
+            "sales:statements:view",
+            "sales:creditcontrol:view",
+            "sales:creditcontrol:manage",
             "sales:allocation:view",
             "sales:shipment:view",
             "warehouse:pick:view",
@@ -1386,7 +1436,7 @@ ROLE_DEFINITIONS: tuple[dict[str, object], ...] = (
 
 ROLE_PERMISSION_BUNDLES: dict[str, frozenset[str]] = _ROLE_PERMISSIONS
 
-PERMISSION_CATALOGUE_VERSION = "2026-12-13.12"
+PERMISSION_CATALOGUE_VERSION = "2026-12-13.13"
 
 assert {definition.code for definition in PERMISSION_CATALOGUE} >= BREAK_GLASS_WITHHELD_PERMISSIONS
 
