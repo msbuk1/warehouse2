@@ -7,8 +7,8 @@ Do not port its code or copy its documentation as authority.
 
 ## Current status
 
-Features 01–20, 27 and 28 are implemented. The rest of the plan (features
-21–26, plus 00 go-live) is not started. Status per feature is tracked in
+Features 01–21, 27 and 28 are implemented. The rest of the plan (features
+22–26, plus 00 go-live) is not started. Status per feature is tracked in
 [`plans/warehouse2-erp-core/REQUIREMENTS.md`](plans/warehouse2-erp-core/REQUIREMENTS.md).
 
 - **Done:**
@@ -228,6 +228,19 @@ Features 01–20, 27 and 28 are implemented. The rest of the plan (features
     Adjustment Expense accounts (5190)
     (`backend/app/domains/inventory/counts/`; screens under
     `frontend/src/features/counts/`).
+  - **21 Reporting and dashboard** — read-only posted-records reporting:
+    trial balance (incl. post-closing variant), P&L and balance sheet with
+    prior-year comparatives and DIM-07 dimension grouping (closing entries
+    excluded by default), aged AR/AP by due-date buckets reconciling to the
+    control accounts, current-dated inventory valuation with the negative
+    subtotal called out, VAT return (boxes 1–9, credit notes in the issue
+    period, opening items excluded, CSV export only — no HMRC submission),
+    stock position, PO/SO status, supplier performance list, sales/purchase
+    analysis (revenue; margin deferred), dormant stock, a real-data KPI
+    dashboard, and audited asynchronous CSV export jobs with 7-day expiry;
+    seven published `reporting_*` SQL views (`docs/reporting-views.md`) are
+    feature 22's input (`backend/app/domains/reporting/`; screens under
+    `frontend/src/features/reporting/`).
   - **28 Document designer** — company-level profile (name, address, VAT number, contact,
     PNG/JPG logo) in Settings, plus structured block templates per document type (page
     header/footer, document header/footer, pre-grid, grid, post-grid) with per-element
@@ -238,18 +251,18 @@ Features 01–20, 27 and 28 are implemented. The rest of the plan (features
     the package label renders real shipment/package data (wired at feature 16)
     and the sales-acknowledgement real-data assembler is still to wire
     (`backend/app/domains/documents/`; screens under `frontend/src/features/documents/`).
-  - Dev database is at Alembic head `20261215_0041` (features 19 and 20 built
-    in parallel; 20's migration renumbered after 19's at merge, permission
-    catalogue `2026-12-13.11`).
-- **Next:** reporting (21) is unblocked — every posting slice it reads from
-  (13 banking, 18 forecasting, 19 planned POs, 20 stock counts) is done.
-  Also available: 23 (bulk master data import) and 24 (payment runs, needs
-  13). 25 (statements/credit control), 22 (query writer) and 26 (budgets)
-  all need 21; 00 go-live remains last. All decision gates
-  (DEC-01…DEC-33) are now recorded (ADR-0032…0045 closed the remaining ones,
-  ADR-0047 covers bank GL sourcing); build order is set by feature
-  dependencies alone. Follow-ups remain: the sales-acknowledgement PDF
-  assembler (feature 28) and GRN-reversal un-allocation (feature 16 limit).
+  - Dev database is at Alembic head `20261215_0042` (feature 21 reporting
+    views and snapshots), permission catalogue `2026-12-13.12`.
+- **Next:** every remaining slice except go-live is unblocked: 22 (query
+  report writer, reads the `docs/reporting-views.md` list), 23 (bulk master
+  data import), 24 (payment runs), 25 (customer statements and credit
+  control) and 26 (budgets) all have their dependencies met; 00 go-live
+  remains last. All decision gates (DEC-01…DEC-33) are now recorded
+  (ADR-0032…0045 closed the remaining ones, ADR-0047 covers bank GL
+  sourcing); build order is set by feature dependencies alone. Follow-ups
+  remain: the sales-acknowledgement PDF assembler (feature 28),
+  GRN-reversal un-allocation (feature 16 limit), sales margin reporting
+  (deferred from 21), and the cash-flow statement (deferred from 21).
 - **Canonical requirements:** [`docs/00-domain/ERP_DOMAIN_MODEL.md`](docs/00-domain/ERP_DOMAIN_MODEL.md).
 - **Entry point:** [`docs/README.md`](docs/README.md).
 - **Backend:** [`backend/`](backend/) — FastAPI app with the platform, identity, catalog and

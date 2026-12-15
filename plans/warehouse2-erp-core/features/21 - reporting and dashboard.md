@@ -98,18 +98,39 @@
 
 ## Acceptance Criteria
 
-- [ ] All reports read posted records only and support an as-of date where financial.
-- [ ] Trial balance balances; P&L groups by account type; both exclude closing entries by default.
-- [ ] A post-closing trial balance includes closing entries and is visibly distinct.
-- [ ] Aged AR/AP use the defined buckets and group by control account, reconciling to the ledger.
-- [ ] Inventory valuation is on-hand × WAC with negative quantities called out.
-- [ ] VAT boxes 1/4/5/6/7 are correct, with credit notes in their issue period, voids and opening items excluded.
-- [ ] The VAT return exports with the period, due date and boxes 1–9 from the same calculation as the screen; no HMRC submission or credentials exist in v1.
-- [ ] Financial reports filter and group by dimension; dimensioned totals reconcile to the undimensioned report.
-- [ ] Operational reports show on-hand, allocated, available, on-order and projected separately.
-- [ ] Supplier performance is derived and read-only.
-- [ ] The dashboard uses the Classic KPI hues and AS/400 ink levels from `DESIGN.md`.
-- [ ] Exports are asynchronous `202` jobs, permission-filtered and audited.
-- [ ] An approved reporting-view list exists for feature 22.
-- [ ] UI matches `DESIGN.md`; backend and frontend quality gates pass, including the migration
+- [x] All reports read posted records only and support an as-of date where financial.
+- [x] Trial balance balances; P&L groups by account type; both exclude closing entries by default.
+- [x] A post-closing trial balance includes closing entries and is visibly distinct.
+- [x] Aged AR/AP use the defined buckets and group by control account, reconciling to the ledger.
+- [x] Inventory valuation is on-hand × WAC with negative quantities called out.
+- [x] VAT boxes 1/4/5/6/7 are correct, with credit notes in their issue period, voids and opening items excluded.
+- [x] The VAT return exports with the period, due date and boxes 1–9 from the same calculation as the screen; no HMRC submission or credentials exist in v1.
+- [x] Financial reports filter and group by dimension; dimensioned totals reconcile to the undimensioned report.
+- [x] Operational reports show on-hand, allocated, available, on-order and projected separately.
+- [x] Supplier performance is derived and read-only.
+- [x] The dashboard uses the Classic KPI hues and AS/400 ink levels from `DESIGN.md`.
+- [x] Exports are asynchronous `202` jobs, permission-filtered and audited.
+- [x] An approved reporting-view list exists for feature 22.
+- [x] UI matches `DESIGN.md`; backend and frontend quality gates pass, including the migration
       round trip.
+
+## Implementation note (2026-12-15)
+
+Built in six chunks (schema → GL reports → aged + VAT → operational +
+dashboard → exports/worker → frontend), informed by competitor research in
+`docs/02-reviews/2026-12-15-reporting-competitor-research.md`. Catalogue
+deltas agreed with the product owner beyond the original spec: balance sheet
+with a computed current-year-earnings equity line, prior-year comparatives on
+P&L/BS, drill-through to existing screens, sales/purchase revenue analysis
+(margin deferred), dormant stock, and a fixed real-data dashboard (cash-flow
+statement deferred). Semantics are recorded honestly: GL reports are true
+as-at; aged reports bucket current balances by due date against the chosen
+date (reconciliation to the trial balance is claimed only at today);
+valuation is current-dated and labelled (R2R-43 clarified in the model —
+historical WAC is not stored). Dimensions follow DIM-07 (trial balance, P&L,
+balance sheet and account analysis), narrowing this spec's "every financial
+report" wording. `is_opening` flags and AP due-date/control snapshots were
+added in migration `20261215_0042` (opening items: excluded from VAT and
+analysis, included in aged). The seven `reporting_*` views are published in
+`docs/reporting-views.md` for feature 22. Permission catalogue
+`2026-12-13.12`.
