@@ -1561,6 +1561,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/planning/suggestions/convert": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Convert reorder suggestions into draft planned purchase orders */
+        post: operations["convert_suggestions_api_v1_planning_suggestions_convert_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/planning/accuracy": {
         parameters: {
             query?: never;
@@ -1572,6 +1589,110 @@ export interface paths {
         get: operations["forecast_accuracy_api_v1_planning_accuracy_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/planning/planned-pos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List planned purchase orders */
+        get: operations["list_planned_pos_api_v1_planning_planned_pos_get"];
+        put?: never;
+        /** Create a draft planned purchase order */
+        post: operations["create_planned_po_api_v1_planning_planned_pos_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/planning/planned-pos/{planned_po_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one planned purchase order */
+        get: operations["get_planned_po_api_v1_planning_planned_pos__planned_po_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update a draft planned purchase order */
+        patch: operations["update_planned_po_api_v1_planning_planned_pos__planned_po_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/planning/planned-pos/{planned_po_id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit a planned purchase order for approval */
+        post: operations["submit_planned_po_api_v1_planning_planned_pos__planned_po_id__submit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/planning/planned-pos/{planned_po_id}/decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve or reject a planned purchase order */
+        post: operations["decide_planned_po_api_v1_planning_planned_pos__planned_po_id__decide_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/planning/planned-pos/{planned_po_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel a planned purchase order */
+        post: operations["cancel_planned_po_api_v1_planning_planned_pos__planned_po_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/planning/planned-pos/{planned_po_id}/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Release an approved planned purchase order onto a purchase order */
+        post: operations["release_planned_po_api_v1_planning_planned_pos__planned_po_id__release_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8783,6 +8904,12 @@ export interface components {
             data: components["schemas"]["PeriodOut"][];
             pagination: components["schemas"]["PageMeta"];
         };
+        /** Page[PlannedPurchaseOrderOut] */
+        Page_PlannedPurchaseOrderOut_: {
+            /** Data */
+            data: components["schemas"]["PlannedPurchaseOrderOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
         /** Page[PriceListOut] */
         Page_PriceListOut_: {
             /** Data */
@@ -9469,6 +9596,182 @@ export interface components {
         PickRequest: {
             /** Lines */
             lines: components["schemas"]["PickLineRequest"][];
+        };
+        /** PlannedPoCancelRequest */
+        PlannedPoCancelRequest: {
+            /** Reason */
+            reason: string;
+        };
+        /** PlannedPoDecideRequest */
+        PlannedPoDecideRequest: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "APPROVED" | "REJECTED";
+            /** Reason */
+            reason: string;
+        };
+        /** PlannedPoSubmitRequest */
+        PlannedPoSubmitRequest: {
+            /** Reason */
+            reason: string;
+        };
+        /**
+         * PlannedPurchaseOrderCreateRequest
+         * @description Create a draft planned PO (feature 19).
+         */
+        PlannedPurchaseOrderCreateRequest: {
+            /**
+             * Supplier Id
+             * Format: uuid
+             */
+            supplier_id: string;
+            /**
+             * Warehouse Id
+             * Format: uuid
+             */
+            warehouse_id: string;
+            /** Notes */
+            notes?: string | null;
+            /** Requested Date */
+            requested_date?: string | null;
+            /** Lines */
+            lines: components["schemas"]["PlannedPurchaseOrderLineRequest"][];
+        };
+        /**
+         * PlannedPurchaseOrderLineOut
+         * @description One planned PO line (feature 19).
+         */
+        PlannedPurchaseOrderLineOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Line Number */
+            line_number: number;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Quantity */
+            quantity: string;
+            /** Required Date */
+            required_date: string | null;
+            /** Estimated Unit Cost */
+            estimated_unit_cost: string | null;
+            /** Notes */
+            notes: string | null;
+            /** Source Suggestion Id */
+            source_suggestion_id: string | null;
+        };
+        /**
+         * PlannedPurchaseOrderLineRequest
+         * @description One requested planned PO line.
+         */
+        PlannedPurchaseOrderLineRequest: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Quantity */
+            quantity: number | string;
+            /** Required Date */
+            required_date?: string | null;
+            /** Estimated Unit Cost */
+            estimated_unit_cost?: number | string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Source Suggestion Id */
+            source_suggestion_id?: string | null;
+        };
+        /**
+         * PlannedPurchaseOrderOut
+         * @description A planned PO header with its lines (feature 19, P2I-12/13).
+         */
+        PlannedPurchaseOrderOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Document Type */
+            document_type: string;
+            /** Document Number */
+            document_number: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "DRAFT" | "APPROVED" | "ORDERED" | "CANCELLED";
+            /** Version */
+            version: number;
+            /** Currency Code */
+            currency_code: string;
+            /**
+             * Supplier Id
+             * Format: uuid
+             */
+            supplier_id: string;
+            /**
+             * Warehouse Id
+             * Format: uuid
+             */
+            warehouse_id: string;
+            /** Notes */
+            notes: string | null;
+            /** Requested Date */
+            requested_date: string | null;
+            /** Approval Id */
+            approval_id: string | null;
+            /** Released Po Id */
+            released_po_id: string | null;
+            /** Created By User Id */
+            created_by_user_id: string | null;
+            /** Cancel Reason */
+            cancel_reason: string | null;
+            /** Cancelled At */
+            cancelled_at: string | null;
+            /** Cancelled By */
+            cancelled_by: string | null;
+            /**
+             * Lines
+             * @default []
+             */
+            lines: components["schemas"]["PlannedPurchaseOrderLineOut"][];
+            /** Created By */
+            created_by: string;
+            /** Updated By */
+            updated_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * PlannedPurchaseOrderUpdateRequest
+         * @description Patch a draft planned PO; omitted fields are unchanged.
+         */
+        PlannedPurchaseOrderUpdateRequest: {
+            /** Supplier Id */
+            supplier_id?: string | null;
+            /** Warehouse Id */
+            warehouse_id?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Requested Date */
+            requested_date?: string | null;
+            /** Lines */
+            lines?: components["schemas"]["PlannedPurchaseOrderLineRequest"][] | null;
         };
         /**
          * PostChargeOut
@@ -10924,6 +11227,12 @@ export interface components {
             } | {
                 [key: string]: unknown;
             }[] | null;
+            /** Source Document Type */
+            source_document_type?: string | null;
+            /** Source Document Id */
+            source_document_id?: string | null;
+            /** Source Line Id */
+            source_line_id?: string | null;
         };
         /**
          * PurchaseOrderListOut
@@ -14038,6 +14347,49 @@ export interface components {
              * @default false
              */
             capacity_override: boolean;
+        };
+        /**
+         * SuggestionConvertOut
+         * @description Conversion result: one entry per created planned PO (feature 19).
+         */
+        SuggestionConvertOut: {
+            /** Planned Purchase Orders */
+            planned_purchase_orders: components["schemas"]["SuggestionConvertedPlannedPoOut"][];
+        };
+        /**
+         * SuggestionConvertRequest
+         * @description Convert selected reorder suggestions into draft planned POs.
+         */
+        SuggestionConvertRequest: {
+            /** Suggestion Ids */
+            suggestion_ids: string[];
+        };
+        /**
+         * SuggestionConvertedPlannedPoOut
+         * @description One planned PO created by conversion, with its source suggestions.
+         */
+        SuggestionConvertedPlannedPoOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Document Number */
+            document_number: string;
+            /**
+             * Supplier Id
+             * Format: uuid
+             */
+            supplier_id: string;
+            /**
+             * Warehouse Id
+             * Format: uuid
+             */
+            warehouse_id: string;
+            /** Line Count */
+            line_count: number;
+            /** Suggestion Ids */
+            suggestion_ids: string[];
         };
         /** SuggestionGenerateOut */
         SuggestionGenerateOut: {
@@ -19332,6 +19684,39 @@ export interface operations {
             };
         };
     };
+    convert_suggestions_api_v1_planning_suggestions_convert_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SuggestionConvertRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuggestionConvertOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     forecast_accuracy_api_v1_planning_accuracy_get: {
         parameters: {
             query?: {
@@ -19355,6 +19740,320 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ForecastAccuracyOut"][];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_planned_pos_api_v1_planning_planned_pos_get: {
+        parameters: {
+            query?: {
+                supplier_id?: string | null;
+                warehouse_id?: string | null;
+                status?: string | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_PlannedPurchaseOrderOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_planned_po_api_v1_planning_planned_pos_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlannedPurchaseOrderCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_planned_po_api_v1_planning_planned_pos__planned_po_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                planned_po_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlannedPurchaseOrderOut"];
+                };
+            };
+            /** @description Planned purchase order not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_planned_po_api_v1_planning_planned_pos__planned_po_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                planned_po_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlannedPurchaseOrderUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlannedPurchaseOrderOut"];
+                };
+            };
+            /** @description Planned purchase order not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_planned_po_api_v1_planning_planned_pos__planned_po_id__submit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                planned_po_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlannedPoSubmitRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlannedPurchaseOrderOut"];
+                };
+            };
+            /** @description Planned purchase order not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_planned_po_api_v1_planning_planned_pos__planned_po_id__decide_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                planned_po_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlannedPoDecideRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlannedPurchaseOrderOut"];
+                };
+            };
+            /** @description Planned purchase order not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_planned_po_api_v1_planning_planned_pos__planned_po_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                planned_po_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlannedPoCancelRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlannedPurchaseOrderOut"];
+                };
+            };
+            /** @description Planned purchase order not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    release_planned_po_api_v1_planning_planned_pos__planned_po_id__release_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                planned_po_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOrderOut"];
+                };
+            };
+            /** @description Planned purchase order not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

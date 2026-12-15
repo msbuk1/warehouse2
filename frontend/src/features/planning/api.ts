@@ -5,13 +5,21 @@ import {
   apiRequestWithMeta,
   type ApiResult,
 } from "@/lib/api/client";
+import type { ApprovalRecord } from "@/lib/api/identity";
+import type { PurchaseOrderOut } from "@/features/purchasing/api";
 
 /**
  * Hand-written client for feature 18 (planning: policies, forecasts,
- * accuracy, reorder suggestions). Types mirror
+ * accuracy, reorder suggestions) extended by feature 19 (planned purchase
+ * orders and suggestion conversion). Types mirror
  * `backend/app/domains/planning/schemas.py`: quantities cross the API
  * boundary as decimal strings; writes use `apiMutationWithMeta` (auto
  * Idempotency-Key) and If-Match version headers on PATCH/review.
+ *
+ * Verified against the frozen backend (chunk A/B): the planned-PO detail
+ * carries only `approval_id` / `released_po_id` — no approval status/value
+ * and no supplier/warehouse/product names — so callers resolve labels from
+ * master data and (optionally) fetch the approval record by id.
  */
 
 export type PlanningMethod = "MANUAL" | "CALCULATED";
@@ -439,4 +447,204 @@ export function reviewSuggestion(
       headers: { "If-Match": `"${version}"` },
     },
   );
+}
+
+// ---------------------------------------------------------------------------
+// Planned purchase orders + suggestion conversion (feature 19)
+// ---------------------------------------------------------------------------
+
+export type PlannedPoStatus = "DRAFT" | "APPROVED" | "ORDERED" | "CANCELLED";
+
+export interface PlannedPoLineOut {
+  id: string;
+  line_number: number;
+  product_id: string;
+  quantity: string;
+  required_date: string | null;
+  estimated_unit_cost: string | null;
+  notes: string | null;
+  source_suggestion_id: string | null;
+}
+
+export interface PlannedPoOut {
+  id: string;
+  document_type: string;
+  document_number: string;
+  status: PlannedPoStatus;
+  version: number;
+  currency_code: string;
+  supplier_id: string;
+  warehouse_id: string;
+  notes: string | null;
+  requested_date: string | null;
+  approval_id: string | null;
+  released_po_id: string | null;
+  created_by_user_id: string | null;
+  cancel_reason: string | null;
+  cancelled_at: string | null;
+  cancelled_by: string | null;
+  lines: PlannedPoLineOut[];
+  created_by: string;
+  updated_by: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PlannedPoLineInput {
+  product_id: string;
+  quantity: string;
+  required_date?: string | null;
+  estimated_unit_cost?: string | null;
+  notes?: string | null;
+  source_suggestion_id?: string | null;
+}
+
+export interface PlannedPoCreateInput {
+  supplier_id: string;
+  warehouse_id: string;
+  notes?: string | null;
+  requested_date?: string | null;
+  lines: PlannedPoLineInput[];
+}
+
+export interface PlannedPoUpdateInput {
+  supplier_id?: string | null;
+  warehouse_id?: string | null;
+  notes?: string | null;
+  requested_date?: string | null;
+  lines?: PlannedPoLineInput[] | null;
+}
+
+export interface PlannedPoListParams {
+  page?: number;
+  pageSize?: number;
+  supplierId?: string;
+  warehouseId?: string;
+  status?: PlannedPoStatus | "";
+}
+
+export interface SuggestionConvertOut {
+  planned_purchase_orders: Array<{
+    id: string;
+    document_number: string;
+    supplier_id: string;
+    warehouse_id: string;
+    line_count: number;
+    suggestion_ids: string[];
+  }>;
+}
+
+export function convertSuggestions(
+  suggestionIds: string[],
+): Promise<ApiResult<SuggestionConvertOut>> {
+  return apiMutationWithMeta<SuggestionConvertOut>(
+    `${BASE}/planning/suggestions/convert`,
+    { method: "POST", body: { suggestion_ids: suggestionIds } },
+  );
+}
+
+export function listPlannedPos(
+  params: PlannedPoListParams = {},
+  signal?: AbortSignal,
+): Promise<PlanningPage<PlannedPoOut>> {
+  const query = queryString({
+    page: params.page,
+    page_size: params.pageSize,
+    supplier_id: params.supplierId,
+    warehouse_id: params.warehouseId,
+    status: params.status || undefined,
+  });
+  return apiRequest<PlanningPage<PlannedPoOut>>(
+    `${BASE}/planning/planned-pos${query}`,
+    { signal },
+  );
+}
+
+export function getPlannedPo(
+  plannedPoId: string,
+  signal?: AbortSignal,
+): Promise<ApiResult<PlannedPoOut>> {
+  return apiRequestWithMeta<PlannedPoOut>(
+    `${BASE}/planning/planned-pos/${plannedPoId}`,
+    { signal },
+  );
+}
+
+export function createPlannedPo(
+  input: PlannedPoCreateInput,
+): Promise<ApiResult<PlannedPoOut>> {
+  return apiMutationWithMeta<PlannedPoOut>(`${BASE}/planning/planned-pos`, {
+    method: "POST",
+    body: input,
+  });
+}
+
+/**
+ * PATCH a draft planned PO. `etag` is the ETag returned by the last
+ * GET/PATCH (sent as If-Match); a 409 means the record moved on.
+ */
+export function updatePlannedPo(
+  plannedPoId: string,
+  input: PlannedPoUpdateInput,
+  etag: string,
+): Promise<ApiResult<PlannedPoOut>> {
+  return apiMutationWithMeta<PlannedPoOut>(
+    `${BASE}/planning/planned-pos/${plannedPoId}`,
+    { method: "PATCH", body: input, headers: { "If-Match": etag } },
+  );
+}
+
+export function submitPlannedPo(
+  plannedPoId: string,
+  reason: string,
+): Promise<ApiResult<PlannedPoOut>> {
+  return apiMutationWithMeta<PlannedPoOut>(
+    `${BASE}/planning/planned-pos/${plannedPoId}/submit`,
+    { method: "POST", body: { reason } },
+  );
+}
+
+export function decidePlannedPo(
+  plannedPoId: string,
+  decision: "APPROVED" | "REJECTED",
+  reason: string,
+): Promise<ApiResult<PlannedPoOut>> {
+  return apiMutationWithMeta<PlannedPoOut>(
+    `${BASE}/planning/planned-pos/${plannedPoId}/decide`,
+    { method: "POST", body: { decision, reason } },
+  );
+}
+
+export function releasePlannedPo(
+  plannedPoId: string,
+): Promise<ApiResult<PurchaseOrderOut>> {
+  return apiMutationWithMeta<PurchaseOrderOut>(
+    `${BASE}/planning/planned-pos/${plannedPoId}/release`,
+    { method: "POST", body: {} },
+  );
+}
+
+export function cancelPlannedPo(
+  plannedPoId: string,
+  reason: string,
+): Promise<ApiResult<PlannedPoOut>> {
+  return apiMutationWithMeta<PlannedPoOut>(
+    `${BASE}/planning/planned-pos/${plannedPoId}/cancel`,
+    { method: "POST", body: { reason } },
+  );
+}
+
+/**
+ * The approval record behind a planned PO's `approval_id` (feature 03
+ * `GET /admin/approvals/{id}`, `approvals:view`). The planned-PO payload
+ * itself has no approval status/value fields. Callers treat a failure
+ * (e.g. no `approvals:view`) as "unknown" and fall back to the header.
+ */
+export function getApprovalRecord(
+  approvalId: string,
+  signal?: AbortSignal,
+): Promise<ApprovalRecord> {
+  return apiRequest<ApprovalRecord>(`${BASE}/admin/approvals/${approvalId}`, {
+    signal,
+  });
 }

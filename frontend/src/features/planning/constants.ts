@@ -1,7 +1,15 @@
 import type { StatusPillTone } from "@/components/ui/status-pill";
+import {
+  addDecimalStrings,
+  compareDecimalStrings,
+  normalizeMoney2dp,
+} from "@/features/ledger/format";
+import { multiplyDecimalStrings } from "@/features/purchasing/schemas";
 import type {
   ForecastPeriodType,
   ForecastSource,
+  PlannedPoStatus,
+  SuggestionOut,
   SuggestionStatus,
 } from "./api";
 
@@ -13,6 +21,7 @@ import type {
 
 export const FORECAST_PAGE_SIZE = 20;
 export const SUGGESTION_PAGE_SIZE = 20;
+export const PLANNED_PO_PAGE_SIZE = 20;
 
 export const FORECAST_VIEW_PERMISSION = "planning:forecast:view";
 export const FORECAST_EDIT_PERMISSION = "planning:forecast:edit";
@@ -21,6 +30,12 @@ export const POLICY_VIEW_PERMISSION = "planning:policy:view";
 export const POLICY_EDIT_PERMISSION = "planning:policy:edit";
 export const SUGGESTION_VIEW_PERMISSION = "planning:suggestion:view";
 export const SUGGESTION_REVIEW_PERMISSION = "planning:suggestion:review";
+/** Feature 19 planned purchase orders (purchasing scope; release doubles as approve). */
+export const PLANNED_PO_VIEW_PERMISSION = "purchasing:planned_po:view";
+export const PLANNED_PO_CREATE_PERMISSION = "purchasing:planned_po:create";
+export const PLANNED_PO_EDIT_PERMISSION = "purchasing:planned_po:edit";
+export const PLANNED_PO_CANCEL_PERMISSION = "purchasing:planned_po:cancel";
+export const PLANNED_PO_RELEASE_PERMISSION = "purchasing:planned_po:release";
 
 export const HORIZON_TEXT =
   "HORIZON · PAST ACTUALS IMMUTABLE · PRESENT SNAPSHOT {today} · NEAR-FUTURE FIRM = CONFIRMED ORDERS + POs · FAR-FUTURE = FORECAST";
@@ -77,6 +92,92 @@ export function suggestionStatusTone(status: string): StatusPillTone {
 
 export function suppressionReasonLabel(reason: string | null): string {
   return reason ? reason.replaceAll("_", " ") : "";
+}
+
+/**
+ * Backend mirror (feature 19 convert): only OPEN/REVIEWED suggestions with
+ * a supplier and a positive recommended quantity convert; anything else is
+ * rejected for the whole batch. The suggestions checkbox mirrors that here.
+ */
+export function isConvertibleSuggestion(row: SuggestionOut): boolean {
+  return (
+    (row.status === "OPEN" || row.status === "REVIEWED") &&
+    Boolean(row.supplier_id) &&
+    !row.no_supplier &&
+    row.recommended_qty !== null &&
+    compareDecimalStrings(row.recommended_qty, "0") > 0
+  );
+}
+
+export function convertHint(row: SuggestionOut): string | undefined {
+  if (isConvertibleSuggestion(row)) {
+    return undefined;
+  }
+  if (row.status === "SUPPRESSED") {
+    return "SUPPRESSED SUGGESTIONS CANNOT BE CONVERTED";
+  }
+  if (row.status === "CONVERTED") {
+    return "ALREADY CONVERTED TO A PLANNED PO";
+  }
+  if (!row.supplier_id || row.no_supplier) {
+    return "NO SUPPLIER — CANNOT BE CONVERTED";
+  }
+  if (row.recommended_qty === null) {
+    return "NO RECOMMENDED QUANTITY — CANNOT BE CONVERTED";
+  }
+  return "RECOMMENDED QUANTITY IS ZERO — CANNOT BE CONVERTED";
+}
+
+export const PLANNED_PO_STATUS_FILTER_OPTIONS: Array<{
+  value: PlannedPoStatus | "";
+  label: string;
+}> = [
+  { value: "", label: "ALL" },
+  { value: "DRAFT", label: "DRAFT" },
+  { value: "APPROVED", label: "APPROVED" },
+  { value: "ORDERED", label: "ORDERED" },
+  { value: "CANCELLED", label: "CANCELLED" },
+];
+
+const PLANNED_PO_STATUS_TONES: Record<PlannedPoStatus, StatusPillTone> = {
+  DRAFT: "muted",
+  APPROVED: "success",
+  ORDERED: "default",
+  CANCELLED: "danger",
+};
+
+export function plannedPoStatusTone(status: string): StatusPillTone {
+  return PLANNED_PO_STATUS_TONES[status as PlannedPoStatus] ?? "default";
+}
+
+/** qty × estimated unit cost as a 2dp money string; null when no estimate. */
+export function estimatedLineTotal(
+  quantity: string,
+  estimatedUnitCost: string | null,
+): string | null {
+  if (estimatedUnitCost === null || estimatedUnitCost.trim() === "") {
+    return null;
+  }
+  return normalizeMoney2dp(multiplyDecimalStrings(quantity, estimatedUnitCost));
+}
+
+/**
+ * Σ qty × estimate over lines with an estimate, as a 2dp string; null when
+ * no line carries an estimate (the payload has no server total).
+ */
+export function plannedPoEstimatedTotal(
+  lines: ReadonlyArray<{ quantity: string; estimated_unit_cost: string | null }>,
+): string | null {
+  let any = false;
+  let total = "0";
+  for (const line of lines) {
+    const amount = estimatedLineTotal(line.quantity, line.estimated_unit_cost);
+    if (amount !== null) {
+      any = true;
+      total = addDecimalStrings(total, amount);
+    }
+  }
+  return any ? normalizeMoney2dp(total) : null;
 }
 
 /**

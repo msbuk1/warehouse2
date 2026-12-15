@@ -51,6 +51,7 @@ export type NavPath =
   | "/planning/forecasts"
   | "/planning/accuracy"
   | "/planning/suggestions"
+  | "/planning/planned-pos"
   | "/purchasing/purchase-orders"
   | "/purchasing/goods-receipts"
   | "/purchasing/receiving-discrepancies"
@@ -159,6 +160,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: "Forecasts", to: "/planning/forecasts" },
       { label: "Accuracy", to: "/planning/accuracy" },
       { label: "Suggestions", to: "/planning/suggestions" },
+      { label: "Planned POs", to: "/planning/planned-pos" },
     ],
   },
   {

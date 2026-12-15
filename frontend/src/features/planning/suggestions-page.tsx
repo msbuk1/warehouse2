@@ -18,6 +18,7 @@ import { Select } from "@/components/ui/select";
 import { StatusPill } from "@/components/ui/status-pill";
 import { useToast } from "@/components/ui/toast";
 import { formatQuantity, formatTimestamp } from "@/features/inventory/format";
+import { ApiError } from "@/lib/api/client";
 import {
   productsQueryOptions,
   warehousesQueryOptions,
@@ -28,6 +29,8 @@ import {
   SUGGESTION_PAGE_SIZE,
   SUGGESTION_REVIEW_PERMISSION,
   SUGGESTION_STATUS_FILTER_OPTIONS,
+  convertHint,
+  isConvertibleSuggestion,
   suggestionStatusTone,
   suppressionReasonLabel,
 } from "./constants";
@@ -41,6 +44,7 @@ import {
   warehousePickerColumns,
 } from "./pickers";
 import {
+  convertSuggestionsAndInvalidate,
   generateSuggestionsAndInvalidate,
   reviewSuggestionAndInvalidate,
   suggestionsQueryOptions,
@@ -48,6 +52,22 @@ import {
 
 export interface SuggestionsPageProps {
   canReview: boolean;
+  /** `purchasing:planned_po:create` — shows selection and CONVERT (feature 19). */
+  canConvert?: boolean;
+}
+
+function convertErrorMessage(error: unknown): string {
+  const base = apiErrorMessage(
+    error,
+    "THE SUGGESTIONS COULD NOT BE CONVERTED.",
+  );
+  if (error instanceof ApiError) {
+    const ids = error.details?.ineligible_suggestion_ids;
+    if (Array.isArray(ids) && ids.length > 0) {
+      return `${base} INELIGIBLE: ${ids.map((id) => String(id)).join(", ")}`;
+    }
+  }
+  return base;
 }
 
 interface AppliedFilters {
@@ -77,10 +97,11 @@ function supplierSortKey(
 /**
  * Reorder-suggestion worklist (feature 18): generated snapshots grouped by
  * supplier (no-supplier last), warehouse and product. GENERATE and REVIEW
- * are silent-state changes behind confirmations; there is no convert
- * action here (feature 19 owns it).
+ * are silent-state changes behind confirmations. CONVERT (feature 19,
+ * `purchasing:planned_po:create`) groups the selected eligible suggestions
+ * into one DRAFT planned PO per supplier + warehouse.
  */
-export function SuggestionsPage({ canReview }: SuggestionsPageProps) {
+export function SuggestionsPage({ canReview, canConvert = false }: SuggestionsPageProps) {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
   const detailsTitleId = useId();
@@ -99,6 +120,9 @@ export function SuggestionsPage({ canReview }: SuggestionsPageProps) {
   );
   const [reviewError, setReviewError] = useState<string | null>(null);
   const [detailRow, setDetailRow] = useState<SuggestionOut | null>(null);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [convertOpen, setConvertOpen] = useState(false);
+  const [convertError, setConvertError] = useState<string | null>(null);
 
   const query = useQuery(
     suggestionsQueryOptions({
@@ -211,6 +235,57 @@ export function SuggestionsPage({ canReview }: SuggestionsPageProps) {
       setReviewError(
         apiErrorMessage(error, "THE SUGGESTION COULD NOT BE REVIEWED."),
       );
+    },
+  });
+
+  const selectedRows = useMemo(
+    () =>
+      rows.filter((row) => selectedIds.includes(row.id)),
+    [rows, selectedIds],
+  );
+  const convertGroups = useMemo(() => {
+    const groups = new Map<string, { supplier: string; warehouse: string; count: number }>();
+    for (const row of selectedRows) {
+      const supplier = row.supplier_id
+        ? supplierById.get(row.supplier_id)
+        : undefined;
+      const warehouse = warehouseById.get(row.warehouse_id);
+      const supplierLabelText = supplier
+        ? `${supplier.code} · ${supplier.name}`
+        : "—";
+      const warehouseLabelText = warehouse
+        ? `${warehouse.code} · ${warehouse.name}`
+        : "—";
+      const key = `${row.supplier_id ?? ""}|${row.warehouse_id}`;
+      const existing = groups.get(key);
+      if (existing) {
+        existing.count += 1;
+      } else {
+        groups.set(key, {
+          supplier: supplierLabelText,
+          warehouse: warehouseLabelText,
+          count: 1,
+        });
+      }
+    }
+    return [...groups.values()];
+  }, [selectedRows, supplierById, warehouseById]);
+
+  const convert = useMutation({
+    mutationFn: () =>
+      convertSuggestionsAndInvalidate(queryClient, selectedIds),
+    onSuccess: (result) => {
+      const created = result.data.planned_purchase_orders;
+      const numbers = created.map((po) => po.document_number).join(", ");
+      setConvertOpen(false);
+      setConvertError(null);
+      setSelectedIds([]);
+      showToast(
+        `CONVERTED: CREATED ${created.length} PLANNED PO${created.length === 1 ? "" : "S"} (${numbers}).`,
+      );
+    },
+    onError: (error) => {
+      setConvertError(convertErrorMessage(error));
     },
   });
 
@@ -411,6 +486,7 @@ export function SuggestionsPage({ canReview }: SuggestionsPageProps) {
           onSubmit={(event) => {
             event.preventDefault();
             setPage(1);
+            setSelectedIds([]);
             setApplied({
               status: statusInput,
               warehouseId: warehouseInput,
@@ -479,12 +555,35 @@ export function SuggestionsPage({ canReview }: SuggestionsPageProps) {
                 setNoSupplierInput("");
                 setApplied(EMPTY_FILTERS);
                 setPage(1);
+                setSelectedIds([]);
               }}
             >
               [ RESET ]
             </Button>
           </div>
         </form>
+        {canConvert && selectedIds.length > 0 ? (
+          <div className="bulk-bar" data-testid="suggestion-convert-bar">
+            <span className="bulk-count" aria-live="polite" aria-atomic="true">
+              SELECTED [ {selectedIds.length} ]
+            </span>
+            <div className="bulk-actions" role="group" aria-label="Bulk actions">
+              <Button
+                size="sm"
+                variant="primary"
+                onClick={() => {
+                  setConvertError(null);
+                  setConvertOpen(true);
+                }}
+              >
+                [ CONVERT ]
+              </Button>
+              <Button size="sm" onClick={() => setSelectedIds([])}>
+                [ CLEAR ]
+              </Button>
+            </div>
+          </div>
+        ) : null}
         {query.isPending ? (
           <div className="empty-state">
             <strong>LOADING SUGGESTIONS</strong>
@@ -520,6 +619,11 @@ export function SuggestionsPage({ canReview }: SuggestionsPageProps) {
                 ? "NO MATCHES FOR THE CURRENT FILTERS."
                 : "GENERATE SUGGESTIONS TO FILL THIS WORKLIST."
             }
+            selectable={canConvert}
+            selectedKeys={selectedIds}
+            onSelectionChange={setSelectedIds}
+            isRowSelectable={isConvertibleSuggestion}
+            rowSelectionHint={convertHint}
           />
         )}
         {query.data ? (
@@ -528,7 +632,10 @@ export function SuggestionsPage({ canReview }: SuggestionsPageProps) {
               page={query.data.pagination.page}
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
-              onPageChange={setPage}
+              onPageChange={(next) => {
+                setPage(next);
+                setSelectedIds([]);
+              }}
               unit="SUGGESTIONS"
             />
           </PanelFoot>
@@ -569,6 +676,40 @@ export function SuggestionsPage({ canReview }: SuggestionsPageProps) {
           if (!review.isPending) {
             setPendingReview(null);
             setReviewError(null);
+          }
+        }}
+      />
+      <ConfirmDialog
+        open={convertOpen}
+        title="CONVERT SUGGESTIONS"
+        description={
+          <>
+            CREATE {convertGroups.length} DRAFT PLANNED PO
+            {convertGroups.length === 1 ? "" : "S"} FROM {selectedIds.length}{" "}
+            SELECTED SUGGESTION{selectedIds.length === 1 ? "" : "S"} — ONE
+            DRAFT PLANNED PO PER SUPPLIER AND WAREHOUSE.
+            {convertGroups.length > 0 ? (
+              <>
+                {" "}
+                {convertGroups.map((group) => (
+                  <span key={`${group.supplier}|${group.warehouse}`}>
+                    {group.supplier} · {group.warehouse} ({group.count} LINE
+                    {group.count === 1 ? "" : "S"});{" "}
+                  </span>
+                ))}
+              </>
+            ) : null}
+          </>
+        }
+        confirmLabel="[ CONVERT ]"
+        busyLabel="[ CONVERTING ... ]"
+        busy={convert.isPending}
+        error={convertError}
+        onConfirm={() => convert.mutate()}
+        onClose={() => {
+          if (!convert.isPending) {
+            setConvertOpen(false);
+            setConvertError(null);
           }
         }}
       />

@@ -53,6 +53,7 @@ import { Route as AppMasterDataWarehousesRouteImport } from './routes/_app/maste
 import { Route as AppPlanningIndexRouteImport } from './routes/_app/planning.index'
 import { Route as AppPlanningAccuracyRouteImport } from './routes/_app/planning.accuracy'
 import { Route as AppPlanningForecastsRouteImport } from './routes/_app/planning.forecasts'
+import { Route as AppPlanningPlannedPosRouteImport } from './routes/_app/planning.planned-pos'
 import { Route as AppPlanningSuggestionsRouteImport } from './routes/_app/planning.suggestions'
 import { Route as AppPurchasingGoodsReceiptsRouteImport } from './routes/_app/purchasing/goods-receipts'
 import { Route as AppPurchasingPurchaseInvoicesRouteImport } from './routes/_app/purchasing/purchase-invoices'
@@ -143,6 +144,9 @@ import { Route as AppMasterDataUomsNewRouteImport } from './routes/_app/master-d
 import { Route as AppMasterDataWarehousesIndexRouteImport } from './routes/_app/master-data/warehouses.index'
 import { Route as AppMasterDataWarehousesWarehouseIdRouteImport } from './routes/_app/master-data/warehouses.$warehouseId'
 import { Route as AppMasterDataWarehousesNewRouteImport } from './routes/_app/master-data/warehouses.new'
+import { Route as AppPlanningPlannedPosIndexRouteImport } from './routes/_app/planning.planned-pos.index'
+import { Route as AppPlanningPlannedPosPlannedPoIdRouteImport } from './routes/_app/planning.planned-pos.$plannedPoId'
+import { Route as AppPlanningPlannedPosNewRouteImport } from './routes/_app/planning.planned-pos.new'
 import { Route as AppPurchasingGoodsReceiptsIndexRouteImport } from './routes/_app/purchasing/goods-receipts.index'
 import { Route as AppPurchasingGoodsReceiptsGoodsReceiptIdRouteImport } from './routes/_app/purchasing/goods-receipts.$goodsReceiptId'
 import { Route as AppPurchasingGoodsReceiptsNewRouteImport } from './routes/_app/purchasing/goods-receipts.new'
@@ -415,6 +419,11 @@ const AppPlanningAccuracyRoute = AppPlanningAccuracyRouteImport.update({
 const AppPlanningForecastsRoute = AppPlanningForecastsRouteImport.update({
   id: '/forecasts',
   path: '/forecasts',
+  getParentRoute: () => AppPlanningRoute,
+} as any)
+const AppPlanningPlannedPosRoute = AppPlanningPlannedPosRouteImport.update({
+  id: '/planned-pos',
+  path: '/planned-pos',
   getParentRoute: () => AppPlanningRoute,
 } as any)
 const AppPlanningSuggestionsRoute = AppPlanningSuggestionsRouteImport.update({
@@ -923,6 +932,24 @@ const AppMasterDataWarehousesNewRoute =
     path: '/new',
     getParentRoute: () => AppMasterDataWarehousesRoute,
   } as any)
+const AppPlanningPlannedPosIndexRoute =
+  AppPlanningPlannedPosIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AppPlanningPlannedPosRoute,
+  } as any)
+const AppPlanningPlannedPosPlannedPoIdRoute =
+  AppPlanningPlannedPosPlannedPoIdRouteImport.update({
+    id: '/$plannedPoId',
+    path: '/$plannedPoId',
+    getParentRoute: () => AppPlanningPlannedPosRoute,
+  } as any)
+const AppPlanningPlannedPosNewRoute =
+  AppPlanningPlannedPosNewRouteImport.update({
+    id: '/new',
+    path: '/new',
+    getParentRoute: () => AppPlanningPlannedPosRoute,
+  } as any)
 const AppPurchasingGoodsReceiptsIndexRoute =
   AppPurchasingGoodsReceiptsIndexRouteImport.update({
     id: '/',
@@ -1251,6 +1278,7 @@ export interface FileRoutesByFullPath {
   '/master-data/warehouses': typeof AppMasterDataWarehousesRouteWithChildren
   '/planning/accuracy': typeof AppPlanningAccuracyRoute
   '/planning/forecasts': typeof AppPlanningForecastsRoute
+  '/planning/planned-pos': typeof AppPlanningPlannedPosRouteWithChildren
   '/planning/suggestions': typeof AppPlanningSuggestionsRoute
   '/purchasing/goods-receipts': typeof AppPurchasingGoodsReceiptsRouteWithChildren
   '/purchasing/purchase-invoices': typeof AppPurchasingPurchaseInvoicesRouteWithChildren
@@ -1318,6 +1346,8 @@ export interface FileRoutesByFullPath {
   '/master-data/uoms/new': typeof AppMasterDataUomsNewRoute
   '/master-data/warehouses/$warehouseId': typeof AppMasterDataWarehousesWarehouseIdRoute
   '/master-data/warehouses/new': typeof AppMasterDataWarehousesNewRoute
+  '/planning/planned-pos/$plannedPoId': typeof AppPlanningPlannedPosPlannedPoIdRoute
+  '/planning/planned-pos/new': typeof AppPlanningPlannedPosNewRoute
   '/purchasing/goods-receipts/$goodsReceiptId': typeof AppPurchasingGoodsReceiptsGoodsReceiptIdRoute
   '/purchasing/goods-receipts/new': typeof AppPurchasingGoodsReceiptsNewRoute
   '/purchasing/purchase-invoices/$purchaseInvoiceId': typeof AppPurchasingPurchaseInvoicesPurchaseInvoiceIdRoute
@@ -1369,6 +1399,7 @@ export interface FileRoutesByFullPath {
   '/master-data/suppliers/': typeof AppMasterDataSuppliersIndexRoute
   '/master-data/uoms/': typeof AppMasterDataUomsIndexRoute
   '/master-data/warehouses/': typeof AppMasterDataWarehousesIndexRoute
+  '/planning/planned-pos/': typeof AppPlanningPlannedPosIndexRoute
   '/purchasing/goods-receipts/': typeof AppPurchasingGoodsReceiptsIndexRoute
   '/purchasing/purchase-invoices/': typeof AppPurchasingPurchaseInvoicesIndexRoute
   '/purchasing/purchase-orders/': typeof AppPurchasingPurchaseOrdersIndexRoute
@@ -1459,6 +1490,8 @@ export interface FileRoutesByTo {
   '/master-data/uoms/new': typeof AppMasterDataUomsNewRoute
   '/master-data/warehouses/$warehouseId': typeof AppMasterDataWarehousesWarehouseIdRoute
   '/master-data/warehouses/new': typeof AppMasterDataWarehousesNewRoute
+  '/planning/planned-pos/$plannedPoId': typeof AppPlanningPlannedPosPlannedPoIdRoute
+  '/planning/planned-pos/new': typeof AppPlanningPlannedPosNewRoute
   '/purchasing/goods-receipts/$goodsReceiptId': typeof AppPurchasingGoodsReceiptsGoodsReceiptIdRoute
   '/purchasing/goods-receipts/new': typeof AppPurchasingGoodsReceiptsNewRoute
   '/purchasing/purchase-invoices/$purchaseInvoiceId': typeof AppPurchasingPurchaseInvoicesPurchaseInvoiceIdRoute
@@ -1510,6 +1543,7 @@ export interface FileRoutesByTo {
   '/master-data/suppliers': typeof AppMasterDataSuppliersIndexRoute
   '/master-data/uoms': typeof AppMasterDataUomsIndexRoute
   '/master-data/warehouses': typeof AppMasterDataWarehousesIndexRoute
+  '/planning/planned-pos': typeof AppPlanningPlannedPosIndexRoute
   '/purchasing/goods-receipts': typeof AppPurchasingGoodsReceiptsIndexRoute
   '/purchasing/purchase-invoices': typeof AppPurchasingPurchaseInvoicesIndexRoute
   '/purchasing/purchase-orders': typeof AppPurchasingPurchaseOrdersIndexRoute
@@ -1577,6 +1611,7 @@ export interface FileRoutesById {
   '/_app/master-data/warehouses': typeof AppMasterDataWarehousesRouteWithChildren
   '/_app/planning/accuracy': typeof AppPlanningAccuracyRoute
   '/_app/planning/forecasts': typeof AppPlanningForecastsRoute
+  '/_app/planning/planned-pos': typeof AppPlanningPlannedPosRouteWithChildren
   '/_app/planning/suggestions': typeof AppPlanningSuggestionsRoute
   '/_app/purchasing/goods-receipts': typeof AppPurchasingGoodsReceiptsRouteWithChildren
   '/_app/purchasing/purchase-invoices': typeof AppPurchasingPurchaseInvoicesRouteWithChildren
@@ -1644,6 +1679,8 @@ export interface FileRoutesById {
   '/_app/master-data/uoms/new': typeof AppMasterDataUomsNewRoute
   '/_app/master-data/warehouses/$warehouseId': typeof AppMasterDataWarehousesWarehouseIdRoute
   '/_app/master-data/warehouses/new': typeof AppMasterDataWarehousesNewRoute
+  '/_app/planning/planned-pos/$plannedPoId': typeof AppPlanningPlannedPosPlannedPoIdRoute
+  '/_app/planning/planned-pos/new': typeof AppPlanningPlannedPosNewRoute
   '/_app/purchasing/goods-receipts/$goodsReceiptId': typeof AppPurchasingGoodsReceiptsGoodsReceiptIdRoute
   '/_app/purchasing/goods-receipts/new': typeof AppPurchasingGoodsReceiptsNewRoute
   '/_app/purchasing/purchase-invoices/$purchaseInvoiceId': typeof AppPurchasingPurchaseInvoicesPurchaseInvoiceIdRoute
@@ -1695,6 +1732,7 @@ export interface FileRoutesById {
   '/_app/master-data/suppliers/': typeof AppMasterDataSuppliersIndexRoute
   '/_app/master-data/uoms/': typeof AppMasterDataUomsIndexRoute
   '/_app/master-data/warehouses/': typeof AppMasterDataWarehousesIndexRoute
+  '/_app/planning/planned-pos/': typeof AppPlanningPlannedPosIndexRoute
   '/_app/purchasing/goods-receipts/': typeof AppPurchasingGoodsReceiptsIndexRoute
   '/_app/purchasing/purchase-invoices/': typeof AppPurchasingPurchaseInvoicesIndexRoute
   '/_app/purchasing/purchase-orders/': typeof AppPurchasingPurchaseOrdersIndexRoute
@@ -1762,6 +1800,7 @@ export interface FileRouteTypes {
     | '/master-data/warehouses'
     | '/planning/accuracy'
     | '/planning/forecasts'
+    | '/planning/planned-pos'
     | '/planning/suggestions'
     | '/purchasing/goods-receipts'
     | '/purchasing/purchase-invoices'
@@ -1829,6 +1868,8 @@ export interface FileRouteTypes {
     | '/master-data/uoms/new'
     | '/master-data/warehouses/$warehouseId'
     | '/master-data/warehouses/new'
+    | '/planning/planned-pos/$plannedPoId'
+    | '/planning/planned-pos/new'
     | '/purchasing/goods-receipts/$goodsReceiptId'
     | '/purchasing/goods-receipts/new'
     | '/purchasing/purchase-invoices/$purchaseInvoiceId'
@@ -1880,6 +1921,7 @@ export interface FileRouteTypes {
     | '/master-data/suppliers/'
     | '/master-data/uoms/'
     | '/master-data/warehouses/'
+    | '/planning/planned-pos/'
     | '/purchasing/goods-receipts/'
     | '/purchasing/purchase-invoices/'
     | '/purchasing/purchase-orders/'
@@ -1970,6 +2012,8 @@ export interface FileRouteTypes {
     | '/master-data/uoms/new'
     | '/master-data/warehouses/$warehouseId'
     | '/master-data/warehouses/new'
+    | '/planning/planned-pos/$plannedPoId'
+    | '/planning/planned-pos/new'
     | '/purchasing/goods-receipts/$goodsReceiptId'
     | '/purchasing/goods-receipts/new'
     | '/purchasing/purchase-invoices/$purchaseInvoiceId'
@@ -2021,6 +2065,7 @@ export interface FileRouteTypes {
     | '/master-data/suppliers'
     | '/master-data/uoms'
     | '/master-data/warehouses'
+    | '/planning/planned-pos'
     | '/purchasing/goods-receipts'
     | '/purchasing/purchase-invoices'
     | '/purchasing/purchase-orders'
@@ -2087,6 +2132,7 @@ export interface FileRouteTypes {
     | '/_app/master-data/warehouses'
     | '/_app/planning/accuracy'
     | '/_app/planning/forecasts'
+    | '/_app/planning/planned-pos'
     | '/_app/planning/suggestions'
     | '/_app/purchasing/goods-receipts'
     | '/_app/purchasing/purchase-invoices'
@@ -2154,6 +2200,8 @@ export interface FileRouteTypes {
     | '/_app/master-data/uoms/new'
     | '/_app/master-data/warehouses/$warehouseId'
     | '/_app/master-data/warehouses/new'
+    | '/_app/planning/planned-pos/$plannedPoId'
+    | '/_app/planning/planned-pos/new'
     | '/_app/purchasing/goods-receipts/$goodsReceiptId'
     | '/_app/purchasing/goods-receipts/new'
     | '/_app/purchasing/purchase-invoices/$purchaseInvoiceId'
@@ -2205,6 +2253,7 @@ export interface FileRouteTypes {
     | '/_app/master-data/suppliers/'
     | '/_app/master-data/uoms/'
     | '/_app/master-data/warehouses/'
+    | '/_app/planning/planned-pos/'
     | '/_app/purchasing/goods-receipts/'
     | '/_app/purchasing/purchase-invoices/'
     | '/_app/purchasing/purchase-orders/'
@@ -2543,6 +2592,13 @@ declare module '@tanstack/react-router' {
       path: '/forecasts'
       fullPath: '/planning/forecasts'
       preLoaderRoute: typeof AppPlanningForecastsRouteImport
+      parentRoute: typeof AppPlanningRoute
+    }
+    '/_app/planning/planned-pos': {
+      id: '/_app/planning/planned-pos'
+      path: '/planned-pos'
+      fullPath: '/planning/planned-pos'
+      preLoaderRoute: typeof AppPlanningPlannedPosRouteImport
       parentRoute: typeof AppPlanningRoute
     }
     '/_app/planning/suggestions': {
@@ -3175,6 +3231,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppMasterDataWarehousesNewRouteImport
       parentRoute: typeof AppMasterDataWarehousesRoute
     }
+    '/_app/planning/planned-pos/': {
+      id: '/_app/planning/planned-pos/'
+      path: '/'
+      fullPath: '/planning/planned-pos/'
+      preLoaderRoute: typeof AppPlanningPlannedPosIndexRouteImport
+      parentRoute: typeof AppPlanningPlannedPosRoute
+    }
+    '/_app/planning/planned-pos/$plannedPoId': {
+      id: '/_app/planning/planned-pos/$plannedPoId'
+      path: '/$plannedPoId'
+      fullPath: '/planning/planned-pos/$plannedPoId'
+      preLoaderRoute: typeof AppPlanningPlannedPosPlannedPoIdRouteImport
+      parentRoute: typeof AppPlanningPlannedPosRoute
+    }
+    '/_app/planning/planned-pos/new': {
+      id: '/_app/planning/planned-pos/new'
+      path: '/new'
+      fullPath: '/planning/planned-pos/new'
+      preLoaderRoute: typeof AppPlanningPlannedPosNewRouteImport
+      parentRoute: typeof AppPlanningPlannedPosRoute
+    }
     '/_app/purchasing/goods-receipts/': {
       id: '/_app/purchasing/goods-receipts/'
       path: '/'
@@ -3514,9 +3591,27 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AppPlanningPlannedPosRouteChildren {
+  AppPlanningPlannedPosPlannedPoIdRoute: typeof AppPlanningPlannedPosPlannedPoIdRoute
+  AppPlanningPlannedPosNewRoute: typeof AppPlanningPlannedPosNewRoute
+  AppPlanningPlannedPosIndexRoute: typeof AppPlanningPlannedPosIndexRoute
+}
+
+const AppPlanningPlannedPosRouteChildren: AppPlanningPlannedPosRouteChildren = {
+  AppPlanningPlannedPosPlannedPoIdRoute: AppPlanningPlannedPosPlannedPoIdRoute,
+  AppPlanningPlannedPosNewRoute: AppPlanningPlannedPosNewRoute,
+  AppPlanningPlannedPosIndexRoute: AppPlanningPlannedPosIndexRoute,
+}
+
+const AppPlanningPlannedPosRouteWithChildren =
+  AppPlanningPlannedPosRoute._addFileChildren(
+    AppPlanningPlannedPosRouteChildren,
+  )
+
 interface AppPlanningRouteChildren {
   AppPlanningAccuracyRoute: typeof AppPlanningAccuracyRoute
   AppPlanningForecastsRoute: typeof AppPlanningForecastsRoute
+  AppPlanningPlannedPosRoute: typeof AppPlanningPlannedPosRouteWithChildren
   AppPlanningSuggestionsRoute: typeof AppPlanningSuggestionsRoute
   AppPlanningIndexRoute: typeof AppPlanningIndexRoute
 }
@@ -3524,6 +3619,7 @@ interface AppPlanningRouteChildren {
 const AppPlanningRouteChildren: AppPlanningRouteChildren = {
   AppPlanningAccuracyRoute: AppPlanningAccuracyRoute,
   AppPlanningForecastsRoute: AppPlanningForecastsRoute,
+  AppPlanningPlannedPosRoute: AppPlanningPlannedPosRouteWithChildren,
   AppPlanningSuggestionsRoute: AppPlanningSuggestionsRoute,
   AppPlanningIndexRoute: AppPlanningIndexRoute,
 }

@@ -24,6 +24,14 @@ export interface DataTableProps<T> {
   selectable?: boolean;
   selectedKeys?: readonly string[];
   onSelectionChange?: (keys: string[]) => void;
+  /**
+   * Rows that cannot be selected (default: every row). Non-selectable rows
+   * render a disabled checkbox and are excluded from toggle-all and from
+   * the all-selected calculation.
+   */
+  isRowSelectable?: (row: T) => boolean;
+  /** Optional `title` hint for a row's checkbox (e.g. why it is disabled). */
+  rowSelectionHint?: (row: T) => string | undefined;
   onRowClick?: (row: T) => void;
   footer?: ReactNode;
 }
@@ -40,13 +48,19 @@ export function DataTable<T>({
   selectable = false,
   selectedKeys = [],
   onSelectionChange,
+  isRowSelectable,
+  rowSelectionHint,
   onRowClick,
   footer,
 }: DataTableProps<T>) {
   const headerCheckbox = useRef<HTMLInputElement>(null);
   const selected = new Set(selectedKeys);
-  const allSelected = rows.length > 0 && rows.every((row) => selected.has(getRowKey(row)));
-  const someSelected = rows.some((row) => selected.has(getRowKey(row)));
+  const rowSelectable = (row: T) => isRowSelectable?.(row) ?? true;
+  const selectableRows = rows.filter((row) => rowSelectable(row));
+  const allSelected =
+    selectableRows.length > 0 &&
+    selectableRows.every((row) => selected.has(getRowKey(row)));
+  const someSelected = selectableRows.some((row) => selected.has(getRowKey(row)));
 
   useEffect(() => {
     if (headerCheckbox.current) {
@@ -59,11 +73,15 @@ export function DataTable<T>({
       return;
     }
     if (allSelected) {
-      onSelectionChange(selectedKeys.filter((key) => !rows.some((row) => getRowKey(row) === key)));
+      onSelectionChange(
+        selectedKeys.filter(
+          (key) => !selectableRows.some((row) => getRowKey(row) === key),
+        ),
+      );
       return;
     }
     const next = new Set(selectedKeys);
-    rows.forEach((row) => next.add(getRowKey(row)));
+    selectableRows.forEach((row) => next.add(getRowKey(row)));
     onSelectionChange([...next]);
   };
 
@@ -95,6 +113,7 @@ export function DataTable<T>({
                   type="checkbox"
                   aria-label="Select all rows"
                   checked={allSelected}
+                  disabled={selectableRows.length === 0}
                   onChange={toggleAll}
                 />
               </th>
@@ -125,6 +144,7 @@ export function DataTable<T>({
             rows.map((row, index) => {
               const key = getRowKey(row);
               const isSelected = selected.has(key);
+              const selectableRow = rowSelectable(row);
               return (
                 <tr
                   key={key}
@@ -139,7 +159,9 @@ export function DataTable<T>({
                       <input
                         type="checkbox"
                         aria-label={`Select ${key}`}
-                        checked={isSelected}
+                        checked={isSelected && selectableRow}
+                        disabled={!selectableRow}
+                        title={rowSelectionHint?.(row)}
                         onChange={() => toggleRow(key)}
                         onClick={(event) => event.stopPropagation()}
                       />
