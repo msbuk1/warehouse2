@@ -18,6 +18,7 @@ from sqlalchemy import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.db import get_db
+from app.domains.finance.banking.services import seed_banking_defaults
 from app.domains.finance.ledger.service import seed_ledger_defaults
 from app.domains.identity.seed import seed_identity
 from app.tests.identity.conftest import ADMIN_LOGIN, ADMIN_PASSWORD, sign_in
@@ -30,6 +31,7 @@ def ledger_session(platform_engine: Engine) -> Iterator[Session]:
     with Session(platform_engine, expire_on_commit=False) as session:
         seed_identity(session, admin_login=ADMIN_LOGIN, admin_password=ADMIN_PASSWORD)
         seed_ledger_defaults(session)
+        seed_banking_defaults(session)
         session.commit()
         yield session
         session.rollback()

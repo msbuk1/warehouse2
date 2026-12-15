@@ -155,6 +155,13 @@ class Supplier(Base, MasterDataMixin):
         ForeignKey("vat_code.id", ondelete="RESTRICT"),
         nullable=True,
     )
+    # The default company bank account supplier payments settle through
+    # (feature 13, R2R-30) — NOT this supplier's own bank_details above.
+    default_bank_account_id: Mapped[uuid.UUID | None] = mapped_column(
+        PgUUID(as_uuid=True),
+        ForeignKey("bank_account.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
 
     bank_details: Mapped[SupplierBankDetails | None] = relationship(
         back_populates="supplier", uselist=False
@@ -211,6 +218,7 @@ class Supplier(Base, MasterDataMixin):
         ),
         Index("ix_supplier_payment_term_id", "payment_term_id"),
         Index("ix_supplier_vat_code_id", "vat_code_id"),
+        Index("ix_supplier_default_bank_account_id", "default_bank_account_id"),
     )
 
 
@@ -314,6 +322,13 @@ class Customer(Base, MasterDataMixin):
         ForeignKey("vat_code.id", ondelete="RESTRICT"),
         nullable=True,
     )
+    # The default company bank account customer receipts settle through
+    # (feature 13, R2R-30) — NOT this customer's own bank_details above.
+    default_bank_account_id: Mapped[uuid.UUID | None] = mapped_column(
+        PgUUID(as_uuid=True),
+        ForeignKey("bank_account.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
 
     bank_details: Mapped[CustomerBankDetails | None] = relationship(
         back_populates="customer", uselist=False
@@ -368,6 +383,7 @@ class Customer(Base, MasterDataMixin):
         ),
         Index("ix_customer_payment_term_id", "payment_term_id"),
         Index("ix_customer_vat_code_id", "vat_code_id"),
+        Index("ix_customer_default_bank_account_id", "default_bank_account_id"),
         Index("ix_customer_customer_group_id", "customer_group_id"),
         Index("ix_customer_credit_hold", "credit_hold", postgresql_where=text("credit_hold")),
     )

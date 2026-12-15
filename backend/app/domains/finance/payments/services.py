@@ -48,6 +48,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.errors import ConflictError, NotFoundError, UnprocessableError
+from app.domains.finance.banking.models import BankAccount
 from app.domains.finance.dimensions.models import common_dimension_map, dimension_map_key
 from app.domains.finance.dimensions.services import DimensionValidationService
 from app.domains.finance.ledger.determination import (
@@ -92,6 +93,11 @@ register_document_prefix("RECEIPT", "RCT")
 
 _TRANSACTION_TYPE = "PAYMENT"
 
+# Bank-account resolution sources recorded in the posting audit (R2R-30).
+BANK_SOURCE_EXPLICIT = "EXPLICIT"
+BANK_SOURCE_PARTY_DEFAULT = "PARTY_DEFAULT"
+BANK_SOURCE_DETERMINATION = "DETERMINATION"
+
 _PAYMENT_SORT_COLUMNS: dict[str, Any] = {
     "document_number": Payment.document_number,
     "document_date": Payment.document_date,
@@ -116,6 +122,82 @@ def _actor_parts(session: Session, actor: str | ActorContext) -> tuple[str, uuid
     user = session.execute(select(AppUser).where(AppUser.login == login)).scalar_one_or_none()
     user_id: uuid.UUID | None = user.id if user is not None else None
     return login, user_id
+
+
+def _resolve_bank_gl_account(
+    session: Session,
+    determination: AccountDeterminationService,
+    *,
+    explicit_bank_account_id: uuid.UUID | None,
+    party_default_bank_account_id: uuid.UUID | None,
+    on_date: date,
+) -> tuple[Account, uuid.UUID | None, str]:
+    """Resolve the cash-at-bank GL account for a posting (R2R-30, feature 13).
+
+    Order: explicit ``bank_account_id`` -> the party's default company
+    bank account (``supplier``/``customer.default_bank_account_id``,
+    server-side) -> the generic ``BANK`` determination fallback. Once a
+    bank account is chosen (explicitly or by party default) it and its
+    GL are re-validated — bank account active, GL active/non-header/
+    ASSET/non-control via the determination wrapper — and any failure
+    blocks loudly with ``UnprocessableError``: there is deliberately no
+    silent determination fallback for a chosen bank account.
+    """
+
+    chosen_id = (
+        explicit_bank_account_id
+        if explicit_bank_account_id is not None
+        else party_default_bank_account_id
+    )
+    if chosen_id is not None:
+        source = (
+            BANK_SOURCE_EXPLICIT
+            if explicit_bank_account_id is not None
+            else BANK_SOURCE_PARTY_DEFAULT
+        )
+        bank_account = session.get(BankAccount, chosen_id)
+        if bank_account is None:
+            raise UnprocessableError(
+                "bank_account_id does not reference an existing company bank account.",
+                details={
+                    "field": "bank_account_id",
+                    "reason": "bank_account_not_found",
+                    "bank_account_id": str(chosen_id),
+                },
+            )
+        if not bank_account.is_active:
+            raise UnprocessableError(
+                f"Bank account {bank_account.name!r} is inactive and cannot settle this posting.",
+                details={
+                    "field": "bank_account_id",
+                    "reason": "inactive_bank_account",
+                    "bank_account_id": str(bank_account.id),
+                },
+            )
+        try:
+            gl_account = determination.validate_account_for_role(
+                bank_account.gl_account_id, role="BANK"
+            )
+        except UnprocessableError as exc:
+            raise UnprocessableError(
+                exc.message,
+                details={
+                    **(exc.details or {}),
+                    "field": "bank_account_id",
+                    "reason": "bank_gl_account_unusable",
+                    "bank_account_id": str(bank_account.id),
+                },
+            ) from exc
+        return gl_account, bank_account.id, source
+    resolved = determination.resolve(
+        ResolutionContext(
+            transaction_type=_TRANSACTION_TYPE,
+            role="BANK",
+            on_date=on_date,
+        )
+    )
+    assert resolved.account is not None
+    return resolved.account, None, BANK_SOURCE_DETERMINATION
 
 
 def _clean_ref(value: str | None) -> str | None:
@@ -489,6 +571,7 @@ class PaymentService:
         actor: str | ActorContext,
         *,
         supplier_id: uuid.UUID,
+        bank_account_id: uuid.UUID | None = None,
         payment_method_id: uuid.UUID,
         amount: Decimal,
         allocations: builtins.list[AllocationInput] | None = None,
@@ -560,14 +643,14 @@ class PaymentService:
                 on_date=effective_document_date,
             )
         )
-        bank = determination.resolve(
-            ResolutionContext(
-                transaction_type=_TRANSACTION_TYPE,
-                role="BANK",
-                on_date=effective_document_date,
-            )
+        bank_gl, resolved_bank_account_id, bank_source = _resolve_bank_gl_account(
+            self._session,
+            determination,
+            explicit_bank_account_id=bank_account_id,
+            party_default_bank_account_id=supplier.default_bank_account_id,
+            on_date=effective_document_date,
         )
-        assert ap.account is not None and bank.account is not None
+        assert ap.account is not None
 
         number = DocumentNumberService(self._session).next_number(
             "PAYMENT", effective_document_date
@@ -585,7 +668,8 @@ class PaymentService:
             supplier_id=supplier_id,
             payment_method_id=payment_method_id,
             ap_gl_account_id=ap.account.id,
-            bank_gl_account_id=bank.account.id,
+            bank_gl_account_id=bank_gl.id,
+            bank_account_id=resolved_bank_account_id,
             amount=cash_amount,
             allocated_amount=cash_allocated,
             unallocated_amount=unallocated,
@@ -630,7 +714,7 @@ class PaymentService:
         # applicable to its account type (DIM-03).
         dimension_validation = DimensionValidationService(self._session)
         ap_account_type = ap.account.account_type
-        bank_account_type = bank.account.account_type
+        bank_account_type = bank_gl.account_type
         ap_by_key: dict[tuple[tuple[str, str], ...], Decimal] = {}
         bank_by_key: dict[tuple[tuple[str, str], ...], Decimal] = {}
         ap_dimensions_by_key: dict[tuple[tuple[str, str], ...], dict[str, str]] = {}
@@ -676,7 +760,7 @@ class PaymentService:
             line_dimensions = bank_dimensions_by_key[key]
             payment_journal_lines.append(
                 {
-                    "account_id": bank.account.id,
+                    "account_id": bank_gl.id,
                     "debit": ZERO,
                     "credit": bank_by_key[key],
                     "description": description,
@@ -734,7 +818,11 @@ class PaymentService:
                 "accounting_date": resolved_date.accounting_date.isoformat(),
                 "is_late": resolved_date.is_late,
                 "ap_gl_account_id": str(ap.account.id),
-                "bank_gl_account_id": str(bank.account.id),
+                "bank_gl_account_id": str(bank_gl.id),
+                "bank_account_id": (
+                    str(resolved_bank_account_id) if resolved_bank_account_id is not None else None
+                ),
+                "bank_account_source": bank_source,
                 "journal_entry_id": str(journal.id),
                 "party_credit_id": str(credit.id) if credit is not None else None,
                 "allocations": len(prepared),
@@ -768,6 +856,7 @@ class PaymentService:
         actor: str | ActorContext,
         *,
         customer_id: uuid.UUID,
+        bank_account_id: uuid.UUID | None = None,
         payment_method_id: uuid.UUID,
         amount: Decimal,
         allocations: builtins.list[ReceiptAllocationInput] | None = None,
@@ -849,14 +938,14 @@ class PaymentService:
                 on_date=effective_document_date,
             )
         )
-        bank = determination.resolve(
-            ResolutionContext(
-                transaction_type=_TRANSACTION_TYPE,
-                role="BANK",
-                on_date=effective_document_date,
-            )
+        bank_gl, resolved_bank_account_id, bank_source = _resolve_bank_gl_account(
+            self._session,
+            determination,
+            explicit_bank_account_id=bank_account_id,
+            party_default_bank_account_id=customer.default_bank_account_id,
+            on_date=effective_document_date,
         )
-        assert ar.account is not None and bank.account is not None
+        assert ar.account is not None
 
         number = DocumentNumberService(self._session).next_number(
             "RECEIPT", effective_document_date
@@ -874,7 +963,8 @@ class PaymentService:
             customer_id=customer_id,
             payment_method_id=payment_method_id,
             ar_gl_account_id=ar.account.id,
-            bank_gl_account_id=bank.account.id,
+            bank_gl_account_id=bank_gl.id,
+            bank_account_id=resolved_bank_account_id,
             amount=cash_amount,
             allocated_amount=cash_allocated,
             unallocated_amount=unallocated,
@@ -922,7 +1012,7 @@ class PaymentService:
         credit_dimensions_by_key: dict[tuple[tuple[str, str], ...], dict[str, str]] = {}
         bank_dimensions_by_key: dict[tuple[tuple[str, str], ...], dict[str, str]] = {}
         dimension_validation = DimensionValidationService(self._session)
-        bank_account_type = bank.account.account_type
+        bank_account_type = bank_gl.account_type
         ar_account_type_cache: dict[uuid.UUID, str] = {}
 
         def add_receipt_cash(
@@ -969,7 +1059,7 @@ class PaymentService:
             line_dimensions = bank_dimensions_by_key[key]
             journal_lines.append(
                 {
-                    "account_id": bank.account.id,
+                    "account_id": bank_gl.id,
                     "debit": bank_by_key[key],
                     "credit": ZERO,
                     "description": description,
@@ -1038,7 +1128,11 @@ class PaymentService:
                 "accounting_date": resolved_date.accounting_date.isoformat(),
                 "is_late": resolved_date.is_late,
                 "ar_gl_account_id": str(ar.account.id),
-                "bank_gl_account_id": str(bank.account.id),
+                "bank_gl_account_id": str(bank_gl.id),
+                "bank_account_id": (
+                    str(resolved_bank_account_id) if resolved_bank_account_id is not None else None
+                ),
+                "bank_account_source": bank_source,
                 "journal_entry_id": str(journal.id),
                 "party_credit_id": str(credit.id) if credit is not None else None,
                 "allocations": len(prepared),

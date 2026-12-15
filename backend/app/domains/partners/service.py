@@ -24,6 +24,7 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, NotFoundError, UnprocessableError
 from app.core.field_crypto import FieldCipher
+from app.domains.finance.banking.models import BankAccount
 from app.domains.finance.ledger.determination import UNSET, _Unset
 from app.domains.finance.ledger.models import VatCode
 from app.domains.identity.context import ActorContext
@@ -175,6 +176,28 @@ def _country_code(value: str) -> str:
 def _require_vat_code(session: Session, vat_code_id: uuid.UUID | None) -> None:
     if vat_code_id is not None and session.get(VatCode, vat_code_id) is None:
         raise UnprocessableError("VAT code does not exist.", details={"field": "vat_code_id"})
+
+
+def _require_default_bank_account(session: Session, bank_account_id: uuid.UUID | None) -> None:
+    """Validate a party's default company bank account at set time (R2R-30).
+
+    The row must exist and be active; the GL re-validation happens again
+    at posting time in the payment service.
+    """
+
+    if bank_account_id is None:
+        return
+    account = session.get(BankAccount, bank_account_id)
+    if account is None:
+        raise UnprocessableError(
+            "Default company bank account does not exist.",
+            details={"field": "default_bank_account_id"},
+        )
+    if not account.is_active:
+        raise UnprocessableError(
+            "Default company bank account is inactive.",
+            details={"field": "default_bank_account_id"},
+        )
 
 
 def _credit_limit(value: Decimal | int | str, *, field: str = "credit_limit") -> Decimal:
@@ -854,6 +877,7 @@ class SupplierService:
         postcode: str | None = None,
         country_code: str | None = None,
         vat_code_id: uuid.UUID | None = None,
+        default_bank_account_id: uuid.UUID | None = None,
         is_active: bool = True,
         request_id: str | None = None,
     ) -> Supplier:
@@ -861,6 +885,7 @@ class SupplierService:
         clean_name = _text(name, field="name", max_length=200)
         self._require_payment_term(payment_term_id)
         _require_vat_code(self._session, vat_code_id)
+        _require_default_bank_account(self._session, default_bank_account_id)
         clean_lead = self._validate_lead_time(lead_time_days)
         if self.get_by_code(normalised) is not None:
             raise ConflictError(
@@ -885,6 +910,7 @@ class SupplierService:
             postcode=_optional_text(postcode, field="postcode", max_length=20),
             country_code=_country_code(country_code) if country_code is not None else None,
             vat_code_id=vat_code_id,
+            default_bank_account_id=default_bank_account_id,
             is_active=is_active,
             created_by=actor,
             updated_by=actor,
@@ -923,6 +949,7 @@ class SupplierService:
         postcode: str | None = None,
         country_code: str | None = None,
         vat_code_id: uuid.UUID | None = None,
+        default_bank_account_id: uuid.UUID | _Unset | None = UNSET,
         is_active: bool | None = None,
         request_id: str | None = None,
     ) -> Supplier:
@@ -967,6 +994,9 @@ class SupplierService:
         if vat_code_id is not None:
             _require_vat_code(self._session, vat_code_id)
             supplier.vat_code_id = vat_code_id
+        if not isinstance(default_bank_account_id, _Unset):
+            _require_default_bank_account(self._session, default_bank_account_id)
+            supplier.default_bank_account_id = default_bank_account_id
         if is_active is not None:
             supplier.is_active = is_active
         supplier.version += 1
@@ -1036,6 +1066,7 @@ class SupplierService:
             "postcode": supplier.postcode,
             "country_code": supplier.country_code,
             "vat_code_id": supplier.vat_code_id,
+            "default_bank_account_id": supplier.default_bank_account_id,
             "is_active": supplier.is_active,
             "version": supplier.version,
         }
@@ -1150,6 +1181,7 @@ class CustomerService:
         postcode: str | None = None,
         country_code: str | None = None,
         vat_code_id: uuid.UUID | None = None,
+        default_bank_account_id: uuid.UUID | None = None,
         is_active: bool = True,
         request_id: str | None = None,
     ) -> Customer:
@@ -1158,6 +1190,7 @@ class CustomerService:
         self._require_payment_term(payment_term_id)
         self._require_customer_group(customer_group_id)
         _require_vat_code(self._session, vat_code_id)
+        _require_default_bank_account(self._session, default_bank_account_id)
         if self.get_by_code(normalised) is not None:
             raise ConflictError(
                 f"Customer code {normalised!r} already exists.", details={"field": "code"}
@@ -1184,6 +1217,7 @@ class CustomerService:
             postcode=_optional_text(postcode, field="postcode", max_length=20),
             country_code=_country_code(country_code) if country_code is not None else None,
             vat_code_id=vat_code_id,
+            default_bank_account_id=default_bank_account_id,
             is_active=is_active,
             created_by=actor,
             updated_by=actor,
@@ -1225,6 +1259,7 @@ class CustomerService:
         postcode: str | None = None,
         country_code: str | None = None,
         vat_code_id: uuid.UUID | None = None,
+        default_bank_account_id: uuid.UUID | _Unset | None = UNSET,
         is_active: bool | None = None,
         request_id: str | None = None,
     ) -> Customer:
@@ -1276,6 +1311,9 @@ class CustomerService:
         if vat_code_id is not None:
             _require_vat_code(self._session, vat_code_id)
             customer.vat_code_id = vat_code_id
+        if not isinstance(default_bank_account_id, _Unset):
+            _require_default_bank_account(self._session, default_bank_account_id)
+            customer.default_bank_account_id = default_bank_account_id
         if is_active is not None:
             customer.is_active = is_active
         customer.version += 1
@@ -1412,6 +1450,7 @@ class CustomerService:
             "postcode": customer.postcode,
             "country_code": customer.country_code,
             "vat_code_id": customer.vat_code_id,
+            "default_bank_account_id": customer.default_bank_account_id,
             "is_active": customer.is_active,
             "version": customer.version,
         }

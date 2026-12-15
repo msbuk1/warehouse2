@@ -13,6 +13,7 @@ from app.domains.catalog.routes import (
 )
 from app.domains.charges.routes import router as charge_definitions_router
 from app.domains.documents.routes import router as documents_design_router
+from app.domains.finance.banking.routes import router as bank_accounts_router
 from app.domains.finance.dimensions.routes import (
     dimension_defaults_router,
     dimensions_router,
@@ -121,6 +122,7 @@ router.include_router(receiving_discrepancies_router)
 router.include_router(purchase_invoices_router)
 router.include_router(payments_router)
 router.include_router(party_credits_router)
+router.include_router(bank_accounts_router)
 router.include_router(purchase_returns_router)
 router.include_router(supplier_performance_router)
 router.include_router(price_lists_router)

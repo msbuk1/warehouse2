@@ -814,6 +814,47 @@ PERMISSION_CATALOGUE: tuple[PermissionDefinition, ...] = (
         "Reverse customer receipts",
         "Reverse a posted customer receipt with a linked reversal journal.",
     ),
+    # Company bank accounts and reconciliation (feature 13, R2R-30/35/36/37).
+    # accounting:bank:view is also granted to OPERATIONS (masked list for
+    # the payment picker); the reveal scope is sensitive (MFA) and withheld
+    # from break-glass below. Statement import and reconciliation running
+    # land with chunk 2 under the reconciliation scopes.
+    PermissionDefinition(
+        "accounting:bank:view",
+        "accounting",
+        "View bank accounts",
+        "Read company bank accounts (masked unless the reveal scope is held).",
+    ),
+    PermissionDefinition(
+        "accounting:bank:edit",
+        "accounting",
+        "Manage bank accounts",
+        "Create and update company bank accounts.",
+    ),
+    PermissionDefinition(
+        "accounting:bank:reveal",
+        "accounting",
+        "Reveal bank account details",
+        "Read full company bank account numbers and sort codes (audited).",
+    ),
+    PermissionDefinition(
+        "accounting:reconciliation:view",
+        "accounting",
+        "View reconciliations",
+        "Read bank transactions and reconciliations.",
+    ),
+    PermissionDefinition(
+        "accounting:reconciliation:run",
+        "accounting",
+        "Run reconciliations",
+        "Import statements and match bank transactions.",
+    ),
+    PermissionDefinition(
+        "accounting:reconciliation:finalise",
+        "accounting",
+        "Finalise reconciliations",
+        "Finalise a bank reconciliation, locking its matched lines.",
+    ),
 )
 
 # Scopes that may change access, money configuration or bank details. A session
@@ -832,6 +873,7 @@ SENSITIVE_PERMISSION_PREFIXES: tuple[str, ...] = (
     "accounting:settings:edit",
     "accounting:fiscalyear:close",
     "partners:banking:",
+    "accounting:bank:reveal",
     "system:admin",
 )
 
@@ -862,6 +904,7 @@ BREAK_GLASS_WITHHELD_PERMISSIONS: frozenset[str] = frozenset(
         "sales:order:approve",
         "purchasing:planned_po:release",
         "inventory:count:approve",
+        "accounting:bank:reveal",
         "system:admin",
     }
 )
@@ -957,6 +1000,12 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "finance:receipt:view",
             "finance:receipt:post",
             "finance:receipt:reverse",
+            "accounting:bank:view",
+            "accounting:bank:edit",
+            "accounting:bank:reveal",
+            "accounting:reconciliation:view",
+            "accounting:reconciliation:run",
+            "accounting:reconciliation:finalise",
             "reports:view",
         }
     ),
@@ -1039,6 +1088,9 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "partners:payment-term:edit",
             "partners:payment-method:view",
             "partners:payment-method:edit",
+            # Masked bank-account list only, for the payment picker (feature
+            # 13): no edit, no reveal, no reconciliation scopes.
+            "accounting:bank:view",
             "reports:view",
         }
     ),
@@ -1138,6 +1190,8 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "accounting:settings:view",
             "accounting:vat:view",
             "accounting:determination:view",
+            "accounting:bank:view",
+            "accounting:reconciliation:view",
             "reports:view",
         }
     ),
@@ -1198,7 +1252,7 @@ ROLE_DEFINITIONS: tuple[dict[str, object], ...] = (
 
 ROLE_PERMISSION_BUNDLES: dict[str, frozenset[str]] = _ROLE_PERMISSIONS
 
-PERMISSION_CATALOGUE_VERSION = "2026-12-13.7"
+PERMISSION_CATALOGUE_VERSION = "2026-12-13.8"
 
 assert {definition.code for definition in PERMISSION_CATALOGUE} >= BREAK_GLASS_WITHHELD_PERMISSIONS
 

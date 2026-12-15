@@ -167,6 +167,9 @@ ROLE_METADATA: dict[str, RoleMetadata] = {
     # feature 13 owns company bank accounts, so until then this role carries
     # the single company-default bank account (seeded to system account 1100).
     "BANK": RoleMetadata(frozenset({"ASSET"}), False, frozenset()),
+    # Bank interest received (feature 13, R2R-37): revenue side of the
+    # interest posting, seeded to system account 4110.
+    "BANK_INTEREST_INCOME": RoleMetadata(frozenset({"REVENUE"}), False, frozenset()),
     "INTEREST": RoleMetadata(frozenset({"EXPENSE"}), False, frozenset()),
     "WRITE_OFF": RoleMetadata(frozenset({"EXPENSE"}), False, frozenset()),
     "FREIGHT_IN": RoleMetadata(
@@ -209,6 +212,9 @@ GENERIC_DEFAULTS: tuple[tuple[str, str], ...] = (
     ("VAT_INPUT", "2300"),
     ("PURCHASE_PRICE_VARIANCE", "5150"),
     ("BANK", "1100"),
+    ("BANK_CHARGES", "5170"),
+    ("INTEREST", "5170"),
+    ("BANK_INTEREST_INCOME", "4110"),
     ("WRITE_OFF", "5160"),
 )
 
@@ -453,6 +459,19 @@ class AccountDeterminationService:
     def resolve(self, context: ResolutionContext | Mapping[str, Any]) -> ResolvedAccount:
         """Resolve the effective account or raise (GLD-12: no silent fallback)."""
         return self._resolve(_coerce_context(context), raise_on_missing=True)
+
+    def validate_account_for_role(self, account_id: uuid.UUID, role: str = "BANK") -> Account:
+        """Validate an explicitly chosen account against a role (feature 13).
+
+        Public wrapper over the private usable-account checks (exists,
+        active, non-header, account-type and control-flag) so callers that
+        hold an explicit account id — a company bank account's GL account
+        (R2R-30) — validate through the one path instead of duplicating
+        the four checks. Raises ``UnprocessableError`` on any failure.
+        """
+
+        clean_role = self._validate_role(role)
+        return self._require_usable_account(account_id, clean_role)
 
     def effective_for(self, context: ResolutionContext | Mapping[str, Any]) -> ResolvedAccount:
         """Read-side wrapper for master-record panels (GLD-03).

@@ -167,6 +167,11 @@ class SupplierOut(BaseModel):
     postcode: str | None
     country_code: str | None
     vat_code_id: uuid.UUID | None
+    # Default company bank account for supplier payments (feature 13,
+    # R2R-30) — not this supplier's own bank details below.
+    default_bank_account_id: uuid.UUID | None = Field(
+        default=None, description="Default company bank account"
+    )
     has_bank_details: bool = False
     account_number_masked: str | None = None
     version: int
@@ -195,6 +200,9 @@ class SupplierCreateRequest(BaseModel):
     postcode: str | None = _POSTCODE
     country_code: str | None = _COUNTRY_CODE
     vat_code_id: uuid.UUID | None = None
+    default_bank_account_id: uuid.UUID | None = Field(
+        default=None, description="Default company bank account"
+    )
     is_active: bool = True
 
 
@@ -217,6 +225,10 @@ class SupplierUpdateRequest(BaseModel):
     postcode: str | None = _POSTCODE
     country_code: str | None = _COUNTRY_CODE
     vat_code_id: uuid.UUID | None = None
+    # Supplied-null clears the default company bank account; omitted leaves it.
+    default_bank_account_id: uuid.UUID | None = Field(
+        default=None, description="Default company bank account"
+    )
     is_active: bool | None = None
 
 
@@ -284,6 +296,11 @@ class CustomerOut(BaseModel):
     postcode: str | None
     country_code: str | None
     vat_code_id: uuid.UUID | None
+    # Default company bank account for customer receipts (feature 13,
+    # R2R-30) — not this customer's own bank details below.
+    default_bank_account_id: uuid.UUID | None = Field(
+        default=None, description="Default company bank account"
+    )
     has_bank_details: bool = False
     account_number_masked: str | None = None
     version: int
@@ -315,6 +332,9 @@ class CustomerCreateRequest(BaseModel):
     postcode: str | None = _POSTCODE
     country_code: str | None = _COUNTRY_CODE
     vat_code_id: uuid.UUID | None = None
+    default_bank_account_id: uuid.UUID | None = Field(
+        default=None, description="Default company bank account"
+    )
     is_active: bool = True
 
 
@@ -340,4 +360,8 @@ class CustomerUpdateRequest(BaseModel):
     postcode: str | None = _POSTCODE
     country_code: str | None = _COUNTRY_CODE
     vat_code_id: uuid.UUID | None = None
+    # Supplied-null clears the default company bank account; omitted leaves it.
+    default_bank_account_id: uuid.UUID | None = Field(
+        default=None, description="Default company bank account"
+    )
     is_active: bool | None = None

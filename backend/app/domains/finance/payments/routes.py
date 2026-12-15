@@ -130,6 +130,7 @@ def _detail_out(payment: Payment, session: Session) -> PaymentOut:
         ap_gl_account_id=payment.ap_gl_account_id,
         ar_gl_account_id=payment.ar_gl_account_id,
         bank_gl_account_id=payment.bank_gl_account_id,
+        bank_account_id=payment.bank_account_id,
         amount=payment.amount,
         allocated_amount=payment.allocated_amount,
         unallocated_amount=payment.unallocated_amount,
@@ -225,6 +226,7 @@ def create_payment(
         payment = service.post_receipt(
             actor,
             customer_id=payload.customer_id,
+            bank_account_id=payload.bank_account_id,
             payment_method_id=payload.payment_method_id,
             amount=payload.amount,
             document_date=payload.document_date,
@@ -255,6 +257,7 @@ def create_payment(
         payment = service.post(
             actor,
             supplier_id=payload.supplier_id,
+            bank_account_id=payload.bank_account_id,
             payment_method_id=payload.payment_method_id,
             amount=payload.amount,
             document_date=payload.document_date,

@@ -184,6 +184,7 @@ def create_supplier(
         postcode=payload.postcode,
         country_code=payload.country_code,
         vat_code_id=payload.vat_code_id,
+        default_bank_account_id=payload.default_bank_account_id,
         is_active=payload.is_active,
         request_id=request_id(request),
     )
@@ -252,6 +253,11 @@ def update_supplier(
         postcode=payload.postcode,
         country_code=payload.country_code,
         vat_code_id=payload.vat_code_id,
+        default_bank_account_id=(
+            payload.default_bank_account_id
+            if "default_bank_account_id" in payload.model_fields_set
+            else UNSET
+        ),
         is_active=payload.is_active,
         request_id=request_id(request),
     )
@@ -444,6 +450,7 @@ def create_customer(
         postcode=payload.postcode,
         country_code=payload.country_code,
         vat_code_id=payload.vat_code_id,
+        default_bank_account_id=payload.default_bank_account_id,
         is_active=payload.is_active,
         request_id=request_id(request),
     )
@@ -515,6 +522,11 @@ def update_customer(
         postcode=payload.postcode,
         country_code=payload.country_code,
         vat_code_id=payload.vat_code_id,
+        default_bank_account_id=(
+            payload.default_bank_account_id
+            if "default_bank_account_id" in payload.model_fields_set
+            else UNSET
+        ),
         is_active=payload.is_active,
         request_id=request_id(request),
     )

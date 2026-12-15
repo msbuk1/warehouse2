@@ -45,6 +45,10 @@ class PaymentCreateRequest(_StrictModel):
     payment_type: str = "PAYMENT"
     supplier_id: uuid.UUID | None = None
     customer_id: uuid.UUID | None = None
+    # Company bank account to settle through (R2R-30): explicit pick wins,
+    # else the party's default company bank account, else the generic
+    # BANK determination fallback.
+    bank_account_id: uuid.UUID | None = Field(default=None, description="Company bank account")
     payment_method_id: uuid.UUID
     amount: Decimal = Field(gt=0)
     document_date: date | None = None
@@ -109,6 +113,7 @@ class PaymentOut(BaseModel):
     ap_gl_account_id: uuid.UUID | None
     ar_gl_account_id: uuid.UUID | None = None
     bank_gl_account_id: uuid.UUID | None
+    bank_account_id: uuid.UUID | None = None
     amount: Decimal
     allocated_amount: Decimal
     unallocated_amount: Decimal

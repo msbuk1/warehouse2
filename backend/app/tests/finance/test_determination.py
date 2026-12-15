@@ -296,6 +296,7 @@ def test_GLD_02_every_role_has_validated_metadata() -> None:
         "YEAR_END_CLEARING",
         "BANK_CHARGES",
         "BANK",
+        "BANK_INTEREST_INCOME",
         "INTEREST",
         "WRITE_OFF",
         "FREIGHT_IN",
@@ -956,18 +957,19 @@ def test_GLD_11_invalid_account_is_rejected(ledger_session: Session) -> None:
 
 
 def test_GLD_12_missing_account_blocks_posting(ledger_session: Session) -> None:
-    # BANK_CHARGES has no seeded GENERIC default and no settings fallback, so
+    # FREIGHT_OUT has no seeded GENERIC default and no settings fallback, so
     # resolution (which every posting must pass through, GLD-01) is blocked.
+    # (BANK_CHARGES gained a seeded default in feature 13 / migration 0038.)
     with pytest.raises(UnprocessableError) as excinfo:
         _resolve(
             ledger_session,
             transaction_type="MANUAL_JOURNAL",
-            role="BANK_CHARGES",
+            role="FREIGHT_OUT",
         )
     assert "blocked" in str(excinfo.value).lower()
     # The read-side panel wrapper reports UNRESOLVED instead of raising.
     effective = _service(ledger_session).effective_for(
-        ResolutionContext(transaction_type="MANUAL_JOURNAL", role="BANK_CHARGES")
+        ResolutionContext(transaction_type="MANUAL_JOURNAL", role="FREIGHT_OUT")
     )
     assert effective.account is None
     assert effective.source == "UNRESOLVED"

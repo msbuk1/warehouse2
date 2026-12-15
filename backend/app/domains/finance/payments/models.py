@@ -161,6 +161,15 @@ class Payment(Base, TimestampMixin):
         ForeignKey("account.id", ondelete="RESTRICT"),
         nullable=True,
     )
+    # Company bank account this payment settled through (feature 13,
+    # R2R-30): explicit pick, else the party default, else null when the
+    # generic BANK determination fallback carried the posting.
+    # bank_gl_account_id remains the resolved GL snapshot either way.
+    bank_account_id: Mapped[uuid.UUID | None] = mapped_column(
+        PgUUID(as_uuid=True),
+        ForeignKey("bank_account.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
     amount: Mapped[Decimal] = mapped_column(Money, nullable=False)
     # Cash-sourced allocations only; credit-sourced portions draw on
     # PartyCredit rows instead and never count against this amount.
@@ -259,6 +268,7 @@ class Payment(Base, TimestampMixin):
         Index("ix_payment_ap_gl_account_id", "ap_gl_account_id"),
         Index("ix_payment_ar_gl_account_id", "ar_gl_account_id"),
         Index("ix_payment_bank_gl_account_id", "bank_gl_account_id"),
+        Index("ix_payment_bank_account_id", "bank_account_id"),
     )
 
     @property
