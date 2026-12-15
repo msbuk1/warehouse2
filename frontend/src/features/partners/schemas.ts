@@ -148,6 +148,8 @@ function optionalDate(label: string) {
 export const supplierSchema = z.object({
   code: codeField(30),
   name: nameField(),
+  // Feature 13: default company bank account id; "" means none/cleared.
+  defaultBankAccountId: z.string(),
   paymentTermId: z.string(),
   vatRegistrationNumber: optionalText("VAT REGISTRATION NUMBER", 50),
   taxStatus: optionalText("TAX STATUS", 50),
@@ -165,6 +167,8 @@ export type SupplierFormValues = z.infer<typeof supplierSchema>;
 export const customerSchema = z.object({
   code: codeField(30),
   name: nameField(),
+  // Feature 13: default company bank account id; "" means none/cleared.
+  defaultBankAccountId: z.string(),
   paymentTermId: z.string(),
   customerGroupId: z.string(),
   creditLimit: creditLimitField(),

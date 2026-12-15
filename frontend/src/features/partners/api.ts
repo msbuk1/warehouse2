@@ -30,6 +30,8 @@ export interface SupplierOut extends PostalAddressFields {
   code: string;
   name: string;
   is_active: boolean;
+  /** Feature 13: default COMPANY bank account (not the supplier's own bank details). */
+  default_bank_account_id?: string | null;
   payment_term_id: string | null;
   vat_registration_number: string | null;
   tax_status: string | null;
@@ -57,6 +59,8 @@ export interface SupplierCreateInput {
   code: string;
   name: string;
   is_active?: boolean;
+  /** Feature 13: default company bank account id for supplier payments. */
+  default_bank_account_id?: string | null;
   payment_term_id?: string | null;
   vat_registration_number?: string | null;
   tax_status?: string | null;
@@ -76,6 +80,8 @@ export interface SupplierCreateInput {
 export interface SupplierUpdateInput {
   name?: string;
   is_active?: boolean;
+  /** Feature 13: explicit null clears; omitted leaves unchanged (backend UNSET). */
+  default_bank_account_id?: string | null;
   payment_term_id?: string | null;
   vat_registration_number?: string | null;
   tax_status?: string | null;
@@ -97,6 +103,8 @@ export interface CustomerOut extends PostalAddressFields {
   code: string;
   name: string;
   is_active: boolean;
+  /** Feature 13: default COMPANY bank account (not the customer's own bank details). */
+  default_bank_account_id?: string | null;
   payment_term_id: string | null;
   credit_limit: string;
   currency: string;
@@ -119,6 +127,8 @@ export interface CustomerCreateInput {
   code: string;
   name: string;
   is_active?: boolean;
+  /** Feature 13: default company bank account id for customer receipts. */
+  default_bank_account_id?: string | null;
   payment_term_id?: string | null;
   credit_limit: string;
   currency?: string;
@@ -141,6 +151,8 @@ export interface CustomerCreateInput {
 export interface CustomerUpdateInput {
   name?: string;
   is_active?: boolean;
+  /** Feature 13: explicit null clears; omitted leaves unchanged (backend UNSET). */
+  default_bank_account_id?: string | null;
   payment_term_id?: string | null;
   credit_limit?: string;
   currency?: string;

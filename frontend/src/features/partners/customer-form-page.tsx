@@ -16,6 +16,8 @@ import { VatCodePicker } from "@/features/ledger/vat-code-picker";
 import { PostingAccountsPanel } from "@/features/ledger/posting-accounts-panel";
 import { DimensionDefaultsPanel } from "@/features/ledger/dimension-defaults-panel";
 import { PartyDesignSection } from "@/features/documents/party-design-section";
+import { bankAccountsQueryOptions } from "@/features/banking/queries";
+import { Select } from "@/components/ui/select";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { LookupField } from "@/components/ui/lookup-field";
@@ -59,6 +61,7 @@ export interface CustomerFormPageProps {
 const EMPTY_VALUES: CustomerFormValues = {
   code: "",
   name: "",
+  defaultBankAccountId: "",
   paymentTermId: "",
   customerGroupId: "",
   creditLimit: "0.00",
@@ -82,6 +85,7 @@ function toFormValues(customer: CustomerOut): CustomerFormValues {
   return {
     code: customer.code,
     name: customer.name,
+    defaultBankAccountId: customer.default_bank_account_id ?? "",
     paymentTermId: customer.payment_term_id ?? "",
     customerGroupId: customer.customer_group_id ?? "",
     creditLimit: normalizeMoney2dp(customer.credit_limit),
@@ -190,6 +194,10 @@ export function CustomerFormPage({
     ...customerGroupsQueryOptions({ pageSize: 100 }),
     enabled: canViewCustomerGroups,
   });
+  const bankAccountsQuery = useQuery({
+    ...bankAccountsQueryOptions({ pageSize: 100 }),
+    retry: false,
+  });
 
   const {
     register,
@@ -250,6 +258,8 @@ export function CustomerFormPage({
     mutationFn: async (values: CustomerFormValues) => {
       const base = {
         name: values.name,
+        // Feature 13: explicit null clears the default (backend UNSET semantics).
+        default_bank_account_id: values.defaultBankAccountId || null,
         payment_term_id: values.paymentTermId || null,
         credit_limit: normalizeMoney2dp(values.creditLimit),
         credit_hold: values.creditHold,
@@ -632,6 +642,36 @@ export function CustomerFormPage({
                     />
                     <span>{creditHold ? "ON HOLD" : "CLEAR"}</span>
                   </label>
+                </Field>
+                <Field
+                  label="DEFAULT COMPANY BANK ACCOUNT"
+                  htmlFor="customer-default-bank-account"
+                  hint="SETTLES CUSTOMER RECEIPTS WHEN THE ENTRY DOES NOT PICK ONE · CLEARABLE"
+                  error={errors.defaultBankAccountId?.message}
+                >
+                  <Select
+                    id="customer-default-bank-account"
+                    aria-label="Default company bank account"
+                    data-testid="customer-default-bank-account"
+                    disabled={!canEdit}
+                    {...register("defaultBankAccountId")}
+                  >
+                    <option value="">NO DEFAULT BANK ACCOUNT</option>
+                    {(bankAccountsQuery.data?.data ?? []).map((account) => (
+                      <option key={account.id} value={account.id}>
+                        {account.name}
+                      </option>
+                    ))}
+                    {(() => {
+                      const currentId = customer?.default_bank_account_id ?? "";
+                      const known = (bankAccountsQuery.data?.data ?? []).some(
+                        (account) => account.id === currentId,
+                      );
+                      return currentId && !known ? (
+                        <option value={currentId}>{currentId}</option>
+                      ) : null;
+                    })()}
+                  </Select>
                 </Field>
               </div>
             </section>

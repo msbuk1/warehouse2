@@ -8332,6 +8332,204 @@
         }
       }
     },
+    "/api/v1/accounts/{account_id}/balance": {
+      "get": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "Get an account balance as at a date",
+        "operationId": "get_account_balance_api_v1_accounts__account_id__balance_get",
+        "parameters": [
+          {
+            "name": "account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Account Id"
+            }
+          },
+          {
+            "name": "as_at",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As At"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountBalanceOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Account not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accounts/{account_id}/movements": {
+      "get": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "List an account's movement history",
+        "operationId": "list_account_movements_api_v1_accounts__account_id__movements_get",
+        "parameters": [
+          {
+            "name": "account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Account Id"
+            }
+          },
+          {
+            "name": "from_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From Date"
+            }
+          },
+          {
+            "name": "to_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To Date"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Page Size"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Filter"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountMovementsOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Account not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/journals": {
       "get": {
         "tags": [
@@ -13462,7 +13660,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ReconciliationOut"
+                  "$ref": "#/components/schemas/app__domains__inventory__lots__schemas__ReconciliationOut"
                 }
               }
             }
@@ -15947,6 +16145,1226 @@
           },
           "404": {
             "description": "Party credit not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/bank-accounts": {
+      "get": {
+        "tags": [
+          "banking"
+        ],
+        "summary": "List company bank accounts",
+        "operationId": "list_bank_accounts_api_v1_bank_accounts_get",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Search"
+            }
+          },
+          {
+            "name": "is_active",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Is Active"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Page Size"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Filter"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_BankAccountOut_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "banking"
+        ],
+        "summary": "Create a company bank account",
+        "operationId": "create_bank_account_api_v1_bank_accounts_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BankAccountCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankAccountOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/bank-accounts/{bank_account_id}": {
+      "get": {
+        "tags": [
+          "banking"
+        ],
+        "summary": "Get one company bank account",
+        "operationId": "get_bank_account_api_v1_bank_accounts__bank_account_id__get",
+        "parameters": [
+          {
+            "name": "bank_account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Bank Account Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankAccountOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Bank account not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "banking"
+        ],
+        "summary": "Update a company bank account",
+        "operationId": "update_bank_account_api_v1_bank_accounts__bank_account_id__patch",
+        "parameters": [
+          {
+            "name": "bank_account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Bank Account Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BankAccountUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankAccountOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Bank account not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/bank-accounts/{bank_account_id}/reveal": {
+      "post": {
+        "tags": [
+          "banking"
+        ],
+        "summary": "Reveal full bank account details (audited)",
+        "operationId": "reveal_bank_account_api_v1_bank_accounts__bank_account_id__reveal_post",
+        "parameters": [
+          {
+            "name": "bank_account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Bank Account Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankAccountOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Bank account not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/bank-statements/import": {
+      "post": {
+        "tags": [
+          "banking"
+        ],
+        "summary": "Import a bank statement CSV",
+        "operationId": "import_statement_api_v1_bank_statements_import_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_import_statement_api_v1_bank_statements_import_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatementImportOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reconciliations": {
+      "post": {
+        "tags": [
+          "banking"
+        ],
+        "summary": "Create a reconciliation session",
+        "operationId": "create_reconciliation_api_v1_reconciliations_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReconciliationCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/app__domains__finance__banking__schemas__ReconciliationOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "banking"
+        ],
+        "summary": "List reconciliations",
+        "operationId": "list_reconciliations_api_v1_reconciliations_get",
+        "parameters": [
+          {
+            "name": "bank_account_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Bank Account Id"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 20
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Page Size"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Filter"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_ReconciliationOut_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reconciliations/{reconciliation_id}": {
+      "get": {
+        "tags": [
+          "banking"
+        ],
+        "summary": "Get one reconciliation with its bank lines",
+        "operationId": "get_reconciliation_api_v1_reconciliations__reconciliation_id__get",
+        "parameters": [
+          {
+            "name": "reconciliation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Reconciliation Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconciliationDetailOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Reconciliation not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reconciliations/{reconciliation_id}/suggestions": {
+      "get": {
+        "tags": [
+          "banking"
+        ],
+        "summary": "Exact/fuzzy match suggestions for one bank transaction",
+        "operationId": "get_suggestions_api_v1_reconciliations__reconciliation_id__suggestions_get",
+        "parameters": [
+          {
+            "name": "reconciliation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Reconciliation Id"
+            }
+          },
+          {
+            "name": "bank_transaction_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Bank Transaction Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuggestionsOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Reconciliation not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reconciliations/{reconciliation_id}/candidates": {
+      "get": {
+        "tags": [
+          "banking"
+        ],
+        "summary": "Manual matching pool of eligible journal lines",
+        "operationId": "get_candidates_api_v1_reconciliations__reconciliation_id__candidates_get",
+        "parameters": [
+          {
+            "name": "reconciliation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Reconciliation Id"
+            }
+          },
+          {
+            "name": "bank_transaction_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Bank Transaction Id"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Page Size"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Filter"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_CandidateOut_"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Reconciliation not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reconciliations/{reconciliation_id}/match": {
+      "post": {
+        "tags": [
+          "banking"
+        ],
+        "summary": "Match a bank transaction to a journal line",
+        "operationId": "create_match_api_v1_reconciliations__reconciliation_id__match_post",
+        "parameters": [
+          {
+            "name": "reconciliation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Reconciliation Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MatchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Reconciliation not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reconciliations/{reconciliation_id}/unmatch": {
+      "post": {
+        "tags": [
+          "banking"
+        ],
+        "summary": "Remove a bank transaction's match",
+        "operationId": "delete_match_api_v1_reconciliations__reconciliation_id__unmatch_post",
+        "parameters": [
+          {
+            "name": "reconciliation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Reconciliation Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnmatchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnmatchOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Reconciliation not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reconciliations/{reconciliation_id}/exclude": {
+      "post": {
+        "tags": [
+          "banking"
+        ],
+        "summary": "Exclude a bank transaction from reconciliation",
+        "operationId": "create_exclude_api_v1_reconciliations__reconciliation_id__exclude_post",
+        "parameters": [
+          {
+            "name": "reconciliation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Reconciliation Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExcludeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Reconciliation not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reconciliations/{reconciliation_id}/unexclude": {
+      "post": {
+        "tags": [
+          "banking"
+        ],
+        "summary": "Clear a bank transaction's exclusion",
+        "operationId": "delete_exclude_api_v1_reconciliations__reconciliation_id__unexclude_post",
+        "parameters": [
+          {
+            "name": "reconciliation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Reconciliation Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnexcludeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnmatchOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Reconciliation not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reconciliations/{reconciliation_id}/bank-transactions/{txn_id}/post-charge": {
+      "post": {
+        "tags": [
+          "banking"
+        ],
+        "summary": "Post a bank charge/interest journal for a bank transaction",
+        "operationId": "post_charge_api_v1_reconciliations__reconciliation_id__bank_transactions__txn_id__post_charge_post",
+        "parameters": [
+          {
+            "name": "reconciliation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Reconciliation Id"
+            }
+          },
+          {
+            "name": "txn_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Txn Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostChargeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostChargeOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Reconciliation or bank transaction not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reconciliations/{reconciliation_id}/finalise": {
+      "post": {
+        "tags": [
+          "banking"
+        ],
+        "summary": "Finalise a reconciliation session (locks it)",
+        "operationId": "finalise_reconciliation_api_v1_reconciliations__reconciliation_id__finalise_post",
+        "parameters": [
+          {
+            "name": "reconciliation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Reconciliation Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconciliationDetailOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Reconciliation not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/bank-transactions": {
+      "get": {
+        "tags": [
+          "banking"
+        ],
+        "summary": "List bank transactions",
+        "operationId": "list_bank_transactions_api_v1_bank_transactions_get",
+        "parameters": [
+          {
+            "name": "bank_account_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Bank Account Id"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 20
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date From"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date To"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Page Size"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Filter"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_BankTransactionLineOut_"
+                }
+              }
+            }
           },
           "422": {
             "description": "Validation Error",
@@ -19733,6 +21151,71 @@
   },
   "components": {
     "schemas": {
+      "AccountBalanceOut": {
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Account Id"
+          },
+          "account_code": {
+            "type": "string",
+            "title": "Account Code"
+          },
+          "account_name": {
+            "type": "string",
+            "title": "Account Name"
+          },
+          "account_type": {
+            "type": "string",
+            "title": "Account Type"
+          },
+          "is_header": {
+            "type": "boolean",
+            "title": "Is Header"
+          },
+          "normal_side": {
+            "type": "string",
+            "enum": [
+              "DEBIT",
+              "CREDIT"
+            ],
+            "title": "Normal Side"
+          },
+          "as_at": {
+            "type": "string",
+            "format": "date",
+            "title": "As At"
+          },
+          "balance": {
+            "type": "string",
+            "title": "Balance"
+          },
+          "total_debit": {
+            "type": "string",
+            "title": "Total Debit"
+          },
+          "total_credit": {
+            "type": "string",
+            "title": "Total Credit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account_id",
+          "account_code",
+          "account_name",
+          "account_type",
+          "is_header",
+          "normal_side",
+          "as_at",
+          "balance",
+          "total_debit",
+          "total_credit"
+        ],
+        "title": "AccountBalanceOut",
+        "description": "An account's (or header subtree's) balance as at a date, on its normal side."
+      },
       "AccountCreateRequest": {
         "properties": {
           "code": {
@@ -19806,6 +21289,280 @@
         ],
         "title": "AccountCreateRequest",
         "description": "Create an account in the chart."
+      },
+      "AccountMovementOut": {
+        "properties": {
+          "journal_line_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Journal Line Id"
+          },
+          "line_number": {
+            "type": "integer",
+            "title": "Line Number"
+          },
+          "account_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Account Id"
+          },
+          "account_code": {
+            "type": "string",
+            "title": "Account Code"
+          },
+          "account_name": {
+            "type": "string",
+            "title": "Account Name"
+          },
+          "accounting_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Accounting Date"
+          },
+          "document_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Document Date"
+          },
+          "journal_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Journal Id"
+          },
+          "journal_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Journal Number"
+          },
+          "journal_description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Journal Description"
+          },
+          "journal_status": {
+            "type": "string",
+            "title": "Journal Status"
+          },
+          "is_closing": {
+            "type": "boolean",
+            "title": "Is Closing"
+          },
+          "source_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Type"
+          },
+          "source_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Id"
+          },
+          "reverses_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reverses Id"
+          },
+          "reversed_by_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reversed By Id"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "debit": {
+            "type": "string",
+            "title": "Debit"
+          },
+          "credit": {
+            "type": "string",
+            "title": "Credit"
+          },
+          "running_balance": {
+            "type": "string",
+            "title": "Running Balance"
+          },
+          "dimensions": {
+            "items": {
+              "$ref": "#/components/schemas/JournalLineDimensionOut"
+            },
+            "type": "array",
+            "title": "Dimensions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "journal_line_id",
+          "line_number",
+          "account_id",
+          "account_code",
+          "account_name",
+          "accounting_date",
+          "document_date",
+          "journal_id",
+          "journal_number",
+          "journal_description",
+          "journal_status",
+          "is_closing",
+          "source_type",
+          "source_id",
+          "reverses_id",
+          "reversed_by_id",
+          "description",
+          "debit",
+          "credit",
+          "running_balance"
+        ],
+        "title": "AccountMovementOut",
+        "description": "One journal line in an account's movement history, with running balance."
+      },
+      "AccountMovementsOut": {
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Account Id"
+          },
+          "account_code": {
+            "type": "string",
+            "title": "Account Code"
+          },
+          "account_name": {
+            "type": "string",
+            "title": "Account Name"
+          },
+          "account_type": {
+            "type": "string",
+            "title": "Account Type"
+          },
+          "is_header": {
+            "type": "boolean",
+            "title": "Is Header"
+          },
+          "normal_side": {
+            "type": "string",
+            "enum": [
+              "DEBIT",
+              "CREDIT"
+            ],
+            "title": "Normal Side"
+          },
+          "from_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Date"
+          },
+          "to_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Date"
+          },
+          "opening_balance": {
+            "type": "string",
+            "title": "Opening Balance"
+          },
+          "closing_balance": {
+            "type": "string",
+            "title": "Closing Balance"
+          },
+          "total_debit": {
+            "type": "string",
+            "title": "Total Debit"
+          },
+          "total_credit": {
+            "type": "string",
+            "title": "Total Credit"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/AccountMovementOut"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/PageMeta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account_id",
+          "account_code",
+          "account_name",
+          "account_type",
+          "is_header",
+          "normal_side",
+          "from_date",
+          "to_date",
+          "opening_balance",
+          "closing_balance",
+          "total_debit",
+          "total_credit",
+          "data",
+          "pagination"
+        ],
+        "title": "AccountMovementsOut",
+        "description": "A page of movement history plus opening/closing and in-range totals."
       },
       "AccountOut": {
         "properties": {
@@ -21403,6 +23160,328 @@
         "title": "BalanceOut",
         "description": "One stock-on-hand row: on-hand, allocated and available separately."
       },
+      "BankAccountCreateRequest": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "gl_account_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Gl Account Id"
+          },
+          "account_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Number"
+          },
+          "sort_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sort Code"
+          },
+          "currency_code": {
+            "type": "string",
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "Currency Code",
+            "default": "GBP"
+          },
+          "opening_balance": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Opening Balance",
+            "default": "0"
+          },
+          "opening_balance_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opening Balance Date"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "gl_account_id"
+        ],
+        "title": "BankAccountCreateRequest",
+        "description": "Create a company bank account linked to a cash-at-bank GL account."
+      },
+      "BankAccountOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "gl_account_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Gl Account Id"
+          },
+          "gl_account_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gl Account Code"
+          },
+          "gl_account_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gl Account Name"
+          },
+          "account_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Number"
+          },
+          "sort_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sort Code"
+          },
+          "currency_code": {
+            "type": "string",
+            "title": "Currency Code"
+          },
+          "opening_balance": {
+            "type": "string",
+            "title": "Opening Balance"
+          },
+          "opening_balance_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opening Balance Date"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "has_full_details": {
+            "type": "boolean",
+            "title": "Has Full Details",
+            "default": false
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "created_by": {
+            "type": "string",
+            "title": "Created By"
+          },
+          "updated_by": {
+            "type": "string",
+            "title": "Updated By"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "gl_account_id",
+          "account_number",
+          "sort_code",
+          "currency_code",
+          "opening_balance",
+          "opening_balance_date",
+          "is_active",
+          "version",
+          "created_by",
+          "updated_by",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "BankAccountOut",
+        "description": "A company bank account; account number/sort code masked by default."
+      },
+      "BankAccountUpdateRequest": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "gl_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gl Account Id"
+          },
+          "account_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Number"
+          },
+          "sort_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sort Code"
+          },
+          "currency_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 3,
+                "minLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency Code"
+          },
+          "opening_balance": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opening Balance"
+          },
+          "opening_balance_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opening Balance Date"
+          },
+          "is_active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Active"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "BankAccountUpdateRequest",
+        "description": "Change an editable bank-account field; omitted fields are unchanged.\n\n``gl_account_id`` is immutable: supplying a different one is rejected.\n``account_number``/``sort_code``/``opening_balance_date`` supplied as\nexplicit null clear the stored value."
+      },
       "BankDetailsOut": {
         "properties": {
           "supplier_id": {
@@ -21583,6 +23662,257 @@
         "title": "BankDetailsUpdateRequest",
         "description": "Upsert supplier bank details; omitted fields are unchanged."
       },
+      "BankTransactionLineOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "bank_account_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Bank Account Id"
+          },
+          "transaction_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Transaction Date"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference"
+          },
+          "external_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Id"
+          },
+          "statement_balance": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Statement Balance"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "import_file_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Import File Name"
+          },
+          "imported_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Imported By"
+          },
+          "imported_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Imported At"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "matched_finalised": {
+            "type": "boolean",
+            "title": "Matched Finalised"
+          },
+          "matched_session_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Matched Session Id"
+          },
+          "match_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Match Id"
+          },
+          "match_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Match Type"
+          },
+          "journal_line_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Journal Line Id"
+          },
+          "journal_entry_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Journal Entry Id"
+          },
+          "journal_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Journal Number"
+          },
+          "amount_diff": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount Diff"
+          },
+          "date_diff": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Diff"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "bank_account_id",
+          "transaction_date",
+          "amount",
+          "reference",
+          "external_id",
+          "statement_balance",
+          "description",
+          "import_file_name",
+          "imported_by",
+          "imported_at",
+          "state",
+          "matched_finalised",
+          "matched_session_id",
+          "match_id",
+          "match_type",
+          "journal_line_id",
+          "journal_entry_id",
+          "journal_number",
+          "amount_diff",
+          "date_diff",
+          "reason",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "BankTransactionLineOut",
+        "description": "One bank (statement) transaction with its derived reconciliation state.\n\nThe state is always derived from the live ``reconciliation_match`` row\n(never stored): UNMATCHED has no live match, CHARGE/EXCLUDED mirror the\nmatch type and MATCHED covers EXACT/FUZZY/MANUAL matches."
+      },
       "BarcodeBlock": {
         "properties": {
           "font_family": {
@@ -21737,6 +24067,27 @@
           "file"
         ],
         "title": "Body_import_journals_api_v1_journals_import_post"
+      },
+      "Body_import_statement_api_v1_bank_statements_import_post": {
+        "properties": {
+          "bank_account_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Bank Account Id"
+          },
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "bank_account_id",
+          "file"
+        ],
+        "title": "Body_import_statement_api_v1_bank_statements_import_post"
       },
       "Body_supersede_attachment_api_v1_attachments__attachment_id__supersede_post": {
         "properties": {
@@ -21911,6 +24262,126 @@
           "duration_minutes"
         ],
         "title": "BreakGlassRequest"
+      },
+      "CandidateOut": {
+        "properties": {
+          "journal_line_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Journal Line Id"
+          },
+          "journal_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Journal Id"
+          },
+          "journal_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Journal Number"
+          },
+          "accounting_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Accounting Date"
+          },
+          "document_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Document Date"
+          },
+          "debit": {
+            "type": "string",
+            "title": "Debit"
+          },
+          "credit": {
+            "type": "string",
+            "title": "Credit"
+          },
+          "signed_amount": {
+            "type": "string",
+            "title": "Signed Amount"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "source_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Type"
+          },
+          "source_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Id"
+          },
+          "amount_diff": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount Diff"
+          },
+          "date_diff_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Diff Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "journal_line_id",
+          "journal_id",
+          "journal_number",
+          "accounting_date",
+          "document_date",
+          "debit",
+          "credit",
+          "signed_amount",
+          "description",
+          "source_type",
+          "source_id",
+          "amount_diff",
+          "date_diff_days"
+        ],
+        "title": "CandidateOut",
+        "description": "One unmatched journal line eligible to match a bank line (R2R-36)."
       },
       "ChangePasswordRequest": {
         "properties": {
@@ -23285,6 +25756,19 @@
             ],
             "title": "Vat Code Id"
           },
+          "default_bank_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Bank Account Id",
+            "description": "Default company bank account"
+          },
           "is_active": {
             "type": "boolean",
             "title": "Is Active",
@@ -23661,6 +26145,19 @@
               }
             ],
             "title": "Vat Code Id"
+          },
+          "default_bank_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Bank Account Id",
+            "description": "Default company bank account"
           },
           "has_bank_details": {
             "type": "boolean",
@@ -24282,6 +26779,19 @@
             ],
             "title": "Vat Code Id"
           },
+          "default_bank_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Bank Account Id",
+            "description": "Default company bank account"
+          },
           "is_active": {
             "anyOf": [
               {
@@ -24603,6 +27113,7 @@
               "YEAR_END_CLEARING",
               "BANK_CHARGES",
               "BANK",
+              "BANK_INTEREST_INCOME",
               "INTEREST",
               "WRITE_OFF",
               "FREIGHT_IN",
@@ -25032,6 +27543,7 @@
                   "YEAR_END_CLEARING",
                   "BANK_CHARGES",
                   "BANK",
+                  "BANK_INTEREST_INCOME",
                   "INTEREST",
                   "WRITE_OFF",
                   "FREIGHT_IN",
@@ -26367,6 +28879,29 @@
         ],
         "title": "ErrorResponse",
         "description": "Top-level error response returned by the API."
+      },
+      "ExcludeRequest": {
+        "properties": {
+          "bank_transaction_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Bank Transaction Id"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "bank_transaction_id",
+          "reason"
+        ],
+        "title": "ExcludeRequest",
+        "description": "Exclude one bank transaction from reconciliation, with a reason."
       },
       "ExpiredSessionOut": {
         "properties": {
@@ -30204,6 +32739,131 @@
         "title": "LotTraceOut",
         "description": "Forward/backward trace for one lot or serial (P2I-33).\n\n``documents`` are the distinct stock documents that moved the lot\n(receipts are the IN documents -- the backward origin of the trace) and\n``movements`` are the chronological stock log rows behind them; the\nOUT/MOVE movements are the forward path, carrying the caller's\n``source_type``/``source_id`` (shipment links arrive with feature 16)."
       },
+      "MatchOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "reconciliation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Reconciliation Id"
+          },
+          "bank_transaction_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Bank Transaction Id"
+          },
+          "journal_line_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Journal Line Id"
+          },
+          "match_type": {
+            "type": "string",
+            "title": "Match Type"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "amount_diff": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount Diff"
+          },
+          "date_diff": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Diff"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "created_by": {
+            "type": "string",
+            "title": "Created By"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "reconciliation_id",
+          "bank_transaction_id",
+          "journal_line_id",
+          "match_type",
+          "state",
+          "amount_diff",
+          "date_diff",
+          "reason",
+          "created_by",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "MatchOut",
+        "description": "One live reconciliation match row."
+      },
+      "MatchRequest": {
+        "properties": {
+          "bank_transaction_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Bank Transaction Id"
+          },
+          "journal_line_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Journal Line Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "bank_transaction_id",
+          "journal_line_id"
+        ],
+        "title": "MatchRequest",
+        "description": "Match one bank transaction to one journal line in a session."
+      },
       "MfaCodeRequest": {
         "properties": {
           "code": {
@@ -30536,6 +33196,66 @@
           "pagination"
         ],
         "title": "Page[BalanceOut]"
+      },
+      "Page_BankAccountOut_": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/BankAccountOut"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/PageMeta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "pagination"
+        ],
+        "title": "Page[BankAccountOut]"
+      },
+      "Page_BankTransactionLineOut_": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/BankTransactionLineOut"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/PageMeta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "pagination"
+        ],
+        "title": "Page[BankTransactionLineOut]"
+      },
+      "Page_CandidateOut_": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/CandidateOut"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/PageMeta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "pagination"
+        ],
+        "title": "Page[CandidateOut]"
       },
       "Page_ChargeDefinitionOut_": {
         "properties": {
@@ -31016,6 +33736,26 @@
           "pagination"
         ],
         "title": "Page[ProductWarehouseOut]"
+      },
+      "Page_ReconciliationOut_": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/app__domains__finance__banking__schemas__ReconciliationOut"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/PageMeta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "pagination"
+        ],
+        "title": "Page[ReconciliationOut]"
       },
       "Page_RecurringJournalOut_": {
         "properties": {
@@ -31650,6 +34390,19 @@
             ],
             "title": "Customer Id"
           },
+          "bank_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bank Account Id",
+            "description": "Company bank account"
+          },
           "payment_method_id": {
             "type": "string",
             "format": "uuid",
@@ -32092,6 +34845,18 @@
               }
             ],
             "title": "Bank Gl Account Id"
+          },
+          "bank_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bank Account Id"
           },
           "amount": {
             "type": "string",
@@ -32718,6 +35483,122 @@
           "lines"
         ],
         "title": "PickRequest"
+      },
+      "PostChargeOut": {
+        "properties": {
+          "journal_entry_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Journal Entry Id"
+          },
+          "journal_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Journal Number"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "account_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Account Id"
+          },
+          "account_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Code"
+          },
+          "account_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Name"
+          },
+          "bank_gl_account_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Bank Gl Account Id"
+          },
+          "match": {
+            "$ref": "#/components/schemas/MatchOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "journal_entry_id",
+          "journal_number",
+          "kind",
+          "account_id",
+          "account_code",
+          "account_name",
+          "bank_gl_account_id",
+          "match"
+        ],
+        "title": "PostChargeOut",
+        "description": "The journal posted for a bank line, the account used and its match."
+      },
+      "PostChargeRequest": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "CHARGE",
+              "INTEREST_PAID",
+              "INTEREST_RECEIVED"
+            ],
+            "title": "Kind"
+          },
+          "account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "PostChargeRequest",
+        "description": "Post a bank charge/interest journal for one unmatched bank line."
       },
       "PriceListCreateRequest": {
         "properties": {
@@ -38147,32 +41028,176 @@
         "title": "ReceivingDiscrepancyPageOut",
         "description": "List envelope for receiving discrepancies."
       },
-      "ReconciliationOut": {
+      "ReconciliationCreateRequest": {
         "properties": {
-          "rows": {
+          "bank_account_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Bank Account Id"
+          },
+          "as_at_date": {
+            "type": "string",
+            "format": "date",
+            "title": "As At Date"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "bank_account_id",
+          "as_at_date"
+        ],
+        "title": "ReconciliationCreateRequest",
+        "description": "Open a reconciliation session for one bank account as at a date."
+      },
+      "ReconciliationDetailOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "bank_account_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Bank Account Id"
+          },
+          "as_at_date": {
+            "type": "string",
+            "format": "date",
+            "title": "As At Date"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "opening_balance": {
+            "type": "string",
+            "title": "Opening Balance"
+          },
+          "closing_balance": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closing Balance"
+          },
+          "statement_closing_balance": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Statement Closing Balance"
+          },
+          "difference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Difference"
+          },
+          "closing_current": {
+            "type": "string",
+            "title": "Closing Current"
+          },
+          "difference_current": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Difference Current"
+          },
+          "finalised_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finalised At"
+          },
+          "finalised_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finalised By"
+          },
+          "created_by": {
+            "type": "string",
+            "title": "Created By"
+          },
+          "updated_by": {
+            "type": "string",
+            "title": "Updated By"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "lines": {
             "items": {
-              "$ref": "#/components/schemas/ReconciliationRowOut"
+              "$ref": "#/components/schemas/BankTransactionLineOut"
             },
             "type": "array",
-            "title": "Rows"
-          },
-          "checked": {
-            "type": "integer",
-            "title": "Checked"
-          },
-          "mismatches": {
-            "type": "integer",
-            "title": "Mismatches"
+            "title": "Lines"
           }
         },
         "type": "object",
         "required": [
-          "rows",
-          "checked",
-          "mismatches"
+          "id",
+          "bank_account_id",
+          "as_at_date",
+          "status",
+          "version",
+          "opening_balance",
+          "closing_balance",
+          "statement_closing_balance",
+          "difference",
+          "closing_current",
+          "difference_current",
+          "finalised_at",
+          "finalised_by",
+          "created_by",
+          "updated_by",
+          "created_at",
+          "updated_at"
         ],
-        "title": "ReconciliationOut",
-        "description": "Lot-vs-inventory reconciliation report (P2I-34)."
+        "title": "ReconciliationDetailOut",
+        "description": "One reconciliation session plus every bank line up to its as-at date."
       },
       "ReconciliationRowOut": {
         "properties": {
@@ -44324,6 +47349,7 @@
               "YEAR_END_CLEARING",
               "BANK_CHARGES",
               "BANK",
+              "BANK_INTEREST_INCOME",
               "INTEREST",
               "WRITE_OFF",
               "FREIGHT_IN",
@@ -44494,6 +47520,72 @@
         "additionalProperties": false,
         "type": "object",
         "title": "SpacerBlock"
+      },
+      "StatementImportErrorOut": {
+        "properties": {
+          "row": {
+            "type": "integer",
+            "title": "Row"
+          },
+          "column": {
+            "type": "string",
+            "title": "Column"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "row",
+          "column",
+          "message"
+        ],
+        "title": "StatementImportErrorOut",
+        "description": "One rejected statement row (mirrors the journal-import error shape)."
+      },
+      "StatementImportOut": {
+        "properties": {
+          "imported": {
+            "type": "integer",
+            "title": "Imported"
+          },
+          "duplicates": {
+            "type": "integer",
+            "title": "Duplicates"
+          },
+          "rejected": {
+            "type": "integer",
+            "title": "Rejected"
+          },
+          "errors": {
+            "items": {
+              "$ref": "#/components/schemas/StatementImportErrorOut"
+            },
+            "type": "array",
+            "title": "Errors"
+          }
+        },
+        "type": "object",
+        "required": [
+          "imported",
+          "duplicates",
+          "rejected"
+        ],
+        "title": "StatementImportOut",
+        "description": "Result of one statement import: valid rows commit, the rest are listed."
       },
       "StockAdjustmentLineRequest": {
         "properties": {
@@ -45310,6 +48402,27 @@
         "title": "StockTransferRequest",
         "description": "Post an inter-warehouse MOVE; ``warehouse_id`` is the source warehouse."
       },
+      "SuggestionsOut": {
+        "properties": {
+          "exact": {
+            "items": {
+              "$ref": "#/components/schemas/CandidateOut"
+            },
+            "type": "array",
+            "title": "Exact"
+          },
+          "fuzzy": {
+            "items": {
+              "$ref": "#/components/schemas/CandidateOut"
+            },
+            "type": "array",
+            "title": "Fuzzy"
+          }
+        },
+        "type": "object",
+        "title": "SuggestionsOut",
+        "description": "Exact then fuzzy candidate tiers for one bank transaction."
+      },
       "SupplierCreateRequest": {
         "properties": {
           "code": {
@@ -45487,6 +48600,19 @@
               }
             ],
             "title": "Vat Code Id"
+          },
+          "default_bank_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Bank Account Id",
+            "description": "Default company bank account"
           },
           "is_active": {
             "type": "boolean",
@@ -45669,6 +48795,19 @@
               }
             ],
             "title": "Vat Code Id"
+          },
+          "default_bank_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Bank Account Id",
+            "description": "Default company bank account"
           },
           "has_bank_details": {
             "type": "boolean",
@@ -46031,6 +49170,19 @@
               }
             ],
             "title": "Vat Code Id"
+          },
+          "default_bank_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Bank Account Id",
+            "description": "Default company bank account"
           },
           "is_active": {
             "anyOf": [
@@ -47016,6 +50168,64 @@
         ],
         "title": "TraceMovementOut",
         "description": "One stock log movement of the traced lot/serial, oldest first."
+      },
+      "UnexcludeRequest": {
+        "properties": {
+          "bank_transaction_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Bank Transaction Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "bank_transaction_id"
+        ],
+        "title": "UnexcludeRequest",
+        "description": "Remove the EXCLUDED match on one bank transaction."
+      },
+      "UnmatchOut": {
+        "properties": {
+          "bank_transaction_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Bank Transaction Id"
+          },
+          "deleted_match_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Deleted Match Id"
+          },
+          "state": {
+            "type": "string",
+            "title": "State",
+            "default": "UNMATCHED"
+          }
+        },
+        "type": "object",
+        "required": [
+          "bank_transaction_id",
+          "deleted_match_id"
+        ],
+        "title": "UnmatchOut",
+        "description": "Result of deleting a live match row (the audit log retains history)."
+      },
+      "UnmatchRequest": {
+        "properties": {
+          "bank_transaction_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Bank Transaction Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "bank_transaction_id"
+        ],
+        "title": "UnmatchRequest",
+        "description": "Remove the live match on one bank transaction."
       },
       "UomCreateRequest": {
         "properties": {
@@ -48505,6 +51715,175 @@
         "type": "object",
         "title": "_DeactivateBody",
         "description": "Body accepted for symmetry; deactivation needs no payload."
+      },
+      "app__domains__finance__banking__schemas__ReconciliationOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "bank_account_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Bank Account Id"
+          },
+          "as_at_date": {
+            "type": "string",
+            "format": "date",
+            "title": "As At Date"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "opening_balance": {
+            "type": "string",
+            "title": "Opening Balance"
+          },
+          "closing_balance": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closing Balance"
+          },
+          "statement_closing_balance": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Statement Closing Balance"
+          },
+          "difference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Difference"
+          },
+          "closing_current": {
+            "type": "string",
+            "title": "Closing Current"
+          },
+          "difference_current": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Difference Current"
+          },
+          "finalised_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finalised At"
+          },
+          "finalised_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finalised By"
+          },
+          "created_by": {
+            "type": "string",
+            "title": "Created By"
+          },
+          "updated_by": {
+            "type": "string",
+            "title": "Updated By"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "bank_account_id",
+          "as_at_date",
+          "status",
+          "version",
+          "opening_balance",
+          "closing_balance",
+          "statement_closing_balance",
+          "difference",
+          "closing_current",
+          "difference_current",
+          "finalised_at",
+          "finalised_by",
+          "created_by",
+          "updated_by",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "ReconciliationOut",
+        "description": "One reconciliation session with derived current closing figures."
+      },
+      "app__domains__inventory__lots__schemas__ReconciliationOut": {
+        "properties": {
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/ReconciliationRowOut"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "checked": {
+            "type": "integer",
+            "title": "Checked"
+          },
+          "mismatches": {
+            "type": "integer",
+            "title": "Mismatches"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rows",
+          "checked",
+          "mismatches"
+        ],
+        "title": "ReconciliationOut",
+        "description": "Lot-vs-inventory reconciliation report (P2I-34)."
       }
     }
   }

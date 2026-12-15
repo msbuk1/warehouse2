@@ -1760,6 +1760,40 @@ export interface paths {
         patch: operations["update_account_api_v1_accounts__account_id__patch"];
         trace?: never;
     };
+    "/api/v1/accounts/{account_id}/balance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get an account balance as at a date */
+        get: operations["get_account_balance_api_v1_accounts__account_id__balance_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounts/{account_id}/movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List an account's movement history */
+        get: operations["list_account_movements_api_v1_accounts__account_id__movements_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/journals": {
         parameters: {
             query?: never;
@@ -3138,6 +3172,264 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/bank-accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List company bank accounts */
+        get: operations["list_bank_accounts_api_v1_bank_accounts_get"];
+        put?: never;
+        /** Create a company bank account */
+        post: operations["create_bank_account_api_v1_bank_accounts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bank-accounts/{bank_account_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one company bank account */
+        get: operations["get_bank_account_api_v1_bank_accounts__bank_account_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update a company bank account */
+        patch: operations["update_bank_account_api_v1_bank_accounts__bank_account_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/bank-accounts/{bank_account_id}/reveal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reveal full bank account details (audited) */
+        post: operations["reveal_bank_account_api_v1_bank_accounts__bank_account_id__reveal_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bank-statements/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Import a bank statement CSV */
+        post: operations["import_statement_api_v1_bank_statements_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reconciliations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List reconciliations */
+        get: operations["list_reconciliations_api_v1_reconciliations_get"];
+        put?: never;
+        /** Create a reconciliation session */
+        post: operations["create_reconciliation_api_v1_reconciliations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reconciliations/{reconciliation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one reconciliation with its bank lines */
+        get: operations["get_reconciliation_api_v1_reconciliations__reconciliation_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reconciliations/{reconciliation_id}/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Exact/fuzzy match suggestions for one bank transaction */
+        get: operations["get_suggestions_api_v1_reconciliations__reconciliation_id__suggestions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reconciliations/{reconciliation_id}/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Manual matching pool of eligible journal lines */
+        get: operations["get_candidates_api_v1_reconciliations__reconciliation_id__candidates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reconciliations/{reconciliation_id}/match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Match a bank transaction to a journal line */
+        post: operations["create_match_api_v1_reconciliations__reconciliation_id__match_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reconciliations/{reconciliation_id}/unmatch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remove a bank transaction's match */
+        post: operations["delete_match_api_v1_reconciliations__reconciliation_id__unmatch_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reconciliations/{reconciliation_id}/exclude": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Exclude a bank transaction from reconciliation */
+        post: operations["create_exclude_api_v1_reconciliations__reconciliation_id__exclude_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reconciliations/{reconciliation_id}/unexclude": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Clear a bank transaction's exclusion */
+        post: operations["delete_exclude_api_v1_reconciliations__reconciliation_id__unexclude_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reconciliations/{reconciliation_id}/bank-transactions/{txn_id}/post-charge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post a bank charge/interest journal for a bank transaction */
+        post: operations["post_charge_api_v1_reconciliations__reconciliation_id__bank_transactions__txn_id__post_charge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reconciliations/{reconciliation_id}/finalise": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Finalise a reconciliation session (locks it) */
+        post: operations["finalise_reconciliation_api_v1_reconciliations__reconciliation_id__finalise_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bank-transactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List bank transactions */
+        get: operations["list_bank_transactions_api_v1_bank_transactions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/purchase-returns": {
         parameters: {
             query?: never;
@@ -3873,6 +4165,41 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
+         * AccountBalanceOut
+         * @description An account's (or header subtree's) balance as at a date, on its normal side.
+         */
+        AccountBalanceOut: {
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /** Account Code */
+            account_code: string;
+            /** Account Name */
+            account_name: string;
+            /** Account Type */
+            account_type: string;
+            /** Is Header */
+            is_header: boolean;
+            /**
+             * Normal Side
+             * @enum {string}
+             */
+            normal_side: "DEBIT" | "CREDIT";
+            /**
+             * As At
+             * Format: date
+             */
+            as_at: string;
+            /** Balance */
+            balance: string;
+            /** Total Debit */
+            total_debit: string;
+            /** Total Credit */
+            total_credit: string;
+        };
+        /**
          * AccountCreateRequest
          * @description Create an account in the chart.
          */
@@ -3905,6 +4232,108 @@ export interface components {
              * @default true
              */
             is_active: boolean;
+        };
+        /**
+         * AccountMovementOut
+         * @description One journal line in an account's movement history, with running balance.
+         */
+        AccountMovementOut: {
+            /**
+             * Journal Line Id
+             * Format: uuid
+             */
+            journal_line_id: string;
+            /** Line Number */
+            line_number: number;
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /** Account Code */
+            account_code: string;
+            /** Account Name */
+            account_name: string;
+            /**
+             * Accounting Date
+             * Format: date
+             */
+            accounting_date: string;
+            /**
+             * Document Date
+             * Format: date
+             */
+            document_date: string;
+            /**
+             * Journal Id
+             * Format: uuid
+             */
+            journal_id: string;
+            /** Journal Number */
+            journal_number: string | null;
+            /** Journal Description */
+            journal_description: string | null;
+            /** Journal Status */
+            journal_status: string;
+            /** Is Closing */
+            is_closing: boolean;
+            /** Source Type */
+            source_type: string | null;
+            /** Source Id */
+            source_id: string | null;
+            /** Reverses Id */
+            reverses_id: string | null;
+            /** Reversed By Id */
+            reversed_by_id: string | null;
+            /** Description */
+            description: string | null;
+            /** Debit */
+            debit: string;
+            /** Credit */
+            credit: string;
+            /** Running Balance */
+            running_balance: string;
+            /** Dimensions */
+            dimensions?: components["schemas"]["JournalLineDimensionOut"][];
+        };
+        /**
+         * AccountMovementsOut
+         * @description A page of movement history plus opening/closing and in-range totals.
+         */
+        AccountMovementsOut: {
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /** Account Code */
+            account_code: string;
+            /** Account Name */
+            account_name: string;
+            /** Account Type */
+            account_type: string;
+            /** Is Header */
+            is_header: boolean;
+            /**
+             * Normal Side
+             * @enum {string}
+             */
+            normal_side: "DEBIT" | "CREDIT";
+            /** From Date */
+            from_date: string | null;
+            /** To Date */
+            to_date: string | null;
+            /** Opening Balance */
+            opening_balance: string;
+            /** Closing Balance */
+            closing_balance: string;
+            /** Total Debit */
+            total_debit: string;
+            /** Total Credit */
+            total_credit: string;
+            /** Data */
+            data: components["schemas"]["AccountMovementOut"][];
+            pagination: components["schemas"]["PageMeta"];
         };
         /**
          * AccountOut
@@ -4481,6 +4910,121 @@ export interface components {
             available: string;
         };
         /**
+         * BankAccountCreateRequest
+         * @description Create a company bank account linked to a cash-at-bank GL account.
+         */
+        BankAccountCreateRequest: {
+            /** Name */
+            name: string;
+            /**
+             * Gl Account Id
+             * Format: uuid
+             */
+            gl_account_id: string;
+            /** Account Number */
+            account_number?: string | null;
+            /** Sort Code */
+            sort_code?: string | null;
+            /**
+             * Currency Code
+             * @default GBP
+             */
+            currency_code: string;
+            /**
+             * Opening Balance
+             * @default 0
+             */
+            opening_balance: number | string;
+            /** Opening Balance Date */
+            opening_balance_date?: string | null;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+        };
+        /**
+         * BankAccountOut
+         * @description A company bank account; account number/sort code masked by default.
+         */
+        BankAccountOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Gl Account Id
+             * Format: uuid
+             */
+            gl_account_id: string;
+            /** Gl Account Code */
+            gl_account_code?: string | null;
+            /** Gl Account Name */
+            gl_account_name?: string | null;
+            /** Account Number */
+            account_number: string | null;
+            /** Sort Code */
+            sort_code: string | null;
+            /** Currency Code */
+            currency_code: string;
+            /** Opening Balance */
+            opening_balance: string;
+            /** Opening Balance Date */
+            opening_balance_date: string | null;
+            /** Is Active */
+            is_active: boolean;
+            /**
+             * Has Full Details
+             * @default false
+             */
+            has_full_details: boolean;
+            /** Version */
+            version: number;
+            /** Created By */
+            created_by: string;
+            /** Updated By */
+            updated_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * BankAccountUpdateRequest
+         * @description Change an editable bank-account field; omitted fields are unchanged.
+         *
+         *     ``gl_account_id`` is immutable: supplying a different one is rejected.
+         *     ``account_number``/``sort_code``/``opening_balance_date`` supplied as
+         *     explicit null clear the stored value.
+         */
+        BankAccountUpdateRequest: {
+            /** Name */
+            name?: string | null;
+            /** Gl Account Id */
+            gl_account_id?: string | null;
+            /** Account Number */
+            account_number?: string | null;
+            /** Sort Code */
+            sort_code?: string | null;
+            /** Currency Code */
+            currency_code?: string | null;
+            /** Opening Balance */
+            opening_balance?: number | string | null;
+            /** Opening Balance Date */
+            opening_balance_date?: string | null;
+            /** Is Active */
+            is_active?: boolean | null;
+        };
+        /**
          * BankDetailsOut
          * @description Full supplier bank details; only returned behind ``partners:banking:view``.
          */
@@ -4522,6 +5066,79 @@ export interface components {
             iban?: string | null;
             /** Swift Bic */
             swift_bic?: string | null;
+        };
+        /**
+         * BankTransactionLineOut
+         * @description One bank (statement) transaction with its derived reconciliation state.
+         *
+         *     The state is always derived from the live ``reconciliation_match`` row
+         *     (never stored): UNMATCHED has no live match, CHARGE/EXCLUDED mirror the
+         *     match type and MATCHED covers EXACT/FUZZY/MANUAL matches.
+         */
+        BankTransactionLineOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Bank Account Id
+             * Format: uuid
+             */
+            bank_account_id: string;
+            /**
+             * Transaction Date
+             * Format: date
+             */
+            transaction_date: string;
+            /** Amount */
+            amount: string;
+            /** Reference */
+            reference: string | null;
+            /** External Id */
+            external_id: string | null;
+            /** Statement Balance */
+            statement_balance: string | null;
+            /** Description */
+            description: string | null;
+            /** Import File Name */
+            import_file_name: string | null;
+            /** Imported By */
+            imported_by: string | null;
+            /** Imported At */
+            imported_at: string | null;
+            /** State */
+            state: string;
+            /** Matched Finalised */
+            matched_finalised: boolean;
+            /** Matched Session Id */
+            matched_session_id: string | null;
+            /** Match Id */
+            match_id: string | null;
+            /** Match Type */
+            match_type: string | null;
+            /** Journal Line Id */
+            journal_line_id: string | null;
+            /** Journal Entry Id */
+            journal_entry_id: string | null;
+            /** Journal Number */
+            journal_number: string | null;
+            /** Amount Diff */
+            amount_diff: string | null;
+            /** Date Diff */
+            date_diff: number | null;
+            /** Reason */
+            reason: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
         };
         /** BarcodeBlock */
         BarcodeBlock: {
@@ -4615,6 +5232,19 @@ export interface components {
              */
             file: string;
         };
+        /** Body_import_statement_api_v1_bank_statements_import_post */
+        Body_import_statement_api_v1_bank_statements_import_post: {
+            /**
+             * Bank Account Id
+             * Format: uuid
+             */
+            bank_account_id: string;
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+        };
         /** Body_supersede_attachment_api_v1_attachments__attachment_id__supersede_post */
         Body_supersede_attachment_api_v1_attachments__attachment_id__supersede_post: {
             /**
@@ -4694,6 +5324,50 @@ export interface components {
             reason: string;
             /** Duration Minutes */
             duration_minutes: number;
+        };
+        /**
+         * CandidateOut
+         * @description One unmatched journal line eligible to match a bank line (R2R-36).
+         */
+        CandidateOut: {
+            /**
+             * Journal Line Id
+             * Format: uuid
+             */
+            journal_line_id: string;
+            /**
+             * Journal Id
+             * Format: uuid
+             */
+            journal_id: string;
+            /** Journal Number */
+            journal_number: string | null;
+            /**
+             * Accounting Date
+             * Format: date
+             */
+            accounting_date: string;
+            /**
+             * Document Date
+             * Format: date
+             */
+            document_date: string;
+            /** Debit */
+            debit: string;
+            /** Credit */
+            credit: string;
+            /** Signed Amount */
+            signed_amount: string;
+            /** Description */
+            description: string | null;
+            /** Source Type */
+            source_type: string | null;
+            /** Source Id */
+            source_id: string | null;
+            /** Amount Diff */
+            amount_diff: string | null;
+            /** Date Diff Days */
+            date_diff_days: number | null;
         };
         /** ChangePasswordRequest */
         ChangePasswordRequest: {
@@ -5122,6 +5796,11 @@ export interface components {
             /** Vat Code Id */
             vat_code_id?: string | null;
             /**
+             * Default Bank Account Id
+             * @description Default company bank account
+             */
+            default_bank_account_id?: string | null;
+            /**
              * Is Active
              * @default true
              */
@@ -5261,6 +5940,11 @@ export interface components {
             country_code: string | null;
             /** Vat Code Id */
             vat_code_id: string | null;
+            /**
+             * Default Bank Account Id
+             * @description Default company bank account
+             */
+            default_bank_account_id?: string | null;
             /**
              * Has Bank Details
              * @default false
@@ -5434,6 +6118,11 @@ export interface components {
             country_code?: string | null;
             /** Vat Code Id */
             vat_code_id?: string | null;
+            /**
+             * Default Bank Account Id
+             * @description Default company bank account
+             */
+            default_bank_account_id?: string | null;
             /** Is Active */
             is_active?: boolean | null;
         };
@@ -5592,7 +6281,7 @@ export interface components {
              * Role
              * @enum {string}
              */
-            role: "INVENTORY" | "COGS" | "SALES_REVENUE" | "SALES_RETURNS" | "PURCHASE_EXPENSE" | "PURCHASE_RETURNS" | "GRNI" | "PURCHASE_PRICE_VARIANCE" | "STOCK_ADJUSTMENT_EXPENSE" | "AR_CONTROL" | "AP_CONTROL" | "VAT_OUTPUT" | "VAT_INPUT" | "VAT_CLEARING" | "YEAR_END_CLEARING" | "BANK_CHARGES" | "BANK" | "INTEREST" | "WRITE_OFF" | "FREIGHT_IN" | "FREIGHT_OUT";
+            role: "INVENTORY" | "COGS" | "SALES_REVENUE" | "SALES_RETURNS" | "PURCHASE_EXPENSE" | "PURCHASE_RETURNS" | "GRNI" | "PURCHASE_PRICE_VARIANCE" | "STOCK_ADJUSTMENT_EXPENSE" | "AR_CONTROL" | "AP_CONTROL" | "VAT_OUTPUT" | "VAT_INPUT" | "VAT_CLEARING" | "YEAR_END_CLEARING" | "BANK_CHARGES" | "BANK" | "BANK_INTEREST_INCOME" | "INTEREST" | "WRITE_OFF" | "FREIGHT_IN" | "FREIGHT_OUT";
             /**
              * Account Id
              * Format: uuid
@@ -5705,7 +6394,7 @@ export interface components {
             /** Transaction Type */
             transaction_type?: ("GENERIC" | "GOODS_RECEIPT" | "SHIPMENT" | "STOCK_ADJUSTMENT" | "PURCHASE_INVOICE" | "SALES_INVOICE" | "PAYMENT" | "MANUAL_JOURNAL") | null;
             /** Role */
-            role?: ("INVENTORY" | "COGS" | "SALES_REVENUE" | "SALES_RETURNS" | "PURCHASE_EXPENSE" | "PURCHASE_RETURNS" | "GRNI" | "PURCHASE_PRICE_VARIANCE" | "STOCK_ADJUSTMENT_EXPENSE" | "AR_CONTROL" | "AP_CONTROL" | "VAT_OUTPUT" | "VAT_INPUT" | "VAT_CLEARING" | "YEAR_END_CLEARING" | "BANK_CHARGES" | "BANK" | "INTEREST" | "WRITE_OFF" | "FREIGHT_IN" | "FREIGHT_OUT") | null;
+            role?: ("INVENTORY" | "COGS" | "SALES_REVENUE" | "SALES_RETURNS" | "PURCHASE_EXPENSE" | "PURCHASE_RETURNS" | "GRNI" | "PURCHASE_PRICE_VARIANCE" | "STOCK_ADJUSTMENT_EXPENSE" | "AR_CONTROL" | "AP_CONTROL" | "VAT_OUTPUT" | "VAT_INPUT" | "VAT_CLEARING" | "YEAR_END_CLEARING" | "BANK_CHARGES" | "BANK" | "BANK_INTEREST_INCOME" | "INTEREST" | "WRITE_OFF" | "FREIGHT_IN" | "FREIGHT_OUT") | null;
             /** Account Id */
             account_id?: string | null;
             /** Warehouse Id */
@@ -6126,6 +6815,19 @@ export interface components {
          */
         ErrorResponse: {
             error: components["schemas"]["ErrorBody"];
+        };
+        /**
+         * ExcludeRequest
+         * @description Exclude one bank transaction from reconciliation, with a reason.
+         */
+        ExcludeRequest: {
+            /**
+             * Bank Transaction Id
+             * Format: uuid
+             */
+            bank_transaction_id: string;
+            /** Reason */
+            reason: string;
         };
         /** ExpiredSessionOut */
         ExpiredSessionOut: {
@@ -7459,6 +8161,67 @@ export interface components {
             /** Movements */
             movements: components["schemas"]["TraceMovementOut"][];
         };
+        /**
+         * MatchOut
+         * @description One live reconciliation match row.
+         */
+        MatchOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Reconciliation Id
+             * Format: uuid
+             */
+            reconciliation_id: string;
+            /**
+             * Bank Transaction Id
+             * Format: uuid
+             */
+            bank_transaction_id: string;
+            /** Journal Line Id */
+            journal_line_id: string | null;
+            /** Match Type */
+            match_type: string;
+            /** State */
+            state: string;
+            /** Amount Diff */
+            amount_diff: string | null;
+            /** Date Diff */
+            date_diff: number | null;
+            /** Reason */
+            reason: string | null;
+            /** Created By */
+            created_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * MatchRequest
+         * @description Match one bank transaction to one journal line in a session.
+         */
+        MatchRequest: {
+            /**
+             * Bank Transaction Id
+             * Format: uuid
+             */
+            bank_transaction_id: string;
+            /**
+             * Journal Line Id
+             * Format: uuid
+             */
+            journal_line_id: string;
+        };
         /** MfaCodeRequest */
         MfaCodeRequest: {
             /** Code */
@@ -7568,6 +8331,24 @@ export interface components {
         Page_BalanceOut_: {
             /** Data */
             data: components["schemas"]["BalanceOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
+        /** Page[BankAccountOut] */
+        Page_BankAccountOut_: {
+            /** Data */
+            data: components["schemas"]["BankAccountOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
+        /** Page[BankTransactionLineOut] */
+        Page_BankTransactionLineOut_: {
+            /** Data */
+            data: components["schemas"]["BankTransactionLineOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
+        /** Page[CandidateOut] */
+        Page_CandidateOut_: {
+            /** Data */
+            data: components["schemas"]["CandidateOut"][];
             pagination: components["schemas"]["PageMeta"];
         };
         /** Page[ChargeDefinitionOut] */
@@ -7712,6 +8493,12 @@ export interface components {
         Page_ProductWarehouseOut_: {
             /** Data */
             data: components["schemas"]["ProductWarehouseOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
+        /** Page[ReconciliationOut] */
+        Page_ReconciliationOut_: {
+            /** Data */
+            data: components["schemas"]["app__domains__finance__banking__schemas__ReconciliationOut"][];
             pagination: components["schemas"]["PageMeta"];
         };
         /** Page[RecurringJournalOut] */
@@ -7932,6 +8719,11 @@ export interface components {
             /** Customer Id */
             customer_id?: string | null;
             /**
+             * Bank Account Id
+             * @description Company bank account
+             */
+            bank_account_id?: string | null;
+            /**
              * Payment Method Id
              * Format: uuid
              */
@@ -8119,6 +8911,8 @@ export interface components {
             ar_gl_account_id?: string | null;
             /** Bank Gl Account Id */
             bank_gl_account_id: string | null;
+            /** Bank Account Id */
+            bank_account_id?: string | null;
             /** Amount */
             amount: string;
             /** Allocated Amount */
@@ -8339,6 +9133,51 @@ export interface components {
         PickRequest: {
             /** Lines */
             lines: components["schemas"]["PickLineRequest"][];
+        };
+        /**
+         * PostChargeOut
+         * @description The journal posted for a bank line, the account used and its match.
+         */
+        PostChargeOut: {
+            /**
+             * Journal Entry Id
+             * Format: uuid
+             */
+            journal_entry_id: string;
+            /** Journal Number */
+            journal_number: string | null;
+            /** Kind */
+            kind: string;
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /** Account Code */
+            account_code: string | null;
+            /** Account Name */
+            account_name: string | null;
+            /**
+             * Bank Gl Account Id
+             * Format: uuid
+             */
+            bank_gl_account_id: string;
+            match: components["schemas"]["MatchOut"];
+        };
+        /**
+         * PostChargeRequest
+         * @description Post a bank charge/interest journal for one unmatched bank line.
+         */
+        PostChargeRequest: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "CHARGE" | "INTEREST_PAID" | "INTEREST_RECEIVED";
+            /** Account Id */
+            account_id?: string | null;
+            /** Description */
+            description?: string | null;
         };
         /**
          * PriceListCreateRequest
@@ -10291,16 +11130,77 @@ export interface components {
             pagination: components["schemas"]["PageMeta"];
         };
         /**
-         * ReconciliationOut
-         * @description Lot-vs-inventory reconciliation report (P2I-34).
+         * ReconciliationCreateRequest
+         * @description Open a reconciliation session for one bank account as at a date.
          */
-        ReconciliationOut: {
-            /** Rows */
-            rows: components["schemas"]["ReconciliationRowOut"][];
-            /** Checked */
-            checked: number;
-            /** Mismatches */
-            mismatches: number;
+        ReconciliationCreateRequest: {
+            /**
+             * Bank Account Id
+             * Format: uuid
+             */
+            bank_account_id: string;
+            /**
+             * As At Date
+             * Format: date
+             */
+            as_at_date: string;
+        };
+        /**
+         * ReconciliationDetailOut
+         * @description One reconciliation session plus every bank line up to its as-at date.
+         */
+        ReconciliationDetailOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Bank Account Id
+             * Format: uuid
+             */
+            bank_account_id: string;
+            /**
+             * As At Date
+             * Format: date
+             */
+            as_at_date: string;
+            /** Status */
+            status: string;
+            /** Version */
+            version: number;
+            /** Opening Balance */
+            opening_balance: string;
+            /** Closing Balance */
+            closing_balance: string | null;
+            /** Statement Closing Balance */
+            statement_closing_balance: string | null;
+            /** Difference */
+            difference: string | null;
+            /** Closing Current */
+            closing_current: string;
+            /** Difference Current */
+            difference_current: string | null;
+            /** Finalised At */
+            finalised_at: string | null;
+            /** Finalised By */
+            finalised_by: string | null;
+            /** Created By */
+            created_by: string;
+            /** Updated By */
+            updated_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Lines */
+            lines?: components["schemas"]["BankTransactionLineOut"][];
         };
         /**
          * ReconciliationRowOut
@@ -12249,7 +13149,7 @@ export interface components {
              * Role
              * @enum {string}
              */
-            role: "INVENTORY" | "COGS" | "SALES_REVENUE" | "SALES_RETURNS" | "PURCHASE_EXPENSE" | "PURCHASE_RETURNS" | "GRNI" | "PURCHASE_PRICE_VARIANCE" | "STOCK_ADJUSTMENT_EXPENSE" | "AR_CONTROL" | "AP_CONTROL" | "VAT_OUTPUT" | "VAT_INPUT" | "VAT_CLEARING" | "YEAR_END_CLEARING" | "BANK_CHARGES" | "BANK" | "INTEREST" | "WRITE_OFF" | "FREIGHT_IN" | "FREIGHT_OUT";
+            role: "INVENTORY" | "COGS" | "SALES_REVENUE" | "SALES_RETURNS" | "PURCHASE_EXPENSE" | "PURCHASE_RETURNS" | "GRNI" | "PURCHASE_PRICE_VARIANCE" | "STOCK_ADJUSTMENT_EXPENSE" | "AR_CONTROL" | "AP_CONTROL" | "VAT_OUTPUT" | "VAT_INPUT" | "VAT_CLEARING" | "YEAR_END_CLEARING" | "BANK_CHARGES" | "BANK" | "BANK_INTEREST_INCOME" | "INTEREST" | "WRITE_OFF" | "FREIGHT_IN" | "FREIGHT_OUT";
             /** Warehouse Id */
             warehouse_id?: string | null;
             /** Product Category Id */
@@ -12288,6 +13188,34 @@ export interface components {
              * @default 5
              */
             height_mm: number | string;
+        };
+        /**
+         * StatementImportErrorOut
+         * @description One rejected statement row (mirrors the journal-import error shape).
+         */
+        StatementImportErrorOut: {
+            /** Row */
+            row: number;
+            /** Column */
+            column: string;
+            /** Message */
+            message: string;
+            /** Value */
+            value?: string | null;
+        };
+        /**
+         * StatementImportOut
+         * @description Result of one statement import: valid rows commit, the rest are listed.
+         */
+        StatementImportOut: {
+            /** Imported */
+            imported: number;
+            /** Duplicates */
+            duplicates: number;
+            /** Rejected */
+            rejected: number;
+            /** Errors */
+            errors?: components["schemas"]["StatementImportErrorOut"][];
         };
         /**
          * StockAdjustmentLineRequest
@@ -12576,6 +13504,16 @@ export interface components {
             capacity_override: boolean;
         };
         /**
+         * SuggestionsOut
+         * @description Exact then fuzzy candidate tiers for one bank transaction.
+         */
+        SuggestionsOut: {
+            /** Exact */
+            exact?: components["schemas"]["CandidateOut"][];
+            /** Fuzzy */
+            fuzzy?: components["schemas"]["CandidateOut"][];
+        };
+        /**
          * SupplierCreateRequest
          * @description Create a supplier. Bank fields belong on the bank-details endpoint.
          */
@@ -12615,6 +13553,11 @@ export interface components {
             country_code?: string | null;
             /** Vat Code Id */
             vat_code_id?: string | null;
+            /**
+             * Default Bank Account Id
+             * @description Default company bank account
+             */
+            default_bank_account_id?: string | null;
             /**
              * Is Active
              * @default true
@@ -12665,6 +13608,11 @@ export interface components {
             country_code: string | null;
             /** Vat Code Id */
             vat_code_id: string | null;
+            /**
+             * Default Bank Account Id
+             * @description Default company bank account
+             */
+            default_bank_account_id?: string | null;
             /**
              * Has Bank Details
              * @default false
@@ -12761,6 +13709,11 @@ export interface components {
             country_code?: string | null;
             /** Vat Code Id */
             vat_code_id?: string | null;
+            /**
+             * Default Bank Account Id
+             * @description Default company bank account
+             */
+            default_bank_account_id?: string | null;
             /** Is Active */
             is_active?: boolean | null;
         };
@@ -13172,6 +14125,49 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /**
+         * UnexcludeRequest
+         * @description Remove the EXCLUDED match on one bank transaction.
+         */
+        UnexcludeRequest: {
+            /**
+             * Bank Transaction Id
+             * Format: uuid
+             */
+            bank_transaction_id: string;
+        };
+        /**
+         * UnmatchOut
+         * @description Result of deleting a live match row (the audit log retains history).
+         */
+        UnmatchOut: {
+            /**
+             * Bank Transaction Id
+             * Format: uuid
+             */
+            bank_transaction_id: string;
+            /**
+             * Deleted Match Id
+             * Format: uuid
+             */
+            deleted_match_id: string;
+            /**
+             * State
+             * @default UNMATCHED
+             */
+            state: string;
+        };
+        /**
+         * UnmatchRequest
+         * @description Remove the live match on one bank transaction.
+         */
+        UnmatchRequest: {
+            /**
+             * Bank Transaction Id
+             * Format: uuid
+             */
+            bank_transaction_id: string;
         };
         /**
          * UomCreateRequest
@@ -13674,6 +14670,73 @@ export interface components {
          * @description Body accepted for symmetry; deactivation needs no payload.
          */
         _DeactivateBody: Record<string, never>;
+        /**
+         * ReconciliationOut
+         * @description One reconciliation session with derived current closing figures.
+         */
+        app__domains__finance__banking__schemas__ReconciliationOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Bank Account Id
+             * Format: uuid
+             */
+            bank_account_id: string;
+            /**
+             * As At Date
+             * Format: date
+             */
+            as_at_date: string;
+            /** Status */
+            status: string;
+            /** Version */
+            version: number;
+            /** Opening Balance */
+            opening_balance: string;
+            /** Closing Balance */
+            closing_balance: string | null;
+            /** Statement Closing Balance */
+            statement_closing_balance: string | null;
+            /** Difference */
+            difference: string | null;
+            /** Closing Current */
+            closing_current: string;
+            /** Difference Current */
+            difference_current: string | null;
+            /** Finalised At */
+            finalised_at: string | null;
+            /** Finalised By */
+            finalised_by: string | null;
+            /** Created By */
+            created_by: string;
+            /** Updated By */
+            updated_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * ReconciliationOut
+         * @description Lot-vs-inventory reconciliation report (P2I-34).
+         */
+        app__domains__inventory__lots__schemas__ReconciliationOut: {
+            /** Rows */
+            rows: components["schemas"]["ReconciliationRowOut"][];
+            /** Checked */
+            checked: number;
+            /** Mismatches */
+            mismatches: number;
+        };
     };
     responses: never;
     parameters: never;
@@ -18569,6 +19632,91 @@ export interface operations {
             };
         };
     };
+    get_account_balance_api_v1_accounts__account_id__balance_get: {
+        parameters: {
+            query?: {
+                as_at?: string | null;
+            };
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountBalanceOut"];
+                };
+            };
+            /** @description Account not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_account_movements_api_v1_accounts__account_id__movements_get: {
+        parameters: {
+            query?: {
+                from_date?: string | null;
+                to_date?: string | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountMovementsOut"];
+                };
+            };
+            /** @description Account not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_journals_api_v1_journals_get: {
         parameters: {
             query?: {
@@ -21315,7 +22463,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ReconciliationOut"];
+                    "application/json": components["schemas"]["app__domains__inventory__lots__schemas__ReconciliationOut"];
                 };
             };
             /** @description Validation Error */
@@ -22543,6 +23691,704 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_bank_accounts_api_v1_bank_accounts_get: {
+        parameters: {
+            query?: {
+                search?: string | null;
+                is_active?: boolean | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_BankAccountOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_bank_account_api_v1_bank_accounts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BankAccountCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankAccountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_bank_account_api_v1_bank_accounts__bank_account_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bank_account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankAccountOut"];
+                };
+            };
+            /** @description Bank account not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_bank_account_api_v1_bank_accounts__bank_account_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bank_account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BankAccountUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankAccountOut"];
+                };
+            };
+            /** @description Bank account not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reveal_bank_account_api_v1_bank_accounts__bank_account_id__reveal_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bank_account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankAccountOut"];
+                };
+            };
+            /** @description Bank account not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_statement_api_v1_bank_statements_import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_import_statement_api_v1_bank_statements_import_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatementImportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_reconciliations_api_v1_reconciliations_get: {
+        parameters: {
+            query?: {
+                bank_account_id?: string | null;
+                status?: string | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ReconciliationOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_reconciliation_api_v1_reconciliations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReconciliationCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["app__domains__finance__banking__schemas__ReconciliationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_reconciliation_api_v1_reconciliations__reconciliation_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reconciliation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationDetailOut"];
+                };
+            };
+            /** @description Reconciliation not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_suggestions_api_v1_reconciliations__reconciliation_id__suggestions_get: {
+        parameters: {
+            query: {
+                bank_transaction_id: string;
+            };
+            header?: never;
+            path: {
+                reconciliation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuggestionsOut"];
+                };
+            };
+            /** @description Reconciliation not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_candidates_api_v1_reconciliations__reconciliation_id__candidates_get: {
+        parameters: {
+            query?: {
+                bank_transaction_id?: string | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path: {
+                reconciliation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_CandidateOut_"];
+                };
+            };
+            /** @description Reconciliation not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_match_api_v1_reconciliations__reconciliation_id__match_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reconciliation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MatchRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatchOut"];
+                };
+            };
+            /** @description Reconciliation not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_match_api_v1_reconciliations__reconciliation_id__unmatch_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reconciliation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UnmatchRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnmatchOut"];
+                };
+            };
+            /** @description Reconciliation not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_exclude_api_v1_reconciliations__reconciliation_id__exclude_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reconciliation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExcludeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatchOut"];
+                };
+            };
+            /** @description Reconciliation not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_exclude_api_v1_reconciliations__reconciliation_id__unexclude_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reconciliation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UnexcludeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnmatchOut"];
+                };
+            };
+            /** @description Reconciliation not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_charge_api_v1_reconciliations__reconciliation_id__bank_transactions__txn_id__post_charge_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reconciliation_id: string;
+                txn_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PostChargeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostChargeOut"];
+                };
+            };
+            /** @description Reconciliation or bank transaction not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    finalise_reconciliation_api_v1_reconciliations__reconciliation_id__finalise_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reconciliation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconciliationDetailOut"];
+                };
+            };
+            /** @description Reconciliation not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_bank_transactions_api_v1_bank_transactions_get: {
+        parameters: {
+            query?: {
+                bank_account_id?: string | null;
+                state?: string | null;
+                date_from?: string | null;
+                date_to?: string | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_BankTransactionLineOut_"];
+                };
             };
             /** @description Validation Error */
             422: {

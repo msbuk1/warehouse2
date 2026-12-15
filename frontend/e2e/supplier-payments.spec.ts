@@ -242,6 +242,9 @@ async function mockShared(page: Page) {
   const emptyList = async (route: Route) =>
     json(route, JSON.parse(pagePayload([])));
   await page.route("**/api/v1/payment-terms**", emptyList);
+  // Feature 13: payment entry/detail query company bank accounts for the
+  // bank picker; an empty list keeps the fallback behaviour.
+  await page.route("**/api/v1/bank-accounts**", emptyList);
   await page.route("**/api/v1/vat-codes**", emptyList);
   await page.route("**/api/v1/products**", emptyList);
   await page.route("**/api/v1/product-warehouses**", emptyList);

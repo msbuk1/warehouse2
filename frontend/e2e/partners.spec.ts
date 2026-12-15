@@ -166,6 +166,15 @@ async function mockSession(page: Page, permissions: string[]) {
   await page.route("**/api/v1/auth/sign-out", (route) =>
     route.fulfill({ status: 204, body: "" }),
   );
+  // Feature 13: partner forms query company bank accounts for the
+  // default-bank-account picker; an empty list keeps those selects blank.
+  await page.route("**/api/v1/bank-accounts**", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: pagePayload([]),
+    }),
+  );
 }
 
 function pagePayload<T>(data: T[]) {

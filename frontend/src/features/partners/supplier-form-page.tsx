@@ -22,6 +22,8 @@ import { VatCodePicker } from "@/features/ledger/vat-code-picker";
 import { PostingAccountsPanel } from "@/features/ledger/posting-accounts-panel";
 import { DimensionDefaultsPanel } from "@/features/ledger/dimension-defaults-panel";
 import { PartyDesignSection } from "@/features/documents/party-design-section";
+import { bankAccountsQueryOptions } from "@/features/banking/queries";
+import { Select } from "@/components/ui/select";
 import { BankDetailsSection } from "./bank-details-section";
 import {
   createSupplier,
@@ -55,6 +57,7 @@ export interface SupplierFormPageProps {
 const EMPTY_VALUES: SupplierFormValues = {
   code: "",
   name: "",
+  defaultBankAccountId: "",
   paymentTermId: "",
   vatRegistrationNumber: "",
   taxStatus: "",
@@ -76,6 +79,7 @@ function toFormValues(supplier: SupplierOut): SupplierFormValues {
   return {
     code: supplier.code,
     name: supplier.name,
+    defaultBankAccountId: supplier.default_bank_account_id ?? "",
     paymentTermId: supplier.payment_term_id ?? "",
     vatRegistrationNumber: supplier.vat_registration_number ?? "",
     taxStatus: supplier.tax_status ?? "",
@@ -160,6 +164,10 @@ export function SupplierFormPage({
     ...paymentTermsQueryOptions({ pageSize: 100 }),
     enabled: canViewPaymentTerms,
   });
+  const bankAccountsQuery = useQuery({
+    ...bankAccountsQueryOptions({ pageSize: 100 }),
+    retry: false,
+  });
 
   const {
     register,
@@ -201,6 +209,8 @@ export function SupplierFormPage({
     mutationFn: async (values: SupplierFormValues) => {
       const base = {
         name: values.name,
+        // Feature 13: explicit null clears the default (backend UNSET semantics).
+        default_bank_account_id: values.defaultBankAccountId || null,
         payment_term_id: values.paymentTermId || null,
         vat_registration_number: values.vatRegistrationNumber.trim() || null,
         tax_status: values.taxStatus.trim() || null,
@@ -562,6 +572,36 @@ export function SupplierFormPage({
                   browseLabel="Browse VAT codes"
                   testId="supplier-vat-code-display"
                 />
+                <Field
+                  label="DEFAULT COMPANY BANK ACCOUNT"
+                  htmlFor="supplier-default-bank-account"
+                  hint="SETTLES SUPPLIER PAYMENTS WHEN THE ENTRY DOES NOT PICK ONE · CLEARABLE"
+                  error={errors.defaultBankAccountId?.message}
+                >
+                  <Select
+                    id="supplier-default-bank-account"
+                    aria-label="Default company bank account"
+                    data-testid="supplier-default-bank-account"
+                    disabled={!canEdit}
+                    {...register("defaultBankAccountId")}
+                  >
+                    <option value="">NO DEFAULT BANK ACCOUNT</option>
+                    {(bankAccountsQuery.data?.data ?? []).map((account) => (
+                      <option key={account.id} value={account.id}>
+                        {account.name}
+                      </option>
+                    ))}
+                    {(() => {
+                      const currentId = supplier?.default_bank_account_id ?? "";
+                      const known = (bankAccountsQuery.data?.data ?? []).some(
+                        (account) => account.id === currentId,
+                      );
+                      return currentId && !known ? (
+                        <option value={currentId}>{currentId}</option>
+                      ) : null;
+                    })()}
+                  </Select>
+                </Field>
               </div>
             </section>
 

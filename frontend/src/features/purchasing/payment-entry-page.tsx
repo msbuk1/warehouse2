@@ -18,6 +18,7 @@ import {
   sumDecimalStrings,
   todayISODate,
 } from "@/features/ledger/format";
+import { bankAccountsQueryOptions } from "@/features/banking/queries";
 import { paymentMethodsQueryOptions, suppliersQueryOptions } from "@/features/partners/queries";
 import { apiErrorMessage } from "./errors";
 import {
@@ -74,6 +75,7 @@ export function PaymentEntryPage({ canCreate }: PaymentEntryPageProps) {
   const { showToast } = useToast();
 
   const [supplierId, setSupplierId] = useState("");
+  const [bankAccountId, setBankAccountId] = useState("");
   const [paymentMethodId, setPaymentMethodId] = useState("");
   const [amount, setAmount] = useState("");
   const [documentDate, setDocumentDate] = useState(() => todayISODate());
@@ -84,6 +86,10 @@ export function PaymentEntryPage({ canCreate }: PaymentEntryPageProps) {
   const [posting, setPosting] = useState(false);
 
   const suppliersQuery = useQuery(suppliersQueryOptions({ pageSize: 100 }));
+  const bankAccountsQuery = useQuery({
+    ...bankAccountsQueryOptions({ pageSize: 100 }),
+    retry: false,
+  });
   const methodsQuery = useQuery(
     paymentMethodsQueryOptions({ pageSize: 100, isActive: true }),
   );
@@ -303,6 +309,7 @@ export function PaymentEntryPage({ canCreate }: PaymentEntryPageProps) {
 
   const buildPayload = (): {
     supplier_id: string;
+    bank_account_id?: string;
     payment_method_id: string;
     amount: string;
     document_date: string;
@@ -311,6 +318,9 @@ export function PaymentEntryPage({ canCreate }: PaymentEntryPageProps) {
     reference?: string;
   } => ({
     supplier_id: supplierId,
+    // Omitted when blank: the server falls back to the supplier default,
+    // then the BANK determination default.
+    ...(bankAccountId ? { bank_account_id: bankAccountId } : {}),
     payment_method_id: paymentMethodId,
     amount: amount.trim(),
     document_date: documentDate,
@@ -394,7 +404,14 @@ export function PaymentEntryPage({ canCreate }: PaymentEntryPageProps) {
               value={supplierId}
               disabled={!canCreate}
               onChange={(event) => {
-                setSupplierId(event.target.value);
+                const nextSupplierId = event.target.value;
+                setSupplierId(nextSupplierId);
+                // Feature 13: pre-fill from the supplier's default company
+                // bank account; the user can override or clear it.
+                const supplier = (suppliersQuery.data?.data ?? []).find(
+                  (row) => row.id === nextSupplierId,
+                );
+                setBankAccountId(supplier?.default_bank_account_id ?? "");
                 setDrafts({});
                 setFormError(null);
               }}
@@ -429,6 +446,33 @@ export function PaymentEntryPage({ canCreate }: PaymentEntryPageProps) {
                 </option>
               ))}
             </Select>
+          </div>
+          <div className="doc-meta-cell">
+            <label className="doc-meta-label" htmlFor="payment-bank-account">
+              BANK ACCOUNT
+            </label>
+            <Select
+              id="payment-bank-account"
+              aria-label="Bank account"
+              data-testid="payment-bank-account"
+              value={bankAccountId}
+              disabled={!canCreate}
+              onChange={(event) => setBankAccountId(event.target.value)}
+            >
+              <option value="">
+                {bankAccountsQuery.isPending
+                  ? "LOADING BANK ACCOUNTS"
+                  : "FALLBACK (SUPPLIER DEFAULT / DETERMINATION)"}
+              </option>
+              {(bankAccountsQuery.data?.data ?? []).map((account) => (
+                <option key={account.id} value={account.id}>
+                  {account.name}
+                </option>
+              ))}
+            </Select>
+            <p className="field-hint">
+              PRE-FILLED FROM THE SUPPLIER DEFAULT; BLANK USES THE SERVER FALLBACK
+            </p>
           </div>
           <div className="doc-meta-cell">
             <label className="doc-meta-label" htmlFor="payment-amount">

@@ -24,6 +24,8 @@ export interface PaymentCreateInput {
   payment_type?: string;
   supplier_id?: string | null;
   customer_id?: string | null;
+  /** Feature 13: company bank account; omitted = party default, then BANK determination. */
+  bank_account_id?: string | null;
   payment_method_id: string;
   amount: string;
   document_date?: string | null;
@@ -72,6 +74,8 @@ export interface PaymentOut {
   ap_gl_account_id: string | null;
   ar_gl_account_id?: string | null;
   bank_gl_account_id: string | null;
+  /** Feature 13: resolved company bank account id (null = determination fallback). */
+  bank_account_id?: string | null;
   amount: string;
   allocated_amount: string;
   unallocated_amount: string;

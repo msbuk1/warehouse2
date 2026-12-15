@@ -15,6 +15,7 @@ import { useToast } from "@/components/ui/toast";
 import { formatTimestamp } from "@/features/inventory/format";
 import { formatMoneyGBP } from "@/features/ledger/format";
 import { allAccountsQueryOptions, journalQueryOptions } from "@/features/ledger/queries";
+import { bankAccountsQueryOptions } from "@/features/banking/queries";
 import { paymentMethodsQueryOptions, suppliersQueryOptions } from "@/features/partners/queries";
 import { apiErrorMessage, isUnauthenticated } from "./errors";
 import { purchaseInvoicesQueryOptions } from "./invoice-queries";
@@ -71,6 +72,14 @@ export function PaymentDetailPage({ paymentId, canReverse }: PaymentDetailPagePr
   const methodById = useMemo(
     () => new Map((methodsQuery.data?.data ?? []).map((row) => [row.id, row])),
     [methodsQuery.data?.data],
+  );
+  const bankAccountsQuery = useQuery({
+    ...bankAccountsQueryOptions({ pageSize: 100 }),
+    retry: false,
+  });
+  const bankAccountById = useMemo(
+    () => new Map((bankAccountsQuery.data?.data ?? []).map((row) => [row.id, row])),
+    [bankAccountsQuery.data?.data],
   );
   const accountsQuery = useQuery({ ...allAccountsQueryOptions({}), retry: false });
   const accountById = useMemo(
@@ -406,6 +415,15 @@ export function PaymentDetailPage({ paymentId, canReverse }: PaymentDetailPagePr
                 </div>
                 <div className="kv">
                   <dt>BANK ACCOUNT</dt>
+                  <dd data-testid="payment-bank-account-name">
+                    {payment.bank_account_id
+                      ? (bankAccountById.get(payment.bank_account_id)?.name ??
+                        accountLabel(payment.bank_gl_account_id, accountById))
+                      : accountLabel(payment.bank_gl_account_id, accountById)}
+                  </dd>
+                </div>
+                <div className="kv">
+                  <dt>BANK GL ACCOUNT</dt>
                   <dd>{accountLabel(payment.bank_gl_account_id, accountById)}</dd>
                 </div>
                 <div className="kv">

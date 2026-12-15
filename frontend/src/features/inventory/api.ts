@@ -321,7 +321,10 @@ export type LotDetailRecord = components["schemas"]["LotDetailOut"];
 export type LotTraceRecord = components["schemas"]["LotTraceOut"];
 export type TraceDocumentRecord = components["schemas"]["TraceDocumentOut"];
 export type TraceMovementRecord = components["schemas"]["TraceMovementOut"];
-export type ReconciliationRecord = components["schemas"]["ReconciliationOut"];
+// Feature 13 regen: banking's ReconciliationOut collides with the lots
+// schema name, so the generator now namespaces both; use the lots one.
+export type ReconciliationRecord =
+  components["schemas"]["app__domains__inventory__lots__schemas__ReconciliationOut"];
 export type ReconciliationRowRecord =
   components["schemas"]["ReconciliationRowOut"];
 

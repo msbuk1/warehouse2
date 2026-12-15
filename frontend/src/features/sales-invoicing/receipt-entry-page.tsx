@@ -18,6 +18,7 @@ import {
   todayISODate,
 } from "@/features/ledger/format";
 import { subtractDecimalStrings } from "@/features/inventory/format";
+import { bankAccountsQueryOptions } from "@/features/banking/queries";
 import { customersQueryOptions, paymentMethodsQueryOptions } from "@/features/partners/queries";
 import { isValidMoneyAmount } from "@/features/purchasing/payment-constants";
 import {
@@ -58,6 +59,7 @@ export function ReceiptEntryPage({ canPost }: ReceiptEntryPageProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [customerId, setCustomerId] = useState("");
+  const [bankAccountId, setBankAccountId] = useState("");
   const [paymentMethodId, setPaymentMethodId] = useState("");
   const [amount, setAmount] = useState("");
   const [documentDate, setDocumentDate] = useState(() => todayISODate());
@@ -68,6 +70,10 @@ export function ReceiptEntryPage({ canPost }: ReceiptEntryPageProps) {
   const [posting, setPosting] = useState(false);
 
   const customersQuery = useQuery(customersQueryOptions({ pageSize: 100 }));
+  const bankAccountsQuery = useQuery({
+    ...bankAccountsQueryOptions({ pageSize: 100 }),
+    retry: false,
+  });
   const methodsQuery = useQuery(
     paymentMethodsQueryOptions({ pageSize: 100, isActive: true }),
   );
@@ -286,6 +292,8 @@ export function ReceiptEntryPage({ canPost }: ReceiptEntryPageProps) {
       const created = await createPaymentAndInvalidate(queryClient, {
         payment_type: "RECEIPT",
         customer_id: customerId,
+        // Omitted when blank: server falls back to the customer default.
+        ...(bankAccountId ? { bank_account_id: bankAccountId } : {}),
         payment_method_id: paymentMethodId,
         amount: amount.trim(),
         document_date: documentDate,
@@ -348,7 +356,14 @@ export function ReceiptEntryPage({ canPost }: ReceiptEntryPageProps) {
               value={customerId}
               disabled={!canPost}
               onChange={(event) => {
-                setCustomerId(event.target.value);
+                const nextCustomerId = event.target.value;
+                setCustomerId(nextCustomerId);
+                // Feature 13: pre-fill from the customer's default company
+                // bank account; the user can override or clear it.
+                const customer = (customersQuery.data?.data ?? []).find(
+                  (row) => row.id === nextCustomerId,
+                );
+                setBankAccountId(customer?.default_bank_account_id ?? "");
                 setDrafts({});
                 setFormError(null);
               }}
@@ -381,6 +396,29 @@ export function ReceiptEntryPage({ canPost }: ReceiptEntryPageProps) {
                 </option>
               ))}
             </Select>
+          </div>
+          <div className="doc-meta-cell">
+            <label className="doc-meta-label" htmlFor="receipt-bank-account">BANK ACCOUNT</label>
+            <Select
+              id="receipt-bank-account"
+              aria-label="Bank account"
+              data-testid="receipt-bank-account"
+              value={bankAccountId}
+              disabled={!canPost}
+              onChange={(event) => setBankAccountId(event.target.value)}
+            >
+              <option value="">
+                {bankAccountsQuery.isPending ? "LOADING BANK ACCOUNTS" : "FALLBACK (CUSTOMER DEFAULT / DETERMINATION)"}
+              </option>
+              {(bankAccountsQuery.data?.data ?? []).map((account) => (
+                <option key={account.id} value={account.id}>
+                  {account.name}
+                </option>
+              ))}
+            </Select>
+            <p className="field-hint">
+              PRE-FILLED FROM THE CUSTOMER DEFAULT; BLANK USES THE SERVER FALLBACK
+            </p>
           </div>
           <div className="doc-meta-cell">
             <label className="doc-meta-label" htmlFor="receipt-amount">AMOUNT (CASH RECEIVED) *</label>

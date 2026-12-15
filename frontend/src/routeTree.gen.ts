@@ -22,11 +22,13 @@ import { Route as AppAdminBreakGlassRouteImport } from './routes/_app/admin/brea
 import { Route as AppAdminRolesRouteImport } from './routes/_app/admin/roles'
 import { Route as AppAdminUsersRouteImport } from './routes/_app/admin/users'
 import { Route as AppFinanceAccountsRouteImport } from './routes/_app/finance/accounts'
+import { Route as AppFinanceBankAccountsRouteImport } from './routes/_app/finance/bank-accounts'
 import { Route as AppFinanceChargesRouteImport } from './routes/_app/finance/charges'
 import { Route as AppFinanceDeterminationRouteImport } from './routes/_app/finance/determination'
 import { Route as AppFinanceDimensionsRouteImport } from './routes/_app/finance/dimensions'
 import { Route as AppFinanceJournalsRouteImport } from './routes/_app/finance/journals'
 import { Route as AppFinancePeriodsRouteImport } from './routes/_app/finance/periods'
+import { Route as AppFinanceReconciliationRouteImport } from './routes/_app/finance/reconciliation'
 import { Route as AppFinanceRecurringRouteImport } from './routes/_app/finance/recurring'
 import { Route as AppFinanceSimulateRouteImport } from './routes/_app/finance/simulate'
 import { Route as AppFinanceTemplatesRouteImport } from './routes/_app/finance/templates'
@@ -73,6 +75,9 @@ import { Route as AppAdminUsersNewRouteImport } from './routes/_app/admin/users.
 import { Route as AppFinanceAccountsIndexRouteImport } from './routes/_app/finance/accounts.index'
 import { Route as AppFinanceAccountsAccountIdRouteImport } from './routes/_app/finance/accounts.$accountId'
 import { Route as AppFinanceAccountsNewRouteImport } from './routes/_app/finance/accounts.new'
+import { Route as AppFinanceBankAccountsIndexRouteImport } from './routes/_app/finance/bank-accounts.index'
+import { Route as AppFinanceBankAccountsBankAccountIdRouteImport } from './routes/_app/finance/bank-accounts.$bankAccountId'
+import { Route as AppFinanceBankAccountsNewRouteImport } from './routes/_app/finance/bank-accounts.new'
 import { Route as AppFinanceChargesIndexRouteImport } from './routes/_app/finance/charges.index'
 import { Route as AppFinanceChargesChargeIdRouteImport } from './routes/_app/finance/charges.$chargeId'
 import { Route as AppFinanceChargesNewRouteImport } from './routes/_app/finance/charges.new'
@@ -246,6 +251,11 @@ const AppFinanceAccountsRoute = AppFinanceAccountsRouteImport.update({
   path: '/finance/accounts',
   getParentRoute: () => AppRoute,
 } as any)
+const AppFinanceBankAccountsRoute = AppFinanceBankAccountsRouteImport.update({
+  id: '/finance/bank-accounts',
+  path: '/finance/bank-accounts',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppFinanceChargesRoute = AppFinanceChargesRouteImport.update({
   id: '/finance/charges',
   path: '/finance/charges',
@@ -271,6 +281,12 @@ const AppFinancePeriodsRoute = AppFinancePeriodsRouteImport.update({
   path: '/finance/periods',
   getParentRoute: () => AppRoute,
 } as any)
+const AppFinanceReconciliationRoute =
+  AppFinanceReconciliationRouteImport.update({
+    id: '/finance/reconciliation',
+    path: '/finance/reconciliation',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppFinanceRecurringRoute = AppFinanceRecurringRouteImport.update({
   id: '/finance/recurring',
   path: '/finance/recurring',
@@ -515,6 +531,24 @@ const AppFinanceAccountsNewRoute = AppFinanceAccountsNewRouteImport.update({
   path: '/new',
   getParentRoute: () => AppFinanceAccountsRoute,
 } as any)
+const AppFinanceBankAccountsIndexRoute =
+  AppFinanceBankAccountsIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AppFinanceBankAccountsRoute,
+  } as any)
+const AppFinanceBankAccountsBankAccountIdRoute =
+  AppFinanceBankAccountsBankAccountIdRouteImport.update({
+    id: '/$bankAccountId',
+    path: '/$bankAccountId',
+    getParentRoute: () => AppFinanceBankAccountsRoute,
+  } as any)
+const AppFinanceBankAccountsNewRoute =
+  AppFinanceBankAccountsNewRouteImport.update({
+    id: '/new',
+    path: '/new',
+    getParentRoute: () => AppFinanceBankAccountsRoute,
+  } as any)
 const AppFinanceChargesIndexRoute = AppFinanceChargesIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -1157,11 +1191,13 @@ export interface FileRoutesByFullPath {
   '/admin/roles': typeof AppAdminRolesRoute
   '/admin/users': typeof AppAdminUsersRouteWithChildren
   '/finance/accounts': typeof AppFinanceAccountsRouteWithChildren
+  '/finance/bank-accounts': typeof AppFinanceBankAccountsRouteWithChildren
   '/finance/charges': typeof AppFinanceChargesRouteWithChildren
   '/finance/determination': typeof AppFinanceDeterminationRouteWithChildren
   '/finance/dimensions': typeof AppFinanceDimensionsRouteWithChildren
   '/finance/journals': typeof AppFinanceJournalsRouteWithChildren
   '/finance/periods': typeof AppFinancePeriodsRoute
+  '/finance/reconciliation': typeof AppFinanceReconciliationRoute
   '/finance/recurring': typeof AppFinanceRecurringRouteWithChildren
   '/finance/simulate': typeof AppFinanceSimulateRoute
   '/finance/templates': typeof AppFinanceTemplatesRouteWithChildren
@@ -1206,6 +1242,8 @@ export interface FileRoutesByFullPath {
   '/admin/users/new': typeof AppAdminUsersNewRoute
   '/finance/accounts/$accountId': typeof AppFinanceAccountsAccountIdRoute
   '/finance/accounts/new': typeof AppFinanceAccountsNewRoute
+  '/finance/bank-accounts/$bankAccountId': typeof AppFinanceBankAccountsBankAccountIdRoute
+  '/finance/bank-accounts/new': typeof AppFinanceBankAccountsNewRoute
   '/finance/charges/$chargeId': typeof AppFinanceChargesChargeIdRoute
   '/finance/charges/new': typeof AppFinanceChargesNewRoute
   '/finance/determination/$ruleId': typeof AppFinanceDeterminationRuleIdRoute
@@ -1274,6 +1312,7 @@ export interface FileRoutesByFullPath {
   '/system/document-designer/$templateId': typeof AppSystemDocumentDesignerTemplateIdRoute
   '/admin/users/': typeof AppAdminUsersIndexRoute
   '/finance/accounts/': typeof AppFinanceAccountsIndexRoute
+  '/finance/bank-accounts/': typeof AppFinanceBankAccountsIndexRoute
   '/finance/charges/': typeof AppFinanceChargesIndexRoute
   '/finance/determination/': typeof AppFinanceDeterminationIndexRoute
   '/finance/dimensions/': typeof AppFinanceDimensionsIndexRoute
@@ -1329,6 +1368,7 @@ export interface FileRoutesByTo {
   '/admin/break-glass': typeof AppAdminBreakGlassRoute
   '/admin/roles': typeof AppAdminRolesRoute
   '/finance/periods': typeof AppFinancePeriodsRoute
+  '/finance/reconciliation': typeof AppFinanceReconciliationRoute
   '/finance/simulate': typeof AppFinanceSimulateRoute
   '/finance/workbench': typeof AppFinanceWorkbenchRoute
   '/inventory/serials': typeof AppInventorySerialsRoute
@@ -1339,6 +1379,8 @@ export interface FileRoutesByTo {
   '/admin/users/new': typeof AppAdminUsersNewRoute
   '/finance/accounts/$accountId': typeof AppFinanceAccountsAccountIdRoute
   '/finance/accounts/new': typeof AppFinanceAccountsNewRoute
+  '/finance/bank-accounts/$bankAccountId': typeof AppFinanceBankAccountsBankAccountIdRoute
+  '/finance/bank-accounts/new': typeof AppFinanceBankAccountsNewRoute
   '/finance/charges/$chargeId': typeof AppFinanceChargesChargeIdRoute
   '/finance/charges/new': typeof AppFinanceChargesNewRoute
   '/finance/determination/$ruleId': typeof AppFinanceDeterminationRuleIdRoute
@@ -1407,6 +1449,7 @@ export interface FileRoutesByTo {
   '/system/document-designer/$templateId': typeof AppSystemDocumentDesignerTemplateIdRoute
   '/admin/users': typeof AppAdminUsersIndexRoute
   '/finance/accounts': typeof AppFinanceAccountsIndexRoute
+  '/finance/bank-accounts': typeof AppFinanceBankAccountsIndexRoute
   '/finance/charges': typeof AppFinanceChargesIndexRoute
   '/finance/determination': typeof AppFinanceDeterminationIndexRoute
   '/finance/dimensions': typeof AppFinanceDimensionsIndexRoute
@@ -1465,11 +1508,13 @@ export interface FileRoutesById {
   '/_app/admin/roles': typeof AppAdminRolesRoute
   '/_app/admin/users': typeof AppAdminUsersRouteWithChildren
   '/_app/finance/accounts': typeof AppFinanceAccountsRouteWithChildren
+  '/_app/finance/bank-accounts': typeof AppFinanceBankAccountsRouteWithChildren
   '/_app/finance/charges': typeof AppFinanceChargesRouteWithChildren
   '/_app/finance/determination': typeof AppFinanceDeterminationRouteWithChildren
   '/_app/finance/dimensions': typeof AppFinanceDimensionsRouteWithChildren
   '/_app/finance/journals': typeof AppFinanceJournalsRouteWithChildren
   '/_app/finance/periods': typeof AppFinancePeriodsRoute
+  '/_app/finance/reconciliation': typeof AppFinanceReconciliationRoute
   '/_app/finance/recurring': typeof AppFinanceRecurringRouteWithChildren
   '/_app/finance/simulate': typeof AppFinanceSimulateRoute
   '/_app/finance/templates': typeof AppFinanceTemplatesRouteWithChildren
@@ -1514,6 +1559,8 @@ export interface FileRoutesById {
   '/_app/admin/users/new': typeof AppAdminUsersNewRoute
   '/_app/finance/accounts/$accountId': typeof AppFinanceAccountsAccountIdRoute
   '/_app/finance/accounts/new': typeof AppFinanceAccountsNewRoute
+  '/_app/finance/bank-accounts/$bankAccountId': typeof AppFinanceBankAccountsBankAccountIdRoute
+  '/_app/finance/bank-accounts/new': typeof AppFinanceBankAccountsNewRoute
   '/_app/finance/charges/$chargeId': typeof AppFinanceChargesChargeIdRoute
   '/_app/finance/charges/new': typeof AppFinanceChargesNewRoute
   '/_app/finance/determination/$ruleId': typeof AppFinanceDeterminationRuleIdRoute
@@ -1582,6 +1629,7 @@ export interface FileRoutesById {
   '/_app/system/document-designer/$templateId': typeof AppSystemDocumentDesignerTemplateIdRoute
   '/_app/admin/users/': typeof AppAdminUsersIndexRoute
   '/_app/finance/accounts/': typeof AppFinanceAccountsIndexRoute
+  '/_app/finance/bank-accounts/': typeof AppFinanceBankAccountsIndexRoute
   '/_app/finance/charges/': typeof AppFinanceChargesIndexRoute
   '/_app/finance/determination/': typeof AppFinanceDeterminationIndexRoute
   '/_app/finance/dimensions/': typeof AppFinanceDimensionsIndexRoute
@@ -1640,11 +1688,13 @@ export interface FileRouteTypes {
     | '/admin/roles'
     | '/admin/users'
     | '/finance/accounts'
+    | '/finance/bank-accounts'
     | '/finance/charges'
     | '/finance/determination'
     | '/finance/dimensions'
     | '/finance/journals'
     | '/finance/periods'
+    | '/finance/reconciliation'
     | '/finance/recurring'
     | '/finance/simulate'
     | '/finance/templates'
@@ -1689,6 +1739,8 @@ export interface FileRouteTypes {
     | '/admin/users/new'
     | '/finance/accounts/$accountId'
     | '/finance/accounts/new'
+    | '/finance/bank-accounts/$bankAccountId'
+    | '/finance/bank-accounts/new'
     | '/finance/charges/$chargeId'
     | '/finance/charges/new'
     | '/finance/determination/$ruleId'
@@ -1757,6 +1809,7 @@ export interface FileRouteTypes {
     | '/system/document-designer/$templateId'
     | '/admin/users/'
     | '/finance/accounts/'
+    | '/finance/bank-accounts/'
     | '/finance/charges/'
     | '/finance/determination/'
     | '/finance/dimensions/'
@@ -1812,6 +1865,7 @@ export interface FileRouteTypes {
     | '/admin/break-glass'
     | '/admin/roles'
     | '/finance/periods'
+    | '/finance/reconciliation'
     | '/finance/simulate'
     | '/finance/workbench'
     | '/inventory/serials'
@@ -1822,6 +1876,8 @@ export interface FileRouteTypes {
     | '/admin/users/new'
     | '/finance/accounts/$accountId'
     | '/finance/accounts/new'
+    | '/finance/bank-accounts/$bankAccountId'
+    | '/finance/bank-accounts/new'
     | '/finance/charges/$chargeId'
     | '/finance/charges/new'
     | '/finance/determination/$ruleId'
@@ -1890,6 +1946,7 @@ export interface FileRouteTypes {
     | '/system/document-designer/$templateId'
     | '/admin/users'
     | '/finance/accounts'
+    | '/finance/bank-accounts'
     | '/finance/charges'
     | '/finance/determination'
     | '/finance/dimensions'
@@ -1947,11 +2004,13 @@ export interface FileRouteTypes {
     | '/_app/admin/roles'
     | '/_app/admin/users'
     | '/_app/finance/accounts'
+    | '/_app/finance/bank-accounts'
     | '/_app/finance/charges'
     | '/_app/finance/determination'
     | '/_app/finance/dimensions'
     | '/_app/finance/journals'
     | '/_app/finance/periods'
+    | '/_app/finance/reconciliation'
     | '/_app/finance/recurring'
     | '/_app/finance/simulate'
     | '/_app/finance/templates'
@@ -1996,6 +2055,8 @@ export interface FileRouteTypes {
     | '/_app/admin/users/new'
     | '/_app/finance/accounts/$accountId'
     | '/_app/finance/accounts/new'
+    | '/_app/finance/bank-accounts/$bankAccountId'
+    | '/_app/finance/bank-accounts/new'
     | '/_app/finance/charges/$chargeId'
     | '/_app/finance/charges/new'
     | '/_app/finance/determination/$ruleId'
@@ -2064,6 +2125,7 @@ export interface FileRouteTypes {
     | '/_app/system/document-designer/$templateId'
     | '/_app/admin/users/'
     | '/_app/finance/accounts/'
+    | '/_app/finance/bank-accounts/'
     | '/_app/finance/charges/'
     | '/_app/finance/determination/'
     | '/_app/finance/dimensions/'
@@ -2208,6 +2270,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppFinanceAccountsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/finance/bank-accounts': {
+      id: '/_app/finance/bank-accounts'
+      path: '/finance/bank-accounts'
+      fullPath: '/finance/bank-accounts'
+      preLoaderRoute: typeof AppFinanceBankAccountsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/finance/charges': {
       id: '/_app/finance/charges'
       path: '/finance/charges'
@@ -2241,6 +2310,13 @@ declare module '@tanstack/react-router' {
       path: '/finance/periods'
       fullPath: '/finance/periods'
       preLoaderRoute: typeof AppFinancePeriodsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/finance/reconciliation': {
+      id: '/_app/finance/reconciliation'
+      path: '/finance/reconciliation'
+      fullPath: '/finance/reconciliation'
+      preLoaderRoute: typeof AppFinanceReconciliationRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/finance/recurring': {
@@ -2564,6 +2640,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/finance/accounts/new'
       preLoaderRoute: typeof AppFinanceAccountsNewRouteImport
       parentRoute: typeof AppFinanceAccountsRoute
+    }
+    '/_app/finance/bank-accounts/': {
+      id: '/_app/finance/bank-accounts/'
+      path: '/'
+      fullPath: '/finance/bank-accounts/'
+      preLoaderRoute: typeof AppFinanceBankAccountsIndexRouteImport
+      parentRoute: typeof AppFinanceBankAccountsRoute
+    }
+    '/_app/finance/bank-accounts/$bankAccountId': {
+      id: '/_app/finance/bank-accounts/$bankAccountId'
+      path: '/$bankAccountId'
+      fullPath: '/finance/bank-accounts/$bankAccountId'
+      preLoaderRoute: typeof AppFinanceBankAccountsBankAccountIdRouteImport
+      parentRoute: typeof AppFinanceBankAccountsRoute
+    }
+    '/_app/finance/bank-accounts/new': {
+      id: '/_app/finance/bank-accounts/new'
+      path: '/new'
+      fullPath: '/finance/bank-accounts/new'
+      preLoaderRoute: typeof AppFinanceBankAccountsNewRouteImport
+      parentRoute: typeof AppFinanceBankAccountsRoute
     }
     '/_app/finance/charges/': {
       id: '/_app/finance/charges/'
@@ -3355,6 +3452,25 @@ const AppFinanceAccountsRouteChildren: AppFinanceAccountsRouteChildren = {
 const AppFinanceAccountsRouteWithChildren =
   AppFinanceAccountsRoute._addFileChildren(AppFinanceAccountsRouteChildren)
 
+interface AppFinanceBankAccountsRouteChildren {
+  AppFinanceBankAccountsBankAccountIdRoute: typeof AppFinanceBankAccountsBankAccountIdRoute
+  AppFinanceBankAccountsNewRoute: typeof AppFinanceBankAccountsNewRoute
+  AppFinanceBankAccountsIndexRoute: typeof AppFinanceBankAccountsIndexRoute
+}
+
+const AppFinanceBankAccountsRouteChildren: AppFinanceBankAccountsRouteChildren =
+  {
+    AppFinanceBankAccountsBankAccountIdRoute:
+      AppFinanceBankAccountsBankAccountIdRoute,
+    AppFinanceBankAccountsNewRoute: AppFinanceBankAccountsNewRoute,
+    AppFinanceBankAccountsIndexRoute: AppFinanceBankAccountsIndexRoute,
+  }
+
+const AppFinanceBankAccountsRouteWithChildren =
+  AppFinanceBankAccountsRoute._addFileChildren(
+    AppFinanceBankAccountsRouteChildren,
+  )
+
 interface AppFinanceChargesRouteChildren {
   AppFinanceChargesChargeIdRoute: typeof AppFinanceChargesChargeIdRoute
   AppFinanceChargesNewRoute: typeof AppFinanceChargesNewRoute
@@ -4009,11 +4125,13 @@ interface AppRouteChildren {
   AppAdminRolesRoute: typeof AppAdminRolesRoute
   AppAdminUsersRoute: typeof AppAdminUsersRouteWithChildren
   AppFinanceAccountsRoute: typeof AppFinanceAccountsRouteWithChildren
+  AppFinanceBankAccountsRoute: typeof AppFinanceBankAccountsRouteWithChildren
   AppFinanceChargesRoute: typeof AppFinanceChargesRouteWithChildren
   AppFinanceDeterminationRoute: typeof AppFinanceDeterminationRouteWithChildren
   AppFinanceDimensionsRoute: typeof AppFinanceDimensionsRouteWithChildren
   AppFinanceJournalsRoute: typeof AppFinanceJournalsRouteWithChildren
   AppFinancePeriodsRoute: typeof AppFinancePeriodsRoute
+  AppFinanceReconciliationRoute: typeof AppFinanceReconciliationRoute
   AppFinanceRecurringRoute: typeof AppFinanceRecurringRouteWithChildren
   AppFinanceSimulateRoute: typeof AppFinanceSimulateRoute
   AppFinanceTemplatesRoute: typeof AppFinanceTemplatesRouteWithChildren
@@ -4069,11 +4187,13 @@ const AppRouteChildren: AppRouteChildren = {
   AppAdminRolesRoute: AppAdminRolesRoute,
   AppAdminUsersRoute: AppAdminUsersRouteWithChildren,
   AppFinanceAccountsRoute: AppFinanceAccountsRouteWithChildren,
+  AppFinanceBankAccountsRoute: AppFinanceBankAccountsRouteWithChildren,
   AppFinanceChargesRoute: AppFinanceChargesRouteWithChildren,
   AppFinanceDeterminationRoute: AppFinanceDeterminationRouteWithChildren,
   AppFinanceDimensionsRoute: AppFinanceDimensionsRouteWithChildren,
   AppFinanceJournalsRoute: AppFinanceJournalsRouteWithChildren,
   AppFinancePeriodsRoute: AppFinancePeriodsRoute,
+  AppFinanceReconciliationRoute: AppFinanceReconciliationRoute,
   AppFinanceRecurringRoute: AppFinanceRecurringRouteWithChildren,
   AppFinanceSimulateRoute: AppFinanceSimulateRoute,
   AppFinanceTemplatesRoute: AppFinanceTemplatesRouteWithChildren,

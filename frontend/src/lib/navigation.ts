@@ -25,7 +25,9 @@ export type NavPath =
   | "/system/settings"
   | "/system/document-designer"
   | "/finance/accounts"
+  | "/finance/bank-accounts"
   | "/finance/journals"
+  | "/finance/reconciliation"
   | "/finance/periods"
   | "/finance/vat-codes"
   | "/finance/charges"
@@ -152,6 +154,7 @@ export const NAV_GROUPS: NavGroup[] = [
     label: "Finance",
     items: [
       { label: "Journals", to: "/finance/journals" },
+      { label: "Reconciliation", to: "/finance/reconciliation" },
       { label: "Workbench", to: "/finance/workbench" },
       { label: "Recurring", to: "/finance/recurring" },
       { label: "Reports", stub: true },
@@ -162,6 +165,7 @@ export const NAV_GROUPS: NavGroup[] = [
     label: "Ledger Setup",
     items: [
       { label: "Accounts", to: "/finance/accounts" },
+      { label: "Bank Accounts", to: "/finance/bank-accounts" },
       { label: "VAT Codes", to: "/finance/vat-codes" },
       { label: "Account Determination", to: "/finance/determination" },
       { label: "Dimensions", to: "/finance/dimensions" },
