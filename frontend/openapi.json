@@ -18638,6 +18638,637 @@
         }
       }
     },
+    "/api/v1/payment-runs": {
+      "get": {
+        "tags": [
+          "payment-runs"
+        ],
+        "summary": "List payment runs",
+        "operationId": "list_payment_runs_api_v1_payment_runs_get",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "bank_account_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Bank Account Id"
+            }
+          },
+          {
+            "name": "supplier_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Supplier Id"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Page Size"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Filter"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentRunPageOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "payment-runs"
+        ],
+        "summary": "Propose a payment run",
+        "operationId": "propose_payment_run_api_v1_payment_runs_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymentRunProposeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentRunOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payment-runs/{run_id}": {
+      "get": {
+        "tags": [
+          "payment-runs"
+        ],
+        "summary": "Get one payment run",
+        "operationId": "get_payment_run_api_v1_payment_runs__run_id__get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentRunOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Payment run not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payment-runs/{run_id}/lines/{line_id}": {
+      "patch": {
+        "tags": [
+          "payment-runs"
+        ],
+        "summary": "Adjust one proposed line",
+        "operationId": "adjust_payment_run_line_api_v1_payment_runs__run_id__lines__line_id__patch",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          },
+          {
+            "name": "line_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Line Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymentRunLineAdjustRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentRunOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Payment run or line not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payment-runs/{run_id}/suppliers/{supplier_id}": {
+      "patch": {
+        "tags": [
+          "payment-runs"
+        ],
+        "summary": "Include or exclude one supplier in a run",
+        "operationId": "adjust_payment_run_supplier_api_v1_payment_runs__run_id__suppliers__supplier_id__patch",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          },
+          {
+            "name": "supplier_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Supplier Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymentRunSupplierAdjustRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentRunOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Payment run supplier not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payment-runs/{run_id}/cancel": {
+      "post": {
+        "tags": [
+          "payment-runs"
+        ],
+        "summary": "Cancel a proposed payment run",
+        "operationId": "cancel_payment_run_api_v1_payment_runs__run_id__cancel_post",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymentRunCancelRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentRunOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Payment run not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payment-runs/{run_id}/confirm": {
+      "post": {
+        "tags": [
+          "payment-runs"
+        ],
+        "summary": "Confirm a payment run (re-authenticated)",
+        "operationId": "confirm_payment_run_api_v1_payment_runs__run_id__confirm_post",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentRunOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Payment run not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payment-runs/{run_id}/file": {
+      "get": {
+        "tags": [
+          "payment-runs"
+        ],
+        "summary": "Download the confirmed run's BACS file",
+        "operationId": "download_payment_run_file_api_v1_payment_runs__run_id__file_get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "404": {
+            "description": "Payment run not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payment-runs/{run_id}/remittances/{supplier_id}": {
+      "get": {
+        "tags": [
+          "payment-runs"
+        ],
+        "summary": "Download one supplier's remittance advice",
+        "operationId": "download_payment_run_remittance_api_v1_payment_runs__run_id__remittances__supplier_id__get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          },
+          {
+            "name": "supplier_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Supplier Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "404": {
+            "description": "Payment run or supplier not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payment-runs/{run_id}/lines/{line_id}/allocations/{allocation_id}/reverse": {
+      "post": {
+        "tags": [
+          "payment-runs"
+        ],
+        "summary": "Reverse a stand-alone allocation created by confirmation",
+        "operationId": "reverse_standalone_allocation_api_v1_payment_runs__run_id__lines__line_id__allocations__allocation_id__reverse_post",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          },
+          {
+            "name": "line_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Line Id"
+            }
+          },
+          {
+            "name": "allocation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Allocation Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymentRunStandaloneReverseRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentRunOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Payment run, line or allocation not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/bank-accounts": {
       "get": {
         "tags": [
@@ -40536,6 +41167,18 @@
             ],
             "title": "Party Credit Id"
           },
+          "debit_note_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Debit Note Id"
+          },
           "purchase_invoice_id": {
             "anyOf": [
               {
@@ -41092,6 +41735,28 @@
             "type": "string",
             "title": "Source Type"
           },
+          "source_document_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Document Type"
+          },
+          "source_document_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Document Id"
+          },
           "supplier_id": {
             "anyOf": [
               {
@@ -41379,6 +42044,817 @@
         "type": "object",
         "title": "PaymentReverseRequest",
         "description": "Reverse a posted payment; the reason is optional and audited."
+      },
+      "PaymentRunCancelRequest": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "PaymentRunCancelRequest",
+        "description": "Cancel a proposed run with a reason (R2R-66)."
+      },
+      "PaymentRunExceptionOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "run_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Run Id"
+          },
+          "exception_type": {
+            "type": "string",
+            "title": "Exception Type"
+          },
+          "supplier_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Id"
+          },
+          "purchase_invoice_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purchase Invoice Id"
+          },
+          "debit_note_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Debit Note Id"
+          },
+          "party_credit_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Party Credit Id"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "run_id",
+          "exception_type",
+          "supplier_id",
+          "purchase_invoice_id",
+          "debit_note_id",
+          "party_credit_id",
+          "amount",
+          "message"
+        ],
+        "title": "PaymentRunExceptionOut",
+        "description": "One proposal exception row."
+      },
+      "PaymentRunLineAdjustRequest": {
+        "properties": {
+          "included": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Included"
+          },
+          "adjusted_amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adjusted Amount"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "PaymentRunLineAdjustRequest",
+        "description": "Adjust one proposed line: include/exclude and/or reduce it (R2R-67).\n\n``included`` omitted keeps the current flag; ``adjusted_amount``\nomitted keeps the current target. A non-blank reason is always\nrequired by the service."
+      },
+      "PaymentRunLineAllocationOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "run_line_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Run Line Id"
+          },
+          "allocation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Allocation Id"
+          },
+          "source_type": {
+            "type": "string",
+            "title": "Source Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "run_line_id",
+          "allocation_id",
+          "source_type"
+        ],
+        "title": "PaymentRunLineAllocationOut",
+        "description": "Link from a run line to the allocation confirmation made for it."
+      },
+      "PaymentRunLineOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "supplier_row_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Supplier Row Id"
+          },
+          "purchase_invoice_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Purchase Invoice Id"
+          },
+          "invoice_number": {
+            "type": "string",
+            "title": "Invoice Number"
+          },
+          "due_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Date"
+          },
+          "document_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Document Date"
+          },
+          "open_balance_at_proposal": {
+            "type": "string",
+            "title": "Open Balance At Proposal"
+          },
+          "adjusted_amount": {
+            "type": "string",
+            "title": "Adjusted Amount"
+          },
+          "included": {
+            "type": "boolean",
+            "title": "Included"
+          },
+          "exclusion_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exclusion Reason"
+          },
+          "dn_amount": {
+            "type": "string",
+            "title": "Dn Amount"
+          },
+          "credit_amount": {
+            "type": "string",
+            "title": "Credit Amount"
+          },
+          "cash_amount": {
+            "type": "string",
+            "title": "Cash Amount"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "allocations": {
+            "items": {
+              "$ref": "#/components/schemas/PaymentRunLineAllocationOut"
+            },
+            "type": "array",
+            "title": "Allocations"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "supplier_row_id",
+          "purchase_invoice_id",
+          "invoice_number",
+          "due_date",
+          "document_date",
+          "open_balance_at_proposal",
+          "adjusted_amount",
+          "included",
+          "exclusion_reason",
+          "dn_amount",
+          "credit_amount",
+          "cash_amount",
+          "version"
+        ],
+        "title": "PaymentRunLineOut",
+        "description": "One snapshotted invoice line with its planned split."
+      },
+      "PaymentRunListOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "document_number": {
+            "type": "string",
+            "title": "Document Number"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "status_label": {
+            "type": "string",
+            "title": "Status Label"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "bank_account_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Bank Account Id"
+          },
+          "supplier_filter_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Filter Id"
+          },
+          "run_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Run Date"
+          },
+          "total_invoice_amount": {
+            "type": "string",
+            "title": "Total Invoice Amount"
+          },
+          "total_debit_note_amount": {
+            "type": "string",
+            "title": "Total Debit Note Amount"
+          },
+          "total_credit_amount": {
+            "type": "string",
+            "title": "Total Credit Amount"
+          },
+          "total_cash_amount": {
+            "type": "string",
+            "title": "Total Cash Amount"
+          },
+          "payment_count": {
+            "type": "integer",
+            "title": "Payment Count"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "document_number",
+          "status",
+          "status_label",
+          "version",
+          "bank_account_id",
+          "supplier_filter_id",
+          "run_date",
+          "total_invoice_amount",
+          "total_debit_note_amount",
+          "total_credit_amount",
+          "total_cash_amount",
+          "payment_count",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "PaymentRunListOut",
+        "description": "One list row: header and totals (no suppliers or exceptions)."
+      },
+      "PaymentRunOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "document_type": {
+            "type": "string",
+            "title": "Document Type"
+          },
+          "document_number": {
+            "type": "string",
+            "title": "Document Number"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "status_label": {
+            "type": "string",
+            "title": "Status Label"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "currency_code": {
+            "type": "string",
+            "title": "Currency Code"
+          },
+          "bank_account_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Bank Account Id"
+          },
+          "supplier_filter_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Filter Id"
+          },
+          "run_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Run Date"
+          },
+          "total_invoice_amount": {
+            "type": "string",
+            "title": "Total Invoice Amount"
+          },
+          "total_debit_note_amount": {
+            "type": "string",
+            "title": "Total Debit Note Amount"
+          },
+          "total_credit_amount": {
+            "type": "string",
+            "title": "Total Credit Amount"
+          },
+          "total_cash_amount": {
+            "type": "string",
+            "title": "Total Cash Amount"
+          },
+          "payment_count": {
+            "type": "integer",
+            "title": "Payment Count"
+          },
+          "file_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Name"
+          },
+          "file_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Sha256"
+          },
+          "file_byte_size": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Byte Size"
+          },
+          "confirmed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmed At"
+          },
+          "confirmed_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmed By"
+          },
+          "cancelled_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelled At"
+          },
+          "cancelled_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelled By"
+          },
+          "cancelled_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelled Reason"
+          },
+          "created_by": {
+            "type": "string",
+            "title": "Created By"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "suppliers": {
+            "items": {
+              "$ref": "#/components/schemas/PaymentRunSupplierOut"
+            },
+            "type": "array",
+            "title": "Suppliers"
+          },
+          "exceptions": {
+            "items": {
+              "$ref": "#/components/schemas/PaymentRunExceptionOut"
+            },
+            "type": "array",
+            "title": "Exceptions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "document_type",
+          "document_number",
+          "status",
+          "status_label",
+          "version",
+          "currency_code",
+          "bank_account_id",
+          "supplier_filter_id",
+          "run_date",
+          "total_invoice_amount",
+          "total_debit_note_amount",
+          "total_credit_amount",
+          "total_cash_amount",
+          "payment_count",
+          "file_name",
+          "file_sha256",
+          "file_byte_size",
+          "confirmed_at",
+          "confirmed_by",
+          "cancelled_at",
+          "cancelled_by",
+          "cancelled_reason",
+          "created_by",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "PaymentRunOut",
+        "description": "A payment run in detail: suppliers, lines, exceptions and totals."
+      },
+      "PaymentRunPageOut": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/PaymentRunListOut"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/PageMeta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "pagination"
+        ],
+        "title": "PaymentRunPageOut",
+        "description": "List envelope for payment runs."
+      },
+      "PaymentRunProposeRequest": {
+        "properties": {
+          "bank_account_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Bank Account Id"
+          },
+          "run_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Run Date"
+          },
+          "supplier_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Id",
+            "description": "Optional single-supplier filter"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "bank_account_id",
+          "run_date"
+        ],
+        "title": "PaymentRunProposeRequest",
+        "description": "Propose a run for one bank account as at ``run_date`` (R2R-66)."
+      },
+      "PaymentRunStandaloneReverseRequest": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "PaymentRunStandaloneReverseRequest",
+        "description": "Reverse one stand-alone allocation a confirmation created (R2R-68)."
+      },
+      "PaymentRunSupplierAdjustRequest": {
+        "properties": {
+          "included": {
+            "type": "boolean",
+            "title": "Included"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "included",
+          "reason"
+        ],
+        "title": "PaymentRunSupplierAdjustRequest",
+        "description": "Include or exclude every line of one supplier in a run (R2R-67)."
+      },
+      "PaymentRunSupplierOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "run_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Run Id"
+          },
+          "supplier_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Supplier Id"
+          },
+          "total_invoice_amount": {
+            "type": "string",
+            "title": "Total Invoice Amount"
+          },
+          "total_debit_note_amount": {
+            "type": "string",
+            "title": "Total Debit Note Amount"
+          },
+          "total_credit_amount": {
+            "type": "string",
+            "title": "Total Credit Amount"
+          },
+          "total_cash_amount": {
+            "type": "string",
+            "title": "Total Cash Amount"
+          },
+          "resulting_payment_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resulting Payment Id"
+          },
+          "remittance_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remittance Sha256"
+          },
+          "remittance_byte_size": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remittance Byte Size"
+          },
+          "remittance_file_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remittance File Name"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/PaymentRunLineOut"
+            },
+            "type": "array",
+            "title": "Lines"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "run_id",
+          "supplier_id",
+          "total_invoice_amount",
+          "total_debit_note_amount",
+          "total_credit_amount",
+          "total_cash_amount",
+          "resulting_payment_id",
+          "remittance_sha256",
+          "remittance_byte_size",
+          "remittance_file_name",
+          "version"
+        ],
+        "title": "PaymentRunSupplierOut",
+        "description": "One supplier's slice of a run, with its lines in proposal order."
       },
       "PaymentTermCreateRequest": {
         "properties": {

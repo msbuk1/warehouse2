@@ -3639,6 +3639,160 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/payment-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List payment runs */
+        get: operations["list_payment_runs_api_v1_payment_runs_get"];
+        put?: never;
+        /** Propose a payment run */
+        post: operations["propose_payment_run_api_v1_payment_runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payment-runs/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one payment run */
+        get: operations["get_payment_run_api_v1_payment_runs__run_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payment-runs/{run_id}/lines/{line_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Adjust one proposed line */
+        patch: operations["adjust_payment_run_line_api_v1_payment_runs__run_id__lines__line_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/payment-runs/{run_id}/suppliers/{supplier_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Include or exclude one supplier in a run */
+        patch: operations["adjust_payment_run_supplier_api_v1_payment_runs__run_id__suppliers__supplier_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/payment-runs/{run_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel a proposed payment run */
+        post: operations["cancel_payment_run_api_v1_payment_runs__run_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payment-runs/{run_id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm a payment run (re-authenticated) */
+        post: operations["confirm_payment_run_api_v1_payment_runs__run_id__confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payment-runs/{run_id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download the confirmed run's BACS file */
+        get: operations["download_payment_run_file_api_v1_payment_runs__run_id__file_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payment-runs/{run_id}/remittances/{supplier_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download one supplier's remittance advice */
+        get: operations["download_payment_run_remittance_api_v1_payment_runs__run_id__remittances__supplier_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payment-runs/{run_id}/lines/{line_id}/allocations/{allocation_id}/reverse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reverse a stand-alone allocation created by confirmation */
+        post: operations["reverse_standalone_allocation_api_v1_payment_runs__run_id__lines__line_id__allocations__allocation_id__reverse_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/bank-accounts": {
         parameters: {
             query?: never;
@@ -10070,6 +10224,8 @@ export interface components {
             payment_id: string | null;
             /** Party Credit Id */
             party_credit_id: string | null;
+            /** Debit Note Id */
+            debit_note_id?: string | null;
             /** Purchase Invoice Id */
             purchase_invoice_id: string | null;
             /** Sales Invoice Id */
@@ -10298,6 +10454,10 @@ export interface components {
             party_type: string;
             /** Source Type */
             source_type: string;
+            /** Source Document Type */
+            source_document_type?: string | null;
+            /** Source Document Id */
+            source_document_id?: string | null;
             /** Supplier Id */
             supplier_id: string | null;
             /** Customer Id */
@@ -10380,6 +10540,348 @@ export interface components {
         PaymentReverseRequest: {
             /** Reason */
             reason?: string | null;
+        };
+        /**
+         * PaymentRunCancelRequest
+         * @description Cancel a proposed run with a reason (R2R-66).
+         */
+        PaymentRunCancelRequest: {
+            /** Reason */
+            reason: string;
+        };
+        /**
+         * PaymentRunExceptionOut
+         * @description One proposal exception row.
+         */
+        PaymentRunExceptionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /** Exception Type */
+            exception_type: string;
+            /** Supplier Id */
+            supplier_id: string | null;
+            /** Purchase Invoice Id */
+            purchase_invoice_id: string | null;
+            /** Debit Note Id */
+            debit_note_id: string | null;
+            /** Party Credit Id */
+            party_credit_id: string | null;
+            /** Amount */
+            amount: string | null;
+            /** Message */
+            message: string;
+        };
+        /**
+         * PaymentRunLineAdjustRequest
+         * @description Adjust one proposed line: include/exclude and/or reduce it (R2R-67).
+         *
+         *     ``included`` omitted keeps the current flag; ``adjusted_amount``
+         *     omitted keeps the current target. A non-blank reason is always
+         *     required by the service.
+         */
+        PaymentRunLineAdjustRequest: {
+            /** Included */
+            included?: boolean | null;
+            /** Adjusted Amount */
+            adjusted_amount?: number | string | null;
+            /** Reason */
+            reason: string;
+        };
+        /**
+         * PaymentRunLineAllocationOut
+         * @description Link from a run line to the allocation confirmation made for it.
+         */
+        PaymentRunLineAllocationOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Run Line Id
+             * Format: uuid
+             */
+            run_line_id: string;
+            /**
+             * Allocation Id
+             * Format: uuid
+             */
+            allocation_id: string;
+            /** Source Type */
+            source_type: string;
+        };
+        /**
+         * PaymentRunLineOut
+         * @description One snapshotted invoice line with its planned split.
+         */
+        PaymentRunLineOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Supplier Row Id
+             * Format: uuid
+             */
+            supplier_row_id: string;
+            /**
+             * Purchase Invoice Id
+             * Format: uuid
+             */
+            purchase_invoice_id: string;
+            /** Invoice Number */
+            invoice_number: string;
+            /** Due Date */
+            due_date: string | null;
+            /**
+             * Document Date
+             * Format: date
+             */
+            document_date: string;
+            /** Open Balance At Proposal */
+            open_balance_at_proposal: string;
+            /** Adjusted Amount */
+            adjusted_amount: string;
+            /** Included */
+            included: boolean;
+            /** Exclusion Reason */
+            exclusion_reason: string | null;
+            /** Dn Amount */
+            dn_amount: string;
+            /** Credit Amount */
+            credit_amount: string;
+            /** Cash Amount */
+            cash_amount: string;
+            /** Version */
+            version: number;
+            /** Allocations */
+            allocations?: components["schemas"]["PaymentRunLineAllocationOut"][];
+        };
+        /**
+         * PaymentRunListOut
+         * @description One list row: header and totals (no suppliers or exceptions).
+         */
+        PaymentRunListOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Document Number */
+            document_number: string;
+            /** Status */
+            status: string;
+            /** Status Label */
+            status_label: string;
+            /** Version */
+            version: number;
+            /**
+             * Bank Account Id
+             * Format: uuid
+             */
+            bank_account_id: string;
+            /** Supplier Filter Id */
+            supplier_filter_id: string | null;
+            /**
+             * Run Date
+             * Format: date
+             */
+            run_date: string;
+            /** Total Invoice Amount */
+            total_invoice_amount: string;
+            /** Total Debit Note Amount */
+            total_debit_note_amount: string;
+            /** Total Credit Amount */
+            total_credit_amount: string;
+            /** Total Cash Amount */
+            total_cash_amount: string;
+            /** Payment Count */
+            payment_count: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * PaymentRunOut
+         * @description A payment run in detail: suppliers, lines, exceptions and totals.
+         */
+        PaymentRunOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Document Type */
+            document_type: string;
+            /** Document Number */
+            document_number: string;
+            /** Status */
+            status: string;
+            /** Status Label */
+            status_label: string;
+            /** Version */
+            version: number;
+            /** Currency Code */
+            currency_code: string;
+            /**
+             * Bank Account Id
+             * Format: uuid
+             */
+            bank_account_id: string;
+            /** Supplier Filter Id */
+            supplier_filter_id: string | null;
+            /**
+             * Run Date
+             * Format: date
+             */
+            run_date: string;
+            /** Total Invoice Amount */
+            total_invoice_amount: string;
+            /** Total Debit Note Amount */
+            total_debit_note_amount: string;
+            /** Total Credit Amount */
+            total_credit_amount: string;
+            /** Total Cash Amount */
+            total_cash_amount: string;
+            /** Payment Count */
+            payment_count: number;
+            /** File Name */
+            file_name: string | null;
+            /** File Sha256 */
+            file_sha256: string | null;
+            /** File Byte Size */
+            file_byte_size: number | null;
+            /** Confirmed At */
+            confirmed_at: string | null;
+            /** Confirmed By */
+            confirmed_by: string | null;
+            /** Cancelled At */
+            cancelled_at: string | null;
+            /** Cancelled By */
+            cancelled_by: string | null;
+            /** Cancelled Reason */
+            cancelled_reason: string | null;
+            /** Created By */
+            created_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Suppliers */
+            suppliers?: components["schemas"]["PaymentRunSupplierOut"][];
+            /** Exceptions */
+            exceptions?: components["schemas"]["PaymentRunExceptionOut"][];
+        };
+        /**
+         * PaymentRunPageOut
+         * @description List envelope for payment runs.
+         */
+        PaymentRunPageOut: {
+            /** Data */
+            data: components["schemas"]["PaymentRunListOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
+        /**
+         * PaymentRunProposeRequest
+         * @description Propose a run for one bank account as at ``run_date`` (R2R-66).
+         */
+        PaymentRunProposeRequest: {
+            /**
+             * Bank Account Id
+             * Format: uuid
+             */
+            bank_account_id: string;
+            /**
+             * Run Date
+             * Format: date
+             */
+            run_date: string;
+            /**
+             * Supplier Id
+             * @description Optional single-supplier filter
+             */
+            supplier_id?: string | null;
+        };
+        /**
+         * PaymentRunStandaloneReverseRequest
+         * @description Reverse one stand-alone allocation a confirmation created (R2R-68).
+         */
+        PaymentRunStandaloneReverseRequest: {
+            /** Reason */
+            reason: string;
+        };
+        /**
+         * PaymentRunSupplierAdjustRequest
+         * @description Include or exclude every line of one supplier in a run (R2R-67).
+         */
+        PaymentRunSupplierAdjustRequest: {
+            /** Included */
+            included: boolean;
+            /** Reason */
+            reason: string;
+        };
+        /**
+         * PaymentRunSupplierOut
+         * @description One supplier's slice of a run, with its lines in proposal order.
+         */
+        PaymentRunSupplierOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /**
+             * Supplier Id
+             * Format: uuid
+             */
+            supplier_id: string;
+            /** Total Invoice Amount */
+            total_invoice_amount: string;
+            /** Total Debit Note Amount */
+            total_debit_note_amount: string;
+            /** Total Credit Amount */
+            total_credit_amount: string;
+            /** Total Cash Amount */
+            total_cash_amount: string;
+            /** Resulting Payment Id */
+            resulting_payment_id: string | null;
+            /** Remittance Sha256 */
+            remittance_sha256: string | null;
+            /** Remittance Byte Size */
+            remittance_byte_size: number | null;
+            /** Remittance File Name */
+            remittance_file_name: string | null;
+            /** Version */
+            version: number;
+            /** Lines */
+            lines?: components["schemas"]["PaymentRunLineOut"][];
         };
         /**
          * PaymentTermCreateRequest
@@ -27832,6 +28334,401 @@ export interface operations {
                 };
             };
             /** @description Party credit not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_payment_runs_api_v1_payment_runs_get: {
+        parameters: {
+            query?: {
+                status?: string | null;
+                bank_account_id?: string | null;
+                supplier_id?: string | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentRunPageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    propose_payment_run_api_v1_payment_runs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentRunProposeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentRunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_payment_run_api_v1_payment_runs__run_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentRunOut"];
+                };
+            };
+            /** @description Payment run not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adjust_payment_run_line_api_v1_payment_runs__run_id__lines__line_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+                line_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentRunLineAdjustRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentRunOut"];
+                };
+            };
+            /** @description Payment run or line not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adjust_payment_run_supplier_api_v1_payment_runs__run_id__suppliers__supplier_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+                supplier_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentRunSupplierAdjustRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentRunOut"];
+                };
+            };
+            /** @description Payment run supplier not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_payment_run_api_v1_payment_runs__run_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentRunCancelRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentRunOut"];
+                };
+            };
+            /** @description Payment run not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_payment_run_api_v1_payment_runs__run_id__confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentRunOut"];
+                };
+            };
+            /** @description Payment run not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_payment_run_file_api_v1_payment_runs__run_id__file_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Payment run not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_payment_run_remittance_api_v1_payment_runs__run_id__remittances__supplier_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+                supplier_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Payment run or supplier not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reverse_standalone_allocation_api_v1_payment_runs__run_id__lines__line_id__allocations__allocation_id__reverse_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+                line_id: string;
+                allocation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentRunStandaloneReverseRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentRunOut"];
+                };
+            };
+            /** @description Payment run, line or allocation not found. */
             404: {
                 headers: {
                     [name: string]: unknown;

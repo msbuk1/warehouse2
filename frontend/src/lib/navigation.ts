@@ -58,6 +58,7 @@ export type NavPath =
   | "/purchasing/goods-receipts"
   | "/purchasing/receiving-discrepancies"
   | "/purchasing/purchase-invoices"
+  | "/purchasing/payment-runs"
   | "/purchasing/supplier-payments"
   | "/purchasing/supplier-credits"
   | "/purchasing/purchase-returns";
@@ -132,6 +133,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: "Goods Receipts", to: "/purchasing/goods-receipts" },
       { label: "Discrepancies", to: "/purchasing/receiving-discrepancies" },
       { label: "Purchase Invoices", to: "/purchasing/purchase-invoices" },
+      { label: "Payment Runs", to: "/purchasing/payment-runs" },
       { label: "Supplier Payments", to: "/purchasing/supplier-payments" },
       { label: "Supplier Credits", to: "/purchasing/supplier-credits" },
       { label: "Purchase Returns", to: "/purchasing/purchase-returns" },

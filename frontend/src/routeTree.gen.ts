@@ -58,6 +58,7 @@ import { Route as AppPlanningForecastsRouteImport } from './routes/_app/planning
 import { Route as AppPlanningPlannedPosRouteImport } from './routes/_app/planning.planned-pos'
 import { Route as AppPlanningSuggestionsRouteImport } from './routes/_app/planning.suggestions'
 import { Route as AppPurchasingGoodsReceiptsRouteImport } from './routes/_app/purchasing/goods-receipts'
+import { Route as AppPurchasingPaymentRunsRouteImport } from './routes/_app/purchasing/payment-runs'
 import { Route as AppPurchasingPurchaseInvoicesRouteImport } from './routes/_app/purchasing/purchase-invoices'
 import { Route as AppPurchasingPurchaseOrdersRouteImport } from './routes/_app/purchasing/purchase-orders'
 import { Route as AppPurchasingPurchaseReturnsRouteImport } from './routes/_app/purchasing/purchase-returns'
@@ -170,6 +171,9 @@ import { Route as AppPlanningPlannedPosNewRouteImport } from './routes/_app/plan
 import { Route as AppPurchasingGoodsReceiptsIndexRouteImport } from './routes/_app/purchasing/goods-receipts.index'
 import { Route as AppPurchasingGoodsReceiptsGoodsReceiptIdRouteImport } from './routes/_app/purchasing/goods-receipts.$goodsReceiptId'
 import { Route as AppPurchasingGoodsReceiptsNewRouteImport } from './routes/_app/purchasing/goods-receipts.new'
+import { Route as AppPurchasingPaymentRunsIndexRouteImport } from './routes/_app/purchasing/payment-runs.index'
+import { Route as AppPurchasingPaymentRunsPaymentRunIdRouteImport } from './routes/_app/purchasing/payment-runs.$paymentRunId'
+import { Route as AppPurchasingPaymentRunsNewRouteImport } from './routes/_app/purchasing/payment-runs.new'
 import { Route as AppPurchasingPurchaseInvoicesIndexRouteImport } from './routes/_app/purchasing/purchase-invoices.index'
 import { Route as AppPurchasingPurchaseInvoicesPurchaseInvoiceIdRouteImport } from './routes/_app/purchasing/purchase-invoices.$purchaseInvoiceId'
 import { Route as AppPurchasingPurchaseInvoicesNewRouteImport } from './routes/_app/purchasing/purchase-invoices.new'
@@ -465,6 +469,12 @@ const AppPurchasingGoodsReceiptsRoute =
   AppPurchasingGoodsReceiptsRouteImport.update({
     id: '/purchasing/goods-receipts',
     path: '/purchasing/goods-receipts',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppPurchasingPaymentRunsRoute =
+  AppPurchasingPaymentRunsRouteImport.update({
+    id: '/purchasing/payment-runs',
+    path: '/purchasing/payment-runs',
     getParentRoute: () => AppRoute,
   } as any)
 const AppPurchasingPurchaseInvoicesRoute =
@@ -1095,6 +1105,24 @@ const AppPurchasingGoodsReceiptsNewRoute =
     path: '/new',
     getParentRoute: () => AppPurchasingGoodsReceiptsRoute,
   } as any)
+const AppPurchasingPaymentRunsIndexRoute =
+  AppPurchasingPaymentRunsIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AppPurchasingPaymentRunsRoute,
+  } as any)
+const AppPurchasingPaymentRunsPaymentRunIdRoute =
+  AppPurchasingPaymentRunsPaymentRunIdRouteImport.update({
+    id: '/$paymentRunId',
+    path: '/$paymentRunId',
+    getParentRoute: () => AppPurchasingPaymentRunsRoute,
+  } as any)
+const AppPurchasingPaymentRunsNewRoute =
+  AppPurchasingPaymentRunsNewRouteImport.update({
+    id: '/new',
+    path: '/new',
+    getParentRoute: () => AppPurchasingPaymentRunsRoute,
+  } as any)
 const AppPurchasingPurchaseInvoicesIndexRoute =
   AppPurchasingPurchaseInvoicesIndexRouteImport.update({
     id: '/',
@@ -1410,6 +1438,7 @@ export interface FileRoutesByFullPath {
   '/planning/planned-pos': typeof AppPlanningPlannedPosRouteWithChildren
   '/planning/suggestions': typeof AppPlanningSuggestionsRoute
   '/purchasing/goods-receipts': typeof AppPurchasingGoodsReceiptsRouteWithChildren
+  '/purchasing/payment-runs': typeof AppPurchasingPaymentRunsRouteWithChildren
   '/purchasing/purchase-invoices': typeof AppPurchasingPurchaseInvoicesRouteWithChildren
   '/purchasing/purchase-orders': typeof AppPurchasingPurchaseOrdersRouteWithChildren
   '/purchasing/purchase-returns': typeof AppPurchasingPurchaseReturnsRouteWithChildren
@@ -1496,6 +1525,8 @@ export interface FileRoutesByFullPath {
   '/planning/planned-pos/new': typeof AppPlanningPlannedPosNewRoute
   '/purchasing/goods-receipts/$goodsReceiptId': typeof AppPurchasingGoodsReceiptsGoodsReceiptIdRoute
   '/purchasing/goods-receipts/new': typeof AppPurchasingGoodsReceiptsNewRoute
+  '/purchasing/payment-runs/$paymentRunId': typeof AppPurchasingPaymentRunsPaymentRunIdRoute
+  '/purchasing/payment-runs/new': typeof AppPurchasingPaymentRunsNewRoute
   '/purchasing/purchase-invoices/$purchaseInvoiceId': typeof AppPurchasingPurchaseInvoicesPurchaseInvoiceIdRoute
   '/purchasing/purchase-invoices/new': typeof AppPurchasingPurchaseInvoicesNewRoute
   '/purchasing/purchase-orders/$purchaseOrderId': typeof AppPurchasingPurchaseOrdersPurchaseOrderIdRoute
@@ -1548,6 +1579,7 @@ export interface FileRoutesByFullPath {
   '/master-data/warehouses/': typeof AppMasterDataWarehousesIndexRoute
   '/planning/planned-pos/': typeof AppPlanningPlannedPosIndexRoute
   '/purchasing/goods-receipts/': typeof AppPurchasingGoodsReceiptsIndexRoute
+  '/purchasing/payment-runs/': typeof AppPurchasingPaymentRunsIndexRoute
   '/purchasing/purchase-invoices/': typeof AppPurchasingPurchaseInvoicesIndexRoute
   '/purchasing/purchase-orders/': typeof AppPurchasingPurchaseOrdersIndexRoute
   '/purchasing/purchase-returns/': typeof AppPurchasingPurchaseReturnsIndexRoute
@@ -1658,6 +1690,8 @@ export interface FileRoutesByTo {
   '/planning/planned-pos/new': typeof AppPlanningPlannedPosNewRoute
   '/purchasing/goods-receipts/$goodsReceiptId': typeof AppPurchasingGoodsReceiptsGoodsReceiptIdRoute
   '/purchasing/goods-receipts/new': typeof AppPurchasingGoodsReceiptsNewRoute
+  '/purchasing/payment-runs/$paymentRunId': typeof AppPurchasingPaymentRunsPaymentRunIdRoute
+  '/purchasing/payment-runs/new': typeof AppPurchasingPaymentRunsNewRoute
   '/purchasing/purchase-invoices/$purchaseInvoiceId': typeof AppPurchasingPurchaseInvoicesPurchaseInvoiceIdRoute
   '/purchasing/purchase-invoices/new': typeof AppPurchasingPurchaseInvoicesNewRoute
   '/purchasing/purchase-orders/$purchaseOrderId': typeof AppPurchasingPurchaseOrdersPurchaseOrderIdRoute
@@ -1710,6 +1744,7 @@ export interface FileRoutesByTo {
   '/master-data/warehouses': typeof AppMasterDataWarehousesIndexRoute
   '/planning/planned-pos': typeof AppPlanningPlannedPosIndexRoute
   '/purchasing/goods-receipts': typeof AppPurchasingGoodsReceiptsIndexRoute
+  '/purchasing/payment-runs': typeof AppPurchasingPaymentRunsIndexRoute
   '/purchasing/purchase-invoices': typeof AppPurchasingPurchaseInvoicesIndexRoute
   '/purchasing/purchase-orders': typeof AppPurchasingPurchaseOrdersIndexRoute
   '/purchasing/purchase-returns': typeof AppPurchasingPurchaseReturnsIndexRoute
@@ -1781,6 +1816,7 @@ export interface FileRoutesById {
   '/_app/planning/planned-pos': typeof AppPlanningPlannedPosRouteWithChildren
   '/_app/planning/suggestions': typeof AppPlanningSuggestionsRoute
   '/_app/purchasing/goods-receipts': typeof AppPurchasingGoodsReceiptsRouteWithChildren
+  '/_app/purchasing/payment-runs': typeof AppPurchasingPaymentRunsRouteWithChildren
   '/_app/purchasing/purchase-invoices': typeof AppPurchasingPurchaseInvoicesRouteWithChildren
   '/_app/purchasing/purchase-orders': typeof AppPurchasingPurchaseOrdersRouteWithChildren
   '/_app/purchasing/purchase-returns': typeof AppPurchasingPurchaseReturnsRouteWithChildren
@@ -1867,6 +1903,8 @@ export interface FileRoutesById {
   '/_app/planning/planned-pos/new': typeof AppPlanningPlannedPosNewRoute
   '/_app/purchasing/goods-receipts/$goodsReceiptId': typeof AppPurchasingGoodsReceiptsGoodsReceiptIdRoute
   '/_app/purchasing/goods-receipts/new': typeof AppPurchasingGoodsReceiptsNewRoute
+  '/_app/purchasing/payment-runs/$paymentRunId': typeof AppPurchasingPaymentRunsPaymentRunIdRoute
+  '/_app/purchasing/payment-runs/new': typeof AppPurchasingPaymentRunsNewRoute
   '/_app/purchasing/purchase-invoices/$purchaseInvoiceId': typeof AppPurchasingPurchaseInvoicesPurchaseInvoiceIdRoute
   '/_app/purchasing/purchase-invoices/new': typeof AppPurchasingPurchaseInvoicesNewRoute
   '/_app/purchasing/purchase-orders/$purchaseOrderId': typeof AppPurchasingPurchaseOrdersPurchaseOrderIdRoute
@@ -1919,6 +1957,7 @@ export interface FileRoutesById {
   '/_app/master-data/warehouses/': typeof AppMasterDataWarehousesIndexRoute
   '/_app/planning/planned-pos/': typeof AppPlanningPlannedPosIndexRoute
   '/_app/purchasing/goods-receipts/': typeof AppPurchasingGoodsReceiptsIndexRoute
+  '/_app/purchasing/payment-runs/': typeof AppPurchasingPaymentRunsIndexRoute
   '/_app/purchasing/purchase-invoices/': typeof AppPurchasingPurchaseInvoicesIndexRoute
   '/_app/purchasing/purchase-orders/': typeof AppPurchasingPurchaseOrdersIndexRoute
   '/_app/purchasing/purchase-returns/': typeof AppPurchasingPurchaseReturnsIndexRoute
@@ -1990,6 +2029,7 @@ export interface FileRouteTypes {
     | '/planning/planned-pos'
     | '/planning/suggestions'
     | '/purchasing/goods-receipts'
+    | '/purchasing/payment-runs'
     | '/purchasing/purchase-invoices'
     | '/purchasing/purchase-orders'
     | '/purchasing/purchase-returns'
@@ -2076,6 +2116,8 @@ export interface FileRouteTypes {
     | '/planning/planned-pos/new'
     | '/purchasing/goods-receipts/$goodsReceiptId'
     | '/purchasing/goods-receipts/new'
+    | '/purchasing/payment-runs/$paymentRunId'
+    | '/purchasing/payment-runs/new'
     | '/purchasing/purchase-invoices/$purchaseInvoiceId'
     | '/purchasing/purchase-invoices/new'
     | '/purchasing/purchase-orders/$purchaseOrderId'
@@ -2128,6 +2170,7 @@ export interface FileRouteTypes {
     | '/master-data/warehouses/'
     | '/planning/planned-pos/'
     | '/purchasing/goods-receipts/'
+    | '/purchasing/payment-runs/'
     | '/purchasing/purchase-invoices/'
     | '/purchasing/purchase-orders/'
     | '/purchasing/purchase-returns/'
@@ -2238,6 +2281,8 @@ export interface FileRouteTypes {
     | '/planning/planned-pos/new'
     | '/purchasing/goods-receipts/$goodsReceiptId'
     | '/purchasing/goods-receipts/new'
+    | '/purchasing/payment-runs/$paymentRunId'
+    | '/purchasing/payment-runs/new'
     | '/purchasing/purchase-invoices/$purchaseInvoiceId'
     | '/purchasing/purchase-invoices/new'
     | '/purchasing/purchase-orders/$purchaseOrderId'
@@ -2290,6 +2335,7 @@ export interface FileRouteTypes {
     | '/master-data/warehouses'
     | '/planning/planned-pos'
     | '/purchasing/goods-receipts'
+    | '/purchasing/payment-runs'
     | '/purchasing/purchase-invoices'
     | '/purchasing/purchase-orders'
     | '/purchasing/purchase-returns'
@@ -2360,6 +2406,7 @@ export interface FileRouteTypes {
     | '/_app/planning/planned-pos'
     | '/_app/planning/suggestions'
     | '/_app/purchasing/goods-receipts'
+    | '/_app/purchasing/payment-runs'
     | '/_app/purchasing/purchase-invoices'
     | '/_app/purchasing/purchase-orders'
     | '/_app/purchasing/purchase-returns'
@@ -2446,6 +2493,8 @@ export interface FileRouteTypes {
     | '/_app/planning/planned-pos/new'
     | '/_app/purchasing/goods-receipts/$goodsReceiptId'
     | '/_app/purchasing/goods-receipts/new'
+    | '/_app/purchasing/payment-runs/$paymentRunId'
+    | '/_app/purchasing/payment-runs/new'
     | '/_app/purchasing/purchase-invoices/$purchaseInvoiceId'
     | '/_app/purchasing/purchase-invoices/new'
     | '/_app/purchasing/purchase-orders/$purchaseOrderId'
@@ -2498,6 +2547,7 @@ export interface FileRouteTypes {
     | '/_app/master-data/warehouses/'
     | '/_app/planning/planned-pos/'
     | '/_app/purchasing/goods-receipts/'
+    | '/_app/purchasing/payment-runs/'
     | '/_app/purchasing/purchase-invoices/'
     | '/_app/purchasing/purchase-orders/'
     | '/_app/purchasing/purchase-returns/'
@@ -2870,6 +2920,13 @@ declare module '@tanstack/react-router' {
       path: '/purchasing/goods-receipts'
       fullPath: '/purchasing/goods-receipts'
       preLoaderRoute: typeof AppPurchasingGoodsReceiptsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/purchasing/payment-runs': {
+      id: '/_app/purchasing/payment-runs'
+      path: '/purchasing/payment-runs'
+      fullPath: '/purchasing/payment-runs'
+      preLoaderRoute: typeof AppPurchasingPaymentRunsRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/purchasing/purchase-invoices': {
@@ -3655,6 +3712,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/purchasing/goods-receipts/new'
       preLoaderRoute: typeof AppPurchasingGoodsReceiptsNewRouteImport
       parentRoute: typeof AppPurchasingGoodsReceiptsRoute
+    }
+    '/_app/purchasing/payment-runs/': {
+      id: '/_app/purchasing/payment-runs/'
+      path: '/'
+      fullPath: '/purchasing/payment-runs/'
+      preLoaderRoute: typeof AppPurchasingPaymentRunsIndexRouteImport
+      parentRoute: typeof AppPurchasingPaymentRunsRoute
+    }
+    '/_app/purchasing/payment-runs/$paymentRunId': {
+      id: '/_app/purchasing/payment-runs/$paymentRunId'
+      path: '/$paymentRunId'
+      fullPath: '/purchasing/payment-runs/$paymentRunId'
+      preLoaderRoute: typeof AppPurchasingPaymentRunsPaymentRunIdRouteImport
+      parentRoute: typeof AppPurchasingPaymentRunsRoute
+    }
+    '/_app/purchasing/payment-runs/new': {
+      id: '/_app/purchasing/payment-runs/new'
+      path: '/new'
+      fullPath: '/purchasing/payment-runs/new'
+      preLoaderRoute: typeof AppPurchasingPaymentRunsNewRouteImport
+      parentRoute: typeof AppPurchasingPaymentRunsRoute
     }
     '/_app/purchasing/purchase-invoices/': {
       id: '/_app/purchasing/purchase-invoices/'
@@ -4486,6 +4564,25 @@ const AppPurchasingGoodsReceiptsRouteWithChildren =
     AppPurchasingGoodsReceiptsRouteChildren,
   )
 
+interface AppPurchasingPaymentRunsRouteChildren {
+  AppPurchasingPaymentRunsPaymentRunIdRoute: typeof AppPurchasingPaymentRunsPaymentRunIdRoute
+  AppPurchasingPaymentRunsNewRoute: typeof AppPurchasingPaymentRunsNewRoute
+  AppPurchasingPaymentRunsIndexRoute: typeof AppPurchasingPaymentRunsIndexRoute
+}
+
+const AppPurchasingPaymentRunsRouteChildren: AppPurchasingPaymentRunsRouteChildren =
+  {
+    AppPurchasingPaymentRunsPaymentRunIdRoute:
+      AppPurchasingPaymentRunsPaymentRunIdRoute,
+    AppPurchasingPaymentRunsNewRoute: AppPurchasingPaymentRunsNewRoute,
+    AppPurchasingPaymentRunsIndexRoute: AppPurchasingPaymentRunsIndexRoute,
+  }
+
+const AppPurchasingPaymentRunsRouteWithChildren =
+  AppPurchasingPaymentRunsRoute._addFileChildren(
+    AppPurchasingPaymentRunsRouteChildren,
+  )
+
 interface AppPurchasingPurchaseInvoicesRouteChildren {
   AppPurchasingPurchaseInvoicesPurchaseInvoiceIdRoute: typeof AppPurchasingPurchaseInvoicesPurchaseInvoiceIdRoute
   AppPurchasingPurchaseInvoicesNewRoute: typeof AppPurchasingPurchaseInvoicesNewRoute
@@ -4801,6 +4898,7 @@ interface AppRouteChildren {
   AppMasterDataUomsRoute: typeof AppMasterDataUomsRouteWithChildren
   AppMasterDataWarehousesRoute: typeof AppMasterDataWarehousesRouteWithChildren
   AppPurchasingGoodsReceiptsRoute: typeof AppPurchasingGoodsReceiptsRouteWithChildren
+  AppPurchasingPaymentRunsRoute: typeof AppPurchasingPaymentRunsRouteWithChildren
   AppPurchasingPurchaseInvoicesRoute: typeof AppPurchasingPurchaseInvoicesRouteWithChildren
   AppPurchasingPurchaseOrdersRoute: typeof AppPurchasingPurchaseOrdersRouteWithChildren
   AppPurchasingPurchaseReturnsRoute: typeof AppPurchasingPurchaseReturnsRouteWithChildren
@@ -4869,6 +4967,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppMasterDataUomsRoute: AppMasterDataUomsRouteWithChildren,
   AppMasterDataWarehousesRoute: AppMasterDataWarehousesRouteWithChildren,
   AppPurchasingGoodsReceiptsRoute: AppPurchasingGoodsReceiptsRouteWithChildren,
+  AppPurchasingPaymentRunsRoute: AppPurchasingPaymentRunsRouteWithChildren,
   AppPurchasingPurchaseInvoicesRoute:
     AppPurchasingPurchaseInvoicesRouteWithChildren,
   AppPurchasingPurchaseOrdersRoute:
