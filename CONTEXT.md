@@ -262,7 +262,9 @@ Features 01–21, 27 and 28 are implemented. The rest of the plan (features
   sourcing); build order is set by feature dependencies alone. Follow-ups
   remain: the sales-acknowledgement PDF assembler (feature 28),
   GRN-reversal un-allocation (feature 16 limit), sales margin reporting
-  (deferred from 21), and the cash-flow statement (deferred from 21).
+  (deferred from 21), the cash-flow statement (deferred from 21), and contra
+  set-off between dual-role supplier/customers (spec written up as feature
+  29 in `plans/warehouse2-erp-core/features/`, deferred to v2).
 - **Canonical requirements:** [`docs/00-domain/ERP_DOMAIN_MODEL.md`](docs/00-domain/ERP_DOMAIN_MODEL.md).
 - **Entry point:** [`docs/README.md`](docs/README.md).
 - **Backend:** [`backend/`](backend/) — FastAPI app with the platform, identity, catalog and
