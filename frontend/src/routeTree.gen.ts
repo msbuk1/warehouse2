@@ -35,6 +35,7 @@ import { Route as AppFinanceSimulateRouteImport } from './routes/_app/finance/si
 import { Route as AppFinanceTemplatesRouteImport } from './routes/_app/finance/templates'
 import { Route as AppFinanceVatCodesRouteImport } from './routes/_app/finance/vat-codes'
 import { Route as AppFinanceWorkbenchRouteImport } from './routes/_app/finance/workbench'
+import { Route as AppInventoryCountsRouteImport } from './routes/_app/inventory/counts'
 import { Route as AppInventoryLotsRouteImport } from './routes/_app/inventory/lots'
 import { Route as AppInventoryMovementsRouteImport } from './routes/_app/inventory/movements'
 import { Route as AppInventoryProductsRouteImport } from './routes/_app/inventory/products'
@@ -104,6 +105,9 @@ import { Route as AppFinanceTemplatesNewRouteImport } from './routes/_app/financ
 import { Route as AppFinanceVatCodesIndexRouteImport } from './routes/_app/finance/vat-codes.index'
 import { Route as AppFinanceVatCodesVatCodeIdRouteImport } from './routes/_app/finance/vat-codes.$vatCodeId'
 import { Route as AppFinanceVatCodesNewRouteImport } from './routes/_app/finance/vat-codes.new'
+import { Route as AppInventoryCountsIndexRouteImport } from './routes/_app/inventory/counts.index'
+import { Route as AppInventoryCountsSessionIdRouteImport } from './routes/_app/inventory/counts.$sessionId'
+import { Route as AppInventoryCountsNewRouteImport } from './routes/_app/inventory/counts.new'
 import { Route as AppInventoryDocumentsDocumentIdRouteImport } from './routes/_app/inventory/documents.$documentId'
 import { Route as AppInventoryLotsIndexRouteImport } from './routes/_app/inventory/lots.index'
 import { Route as AppInventoryLotsLotIdRouteImport } from './routes/_app/inventory/lots.$lotId'
@@ -320,6 +324,11 @@ const AppFinanceVatCodesRoute = AppFinanceVatCodesRouteImport.update({
 const AppFinanceWorkbenchRoute = AppFinanceWorkbenchRouteImport.update({
   id: '/finance/workbench',
   path: '/finance/workbench',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppInventoryCountsRoute = AppInventoryCountsRouteImport.update({
+  id: '/inventory/counts',
+  path: '/inventory/counts',
   getParentRoute: () => AppRoute,
 } as any)
 const AppInventoryLotsRoute = AppInventoryLotsRouteImport.update({
@@ -695,6 +704,22 @@ const AppFinanceVatCodesNewRoute = AppFinanceVatCodesNewRouteImport.update({
   id: '/new',
   path: '/new',
   getParentRoute: () => AppFinanceVatCodesRoute,
+} as any)
+const AppInventoryCountsIndexRoute = AppInventoryCountsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppInventoryCountsRoute,
+} as any)
+const AppInventoryCountsSessionIdRoute =
+  AppInventoryCountsSessionIdRouteImport.update({
+    id: '/$sessionId',
+    path: '/$sessionId',
+    getParentRoute: () => AppInventoryCountsRoute,
+  } as any)
+const AppInventoryCountsNewRoute = AppInventoryCountsNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => AppInventoryCountsRoute,
 } as any)
 const AppInventoryDocumentsDocumentIdRoute =
   AppInventoryDocumentsDocumentIdRouteImport.update({
@@ -1234,6 +1259,7 @@ export interface FileRoutesByFullPath {
   '/finance/templates': typeof AppFinanceTemplatesRouteWithChildren
   '/finance/vat-codes': typeof AppFinanceVatCodesRouteWithChildren
   '/finance/workbench': typeof AppFinanceWorkbenchRoute
+  '/inventory/counts': typeof AppInventoryCountsRouteWithChildren
   '/inventory/lots': typeof AppInventoryLotsRouteWithChildren
   '/inventory/movements': typeof AppInventoryMovementsRouteWithChildren
   '/inventory/products': typeof AppInventoryProductsRouteWithChildren
@@ -1293,6 +1319,8 @@ export interface FileRoutesByFullPath {
   '/finance/templates/new': typeof AppFinanceTemplatesNewRoute
   '/finance/vat-codes/$vatCodeId': typeof AppFinanceVatCodesVatCodeIdRoute
   '/finance/vat-codes/new': typeof AppFinanceVatCodesNewRoute
+  '/inventory/counts/$sessionId': typeof AppInventoryCountsSessionIdRoute
+  '/inventory/counts/new': typeof AppInventoryCountsNewRoute
   '/inventory/documents/$documentId': typeof AppInventoryDocumentsDocumentIdRoute
   '/inventory/lots/$lotId': typeof AppInventoryLotsLotIdRoute
   '/inventory/movements/new': typeof AppInventoryMovementsNewRoute
@@ -1355,6 +1383,7 @@ export interface FileRoutesByFullPath {
   '/finance/recurring/': typeof AppFinanceRecurringIndexRoute
   '/finance/templates/': typeof AppFinanceTemplatesIndexRoute
   '/finance/vat-codes/': typeof AppFinanceVatCodesIndexRoute
+  '/inventory/counts/': typeof AppInventoryCountsIndexRoute
   '/inventory/lots/': typeof AppInventoryLotsIndexRoute
   '/inventory/movements/': typeof AppInventoryMovementsIndexRoute
   '/inventory/products/': typeof AppInventoryProductsIndexRoute
@@ -1434,6 +1463,8 @@ export interface FileRoutesByTo {
   '/finance/templates/new': typeof AppFinanceTemplatesNewRoute
   '/finance/vat-codes/$vatCodeId': typeof AppFinanceVatCodesVatCodeIdRoute
   '/finance/vat-codes/new': typeof AppFinanceVatCodesNewRoute
+  '/inventory/counts/$sessionId': typeof AppInventoryCountsSessionIdRoute
+  '/inventory/counts/new': typeof AppInventoryCountsNewRoute
   '/inventory/documents/$documentId': typeof AppInventoryDocumentsDocumentIdRoute
   '/inventory/lots/$lotId': typeof AppInventoryLotsLotIdRoute
   '/inventory/movements/new': typeof AppInventoryMovementsNewRoute
@@ -1496,6 +1527,7 @@ export interface FileRoutesByTo {
   '/finance/recurring': typeof AppFinanceRecurringIndexRoute
   '/finance/templates': typeof AppFinanceTemplatesIndexRoute
   '/finance/vat-codes': typeof AppFinanceVatCodesIndexRoute
+  '/inventory/counts': typeof AppInventoryCountsIndexRoute
   '/inventory/lots': typeof AppInventoryLotsIndexRoute
   '/inventory/movements': typeof AppInventoryMovementsIndexRoute
   '/inventory/products': typeof AppInventoryProductsIndexRoute
@@ -1560,6 +1592,7 @@ export interface FileRoutesById {
   '/_app/finance/templates': typeof AppFinanceTemplatesRouteWithChildren
   '/_app/finance/vat-codes': typeof AppFinanceVatCodesRouteWithChildren
   '/_app/finance/workbench': typeof AppFinanceWorkbenchRoute
+  '/_app/inventory/counts': typeof AppInventoryCountsRouteWithChildren
   '/_app/inventory/lots': typeof AppInventoryLotsRouteWithChildren
   '/_app/inventory/movements': typeof AppInventoryMovementsRouteWithChildren
   '/_app/inventory/products': typeof AppInventoryProductsRouteWithChildren
@@ -1619,6 +1652,8 @@ export interface FileRoutesById {
   '/_app/finance/templates/new': typeof AppFinanceTemplatesNewRoute
   '/_app/finance/vat-codes/$vatCodeId': typeof AppFinanceVatCodesVatCodeIdRoute
   '/_app/finance/vat-codes/new': typeof AppFinanceVatCodesNewRoute
+  '/_app/inventory/counts/$sessionId': typeof AppInventoryCountsSessionIdRoute
+  '/_app/inventory/counts/new': typeof AppInventoryCountsNewRoute
   '/_app/inventory/documents/$documentId': typeof AppInventoryDocumentsDocumentIdRoute
   '/_app/inventory/lots/$lotId': typeof AppInventoryLotsLotIdRoute
   '/_app/inventory/movements/new': typeof AppInventoryMovementsNewRoute
@@ -1681,6 +1716,7 @@ export interface FileRoutesById {
   '/_app/finance/recurring/': typeof AppFinanceRecurringIndexRoute
   '/_app/finance/templates/': typeof AppFinanceTemplatesIndexRoute
   '/_app/finance/vat-codes/': typeof AppFinanceVatCodesIndexRoute
+  '/_app/inventory/counts/': typeof AppInventoryCountsIndexRoute
   '/_app/inventory/lots/': typeof AppInventoryLotsIndexRoute
   '/_app/inventory/movements/': typeof AppInventoryMovementsIndexRoute
   '/_app/inventory/products/': typeof AppInventoryProductsIndexRoute
@@ -1745,6 +1781,7 @@ export interface FileRouteTypes {
     | '/finance/templates'
     | '/finance/vat-codes'
     | '/finance/workbench'
+    | '/inventory/counts'
     | '/inventory/lots'
     | '/inventory/movements'
     | '/inventory/products'
@@ -1804,6 +1841,8 @@ export interface FileRouteTypes {
     | '/finance/templates/new'
     | '/finance/vat-codes/$vatCodeId'
     | '/finance/vat-codes/new'
+    | '/inventory/counts/$sessionId'
+    | '/inventory/counts/new'
     | '/inventory/documents/$documentId'
     | '/inventory/lots/$lotId'
     | '/inventory/movements/new'
@@ -1866,6 +1905,7 @@ export interface FileRouteTypes {
     | '/finance/recurring/'
     | '/finance/templates/'
     | '/finance/vat-codes/'
+    | '/inventory/counts/'
     | '/inventory/lots/'
     | '/inventory/movements/'
     | '/inventory/products/'
@@ -1945,6 +1985,8 @@ export interface FileRouteTypes {
     | '/finance/templates/new'
     | '/finance/vat-codes/$vatCodeId'
     | '/finance/vat-codes/new'
+    | '/inventory/counts/$sessionId'
+    | '/inventory/counts/new'
     | '/inventory/documents/$documentId'
     | '/inventory/lots/$lotId'
     | '/inventory/movements/new'
@@ -2007,6 +2049,7 @@ export interface FileRouteTypes {
     | '/finance/recurring'
     | '/finance/templates'
     | '/finance/vat-codes'
+    | '/inventory/counts'
     | '/inventory/lots'
     | '/inventory/movements'
     | '/inventory/products'
@@ -2070,6 +2113,7 @@ export interface FileRouteTypes {
     | '/_app/finance/templates'
     | '/_app/finance/vat-codes'
     | '/_app/finance/workbench'
+    | '/_app/inventory/counts'
     | '/_app/inventory/lots'
     | '/_app/inventory/movements'
     | '/_app/inventory/products'
@@ -2129,6 +2173,8 @@ export interface FileRouteTypes {
     | '/_app/finance/templates/new'
     | '/_app/finance/vat-codes/$vatCodeId'
     | '/_app/finance/vat-codes/new'
+    | '/_app/inventory/counts/$sessionId'
+    | '/_app/inventory/counts/new'
     | '/_app/inventory/documents/$documentId'
     | '/_app/inventory/lots/$lotId'
     | '/_app/inventory/movements/new'
@@ -2191,6 +2237,7 @@ export interface FileRouteTypes {
     | '/_app/finance/recurring/'
     | '/_app/finance/templates/'
     | '/_app/finance/vat-codes/'
+    | '/_app/inventory/counts/'
     | '/_app/inventory/lots/'
     | '/_app/inventory/movements/'
     | '/_app/inventory/products/'
@@ -2417,6 +2464,13 @@ declare module '@tanstack/react-router' {
       path: '/finance/workbench'
       fullPath: '/finance/workbench'
       preLoaderRoute: typeof AppFinanceWorkbenchRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/inventory/counts': {
+      id: '/_app/inventory/counts'
+      path: '/inventory/counts'
+      fullPath: '/inventory/counts'
+      preLoaderRoute: typeof AppInventoryCountsRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/inventory/lots': {
@@ -2901,6 +2955,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/finance/vat-codes/new'
       preLoaderRoute: typeof AppFinanceVatCodesNewRouteImport
       parentRoute: typeof AppFinanceVatCodesRoute
+    }
+    '/_app/inventory/counts/': {
+      id: '/_app/inventory/counts/'
+      path: '/'
+      fullPath: '/inventory/counts/'
+      preLoaderRoute: typeof AppInventoryCountsIndexRouteImport
+      parentRoute: typeof AppInventoryCountsRoute
+    }
+    '/_app/inventory/counts/$sessionId': {
+      id: '/_app/inventory/counts/$sessionId'
+      path: '/$sessionId'
+      fullPath: '/inventory/counts/$sessionId'
+      preLoaderRoute: typeof AppInventoryCountsSessionIdRouteImport
+      parentRoute: typeof AppInventoryCountsRoute
+    }
+    '/_app/inventory/counts/new': {
+      id: '/_app/inventory/counts/new'
+      path: '/new'
+      fullPath: '/inventory/counts/new'
+      preLoaderRoute: typeof AppInventoryCountsNewRouteImport
+      parentRoute: typeof AppInventoryCountsRoute
     }
     '/_app/inventory/documents/$documentId': {
       id: '/_app/inventory/documents/$documentId'
@@ -3690,6 +3765,21 @@ const AppFinanceVatCodesRouteChildren: AppFinanceVatCodesRouteChildren = {
 const AppFinanceVatCodesRouteWithChildren =
   AppFinanceVatCodesRoute._addFileChildren(AppFinanceVatCodesRouteChildren)
 
+interface AppInventoryCountsRouteChildren {
+  AppInventoryCountsSessionIdRoute: typeof AppInventoryCountsSessionIdRoute
+  AppInventoryCountsNewRoute: typeof AppInventoryCountsNewRoute
+  AppInventoryCountsIndexRoute: typeof AppInventoryCountsIndexRoute
+}
+
+const AppInventoryCountsRouteChildren: AppInventoryCountsRouteChildren = {
+  AppInventoryCountsSessionIdRoute: AppInventoryCountsSessionIdRoute,
+  AppInventoryCountsNewRoute: AppInventoryCountsNewRoute,
+  AppInventoryCountsIndexRoute: AppInventoryCountsIndexRoute,
+}
+
+const AppInventoryCountsRouteWithChildren =
+  AppInventoryCountsRoute._addFileChildren(AppInventoryCountsRouteChildren)
+
 interface AppInventoryLotsRouteChildren {
   AppInventoryLotsLotIdRoute: typeof AppInventoryLotsLotIdRoute
   AppInventoryLotsIndexRoute: typeof AppInventoryLotsIndexRoute
@@ -4249,6 +4339,7 @@ interface AppRouteChildren {
   AppFinanceTemplatesRoute: typeof AppFinanceTemplatesRouteWithChildren
   AppFinanceVatCodesRoute: typeof AppFinanceVatCodesRouteWithChildren
   AppFinanceWorkbenchRoute: typeof AppFinanceWorkbenchRoute
+  AppInventoryCountsRoute: typeof AppInventoryCountsRouteWithChildren
   AppInventoryLotsRoute: typeof AppInventoryLotsRouteWithChildren
   AppInventoryMovementsRoute: typeof AppInventoryMovementsRouteWithChildren
   AppInventoryProductsRoute: typeof AppInventoryProductsRouteWithChildren
@@ -4312,6 +4403,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppFinanceTemplatesRoute: AppFinanceTemplatesRouteWithChildren,
   AppFinanceVatCodesRoute: AppFinanceVatCodesRouteWithChildren,
   AppFinanceWorkbenchRoute: AppFinanceWorkbenchRoute,
+  AppInventoryCountsRoute: AppInventoryCountsRouteWithChildren,
   AppInventoryLotsRoute: AppInventoryLotsRouteWithChildren,
   AppInventoryMovementsRoute: AppInventoryMovementsRouteWithChildren,
   AppInventoryProductsRoute: AppInventoryProductsRouteWithChildren,
