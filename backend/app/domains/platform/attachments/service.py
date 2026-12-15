@@ -470,6 +470,23 @@ class AttachmentService:
             .all()
         )
         referenced.update({sha256 for sha256 in export_hashes if sha256 is not None})
+        # Statements and reminders (feature 25) share this storage with no
+        # attachment row and never expire: any stored statement/reminder
+        # file must never be cleaned up as an orphan.
+        from app.domains.finance.creditcontrol.models import Reminder, Statement
+
+        statement_hashes = (
+            self._session.execute(select(Statement.sha256).where(Statement.sha256.is_not(None)))
+            .scalars()
+            .all()
+        )
+        referenced.update({sha256 for sha256 in statement_hashes if sha256 is not None})
+        reminder_hashes = (
+            self._session.execute(select(Reminder.sha256).where(Reminder.sha256.is_not(None)))
+            .scalars()
+            .all()
+        )
+        referenced.update({sha256 for sha256 in reminder_hashes if sha256 is not None})
         on_disk = set(self._storage.iter_hashes())
         removed = 0
         for sha256 in sorted(on_disk - referenced):
