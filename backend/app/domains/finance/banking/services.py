@@ -37,6 +37,8 @@ from sqlalchemy.orm import Session
 from app.core.errors import ConflictError, NotFoundError, PermissionDeniedError, UnprocessableError
 from app.core.field_crypto import FieldCipher
 from app.domains.finance.banking.models import BankAccount
+from app.domains.finance.banking.reconciliation import ReconciliationService
+from app.domains.finance.banking.statements import BankStatementService
 from app.domains.finance.ledger.determination import (
     UNSET,
     AccountDeterminationService,
@@ -484,5 +486,7 @@ __all__ = [
     "REVEAL_SCOPE",
     "BankAccountService",
     "BankAccountView",
+    "BankStatementService",
+    "ReconciliationService",
     "seed_banking_defaults",
 ]
