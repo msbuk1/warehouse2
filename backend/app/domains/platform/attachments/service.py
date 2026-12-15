@@ -5,10 +5,10 @@ from __future__ import annotations
 import hashlib
 import uuid
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any, BinaryIO
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -54,6 +54,16 @@ class CleanupResult:
 
     orphans_removed: int
     missing_files: int
+
+
+def _report_export_live() -> Any:
+    """SQL condition: a report export that has not expired yet."""
+    from app.domains.reporting.models import ReportExport
+
+    return or_(
+        ReportExport.expires_at.is_(None),
+        ReportExport.expires_at > datetime.now(UTC),
+    )
 
 
 def _contains(column: Any, value: str) -> Any:
@@ -443,6 +453,23 @@ class AttachmentService:
         referenced.update(
             self._session.execute(select(DocumentLogo.sha256).distinct()).scalars().all()
         )
+        # Report exports (feature 21) share this storage with no attachment
+        # row; a not-yet-expired export's file must never be cleaned up.
+        from app.domains.reporting.models import ReportExport
+
+        export_hashes = (
+            self._session.execute(
+                select(ReportExport.sha256)
+                .distinct()
+                .where(
+                    ReportExport.sha256.is_not(None),
+                    _report_export_live(),
+                )
+            )
+            .scalars()
+            .all()
+        )
+        referenced.update({sha256 for sha256 in export_hashes if sha256 is not None})
         on_disk = set(self._storage.iter_hashes())
         removed = 0
         for sha256 in sorted(on_disk - referenced):

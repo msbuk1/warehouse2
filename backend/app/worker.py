@@ -13,11 +13,15 @@ commits it through the same import engine the synchronous path uses.
 
 from __future__ import annotations
 
+import csv
 import logging
+import os
+import tempfile
 import time
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
 from typing import Any
 
 from sqlalchemy import and_, func, or_, select
@@ -30,6 +34,7 @@ from app.domains.finance.ledger.recurring import (
     RECURRING_JOURNALS_JOB_TYPE,
     RecurringJournalService,
 )
+from app.domains.platform.attachments.models import Attachment
 from app.domains.platform.attachments.service import (
     ATTACHMENT_CLEANUP_JOB_TYPE,
     AttachmentService,
@@ -48,6 +53,8 @@ from app.domains.platform.imports.errors import ImportValidationError
 from app.domains.platform.jobs import JobService
 from app.domains.platform.models import ImportBatch, Job, OutboxMessage
 from app.domains.platform.outbox import OutboxDispatcher, OutboxService, Publisher
+from app.domains.reporting.exports import REPORT_EXPORT_JOB_TYPE, REPORT_REGISTRY, format_cell
+from app.domains.reporting.models import ReportExport
 
 logger = logging.getLogger(__name__)
 
@@ -449,6 +456,237 @@ def _process_cleanup_job(
         _record_cleanup_failure(factory, claim, exc)
 
 
+def _record_report_export_failure(
+    factory: sessionmaker[Session],
+    claim: JobClaim,
+    exc: Exception,
+) -> None:
+    """Record a crashed report-export job while this claim is still current."""
+
+    with factory() as session, session.begin():
+        job = _lock_claimed_job(session, claim)
+        if job is None:
+            return
+        JobService(session).fail(job, str(exc))
+
+
+def _delete_export_blob_if_unreferenced(
+    factory: sessionmaker[Session],
+    storage: AttachmentStorage,
+    sha256: str,
+) -> None:
+    """Delete a stored export blob only when nothing live references it."""
+
+    now = datetime.now(UTC)
+    with factory() as session:
+        live_exports = session.execute(
+            select(func.count())
+            .select_from(ReportExport)
+            .where(
+                ReportExport.sha256 == sha256,
+                or_(ReportExport.expires_at.is_(None), ReportExport.expires_at > now),
+            )
+        ).scalar_one()
+        if live_exports:
+            return
+        attachments = session.execute(
+            select(func.count()).select_from(Attachment).where(Attachment.sha256 == sha256)
+        ).scalar_one()
+        if attachments:
+            return
+    storage.delete_orphan(sha256)
+
+
+def _process_report_export_job(
+    factory: sessionmaker[Session],
+    claim: JobClaim,
+    *,
+    settings: Settings,
+) -> None:
+    """Generate one claimed report export CSV and store it content-addressed.
+
+    Rows stream from the registry generator into a temp CSV file first, so a
+    row-limit or deadline abort (or any generator failure) leaves no blob in
+    storage. Only a finished file goes through ``store_stream`` — directly,
+    with no attachment row — and its sha/size land on the ``ReportExport``
+    row in the same commit that succeeds the job (claim-token pattern from
+    the cleanup job). The header follows the columns snapshot frozen at
+    creation; cell kinds come from the registry definition.
+    """
+
+    storage = AttachmentStorage(settings.attachment_root)
+    temp_path: Path | None = None
+    stored_sha256: str | None = None
+    try:
+        with factory() as session:
+            export = session.execute(
+                select(ReportExport).where(ReportExport.job_id == claim.job_id)
+            ).scalar_one_or_none()
+            if export is None:  # pragma: no cover - defensive
+                raise RuntimeError("The queued report export is missing.")
+            definition = REPORT_REGISTRY.get(export.report_key)
+            if definition is None:  # pragma: no cover - registry narrowed
+                raise RuntimeError(f"Unknown report_key {export.report_key!r}.")
+            params = dict(export.params or {})
+            if definition.key == "dormant_stock" and params.get("days") is None:
+                params["days"] = settings.dormant_default_days
+            snapshot = export.columns if isinstance(export.columns, list) else []
+            if snapshot:
+                keys = [
+                    str(column.get("key", "")) if isinstance(column, dict) else ""
+                    for column in snapshot
+                ]
+                labels = [
+                    str(column.get("label", column.get("key", "")))
+                    if isinstance(column, dict)
+                    else str(column)
+                    for column in snapshot
+                ]
+            else:  # pragma: no cover - snapshot is written at creation
+                keys = [column.key for column in definition.columns]
+                labels = [column.label for column in definition.columns]
+            kinds = definition.column_kinds()
+            started = time.monotonic()
+            fd, temp_name = tempfile.mkstemp(prefix="report-export-", suffix=".csv")
+            temp_path = Path(temp_name)
+            rows_written = 0
+            with os.fdopen(fd, "w", encoding="utf-8", newline="") as handle:
+                writer = csv.writer(handle, lineterminator="\n")
+                writer.writerow(labels)
+                for row in definition.generate(session, params):
+                    if rows_written >= settings.report_export_max_rows:
+                        raise RuntimeError("row limit exceeded")
+                    if rows_written % 100 == 0 and (
+                        time.monotonic() - started > settings.report_export_deadline_seconds
+                    ):
+                        raise RuntimeError("deadline exceeded")
+                    writer.writerow(
+                        [format_cell(row.get(key), kinds.get(key, "text")) for key in keys]
+                    )
+                    rows_written += 1
+                if time.monotonic() - started > settings.report_export_deadline_seconds:
+                    raise RuntimeError("deadline exceeded")
+            size = temp_path.stat().st_size
+            with temp_path.open("rb") as stream:
+                stored = storage.store_stream(stream, max_bytes=max(1, size))
+            stored_sha256 = stored.sha256
+            temp_path.unlink(missing_ok=True)
+            temp_path = None
+            job = _lock_claimed_job(session, claim)
+            if job is None:
+                session.rollback()
+                logger.info("report_export_claim_lost id=%s", claim.job_id)
+                _delete_export_blob_if_unreferenced(factory, storage, stored_sha256)
+                return
+            export.sha256 = stored.sha256
+            export.byte_size = stored.byte_size
+            JobService(session).succeed(
+                job,
+                result={
+                    "report_export_id": str(export.id),
+                    "rows": rows_written,
+                    "sha256": stored.sha256,
+                },
+            )
+            session.commit()
+    except Exception as exc:
+        logger.exception("report_export_job_failed id=%s", claim.job_id)
+        if temp_path is not None:
+            temp_path.unlink(missing_ok=True)
+        if stored_sha256 is not None:
+            _delete_export_blob_if_unreferenced(factory, storage, stored_sha256)
+        _record_report_export_failure(factory, claim, exc)
+
+
+def _sweep_expired_report_exports(
+    factory: sessionmaker[Session],
+    *,
+    settings: Settings,
+) -> int:
+    """Delete blobs of expired exports nothing live still references.
+
+    Bounded to 100 expired rows per pass. The export row itself is retained
+    (410 semantics rely on ``expires_at``); its sha is cleared once the blob
+    is gone so later passes do not re-sweep it, and each swept export is
+    audited as ``report.export_expired`` by ``system``.
+    """
+
+    storage = AttachmentStorage(settings.attachment_root)
+    now = datetime.now(UTC)
+    with factory() as session:
+        expired = list(
+            session.execute(
+                select(ReportExport)
+                .where(
+                    ReportExport.expires_at.is_not(None),
+                    ReportExport.expires_at <= now,
+                    ReportExport.sha256.is_not(None),
+                )
+                .order_by(ReportExport.expires_at, ReportExport.id)
+                .limit(100)
+            )
+            .scalars()
+            .all()
+        )
+        if not expired:
+            return 0
+        handled: set[str] = set()
+        swept = 0
+        for export in expired:
+            sha256 = export.sha256
+            if sha256 is None or sha256 in handled:
+                continue
+            handled.add(sha256)
+            live_other = session.execute(
+                select(func.count())
+                .select_from(ReportExport)
+                .where(
+                    ReportExport.sha256 == sha256,
+                    ReportExport.id != export.id,
+                    or_(
+                        ReportExport.expires_at.is_(None),
+                        ReportExport.expires_at > now,
+                    ),
+                )
+            ).scalar_one()
+            if live_other:
+                continue
+            attachments = session.execute(
+                select(func.count()).select_from(Attachment).where(Attachment.sha256 == sha256)
+            ).scalar_one()
+            if attachments:
+                continue
+            storage.delete_orphan(sha256)
+            siblings = list(
+                session.execute(
+                    select(ReportExport).where(
+                        ReportExport.sha256 == sha256,
+                        ReportExport.expires_at.is_not(None),
+                        ReportExport.expires_at <= now,
+                    )
+                )
+                .scalars()
+                .all()
+            )
+            for sibling in siblings:
+                AuditService(session).record(
+                    actor="system",
+                    action="report.export_expired",
+                    entity_type="report_export",
+                    entity_id=str(sibling.id),
+                    after={
+                        "report_key": sibling.report_key,
+                        "sha256": sha256,
+                        "expires_at": sibling.expires_at,
+                    },
+                )
+                sibling.sha256 = None
+                sibling.byte_size = None
+                swept += 1
+        session.commit()
+        return swept
+
+
 def process_once(
     *,
     session_factory: sessionmaker[Session] | None = None,
@@ -471,6 +709,15 @@ def process_once(
         lease_minutes=resolved.worker_lease_minutes,
     )
     if claim is None:
+        # Report exports run after imports and before attachment cleanup.
+        export_claim = _claim_job(
+            factory,
+            job_type=REPORT_EXPORT_JOB_TYPE,
+            lease_minutes=resolved.worker_lease_minutes,
+        )
+        if export_claim is not None:
+            _process_report_export_job(factory, export_claim, settings=resolved)
+            return WorkerRun(jobs_processed=1, outbox_dispatched=outbox_dispatched)
         cleanup_claim = _claim_job(
             factory,
             job_type=ATTACHMENT_CLEANUP_JOB_TYPE,
@@ -483,6 +730,8 @@ def process_once(
                 lease_minutes=resolved.worker_lease_minutes,
             )
             if tick_claim is None:
+                # Idle pass: sweep expired export blobs (bounded batch).
+                _sweep_expired_report_exports(factory, settings=resolved)
                 return WorkerRun(jobs_processed=0, outbox_dispatched=outbox_dispatched)
             _process_recurring_journals_job(factory, tick_claim)
             return WorkerRun(jobs_processed=1, outbox_dispatched=outbox_dispatched)

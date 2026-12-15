@@ -713,6 +713,55 @@ class DashboardOut(BaseModel):
     meta: DashboardMetaOut
 
 
+# ---------------------------------------------------------------------------
+# Asynchronous CSV exports (feature 21, chunk 4)
+# ---------------------------------------------------------------------------
+
+
+class ReportExportColumnOut(BaseModel):
+    """One frozen export column (key + label snapshot)."""
+
+    key: str
+    label: str
+
+
+class ReportExportCreate(BaseModel):
+    """Create-body for ``POST /reports/exports`` (idempotent)."""
+
+    report_key: str
+    params: dict[str, Any] = {}
+
+
+class ReportExportCreatedOut(BaseModel):
+    """202 response for a queued export."""
+
+    export_id: uuid.UUID
+    job_id: uuid.UUID
+    status: str
+    report_key: str
+    expires_at: datetime | None
+
+
+class ReportExportOut(BaseModel):
+    """Reporting-owned export status (export fields + job state)."""
+
+    export_id: uuid.UUID
+    job_id: uuid.UUID
+    report_key: str
+    params: dict[str, Any]
+    columns: list[ReportExportColumnOut]
+    requested_by: str | None
+    requested_by_user_id: uuid.UUID | None
+    status: str | None
+    progress: int | None
+    error: str | None
+    rows: int | None = None
+    sha256: str | None
+    byte_size: int | None
+    expires_at: datetime | None
+    created_at: datetime | None
+
+
 __all__ = [
     "AgedControlTotalOut",
     "AgedMetaOut",
@@ -755,6 +804,10 @@ __all__ = [
     "ReconciliationControlOut",
     "ReconciliationOut",
     "ReorderWatchRowOut",
+    "ReportExportColumnOut",
+    "ReportExportCreate",
+    "ReportExportCreatedOut",
+    "ReportExportOut",
     "SalesAnalysisOut",
     "SalesAnalysisRowOut",
     "SalesOrderFulfilmentMetaOut",

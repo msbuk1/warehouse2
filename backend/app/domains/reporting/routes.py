@@ -11,28 +11,45 @@ response always cover the full set.
 from __future__ import annotations
 
 import uuid
-from datetime import date
+from datetime import UTC, date, datetime, timedelta
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query, Request
+from fastapi.responses import JSONResponse, Response
 from sqlalchemy.orm import Session
 
 from app.api.deps import (
     ActorContext,
+    IdempotencyContext,
     PageMeta,
     PaginationParams,
     PermissionScope,
     pagination,
     require_authenticated,
+    require_idempotency,
     require_permission,
 )
 from app.core.db import get_db
-from app.core.errors import UnprocessableError
+from app.core.errors import (
+    ConflictError,
+    GoneError,
+    NotFoundError,
+    PermissionDeniedError,
+    UnprocessableError,
+)
 from app.domains.finance.ledger.service import FiscalCalendarService
-from app.domains.platform.audit import AuditService
+from app.domains.platform.attachments.storage import AttachmentStorage
+from app.domains.platform.audit import AuditService, json_safe
+from app.domains.platform.jobs import JobService
 from app.domains.reporting.aged import AgedReportService
 from app.domains.reporting.dashboard import DashboardService
+from app.domains.reporting.exports import (
+    REPORT_EXPORT_JOB_TYPE,
+    get_report_definition,
+    group_view_permission,
+)
 from app.domains.reporting.gl_reports import GlFinancialReportService
+from app.domains.reporting.models import ReportExport
 from app.domains.reporting.operational import OperationalReportService
 from app.domains.reporting.schemas import (
     AgedControlTotalOut,
@@ -66,6 +83,9 @@ from app.domains.reporting.schemas import (
     PurchaseOrderStatusOut,
     PurchaseOrderStatusRowOut,
     ReconciliationOut,
+    ReportExportColumnOut,
+    ReportExportCreate,
+    ReportExportOut,
     SalesAnalysisOut,
     SalesAnalysisRowOut,
     SalesOrderFulfilmentMetaOut,
@@ -88,6 +108,7 @@ from app.domains.reporting.vat import compute_vat_return
 router = APIRouter(prefix="/reports/financial", tags=["reports"])
 operational_router = APIRouter(prefix="/reports/operational", tags=["reports"])
 dashboard_router = APIRouter(prefix="/reports", tags=["reports"])
+exports_router = APIRouter(prefix="/reports/exports", tags=["reports"])
 
 _DimensionMode = Annotated[str | None, Query(pattern="^(group|filter)$")]
 
@@ -642,4 +663,224 @@ def dashboard(
     )
 
 
-__all__ = ["dashboard_router", "operational_router", "router"]
+# ---------------------------------------------------------------------------
+# Asynchronous CSV exports (feature 21, chunk 4): 202 job + reporting-owned
+# status/download. Create requires reports:export AND the report group's
+# view permission; status/download allow the creator (requested_by login)
+# or an actor holding both. The route audits and commits (chunk-1 pattern);
+# the worker fills in sha/size later.
+# ---------------------------------------------------------------------------
+
+
+def _load_export(session: Session, export_id: uuid.UUID) -> ReportExport:
+    export = session.get(ReportExport, export_id)
+    if export is None:
+        raise NotFoundError("Report export not found.")
+    return export
+
+
+def _require_export_access(actor: ActorContext, export: ReportExport) -> None:
+    """Creator, or reports:export + group view; otherwise 403."""
+    if export.requested_by is not None and export.requested_by == actor.login:
+        return
+    view_permission = group_view_permission(export.report_key)
+    if (
+        view_permission is not None
+        and actor.has_permission("reports:export")
+        and actor.has_permission(view_permission)
+    ):
+        return
+    raise PermissionDeniedError(
+        "You do not have permission to perform this action.",
+        details={"required_scope": "reports:export"},
+    )
+
+
+def _export_access_dependency(
+    session: Annotated[Session, Depends(get_db)],
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
+    export_id: uuid.UUID,
+) -> ReportExport:
+    """Load the export and enforce creator-or-privileged access (404/403).
+
+    Declares the ``reports:export`` scope for the route-guard invariant
+    (X-13) while keeping the creator exception the manual check enforces.
+    """
+    export = _load_export(session, export_id)
+    _require_export_access(actor, export)
+    return export
+
+
+_export_access_dependency.permission_scope = "reports:export"  # type: ignore[attr-defined]
+
+
+def _export_out(session: Session, export: ReportExport) -> ReportExportOut:
+    job = JobService(session).get(export.job_id)
+    rows: int | None = None
+    if job is not None and isinstance(job.result, dict):
+        raw_rows = job.result.get("rows")
+        rows = raw_rows if isinstance(raw_rows, int) else None
+    columns = [
+        ReportExportColumnOut.model_validate(column)
+        for column in (export.columns or [])
+        if isinstance(column, dict)
+    ]
+    return ReportExportOut(
+        export_id=export.id,
+        job_id=export.job_id,
+        report_key=export.report_key,
+        params=dict(export.params or {}),
+        columns=columns,
+        requested_by=export.requested_by,
+        requested_by_user_id=export.requested_by_user_id,
+        status=job.status if job is not None else None,
+        progress=job.progress if job is not None else None,
+        error=job.error if job is not None else None,
+        rows=rows,
+        sha256=export.sha256,
+        byte_size=export.byte_size,
+        expires_at=export.expires_at,
+        created_at=export.created_at if hasattr(export, "created_at") else None,
+    )
+
+
+@exports_router.post(
+    "",
+    status_code=202,
+    summary="Create a report export",
+    responses={
+        202: {"description": "Export job queued."},
+        403: {"description": "Missing reports:export or group view permission."},
+        422: {"description": "Unknown report_key."},
+    },
+)
+def create_report_export(
+    request: Request,
+    session: Annotated[Session, Depends(get_db)],
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
+    idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
+    _permission: Annotated[PermissionScope, Depends(require_permission("reports:export"))],
+    body: ReportExportCreate,
+) -> Response:
+    """Queue one asynchronous CSV export (202 + reporting status endpoint)."""
+    settings = request.app.state.settings
+    definition = get_report_definition(body.report_key)  # unknown key -> 422
+    if not actor.has_permission(definition.view_permission):
+        raise PermissionDeniedError(
+            "You do not have permission to perform this action.",
+            details={"required_scope": definition.view_permission},
+        )
+    params = dict(body.params or {})
+    job = JobService(session).create(job_type=REPORT_EXPORT_JOB_TYPE, requested_by=actor.login)
+    expires_at = datetime.now(UTC) + timedelta(days=settings.report_export_expiry_days)
+    export = ReportExport(
+        job_id=job.id,
+        report_key=definition.key,
+        params=json_safe(params),
+        columns=definition.columns_snapshot(),
+        requested_by=actor.login,
+        requested_by_user_id=actor.user_id,
+        expires_at=expires_at,
+    )
+    session.add(export)
+    session.flush()
+    AuditService(session).record(
+        actor=actor.login,
+        action="report.export_created",
+        entity_type="report_export",
+        entity_id=str(export.id),
+        after={
+            "report_key": definition.key,
+            "params": params,
+            "job_id": str(job.id),
+            "expires_at": expires_at,
+        },
+        request_id=getattr(request.state, "request_id", None),
+    )
+    payload = {
+        "export_id": str(export.id),
+        "job_id": str(job.id),
+        "status": job.status,
+        "report_key": definition.key,
+        "expires_at": expires_at.isoformat(),
+    }
+    headers = {"Location": f"{settings.api_v1_prefix}/reports/exports/{export.id}"}
+    idempotency.complete(status_code=202, body=payload, headers=headers)
+    session.commit()
+    return JSONResponse(status_code=202, content=payload, headers=headers)
+
+
+@exports_router.get(
+    "/{export_id}",
+    response_model=ReportExportOut,
+    summary="Report export status",
+)
+def get_report_export(
+    session: Annotated[Session, Depends(get_db)],
+    export: Annotated[ReportExport, Depends(_export_access_dependency)],
+) -> ReportExportOut:
+    """Export fields plus job status/progress/error (reporting-owned)."""
+    return _export_out(session, export)
+
+
+@exports_router.get(
+    "/{export_id}/download",
+    summary="Download report export CSV",
+    responses={
+        403: {"description": "Not the creator and lacks export + group view."},
+        404: {"description": "Export not found or its file is missing from storage."},
+        409: {"description": "Job has not succeeded yet."},
+        410: {"description": "Export file has expired."},
+    },
+)
+def download_report_export(
+    request: Request,
+    session: Annotated[Session, Depends(get_db)],
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
+    export: Annotated[ReportExport, Depends(_export_access_dependency)],
+) -> Response:
+    """Stream the finished CSV; audited before the response is returned.
+
+    Pin order: expired (410) first, then job-not-succeeded / missing sha
+    (409), then a file missing from storage (404).
+    """
+    settings = request.app.state.settings
+    now = datetime.now(UTC)
+    if export.expires_at is not None and export.expires_at <= now:
+        raise GoneError(
+            "This report export has expired.",
+            details={"export_id": str(export.id), "expires_at": export.expires_at.isoformat()},
+        )
+    job = JobService(session).get(export.job_id)
+    if job is None or job.status != "SUCCEEDED":
+        raise ConflictError("The report export has not finished yet.")
+    if not export.sha256:
+        raise ConflictError("The report export has no file yet.")
+    storage = AttachmentStorage(settings.attachment_root)
+    try:
+        data = storage.read(export.sha256)
+    except FileNotFoundError:
+        raise NotFoundError("Report export file is missing from storage.") from None
+    AuditService(session).record(
+        actor=actor.login,
+        action="report.export_downloaded",
+        entity_type="report_export",
+        entity_id=str(export.id),
+        after={
+            "report_key": export.report_key,
+            "job_id": str(export.job_id),
+            "sha256": export.sha256,
+            "byte_size": export.byte_size,
+        },
+        request_id=getattr(request.state, "request_id", None),
+    )
+    session.commit()
+    filename = f"{export.report_key}-{export.id}.csv"
+    return Response(
+        content=data,
+        media_type="text/csv",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+__all__ = ["dashboard_router", "exports_router", "operational_router", "router"]

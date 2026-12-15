@@ -82,6 +82,14 @@ class ConflictError(AppError):
     default_message = "The request conflicts with the current state."
 
 
+class GoneError(AppError):
+    """The resource existed but is permanently gone (expired export file)."""
+
+    status_code = 410
+    code = "gone"
+    default_message = "This resource is gone."
+
+
 class UnprocessableError(AppError):
     """The request is well-formed but cannot be processed."""
 
