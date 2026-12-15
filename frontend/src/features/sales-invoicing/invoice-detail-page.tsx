@@ -25,6 +25,7 @@ import {
 import { isValidMoneyAmount } from "@/features/purchasing/payment-constants";
 import { salesOrderQueryOptions } from "@/features/sales/queries";
 import { trimDecimalZeros } from "@/features/charges/constants";
+import { DisputePanel } from "@/features/credit-control/dispute-panel";
 import type {
   SalesInvoiceChargeOut,
   SalesInvoiceLineOut,
@@ -50,6 +51,10 @@ export interface InvoiceDetailPageProps {
   canVoid: boolean;
   canCredit: boolean;
   canWriteoff: boolean;
+  /** sales:creditcontrol:manage — gates open/close dispute actions. */
+  canManageCreditControl?: boolean;
+  /** sales:creditcontrol:view — gates the dispute panel read. */
+  canViewCreditControl?: boolean;
 }
 
 /**
@@ -64,6 +69,8 @@ export function InvoiceDetailPage({
   canVoid,
   canCredit,
   canWriteoff,
+  canManageCreditControl = false,
+  canViewCreditControl = false,
 }: InvoiceDetailPageProps) {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
@@ -914,6 +921,12 @@ export function InvoiceDetailPage({
               />
             )}
           </Panel>
+
+          <DisputePanel
+            salesInvoiceId={salesInvoiceId}
+            canView={canViewCreditControl || canManageCreditControl}
+            canManage={canManageCreditControl}
+          />
         </div>
 
         <aside className="rail" aria-label="Invoice rail">

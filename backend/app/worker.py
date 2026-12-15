@@ -14,6 +14,7 @@ commits it through the same import engine the synchronous path uses.
 from __future__ import annotations
 
 import csv
+import io
 import logging
 import os
 import tempfile
@@ -30,10 +31,22 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.core.config import Settings, get_settings
 from app.core.db import get_session_factory
 from app.core.logging import configure_logging
+from app.domains.finance.creditcontrol.models import Reminder, Statement, StatementRun
+from app.domains.finance.creditcontrol.reminders import (
+    REMINDER_SUGGEST_JOB_TYPE,
+    ReminderService,
+)
+from app.domains.finance.creditcontrol.rendering import render_statement_pdf
+from app.domains.finance.creditcontrol.runs import (
+    STATEMENT_RUN_JOB_TYPE,
+    apply_build_snapshot,
+)
+from app.domains.finance.creditcontrol.statements import build as build_statement
 from app.domains.finance.ledger.recurring import (
     RECURRING_JOURNALS_JOB_TYPE,
     RecurringJournalService,
 )
+from app.domains.partners.models import Customer
 from app.domains.platform.attachments.models import Attachment
 from app.domains.platform.attachments.service import (
     ATTACHMENT_CLEANUP_JOB_TYPE,
@@ -598,6 +611,266 @@ def _process_report_export_job(
         _record_report_export_failure(factory, claim, exc)
 
 
+def _record_statement_run_failure(
+    factory: sessionmaker[Session],
+    claim: JobClaim,
+    exc: Exception,
+) -> None:
+    """Record a crashed statement-run job while this claim is still current."""
+
+    with factory() as session, session.begin():
+        job = _lock_claimed_job(session, claim)
+        if job is None:
+            return
+        JobService(session).fail(job, str(exc))
+
+
+def _delete_statement_blob_if_unreferenced(
+    factory: sessionmaker[Session],
+    storage: AttachmentStorage,
+    sha256: str,
+) -> None:
+    """Delete a stored statement blob only when nothing references it.
+
+    Mirrors the report-export helper, extended with the never-expiring
+    statement/reminder references (feature 25).
+    """
+
+    now = datetime.now(UTC)
+    with factory() as session:
+        statements = session.execute(
+            select(func.count()).select_from(Statement).where(Statement.sha256 == sha256)
+        ).scalar_one()
+        if statements:
+            return
+        reminders = session.execute(
+            select(func.count()).select_from(Reminder).where(Reminder.sha256 == sha256)
+        ).scalar_one()
+        if reminders:
+            return
+        live_exports = session.execute(
+            select(func.count())
+            .select_from(ReportExport)
+            .where(
+                ReportExport.sha256 == sha256,
+                or_(ReportExport.expires_at.is_(None), ReportExport.expires_at > now),
+            )
+        ).scalar_one()
+        if live_exports:
+            return
+        attachments = session.execute(
+            select(func.count()).select_from(Attachment).where(Attachment.sha256 == sha256)
+        ).scalar_one()
+        if attachments:
+            return
+    storage.delete_orphan(sha256)
+
+
+def _bounded_error_text(exc: Exception) -> str:
+    text = f"{type(exc).__name__}: {exc}".strip()
+    if not text:
+        text = type(exc).__name__
+    return text[:500]
+
+
+def _process_statement_run_job(
+    factory: sessionmaker[Session],
+    claim: JobClaim,
+    *,
+    settings: Settings,
+) -> None:
+    """Render every PENDING statement of one claimed statement run.
+
+    Recompute-at-render pin: each customer's statement is rebuilt from the
+    live documents, rendered, and stored content-addressed DIRECTLY (no
+    attachment row — mirroring report exports); the fresh opening/closing/
+    ageing/address snapshot and the blob sha/size land on the statement in
+    the SAME per-customer transaction that marks it RENDERED, replacing the
+    provisional snapshot stored at run creation. The job row is locked and
+    its claim token re-checked at the start of each per-customer
+    transaction (the lock is held until that transaction commits, so a
+    stale claim cannot rotate mid-render). A per-customer failure marks
+    only that statement FAILED ``+ error_text`` (bounded) and the run
+    continues; the job SUCCEEDS with rendered/failed counts unless the
+    failure is systemic (run/job missing), which fails the job.
+    """
+
+    storage = AttachmentStorage(settings.attachment_root)
+    try:
+        with factory() as session:
+            run = session.execute(
+                select(StatementRun).where(StatementRun.job_id == claim.job_id)
+            ).scalar_one_or_none()
+            if run is None:  # pragma: no cover - defensive/systemic
+                raise RuntimeError("The queued statement run is missing.")
+            run_id = run.id
+            run_actor = run.created_by
+            statement_ids = list(
+                session.execute(
+                    select(Statement.id)
+                    .where(
+                        Statement.statement_run_id == run.id,
+                        Statement.status == "PENDING",
+                    )
+                    .order_by(Statement.created_at, Statement.id)
+                )
+                .scalars()
+                .all()
+            )
+    except Exception as exc:
+        logger.exception("statement_run_job_failed id=%s", claim.job_id)
+        _record_statement_run_failure(factory, claim, exc)
+        return
+
+    for statement_id in statement_ids:
+        stored_sha256: str | None = None
+        try:
+            with factory() as session:
+                job = _lock_claimed_job(session, claim)
+                if job is None:
+                    session.rollback()
+                    logger.info("statement_run_claim_lost id=%s", claim.job_id)
+                    return
+                statement = session.execute(
+                    select(Statement)
+                    .where(Statement.id == statement_id)
+                    .with_for_update()
+                    .execution_options(populate_existing=True)
+                ).scalar_one_or_none()
+                if statement is None or statement.status != "PENDING":
+                    session.rollback()
+                    continue
+                customer = session.get(Customer, statement.customer_id)
+                if customer is None:
+                    raise RuntimeError("The statement customer is missing.")
+                built = build_statement(
+                    session, statement.customer_id, statement.period_from, statement.period_to
+                )
+                pdf_bytes = render_statement_pdf(session, storage, statement, built)
+                stored = storage.store_stream(
+                    io.BytesIO(pdf_bytes), max_bytes=settings.attachment_max_bytes
+                )
+                stored_sha256 = stored.sha256
+                apply_build_snapshot(statement, built, customer)
+                statement.sha256 = stored.sha256
+                statement.byte_size = stored.byte_size
+                statement.status = "RENDERED"
+                statement.rendered_at = datetime.now(UTC)
+                statement.error_text = None
+                statement.updated_by = run_actor
+                session.commit()
+        except Exception as exc:
+            logger.exception(
+                "statement_render_failed statement_id=%s job_id=%s",
+                statement_id,
+                claim.job_id,
+            )
+            if stored_sha256 is not None:
+                _delete_statement_blob_if_unreferenced(factory, storage, stored_sha256)
+            # Mark only this statement FAILED, and only under our claim.
+            claim_lost = False
+            with factory() as session:
+                job = _lock_claimed_job(session, claim)
+                if job is None:
+                    session.rollback()
+                    claim_lost = True
+                else:
+                    failed_statement = session.get(Statement, statement_id)
+                    if failed_statement is not None and failed_statement.status == "PENDING":
+                        failed_statement.status = "FAILED"
+                        failed_statement.error_text = _bounded_error_text(exc)
+                        failed_statement.updated_by = run_actor
+                        session.commit()
+                    else:
+                        session.rollback()
+            if claim_lost:
+                logger.info("statement_run_claim_lost id=%s", claim.job_id)
+                return
+            continue
+
+    try:
+        with factory() as session, session.begin():
+            job = _lock_claimed_job(session, claim)
+            if job is None:
+                logger.info("statement_run_claim_lost id=%s", claim.job_id)
+                return
+            rendered = session.execute(
+                select(func.count())
+                .select_from(Statement)
+                .where(
+                    Statement.statement_run_id == run_id,
+                    Statement.status == "RENDERED",
+                )
+            ).scalar_one()
+            failed = session.execute(
+                select(func.count())
+                .select_from(Statement)
+                .where(
+                    Statement.statement_run_id == run_id,
+                    Statement.status == "FAILED",
+                )
+            ).scalar_one()
+            JobService(session).succeed(
+                job,
+                result={
+                    "statement_run_id": str(run_id),
+                    "rendered": int(rendered),
+                    "failed": int(failed),
+                },
+            )
+    except Exception as exc:
+        logger.exception("statement_run_job_failed id=%s", claim.job_id)
+        _record_statement_run_failure(factory, claim, exc)
+
+
+def _record_reminder_suggest_failure(
+    factory: sessionmaker[Session],
+    claim: JobClaim,
+    exc: Exception,
+) -> None:
+    """Record a crashed reminder-suggest job while this claim is current."""
+
+    with factory() as session, session.begin():
+        job = _lock_claimed_job(session, claim)
+        if job is None:
+            return
+        JobService(session).fail(job, str(exc))
+
+
+def _process_reminder_suggest_job(
+    factory: sessionmaker[Session],
+    claim: JobClaim,
+) -> None:
+    """Run one claimed reminder suggestion generation in its own transaction.
+
+    Mirrors the recurring-journals tick: claim the job, generate suggestions
+    as of today (SUGGESTED only — release is a separate reviewed step), and
+    succeed with the counts committed on the job row.
+    """
+
+    try:
+        with factory() as session:
+            job = _lock_claimed_job(session, claim)
+            if job is None:
+                session.rollback()
+                logger.info("reminder_suggest_claim_lost id=%s", claim.job_id)
+                return
+            result = ReminderService(session).suggest(date.today(), actor="system")
+            JobService(session).succeed(
+                job,
+                result={
+                    "customers_considered": result.customers_considered,
+                    "reminders_created": result.reminders_created,
+                    "invoices_covered": result.invoices_covered,
+                    "last_run_at": datetime.now(UTC).isoformat(),
+                },
+            )
+            session.commit()
+    except Exception as exc:
+        logger.exception("reminder_suggest_job_failed id=%s", claim.job_id)
+        _record_reminder_suggest_failure(factory, claim, exc)
+
+
 def _sweep_expired_report_exports(
     factory: sessionmaker[Session],
     *,
@@ -717,6 +990,24 @@ def process_once(
         )
         if export_claim is not None:
             _process_report_export_job(factory, export_claim, settings=resolved)
+            return WorkerRun(jobs_processed=1, outbox_dispatched=outbox_dispatched)
+        # Statement runs run after report exports and before attachment cleanup.
+        statement_claim = _claim_job(
+            factory,
+            job_type=STATEMENT_RUN_JOB_TYPE,
+            lease_minutes=resolved.worker_lease_minutes,
+        )
+        if statement_claim is not None:
+            _process_statement_run_job(factory, statement_claim, settings=resolved)
+            return WorkerRun(jobs_processed=1, outbox_dispatched=outbox_dispatched)
+        # Reminder suggestions run after statement runs, before cleanup.
+        suggest_claim = _claim_job(
+            factory,
+            job_type=REMINDER_SUGGEST_JOB_TYPE,
+            lease_minutes=resolved.worker_lease_minutes,
+        )
+        if suggest_claim is not None:
+            _process_reminder_suggest_job(factory, suggest_claim)
             return WorkerRun(jobs_processed=1, outbox_dispatched=outbox_dispatched)
         cleanup_claim = _claim_job(
             factory,

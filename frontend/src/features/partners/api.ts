@@ -136,7 +136,6 @@ export interface CustomerCreateInput {
   tax_status?: string | null;
   vat_code_id?: string | null;
   customer_group_id?: string | null;
-  credit_hold?: boolean;
   credit_warn_only?: boolean;
   email?: string | null;
   phone?: string | null;
@@ -160,7 +159,6 @@ export interface CustomerUpdateInput {
   tax_status?: string | null;
   vat_code_id?: string | null;
   customer_group_id?: string | null;
-  credit_hold?: boolean;
   credit_warn_only?: boolean;
   email?: string | null;
   phone?: string | null;
@@ -449,6 +447,23 @@ export function deactivateCustomer(customerId: string): Promise<CustomerOut> {
   return apiMutation<CustomerOut>(`${BASE}/customers/${customerId}/deactivate`, {
     body: {},
   });
+}
+
+/**
+ * Customer credit hold (O2C-24, `partners:customer:hold`). Holds are
+ * changed only through these reasoned commands, never through the
+ * customer create/update payloads (feature 25 chunk 3).
+ */
+export function setCustomerCreditHold(
+  customerId: string,
+  hold: boolean,
+  reason: string,
+): Promise<ApiResult<CustomerOut>> {
+  const action = hold ? "hold" : "unhold";
+  return apiMutationWithMeta<CustomerOut>(
+    `${BASE}/customers/${customerId}/${action}`,
+    { method: "POST", body: { reason } },
+  );
 }
 
 // ---------------------------------------------------------------------------

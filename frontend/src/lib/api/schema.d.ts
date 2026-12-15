@@ -5099,6 +5099,558 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/creditcontrol/statements/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Preview a customer statement
+         * @description Build (but do not persist or audit) one customer's statement.
+         */
+        get: operations["preview_statement_api_v1_creditcontrol_statements_preview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/creditcontrol/statement-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a statement run
+         * @description Queue a run: provisional PENDING statements plus the render job (202).
+         */
+        post: operations["create_statement_run_api_v1_creditcontrol_statement_runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/creditcontrol/statement-runs/{run_id}/retry-failed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retry failed statements in a run
+         * @description Reset FAILED statements to PENDING under a fresh job (202).
+         */
+        post: operations["retry_failed_statements_api_v1_creditcontrol_statement_runs__run_id__retry_failed_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/creditcontrol/statement-runs/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Statement run detail
+         * @description Run fields plus job state, statement summaries and status counts.
+         */
+        get: operations["get_statement_run_api_v1_creditcontrol_statement_runs__run_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/creditcontrol/statements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List statements
+         * @description Stored statements filtered by customer/run/status/period, paginated.
+         */
+        get: operations["list_statements_api_v1_creditcontrol_statements_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/creditcontrol/statements/{statement_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Statement detail
+         * @description Stored snapshot fields plus rebuilt lines and credit-held footer.
+         */
+        get: operations["get_statement_api_v1_creditcontrol_statements__statement_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/creditcontrol/statements/{statement_id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download a rendered statement PDF
+         * @description Stream the rendered PDF; audited and committed before the response.
+         *
+         *     Statements never expire, so there is no 410 path. ``Statement`` has no
+         *     document-number column, so the download is named by statement id:
+         *     ``statement-{id}.pdf``.
+         */
+        get: operations["download_statement_pdf_api_v1_creditcontrol_statements__statement_id__pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/creditcontrol/sales-invoices/{invoice_id}/disputes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List disputes for a sales invoice
+         * @description Disputes on one invoice, newest first (view scope).
+         */
+        get: operations["list_disputes_api_v1_creditcontrol_sales_invoices__invoice_id__disputes_get"];
+        put?: never;
+        /**
+         * Open a dispute on a sales invoice
+         * @description Open a dispute (manage scope); 409 when one is already active.
+         */
+        post: operations["create_dispute_api_v1_creditcontrol_sales_invoices__invoice_id__disputes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/creditcontrol/disputes/{dispute_id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close an invoice dispute
+         * @description Close a dispute with its outcome (manage scope).
+         */
+        post: operations["close_dispute_route_api_v1_creditcontrol_disputes__dispute_id__close_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/creditcontrol/customers/{customer_id}/promises": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List promises to pay for a customer
+         * @description Promises for one customer, newest first (view scope).
+         */
+        get: operations["list_promises_api_v1_creditcontrol_customers__customer_id__promises_get"];
+        put?: never;
+        /**
+         * Record a promise to pay
+         * @description Record a promise (manage scope); 409 when one is already active.
+         */
+        post: operations["create_promise_route_api_v1_creditcontrol_customers__customer_id__promises_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/creditcontrol/promises/{promise_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel a promise to pay
+         * @description Cancel an active promise with a reason (manage scope).
+         */
+        post: operations["cancel_promise_route_api_v1_creditcontrol_promises__promise_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/creditcontrol/promises/{promise_id}/break": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Break a promise to pay
+         * @description Manually break an active promise (manage scope).
+         */
+        post: operations["break_promise_route_api_v1_creditcontrol_promises__promise_id__break_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/creditcontrol/customers/{customer_id}/account-history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Merged account history for a customer
+         * @description Statements, reminders, disputes, promises and holds merged (view).
+         */
+        get: operations["get_account_history_api_v1_creditcontrol_customers__customer_id__account_history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/creditcontrol/reminders/run-now": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Queue a reminder suggestion run
+         * @description Queue the suggest job (202 ``{job_id}``); 409 when one is queued.
+         */
+        post: operations["run_reminders_now_api_v1_creditcontrol_reminders_run_now_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/creditcontrol/reminders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List reminders
+         * @description Reminders filtered by customer/status, newest first, paginated.
+         */
+        get: operations["list_reminders_route_api_v1_creditcontrol_reminders_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/creditcontrol/reminders/{reminder_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Reminder detail
+         * @description Reminder plus invoice coverage rows and template fields.
+         */
+        get: operations["get_reminder_route_api_v1_creditcontrol_reminders__reminder_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/creditcontrol/reminders/{reminder_id}/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Release a suggested reminder
+         * @description Revalidate, render and issue the reminder (release scope, one tx).
+         */
+        post: operations["release_reminder_route_api_v1_creditcontrol_reminders__reminder_id__release_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/creditcontrol/reminders/{reminder_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel a suggested reminder
+         * @description Cancel a suggestion with a reason; ACTIVE coverage is FREED.
+         */
+        post: operations["cancel_reminder_route_api_v1_creditcontrol_reminders__reminder_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/creditcontrol/reminders/{reminder_id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download a released reminder PDF
+         * @description Stream the released PDF; audited and committed before the response.
+         */
+        get: operations["download_reminder_pdf_api_v1_creditcontrol_reminders__reminder_id__pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/creditcontrol/reminder-policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List reminder policies
+         * @description All reminder policies with their ordered steps.
+         */
+        get: operations["list_policies_route_api_v1_creditcontrol_reminder_policies_get"];
+        put?: never;
+        /**
+         * Create a reminder policy
+         * @description Create an inactive policy (manage scope).
+         */
+        post: operations["create_policy_route_api_v1_creditcontrol_reminder_policies_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/creditcontrol/reminder-policies/{policy_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Reminder policy detail
+         * @description One policy with its steps in days-overdue order.
+         */
+        get: operations["get_policy_route_api_v1_creditcontrol_reminder_policies__policy_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Rename a reminder policy
+         * @description Rename a policy (manage scope); activation is a separate command.
+         */
+        patch: operations["patch_policy_route_api_v1_creditcontrol_reminder_policies__policy_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/creditcontrol/reminder-policies/{policy_id}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Activate a reminder policy
+         * @description Activate this policy, deactivating any other active one (same tx).
+         */
+        post: operations["activate_policy_route_api_v1_creditcontrol_reminder_policies__policy_id__activate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/creditcontrol/reminder-policies/{policy_id}/steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a step to a reminder policy
+         * @description Add an ordered step (manage scope); duplicate days are a 422.
+         */
+        post: operations["create_step_route_api_v1_creditcontrol_reminder_policies__policy_id__steps_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/creditcontrol/reminder-policies/steps/{step_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete or deactivate a reminder policy step
+         * @description Delete an unreferenced step (204); referenced steps deactivate (200).
+         */
+        delete: operations["delete_step_route_api_v1_creditcontrol_reminder_policies_steps__step_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Patch a reminder policy step
+         * @description Patch one step (manage scope).
+         */
+        patch: operations["patch_step_route_api_v1_creditcontrol_reminder_policies_steps__step_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/creditcontrol/message-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List message templates
+         * @description All message templates.
+         */
+        get: operations["list_templates_route_api_v1_creditcontrol_message_templates_get"];
+        put?: never;
+        /**
+         * Create a message template
+         * @description Create a template (manage scope); unknown merge tokens are a 422.
+         */
+        post: operations["create_template_route_api_v1_creditcontrol_message_templates_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/creditcontrol/message-templates/{template_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Message template detail
+         * @description One message template.
+         */
+        get: operations["get_template_route_api_v1_creditcontrol_message_templates__template_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Patch a message template
+         * @description Patch a template (manage scope); code is immutable (422 on change).
+         */
+        patch: operations["patch_template_route_api_v1_creditcontrol_message_templates__template_id__patch"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5171,6 +5723,64 @@ export interface components {
              * @default true
              */
             is_active: boolean;
+        };
+        /**
+         * AccountHistoryEntryOut
+         * @description One merged account-history entry (chunk 3).
+         *
+         *     ``kind`` is one of statement/reminder/dispute/promise/hold; the
+         *     kind-specific fields are populated only for their own kind and are
+         *     ``None`` otherwise.
+         */
+        AccountHistoryEntryOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "statement" | "reminder" | "dispute" | "promise" | "hold";
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Id */
+            id: string;
+            /** Title */
+            title?: string | null;
+            /** Status */
+            status?: string | null;
+            /** Period From */
+            period_from?: string | null;
+            /** Period To */
+            period_to?: string | null;
+            /** Version */
+            version?: number | null;
+            /** Closing Balance */
+            closing_balance?: string | null;
+            /** Step Days Overdue */
+            step_days_overdue?: number | null;
+            /** Interval Days */
+            interval_days?: number | null;
+            /** Sales Invoice Id */
+            sales_invoice_id?: string | null;
+            /** Reason */
+            reason?: string | null;
+            /** Outcome */
+            outcome?: string | null;
+            /** Opened At */
+            opened_at?: string | null;
+            /** Closed At */
+            closed_at?: string | null;
+            /** Promised Date */
+            promised_date?: string | null;
+            /** Amount */
+            amount?: string | null;
+            /** Note */
+            note?: string | null;
+            /** Action */
+            action?: string | null;
+            /** Actor */
+            actor?: string | null;
         };
         /**
          * AccountMovementOut
@@ -7987,6 +8597,65 @@ export interface components {
             /** Dispatch Date */
             dispatch_date?: string | null;
         };
+        /**
+         * DisputeCloseRequest
+         * @description Close a dispute with its outcome (trimmed, at least 3 chars).
+         */
+        DisputeCloseRequest: {
+            /** Outcome */
+            outcome: string;
+        };
+        /**
+         * DisputeCreateRequest
+         * @description Open a dispute against a sales invoice (R2R-74).
+         */
+        DisputeCreateRequest: {
+            /** Reason */
+            reason: string;
+        };
+        /**
+         * DisputeOut
+         * @description One invoice dispute as returned by the API.
+         */
+        DisputeOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Sales Invoice Id
+             * Format: uuid
+             */
+            sales_invoice_id: string;
+            /** Status */
+            status: string;
+            /** Reason */
+            reason: string;
+            /** Outcome */
+            outcome?: string | null;
+            /** Opened By */
+            opened_by: string;
+            /**
+             * Opened At
+             * Format: date-time
+             */
+            opened_at: string;
+            /** Closed By */
+            closed_by?: string | null;
+            /** Closed At */
+            closed_at?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
         /** DocumentTypeCatalogueOut */
         DocumentTypeCatalogueOut: {
             /** Document Type */
@@ -9742,6 +10411,72 @@ export interface components {
              */
             journal_line_id: string;
         };
+        /**
+         * MessageTemplateCreateRequest
+         * @description Create a message template; merge tokens are validated on save.
+         */
+        MessageTemplateCreateRequest: {
+            /** Code */
+            code: string;
+            /** Subject */
+            subject: string;
+            /** Body */
+            body: string;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+        };
+        /**
+         * MessageTemplateOut
+         * @description One message template.
+         */
+        MessageTemplateOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Code */
+            code: string;
+            /** Subject */
+            subject: string;
+            /** Body */
+            body: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Version */
+            version: number;
+            /** Created By */
+            created_by: string;
+            /** Updated By */
+            updated_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * MessageTemplatePatchRequest
+         * @description Patch a template; ``code`` may only echo its current value.
+         */
+        MessageTemplatePatchRequest: {
+            /** Code */
+            code?: string | null;
+            /** Subject */
+            subject?: string | null;
+            /** Body */
+            body?: string | null;
+            /** Is Active */
+            is_active?: boolean | null;
+        };
         /** MfaCodeRequest */
         MfaCodeRequest: {
             /** Code */
@@ -9822,6 +10557,12 @@ export interface components {
             total: number;
             /** Pages */
             readonly pages: number;
+        };
+        /** Page[AccountHistoryEntryOut] */
+        Page_AccountHistoryEntryOut_: {
+            /** Data */
+            data: components["schemas"]["AccountHistoryEntryOut"][];
+            pagination: components["schemas"]["PageMeta"];
         };
         /** Page[AccountOut] */
         Page_AccountOut_: {
@@ -9919,6 +10660,12 @@ export interface components {
             data: components["schemas"]["DiscountOut"][];
             pagination: components["schemas"]["PageMeta"];
         };
+        /** Page[DisputeOut] */
+        Page_DisputeOut_: {
+            /** Data */
+            data: components["schemas"]["DisputeOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
         /** Page[FiscalYearOut] */
         Page_FiscalYearOut_: {
             /** Data */
@@ -9965,6 +10712,12 @@ export interface components {
         Page_LotOut_: {
             /** Data */
             data: components["schemas"]["LotOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
+        /** Page[MessageTemplateOut] */
+        Page_MessageTemplateOut_: {
+            /** Data */
+            data: components["schemas"]["MessageTemplateOut"][];
             pagination: components["schemas"]["PageMeta"];
         };
         /** Page[PaymentMethodOut] */
@@ -10033,6 +10786,12 @@ export interface components {
             data: components["schemas"]["ProductWarehousePolicyOut"][];
             pagination: components["schemas"]["PageMeta"];
         };
+        /** Page[PromiseOut] */
+        Page_PromiseOut_: {
+            /** Data */
+            data: components["schemas"]["PromiseOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
         /** Page[ReconciliationOut] */
         Page_ReconciliationOut_: {
             /** Data */
@@ -10051,6 +10810,18 @@ export interface components {
             data: components["schemas"]["RecurringJournalRunOut"][];
             pagination: components["schemas"]["PageMeta"];
         };
+        /** Page[ReminderOut] */
+        Page_ReminderOut_: {
+            /** Data */
+            data: components["schemas"]["ReminderOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
+        /** Page[ReminderPolicyOut] */
+        Page_ReminderPolicyOut_: {
+            /** Data */
+            data: components["schemas"]["ReminderPolicyOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
         /** Page[ReorderSuggestionOut] */
         Page_ReorderSuggestionOut_: {
             /** Data */
@@ -10061,6 +10832,12 @@ export interface components {
         Page_ScheduledReversalOut_: {
             /** Data */
             data: components["schemas"]["ScheduledReversalOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
+        /** Page[StatementOut] */
+        Page_StatementOut_: {
+            /** Data */
+            data: components["schemas"]["StatementOut"][];
             pagination: components["schemas"]["PageMeta"];
         };
         /** Page[StockCountLineOut] */
@@ -12144,6 +12921,99 @@ export interface components {
             /** Per Bucket Totals */
             per_bucket_totals: components["schemas"]["ProfitLossBucketTotalOut"][];
         };
+        /**
+         * PromiseBreakRequest
+         * @description Manually break an active promise; the reason is optional.
+         */
+        PromiseBreakRequest: {
+            /** Reason */
+            reason?: string | null;
+        };
+        /**
+         * PromiseCancelRequest
+         * @description Cancel an active promise; a reason is required.
+         */
+        PromiseCancelRequest: {
+            /** Reason */
+            reason: string;
+        };
+        /**
+         * PromiseCreateRequest
+         * @description Record a promise to pay for a customer (R2R-74).
+         */
+        PromiseCreateRequest: {
+            /**
+             * Promised Date
+             * Format: date
+             */
+            promised_date: string;
+            /** Amount */
+            amount: number | string;
+            /** Note */
+            note?: string | null;
+        };
+        /**
+         * PromiseOut
+         * @description One promise to pay; ``is_overdue`` is computed, never stored.
+         */
+        PromiseOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
+            /**
+             * Promised Date
+             * Format: date
+             */
+            promised_date: string;
+            /** Amount */
+            amount: string;
+            /** Note */
+            note?: string | null;
+            /** Status */
+            status: string;
+            /** Fulfilled At */
+            fulfilled_at?: string | null;
+            /** Fulfilled By */
+            fulfilled_by?: string | null;
+            /** Broken At */
+            broken_at?: string | null;
+            /** Broken By */
+            broken_by?: string | null;
+            /** Broken Reason */
+            broken_reason?: string | null;
+            /** Cancelled At */
+            cancelled_at?: string | null;
+            /** Cancelled By */
+            cancelled_by?: string | null;
+            /** Cancel Reason */
+            cancel_reason?: string | null;
+            /**
+             * Is Overdue
+             * @default false
+             */
+            is_overdue: boolean;
+            /** Created By */
+            created_by: string;
+            /** Updated By */
+            updated_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
         /** PurchaseAnalysisOut */
         PurchaseAnalysisOut: {
             /** Data */
@@ -13837,6 +14707,311 @@ export interface components {
             direction: "upstream" | "downstream" | "both";
             /** Links */
             links: components["schemas"]["RelatedDocumentLink"][];
+        };
+        /**
+         * ReminderCancelRequest
+         * @description Cancel a suggested reminder; a reason is required.
+         */
+        ReminderCancelRequest: {
+            /** Reason */
+            reason: string;
+        };
+        /**
+         * ReminderDetailOut
+         * @description Reminder plus its invoice coverage rows and template fields.
+         *
+         *     ``template_subject``/``template_body`` are the step template's current
+         *     fields (the schema stores no subject/body snapshot column); the totals
+         *     summarise the ACTIVE-covered invoices.
+         */
+        ReminderDetailOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
+            /**
+             * Policy Id
+             * Format: uuid
+             */
+            policy_id: string;
+            /**
+             * Step Id
+             * Format: uuid
+             */
+            step_id: string;
+            /** Step Days Overdue */
+            step_days_overdue: number;
+            /** Interval Days */
+            interval_days: number;
+            /** Status */
+            status: string;
+            /**
+             * Generation Date
+             * Format: date
+             */
+            generation_date: string;
+            /** Issued At */
+            issued_at?: string | null;
+            /** Issued By */
+            issued_by?: string | null;
+            /** Cancel Reason */
+            cancel_reason?: string | null;
+            /** Sha256 */
+            sha256?: string | null;
+            /** Byte Size */
+            byte_size?: number | null;
+            /** Created By */
+            created_by: string;
+            /** Updated By */
+            updated_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Invoices */
+            invoices?: components["schemas"]["ReminderInvoiceOut"][];
+            /** Template Code */
+            template_code?: string | null;
+            /** Template Subject */
+            template_subject?: string | null;
+            /** Template Body */
+            template_body?: string | null;
+            /**
+             * Overdue Amount
+             * @default 0
+             */
+            overdue_amount: string;
+            /** Oldest Due Date */
+            oldest_due_date?: string | null;
+        };
+        /**
+         * ReminderInvoiceOut
+         * @description One per-invoice coverage row on a reminder, enriched with invoice facts.
+         */
+        ReminderInvoiceOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Reminder Id
+             * Format: uuid
+             */
+            reminder_id: string;
+            /**
+             * Sales Invoice Id
+             * Format: uuid
+             */
+            sales_invoice_id: string;
+            /**
+             * Step Id
+             * Format: uuid
+             */
+            step_id: string;
+            /** Coverage Status */
+            coverage_status: string;
+            /** Exclusion Reason */
+            exclusion_reason?: string | null;
+            /** Open Amount Snapshot */
+            open_amount_snapshot: string;
+            /** Sales Invoice Number */
+            sales_invoice_number?: string | null;
+            /** Due Date */
+            due_date?: string | null;
+        };
+        /**
+         * ReminderOut
+         * @description One reminder suggestion/issue (summary shape).
+         */
+        ReminderOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
+            /**
+             * Policy Id
+             * Format: uuid
+             */
+            policy_id: string;
+            /**
+             * Step Id
+             * Format: uuid
+             */
+            step_id: string;
+            /** Step Days Overdue */
+            step_days_overdue: number;
+            /** Interval Days */
+            interval_days: number;
+            /** Status */
+            status: string;
+            /**
+             * Generation Date
+             * Format: date
+             */
+            generation_date: string;
+            /** Issued At */
+            issued_at?: string | null;
+            /** Issued By */
+            issued_by?: string | null;
+            /** Cancel Reason */
+            cancel_reason?: string | null;
+            /** Sha256 */
+            sha256?: string | null;
+            /** Byte Size */
+            byte_size?: number | null;
+            /** Created By */
+            created_by: string;
+            /** Updated By */
+            updated_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * ReminderPolicyCreateRequest
+         * @description Create an inactive reminder policy (activation is a separate command).
+         */
+        ReminderPolicyCreateRequest: {
+            /** Name */
+            name: string;
+        };
+        /**
+         * ReminderPolicyOut
+         * @description One reminder policy with its steps in days-overdue order.
+         */
+        ReminderPolicyOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Version */
+            version: number;
+            /** Created By */
+            created_by: string;
+            /** Updated By */
+            updated_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Steps */
+            steps?: components["schemas"]["ReminderPolicyStepOut"][];
+        };
+        /**
+         * ReminderPolicyPatchRequest
+         * @description Rename a reminder policy; activation only via ``/activate``.
+         */
+        ReminderPolicyPatchRequest: {
+            /** Name */
+            name?: string | null;
+        };
+        /**
+         * ReminderPolicyStepCreateRequest
+         * @description Add one ordered step to a policy.
+         */
+        ReminderPolicyStepCreateRequest: {
+            /** Days Overdue */
+            days_overdue: number;
+            /** Interval Days */
+            interval_days: number;
+            /**
+             * Template Id
+             * Format: uuid
+             */
+            template_id: string;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+        };
+        /**
+         * ReminderPolicyStepOut
+         * @description One ordered reminder-policy step.
+         */
+        ReminderPolicyStepOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Policy Id
+             * Format: uuid
+             */
+            policy_id: string;
+            /**
+             * Template Id
+             * Format: uuid
+             */
+            template_id: string;
+            /** Days Overdue */
+            days_overdue: number;
+            /** Interval Days */
+            interval_days: number;
+            /** Is Active */
+            is_active: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * ReminderPolicyStepPatchRequest
+         * @description Patch one step; omitted fields stay unchanged.
+         */
+        ReminderPolicyStepPatchRequest: {
+            /** Days Overdue */
+            days_overdue?: number | null;
+            /** Interval Days */
+            interval_days?: number | null;
+            /** Template Id */
+            template_id?: string | null;
+            /** Is Active */
+            is_active?: boolean | null;
         };
         /**
          * ReorderSuggestionOut
@@ -15865,6 +17040,109 @@ export interface components {
             height_mm: number | string;
         };
         /**
+         * StatementAgeingOut
+         * @description Ageing buckets as at the statement end date.
+         */
+        StatementAgeingOut: {
+            /** Current */
+            current: string;
+            /** Days 1 30 */
+            days_1_30: string;
+            /** Days 31 60 */
+            days_31_60: string;
+            /** Days 61 90 */
+            days_61_90: string;
+            /** Days 91 120 */
+            days_91_120: string;
+            /** Over 120 */
+            over_120: string;
+            /** Total */
+            total: string;
+            /**
+             * As At
+             * Format: date
+             */
+            as_at: string;
+        };
+        /**
+         * StatementCountsOut
+         * @description Per-status statement counts inside one run.
+         */
+        StatementCountsOut: {
+            /** Total */
+            total: number;
+            /** Rendered */
+            rendered: number;
+            /** Failed */
+            failed: number;
+            /** Pending */
+            pending: number;
+        };
+        /**
+         * StatementDetailOut
+         * @description Stored snapshot plus freshly rebuilt lines and credit-held footer.
+         */
+        StatementDetailOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Statement Run Id
+             * Format: uuid
+             */
+            statement_run_id: string;
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
+            /** Version */
+            version: number;
+            /**
+             * Period From
+             * Format: date
+             */
+            period_from: string;
+            /**
+             * Period To
+             * Format: date
+             */
+            period_to: string;
+            /** Opening Balance */
+            opening_balance: string;
+            /** Closing Balance */
+            closing_balance: string;
+            ageing: components["schemas"]["StatementAgeingOut"];
+            /** Customer Name */
+            customer_name?: string | null;
+            /** Customer Address Line1 */
+            customer_address_line1?: string | null;
+            /** Customer Address Line2 */
+            customer_address_line2?: string | null;
+            /** Customer City */
+            customer_city?: string | null;
+            /** Customer County */
+            customer_county?: string | null;
+            /** Customer Postcode */
+            customer_postcode?: string | null;
+            /** Customer Country Code */
+            customer_country_code?: string | null;
+            /** Sha256 */
+            sha256?: string | null;
+            /** Byte Size */
+            byte_size?: number | null;
+            /** Status */
+            status: string;
+            /** Error Text */
+            error_text?: string | null;
+            /** Lines */
+            lines: components["schemas"]["StatementLineOut"][];
+            /** Credit Held Footer */
+            credit_held_footer: string;
+        };
+        /**
          * StatementImportErrorOut
          * @description One rejected statement row (mirrors the journal-import error shape).
          */
@@ -15891,6 +17169,194 @@ export interface components {
             rejected: number;
             /** Errors */
             errors?: components["schemas"]["StatementImportErrorOut"][];
+        };
+        /**
+         * StatementLineOut
+         * @description One statement line in preview JSON.
+         */
+        StatementLineOut: {
+            /** Type */
+            type: string;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Reference */
+            reference: string;
+            /** Due Date */
+            due_date: string | null;
+            /** Debit */
+            debit: string;
+            /** Credit */
+            credit: string;
+            /** Running Balance */
+            running_balance: string;
+        };
+        /**
+         * StatementOut
+         * @description Stored statement snapshot (summary shape for lists and run detail).
+         */
+        StatementOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Statement Run Id
+             * Format: uuid
+             */
+            statement_run_id: string;
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
+            /** Version */
+            version: number;
+            /**
+             * Period From
+             * Format: date
+             */
+            period_from: string;
+            /**
+             * Period To
+             * Format: date
+             */
+            period_to: string;
+            /** Opening Balance */
+            opening_balance: string;
+            /** Closing Balance */
+            closing_balance: string;
+            ageing: components["schemas"]["StatementAgeingOut"];
+            /** Customer Name */
+            customer_name?: string | null;
+            /** Customer Address Line1 */
+            customer_address_line1?: string | null;
+            /** Customer Address Line2 */
+            customer_address_line2?: string | null;
+            /** Customer City */
+            customer_city?: string | null;
+            /** Customer County */
+            customer_county?: string | null;
+            /** Customer Postcode */
+            customer_postcode?: string | null;
+            /** Customer Country Code */
+            customer_country_code?: string | null;
+            /** Sha256 */
+            sha256?: string | null;
+            /** Byte Size */
+            byte_size?: number | null;
+            /** Status */
+            status: string;
+            /** Error Text */
+            error_text?: string | null;
+        };
+        /**
+         * StatementPreviewOut
+         * @description Built statement preview: opening, lines, closing and ageing.
+         */
+        StatementPreviewOut: {
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
+            /**
+             * Period From
+             * Format: date
+             */
+            period_from: string;
+            /**
+             * Period To
+             * Format: date
+             */
+            period_to: string;
+            /** Opening Balance */
+            opening_balance: string;
+            /** Closing Balance */
+            closing_balance: string;
+            /** Lines */
+            lines: components["schemas"]["StatementLineOut"][];
+            ageing: components["schemas"]["StatementAgeingOut"];
+            /** Credit Held Footer */
+            credit_held_footer: string;
+        };
+        /**
+         * StatementRunCreate
+         * @description Create a statement run for an inclusive period.
+         */
+        StatementRunCreate: {
+            /**
+             * Period From
+             * Format: date
+             */
+            period_from: string;
+            /**
+             * Period To
+             * Format: date
+             */
+            period_to: string;
+            selection: components["schemas"]["StatementSelectionIn"];
+        };
+        /**
+         * StatementRunOut
+         * @description Run fields plus linked-job state, statement summaries and counts.
+         */
+        StatementRunOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /** Job Id */
+            job_id?: string | null;
+            /**
+             * Period From
+             * Format: date
+             */
+            period_from: string;
+            /**
+             * Period To
+             * Format: date
+             */
+            period_to: string;
+            /** Selection Kind */
+            selection_kind: string;
+            /** Customer Group Id */
+            customer_group_id?: string | null;
+            /** Customer Ids */
+            customer_ids?: string[] | null;
+            /** Job Status */
+            job_status?: string | null;
+            /** Job Progress */
+            job_progress?: number | null;
+            /** Job Error */
+            job_error?: string | null;
+            /** Statements */
+            statements: components["schemas"]["StatementOut"][];
+            counts: components["schemas"]["StatementCountsOut"];
+        };
+        /**
+         * StatementSelectionIn
+         * @description Who a run covers: ALL customers, one GROUP, or an explicit LIST.
+         */
+        StatementSelectionIn: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "ALL" | "GROUP" | "LIST";
+            /** Customer Group Id */
+            customer_group_id?: string | null;
+            /** Customer Ids */
+            customer_ids?: string[];
         };
         /**
          * StockAdjustmentLineRequest
@@ -32244,6 +33710,1239 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_statement_api_v1_creditcontrol_statements_preview_get: {
+        parameters: {
+            query: {
+                customer_id: string;
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatementPreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_statement_run_api_v1_creditcontrol_statement_runs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StatementRunCreate"];
+            };
+        };
+        responses: {
+            /** @description Statement run job queued. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retry_failed_statements_api_v1_creditcontrol_statement_runs__run_id__retry_failed_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Retry job queued. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Statement run not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A job for this run is already in progress. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_statement_run_api_v1_creditcontrol_statement_runs__run_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatementRunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_statements_api_v1_creditcontrol_statements_get: {
+        parameters: {
+            query?: {
+                customer_id?: string | null;
+                run_id?: string | null;
+                status?: string | null;
+                period_from?: string | null;
+                period_to?: string | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_StatementOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_statement_api_v1_creditcontrol_statements__statement_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                statement_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatementDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_statement_pdf_api_v1_creditcontrol_statements__statement_id__pdf_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                statement_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Statement not found or its file is missing from storage. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Statement has not been rendered yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_disputes_api_v1_creditcontrol_sales_invoices__invoice_id__disputes_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path: {
+                invoice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_DisputeOut_"];
+                };
+            };
+            /** @description Sales invoice not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_dispute_api_v1_creditcontrol_sales_invoices__invoice_id__disputes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DisputeCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisputeOut"];
+                };
+            };
+            /** @description Sales invoice not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    close_dispute_route_api_v1_creditcontrol_disputes__dispute_id__close_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dispute_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DisputeCloseRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisputeOut"];
+                };
+            };
+            /** @description Invoice dispute not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_promises_api_v1_creditcontrol_customers__customer_id__promises_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path: {
+                customer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_PromiseOut_"];
+                };
+            };
+            /** @description Customer not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_promise_route_api_v1_creditcontrol_customers__customer_id__promises_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PromiseCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromiseOut"];
+                };
+            };
+            /** @description Customer not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_promise_route_api_v1_creditcontrol_promises__promise_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                promise_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PromiseCancelRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromiseOut"];
+                };
+            };
+            /** @description Promise to pay not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    break_promise_route_api_v1_creditcontrol_promises__promise_id__break_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                promise_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PromiseBreakRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromiseOut"];
+                };
+            };
+            /** @description Promise to pay not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_account_history_api_v1_creditcontrol_customers__customer_id__account_history_get: {
+        parameters: {
+            query?: {
+                types?: string | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path: {
+                customer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_AccountHistoryEntryOut_"];
+                };
+            };
+            /** @description Customer not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_reminders_now_api_v1_creditcontrol_reminders_run_now_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Suggestion job queued. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description A suggestion job is already in progress. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_reminders_route_api_v1_creditcontrol_reminders_get: {
+        parameters: {
+            query?: {
+                customer_id?: string | null;
+                status?: string | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ReminderOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_reminder_route_api_v1_creditcontrol_reminders__reminder_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reminder_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReminderDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    release_reminder_route_api_v1_creditcontrol_reminders__reminder_id__release_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reminder_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReminderDetailOut"];
+                };
+            };
+            /** @description Reminder not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Reminder is not in SUGGESTED state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No covered invoice remains eligible. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    cancel_reminder_route_api_v1_creditcontrol_reminders__reminder_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reminder_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReminderCancelRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReminderDetailOut"];
+                };
+            };
+            /** @description Reminder not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Reminder is not in SUGGESTED state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_reminder_pdf_api_v1_creditcontrol_reminders__reminder_id__pdf_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reminder_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Reminder not found or its file is missing from storage. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Reminder has not been released yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_policies_route_api_v1_creditcontrol_reminder_policies_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ReminderPolicyOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_policy_route_api_v1_creditcontrol_reminder_policies_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReminderPolicyCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReminderPolicyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_policy_route_api_v1_creditcontrol_reminder_policies__policy_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                policy_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReminderPolicyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    patch_policy_route_api_v1_creditcontrol_reminder_policies__policy_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                policy_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReminderPolicyPatchRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReminderPolicyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    activate_policy_route_api_v1_creditcontrol_reminder_policies__policy_id__activate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                policy_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReminderPolicyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_step_route_api_v1_creditcontrol_reminder_policies__policy_id__steps_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                policy_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReminderPolicyStepCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReminderPolicyStepOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_step_route_api_v1_creditcontrol_reminder_policies_steps__step_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                step_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Step was referenced by a reminder and deactivated. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Unreferenced step deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    patch_step_route_api_v1_creditcontrol_reminder_policies_steps__step_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                step_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReminderPolicyStepPatchRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReminderPolicyStepOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_templates_route_api_v1_creditcontrol_message_templates_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_MessageTemplateOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_template_route_api_v1_creditcontrol_message_templates_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MessageTemplateCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageTemplateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_template_route_api_v1_creditcontrol_message_templates__template_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageTemplateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    patch_template_route_api_v1_creditcontrol_message_templates__template_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MessageTemplatePatchRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageTemplateOut"];
+                };
             };
             /** @description Validation Error */
             422: {

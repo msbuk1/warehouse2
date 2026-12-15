@@ -98,10 +98,12 @@ def test_O2C_02_blocked_customer_cannot_receive_order(
     stored = CustomerService(masterdata_session).get(uuid.UUID(customer["id"]))
     assert CustomerService.is_orderable(stored) is True
 
-    held = admin_client.patch(
-        f"/api/v1/customers/{customer['id']}",
-        json={"credit_hold": True},
-        headers={**idempotency_headers(), "If-Match": '"1"'},
+    # Holds go through the audited hold/unhold commands, not the
+    # customer update (feature 25 chunk 3 hold-bypass closure).
+    held = admin_client.post(
+        f"/api/v1/customers/{customer['id']}/hold",
+        json={"reason": "Overdue beyond terms."},
+        headers=idempotency_headers(),
     )
     assert held.status_code == 200, held.text
     assert held.json()["credit_hold"] is True
@@ -109,12 +111,13 @@ def test_O2C_02_blocked_customer_cannot_receive_order(
     stored = CustomerService(masterdata_session).get(uuid.UUID(customer["id"]))
     assert CustomerService.is_orderable(stored) is False
 
-    released = admin_client.patch(
-        f"/api/v1/customers/{customer['id']}",
-        json={"credit_hold": False},
-        headers={**idempotency_headers(), "If-Match": '"2"'},
+    released = admin_client.post(
+        f"/api/v1/customers/{customer['id']}/unhold",
+        json={"reason": "Paid in full."},
+        headers=idempotency_headers(),
     )
     assert released.status_code == 200, released.text
+    assert released.json()["credit_hold"] is False
     masterdata_session.expire_all()
     stored = CustomerService(masterdata_session).get(uuid.UUID(customer["id"]))
     assert CustomerService.is_orderable(stored) is True
@@ -355,7 +358,7 @@ def test_permission_catalogue_includes_partner_scopes(
 ) -> None:
     catalogue = set(masterdata_session.execute(select(Permission.code)).scalars().all())
     assert catalogue >= PARTNER_SCOPES
-    assert PERMISSION_CATALOGUE_VERSION == "2026-12-13.13"
+    assert PERMISSION_CATALOGUE_VERSION == "2026-12-13.14"
 
     operations = _role_permissions(masterdata_session, "OPERATIONS")
     finance = _role_permissions(masterdata_session, "FINANCE")

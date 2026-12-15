@@ -7,6 +7,7 @@ from typing import Any
 
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
+from sqlalchemy.orm import Session
 
 MASTER_DATA_TABLES = (
     "payment_run_line_allocation",
@@ -14,6 +15,15 @@ MASTER_DATA_TABLES = (
     "payment_run_line",
     "payment_run_supplier",
     "payment_run",
+    "reminder_invoice",
+    "promise_to_pay",
+    "invoice_dispute",
+    "reminder",
+    "statement",
+    "statement_run",
+    "reminder_policy_step",
+    "reminder_policy",
+    "message_template",
     "report_export",
     "stock_count_line",
     "stock_count",
@@ -335,8 +345,14 @@ def create_customer(
     *,
     code: str = "CUS-001",
     name: str | None = None,
+    session: Session | None = None,
     **overrides: Any,
 ) -> dict[str, Any]:
+    # Credit hold can no longer be set via create (feature 25 chunk 3): strip
+    # it from the payload, create clear, then place the hold through the
+    # audited hold command — via the service when a session is supplied, else
+    # via the HTTP hold endpoint.
+    requested_hold = bool(overrides.pop("credit_hold", False))
     payload: dict[str, Any] = {
         "code": code,
         "name": name or f"Customer {code}",
@@ -345,7 +361,30 @@ def create_customer(
     response = client.post("/api/v1/customers", json=payload, headers=idempotency_headers())
     assert response.status_code == 201, response.text
     body: dict[str, Any] = response.json()
-    return body
+    if not requested_hold:
+        return body
+    if session is not None:
+        from app.domains.partners.service import CustomerService
+
+        held = CustomerService(session).set_credit_hold(
+            actor="test",
+            customer_id=uuid.UUID(body["id"]),
+            hold=True,
+            reason="test credit hold",
+        )
+        held_version = held.version
+        session.commit()
+        body["credit_hold"] = True
+        body["version"] = held_version
+        return body
+    hold_response = client.post(
+        f"/api/v1/customers/{body['id']}/hold",
+        json={"reason": "test credit hold"},
+        headers=idempotency_headers(),
+    )
+    assert hold_response.status_code == 200, hold_response.text
+    held_body: dict[str, Any] = hold_response.json()
+    return held_body
 
 
 def create_location(

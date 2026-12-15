@@ -82,6 +82,7 @@ import { Route as AppReportsTrialBalanceRouteImport } from './routes/_app/report
 import { Route as AppReportsVatReturnRouteImport } from './routes/_app/reports.vat-return'
 import { Route as AppSalesAllocationsRouteImport } from './routes/_app/sales/allocations'
 import { Route as AppSalesArAgingRouteImport } from './routes/_app/sales/ar-aging'
+import { Route as AppSalesCreditControlRouteImport } from './routes/_app/sales/credit-control'
 import { Route as AppSalesCreditNotesRouteImport } from './routes/_app/sales/credit-notes'
 import { Route as AppSalesCustomerCreditsRouteImport } from './routes/_app/sales/customer-credits'
 import { Route as AppSalesCustomerPricesRouteImport } from './routes/_app/sales/customer-prices'
@@ -92,6 +93,7 @@ import { Route as AppSalesSalesInvoicesRouteImport } from './routes/_app/sales/s
 import { Route as AppSalesSalesOrdersRouteImport } from './routes/_app/sales/sales-orders'
 import { Route as AppSalesSalesReturnsRouteImport } from './routes/_app/sales/sales-returns'
 import { Route as AppSalesShipmentsRouteImport } from './routes/_app/sales/shipments'
+import { Route as AppSalesStatementsRouteImport } from './routes/_app/sales/statements'
 import { Route as AppSystemSettingsRouteImport } from './routes/_app/system/settings'
 import { Route as AppAdminUsersIndexRouteImport } from './routes/_app/admin/users.index'
 import { Route as AppAdminUsersUserIdRouteImport } from './routes/_app/admin/users.$userId'
@@ -189,6 +191,8 @@ import { Route as AppPurchasingSupplierPaymentsPaymentIdRouteImport } from './ro
 import { Route as AppPurchasingSupplierPaymentsNewRouteImport } from './routes/_app/purchasing/supplier-payments.new'
 import { Route as AppSalesAllocationsIndexRouteImport } from './routes/_app/sales/allocations.index'
 import { Route as AppSalesAllocationsSalesOrderIdRouteImport } from './routes/_app/sales/allocations.$salesOrderId'
+import { Route as AppSalesCreditControlIndexRouteImport } from './routes/_app/sales/credit-control.index'
+import { Route as AppSalesCreditControlPoliciesRouteImport } from './routes/_app/sales/credit-control.policies'
 import { Route as AppSalesCreditNotesIndexRouteImport } from './routes/_app/sales/credit-notes.index'
 import { Route as AppSalesCreditNotesNewRouteImport } from './routes/_app/sales/credit-notes.new'
 import { Route as AppSalesCustomerCreditsIndexRouteImport } from './routes/_app/sales/customer-credits.index'
@@ -214,6 +218,8 @@ import { Route as AppSalesSalesReturnsSalesReturnIdRouteImport } from './routes/
 import { Route as AppSalesSalesReturnsNewRouteImport } from './routes/_app/sales/sales-returns.new'
 import { Route as AppSalesShipmentsIndexRouteImport } from './routes/_app/sales/shipments.index'
 import { Route as AppSalesShipmentsShipmentIdRouteImport } from './routes/_app/sales/shipments.$shipmentId'
+import { Route as AppSalesStatementsIndexRouteImport } from './routes/_app/sales/statements.index'
+import { Route as AppSalesStatementsStatementIdRouteImport } from './routes/_app/sales/statements.$statementId'
 import { Route as AppSystemDocumentDesignerIndexRouteImport } from './routes/_app/system/document-designer.index'
 import { Route as AppSystemDocumentDesignerTemplateIdRouteImport } from './routes/_app/system/document-designer.$templateId'
 import { Route as AppPurchasingPurchaseOrdersPurchaseOrderIdPrintRouteImport } from './routes/_app/purchasing/purchase-orders.$purchaseOrderId_.print'
@@ -604,6 +610,11 @@ const AppSalesArAgingRoute = AppSalesArAgingRouteImport.update({
   path: '/sales/ar-aging',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSalesCreditControlRoute = AppSalesCreditControlRouteImport.update({
+  id: '/sales/credit-control',
+  path: '/sales/credit-control',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSalesCreditNotesRoute = AppSalesCreditNotesRouteImport.update({
   id: '/sales/credit-notes',
   path: '/sales/credit-notes',
@@ -653,6 +664,11 @@ const AppSalesSalesReturnsRoute = AppSalesSalesReturnsRouteImport.update({
 const AppSalesShipmentsRoute = AppSalesShipmentsRouteImport.update({
   id: '/sales/shipments',
   path: '/sales/shipments',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSalesStatementsRoute = AppSalesStatementsRouteImport.update({
+  id: '/sales/statements',
+  path: '/sales/statements',
   getParentRoute: () => AppRoute,
 } as any)
 const AppSystemSettingsRoute = AppSystemSettingsRouteImport.update({
@@ -1213,6 +1229,18 @@ const AppSalesAllocationsSalesOrderIdRoute =
     path: '/$salesOrderId',
     getParentRoute: () => AppSalesAllocationsRoute,
   } as any)
+const AppSalesCreditControlIndexRoute =
+  AppSalesCreditControlIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AppSalesCreditControlRoute,
+  } as any)
+const AppSalesCreditControlPoliciesRoute =
+  AppSalesCreditControlPoliciesRouteImport.update({
+    id: '/policies',
+    path: '/policies',
+    getParentRoute: () => AppSalesCreditControlRoute,
+  } as any)
 const AppSalesCreditNotesIndexRoute =
   AppSalesCreditNotesIndexRouteImport.update({
     id: '/',
@@ -1355,6 +1383,17 @@ const AppSalesShipmentsShipmentIdRoute =
     path: '/$shipmentId',
     getParentRoute: () => AppSalesShipmentsRoute,
   } as any)
+const AppSalesStatementsIndexRoute = AppSalesStatementsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppSalesStatementsRoute,
+} as any)
+const AppSalesStatementsStatementIdRoute =
+  AppSalesStatementsStatementIdRouteImport.update({
+    id: '/$statementId',
+    path: '/$statementId',
+    getParentRoute: () => AppSalesStatementsRoute,
+  } as any)
 const AppSystemDocumentDesignerIndexRoute =
   AppSystemDocumentDesignerIndexRouteImport.update({
     id: '/system/document-designer/',
@@ -1461,6 +1500,7 @@ export interface FileRoutesByFullPath {
   '/reports/vat-return': typeof AppReportsVatReturnRoute
   '/sales/allocations': typeof AppSalesAllocationsRouteWithChildren
   '/sales/ar-aging': typeof AppSalesArAgingRoute
+  '/sales/credit-control': typeof AppSalesCreditControlRouteWithChildren
   '/sales/credit-notes': typeof AppSalesCreditNotesRouteWithChildren
   '/sales/customer-credits': typeof AppSalesCustomerCreditsRouteWithChildren
   '/sales/customer-prices': typeof AppSalesCustomerPricesRouteWithChildren
@@ -1471,6 +1511,7 @@ export interface FileRoutesByFullPath {
   '/sales/sales-orders': typeof AppSalesSalesOrdersRouteWithChildren
   '/sales/sales-returns': typeof AppSalesSalesReturnsRouteWithChildren
   '/sales/shipments': typeof AppSalesShipmentsRouteWithChildren
+  '/sales/statements': typeof AppSalesStatementsRouteWithChildren
   '/system/settings': typeof AppSystemSettingsRoute
   '/planning/': typeof AppPlanningIndexRoute
   '/reports/': typeof AppReportsIndexRoute
@@ -1536,6 +1577,7 @@ export interface FileRoutesByFullPath {
   '/purchasing/supplier-payments/$paymentId': typeof AppPurchasingSupplierPaymentsPaymentIdRoute
   '/purchasing/supplier-payments/new': typeof AppPurchasingSupplierPaymentsNewRoute
   '/sales/allocations/$salesOrderId': typeof AppSalesAllocationsSalesOrderIdRoute
+  '/sales/credit-control/policies': typeof AppSalesCreditControlPoliciesRoute
   '/sales/credit-notes/new': typeof AppSalesCreditNotesNewRoute
   '/sales/customer-prices/$customerPriceId': typeof AppSalesCustomerPricesCustomerPriceIdRoute
   '/sales/customer-prices/new': typeof AppSalesCustomerPricesNewRoute
@@ -1551,6 +1593,7 @@ export interface FileRoutesByFullPath {
   '/sales/sales-returns/$salesReturnId': typeof AppSalesSalesReturnsSalesReturnIdRoute
   '/sales/sales-returns/new': typeof AppSalesSalesReturnsNewRoute
   '/sales/shipments/$shipmentId': typeof AppSalesShipmentsShipmentIdRoute
+  '/sales/statements/$statementId': typeof AppSalesStatementsStatementIdRoute
   '/system/document-designer/$templateId': typeof AppSystemDocumentDesignerTemplateIdRoute
   '/admin/users/': typeof AppAdminUsersIndexRoute
   '/finance/accounts/': typeof AppFinanceAccountsIndexRoute
@@ -1586,6 +1629,7 @@ export interface FileRoutesByFullPath {
   '/purchasing/supplier-credits/': typeof AppPurchasingSupplierCreditsIndexRoute
   '/purchasing/supplier-payments/': typeof AppPurchasingSupplierPaymentsIndexRoute
   '/sales/allocations/': typeof AppSalesAllocationsIndexRoute
+  '/sales/credit-control/': typeof AppSalesCreditControlIndexRoute
   '/sales/credit-notes/': typeof AppSalesCreditNotesIndexRoute
   '/sales/customer-credits/': typeof AppSalesCustomerCreditsIndexRoute
   '/sales/customer-prices/': typeof AppSalesCustomerPricesIndexRoute
@@ -1596,6 +1640,7 @@ export interface FileRoutesByFullPath {
   '/sales/sales-orders/': typeof AppSalesSalesOrdersIndexRoute
   '/sales/sales-returns/': typeof AppSalesSalesReturnsIndexRoute
   '/sales/shipments/': typeof AppSalesShipmentsIndexRoute
+  '/sales/statements/': typeof AppSalesStatementsIndexRoute
   '/system/document-designer/': typeof AppSystemDocumentDesignerIndexRoute
   '/purchasing/purchase-orders/$purchaseOrderId/print': typeof AppPurchasingPurchaseOrdersPurchaseOrderIdPrintRoute
   '/sales/sales-invoices/from-sales-order/$salesOrderId': typeof AppSalesSalesInvoicesFromSalesOrderSalesOrderIdRoute
@@ -1701,6 +1746,7 @@ export interface FileRoutesByTo {
   '/purchasing/supplier-payments/$paymentId': typeof AppPurchasingSupplierPaymentsPaymentIdRoute
   '/purchasing/supplier-payments/new': typeof AppPurchasingSupplierPaymentsNewRoute
   '/sales/allocations/$salesOrderId': typeof AppSalesAllocationsSalesOrderIdRoute
+  '/sales/credit-control/policies': typeof AppSalesCreditControlPoliciesRoute
   '/sales/credit-notes/new': typeof AppSalesCreditNotesNewRoute
   '/sales/customer-prices/$customerPriceId': typeof AppSalesCustomerPricesCustomerPriceIdRoute
   '/sales/customer-prices/new': typeof AppSalesCustomerPricesNewRoute
@@ -1716,6 +1762,7 @@ export interface FileRoutesByTo {
   '/sales/sales-returns/$salesReturnId': typeof AppSalesSalesReturnsSalesReturnIdRoute
   '/sales/sales-returns/new': typeof AppSalesSalesReturnsNewRoute
   '/sales/shipments/$shipmentId': typeof AppSalesShipmentsShipmentIdRoute
+  '/sales/statements/$statementId': typeof AppSalesStatementsStatementIdRoute
   '/system/document-designer/$templateId': typeof AppSystemDocumentDesignerTemplateIdRoute
   '/admin/users': typeof AppAdminUsersIndexRoute
   '/finance/accounts': typeof AppFinanceAccountsIndexRoute
@@ -1751,6 +1798,7 @@ export interface FileRoutesByTo {
   '/purchasing/supplier-credits': typeof AppPurchasingSupplierCreditsIndexRoute
   '/purchasing/supplier-payments': typeof AppPurchasingSupplierPaymentsIndexRoute
   '/sales/allocations': typeof AppSalesAllocationsIndexRoute
+  '/sales/credit-control': typeof AppSalesCreditControlIndexRoute
   '/sales/credit-notes': typeof AppSalesCreditNotesIndexRoute
   '/sales/customer-credits': typeof AppSalesCustomerCreditsIndexRoute
   '/sales/customer-prices': typeof AppSalesCustomerPricesIndexRoute
@@ -1761,6 +1809,7 @@ export interface FileRoutesByTo {
   '/sales/sales-orders': typeof AppSalesSalesOrdersIndexRoute
   '/sales/sales-returns': typeof AppSalesSalesReturnsIndexRoute
   '/sales/shipments': typeof AppSalesShipmentsIndexRoute
+  '/sales/statements': typeof AppSalesStatementsIndexRoute
   '/system/document-designer': typeof AppSystemDocumentDesignerIndexRoute
   '/purchasing/purchase-orders/$purchaseOrderId/print': typeof AppPurchasingPurchaseOrdersPurchaseOrderIdPrintRoute
   '/sales/sales-invoices/from-sales-order/$salesOrderId': typeof AppSalesSalesInvoicesFromSalesOrderSalesOrderIdRoute
@@ -1839,6 +1888,7 @@ export interface FileRoutesById {
   '/_app/reports/vat-return': typeof AppReportsVatReturnRoute
   '/_app/sales/allocations': typeof AppSalesAllocationsRouteWithChildren
   '/_app/sales/ar-aging': typeof AppSalesArAgingRoute
+  '/_app/sales/credit-control': typeof AppSalesCreditControlRouteWithChildren
   '/_app/sales/credit-notes': typeof AppSalesCreditNotesRouteWithChildren
   '/_app/sales/customer-credits': typeof AppSalesCustomerCreditsRouteWithChildren
   '/_app/sales/customer-prices': typeof AppSalesCustomerPricesRouteWithChildren
@@ -1849,6 +1899,7 @@ export interface FileRoutesById {
   '/_app/sales/sales-orders': typeof AppSalesSalesOrdersRouteWithChildren
   '/_app/sales/sales-returns': typeof AppSalesSalesReturnsRouteWithChildren
   '/_app/sales/shipments': typeof AppSalesShipmentsRouteWithChildren
+  '/_app/sales/statements': typeof AppSalesStatementsRouteWithChildren
   '/_app/system/settings': typeof AppSystemSettingsRoute
   '/_app/planning/': typeof AppPlanningIndexRoute
   '/_app/reports/': typeof AppReportsIndexRoute
@@ -1914,6 +1965,7 @@ export interface FileRoutesById {
   '/_app/purchasing/supplier-payments/$paymentId': typeof AppPurchasingSupplierPaymentsPaymentIdRoute
   '/_app/purchasing/supplier-payments/new': typeof AppPurchasingSupplierPaymentsNewRoute
   '/_app/sales/allocations/$salesOrderId': typeof AppSalesAllocationsSalesOrderIdRoute
+  '/_app/sales/credit-control/policies': typeof AppSalesCreditControlPoliciesRoute
   '/_app/sales/credit-notes/new': typeof AppSalesCreditNotesNewRoute
   '/_app/sales/customer-prices/$customerPriceId': typeof AppSalesCustomerPricesCustomerPriceIdRoute
   '/_app/sales/customer-prices/new': typeof AppSalesCustomerPricesNewRoute
@@ -1929,6 +1981,7 @@ export interface FileRoutesById {
   '/_app/sales/sales-returns/$salesReturnId': typeof AppSalesSalesReturnsSalesReturnIdRoute
   '/_app/sales/sales-returns/new': typeof AppSalesSalesReturnsNewRoute
   '/_app/sales/shipments/$shipmentId': typeof AppSalesShipmentsShipmentIdRoute
+  '/_app/sales/statements/$statementId': typeof AppSalesStatementsStatementIdRoute
   '/_app/system/document-designer/$templateId': typeof AppSystemDocumentDesignerTemplateIdRoute
   '/_app/admin/users/': typeof AppAdminUsersIndexRoute
   '/_app/finance/accounts/': typeof AppFinanceAccountsIndexRoute
@@ -1964,6 +2017,7 @@ export interface FileRoutesById {
   '/_app/purchasing/supplier-credits/': typeof AppPurchasingSupplierCreditsIndexRoute
   '/_app/purchasing/supplier-payments/': typeof AppPurchasingSupplierPaymentsIndexRoute
   '/_app/sales/allocations/': typeof AppSalesAllocationsIndexRoute
+  '/_app/sales/credit-control/': typeof AppSalesCreditControlIndexRoute
   '/_app/sales/credit-notes/': typeof AppSalesCreditNotesIndexRoute
   '/_app/sales/customer-credits/': typeof AppSalesCustomerCreditsIndexRoute
   '/_app/sales/customer-prices/': typeof AppSalesCustomerPricesIndexRoute
@@ -1974,6 +2028,7 @@ export interface FileRoutesById {
   '/_app/sales/sales-orders/': typeof AppSalesSalesOrdersIndexRoute
   '/_app/sales/sales-returns/': typeof AppSalesSalesReturnsIndexRoute
   '/_app/sales/shipments/': typeof AppSalesShipmentsIndexRoute
+  '/_app/sales/statements/': typeof AppSalesStatementsIndexRoute
   '/_app/system/document-designer/': typeof AppSystemDocumentDesignerIndexRoute
   '/_app/purchasing/purchase-orders/$purchaseOrderId_/print': typeof AppPurchasingPurchaseOrdersPurchaseOrderIdPrintRoute
   '/_app/sales/sales-invoices/from-sales-order/$salesOrderId': typeof AppSalesSalesInvoicesFromSalesOrderSalesOrderIdRoute
@@ -2052,6 +2107,7 @@ export interface FileRouteTypes {
     | '/reports/vat-return'
     | '/sales/allocations'
     | '/sales/ar-aging'
+    | '/sales/credit-control'
     | '/sales/credit-notes'
     | '/sales/customer-credits'
     | '/sales/customer-prices'
@@ -2062,6 +2118,7 @@ export interface FileRouteTypes {
     | '/sales/sales-orders'
     | '/sales/sales-returns'
     | '/sales/shipments'
+    | '/sales/statements'
     | '/system/settings'
     | '/planning/'
     | '/reports/'
@@ -2127,6 +2184,7 @@ export interface FileRouteTypes {
     | '/purchasing/supplier-payments/$paymentId'
     | '/purchasing/supplier-payments/new'
     | '/sales/allocations/$salesOrderId'
+    | '/sales/credit-control/policies'
     | '/sales/credit-notes/new'
     | '/sales/customer-prices/$customerPriceId'
     | '/sales/customer-prices/new'
@@ -2142,6 +2200,7 @@ export interface FileRouteTypes {
     | '/sales/sales-returns/$salesReturnId'
     | '/sales/sales-returns/new'
     | '/sales/shipments/$shipmentId'
+    | '/sales/statements/$statementId'
     | '/system/document-designer/$templateId'
     | '/admin/users/'
     | '/finance/accounts/'
@@ -2177,6 +2236,7 @@ export interface FileRouteTypes {
     | '/purchasing/supplier-credits/'
     | '/purchasing/supplier-payments/'
     | '/sales/allocations/'
+    | '/sales/credit-control/'
     | '/sales/credit-notes/'
     | '/sales/customer-credits/'
     | '/sales/customer-prices/'
@@ -2187,6 +2247,7 @@ export interface FileRouteTypes {
     | '/sales/sales-orders/'
     | '/sales/sales-returns/'
     | '/sales/shipments/'
+    | '/sales/statements/'
     | '/system/document-designer/'
     | '/purchasing/purchase-orders/$purchaseOrderId/print'
     | '/sales/sales-invoices/from-sales-order/$salesOrderId'
@@ -2292,6 +2353,7 @@ export interface FileRouteTypes {
     | '/purchasing/supplier-payments/$paymentId'
     | '/purchasing/supplier-payments/new'
     | '/sales/allocations/$salesOrderId'
+    | '/sales/credit-control/policies'
     | '/sales/credit-notes/new'
     | '/sales/customer-prices/$customerPriceId'
     | '/sales/customer-prices/new'
@@ -2307,6 +2369,7 @@ export interface FileRouteTypes {
     | '/sales/sales-returns/$salesReturnId'
     | '/sales/sales-returns/new'
     | '/sales/shipments/$shipmentId'
+    | '/sales/statements/$statementId'
     | '/system/document-designer/$templateId'
     | '/admin/users'
     | '/finance/accounts'
@@ -2342,6 +2405,7 @@ export interface FileRouteTypes {
     | '/purchasing/supplier-credits'
     | '/purchasing/supplier-payments'
     | '/sales/allocations'
+    | '/sales/credit-control'
     | '/sales/credit-notes'
     | '/sales/customer-credits'
     | '/sales/customer-prices'
@@ -2352,6 +2416,7 @@ export interface FileRouteTypes {
     | '/sales/sales-orders'
     | '/sales/sales-returns'
     | '/sales/shipments'
+    | '/sales/statements'
     | '/system/document-designer'
     | '/purchasing/purchase-orders/$purchaseOrderId/print'
     | '/sales/sales-invoices/from-sales-order/$salesOrderId'
@@ -2429,6 +2494,7 @@ export interface FileRouteTypes {
     | '/_app/reports/vat-return'
     | '/_app/sales/allocations'
     | '/_app/sales/ar-aging'
+    | '/_app/sales/credit-control'
     | '/_app/sales/credit-notes'
     | '/_app/sales/customer-credits'
     | '/_app/sales/customer-prices'
@@ -2439,6 +2505,7 @@ export interface FileRouteTypes {
     | '/_app/sales/sales-orders'
     | '/_app/sales/sales-returns'
     | '/_app/sales/shipments'
+    | '/_app/sales/statements'
     | '/_app/system/settings'
     | '/_app/planning/'
     | '/_app/reports/'
@@ -2504,6 +2571,7 @@ export interface FileRouteTypes {
     | '/_app/purchasing/supplier-payments/$paymentId'
     | '/_app/purchasing/supplier-payments/new'
     | '/_app/sales/allocations/$salesOrderId'
+    | '/_app/sales/credit-control/policies'
     | '/_app/sales/credit-notes/new'
     | '/_app/sales/customer-prices/$customerPriceId'
     | '/_app/sales/customer-prices/new'
@@ -2519,6 +2587,7 @@ export interface FileRouteTypes {
     | '/_app/sales/sales-returns/$salesReturnId'
     | '/_app/sales/sales-returns/new'
     | '/_app/sales/shipments/$shipmentId'
+    | '/_app/sales/statements/$statementId'
     | '/_app/system/document-designer/$templateId'
     | '/_app/admin/users/'
     | '/_app/finance/accounts/'
@@ -2554,6 +2623,7 @@ export interface FileRouteTypes {
     | '/_app/purchasing/supplier-credits/'
     | '/_app/purchasing/supplier-payments/'
     | '/_app/sales/allocations/'
+    | '/_app/sales/credit-control/'
     | '/_app/sales/credit-notes/'
     | '/_app/sales/customer-credits/'
     | '/_app/sales/customer-prices/'
@@ -2564,6 +2634,7 @@ export interface FileRouteTypes {
     | '/_app/sales/sales-orders/'
     | '/_app/sales/sales-returns/'
     | '/_app/sales/shipments/'
+    | '/_app/sales/statements/'
     | '/_app/system/document-designer/'
     | '/_app/purchasing/purchase-orders/$purchaseOrderId_/print'
     | '/_app/sales/sales-invoices/from-sales-order/$salesOrderId'
@@ -3090,6 +3161,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSalesArAgingRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/sales/credit-control': {
+      id: '/_app/sales/credit-control'
+      path: '/sales/credit-control'
+      fullPath: '/sales/credit-control'
+      preLoaderRoute: typeof AppSalesCreditControlRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/sales/credit-notes': {
       id: '/_app/sales/credit-notes'
       path: '/sales/credit-notes'
@@ -3158,6 +3236,13 @@ declare module '@tanstack/react-router' {
       path: '/sales/shipments'
       fullPath: '/sales/shipments'
       preLoaderRoute: typeof AppSalesShipmentsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/sales/statements': {
+      id: '/_app/sales/statements'
+      path: '/sales/statements'
+      fullPath: '/sales/statements'
+      preLoaderRoute: typeof AppSalesStatementsRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/system/settings': {
@@ -3839,6 +3924,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSalesAllocationsSalesOrderIdRouteImport
       parentRoute: typeof AppSalesAllocationsRoute
     }
+    '/_app/sales/credit-control/': {
+      id: '/_app/sales/credit-control/'
+      path: '/'
+      fullPath: '/sales/credit-control/'
+      preLoaderRoute: typeof AppSalesCreditControlIndexRouteImport
+      parentRoute: typeof AppSalesCreditControlRoute
+    }
+    '/_app/sales/credit-control/policies': {
+      id: '/_app/sales/credit-control/policies'
+      path: '/policies'
+      fullPath: '/sales/credit-control/policies'
+      preLoaderRoute: typeof AppSalesCreditControlPoliciesRouteImport
+      parentRoute: typeof AppSalesCreditControlRoute
+    }
     '/_app/sales/credit-notes/': {
       id: '/_app/sales/credit-notes/'
       path: '/'
@@ -4013,6 +4112,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/sales/shipments/$shipmentId'
       preLoaderRoute: typeof AppSalesShipmentsShipmentIdRouteImport
       parentRoute: typeof AppSalesShipmentsRoute
+    }
+    '/_app/sales/statements/': {
+      id: '/_app/sales/statements/'
+      path: '/'
+      fullPath: '/sales/statements/'
+      preLoaderRoute: typeof AppSalesStatementsIndexRouteImport
+      parentRoute: typeof AppSalesStatementsRoute
+    }
+    '/_app/sales/statements/$statementId': {
+      id: '/_app/sales/statements/$statementId'
+      path: '/$statementId'
+      fullPath: '/sales/statements/$statementId'
+      preLoaderRoute: typeof AppSalesStatementsStatementIdRouteImport
+      parentRoute: typeof AppSalesStatementsRoute
     }
     '/_app/system/document-designer/': {
       id: '/_app/system/document-designer/'
@@ -4696,6 +4809,21 @@ const AppSalesAllocationsRouteChildren: AppSalesAllocationsRouteChildren = {
 const AppSalesAllocationsRouteWithChildren =
   AppSalesAllocationsRoute._addFileChildren(AppSalesAllocationsRouteChildren)
 
+interface AppSalesCreditControlRouteChildren {
+  AppSalesCreditControlPoliciesRoute: typeof AppSalesCreditControlPoliciesRoute
+  AppSalesCreditControlIndexRoute: typeof AppSalesCreditControlIndexRoute
+}
+
+const AppSalesCreditControlRouteChildren: AppSalesCreditControlRouteChildren = {
+  AppSalesCreditControlPoliciesRoute: AppSalesCreditControlPoliciesRoute,
+  AppSalesCreditControlIndexRoute: AppSalesCreditControlIndexRoute,
+}
+
+const AppSalesCreditControlRouteWithChildren =
+  AppSalesCreditControlRoute._addFileChildren(
+    AppSalesCreditControlRouteChildren,
+  )
+
 interface AppSalesCreditNotesRouteChildren {
   AppSalesCreditNotesNewRoute: typeof AppSalesCreditNotesNewRoute
   AppSalesCreditNotesIndexRoute: typeof AppSalesCreditNotesIndexRoute
@@ -4857,6 +4985,19 @@ const AppSalesShipmentsRouteChildren: AppSalesShipmentsRouteChildren = {
 const AppSalesShipmentsRouteWithChildren =
   AppSalesShipmentsRoute._addFileChildren(AppSalesShipmentsRouteChildren)
 
+interface AppSalesStatementsRouteChildren {
+  AppSalesStatementsStatementIdRoute: typeof AppSalesStatementsStatementIdRoute
+  AppSalesStatementsIndexRoute: typeof AppSalesStatementsIndexRoute
+}
+
+const AppSalesStatementsRouteChildren: AppSalesStatementsRouteChildren = {
+  AppSalesStatementsStatementIdRoute: AppSalesStatementsStatementIdRoute,
+  AppSalesStatementsIndexRoute: AppSalesStatementsIndexRoute,
+}
+
+const AppSalesStatementsRouteWithChildren =
+  AppSalesStatementsRoute._addFileChildren(AppSalesStatementsRouteChildren)
+
 interface AppRouteChildren {
   AppAuditRoute: typeof AppAuditRoute
   AppDeniedRoute: typeof AppDeniedRoute
@@ -4907,6 +5048,7 @@ interface AppRouteChildren {
   AppPurchasingSupplierPaymentsRoute: typeof AppPurchasingSupplierPaymentsRouteWithChildren
   AppSalesAllocationsRoute: typeof AppSalesAllocationsRouteWithChildren
   AppSalesArAgingRoute: typeof AppSalesArAgingRoute
+  AppSalesCreditControlRoute: typeof AppSalesCreditControlRouteWithChildren
   AppSalesCreditNotesRoute: typeof AppSalesCreditNotesRouteWithChildren
   AppSalesCustomerCreditsRoute: typeof AppSalesCustomerCreditsRouteWithChildren
   AppSalesCustomerPricesRoute: typeof AppSalesCustomerPricesRouteWithChildren
@@ -4917,6 +5059,7 @@ interface AppRouteChildren {
   AppSalesSalesOrdersRoute: typeof AppSalesSalesOrdersRouteWithChildren
   AppSalesSalesReturnsRoute: typeof AppSalesSalesReturnsRouteWithChildren
   AppSalesShipmentsRoute: typeof AppSalesShipmentsRouteWithChildren
+  AppSalesStatementsRoute: typeof AppSalesStatementsRouteWithChildren
   AppSystemSettingsRoute: typeof AppSystemSettingsRoute
   AppInventoryDocumentsDocumentIdRoute: typeof AppInventoryDocumentsDocumentIdRoute
   AppSystemDocumentDesignerTemplateIdRoute: typeof AppSystemDocumentDesignerTemplateIdRoute
@@ -4982,6 +5125,7 @@ const AppRouteChildren: AppRouteChildren = {
     AppPurchasingSupplierPaymentsRouteWithChildren,
   AppSalesAllocationsRoute: AppSalesAllocationsRouteWithChildren,
   AppSalesArAgingRoute: AppSalesArAgingRoute,
+  AppSalesCreditControlRoute: AppSalesCreditControlRouteWithChildren,
   AppSalesCreditNotesRoute: AppSalesCreditNotesRouteWithChildren,
   AppSalesCustomerCreditsRoute: AppSalesCustomerCreditsRouteWithChildren,
   AppSalesCustomerPricesRoute: AppSalesCustomerPricesRouteWithChildren,
@@ -4992,6 +5136,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppSalesSalesOrdersRoute: AppSalesSalesOrdersRouteWithChildren,
   AppSalesSalesReturnsRoute: AppSalesSalesReturnsRouteWithChildren,
   AppSalesShipmentsRoute: AppSalesShipmentsRouteWithChildren,
+  AppSalesStatementsRoute: AppSalesStatementsRouteWithChildren,
   AppSystemSettingsRoute: AppSystemSettingsRoute,
   AppInventoryDocumentsDocumentIdRoute: AppInventoryDocumentsDocumentIdRoute,
   AppSystemDocumentDesignerTemplateIdRoute:
