@@ -58,13 +58,13 @@
 
 ## Acceptance Criteria
 
-- [ ] A run proposes exactly the invoices due on or before its run date for active suppliers, and lists every exclusion with a reason.
-- [ ] Supplier totals net off credits and debit notes, round to 2 dp and never go negative.
-- [ ] Adjustments require a reason and are audited; the run never edits an invoice or a payment.
-- [ ] Confirmation posts one payment per supplier through feature 12, allocates to the selected invoices and is idempotent.
-- [ ] A confirmed run cannot be edited or confirmed again; reversal uses the payment reversal path.
-- [ ] A confirmed run produces one BACS Standard 18 file and one remittance per supplier, with the checksum stored.
-- [ ] The BACS file has 80-character label records and 106-character data records, amounts in pence, 18-character payee name and reference, and control totals that match the detail.
-- [ ] Payments appear as unreconciled bank transactions; the run does not reconcile them.
-- [ ] Missing bank details block a supplier and are reported, never silently paid elsewhere.
-- [ ] UI matches `DESIGN.md`; backend and frontend quality gates pass, including the migration round trip.
+- [x] A run proposes exactly the invoices due on or before its run date for active suppliers, and lists every exclusion with a reason.
+- [x] Supplier totals net off credits and debit notes, round to 2 dp and never go negative.
+- [x] Adjustments require a reason and are audited; the run never edits an invoice or a payment.
+- [x] Confirmation posts one payment per supplier through feature 12, allocates to the selected invoices and is idempotent.
+- [x] A confirmed run cannot be edited or confirmed again; reversal uses the payment reversal path.
+- [x] A confirmed run produces one BACS Standard 18 file and one remittance per supplier, with the checksum stored.
+- [x] The BACS file has 80-character label records and 106-character data records, amounts in pence, 18-character payee name and reference, and control totals that match the detail.
+- [x] Payments appear as unreconciled bank transactions; the run does not reconcile them.
+- [x] Missing bank details block a supplier and are reported, never silently paid elsewhere.
+- [x] UI matches `DESIGN.md`; backend and frontend quality gates pass, including the migration round trip.

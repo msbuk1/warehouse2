@@ -1,7 +1,7 @@
 # Warehouse 2 ERP Core — Domain Slice Plan
 
 - **Initiative:** `warehouse2-erp-core`
-- **Status:** Features 01–21, 27 and 28 are implemented. The remaining features (00, 22–26) are planned, not started.
+- **Status:** Features 01–21, 24–25, 27 and 28 are implemented. The remaining features (00, 22, 23, 26) are planned, not started.
 - **Sources of truth:** [`CONTEXT.md`](../../CONTEXT.md), [`docs/00-domain/ERP_DOMAIN_MODEL.md`](../../docs/00-domain/ERP_DOMAIN_MODEL.md), [`docs/01-requirements/README.md`](../../docs/01-requirements/README.md), ADRs 0001–0047 in [`docs/adr/`](../../docs/adr/).
 - **When this plan and the model disagree:** the model wins. When the model and an ADR disagree, the later ADR wins.
 
@@ -244,8 +244,8 @@ Also required when the OpenAPI contract changes: regenerate the client, typechec
 | 21 | Reporting and dashboard | 06, 06A, 07, 11, 12, 13, 17, 18, 19, 20 | — | Done | Read-only; posted records only; async exports; DEC-15/28 recorded (ADR-0039/0044); balance sheet + comparatives added, seven reporting views published for 22 |
 | 22 | Query report writer | 01, 03, 21 | — | Not started | Dedicated reporting role; visual + raw SQL; read-only; timeout, row cap, audit |
 | 23 | Bulk master data import | 01, 04, 05, 06C, 14 | — | Not started | Templates, dry run, per-row errors, create/update, import centre; master data only |
-| 24 | Payment runs | 12, 13 | DEC-16, DEC-32 | Not started | Proposal, review, confirm, bank file and remittances; reuses the payment aggregate |
-| 25 | Customer statements and credit control | 17, 21 | — | Not started | Statements, reminder policies and suggestions, disputes, promises, credit holds, customer history |
+| 24 | Payment runs | 12, 13 | DEC-16, DEC-32 | Done | Proposal, review, confirm, bank file and remittances; reuses the payment aggregate; debit-note allocations net at confirm; BACS 80-char labels / 106-char records |
+| 25 | Customer statements and credit control | 17, 21 | — | Done | Statements, reminder policies and suggestions, disputes, promises, credit holds, customer history; download/print delivery in v1 (SMTP deferred to v2) |
 | 26 | Budgets and budget-vs-actual | 06, 06D, 21 | — | Not started | Versioned budgets by account, period and dimension; spread, copy, import and variance |
 | 27 | Attachments and document files | 01, 02, 03 | — | Done | Content-addressed store, allowlisted links, shared panel, supersede, cleanup, metadata search |
 | 28 | Document designer | 01, 02, 03, 04, 05, 06C, 09, 27 | — | Done | Company profile/logo, structured block templates (sections, drag canvas), browser print + ReportLab PDF, party-scoped defaults; real SO/package data plugs in at 15/16 |

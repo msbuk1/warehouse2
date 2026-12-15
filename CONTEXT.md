@@ -7,8 +7,8 @@ Do not port its code or copy its documentation as authority.
 
 ## Current status
 
-Features 01–21, 27 and 28 are implemented. The rest of the plan (features
-22–26, plus 00 go-live) is not started. Status per feature is tracked in
+Features 01–21, 24–25, 27 and 28 are implemented. The rest of the plan (features
+22, 23, 26, plus 00 go-live) is not started. Status per feature is tracked in
 [`plans/warehouse2-erp-core/REQUIREMENTS.md`](plans/warehouse2-erp-core/REQUIREMENTS.md).
 
 - **Done:**
@@ -241,6 +241,24 @@ Features 01–21, 27 and 28 are implemented. The rest of the plan (features
     seven published `reporting_*` SQL views (`docs/reporting-views.md`) are
     feature 22's input (`backend/app/domains/reporting/`; screens under
     `frontend/src/features/reporting/`).
+  - **24 Payment runs** — one bank account + run date per run; proposals net
+    invoice balances − debit notes − held supplier credits (debit notes and
+    credits consumed as allocations at confirm, so invoices settle fully),
+    every exclusion reported with a reason, reasoned adjustments, and
+    synchronous confirmation (re-authentication) posting one stamped payment
+    per supplier through the feature-12 aggregate, generating the validated
+    BACS Standard 18 file (80-char labels / 106-char payment+contra records)
+    and per-supplier remittance PDFs in the same transaction
+    (`backend/app/domains/finance/paymentruns/`; screens under
+    `frontend/src/features/payment-runs/`).
+  - **25 Customer statements and credit control** — dated-reconstruction
+    statements (opening + posted movements = closing, re-issues versioned,
+    stored PDFs, worker-rendered async runs), one-active global reminder
+    policy with worker-generated suggestions that only send on reviewed
+    release (download/print delivery in v1 — SMTP deferred), invoice
+    disputes, promises to pay, and the existing reasoned credit-hold command
+    as the only hold path (`backend/app/domains/finance/creditcontrol/`;
+    screens under `frontend/src/features/credit-control/`).
   - **28 Document designer** — company-level profile (name, address, VAT number, contact,
     PNG/JPG logo) in Settings, plus structured block templates per document type (page
     header/footer, document header/footer, pre-grid, grid, post-grid) with per-element
@@ -251,20 +269,19 @@ Features 01–21, 27 and 28 are implemented. The rest of the plan (features
     the package label renders real shipment/package data (wired at feature 16)
     and the sales-acknowledgement real-data assembler is still to wire
     (`backend/app/domains/documents/`; screens under `frontend/src/features/documents/`).
-  - Dev database is at Alembic head `20261215_0042` (feature 21 reporting
-    views and snapshots), permission catalogue `2026-12-13.12`.
-- **Next:** every remaining slice except go-live is unblocked: 22 (query
+  - Dev database is at Alembic head `20261215_0044` (features 24/25 built in
+    parallel; 25's migration renumbered after 24's at merge), permission
+    catalogue `2026-12-13.14`.
+- **Next:** three slices remain before go-live, all unblocked: 22 (query
   report writer, reads the `docs/reporting-views.md` list), 23 (bulk master
-  data import), 24 (payment runs), 25 (customer statements and credit
-  control) and 26 (budgets) all have their dependencies met; 00 go-live
-  remains last. All decision gates (DEC-01…DEC-33) are now recorded
-  (ADR-0032…0045 closed the remaining ones, ADR-0047 covers bank GL
-  sourcing); build order is set by feature dependencies alone. Follow-ups
-  remain: the sales-acknowledgement PDF assembler (feature 28),
-  GRN-reversal un-allocation (feature 16 limit), sales margin reporting
-  (deferred from 21), the cash-flow statement (deferred from 21), and contra
-  set-off between dual-role supplier/customers (spec written up as feature
-  29 in `plans/warehouse2-erp-core/features/`, deferred to v2).
+  data import) and 26 (budgets); 00 go-live remains last. All decision gates
+  (DEC-01…DEC-33) are now recorded (ADR-0032…0045 closed the remaining ones,
+  ADR-0047 covers bank GL sourcing); build order is set by feature
+  dependencies alone. Follow-ups remain: the sales-acknowledgement PDF
+  assembler (feature 28), GRN-reversal un-allocation (feature 16 limit),
+  sales margin reporting and the cash-flow statement (deferred from 21),
+  SMTP email delivery (deferred from 25), and contra set-off (feature 29,
+  deferred to v2).
 - **Canonical requirements:** [`docs/00-domain/ERP_DOMAIN_MODEL.md`](docs/00-domain/ERP_DOMAIN_MODEL.md).
 - **Entry point:** [`docs/README.md`](docs/README.md).
 - **Backend:** [`backend/`](backend/) — FastAPI app with the platform, identity, catalog and

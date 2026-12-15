@@ -58,13 +58,25 @@
 
 ## Acceptance Criteria
 
-- [ ] A statement reconciles: opening plus posted movements equals closing, and ageing agrees with feature 21.
-- [ ] Only posted documents appear; voided documents and drafts never do.
-- [ ] Re-issuing a statement creates a new version and retains the old one.
-- [ ] A reminder is only ever a suggestion until a user releases it.
-- [ ] Paid, disputed, held and promised accounts are excluded from reminders; an invoice is never reminded twice at the same step.
-- [ ] One reminder per customer covers all eligible invoices, not one per invoice.
-- [ ] A credit hold blocks new acknowledgments and reminder sends, and is audited.
-- [ ] A promise suppresses reminders until its date; a broken promise resumes them.
-- [ ] Every statement and reminder is stored against the customer with its delivery outcome; failures are retried.
-- [ ] UI matches `DESIGN.md`; backend and frontend quality gates pass, including the migration round trip.
+- [x] A statement reconciles: opening plus posted movements equals closing, and ageing agrees with feature 21.
+- [x] Only posted documents appear; voided documents and drafts never do.
+- [x] Re-issuing a statement creates a new version and retains the old one.
+- [x] A reminder is only ever a suggestion until a user releases it.
+- [x] Paid, disputed, held and promised accounts are excluded from reminders; an invoice is never reminded twice at the same step.
+- [x] One reminder per customer covers all eligible invoices, not one per invoice.
+- [x] A credit hold blocks new acknowledgments and reminder sends, and is audited.
+- [x] A promise suppresses reminders until its date; a broken promise resumes them.
+- [x] Every statement and reminder is stored against the customer with its delivery outcome; failures are retried.
+- [x] UI matches `DESIGN.md`; backend and frontend quality gates pass, including the migration round trip.
+
+## Implementation note (2026-12-15)
+
+Built in five chunks with two product-owner decisions beyond the spec:
+statements use dated reconstruction (net-owed closing, current-status
+reversal handling) and delivery is download/print only in v1 — SMTP email is
+deferred to v2 (no mail infrastructure exists yet), so reminder statuses are
+`SUGGESTED → ISSUED/CANCELLED` and there is no send endpoint. Credit hold
+reuses the existing reasoned hold command (the customer form's reason-less
+checkbox was removed; create/update of `credit_hold` rejected). Ageing uses
+feature 21's six buckets. Migration `20261215_0044` after merge renumbering;
+permission catalogue `2026-12-13.14`.
