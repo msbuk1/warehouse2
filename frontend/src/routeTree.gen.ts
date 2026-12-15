@@ -17,6 +17,7 @@ import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppAuditRouteImport } from './routes/_app/audit'
 import { Route as AppDeniedRouteImport } from './routes/_app/denied'
 import { Route as AppFilesRouteImport } from './routes/_app/files'
+import { Route as AppPlanningRouteImport } from './routes/_app/planning'
 import { Route as AppAdminApprovalsRouteImport } from './routes/_app/admin/approvals'
 import { Route as AppAdminBreakGlassRouteImport } from './routes/_app/admin/break-glass'
 import { Route as AppAdminRolesRouteImport } from './routes/_app/admin/roles'
@@ -47,6 +48,10 @@ import { Route as AppMasterDataProductTypesRouteImport } from './routes/_app/mas
 import { Route as AppMasterDataSuppliersRouteImport } from './routes/_app/master-data/suppliers'
 import { Route as AppMasterDataUomsRouteImport } from './routes/_app/master-data/uoms'
 import { Route as AppMasterDataWarehousesRouteImport } from './routes/_app/master-data/warehouses'
+import { Route as AppPlanningIndexRouteImport } from './routes/_app/planning.index'
+import { Route as AppPlanningAccuracyRouteImport } from './routes/_app/planning.accuracy'
+import { Route as AppPlanningForecastsRouteImport } from './routes/_app/planning.forecasts'
+import { Route as AppPlanningSuggestionsRouteImport } from './routes/_app/planning.suggestions'
 import { Route as AppPurchasingGoodsReceiptsRouteImport } from './routes/_app/purchasing/goods-receipts'
 import { Route as AppPurchasingPurchaseInvoicesRouteImport } from './routes/_app/purchasing/purchase-invoices'
 import { Route as AppPurchasingPurchaseOrdersRouteImport } from './routes/_app/purchasing/purchase-orders'
@@ -221,6 +226,11 @@ const AppFilesRoute = AppFilesRouteImport.update({
   path: '/files',
   getParentRoute: () => AppRoute,
 } as any)
+const AppPlanningRoute = AppPlanningRouteImport.update({
+  id: '/planning',
+  path: '/planning',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppAdminApprovalsRoute = AppAdminApprovalsRouteImport.update({
   id: '/admin/approvals',
   path: '/admin/approvals',
@@ -375,6 +385,26 @@ const AppMasterDataWarehousesRoute = AppMasterDataWarehousesRouteImport.update({
   id: '/master-data/warehouses',
   path: '/master-data/warehouses',
   getParentRoute: () => AppRoute,
+} as any)
+const AppPlanningIndexRoute = AppPlanningIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppPlanningRoute,
+} as any)
+const AppPlanningAccuracyRoute = AppPlanningAccuracyRouteImport.update({
+  id: '/accuracy',
+  path: '/accuracy',
+  getParentRoute: () => AppPlanningRoute,
+} as any)
+const AppPlanningForecastsRoute = AppPlanningForecastsRouteImport.update({
+  id: '/forecasts',
+  path: '/forecasts',
+  getParentRoute: () => AppPlanningRoute,
+} as any)
+const AppPlanningSuggestionsRoute = AppPlanningSuggestionsRouteImport.update({
+  id: '/suggestions',
+  path: '/suggestions',
+  getParentRoute: () => AppPlanningRoute,
 } as any)
 const AppPurchasingGoodsReceiptsRoute =
   AppPurchasingGoodsReceiptsRouteImport.update({
@@ -1152,6 +1182,7 @@ export interface FileRoutesByFullPath {
   '/audit': typeof AppAuditRoute
   '/denied': typeof AppDeniedRoute
   '/files': typeof AppFilesRoute
+  '/planning': typeof AppPlanningRouteWithChildren
   '/admin/approvals': typeof AppAdminApprovalsRoute
   '/admin/break-glass': typeof AppAdminBreakGlassRoute
   '/admin/roles': typeof AppAdminRolesRoute
@@ -1182,6 +1213,9 @@ export interface FileRoutesByFullPath {
   '/master-data/suppliers': typeof AppMasterDataSuppliersRouteWithChildren
   '/master-data/uoms': typeof AppMasterDataUomsRouteWithChildren
   '/master-data/warehouses': typeof AppMasterDataWarehousesRouteWithChildren
+  '/planning/accuracy': typeof AppPlanningAccuracyRoute
+  '/planning/forecasts': typeof AppPlanningForecastsRoute
+  '/planning/suggestions': typeof AppPlanningSuggestionsRoute
   '/purchasing/goods-receipts': typeof AppPurchasingGoodsReceiptsRouteWithChildren
   '/purchasing/purchase-invoices': typeof AppPurchasingPurchaseInvoicesRouteWithChildren
   '/purchasing/purchase-orders': typeof AppPurchasingPurchaseOrdersRouteWithChildren
@@ -1202,6 +1236,7 @@ export interface FileRoutesByFullPath {
   '/sales/sales-returns': typeof AppSalesSalesReturnsRouteWithChildren
   '/sales/shipments': typeof AppSalesShipmentsRouteWithChildren
   '/system/settings': typeof AppSystemSettingsRoute
+  '/planning/': typeof AppPlanningIndexRoute
   '/admin/users/$userId': typeof AppAdminUsersUserIdRoute
   '/admin/users/new': typeof AppAdminUsersNewRoute
   '/finance/accounts/$accountId': typeof AppFinanceAccountsAccountIdRoute
@@ -1332,9 +1367,13 @@ export interface FileRoutesByTo {
   '/finance/simulate': typeof AppFinanceSimulateRoute
   '/finance/workbench': typeof AppFinanceWorkbenchRoute
   '/inventory/serials': typeof AppInventorySerialsRoute
+  '/planning/accuracy': typeof AppPlanningAccuracyRoute
+  '/planning/forecasts': typeof AppPlanningForecastsRoute
+  '/planning/suggestions': typeof AppPlanningSuggestionsRoute
   '/purchasing/receiving-discrepancies': typeof AppPurchasingReceivingDiscrepanciesRoute
   '/sales/ar-aging': typeof AppSalesArAgingRoute
   '/system/settings': typeof AppSystemSettingsRoute
+  '/planning': typeof AppPlanningIndexRoute
   '/admin/users/$userId': typeof AppAdminUsersUserIdRoute
   '/admin/users/new': typeof AppAdminUsersNewRoute
   '/finance/accounts/$accountId': typeof AppFinanceAccountsAccountIdRoute
@@ -1459,6 +1498,7 @@ export interface FileRoutesById {
   '/_app/audit': typeof AppAuditRoute
   '/_app/denied': typeof AppDeniedRoute
   '/_app/files': typeof AppFilesRoute
+  '/_app/planning': typeof AppPlanningRouteWithChildren
   '/_app/': typeof AppIndexRoute
   '/_app/admin/approvals': typeof AppAdminApprovalsRoute
   '/_app/admin/break-glass': typeof AppAdminBreakGlassRoute
@@ -1490,6 +1530,9 @@ export interface FileRoutesById {
   '/_app/master-data/suppliers': typeof AppMasterDataSuppliersRouteWithChildren
   '/_app/master-data/uoms': typeof AppMasterDataUomsRouteWithChildren
   '/_app/master-data/warehouses': typeof AppMasterDataWarehousesRouteWithChildren
+  '/_app/planning/accuracy': typeof AppPlanningAccuracyRoute
+  '/_app/planning/forecasts': typeof AppPlanningForecastsRoute
+  '/_app/planning/suggestions': typeof AppPlanningSuggestionsRoute
   '/_app/purchasing/goods-receipts': typeof AppPurchasingGoodsReceiptsRouteWithChildren
   '/_app/purchasing/purchase-invoices': typeof AppPurchasingPurchaseInvoicesRouteWithChildren
   '/_app/purchasing/purchase-orders': typeof AppPurchasingPurchaseOrdersRouteWithChildren
@@ -1510,6 +1553,7 @@ export interface FileRoutesById {
   '/_app/sales/sales-returns': typeof AppSalesSalesReturnsRouteWithChildren
   '/_app/sales/shipments': typeof AppSalesShipmentsRouteWithChildren
   '/_app/system/settings': typeof AppSystemSettingsRoute
+  '/_app/planning/': typeof AppPlanningIndexRoute
   '/_app/admin/users/$userId': typeof AppAdminUsersUserIdRoute
   '/_app/admin/users/new': typeof AppAdminUsersNewRoute
   '/_app/finance/accounts/$accountId': typeof AppFinanceAccountsAccountIdRoute
@@ -1635,6 +1679,7 @@ export interface FileRouteTypes {
     | '/audit'
     | '/denied'
     | '/files'
+    | '/planning'
     | '/admin/approvals'
     | '/admin/break-glass'
     | '/admin/roles'
@@ -1665,6 +1710,9 @@ export interface FileRouteTypes {
     | '/master-data/suppliers'
     | '/master-data/uoms'
     | '/master-data/warehouses'
+    | '/planning/accuracy'
+    | '/planning/forecasts'
+    | '/planning/suggestions'
     | '/purchasing/goods-receipts'
     | '/purchasing/purchase-invoices'
     | '/purchasing/purchase-orders'
@@ -1685,6 +1733,7 @@ export interface FileRouteTypes {
     | '/sales/sales-returns'
     | '/sales/shipments'
     | '/system/settings'
+    | '/planning/'
     | '/admin/users/$userId'
     | '/admin/users/new'
     | '/finance/accounts/$accountId'
@@ -1815,9 +1864,13 @@ export interface FileRouteTypes {
     | '/finance/simulate'
     | '/finance/workbench'
     | '/inventory/serials'
+    | '/planning/accuracy'
+    | '/planning/forecasts'
+    | '/planning/suggestions'
     | '/purchasing/receiving-discrepancies'
     | '/sales/ar-aging'
     | '/system/settings'
+    | '/planning'
     | '/admin/users/$userId'
     | '/admin/users/new'
     | '/finance/accounts/$accountId'
@@ -1941,6 +1994,7 @@ export interface FileRouteTypes {
     | '/_app/audit'
     | '/_app/denied'
     | '/_app/files'
+    | '/_app/planning'
     | '/_app/'
     | '/_app/admin/approvals'
     | '/_app/admin/break-glass'
@@ -1972,6 +2026,9 @@ export interface FileRouteTypes {
     | '/_app/master-data/suppliers'
     | '/_app/master-data/uoms'
     | '/_app/master-data/warehouses'
+    | '/_app/planning/accuracy'
+    | '/_app/planning/forecasts'
+    | '/_app/planning/suggestions'
     | '/_app/purchasing/goods-receipts'
     | '/_app/purchasing/purchase-invoices'
     | '/_app/purchasing/purchase-orders'
@@ -1992,6 +2049,7 @@ export interface FileRouteTypes {
     | '/_app/sales/sales-returns'
     | '/_app/sales/shipments'
     | '/_app/system/settings'
+    | '/_app/planning/'
     | '/_app/admin/users/$userId'
     | '/_app/admin/users/new'
     | '/_app/finance/accounts/$accountId'
@@ -2171,6 +2229,13 @@ declare module '@tanstack/react-router' {
       path: '/files'
       fullPath: '/files'
       preLoaderRoute: typeof AppFilesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/planning': {
+      id: '/_app/planning'
+      path: '/planning'
+      fullPath: '/planning'
+      preLoaderRoute: typeof AppPlanningRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/admin/approvals': {
@@ -2382,6 +2447,34 @@ declare module '@tanstack/react-router' {
       fullPath: '/master-data/warehouses'
       preLoaderRoute: typeof AppMasterDataWarehousesRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/_app/planning/': {
+      id: '/_app/planning/'
+      path: '/'
+      fullPath: '/planning/'
+      preLoaderRoute: typeof AppPlanningIndexRouteImport
+      parentRoute: typeof AppPlanningRoute
+    }
+    '/_app/planning/accuracy': {
+      id: '/_app/planning/accuracy'
+      path: '/accuracy'
+      fullPath: '/planning/accuracy'
+      preLoaderRoute: typeof AppPlanningAccuracyRouteImport
+      parentRoute: typeof AppPlanningRoute
+    }
+    '/_app/planning/forecasts': {
+      id: '/_app/planning/forecasts'
+      path: '/forecasts'
+      fullPath: '/planning/forecasts'
+      preLoaderRoute: typeof AppPlanningForecastsRouteImport
+      parentRoute: typeof AppPlanningRoute
+    }
+    '/_app/planning/suggestions': {
+      id: '/_app/planning/suggestions'
+      path: '/suggestions'
+      fullPath: '/planning/suggestions'
+      preLoaderRoute: typeof AppPlanningSuggestionsRouteImport
+      parentRoute: typeof AppPlanningRoute
     }
     '/_app/purchasing/goods-receipts': {
       id: '/_app/purchasing/goods-receipts'
@@ -3324,6 +3417,24 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AppPlanningRouteChildren {
+  AppPlanningAccuracyRoute: typeof AppPlanningAccuracyRoute
+  AppPlanningForecastsRoute: typeof AppPlanningForecastsRoute
+  AppPlanningSuggestionsRoute: typeof AppPlanningSuggestionsRoute
+  AppPlanningIndexRoute: typeof AppPlanningIndexRoute
+}
+
+const AppPlanningRouteChildren: AppPlanningRouteChildren = {
+  AppPlanningAccuracyRoute: AppPlanningAccuracyRoute,
+  AppPlanningForecastsRoute: AppPlanningForecastsRoute,
+  AppPlanningSuggestionsRoute: AppPlanningSuggestionsRoute,
+  AppPlanningIndexRoute: AppPlanningIndexRoute,
+}
+
+const AppPlanningRouteWithChildren = AppPlanningRoute._addFileChildren(
+  AppPlanningRouteChildren,
+)
+
 interface AppAdminUsersRouteChildren {
   AppAdminUsersUserIdRoute: typeof AppAdminUsersUserIdRoute
   AppAdminUsersNewRoute: typeof AppAdminUsersNewRoute
@@ -4003,6 +4114,7 @@ interface AppRouteChildren {
   AppAuditRoute: typeof AppAuditRoute
   AppDeniedRoute: typeof AppDeniedRoute
   AppFilesRoute: typeof AppFilesRoute
+  AppPlanningRoute: typeof AppPlanningRouteWithChildren
   AppIndexRoute: typeof AppIndexRoute
   AppAdminApprovalsRoute: typeof AppAdminApprovalsRoute
   AppAdminBreakGlassRoute: typeof AppAdminBreakGlassRoute
@@ -4063,6 +4175,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppAuditRoute: AppAuditRoute,
   AppDeniedRoute: AppDeniedRoute,
   AppFilesRoute: AppFilesRoute,
+  AppPlanningRoute: AppPlanningRouteWithChildren,
   AppIndexRoute: AppIndexRoute,
   AppAdminApprovalsRoute: AppAdminApprovalsRoute,
   AppAdminBreakGlassRoute: AppAdminBreakGlassRoute,

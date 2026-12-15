@@ -25,6 +25,14 @@ function EditProductRoute() {
         session,
         "accounting:determination:edit",
       )}
+      canViewPlanningPolicy={auth.hasPermission(
+        session,
+        "planning:policy:view",
+      )}
+      canEditPlanningPolicy={auth.hasPermission(
+        session,
+        "planning:policy:edit",
+      )}
     />
   );
 }
