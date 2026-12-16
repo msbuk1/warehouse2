@@ -51,6 +51,7 @@ from app.domains.reporting.exports import (
 from app.domains.reporting.gl_reports import GlFinancialReportService
 from app.domains.reporting.models import ReportExport
 from app.domains.reporting.operational import OperationalReportService
+from app.domains.reporting.querywriter import CUSTOM_QUERY_REPORT_KEY
 from app.domains.reporting.schemas import (
     AgedControlTotalOut,
     AgedMetaOut,
@@ -680,8 +681,16 @@ def _load_export(session: Session, export_id: uuid.UUID) -> ReportExport:
 
 
 def _require_export_access(actor: ActorContext, export: ReportExport) -> None:
-    """Creator, or reports:export + group view; otherwise 403."""
+    """Creator, or reports:export + group view; otherwise 403.
+
+    Custom-query exports (feature 22) have no registry group: the creator
+    or a ``reports:query:manage`` holder may access them (QRY-07).
+    """
     if export.requested_by is not None and export.requested_by == actor.login:
+        return
+    if export.report_key == CUSTOM_QUERY_REPORT_KEY and actor.has_permission(
+        "reports:query:manage"
+    ):
         return
     view_permission = group_view_permission(export.report_key)
     if (

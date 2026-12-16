@@ -68,6 +68,15 @@ from app.domains.platform.models import ImportBatch, Job, OutboxMessage
 from app.domains.platform.outbox import OutboxDispatcher, OutboxService, Publisher
 from app.domains.reporting.exports import REPORT_EXPORT_JOB_TYPE, REPORT_REGISTRY, format_cell
 from app.domains.reporting.models import ReportExport
+from app.domains.reporting.querywriter import (
+    CUSTOM_QUERY_REPORT_KEY,
+    BuilderDefinition,
+    QueryWriterService,
+    compile_builder,
+    introspect_views,
+    translate_placeholders,
+    validate_raw_sql,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -510,6 +519,104 @@ def _delete_export_blob_if_unreferenced(
     storage.delete_orphan(sha256)
 
 
+def _process_custom_query_export(
+    factory: sessionmaker[Session],
+    claim: JobClaim,
+    *,
+    settings: Settings,
+) -> None:
+    """Re-run one custom query (feature 22, QRY-07) into a CSV export.
+
+    Mirrors the registry path's temp-file → content-addressed blob →
+    claim-locked succeed flow, except the columns snapshot is filled from
+    the executed cursor (unknown at creation) and rows stream from the
+    reporting role. Failures propagate to the caller's failure recorder.
+    """
+
+    storage = AttachmentStorage(settings.attachment_root)
+    temp_path: Path | None = None
+    stored_sha256: str | None = None
+    try:
+        with factory() as session:
+            export = session.execute(
+                select(ReportExport).where(ReportExport.job_id == claim.job_id)
+            ).scalar_one()
+            params = dict(export.params or {})
+            service = QueryWriterService(session, settings)
+            mode = params.get("mode")
+            if mode == "RAW":
+                validation = validate_raw_sql(str(params.get("sql") or ""))
+                sql = translate_placeholders(validation.statement)
+                bound: dict[str, Any] = dict(params.get("params") or {})
+            elif mode == "BUILDER":
+                parsed = BuilderDefinition.model_validate(params.get("definition") or {})
+                compiled = compile_builder(
+                    parsed,
+                    introspect_views(session),
+                    effective_limit=settings.report_export_max_rows,
+                )
+                sql = compiled.sql
+                bound = dict(compiled.params)
+            else:
+                raise RuntimeError(f"Unknown custom query mode {mode!r}.")
+            started = time.monotonic()
+            fd, temp_name = tempfile.mkstemp(prefix="query-export-", suffix=".csv")
+            temp_path = Path(temp_name)
+            rows_written = 0
+            columns: list[str] = []
+            with os.fdopen(fd, "w", encoding="utf-8", newline="") as handle:
+                writer = csv.writer(handle, lineterminator="\n")
+                header_written = False
+                batches = service.stream_result_batches(
+                    sql,
+                    bound,
+                    max_rows=settings.report_export_max_rows,
+                    timeout_ms=settings.report_export_deadline_seconds * 1000,
+                )
+                for batch_columns, batch_rows in batches:
+                    if not header_written:
+                        columns = batch_columns
+                        writer.writerow(columns)
+                        header_written = True
+                    if time.monotonic() - started > settings.report_export_deadline_seconds:
+                        raise RuntimeError("deadline exceeded")
+                    for row in batch_rows:
+                        writer.writerow([format_cell(row.get(key)) for key in columns])
+                        rows_written += 1
+                if time.monotonic() - started > settings.report_export_deadline_seconds:
+                    raise RuntimeError("deadline exceeded")
+            size = temp_path.stat().st_size
+            with temp_path.open("rb") as stream:
+                stored = storage.store_stream(stream, max_bytes=max(1, size))
+            stored_sha256 = stored.sha256
+            temp_path.unlink(missing_ok=True)
+            temp_path = None
+            job = _lock_claimed_job(session, claim)
+            if job is None:
+                session.rollback()
+                logger.info("query_export_claim_lost id=%s", claim.job_id)
+                _delete_export_blob_if_unreferenced(factory, storage, stored_sha256)
+                return
+            export.columns = [{"key": key, "label": key} for key in columns]
+            export.sha256 = stored.sha256
+            export.byte_size = stored.byte_size
+            JobService(session).succeed(
+                job,
+                result={
+                    "report_export_id": str(export.id),
+                    "rows": rows_written,
+                    "sha256": stored.sha256,
+                },
+            )
+            session.commit()
+    except Exception:
+        if temp_path is not None:
+            temp_path.unlink(missing_ok=True)
+        if stored_sha256 is not None:
+            _delete_export_blob_if_unreferenced(factory, storage, stored_sha256)
+        raise
+
+
 def _process_report_export_job(
     factory: sessionmaker[Session],
     claim: JobClaim,
@@ -537,6 +644,9 @@ def _process_report_export_job(
             ).scalar_one_or_none()
             if export is None:  # pragma: no cover - defensive
                 raise RuntimeError("The queued report export is missing.")
+            if export.report_key == CUSTOM_QUERY_REPORT_KEY:
+                _process_custom_query_export(factory, claim, settings=settings)
+                return
             definition = REPORT_REGISTRY.get(export.report_key)
             if definition is None:  # pragma: no cover - registry narrowed
                 raise RuntimeError(f"Unknown report_key {export.report_key!r}.")

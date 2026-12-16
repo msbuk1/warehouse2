@@ -104,7 +104,9 @@ class SavedQuery(Base, TimestampMixin):
     name: Mapped[str] = mapped_column(Text, nullable=False)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     mode: Mapped[str] = mapped_column(Text, nullable=False)
-    definition: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+    definition: Mapped[dict[str, Any] | None] = mapped_column(
+        JSONB(none_as_null=True), nullable=True
+    )
     sql_text: Mapped[str | None] = mapped_column(Text, nullable=True)
     shared: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=text("false")

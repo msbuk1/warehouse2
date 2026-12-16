@@ -21,6 +21,7 @@ from __future__ import annotations
 import re
 import time
 import uuid
+from collections.abc import Iterator
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any, Literal
@@ -46,6 +47,7 @@ APPROVED_VIEWS: tuple[str, ...] = (
 
 MAX_RAW_SQL_LENGTH = 20_000
 AUDIT_STATEMENT_CHARS = 4_000
+CUSTOM_QUERY_REPORT_KEY = "custom_query"
 
 _FORBIDDEN_WORDS = frozenset(
     {
@@ -431,6 +433,12 @@ def validate_raw_sql(sql: str) -> RawValidation:
     return RawValidation(statement=statement, placeholders=placeholders)
 
 
+def translate_placeholders(sql: str) -> str:
+    """Public alias for cross-module use (export worker)."""
+
+    return _translate_placeholders(sql)
+
+
 def _translate_placeholders(sql: str) -> str:
     """Rewrite ``:name`` placeholders to psycopg ``%(name)s`` outside literals."""
 
@@ -699,6 +707,71 @@ class QueryWriterService:
         self._session = session
         self._settings = settings
         self._dsn_override = reporting_dsn
+
+    def is_configured(self) -> bool:
+        """Whether a reporting-role DSN resolves for this service (QRY-04)."""
+
+        return self._dsn() is not None
+
+    def stream_result_batches(
+        self,
+        sql: str,
+        params: dict[str, Any],
+        *,
+        max_rows: int,
+        timeout_ms: int,
+    ) -> Iterator[tuple[list[str], list[dict[str, Any]]]]:
+        """Stream export results in batches over a fresh reporting connection.
+
+        Yields ``(columns, rows)`` per batch (the first yield always carries
+        the column list, even for zero rows). Raises ``RuntimeError`` past
+        ``max_rows`` so the export worker fails the job like registry
+        exports. ``timeout_ms`` replaces the interactive statement timeout
+        for the whole export statement.
+        """
+
+        dsn = self._dsn()
+        if not dsn:
+            raise QueryExecutionError("NOT_CONFIGURED", "The query writer is not configured.")
+        plain_dsn = dsn.replace("postgresql+psycopg://", "postgresql://", 1)
+        adapted = {k: _adapt_param(v) for k, v in params.items()}
+        connection = psycopg.connect(plain_dsn)
+        try:
+            cursor = connection.cursor()
+            cursor.execute(f"SET statement_timeout = {int(timeout_ms)}")
+            cursor.execute("SELECT current_setting('default_transaction_read_only')")
+            row = cursor.fetchone()
+            if not row or str(row[0]).lower() != "on":
+                raise QueryExecutionError(
+                    "NOT_READ_ONLY", "Reporting connection is not read-only; refusing to run."
+                )
+            cursor.execute(sql, adapted)
+            columns = [d.name for d in cursor.description or []]
+            total = 0
+            while True:
+                fetched = cursor.fetchmany(1000)
+                if not fetched:
+                    if total == 0:
+                        yield columns, []
+                    break
+                total += len(fetched)
+                if total > max_rows:
+                    raise RuntimeError("row limit exceeded")
+                yield columns, [dict(zip(columns, r, strict=True)) for r in fetched]
+            cursor.close()
+        except psycopg.errors.QueryCanceled as exc:
+            raise QueryTimeoutError("Query timed out.") from exc
+        except (QueryExecutionError, QueryTimeoutError, RuntimeError):
+            raise
+        except psycopg.Error as exc:
+            sqlstate = getattr(exc, "sqlstate", None)
+            if sqlstate == "57014":
+                raise QueryTimeoutError("Query timed out.") from exc
+            code = "PERMISSION_DENIED" if sqlstate == "42501" else "EXECUTION_ERROR"
+            message = str(exc).splitlines()[0][:300] if str(exc) else type(exc).__name__
+            raise QueryExecutionError(code, message) from exc
+        finally:
+            connection.close()
 
     def _dsn(self) -> str | None:
         if self._dsn_override:
