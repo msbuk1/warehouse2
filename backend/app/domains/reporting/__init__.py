@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
-from app.domains.reporting.models import ReportExport
+from app.domains.reporting.models import QueryRun, ReportExport, SavedQuery
 
 __all__ = [
+    "QueryRun",
     "ReportExport",
+    "SavedQuery",
 ]

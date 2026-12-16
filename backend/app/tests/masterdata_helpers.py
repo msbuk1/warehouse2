@@ -10,6 +10,8 @@ from sqlalchemy import Engine, text
 from sqlalchemy.orm import Session
 
 MASTER_DATA_TABLES = (
+    "query_run",
+    "saved_query",
     "payment_run_line_allocation",
     "payment_run_exception",
     "payment_run_line",

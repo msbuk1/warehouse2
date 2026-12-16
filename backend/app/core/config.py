@@ -7,10 +7,17 @@ import hashlib
 import hmac
 from functools import lru_cache
 from typing import Literal
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, urlunsplit
 
 from cryptography.fernet import Fernet
-from pydantic import AliasChoices, Field, SecretStr, field_validator, model_validator
+from pydantic import (
+    AliasChoices,
+    Field,
+    SecretStr,
+    ValidationInfo,
+    field_validator,
+    model_validator,
+)
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _LOG_LEVELS = frozenset({"CRITICAL", "ERROR", "WARNING", "INFO", "DEBUG", "NOTSET"})
@@ -74,8 +81,17 @@ class Settings(BaseSettings):
     report_export_deadline_seconds: int = Field(default=120, ge=1)
     report_export_expiry_days: int = Field(default=7, ge=1)
     dormant_default_days: int = Field(default=90, ge=1)
+    # Query report writer (feature 22, QRY-04): user SQL runs through the
+    # dedicated read-only reporting role, never the application role. Unset
+    # reporting URL disables the feature gracefully (NOT_CONFIGURED, no
+    # startup failure). Limits/timeout are bounded; max >= default enforced.
+    reporting_database_url: SecretStr | None = None
+    query_default_limit: int = Field(default=1000, ge=1, le=100000)
+    query_max_limit: int = Field(default=5000, ge=1, le=100000)
+    query_timeout_ms: int = Field(default=30000, ge=100, le=300000)
     worker_lease_minutes: int = Field(default=15, ge=1, le=1440)
     test_database_url: SecretStr | None = None
+    test_reporting_database_url: SecretStr | None = None
     secret_key: SecretStr = SecretStr(_DEFAULT_SECRET_KEY)
     field_encryption_key: SecretStr | None = None
     session_idle_minutes: int = Field(default=30, ge=1, le=1440)
@@ -188,15 +204,25 @@ class Settings(BaseSettings):
             raise ValueError("scrypt_n must be at least 2**17 in staging and production.")
         return self
 
-    @field_validator("test_database_url")
+    @field_validator("test_database_url", "reporting_database_url", "test_reporting_database_url")
     @classmethod
-    def _validate_test_database_url(cls, value: SecretStr | None) -> SecretStr | None:
+    def _validate_postgres_urls(
+        cls, value: SecretStr | None, info: ValidationInfo
+    ) -> SecretStr | None:
         if value is None:
             return None
         scheme = urlsplit(value.get_secret_value()).scheme
         if scheme != "postgresql+psycopg":
-            raise ValueError("test_database_url must use the 'postgresql+psycopg' scheme.")
+            raise ValueError(f"{info.field_name} must use the 'postgresql+psycopg' scheme.")
         return value
+
+    @model_validator(mode="after")
+    def _validate_query_limits(self) -> Settings:
+        if self.query_max_limit < self.query_default_limit:
+            raise ValueError(
+                "query_max_limit must be greater than or equal to query_default_limit."
+            )
+        return self
 
     @property
     def database_dsn(self) -> str:
@@ -209,6 +235,36 @@ class Settings(BaseSettings):
         """Return the dedicated test connection string as plain text, if set."""
 
         return self.test_database_url.get_secret_value() if self.test_database_url else None
+
+    @property
+    def reporting_database_dsn(self) -> str | None:
+        """Return the reporting-role connection string as plain text, if set."""
+
+        return (
+            self.reporting_database_url.get_secret_value() if self.reporting_database_url else None
+        )
+
+    @property
+    def test_reporting_database_dsn(self) -> str | None:
+        """Return the test reporting-role DSN as plain text, if derivable.
+
+        An explicit ``test_reporting_database_url`` wins. Otherwise the
+        database name in ``reporting_database_url`` is swapped for the test
+        database name (mirroring the ``_dedicated_test_url`` derivation in
+        the test suite), so tests need no second secret configured.
+        """
+
+        if self.test_reporting_database_url:
+            return self.test_reporting_database_url.get_secret_value()
+        if not self.reporting_database_url or not self.test_database_url:
+            return None
+        test_database = urlsplit(self.test_database_url.get_secret_value()).path.strip("/")
+        if not test_database:
+            return None
+        parts = urlsplit(self.reporting_database_url.get_secret_value())
+        return urlunsplit(
+            (parts.scheme, parts.netloc, f"/{test_database}", parts.query, parts.fragment)
+        )
 
     @property
     def field_encryption_key_material(self) -> bytes:

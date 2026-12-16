@@ -38,6 +38,16 @@ the database with the same semantics stated here.
 | `reporting_stock_balances` | Product × location (current) | `on_hand` and `allocated` stored separately (available derived by consumers) + product SKU/description/WAC/category and location code/warehouse/type/`is_virtual`. Valuation is `on_hand × wac` (R2R-43). |
 | `reporting_stock_movements` | One row per stock-log entry | Movement (type, signed delta, unit cost, lot) joined to its stock document header (number, type, status, lineage `source_type`/`source_id`, warehouse). Reversed documents stay visible beside their POSTED reversal document. |
 
+## Read-only reporting role (feature 22)
+
+User SQL never runs as the application role. The dedicated
+`warehouse2_reporting` login (`default_transaction_read_only = on`, 30s
+`statement_timeout`, `SELECT` on the seven views above and nothing else) is
+created by [`reporting-role.sql`](reporting-role.sql), run once per database
+as `postgres` after migrations; grants must be re-applied after any migration
+that recreates the views. Its DSN lives in `WAREHOUSE2_REPORTING_DATABASE_URL`;
+when unset the query writer is disabled gracefully (QRY-04).
+
 ## Out of scope for the views
 
 - No open-balance, aged-bucket, or position derivations (application services

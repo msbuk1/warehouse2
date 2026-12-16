@@ -149,7 +149,7 @@ def test_R2R_62_sales_invoice_out_exposes_is_opening_false(
 
 
 def test_reports_permission_catalogue_12_grants() -> None:
-    assert PERMISSION_CATALOGUE_VERSION == "2026-12-13.14"
+    assert PERMISSION_CATALOGUE_VERSION == "2026-12-13.15"
     finance = ROLE_PERMISSION_BUNDLES[FINANCE_CODE]
     assert {
         "reports:financial:view",

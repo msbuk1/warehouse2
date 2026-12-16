@@ -17,10 +17,12 @@ from typing import Any
 
 from sqlalchemy import (
     BigInteger,
+    Boolean,
     CheckConstraint,
     DateTime,
     ForeignKey,
     Index,
+    Integer,
     Text,
     UniqueConstraint,
     text,
@@ -81,6 +83,96 @@ class ReportExport(Base, TimestampMixin):
     )
 
 
+class SavedQuery(Base, TimestampMixin):
+    """A query-writer definition owned by one user (feature 22, QRY-06).
+
+    Owner-private unless ``shared`` is set by a ``reports:query:manage``
+    holder. Builder definitions live in ``definition`` (JSONB); raw SQL
+    lives in ``sql_text``. Result rows are never stored here or on runs.
+    """
+
+    __tablename__ = "saved_query"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        PgUUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    owner_user_id: Mapped[uuid.UUID] = mapped_column(
+        PgUUID(as_uuid=True),
+        ForeignKey("app_user.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    name: Mapped[str] = mapped_column(Text, nullable=False)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    mode: Mapped[str] = mapped_column(Text, nullable=False)
+    definition: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+    sql_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    shared: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+
+    __table_args__ = (
+        CheckConstraint("mode IN ('BUILDER', 'RAW')", name="mode_allowed"),
+        CheckConstraint("length(btrim(name)) BETWEEN 1 AND 200", name="name_present"),
+        CheckConstraint(
+            "(mode = 'BUILDER' AND definition IS NOT NULL AND sql_text IS NULL) "
+            "OR (mode = 'RAW' AND sql_text IS NOT NULL AND definition IS NULL)",
+            name="payload_matches_mode",
+        ),
+        Index("ix_saved_query_owner_user_id", "owner_user_id"),
+        Index("ix_saved_query_shared", "shared"),
+    )
+
+
+class QueryRun(Base, TimestampMixin):
+    """One audited query-writer run (feature 22, QRY-05). Immutable history."""
+
+    __tablename__ = "query_run"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        PgUUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    actor_user_id: Mapped[uuid.UUID] = mapped_column(
+        PgUUID(as_uuid=True),
+        ForeignKey("app_user.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    saved_query_id: Mapped[uuid.UUID | None] = mapped_column(
+        PgUUID(as_uuid=True),
+        ForeignKey("saved_query.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    mode: Mapped[str] = mapped_column(Text, nullable=False)
+    statement_text: Mapped[str] = mapped_column(Text, nullable=False)
+    params: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb")
+    )
+    duration_ms: Mapped[int] = mapped_column(Integer, nullable=False)
+    row_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    truncated: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    outcome: Mapped[str] = mapped_column(Text, nullable=False)
+    error_code: Mapped[str | None] = mapped_column(Text, nullable=True)
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    __table_args__ = (
+        CheckConstraint("mode IN ('BUILDER', 'RAW')", name="mode_allowed"),
+        CheckConstraint(
+            "outcome IN ('SUCCEEDED', 'BLOCKED', 'TIMEOUT', 'ERROR')",
+            name="outcome_allowed",
+        ),
+        CheckConstraint("duration_ms >= 0", name="duration_non_negative"),
+        CheckConstraint("row_count >= 0", name="row_count_non_negative"),
+        CheckConstraint("jsonb_typeof(params) = 'object'", name="params_object"),
+        Index("ix_query_run_actor_user_id", "actor_user_id"),
+        Index("ix_query_run_saved_query_id", "saved_query_id"),
+        Index("ix_query_run_created_at", "created_at"),
+        Index("ix_query_run_outcome", "outcome"),
+    )
+
+
 __all__ = [
+    "QueryRun",
     "ReportExport",
+    "SavedQuery",
 ]

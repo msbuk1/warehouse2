@@ -733,6 +733,33 @@ PERMISSION_CATALOGUE: tuple[PermissionDefinition, ...] = (
         "Export reports",
         "Create and download asynchronous report exports.",
     ),
+    # Query report writer scopes (feature 22, QRY-01, catalogue .15). Held
+    # only by the seeded REPORTING role bundle: withheld from ADMINISTRATOR
+    # and BREAK_GLASS below, so seed sync never grants them to either.
+    PermissionDefinition(
+        "reports:query:view",
+        "reports",
+        "View query writer",
+        "Open the query report writer workspace.",
+    ),
+    PermissionDefinition(
+        "reports:query:run",
+        "reports",
+        "Run queries",
+        "Run visual-builder and raw-SQL queries through the reporting role.",
+    ),
+    PermissionDefinition(
+        "reports:query:save",
+        "reports",
+        "Save queries",
+        "Create, update and delete own saved queries.",
+    ),
+    PermissionDefinition(
+        "reports:query:manage",
+        "reports",
+        "Manage queries",
+        "Share saved queries and read other users' run history.",
+    ),
     # Document charge scopes (feature 06C, X-28). charges:override is granted
     # to OPERATIONS since feature 09 (purchase-order charge overrides).
     PermissionDefinition(
@@ -1013,6 +1040,9 @@ SENSITIVE_PERMISSION_PREFIXES: tuple[str, ...] = (
     "accounting:fiscalyear:close",
     "partners:banking:",
     "accounting:bank:reveal",
+    # Query-writer scopes are sensitive (feature 22, QRY-01): a session
+    # exercising any reports:query: scope must hold a verified MFA factor.
+    "reports:query:",
     "system:admin",
 )
 
@@ -1044,7 +1074,26 @@ BREAK_GLASS_WITHHELD_PERMISSIONS: frozenset[str] = frozenset(
         "purchasing:planned_po:release",
         "inventory:count:approve",
         "accounting:bank:reveal",
+        # The query writer is a specialist tool held only by the REPORTING
+        # bundle (QRY-01); emergency break-glass access never carries it.
+        "reports:query:view",
+        "reports:query:run",
+        "reports:query:save",
+        "reports:query:manage",
         "system:admin",
+    }
+)
+
+# Query-writer scopes (feature 22, QRY-01). ONLY the seeded REPORTING system
+# role bundle holds these: ADMINISTRATOR (whole-catalogue bundle minus this
+# set) and BREAK_GLASS (whole catalogue minus the withheld set above) are
+# excluded, so a seed sync cannot hand raw-SQL capability to either.
+QUERY_REPORT_PERMISSIONS: frozenset[str] = frozenset(
+    {
+        "reports:query:view",
+        "reports:query:run",
+        "reports:query:save",
+        "reports:query:manage",
     }
 )
 
@@ -1054,6 +1103,7 @@ OPERATIONS_CODE = "OPERATIONS"
 SUPERVISOR_CODE = "SUPERVISOR"
 VIEWER_CODE = "VIEWER"
 BREAK_GLASS_CODE = "BREAK_GLASS"
+REPORTING_CODE = "REPORTING"
 
 # Only an administrator may hold this scope. Migration 20261206_0009 strips it
 # from other roles and explicit grants; the seed and the services enforce the
@@ -1061,7 +1111,11 @@ BREAK_GLASS_CODE = "BREAK_GLASS"
 THRESHOLDS_MANAGE_PERMISSION = "approvals:thresholds:manage"
 
 _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
-    ADMINISTRATOR_CODE: frozenset(item.code for item in PERMISSION_CATALOGUE),
+    # Whole catalogue EXCEPT the query-writer scopes (QRY-01): only the
+    # REPORTING bundle holds those, so seed sync strips them from any
+    # administrator role row that previously picked up the full catalogue.
+    ADMINISTRATOR_CODE: frozenset(item.code for item in PERMISSION_CATALOGUE)
+    - QUERY_REPORT_PERMISSIONS,
     FINANCE_CODE: frozenset(
         {
             "dashboard:view",
@@ -1394,6 +1448,9 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
     ),
     BREAK_GLASS_CODE: frozenset(item.code for item in PERMISSION_CATALOGUE)
     - BREAK_GLASS_WITHHELD_PERMISSIONS,
+    # Exactly the four query-writer scopes (QRY-01): no other seeded bundle
+    # holds them, and the role requires MFA (ROLE_DEFINITIONS below).
+    REPORTING_CODE: QUERY_REPORT_PERMISSIONS,
 }
 
 ROLE_DEFINITIONS: tuple[dict[str, object], ...] = (
@@ -1445,11 +1502,22 @@ ROLE_DEFINITIONS: tuple[dict[str, object], ...] = (
         "is_break_glass": True,
         "is_system": True,
     },
+    {
+        "code": REPORTING_CODE,
+        "name": "Reporting",
+        "description": (
+            "Query report writer access (feature 22). MFA is required; "
+            "unassigned until an administrator grants it."
+        ),
+        "requires_mfa": True,
+        "is_break_glass": False,
+        "is_system": True,
+    },
 )
 
 ROLE_PERMISSION_BUNDLES: dict[str, frozenset[str]] = _ROLE_PERMISSIONS
 
-PERMISSION_CATALOGUE_VERSION = "2026-12-13.14"
+PERMISSION_CATALOGUE_VERSION = "2026-12-13.15"
 
 assert {definition.code for definition in PERMISSION_CATALOGUE} >= BREAK_GLASS_WITHHELD_PERMISSIONS
 
