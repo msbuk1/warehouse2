@@ -88,13 +88,44 @@
 
 ## Acceptance Criteria
 
-- [ ] Only the reporting role permissions can reach the query workspace.
-- [ ] Visual queries are parameterised and restricted to approved views.
-- [ ] Raw SQL accepts one `SELECT`/`WITH` statement and rejects writes, DDL and multiple statements.
-- [ ] Execution uses the dedicated read-only role with a statement timeout and hard row cap.
-- [ ] Identity, session, MFA, bank-detail, audit and secret data are unreachable.
-- [ ] Every run and mutation is audited; blocked statements, timeouts and caps are audited.
-- [ ] Saved queries are owner-private; sharing requires `reports:query:manage`.
-- [ ] Exports reuse the audited asynchronous job path; there are no writes or scheduled queries.
-- [ ] UI matches `DESIGN.md`; backend and frontend quality gates pass, including the migration
+- [x] Only the reporting role permissions can reach the query workspace.
+- [x] Visual queries are parameterised and restricted to approved views.
+- [x] Raw SQL accepts one `SELECT`/`WITH` statement and rejects writes, DDL and multiple statements.
+- [x] Execution uses the dedicated read-only role with a statement timeout and hard row cap.
+- [x] Identity, session, MFA, bank-detail, audit and secret data are unreachable.
+- [x] Every run and mutation is audited; blocked statements, timeouts and caps are audited.
+- [x] Saved queries are owner-private; sharing requires `reports:query:manage`.
+- [x] Exports reuse the audited asynchronous job path; there are no writes or scheduled queries.
+- [x] UI matches `DESIGN.md`; backend and frontend quality gates pass, including the migration
       round trip.
+
+## Implementation note (2026-12-16)
+
+Built in three chunks on `main` plus a docs/hardening pass. Product-owner
+decisions beyond the spec: the visual builder handles **one approved view per
+query** (fields, group-by + aggregates, filters, sort); joins between views
+live in raw SQL only. Access is the seeded **Reporting** role — unassigned,
+MFA-required, holding exactly `reports:query:view/run/save/manage`, withheld
+from ADMINISTRATOR and BREAK_GLASS so seed sync never grants them. Limits
+default to 1,000 rows / 5,000 max / 30 s and are settings
+(`WAREHOUSE2_QUERY_*`); an unset `WAREHOUSE2_REPORTING_DATABASE_URL`
+disables the writer gracefully (`NOT_CONFIGURED`, the app still boots).
+Raw SQL validation is a hand-rolled scanner (single statement, no comments,
+no writes/DDL/transaction control/dangerous functions, approved views or
+statement CTEs only) with the role's database grants as the hard backstop
+(QRY-08 deployment check test). Every execution attempt — succeeded, blocked,
+timed out, errored, not configured — writes a `query_run` history row and an
+audit event on the application session; result rows are never stored. CSV
+export reuses the feature-21 `report_export` job: the worker re-runs the
+query through the reporting role (labelled "as at export time", columns
+filled from the cursor), with expiry and download auditing unchanged. Run
+history is owner-scoped unless the actor holds `reports:query:manage`.
+Migration
+`20261215_0045`; permission catalogue `2026-12-13.15`; the reporting role SQL
+is `docs/reporting-role.sql`, run by the product owner as `postgres` on the
+dev database and verified live. Frontend is route `/query-writer` (Finance →
+Query Writer), a single workspace with builder, CodeMirror 6 raw editor +
+`:name` parameter panel, results grid with local pagination and truncation
+notice, saved queries (row click loads; share/delete actions), and run
+history detail dialog; Playwright `e2e/query-writer.spec.ts` 14 tests × 3
+viewports.

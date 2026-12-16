@@ -319,6 +319,55 @@ def test_QRY_04_non_read_only_connection_is_refused(
     assert excinfo.value.code == "NOT_READ_ONLY"
 
 
+def test_QRY_08_reporting_role_grants_block_sensitive_tables_and_writes(
+    reporting_role_grants: str | None,
+) -> None:
+    """Deployment check: the role is read-only and cannot read excluded tables."""
+
+    if reporting_role_grants is None:
+        pytest.skip("no reporting DSN configured")
+    import psycopg
+
+    dsn = reporting_role_grants.replace("postgresql+psycopg://", "postgresql://", 1)
+    # Autocommit isolates each expected error so the next probe still runs.
+    with psycopg.connect(dsn, autocommit=True) as connection, connection.cursor() as cursor:
+        cursor.execute("SELECT current_setting('default_transaction_read_only')")
+        read_only_row = cursor.fetchone()
+        assert read_only_row is not None and read_only_row[0] == "on"
+        cursor.execute("SELECT current_setting('statement_timeout')")
+        timeout_row = cursor.fetchone()
+        assert timeout_row is not None
+        assert str(timeout_row[0]) not in ("0", "0s", "0ms")
+        cursor.execute("SELECT current_user")
+        role_row = cursor.fetchone()
+        assert role_row is not None and role_row[0] == "warehouse2_reporting"
+
+        # Sensitive tables are refused by grants, not only by the validator.
+        for table in (
+            "app_user",
+            "user_session",
+            "mfa_credential",
+            "audit_event",
+            "bank_account",
+            "supplier_bank_details",
+            "customer_bank_details",
+        ):
+            with pytest.raises(psycopg.errors.InsufficientPrivilege):
+                cursor.execute(f'SELECT * FROM "{table}" LIMIT 1')
+
+        # Writes are refused by the read-only transaction setting (base tables,
+        # since some views are not directly updatable).
+        for statement in (
+            "INSERT INTO app_user (id) VALUES (gen_random_uuid())",
+            "UPDATE app_user SET login = login",
+            "DELETE FROM app_user",
+            "TRUNCATE public.app_user",
+            "CREATE TABLE public.reporting_role_probe (id int)",
+        ):
+            with pytest.raises(psycopg.errors.ReadOnlySqlTransaction):
+                cursor.execute(statement)
+
+
 # --- QRY-05: every run is audited, including blocked statements -----------
 
 

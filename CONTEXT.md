@@ -7,8 +7,8 @@ Do not port its code or copy its documentation as authority.
 
 ## Current status
 
-Features 01–21, 24–25, 27 and 28 are implemented. The rest of the plan (features
-22, 23, 26, plus 00 go-live) is not started. Status per feature is tracked in
+Features 01–22, 24–25, 27 and 28 are implemented. The rest of the plan (features
+23 and 26, plus 00 go-live) is not started. Status per feature is tracked in
 [`plans/warehouse2-erp-core/REQUIREMENTS.md`](plans/warehouse2-erp-core/REQUIREMENTS.md).
 
 - **Done:**
@@ -241,6 +241,22 @@ Features 01–21, 24–25, 27 and 28 are implemented. The rest of the plan (feat
     seven published `reporting_*` SQL views (`docs/reporting-views.md`) are
     feature 22's input (`backend/app/domains/reporting/`; screens under
     `frontend/src/features/reporting/`).
+  - **22 Query report writer** — a specialist read-only tool for the seeded
+    Reporting role (unassigned, MFA-required, exactly
+    `reports:query:view/run/save/manage`; administrators and break-glass
+    excluded from seed sync). Visual builder (one approved view per query:
+    fields, group-by + aggregates, filters, sort, bound values) and raw
+    `SELECT`/`WITH` mode (hand-rolled single-statement checker, no comments,
+    approved views only) both execute on a fresh connection under the
+    dedicated `warehouse2_reporting` database role (`default_transaction_read_only`,
+    statement timeout, 1,000 default / 5,000 max rows, 30 s; gracefully
+    disabled when `WAREHOUSE2_REPORTING_DATABASE_URL` is unset). Every
+    attempt including blocked/timeout is history + audited without rows;
+    owner-private saved queries with manage-gated sharing; CSV export
+    re-runs in the feature-21 worker job; runs in
+    `backend/app/domains/reporting/querywriter*.py`, screens under
+    `frontend/src/features/query-writer/`, role SQL in
+    `docs/reporting-role.sql`.
   - **24 Payment runs** — one bank account + run date per run; proposals net
     invoice balances − debit notes − held supplier credits (debit notes and
     credits consumed as allocations at confirm, so invoices settle fully),
@@ -269,12 +285,12 @@ Features 01–21, 24–25, 27 and 28 are implemented. The rest of the plan (feat
     the package label renders real shipment/package data (wired at feature 16)
     and the sales-acknowledgement real-data assembler is still to wire
     (`backend/app/domains/documents/`; screens under `frontend/src/features/documents/`).
-  - Dev database is at Alembic head `20261215_0044` (features 24/25 built in
-    parallel; 25's migration renumbered after 24's at merge), permission
-    catalogue `2026-12-13.14`.
-- **Next:** three slices remain before go-live, all unblocked: 22 (query
-  report writer, reads the `docs/reporting-views.md` list), 23 (bulk master
-  data import) and 26 (budgets); 00 go-live remains last. All decision gates
+  - Dev database is at Alembic head `20261215_0045` (feature 22 query writer
+    tables), permission catalogue `2026-12-13.15`; the read-only reporting
+    login `warehouse2_reporting` exists on the dev database (grants applied
+    per `docs/reporting-role.sql`; DSN in `WAREHOUSE2_REPORTING_DATABASE_URL`).
+- **Next:** two slices remain before go-live, both unblocked: 23 (bulk
+  master data import) and 26 (budgets); 00 go-live remains last. All decision gates
   (DEC-01…DEC-33) are now recorded (ADR-0032…0045 closed the remaining ones,
   ADR-0047 covers bank GL sourcing); build order is set by feature
   dependencies alone. Follow-ups remain: the sales-acknowledgement PDF

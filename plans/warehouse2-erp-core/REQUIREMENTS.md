@@ -1,7 +1,7 @@
 # Warehouse 2 ERP Core — Domain Slice Plan
 
 - **Initiative:** `warehouse2-erp-core`
-- **Status:** Features 01–21, 24–25, 27 and 28 are implemented. The remaining features (00, 22, 23, 26) are planned, not started.
+- **Status:** Features 01–22, 24–25, 27 and 28 are implemented. The remaining features (00, 23, 26) are planned, not started.
 - **Sources of truth:** [`CONTEXT.md`](../../CONTEXT.md), [`docs/00-domain/ERP_DOMAIN_MODEL.md`](../../docs/00-domain/ERP_DOMAIN_MODEL.md), [`docs/01-requirements/README.md`](../../docs/01-requirements/README.md), ADRs 0001–0047 in [`docs/adr/`](../../docs/adr/).
 - **When this plan and the model disagree:** the model wins. When the model and an ADR disagree, the later ADR wins.
 
@@ -242,7 +242,7 @@ Also required when the OpenAPI contract changes: regenerate the client, typechec
 | 19 | Planned POs and release | 09, 18 | DEC-30 Recorded | Done | Separate aggregate; release creates a PO; bulk suggestion conversion, feature-03 approval with lazy sync, real suppressor wired, X-27 line source stamps |
 | 20 | Stock counts | 03, 06A, 07 | — | Done | Count session, approval before posting (DEC-13 recorded, ADR-0037; DEC-30 recorded, ADR-0029), adjustment posting; blind counts, counted-at expected bound, seeded 5190 adjustment-expense role |
 | 21 | Reporting and dashboard | 06, 06A, 07, 11, 12, 13, 17, 18, 19, 20 | — | Done | Read-only; posted records only; async exports; DEC-15/28 recorded (ADR-0039/0044); balance sheet + comparatives added, seven reporting views published for 22 |
-| 22 | Query report writer | 01, 03, 21 | — | Not started | Dedicated reporting role; visual + raw SQL; read-only; timeout, row cap, audit |
+| 22 | Query report writer | 01, 03, 21 | — | Done | Dedicated Reporting role (unassigned, MFA); single-view builder + raw SQL over approved views; read-only DB role, 1,000/5,000 row cap, 30s timeout, audit; export re-runs in worker |
 | 23 | Bulk master data import | 01, 04, 05, 06C, 14 | — | Not started | Templates, dry run, per-row errors, create/update, import centre; master data only |
 | 24 | Payment runs | 12, 13 | DEC-16, DEC-32 | Done | Proposal, review, confirm, bank file and remittances; reuses the payment aggregate; debit-note allocations net at confirm; BACS 80-char labels / 106-char records |
 | 25 | Customer statements and credit control | 17, 21 | — | Done | Statements, reminder policies and suggestions, disputes, promises, credit holds, customer history; download/print delivery in v1 (SMTP deferred to v2) |
