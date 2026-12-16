@@ -18,6 +18,7 @@ import { Route as AppAuditRouteImport } from './routes/_app/audit'
 import { Route as AppDeniedRouteImport } from './routes/_app/denied'
 import { Route as AppFilesRouteImport } from './routes/_app/files'
 import { Route as AppPlanningRouteImport } from './routes/_app/planning'
+import { Route as AppQueryWriterRouteImport } from './routes/_app/query-writer'
 import { Route as AppReportsRouteImport } from './routes/_app/reports'
 import { Route as AppAdminApprovalsRouteImport } from './routes/_app/admin/approvals'
 import { Route as AppAdminBreakGlassRouteImport } from './routes/_app/admin/break-glass'
@@ -268,6 +269,11 @@ const AppFilesRoute = AppFilesRouteImport.update({
 const AppPlanningRoute = AppPlanningRouteImport.update({
   id: '/planning',
   path: '/planning',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppQueryWriterRoute = AppQueryWriterRouteImport.update({
+  id: '/query-writer',
+  path: '/query-writer',
   getParentRoute: () => AppRoute,
 } as any)
 const AppReportsRoute = AppReportsRouteImport.update({
@@ -1438,6 +1444,7 @@ export interface FileRoutesByFullPath {
   '/denied': typeof AppDeniedRoute
   '/files': typeof AppFilesRoute
   '/planning': typeof AppPlanningRouteWithChildren
+  '/query-writer': typeof AppQueryWriterRoute
   '/reports': typeof AppReportsRouteWithChildren
   '/admin/approvals': typeof AppAdminApprovalsRoute
   '/admin/break-glass': typeof AppAdminBreakGlassRoute
@@ -1653,6 +1660,7 @@ export interface FileRoutesByTo {
   '/audit': typeof AppAuditRoute
   '/denied': typeof AppDeniedRoute
   '/files': typeof AppFilesRoute
+  '/query-writer': typeof AppQueryWriterRoute
   '/': typeof AppIndexRoute
   '/admin/approvals': typeof AppAdminApprovalsRoute
   '/admin/break-glass': typeof AppAdminBreakGlassRoute
@@ -1825,6 +1833,7 @@ export interface FileRoutesById {
   '/_app/denied': typeof AppDeniedRoute
   '/_app/files': typeof AppFilesRoute
   '/_app/planning': typeof AppPlanningRouteWithChildren
+  '/_app/query-writer': typeof AppQueryWriterRoute
   '/_app/reports': typeof AppReportsRouteWithChildren
   '/_app/': typeof AppIndexRoute
   '/_app/admin/approvals': typeof AppAdminApprovalsRoute
@@ -2045,6 +2054,7 @@ export interface FileRouteTypes {
     | '/denied'
     | '/files'
     | '/planning'
+    | '/query-writer'
     | '/reports'
     | '/admin/approvals'
     | '/admin/break-glass'
@@ -2260,6 +2270,7 @@ export interface FileRouteTypes {
     | '/audit'
     | '/denied'
     | '/files'
+    | '/query-writer'
     | '/'
     | '/admin/approvals'
     | '/admin/break-glass'
@@ -2431,6 +2442,7 @@ export interface FileRouteTypes {
     | '/_app/denied'
     | '/_app/files'
     | '/_app/planning'
+    | '/_app/query-writer'
     | '/_app/reports'
     | '/_app/'
     | '/_app/admin/approvals'
@@ -2711,6 +2723,13 @@ declare module '@tanstack/react-router' {
       path: '/planning'
       fullPath: '/planning'
       preLoaderRoute: typeof AppPlanningRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/query-writer': {
+      id: '/_app/query-writer'
+      path: '/query-writer'
+      fullPath: '/query-writer'
+      preLoaderRoute: typeof AppQueryWriterRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/reports': {
@@ -5003,6 +5022,7 @@ interface AppRouteChildren {
   AppDeniedRoute: typeof AppDeniedRoute
   AppFilesRoute: typeof AppFilesRoute
   AppPlanningRoute: typeof AppPlanningRouteWithChildren
+  AppQueryWriterRoute: typeof AppQueryWriterRoute
   AppReportsRoute: typeof AppReportsRouteWithChildren
   AppIndexRoute: typeof AppIndexRoute
   AppAdminApprovalsRoute: typeof AppAdminApprovalsRoute
@@ -5071,6 +5091,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppDeniedRoute: AppDeniedRoute,
   AppFilesRoute: AppFilesRoute,
   AppPlanningRoute: AppPlanningRouteWithChildren,
+  AppQueryWriterRoute: AppQueryWriterRoute,
   AppReportsRoute: AppReportsRouteWithChildren,
   AppIndexRoute: AppIndexRoute,
   AppAdminApprovalsRoute: AppAdminApprovalsRoute,

@@ -1,0 +1,323 @@
+import { apiMutation, apiRequest, ApiError } from "@/lib/api/client";
+
+/**
+ * Hand-written client for feature 22 (query report writer). Types mirror
+ * `backend/app/domains/reporting/querywriter_routes.py`: result cells and
+ * bound parameters are decimal strings (never floats). The CSV export
+ * create is the one route that requires an Idempotency-Key; it uses
+ * `apiMutation` like the feature-21 report exports.
+ */
+
+const BASE = "/api/v1";
+const QUERY_BASE = `${BASE}/reports/query`;
+
+export type QueryMode = "BUILDER" | "RAW";
+
+export interface QueryColumnOut {
+  name: string;
+  category: string;
+  data_type: string;
+}
+
+export interface QueryViewOut {
+  name: string;
+  columns: QueryColumnOut[];
+}
+
+export interface QueryLimitsOut {
+  default_limit: number;
+  max_limit: number;
+  timeout_ms: number;
+}
+
+export interface QuerySchemaOut {
+  views: QueryViewOut[];
+  limits: QueryLimitsOut;
+  configured: boolean;
+}
+
+export type BuilderOperator =
+  | "eq"
+  | "ne"
+  | "lt"
+  | "lte"
+  | "gt"
+  | "gte"
+  | "contains"
+  | "is_null"
+  | "is_not_null"
+  | "in_list";
+
+export interface BuilderFilter {
+  field: string;
+  operator: BuilderOperator;
+  value?: unknown;
+  values?: unknown[] | null;
+}
+
+export type AggregateFunction = "sum" | "count" | "avg" | "min" | "max";
+
+export interface BuilderAggregate {
+  field: string;
+  function: AggregateFunction;
+}
+
+export interface BuilderSort {
+  key: string;
+  direction: "asc" | "desc";
+}
+
+export interface BuilderDefinition {
+  view: string;
+  fields: string[];
+  filters: BuilderFilter[];
+  group_by: string[];
+  aggregates: BuilderAggregate[];
+  sort: BuilderSort[];
+  limit?: number | null;
+}
+
+export interface QueryRunCreate {
+  mode: QueryMode;
+  sql?: string | null;
+  params?: Record<string, unknown>;
+  definition?: BuilderDefinition | null;
+  saved_query_id?: string | null;
+  limit?: number | null;
+}
+
+export interface QueryRunOut {
+  run_id: string;
+  mode: string;
+  outcome: string;
+  columns: string[];
+  rows: Record<string, unknown>[];
+  truncated: boolean;
+  row_count: number;
+  duration_ms: number;
+}
+
+export interface SavedQueryOut {
+  id: string;
+  owner_user_id: string;
+  name: string;
+  description: string | null;
+  mode: QueryMode;
+  definition: Record<string, unknown> | null;
+  sql_text: string | null;
+  shared: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SavedQueryCreate {
+  name: string;
+  description?: string | null;
+  mode: QueryMode;
+  definition?: BuilderDefinition | Record<string, unknown> | null;
+  sql_text?: string | null;
+  shared?: boolean;
+}
+
+export interface SavedQueryUpdate {
+  name?: string;
+  description?: string | null;
+  definition?: BuilderDefinition | Record<string, unknown> | null;
+  sql_text?: string | null;
+  shared?: boolean;
+}
+
+export interface QueryRunHistoryOut {
+  id: string;
+  actor_user_id: string;
+  saved_query_id: string | null;
+  mode: string;
+  statement_text: string;
+  params: Record<string, unknown>;
+  duration_ms: number;
+  row_count: number;
+  truncated: boolean;
+  outcome: string;
+  error_code: string | null;
+  error_message: string | null;
+  created_at: string;
+}
+
+export interface QueryExportCreate {
+  mode: QueryMode;
+  sql?: string | null;
+  params?: Record<string, unknown>;
+  definition?: BuilderDefinition | null;
+}
+
+export interface QueryExportCreatedOut {
+  export_id: string;
+  job_id: string;
+  status: string;
+  report_key: string;
+  expires_at: string | null;
+}
+
+export const OPERATOR_OPTIONS: { value: BuilderOperator; label: string }[] = [
+  { value: "eq", label: "EQUALS" },
+  { value: "ne", label: "NOT EQUALS" },
+  { value: "lt", label: "LESS THAN" },
+  { value: "lte", label: "LESS OR EQUAL" },
+  { value: "gt", label: "GREATER THAN" },
+  { value: "gte", label: "GREATER OR EQUAL" },
+  { value: "contains", label: "CONTAINS" },
+  { value: "in_list", label: "IN LIST" },
+  { value: "is_null", label: "IS NULL" },
+  { value: "is_not_null", label: "IS NOT NULL" },
+];
+
+export const AGGREGATE_OPTIONS: { value: AggregateFunction; label: string }[] = [
+  { value: "sum", label: "SUM" },
+  { value: "count", label: "COUNT" },
+  { value: "avg", label: "AVG" },
+  { value: "min", label: "MIN" },
+  { value: "max", label: "MAX" },
+];
+
+/** Grain hints from docs/reporting-views.md, shown beside the view picker. */
+export const VIEW_GRAIN: Record<string, string> = {
+  reporting_journal_lines: "ONE ROW PER JOURNAL LINE",
+  reporting_account_daily_balances: "ACCOUNT × ACCOUNTING DATE",
+  reporting_sales_invoice_lines: "INVOICE LINE ∪ CHARGE ROW",
+  reporting_purchase_invoice_lines: "INVOICE LINE ∪ CHARGE ROW",
+  reporting_allocations: "ONE ROW PER SETTLEMENT EVENT",
+  reporting_stock_balances: "PRODUCT × LOCATION (CURRENT)",
+  reporting_stock_movements: "ONE ROW PER STOCK-LOG ENTRY",
+};
+
+export function getQuerySchema(signal?: AbortSignal): Promise<QuerySchemaOut> {
+  return apiRequest<QuerySchemaOut>(`${QUERY_BASE}/schema`, { signal });
+}
+
+export function runQuery(input: QueryRunCreate): Promise<QueryRunOut> {
+  return apiRequest<QueryRunOut>(`${QUERY_BASE}/run`, {
+    method: "POST",
+    body: input,
+  });
+}
+
+export function listSavedQueries(
+  signal?: AbortSignal,
+): Promise<SavedQueryOut[]> {
+  return apiRequest<SavedQueryOut[]>(`${QUERY_BASE}/saved`, { signal });
+}
+
+export function createSavedQuery(
+  input: SavedQueryCreate,
+): Promise<SavedQueryOut> {
+  return apiRequest<SavedQueryOut>(`${QUERY_BASE}/saved`, {
+    method: "POST",
+    body: input,
+  });
+}
+
+export function updateSavedQuery(
+  savedId: string,
+  input: SavedQueryUpdate,
+): Promise<SavedQueryOut> {
+  return apiRequest<SavedQueryOut>(`${QUERY_BASE}/saved/${savedId}`, {
+    method: "PATCH",
+    body: input,
+  });
+}
+
+export function deleteSavedQuery(savedId: string): Promise<void> {
+  return apiRequest<void>(`${QUERY_BASE}/saved/${savedId}`, {
+    method: "DELETE",
+  });
+}
+
+export function shareSavedQuery(
+  savedId: string,
+  shared: boolean,
+): Promise<SavedQueryOut> {
+  return apiRequest<SavedQueryOut>(`${QUERY_BASE}/saved/${savedId}/share`, {
+    method: "POST",
+    body: { shared },
+  });
+}
+
+export function listQueryRuns(
+  signal?: AbortSignal,
+): Promise<QueryRunHistoryOut[]> {
+  return apiRequest<QueryRunHistoryOut[]>(`${QUERY_BASE}/runs`, { signal });
+}
+
+export function createQueryExport(
+  input: QueryExportCreate,
+): Promise<QueryExportCreatedOut> {
+  return apiMutation<QueryExportCreatedOut>(`${QUERY_BASE}/export`, {
+    method: "POST",
+    body: input,
+  });
+}
+
+/**
+ * Extract distinct `:name` placeholders in order, ignoring `::` casts,
+ * quoted literals/identifiers and comments. Mirrors the backend scanner's
+ * placeholder rules closely enough for the parameter panel (the backend
+ * remains the authority on validation).
+ */
+export function extractPlaceholders(sql: string): string[] {
+  const names: string[] = [];
+  let i = 0;
+  while (i < sql.length) {
+    const ch = sql[i];
+    if (sql.startsWith("--", i)) {
+      const end = sql.indexOf("\n", i);
+      i = end === -1 ? sql.length : end + 1;
+      continue;
+    }
+    if (sql.startsWith("/*", i)) {
+      const end = sql.indexOf("*/", i + 2);
+      i = end === -1 ? sql.length : end + 2;
+      continue;
+    }
+    if (ch === "'" || ch === '"') {
+      const quote = ch;
+      let j = i + 1;
+      while (j < sql.length) {
+        if (sql[j] === quote) {
+          if (sql[j + 1] === quote) {
+            j += 2;
+            continue;
+          }
+          break;
+        }
+        j += 1;
+      }
+      i = j + 1;
+      continue;
+    }
+    if (ch === ":" && sql[i + 1] !== ":") {
+      const match = /^:([A-Za-z_][A-Za-z0-9_]*)/.exec(sql.slice(i));
+      if (match) {
+        const name = match[1];
+        if (!names.includes(name)) {
+          names.push(name);
+        }
+        i += match[0].length;
+        continue;
+      }
+    }
+    i += 1;
+  }
+  return names;
+}
+
+/** Plain error text, appending the server's machine error code when present. */
+export function queryErrorMessage(error: unknown, fallback: string): string {
+  if (error instanceof ApiError) {
+    const code =
+      error.details && typeof error.details.error_code === "string"
+        ? error.details.error_code
+        : null;
+    return code ? `${error.message} [${code}]` : error.message;
+  }
+  return fallback;
+}

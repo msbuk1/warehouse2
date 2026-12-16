@@ -52,6 +52,7 @@ export type NavPath =
   | "/sales/statements"
   | "/sales/credit-control"
   | "/reports"
+  | "/query-writer"
   | "/planning/forecasts"
   | "/planning/accuracy"
   | "/planning/suggestions"
@@ -180,6 +181,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: "Workbench", to: "/finance/workbench" },
       { label: "Recurring", to: "/finance/recurring" },
       { label: "Reports", to: "/reports" },
+      { label: "Query Writer", to: "/query-writer" },
     ],
   },
   {
