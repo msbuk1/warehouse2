@@ -165,15 +165,15 @@ test("theme dialog exposes six palettes including MERIDIAN and switches light/da
     dialog.getByRole("button", { name: "MERIDIAN", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("html")).toHaveClass(/dark/);
-  expect((await readTokens(page, ["--primary"]))["--primary"]).toBe("#78a9ff");
+  expect((await readTokens(page, ["--primary"]))["--primary"]).toBe("#ff8a50");
 
   await dialog.getByRole("button", { name: "LIGHT", exact: true }).click();
   await expect(page.locator("html")).not.toHaveClass(/dark/);
-  expect((await readTokens(page, ["--primary"]))["--primary"]).toBe("#0854a0");
+  expect((await readTokens(page, ["--primary"]))["--primary"]).toBe("#e85d1f");
 
   await dialog.getByRole("button", { name: "DARK", exact: true }).click();
   await expect(page.locator("html")).toHaveClass(/dark/);
-  expect((await readTokens(page, ["--primary"]))["--primary"]).toBe("#78a9ff");
+  expect((await readTokens(page, ["--primary"]))["--primary"]).toBe("#ff8a50");
 
   await dialog.getByRole("button", { name: "LIGHT", exact: true }).click();
   await dialog.getByRole("button", { name: "[ CLOSE ]" }).click();
@@ -201,6 +201,7 @@ test("MERIDIAN resolves the documented tokens in light and dark modes", async ({
     "--reverse-ink",
     "--primary",
     "--primary-foreground",
+    "--primary-text",
     "--destructive",
     "--warning",
     "--success",
@@ -214,6 +215,14 @@ test("MERIDIAN resolves the documented tokens in light and dark modes", async ({
     "--chart-3",
     "--chart-4",
     "--chart-5",
+    "--chrome-bg",
+    "--chrome-ink",
+    "--chrome-ink-dim",
+    "--chrome-ink-faint",
+    "--chrome-line",
+    "--chrome-line-strong",
+    "--chrome-hover-bg",
+    "--chrome-hover-ink",
     "--glow",
     "--scanline",
     "--backdrop",
@@ -221,35 +230,44 @@ test("MERIDIAN resolves the documented tokens in light and dark modes", async ({
 
   await dialog.getByRole("button", { name: "LIGHT", exact: true }).click();
   expect(await readTokens(page, tokens)).toEqual({
-    "--screen": "#edf0f3",
-    "--screen-deep": "#dfe4e9",
-    "--screen-soft": "#f8fafb",
-    "--ink": "#1b2938",
-    "--ink-bright": "#0a1622",
-    "--ink-dim": "#41566a",
-    "--ink-faint": "#50647a",
-    "--line": "#c3ced8",
-    "--line-strong": "#64798d",
-    "--reverse-bg": "#143a63",
+    "--screen": "#f4f1ea",
+    "--screen-deep": "#ece7dc",
+    "--screen-soft": "#ffffff",
+    "--ink": "#14202b",
+    "--ink-bright": "#0a141d",
+    "--ink-dim": "#4f5a64",
+    "--ink-faint": "#5c6670",
+    "--line": "#d8d2c4",
+    "--line-strong": "#7c7669",
+    "--reverse-bg": "#14202b",
     "--reverse-ink": "#ffffff",
-    "--primary": "#0854a0",
-    "--primary-foreground": "#ffffff",
-    "--destructive": "#bb0000",
-    "--warning": "#7a591a",
-    "--success": "#216e1f",
-    "--info": "#00687d",
-    "--priority-high": "#bb0000",
-    "--priority-medium": "#7a591a",
-    "--priority-low": "#216e1f",
-    "--ring": "#0a6ed1",
-    "--chart-1": "#0854a0",
-    "--chart-2": "#007d79",
-    "--chart-3": "#a15c00",
-    "--chart-4": "#b21d38",
-    "--chart-5": "#6929c4",
+    "--primary": "#e85d1f",
+    "--primary-foreground": "#14202b",
+    "--primary-text": "#ad4510",
+    "--destructive": "#b53327",
+    "--warning": "#8f5a13",
+    "--success": "#1b6e53",
+    "--info": "#2e5e8c",
+    "--priority-high": "#b53327",
+    "--priority-medium": "#8f5a13",
+    "--priority-low": "#1b6e53",
+    "--ring": "#2e5e8c",
+    "--chart-1": "#2e5e8c",
+    "--chart-2": "#1f7a5c",
+    "--chart-3": "#a86d1a",
+    "--chart-4": "#c0392b",
+    "--chart-5": "#d45719",
+    "--chrome-bg": "#14202b",
+    "--chrome-ink": "#f4f1ea",
+    "--chrome-ink-dim": "#c2ccd6",
+    "--chrome-ink-faint": "#9eabb8",
+    "--chrome-line": "#33414f",
+    "--chrome-line-strong": "#6b7a88",
+    "--chrome-hover-bg": "#e85d1f",
+    "--chrome-hover-ink": "#14202b",
     "--glow": "none",
     "--scanline": "transparent",
-    "--backdrop": "rgba(11, 27, 43, 0.45)",
+    "--backdrop": "rgba(11, 18, 25, 0.45)",
   });
   await expect
     .poll(() =>
@@ -258,39 +276,85 @@ test("MERIDIAN resolves the documented tokens in light and dark modes", async ({
         .first()
         .evaluate((element) => getComputedStyle(element).fill),
     )
-    .toBe("rgb(8, 84, 160)");
+    .toBe("rgb(46, 94, 140)");
+  expect(
+    await page.evaluate(() => {
+      const frame = [".topbar", ".sidebar", ".statusbar"].map((selector) => [
+        selector,
+        getComputedStyle(document.querySelector(selector) as Element).backgroundColor,
+      ]);
+      const modal = document.querySelector("dialog.dialog") as HTMLElement;
+      const modalTitle = document.querySelector("dialog.dialog .dialog-title") as HTMLElement;
+      return {
+        frame: Object.fromEntries(frame),
+        dialogBackground: getComputedStyle(modal).backgroundColor,
+        dialogColor: getComputedStyle(modal).color,
+        dialogTitleColor: getComputedStyle(modalTitle).color,
+      };
+    }),
+  ).toEqual({
+    frame: {
+      ".topbar": "rgb(20, 32, 43)",
+      ".sidebar": "rgb(20, 32, 43)",
+      ".statusbar": "rgb(20, 32, 43)",
+    },
+    dialogBackground: "rgb(255, 255, 255)",
+    dialogColor: "rgb(20, 32, 43)",
+    dialogTitleColor: "rgb(10, 20, 29)",
+  });
+  expect(
+    await page.evaluate(() => {
+      const probe = document.createElement("button");
+      probe.className = "btn btn-primary";
+      probe.textContent = "PROBE";
+      document.body.appendChild(probe);
+      const styles = getComputedStyle(probe);
+      const colors = { background: styles.backgroundColor, color: styles.color };
+      probe.remove();
+      return colors;
+    }),
+  ).toEqual({ background: "rgb(232, 93, 31)", color: "rgb(20, 32, 43)" });
 
   await dialog.getByRole("button", { name: "DARK", exact: true }).click();
   expect(await readTokens(page, tokens)).toEqual({
-    "--screen": "#141c24",
-    "--screen-deep": "#0d141b",
-    "--screen-soft": "#1d2833",
-    "--ink": "#e3ebf2",
+    "--screen": "#121b24",
+    "--screen-deep": "#0b1219",
+    "--screen-soft": "#1b2734",
+    "--ink": "#f2eee5",
     "--ink-bright": "#ffffff",
-    "--ink-dim": "#b2c1cf",
-    "--ink-faint": "#94a7b9",
-    "--line": "#33414f",
-    "--line-strong": "#7f93a6",
-    "--reverse-bg": "#e3ebf2",
-    "--reverse-ink": "#0d141b",
-    "--primary": "#78a9ff",
-    "--primary-foreground": "#0b1622",
-    "--destructive": "#ff8389",
-    "--warning": "#f1c21b",
-    "--success": "#42be65",
-    "--info": "#3ddbd9",
-    "--priority-high": "#ff8389",
-    "--priority-medium": "#f1c21b",
-    "--priority-low": "#42be65",
-    "--ring": "#78a9ff",
-    "--chart-1": "#78a9ff",
-    "--chart-2": "#f1c21b",
-    "--chart-3": "#3ddbd9",
-    "--chart-4": "#ff7eb6",
-    "--chart-5": "#a56eff",
+    "--ink-dim": "#c2cad2",
+    "--ink-faint": "#9fabb6",
+    "--line": "#35424f",
+    "--line-strong": "#8193a2",
+    "--reverse-bg": "#f4f1ea",
+    "--reverse-ink": "#14202b",
+    "--primary": "#ff8a50",
+    "--primary-foreground": "#0b1219",
+    "--primary-text": "#ff8a50",
+    "--destructive": "#f0796c",
+    "--warning": "#e3b25c",
+    "--success": "#5bc49a",
+    "--info": "#78a9da",
+    "--priority-high": "#f0796c",
+    "--priority-medium": "#e3b25c",
+    "--priority-low": "#5bc49a",
+    "--ring": "#78a9da",
+    "--chart-1": "#6fa3d6",
+    "--chart-2": "#4fbb93",
+    "--chart-3": "#dfa94e",
+    "--chart-4": "#ee7468",
+    "--chart-5": "#ff8f5c",
+    "--chrome-bg": "#0e1720",
+    "--chrome-ink": "#f4f1ea",
+    "--chrome-ink-dim": "#c2ccd6",
+    "--chrome-ink-faint": "#9eabb8",
+    "--chrome-line": "#33414f",
+    "--chrome-line-strong": "#6b7a88",
+    "--chrome-hover-bg": "#ff8a50",
+    "--chrome-hover-ink": "#0b1219",
     "--glow": "none",
     "--scanline": "transparent",
-    "--backdrop": "rgba(2, 8, 14, 0.68)",
+    "--backdrop": "rgba(4, 8, 12, 0.68)",
   });
   await expect
     .poll(() =>
@@ -299,7 +363,44 @@ test("MERIDIAN resolves the documented tokens in light and dark modes", async ({
         .first()
         .evaluate((element) => getComputedStyle(element).fill),
     )
-    .toBe("rgb(120, 169, 255)");
+    .toBe("rgb(111, 163, 214)");
+  expect(
+    await page.evaluate(() => {
+      const frame = [".topbar", ".sidebar", ".statusbar"].map((selector) => [
+        selector,
+        getComputedStyle(document.querySelector(selector) as Element).backgroundColor,
+      ]);
+      const modal = document.querySelector("dialog.dialog") as HTMLElement;
+      const modalTitle = document.querySelector("dialog.dialog .dialog-title") as HTMLElement;
+      return {
+        frame: Object.fromEntries(frame),
+        dialogBackground: getComputedStyle(modal).backgroundColor,
+        dialogColor: getComputedStyle(modal).color,
+        dialogTitleColor: getComputedStyle(modalTitle).color,
+      };
+    }),
+  ).toEqual({
+    frame: {
+      ".topbar": "rgb(14, 23, 32)",
+      ".sidebar": "rgb(14, 23, 32)",
+      ".statusbar": "rgb(14, 23, 32)",
+    },
+    dialogBackground: "rgb(27, 39, 52)",
+    dialogColor: "rgb(242, 238, 229)",
+    dialogTitleColor: "rgb(255, 255, 255)",
+  });
+  expect(
+    await page.evaluate(() => {
+      const probe = document.createElement("button");
+      probe.className = "btn btn-primary";
+      probe.textContent = "PROBE";
+      document.body.appendChild(probe);
+      const styles = getComputedStyle(probe);
+      const colors = { background: styles.backgroundColor, color: styles.color };
+      probe.remove();
+      return colors;
+    }),
+  ).toEqual({ background: "rgb(255, 138, 80)", color: "rgb(11, 18, 25)" });
 });
 
 test("Gruvbox refinements update action borders, meta ink and chart hues in light and dark", async ({

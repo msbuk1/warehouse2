@@ -328,80 +328,164 @@
   --backdrop: rgba(0, 0, 0, 0.66);
 }
 
-/* Meridian light — corporate navy/slate on cool paper */
+/* Meridian light — warm paper, navy chrome, orange accent */
 [data-theme="meridian"] {
   color-scheme: light;
 
-  --screen: #edf0f3;
-  --screen-deep: #dfe4e9;
-  --screen-soft: #f8fafb;
-  --ink: #1b2938;
-  --ink-bright: #0a1622;
-  --ink-dim: #41566a;
-  --ink-faint: #50647a;
-  --line: #c3ced8;
-  --line-strong: #64798d;
-  --reverse-bg: #143a63;
+  --screen: #f4f1ea;
+  --screen-deep: #ece7dc;
+  --screen-soft: #ffffff;
+  --ink: #14202b;
+  --ink-bright: #0a141d;
+  --ink-dim: #4f5a64;
+  --ink-faint: #5c6670;
+  --line: #d8d2c4;
+  --line-strong: #7c7669;
+  --reverse-bg: #14202b;
   --reverse-ink: #ffffff;
 
-  --chart-1: #0854a0;
-  --chart-2: #007d79;
-  --chart-3: #a15c00;
-  --chart-4: #b21d38;
-  --chart-5: #6929c4;
+  --chart-1: #2e5e8c;
+  --chart-2: #1f7a5c;
+  --chart-3: #a86d1a;
+  --chart-4: #c0392b;
+  --chart-5: #d45719;
 
-  --primary: #0854a0;
-  --primary-foreground: #ffffff;
-  --destructive: #bb0000;
-  --warning: #7a591a;
-  --success: #216e1f;
-  --info: #00687d;
-  --priority-high: #bb0000;
-  --priority-medium: #7a591a;
-  --priority-low: #216e1f;
-  --ring: #0a6ed1;
+  --primary: #e85d1f;
+  --primary-foreground: #14202b;
+  --primary-text: #ad4510;
+  --destructive: #b53327;
+  --warning: #8f5a13;
+  --success: #1b6e53;
+  --info: #2e5e8c;
+  --priority-high: #b53327;
+  --priority-medium: #8f5a13;
+  --priority-low: #1b6e53;
+  --ring: #2e5e8c;
+
+  --chrome-bg: #14202b;
+  --chrome-ink: #f4f1ea;
+  --chrome-ink-dim: #c2ccd6;
+  --chrome-ink-faint: #9eabb8;
+  --chrome-line: #33414f;
+  --chrome-line-strong: #6b7a88;
+  --chrome-hover-bg: #e85d1f;
+  --chrome-hover-ink: #14202b;
 
   --glow: none;
   --scanline: transparent;
-  --backdrop: rgba(11, 27, 43, 0.45);
+  --backdrop: rgba(11, 18, 25, 0.45);
 }
 
-/* Meridian dark — slate-navy surfaces with Carbon Blue 40 primary */
+/* Meridian dark — deep navy paper, navy chrome, bright orange accent */
 [data-theme="meridian"].dark {
   color-scheme: dark;
 
-  --screen: #141c24;
-  --screen-deep: #0d141b;
-  --screen-soft: #1d2833;
-  --ink: #e3ebf2;
+  --screen: #121b24;
+  --screen-deep: #0b1219;
+  --screen-soft: #1b2734;
+  --ink: #f2eee5;
   --ink-bright: #ffffff;
-  --ink-dim: #b2c1cf;
-  --ink-faint: #94a7b9;
-  --line: #33414f;
-  --line-strong: #7f93a6;
-  --reverse-bg: #e3ebf2;
-  --reverse-ink: #0d141b;
+  --ink-dim: #c2cad2;
+  --ink-faint: #9fabb6;
+  --line: #35424f;
+  --line-strong: #8193a2;
+  --reverse-bg: #f4f1ea;
+  --reverse-ink: #14202b;
 
-  --chart-1: #78a9ff;
-  --chart-2: #f1c21b;
-  --chart-3: #3ddbd9;
-  --chart-4: #ff7eb6;
-  --chart-5: #a56eff;
+  --chart-1: #6fa3d6;
+  --chart-2: #4fbb93;
+  --chart-3: #dfa94e;
+  --chart-4: #ee7468;
+  --chart-5: #ff8f5c;
 
-  --primary: #78a9ff;
-  --primary-foreground: #0b1622;
-  --destructive: #ff8389;
-  --warning: #f1c21b;
-  --success: #42be65;
-  --info: #3ddbd9;
-  --priority-high: #ff8389;
-  --priority-medium: #f1c21b;
-  --priority-low: #42be65;
-  --ring: #78a9ff;
+  --primary: #ff8a50;
+  --primary-foreground: #0b1219;
+  --primary-text: #ff8a50;
+  --destructive: #f0796c;
+  --warning: #e3b25c;
+  --success: #5bc49a;
+  --info: #78a9da;
+  --priority-high: #f0796c;
+  --priority-medium: #e3b25c;
+  --priority-low: #5bc49a;
+  --ring: #78a9da;
+
+  --chrome-bg: #0e1720;
+  --chrome-ink: #f4f1ea;
+  --chrome-ink-dim: #c2ccd6;
+  --chrome-ink-faint: #9eabb8;
+  --chrome-line: #33414f;
+  --chrome-line-strong: #6b7a88;
+  --chrome-hover-bg: #ff8a50;
+  --chrome-hover-ink: #0b1219;
 
   --glow: none;
   --scanline: transparent;
-  --backdrop: rgba(2, 8, 14, 0.68);
+  --backdrop: rgba(4, 8, 12, 0.68);
+}
+
+/* Meridian navy chrome: the app frame stays dark navy in both modes. The
+   dialogs live in the topbar DOM subtree, so reset the chrome token
+   overrides on them to keep modal surfaces on the Meridian paper/ink tokens. */
+[data-theme="meridian"] .topbar,
+[data-theme="meridian"] .sidebar,
+[data-theme="meridian"] .statusbar {
+  background: var(--chrome-bg);
+  color: var(--chrome-ink);
+  scrollbar-color: var(--chrome-line-strong) var(--chrome-bg);
+  --ink: var(--chrome-ink);
+  --ink-bright: #ffffff;
+  --ink-dim: var(--chrome-ink-dim);
+  --ink-faint: var(--chrome-ink-faint);
+  --line: var(--chrome-line);
+  --line-strong: var(--chrome-line-strong);
+  --reverse-bg: var(--chrome-hover-bg);
+  --reverse-ink: var(--chrome-hover-ink);
+}
+
+[data-theme="meridian"] .topbar dialog {
+  --ink: #14202b;
+  --ink-bright: #0a141d;
+  --ink-dim: #4f5a64;
+  --ink-faint: #5c6670;
+  --line: #d8d2c4;
+  --line-strong: #7c7669;
+  --reverse-bg: #14202b;
+  --reverse-ink: #ffffff;
+}
+
+[data-theme="meridian"].dark .topbar dialog {
+  --ink: #f2eee5;
+  --ink-bright: #ffffff;
+  --ink-dim: #c2cad2;
+  --ink-faint: #9fabb6;
+  --line: #35424f;
+  --line-strong: #8193a2;
+  --reverse-bg: #f4f1ea;
+  --reverse-ink: #14202b;
+}
+
+/* Dark chrome hover fills are bright orange, so the hover control borders
+   switch to the dark hover ink instead of the pale chrome ink (>=3:1). */
+[data-theme="meridian"].dark .topbar .theme-trigger:hover,
+[data-theme="meridian"].dark .topbar .menu-toggle:hover,
+[data-theme="meridian"].dark .sidebar-head .btn:hover {
+  border-color: var(--reverse-ink);
+}
+
+[data-theme="meridian"].dark .sidebar .nav-parent:hover,
+[data-theme="meridian"].dark .sidebar .nav-parent:focus-visible,
+[data-theme="meridian"].dark .sidebar a.nav-link:hover,
+[data-theme="meridian"].dark .sidebar a.nav-link:focus-visible,
+[data-theme="meridian"].dark .sidebar .nav-link.is-active {
+  border-left-color: var(--chrome-hover-ink);
+}
+
+/* Meridian light primary-foreground is navy; destructive hover fills need
+   white text on the dark red (6.06:1). Dark mode navy on #f0796c is 6.87:1. */
+[data-theme="meridian"]:not(.dark) .btn-danger:hover,
+[data-theme="meridian"]:not(.dark) .row-remove:hover {
+  color: #ffffff;
 }
 
 /* Solarized light */
@@ -1511,7 +1595,7 @@ a.nav-link:focus-visible {
 }
 
 .kpi.is-primary .kpi-value {
-  color: var(--primary);
+  color: var(--primary-text, var(--primary));
 }
 
 .kpi.is-info .kpi-value {
@@ -6005,6 +6089,7 @@ dialog.picker.price-list-add-dialog {
     --reverse-ink: #ffffff;
     --primary: #000000;
     --primary-foreground: #ffffff;
+    --primary-text: #000000;
     --destructive: #000000;
     --warning: #000000;
     --success: #000000;

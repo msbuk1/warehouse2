@@ -102,8 +102,8 @@ const THEME_CASES: ThemeCase[] = [
   {
     theme: "meridian",
     label: "MERIDIAN",
-    light: { screen: "#edf0f3", ink: "#1b2938", primary: "#0854a0" },
-    dark: { screen: "#141c24", ink: "#e3ebf2", primary: "#78a9ff" },
+    light: { screen: "#f4f1ea", ink: "#14202b", primary: "#e85d1f" },
+    dark: { screen: "#121b24", ink: "#f2eee5", primary: "#ff8a50" },
   },
   {
     theme: "solarized",

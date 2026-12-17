@@ -451,3 +451,178 @@ separation (min ΔE76 ≥21.2). All thresholds pass.
 - [S14] Material Design 3 — Color roles (attempted): https://m3.material.io/styles/color/roles (returned no content; not relied on).
 - [S15] Warehouse 2 `DESIGN.md` (Non-negotiables, Themes, Dashboard, Accessibility) and `frontend/src/styles/globals.css` lines 255–329 (Gruvbox blocks), 1120–1225 (buttons), 1387–1457 (KPI), 4200–4290 (charts).
 - [S16] W3C WCAG 2.2 — Contrast Minimum / relative luminance formula: https://www.w3.org/TR/WCAG22/#contrast-minimum ; Machado, Oliveira & Fernandes (2009), *A Physiologically-based Model for Simulation of Color Vision Deficiency*, IEEE TVCG 15(6):1291–1298 (simulation matrices used for indicative CVD ΔE screening).
+
+---
+
+## Addendum (2026-12-17) — MERIDIAN warm-paper palette applied
+
+**Status:** applied on `main` (not committed). This addendum supersedes the MERIDIAN hexes shipped from §2.1;
+§2.1 stays as the original research record. Touched only `frontend/src/styles/globals.css`,
+`frontend/e2e/theme.spec.ts`, `frontend/e2e/shell.spec.ts`, `DESIGN.md` and this addendum.
+
+**Requested palette:** `--bg:#F4F1EA; --surface:#FFFFFF; --chrome:#14202B; --ink:#14202B;
+--muted:#5C6670; --border:#D8D2C4; --accent:#E85D1F; --blue:#2E5E8C; --green:#1F7A5C;
+--amber:#B7791F; --red:#C0392B;`
+
+All ratios below use the same WCAG 2.x relative-luminance formula and **column order
+`screen / screen-deep / screen-soft`** as the rest of this document (`DESIGN.md`'s accent matrix
+lists `screen / screen-soft / screen-deep`).
+
+### A.1 Mapping from the requested palette
+
+| Requested input | Role in MERIDIAN | Applied light | Applied dark | Notes |
+|---|---|---|---|---|
+| `--bg` `#F4F1EA` | `--screen` | `#f4f1ea` | `#121b24` (derived) | Warm paper in light; deep navy paper derived for dark |
+| `--surface` `#FFFFFF` | `--screen-soft` | `#ffffff` | `#1b2734` (derived) | Raised panels; `--screen-deep` derived as `#ece7dc` light / `#0b1219` dark |
+| `--chrome` `#14202B` | `--reverse-bg`, `--chrome-bg` | `#14202b` | `#0e1720` (chrome) / `#f4f1ea` (`reverse-bg`) | Dark chrome `#0e1720` sits between dark `screen` and `screen-deep` |
+| `--ink` `#14202B` | `--ink`, `--primary-foreground` | `#14202b` | `#f2eee5` (derived ink) / `#0b1219` (`primary-foreground`) | Warm off-white ink ramp derived for dark |
+| `--muted` `#5C6670` | `--ink-faint` | `#5c6670` | `#9fabb6` (derived) | Light `ink-dim #4f5a64` is a darker intermediate step |
+| `--border` `#D8D2C4` | `--line` | `#d8d2c4` | `#35424f` (derived) | Hairline dividers only; control borders use derived `line-strong` |
+| `--accent` `#E85D1F` | `--primary` fill, chrome hover | `#e85d1f` | `#ff8a50` (derived lighter) | Text-safe `primary-text` and chart-5 are derived variants |
+| `--blue` `#2E5E8C` | `--info`, `--ring`, `--chart-1` | `#2e5e8c` | `#78a9da` (info/ring) / `#6fa3d6` (chart-1) | Light passes text 4.5 and outline 3 as-is |
+| `--green` `#1F7A5C` | `--success`, `--priority-low`, `--chart-2` | chart-2 `#1f7a5c`; success `#1b6e53` | `#5bc49a` success / `#4fbb93` chart-2 | Source green fails 4.5 as light text on `screen-deep` |
+| `--amber` `#B7791F` | `--warning`, `--priority-medium`, `--chart-3` | warning `#8f5a13`; chart-3 `#a86d1a` | `#e3b25c` warning / `#dfa94e` chart-3 | Source amber fails 4.5 as text and 3 on `screen-deep` as a chart |
+| `--red` `#C0392B` | `--destructive`, `--priority-high`, `--chart-4` | chart-4 `#c0392b`; destructive `#b53327` | `#f0796c` destructive / `#ee7468` chart-4 | Source red fails 4.5 as text on `screen-deep`; passes 3 as a chart |
+
+### A.2 Applied MERIDIAN tokens (light + derived matching dark)
+
+| Token | Light | Dark | Token | Light | Dark |
+|---|---|---|---|---|---|
+| `screen` | `#f4f1ea` | `#121b24` | `primary` | `#e85d1f` | `#ff8a50` |
+| `screen-deep` | `#ece7dc` | `#0b1219` | `primary-foreground` | `#14202b` | `#0b1219` |
+| `screen-soft` | `#ffffff` | `#1b2734` | `primary-text` | `#ad4510` | `#ff8a50` |
+| `ink` | `#14202b` | `#f2eee5` | `destructive` | `#b53327` | `#f0796c` |
+| `ink-bright` | `#0a141d` | `#ffffff` | `warning` | `#8f5a13` | `#e3b25c` |
+| `ink-dim` | `#4f5a64` | `#c2cad2` | `success` | `#1b6e53` | `#5bc49a` |
+| `ink-faint` | `#5c6670` | `#9fabb6` | `info` | `#2e5e8c` | `#78a9da` |
+| `line` | `#d8d2c4` | `#35424f` | `priority-high` | `#b53327` | `#f0796c` |
+| `line-strong` | `#7c7669` | `#8193a2` | `priority-medium` | `#8f5a13` | `#e3b25c` |
+| `reverse-bg` | `#14202b` | `#f4f1ea` | `priority-low` | `#1b6e53` | `#5bc49a` |
+| `reverse-ink` | `#ffffff` | `#14202b` | `ring` | `#2e5e8c` | `#78a9da` |
+| `chart-1` | `#2e5e8c` | `#6fa3d6` | `chart-4` | `#c0392b` | `#ee7468` |
+| `chart-2` | `#1f7a5c` | `#4fbb93` | `chart-5` | `#d45719` | `#ff8f5c` |
+| `chart-3` | `#a86d1a` | `#dfa94e` | `glow` / `scanline` | `none` / `transparent` | `none` / `transparent` |
+| `backdrop` | `rgba(11, 18, 25, 0.45)` | `rgba(4, 8, 12, 0.68)` | | | |
+
+**Chrome tokens** (scoped overrides on `[data-theme="meridian"] .topbar, .sidebar, .statusbar`; all
+other themes are untouched):
+
+| Token | Light | Dark | Token | Light | Dark |
+|---|---|---|---|---|---|
+| `chrome-bg` | `#14202b` | `#0e1720` | `chrome-line` | `#33414f` | `#33414f` |
+| `chrome-ink` | `#f4f1ea` | `#f4f1ea` | `chrome-line-strong` | `#6b7a88` | `#6b7a88` |
+| `chrome-ink-dim` | `#c2ccd6` | `#c2ccd6` | `chrome-hover-bg` | `#e85d1f` | `#ff8a50` |
+| `chrome-ink-faint` | `#9eabb8` | `#9eabb8` | `chrome-hover-ink` | `#14202b` | `#0b1219` |
+
+Local overrides map `--ink → chrome-ink`, `--ink-bright → #ffffff`, `--ink-dim → chrome-ink-dim`,
+`--ink-faint → chrome-ink-faint`, `--line → chrome-line`, `--line-strong → chrome-line-strong`,
+`--reverse-bg → chrome-hover-bg`, `--reverse-ink → chrome-hover-ink`, with
+`background: var(--chrome-bg)` and a matching `scrollbar-color`.
+
+### A.3 Derived variants, rationale and special overrides
+
+- **Primary fill vs primary text.** The requested accent `#e85d1f` is exact as the vivid primary fill
+  (pair with navy `#14202b` foreground = **4.73:1**). As *text* it measures only 3.09 / 2.83 / 3.49 on
+  the light surfaces, so text roles such as `.kpi.is-primary .kpi-value` use a new
+  `--primary-text` token: `#ad4510` light (5.12 / 4.68 / 5.78), `#ff8a50` dark (7.45 / 8.08 / 6.49).
+  The global rule is `color: var(--primary-text, var(--primary))` so other themes keep their existing
+  fallback. Dark primary fill `#ff8a50` with `#0b1219` foreground = **8.08:1**.
+- **Text-safe state accents.** The requested source accents fail 4.5:1 as text on at least one light
+  surface: red `#c0392b` 4.82 / 4.41 / 5.44; amber `#b7791f` 3.23 / 2.95 / 3.64; green `#1f7a5c`
+  4.66 / 4.26 / 5.25. Derived variants: destructive/priority-high `#b53327` (5.37 / 4.91 / 6.06),
+  warning/priority-medium `#8f5a13` (5.11 / 4.68 / 5.77), success/priority-low `#1b6e53`
+  (5.47 / 5.01 / 6.17). Blue `#2e5e8c` passes unchanged as info/ring (6.01 / 5.50 / 6.78).
+- **Dark accents.** All dark accent text tokens are derived lighter so every accent clears 4.5:1 on
+  all three dark surfaces (lowest dark accent = destructive on `screen-soft` 5.52:1).
+- **Borders and ring.** User border `#d8d2c4` is the hairline `line`; `line-strong #7c7669` (light)
+  and `#8193a2` (dark) clear ≥3:1 on every surface. `ring` is the exact user blue `#2e5e8c` light
+  and derived `#78a9da` dark.
+- **Charts.** Light keeps user blue `#2e5e8c`, green `#1f7a5c` and red `#c0392b` exact; amber and
+  accent are darkened so all five clear ≥3:1 on `screen-deep` too (raw amber is 2.95 and raw accent
+  2.83 there): chart-3 `#a86d1a` 3.82 / 3.50 / 4.31, chart-5 `#d45719` 3.60 / 3.29 / 4.06. Dark
+  charts are the lighter derived set (`#6fa3d6 #4fbb93 #dfa94e #ee7468 #ff8f5c`), all ≥5.29:1.
+- **Danger hover override.** `.btn-danger:hover` and `.row-remove:hover` globally use
+  `color: var(--primary-foreground)` over `background: var(--destructive)`. With light
+  `primary-foreground #14202b` on dark red `#b53327` that would fail, so Meridian light scopes
+  `color: #ffffff` on both rules (white on `#b53327` = **6.06:1**). Dark `#0b1219` on `#f0796c`
+  = **6.87:1** passes unchanged.
+- **Chrome treatment.** Light chrome background is the user `#14202b`; dark chrome background is
+  `#0e1720` because `#14202b` sits almost on top of dark `screen #121b24`. `chrome-line-strong
+  #6b7a88` is the control-border value that clears 3:1 on both chrome backgrounds; `chrome-line
+  #33414f` is hairline/divider only (1.58 / 1.73). Light hover fill `#e85d1f` uses hover ink
+  `#14202b` (4.73:1); dark hover fill `#ff8a50` uses hover ink `#0b1219` (8.08:1).
+  Because the theme and session dialogs are DOM children of `.topbar` and native `<dialog>` still
+  inherits custom properties from its DOM parent, `[data-theme="meridian"] .topbar dialog` resets the
+  chrome overrides back to the Meridian paper/ink tokens in both modes. On dark chrome the bright
+  `#ff8a50` hover fill would leave pale `#f4f1ea` hover borders at only 2.07:1, so dark-mode hover
+  borders on `.theme-trigger`, `.menu-toggle`, the sidebar close button and active/hover nav links
+  switch to `#0b1219` (8.08:1); light `#f4f1ea` on `#e85d1f` is 3.09:1 and stays as-is. The print
+  token block also pins `--primary-text: #000000` to keep print output monochrome.
+
+### A.4 Measured contrast — applied MERIDIAN (`screen / screen-deep / screen-soft`)
+
+| Token / pair | Light | Dark |
+|---|---|---|
+| `ink` | 14.64 / 13.40 / 16.52 | 15.01 / 16.27 / 13.08 |
+| `ink-bright` | 16.46 / 15.06 / 18.57 | 17.38 / 18.84 / 15.15 |
+| `ink-dim` | 6.25 / 5.72 / 7.05 | 10.49 / 11.37 / 9.14 |
+| `ink-faint` | 5.19 / 4.74 / 5.85 | 7.43 / 8.05 / 6.47 |
+| `destructive` / `priority-high` | 5.37 / 4.91 / 6.06 | 6.34 / 6.87 / 5.52 |
+| `warning` / `priority-medium` | 5.11 / 4.68 / 5.77 | 8.93 / 9.68 / 7.78 |
+| `success` / `priority-low` | 5.47 / 5.01 / 6.17 | 8.12 / 8.80 / 7.07 |
+| `info` | 6.01 / 5.50 / 6.78 | 7.03 / 7.61 / 6.12 |
+| `primary-text` | 5.12 / 4.68 / 5.78 | 7.45 / 8.08 / 6.49 |
+| `primary` fill vs surface (not text) | 3.09 / 2.83 / 3.49 | 7.45 / 8.08 / 6.49 |
+| `line-strong` | 4.00 / 3.66 / 4.51 | 5.49 / 5.95 / 4.78 |
+| `ring` | 6.01 / 5.50 / 6.78 | 7.03 / 7.61 / 6.12 |
+| primary pair (`primary`/`primary-foreground`) | **4.73** | **8.08** |
+| `reverse-ink` on `reverse-bg` | 16.52 | 14.64 |
+| danger hover (`#ffffff` / `#0b1219` on `destructive`) | 6.06 | 6.87 |
+
+**Chrome measured pairs (on `chrome-bg`):**
+
+| Pair | Light (`#14202b`) | Dark (`#0e1720`) |
+|---|---|---|
+| `chrome-ink` `#f4f1ea` | 14.64 | 16.02 |
+| `chrome-ink-dim` `#c2ccd6` | 10.15 | 11.10 |
+| `chrome-ink-faint` `#9eabb8` | 7.06 | 7.72 |
+| brand / cursor `#ffffff` | 16.52 | 18.07 |
+| `chrome-line-strong` `#6b7a88` (control borders) | 3.75 | 4.10 |
+| `chrome-line` `#33414f` (hairline only) | 1.58 | 1.73 |
+| `chrome-hover-ink` on `chrome-hover-bg` | 4.73 (`#14202b` on `#e85d1f`) | 8.08 (`#0b1219` on `#ff8a50`) |
+| hover control border on `chrome-hover-bg` | 3.09 (`#f4f1ea` on `#e85d1f`) | 8.08 (`#0b1219` on `#ff8a50`) |
+
+**Charts:**
+
+| Chart | Light contrast (screen/deep/soft) | Dark contrast (screen/deep/soft) |
+|---|---|---|
+| `chart-1` | 6.01 / 5.50 / 6.78 | 6.53 / 7.07 / 5.69 |
+| `chart-2` | 4.66 / 4.26 / 5.25 | 7.34 / 7.95 / 6.39 |
+| `chart-3` | 3.82 / 3.50 / 4.31 | 8.21 / 8.90 / 7.16 |
+| `chart-4` | 4.82 / 4.41 / 5.44 | 6.07 / 6.58 / 5.29 |
+| `chart-5` | 3.60 / 3.29 / 4.06 | 7.73 / 8.37 / 6.73 |
+
+Pairwise normal-vision CIE76 ΔE76 (light / dark): 1–2 51.81 / 56.51; 1–3 84.78 / 86.06;
+1–4 88.04 / 77.83; 1–5 99.50 / 87.16; 2–3 66.62 / 66.42; 2–4 91.92 / 88.61; 2–5 93.49 / 85.77;
+3–4 38.60 / 44.17; 3–5 29.97 / 28.79; 4–5 19.79 / 19.72. **Minimum pairwise ΔE76: 19.79 light
+(chart-4 vs chart-5), 19.72 dark (chart-4 vs chart-5).**
+
+**Result: every DESIGN.md threshold passes** — lowest text 4.74:1 (`ink-faint` light on
+`screen-deep`), accent text ≥4.68:1, `line-strong` ≥3.66:1, ring ≥5.50:1, primary pair 4.73/8.08,
+charts ≥3.29:1, chart pairwise ΔE76 ≥19.72, chrome ink ≥7.06:1, chrome control border ≥3.75:1.
+
+### A.5 Verification notes and deviations
+
+- Re-verified with a standalone WCAG script; Playwright coverage lives in
+  `frontend/e2e/theme.spec.ts` (exact light/dark token assertions including `--primary-text` and the
+  chrome tokens, chart fill, computed chrome backgrounds, dialog surface reset, primary button pair)
+  and `frontend/e2e/shell.spec.ts` (MERIDIAN light/dark screen/ink/primary samples).
+- One number in the hand-off differs from the measured value: light `info`/`ring` `#2e5e8c` on
+  `screen-deep` `#ece7dc` is **5.50:1**, not 5.40:1; the token was kept unchanged and the measured
+  value is used here and in `DESIGN.md`.
+- Light `info` in `DESIGN.md`'s info sentence now reads in the matrix order (`screen / screen-soft /
+  screen-deep`): 6.01 / 6.78 / 5.50 light and 7.03 / 6.12 / 7.61 dark.
+- Dark chrome background chosen as `#0e1720` (not `#14202b`); `chrome-line-strong #6b7a88` chosen
+  for ≥3:1; dialog token reset, dark hover-border override and chrome scrollbar colour were added
+  beyond the minimum brief to keep dialogs and hover states legible.
+- No backend, OpenAPI or other theme files were touched.
