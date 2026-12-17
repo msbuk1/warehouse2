@@ -134,7 +134,7 @@ export function PaymentRunListPage({ canRun }: PaymentRunListPageProps) {
       <PageHeader
         title="PAYMENT RUNS"
         subtitle="PURCHASE TO PAY · REVIEWED BATCHES WITH BACS OUTPUT"
-        breadcrumbs={[{ label: "PURCHASING" }, { label: "PAYMENT RUNS" }]}
+        breadcrumbs={[{ label: "BANKING" }, { label: "PAYMENT RUNS" }]}
         actions={
           canRun ? (
             <Link className="btn btn-primary" to="/purchasing/payment-runs/new">

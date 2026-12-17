@@ -13,6 +13,8 @@ import { useToast } from "@/components/ui/toast";
 import {
   compareDecimalStrings,
   formatMoneyGBP,
+  normalizeDecimal,
+  normalizeMoney2dp,
   sumDecimalStrings,
 } from "@/features/ledger/format";
 import type { PartyCreditOut } from "@/features/purchasing/payment-api";
@@ -93,14 +95,31 @@ export function ApplyCustomerCreditDialog({
   );
 
   const defaultOldestAmount = (() => {
-    if (applyInvoicesQuery.isPending) {
+    if (applyInvoicesQuery.isPending || applyInvoicesQuery.isError) {
       return "";
     }
+    // Compare the raw server decimal strings (often 4dp) before converting
+    // the cap into the 2dp value accepted by the money-amount inputs.
     const cap =
       compareDecimalStrings(credit.remaining_amount, totalOpenAr) <= 0
         ? credit.remaining_amount
         : totalOpenAr;
-    return compareDecimalStrings(cap, "0") > 0 ? cap : "";
+    if (compareDecimalStrings(cap, "0") <= 0) {
+      return "";
+    }
+    let normalized = normalizeMoney2dp(cap);
+    if (compareDecimalStrings(normalized, cap) > 0) {
+      // Half-cent rounding must never prefill above the credit or open AR cap.
+      normalized = normalizeDecimal(cap, 2);
+    }
+    if (
+      !isValidMoneyAmount(normalized) ||
+      compareDecimalStrings(normalized, credit.remaining_amount) > 0 ||
+      compareDecimalStrings(normalized, totalOpenAr) > 0
+    ) {
+      return "";
+    }
+    return normalized;
   })();
   const oldestAmount = oldestAmountEdited
     ? oldestAmountInput
@@ -184,10 +203,10 @@ export function ApplyCustomerCreditDialog({
       );
       setOldestResult(applied);
       showToast(
-        `CREDIT APPLIED. ${formatMoneyGBP(applied.amount_applied)} SETTLED ${applied.applications.length} INVOICE${applied.applications.length === 1 ? "" : "S"}.`,
+        `CASH ALLOCATED. ${formatMoneyGBP(applied.amount_applied)} SETTLED ${applied.applications.length} INVOICE${applied.applications.length === 1 ? "" : "S"}.`,
       );
     } catch (error) {
-      setApplyError(apiErrorMessage(error, "THE CREDIT COULD NOT BE APPLIED."));
+      setApplyError(apiErrorMessage(error, "THE CASH COULD NOT BE ALLOCATED."));
     } finally {
       setApplyBusy(false);
     }
@@ -205,12 +224,12 @@ export function ApplyCustomerCreditDialog({
         amount: applyAmount.trim(),
       });
       showToast(
-        `CREDIT APPLIED. ${formatMoneyGBP(applyAmount.trim())} SETTLED THE INVOICE.`,
+        `CASH ALLOCATED. ${formatMoneyGBP(applyAmount.trim())} SETTLED THE INVOICE.`,
       );
       setApplyBusy(false);
       onClose();
     } catch (error) {
-      setApplyError(apiErrorMessage(error, "THE CREDIT COULD NOT BE APPLIED."));
+      setApplyError(apiErrorMessage(error, "THE CASH COULD NOT BE ALLOCATED."));
       setApplyBusy(false);
     }
   };
@@ -229,21 +248,21 @@ export function ApplyCustomerCreditDialog({
     >
       <div className="dialog-head">
         <div className="dialog-head-main">
-          <span className="dialog-eyebrow">APPLY CREDIT</span>
+          <span className="dialog-eyebrow">ALLOCATE CASH</span>
           <h2 id={applyTitleId} className="dialog-title">
-            APPLY CUSTOMER CREDIT
+            ALLOCATE CUSTOMER CASH
           </h2>
           <p className="dialog-sub">
             {formatMoneyGBP(credit.remaining_amount)} REMAINING ·{" "}
-            {formatMoneyGBP(credit.applied_amount)} ALREADY APPLIED
+            {formatMoneyGBP(credit.applied_amount)} ALREADY ALLOCATED
           </p>
           <p className="dialog-sub">
-            SETTLES OPEN INVOICES FROM THIS CREDIT ROW. NO JOURNAL POSTS — THE
-            MONEY ARRIVED WHEN THE CREDIT WAS CREATED.
+            SETTLES OPEN INVOICES FROM THIS CASH ON ACCOUNT. NO JOURNAL POSTS
+            — THE CASH ARRIVED WHEN THE RECEIPT WAS POSTED.
           </p>
         </div>
         <IconButton
-          label="Close apply credit dialog"
+          label="Close allocate cash dialog"
           size="sm"
           onClick={() => {
             if (!applyBusy) {
@@ -266,7 +285,7 @@ export function ApplyCustomerCreditDialog({
         ) : null}
         <dl className="apply-credit-summary" data-testid="apply-credit-balance">
           <div>
-            <dt>CREDIT BALANCE TO ALLOCATE</dt>
+            <dt>CASH ON ACCOUNT TO ALLOCATE</dt>
             <dd data-testid="apply-credit-credit-balance">
               {formatMoneyGBP(credit.remaining_amount)}
             </dd>
@@ -289,10 +308,10 @@ export function ApplyCustomerCreditDialog({
               className="doc-summary-note"
               data-testid="apply-credit-result-summary"
             >
-              APPLIED {formatMoneyGBP(oldestResult.amount_applied)} ACROSS{" "}
+              ALLOCATED {formatMoneyGBP(oldestResult.amount_applied)} ACROSS{" "}
               {oldestResult.applications.length} INVOICE
               {oldestResult.applications.length === 1 ? "" : "S"} · REMAINING
-              CREDIT {formatMoneyGBP(oldestResult.remaining_amount)}.
+              CASH {formatMoneyGBP(oldestResult.remaining_amount)}.
             </p>
             {compareDecimalStrings(
               oldestResult.amount_requested,
@@ -306,7 +325,7 @@ export function ApplyCustomerCreditDialog({
                     oldestResult.amount_applied,
                   ),
                 )}{" "}
-                REMAINS AS CREDIT.
+                REMAINS AS CASH ON ACCOUNT.
               </p>
             ) : null}
             {oldestResult.applications.length > 0 ? (
@@ -331,7 +350,7 @@ export function ApplyCustomerCreditDialog({
         ) : (
           <>
             <SegmentedControl
-              label="Apply credit mode"
+              label="Cash allocation mode"
               options={[
                 { value: "oldest", label: "OLDEST FIRST" },
                 { value: "manual", label: "MANUAL INVOICE" },
@@ -346,16 +365,17 @@ export function ApplyCustomerCreditDialog({
             {mode === "oldest" ? (
               <>
                 <p className="field-hint">
-                  APPLIES TO OPEN INVOICES IN DOCUMENT DATE ORDER, THEN INVOICE
-                  NUMBER. ANY EXCESS OVER OPEN INVOICES REMAINS AS CREDIT.
+                  ALLOCATES TO OPEN INVOICES IN DOCUMENT DATE ORDER, THEN
+                  INVOICE NUMBER. ANY EXCESS OVER OPEN INVOICES REMAINS AS CASH
+                  ON ACCOUNT.
                 </p>
                 <div className="field">
                   <label htmlFor={oldestAmountId}>
-                    AMOUNT TO APPLY (OLDEST FIRST) *
+                    AMOUNT TO ALLOCATE (OLDEST FIRST) *
                   </label>
                   <Input
                     id={oldestAmountId}
-                    aria-label="Amount to apply oldest first"
+                    aria-label="Amount to allocate oldest first"
                     data-testid="apply-credit-oldest-first-amount"
                     inputMode="decimal"
                     style={{ textAlign: "right" }}
@@ -381,13 +401,13 @@ export function ApplyCustomerCreditDialog({
                     </p>
                   ) : oldestOverCredit ? (
                     <p className="field-error">
-                      [!] ABOVE THIS CREDIT ROW&apos;S REMAINING{" "}
+                      [!] ABOVE THE CASH ON ACCOUNT{" "}
                       {formatMoneyGBP(credit.remaining_amount)}
                     </p>
                   ) : oldestOverOpenAr ? (
                     <p className="field-hint" data-testid="apply-credit-excess-hint">
-                      CREDIT BALANCE {formatMoneyGBP(credit.remaining_amount)} ·
-                      REMAINING AFTER APPLY{" "}
+                      CASH ON ACCOUNT {formatMoneyGBP(credit.remaining_amount)} ·
+                      REMAINING AFTER ALLOCATION{" "}
                       {remainingAfterOldest
                         ? formatMoneyGBP(remainingAfterOldest)
                         : "—"}{" "}
@@ -395,12 +415,12 @@ export function ApplyCustomerCreditDialog({
                       {formatMoneyGBP(
                         subtractDecimal(oldestAmount.trim(), totalOpenAr),
                       )}{" "}
-                      (HELD AS CREDIT)
+                      (HELD AS CASH ON ACCOUNT)
                     </p>
                   ) : (
                     <p className="field-hint">
-                      CREDIT BALANCE {formatMoneyGBP(credit.remaining_amount)} ·
-                      REMAINING AFTER APPLY{" "}
+                      CASH ON ACCOUNT {formatMoneyGBP(credit.remaining_amount)} ·
+                      REMAINING AFTER ALLOCATION{" "}
                       <span data-testid="apply-credit-remaining-after">
                         {remainingAfterOldest
                           ? formatMoneyGBP(remainingAfterOldest)
@@ -442,7 +462,7 @@ export function ApplyCustomerCreditDialog({
                               OPEN {formatMoneyGBP(invoice.open_balance)}
                             </span>
                             <strong>
-                              APPLY {formatMoneyGBP(planned)}
+                              ALLOCATE {formatMoneyGBP(planned)}
                             </strong>
                           </span>
                         </li>
@@ -502,10 +522,10 @@ export function ApplyCustomerCreditDialog({
                   ) : null}
                 </div>
                 <div className="field">
-                  <label htmlFor={applyAmountId}>AMOUNT TO APPLY *</label>
+                  <label htmlFor={applyAmountId}>AMOUNT TO ALLOCATE *</label>
                   <Input
                     id={applyAmountId}
-                    aria-label="Amount to apply"
+                    aria-label="Amount to allocate"
                     data-testid="apply-credit-manual-amount"
                     inputMode="decimal"
                     style={{ textAlign: "right" }}
@@ -529,7 +549,7 @@ export function ApplyCustomerCreditDialog({
                     </p>
                   ) : applyOverCredit ? (
                     <p className="field-error">
-                      [!] ABOVE THIS CREDIT ROW&apos;S REMAINING{" "}
+                      [!] ABOVE THE CASH ON ACCOUNT{" "}
                       {formatMoneyGBP(credit.remaining_amount)}
                     </p>
                   ) : applyOverBalance ? (
@@ -539,8 +559,9 @@ export function ApplyCustomerCreditDialog({
                     </p>
                   ) : (
                     <p className="field-hint">
-                      CREDIT BALANCE {formatMoneyGBP(credit.remaining_amount)} ·
-                      BOUNDED BY THIS CREDIT ROW AND THE INVOICE OPEN BALANCE
+                      CASH ON ACCOUNT {formatMoneyGBP(credit.remaining_amount)} ·
+                      BOUNDED BY THE CASH ON ACCOUNT AND THE INVOICE OPEN
+                      BALANCE
                     </p>
                   )}
                 </div>
@@ -574,7 +595,7 @@ export function ApplyCustomerCreditDialog({
                 disabled={!canSubmitOldest}
                 onClick={() => void handleApplyOldestFirst()}
               >
-                {applyBusy ? "[ APPLYING ... ]" : "[ APPLY OLDEST FIRST ]"}
+                {applyBusy ? "[ ALLOCATING ... ]" : "[ ALLOCATE OLDEST FIRST ]"}
               </Button>
             ) : (
               <Button
@@ -583,7 +604,7 @@ export function ApplyCustomerCreditDialog({
                 disabled={!canApplySubmit}
                 onClick={() => void handleApplyConfirm()}
               >
-                {applyBusy ? "[ APPLYING ... ]" : "[ APPLY CREDIT ]"}
+                {applyBusy ? "[ ALLOCATING ... ]" : "[ ALLOCATE CASH ]"}
               </Button>
             )}
           </>

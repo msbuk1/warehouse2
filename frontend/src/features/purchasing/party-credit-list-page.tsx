@@ -179,13 +179,13 @@ export function PartyCreditListPage({ canApply }: PartyCreditListPageProps) {
         amount: applyAmount.trim(),
       });
       showToast(
-        `CREDIT APPLIED. ${formatMoneyGBP(applyAmount.trim())} SETTLED ${
+        `CASH ALLOCATED. ${formatMoneyGBP(applyAmount.trim())} SETTLED ${
           outcome.data.purchase_invoice_id === applyInvoiceId ? "THE INVOICE" : "AN INVOICE"
         }.`,
       );
       setApplyCredit(null);
     } catch (error) {
-      setApplyError(apiErrorMessage(error, "THE CREDIT COULD NOT BE APPLIED."));
+      setApplyError(apiErrorMessage(error, "THE CASH COULD NOT BE ALLOCATED."));
     } finally {
       setApplyBusy(false);
     }
@@ -213,7 +213,7 @@ export function PartyCreditListPage({ canApply }: PartyCreditListPageProps) {
     },
     {
       key: "applied",
-      header: "APPLIED",
+      header: "ALLOCATED",
       numeric: true,
       render: (row) => formatMoneyGBP(row.applied_amount),
     },
@@ -256,9 +256,9 @@ export function PartyCreditListPage({ canApply }: PartyCreditListPageProps) {
             type="button"
             className="row-action"
             onClick={() => openApply(row)}
-            aria-label={`Apply credit of ${formatMoneyGBP(row.remaining_amount)}`}
+            aria-label={`Allocate cash of ${formatMoneyGBP(row.remaining_amount)}`}
           >
-            [ APPLY ]
+            [ ALLOCATE ]
           </button>
         ) : (
           "—"
@@ -271,19 +271,19 @@ export function PartyCreditListPage({ canApply }: PartyCreditListPageProps) {
   return (
     <>
       <PageHeader
-        title="SUPPLIER CREDITS"
-        subtitle="PURCHASE TO PAY · MONEY HELD ON SUPPLIER ACCOUNT UNTIL APPLIED"
-        breadcrumbs={[{ label: "PURCHASING" }, { label: "SUPPLIER CREDITS" }]}
+        title="SUPPLIER CASH ALLOCATION"
+        subtitle="PURCHASE TO PAY · CASH HELD ON SUPPLIER ACCOUNT UNTIL ALLOCATED"
+        breadcrumbs={[{ label: "BANKING" }, { label: "SUPPLIER CASH ALLOCATION" }]}
       />
       <Panel aria-labelledby="credit-list-title">
         <PanelHead
-          title="SUPPLIER CREDIT BALANCES"
+          title="SUPPLIER CASH ON ACCOUNT"
           id="credit-list-title"
           meta={query.data ? `${query.data.pagination.total} RECORDS` : "LOADING"}
         />
         <form
           className="filter-bar"
-          aria-label="Supplier credit filters"
+          aria-label="Supplier cash allocation filters"
           onSubmit={(event) => {
             event.preventDefault();
             setPage(1);
@@ -311,7 +311,7 @@ export function PartyCreditListPage({ canApply }: PartyCreditListPageProps) {
             <label htmlFor="credit-list-status">STATUS</label>
             <Select
               id="credit-list-status"
-              aria-label="Credit status"
+              aria-label="Cash on account status"
               value={statusInput}
               onChange={(event) => setStatusInput(event.target.value)}
             >
@@ -339,14 +339,14 @@ export function PartyCreditListPage({ canApply }: PartyCreditListPageProps) {
         </form>
         {query.isPending ? (
           <div className="empty-state">
-            <strong>LOADING SUPPLIER CREDITS</strong>
-            READING CREDIT HELD ON SUPPLIER ACCOUNTS.
+            <strong>LOADING SUPPLIER CASH ALLOCATION</strong>
+            READING CASH HELD ON SUPPLIER ACCOUNTS.
           </div>
         ) : query.isError ? (
           <PanelBody>
             <div className="error-state" role="alert">
               [!]{" "}
-              {apiErrorMessage(query.error, "THE SUPPLIER CREDIT LIST COULD NOT BE LOADED.")}
+              {apiErrorMessage(query.error, "THE SUPPLIER CASH ALLOCATION COULD NOT BE LOADED.")}
             </div>
             <div className="form-actions">
               <Button onClick={() => void query.refetch()}>[ RETRY ]</Button>
@@ -362,12 +362,12 @@ export function PartyCreditListPage({ canApply }: PartyCreditListPageProps) {
             columns={columns}
             rows={query.data.data}
             getRowKey={(row) => row.id}
-            caption="Supplier credit held on account, with held, applied and remaining amounts, origin payment and status."
-            emptyTitle={filterActive ? "NO MATCHING CREDITS" : "NO SUPPLIER CREDITS"}
+            caption="Supplier cash held on account, with held, allocated and remaining amounts, origin payment and status."
+            emptyTitle={filterActive ? "NO MATCHING CASH ON ACCOUNT" : "NO CASH ON ACCOUNT"}
             emptyMessage={
               filterActive
                 ? "NO MATCHES FOR THE CURRENT FILTERS."
-                : "UNALLOCATED PAYMENT REMAINDERS APPEAR HERE AS HELD CREDIT."
+                : "UNALLOCATED PAYMENT REMAINDERS APPEAR HERE AS CASH ON ACCOUNT."
             }
           />
         )}
@@ -378,7 +378,7 @@ export function PartyCreditListPage({ canApply }: PartyCreditListPageProps) {
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="SUPPLIER CREDITS"
+              unit="SUPPLIER CASH BALANCES"
             />
           </PanelFoot>
         ) : null}
@@ -397,22 +397,23 @@ export function PartyCreditListPage({ canApply }: PartyCreditListPageProps) {
       >
         <div className="dialog-head">
           <div className="dialog-head-main">
-            <span className="dialog-eyebrow">APPLY CREDIT</span>
+            <span className="dialog-eyebrow">ALLOCATE CASH</span>
             <h2 id={applyTitleId} className="dialog-title">
-              APPLY SUPPLIER CREDIT
+              ALLOCATE SUPPLIER CASH
             </h2>
             <p className="dialog-sub">
               {applyCredit
-                ? `${formatMoneyGBP(applyCredit.remaining_amount)} REMAINING · ${formatMoneyGBP(applyCredit.applied_amount)} ALREADY APPLIED`
+                ? `${formatMoneyGBP(applyCredit.remaining_amount)} REMAINING · ${formatMoneyGBP(applyCredit.applied_amount)} ALREADY ALLOCATED`
                 : ""}
             </p>
             <p className="dialog-sub">
-              SETTLES THE CHOSEN OPEN INVOICE FROM THIS CREDIT ROW. NO JOURNAL
-              POSTS — THE MONEY LEFT THE BANK WHEN THE CREDIT WAS CREATED.
+              SETTLES THE CHOSEN OPEN INVOICE FROM THIS CASH ON ACCOUNT. NO
+              JOURNAL POSTS — THE CASH LEFT THE BANK WHEN THE PAYMENT WAS
+              POSTED.
             </p>
           </div>
           <IconButton
-            label="Close apply credit dialog"
+            label="Close allocate cash dialog"
             size="sm"
             onClick={() => {
               if (!applyBusy) setApplyCredit(null);
@@ -466,10 +467,10 @@ export function PartyCreditListPage({ canApply }: PartyCreditListPageProps) {
             ) : null}
           </div>
           <div className="field">
-            <label htmlFor={applyAmountId}>AMOUNT TO APPLY *</label>
+            <label htmlFor={applyAmountId}>AMOUNT TO ALLOCATE *</label>
             <Input
               id={applyAmountId}
-              aria-label="Amount to apply"
+              aria-label="Amount to allocate"
               inputMode="decimal"
               style={{ textAlign: "right" }}
               value={applyAmount}
@@ -488,7 +489,7 @@ export function PartyCreditListPage({ canApply }: PartyCreditListPageProps) {
               <p className="field-error">[ ! ] AMOUNT MUST BE &gt; 0 WITH AT MOST 2 DECIMALS</p>
             ) : applyOverCredit ? (
               <p className="field-error">
-                [!] ABOVE THIS CREDIT ROW&apos;S REMAINING{" "}
+                [!] ABOVE THE CASH ON ACCOUNT{" "}
                 {formatMoneyGBP(applyCredit?.remaining_amount ?? "0")}
               </p>
             ) : applyOverBalance ? (
@@ -497,7 +498,7 @@ export function PartyCreditListPage({ canApply }: PartyCreditListPageProps) {
               </p>
             ) : (
               <p className="field-hint">
-                BOUNDED BY THIS CREDIT ROW AND THE INVOICE OPEN BALANCE
+                BOUNDED BY THE CASH ON ACCOUNT AND THE INVOICE OPEN BALANCE
               </p>
             )}
           </div>
@@ -517,7 +518,7 @@ export function PartyCreditListPage({ canApply }: PartyCreditListPageProps) {
             disabled={!canApplySubmit}
             onClick={() => void handleApplyConfirm()}
           >
-            {applyBusy ? "[ APPLYING ... ]" : "[ APPLY CREDIT ]"}
+            {applyBusy ? "[ ALLOCATING ... ]" : "[ ALLOCATE CASH ]"}
           </Button>
         </div>
       </Dialog>

@@ -371,7 +371,7 @@ export function PaymentEntryPage({ canCreate }: PaymentEntryPageProps) {
         title="NEW SUPPLIER PAYMENT"
         subtitle="POSTS ON ENTRY · DR AP / CR BANK, ALLOCATIONS SETTLE INVOICES"
         breadcrumbs={[
-          { label: "PURCHASING" },
+          { label: "BANKING" },
           { label: "SUPPLIER PAYMENTS", to: "/purchasing/supplier-payments" },
           { label: "NEW PAYMENT" },
         ]}

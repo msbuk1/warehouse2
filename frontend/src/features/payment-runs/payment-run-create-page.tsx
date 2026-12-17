@@ -108,7 +108,7 @@ export function PaymentRunCreatePage({ canRun }: PaymentRunCreatePageProps) {
         title="NEW PAYMENT RUN"
         subtitle="PROPOSES DUE INVOICES AS AT THE RUN DATE · NO PAYMENT POSTS UNTIL CONFIRMED"
         breadcrumbs={[
-          { label: "PURCHASING" },
+          { label: "BANKING" },
           { label: "PAYMENT RUNS", to: "/purchasing/payment-runs" },
           { label: "NEW RUN" },
         ]}

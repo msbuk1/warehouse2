@@ -594,9 +594,9 @@ export function ReconciliationPage({ canRun, canFinalise }: ReconciliationPagePr
     <>
       <PageHeader
         documentRail
-        title="RECONCILIATION"
+        title="BANK RECONCILIATION"
         subtitle="MATCH BANK LINES TO POSTED JOURNALS · FINALISE LOCKS THE SESSION"
-        breadcrumbs={[{ label: "FINANCE" }, { label: "RECONCILIATION" }]}
+        breadcrumbs={[{ label: "BANKING" }, { label: "BANK RECONCILIATION" }]}
         actions={
           <>
             <span className="doc-status-line">

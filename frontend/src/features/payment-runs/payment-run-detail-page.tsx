@@ -359,7 +359,7 @@ export function PaymentRunDetailPage({
           title="PAYMENT RUN"
           subtitle="LOADING PAYMENT RUN"
           breadcrumbs={[
-            { label: "PURCHASING" },
+            { label: "BANKING" },
             { label: "PAYMENT RUNS", to: "/purchasing/payment-runs" },
             { label: "DOCUMENT" },
           ]}
@@ -379,7 +379,7 @@ export function PaymentRunDetailPage({
           title="PAYMENT RUN"
           subtitle="THE PAYMENT RUN COULD NOT BE LOADED"
           breadcrumbs={[
-            { label: "PURCHASING" },
+            { label: "BANKING" },
             { label: "PAYMENT RUNS", to: "/purchasing/payment-runs" },
             { label: "DOCUMENT" },
           ]}
@@ -503,7 +503,7 @@ export function PaymentRunDetailPage({
           `${run.payment_count} PAYMENTS`,
         ].join(" · ")}
         breadcrumbs={[
-          { label: "PURCHASING" },
+          { label: "BANKING" },
           { label: "PAYMENT RUNS", to: "/purchasing/payment-runs" },
           { label: run.document_number },
         ]}

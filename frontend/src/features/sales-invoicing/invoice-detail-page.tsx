@@ -16,7 +16,7 @@ import { useToast } from "@/components/ui/toast";
 import { shipmentQueryOptions } from "@/features/fulfilment/queries";
 import { formatQuantity, formatTimestamp } from "@/features/inventory/format";
 import { allAccountsQueryOptions, journalQueryOptions } from "@/features/ledger/queries";
-import { formatMoneyGBP } from "@/features/ledger/format";
+import { formatMoneyGBP, normalizeMoney2dp } from "@/features/ledger/format";
 import { paymentMethodsQueryOptions } from "@/features/partners/queries";
 import {
   paymentQueryOptions,
@@ -229,7 +229,10 @@ export function InvoiceDetailPage({
 
   const openWriteoff = () => {
     if (!invoice) return;
-    setWoAmount(invoice.open_balance);
+    const normalizedOpenBalance = normalizeMoney2dp(invoice.open_balance);
+    setWoAmount(
+      isValidMoneyAmount(normalizedOpenBalance) ? normalizedOpenBalance : "",
+    );
     setWoCode("");
     setWoText("");
     setWoError(null);

@@ -137,7 +137,7 @@ export function PaymentDetailPage({ paymentId, canReverse }: PaymentDetailPagePr
           title="SUPPLIER PAYMENT"
           subtitle="LOADING SUPPLIER PAYMENT"
           breadcrumbs={[
-            { label: "PURCHASING" },
+            { label: "BANKING" },
             { label: "SUPPLIER PAYMENTS", to: "/purchasing/supplier-payments" },
             { label: "DOCUMENT" },
           ]}
@@ -157,7 +157,7 @@ export function PaymentDetailPage({ paymentId, canReverse }: PaymentDetailPagePr
           title="SUPPLIER PAYMENT"
           subtitle="THE SUPPLIER PAYMENT COULD NOT BE LOADED"
           breadcrumbs={[
-            { label: "PURCHASING" },
+            { label: "BANKING" },
             { label: "SUPPLIER PAYMENTS", to: "/purchasing/supplier-payments" },
             { label: "DOCUMENT" },
           ]}
@@ -256,7 +256,7 @@ export function PaymentDetailPage({ paymentId, canReverse }: PaymentDetailPagePr
           method ? `${method.code} · ${method.name}` : "—",
         ].join(" · ")}
         breadcrumbs={[
-          { label: "PURCHASING" },
+          { label: "BANKING" },
           { label: "SUPPLIER PAYMENTS", to: "/purchasing/supplier-payments" },
           { label: payment.document_number },
         ]}
@@ -358,7 +358,7 @@ export function PaymentDetailPage({ paymentId, canReverse }: PaymentDetailPagePr
                   {formatMoneyGBP(payment.unallocated_amount)} IS HELD AS
                   SUPPLIER CREDIT ON THIS ACCOUNT.{" "}
                   <Link className="row-link" to="/purchasing/supplier-credits">
-                    [ VIEW SUPPLIER CREDITS ]
+                    [ VIEW SUPPLIER CASH ALLOCATION ]
                   </Link>
                 </p>
               </PanelBody>

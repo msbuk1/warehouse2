@@ -91,7 +91,7 @@ export function CustomerCreditListPage({ canApply }: CustomerCreditListPageProps
     },
     {
       key: "applied",
-      header: "APPLIED",
+      header: "ALLOCATED",
       numeric: true,
       render: (row) => formatMoneyGBP(row.applied_amount),
     },
@@ -134,9 +134,9 @@ export function CustomerCreditListPage({ canApply }: CustomerCreditListPageProps
             type="button"
             className="row-action"
             onClick={() => setApplyCredit(row)}
-            aria-label={`Apply credit of ${formatMoneyGBP(row.remaining_amount)}`}
+            aria-label={`Allocate cash of ${formatMoneyGBP(row.remaining_amount)}`}
           >
-            [ APPLY TO INVOICE ]
+            [ ALLOCATE TO INVOICE ]
           </button>
         ) : (
           "—"
@@ -149,19 +149,19 @@ export function CustomerCreditListPage({ canApply }: CustomerCreditListPageProps
   return (
     <>
       <PageHeader
-        title="CUSTOMER CREDITS"
-        subtitle="ORDER TO CASH · RECONCILE UNALLOCATED RECEIPT CASH OR CREDIT-NOTE EXCESS AGAINST OPEN INVOICES"
-        breadcrumbs={[{ label: "SALES" }, { label: "CUSTOMER CREDITS" }]}
+        title="CUSTOMER CASH ALLOCATION"
+        subtitle="ORDER TO CASH · ALLOCATE UNALLOCATED RECEIPT CASH OR CREDIT-NOTE EXCESS AGAINST OPEN INVOICES"
+        breadcrumbs={[{ label: "BANKING" }, { label: "CUSTOMER CASH ALLOCATION" }]}
       />
       <Panel aria-labelledby="customer-credit-list-title">
         <PanelHead
-          title="CUSTOMER CREDIT BALANCES"
+          title="CUSTOMER CASH ON ACCOUNT"
           id="customer-credit-list-title"
           meta={query.data ? `${query.data.pagination.total} RECORDS` : "LOADING"}
         />
         <form
           className="filter-bar"
-          aria-label="Customer credit filters"
+          aria-label="Customer cash allocation filters"
           onSubmit={(event) => {
             event.preventDefault();
             setPage(1);
@@ -189,7 +189,7 @@ export function CustomerCreditListPage({ canApply }: CustomerCreditListPageProps
             <label htmlFor="customer-credit-list-status">STATUS</label>
             <Select
               id="customer-credit-list-status"
-              aria-label="Credit status"
+              aria-label="Cash on account status"
               value={statusInput}
               onChange={(event) => setStatusInput(event.target.value)}
             >
@@ -217,13 +217,13 @@ export function CustomerCreditListPage({ canApply }: CustomerCreditListPageProps
         </form>
         {query.isPending ? (
           <div className="empty-state">
-            <strong>LOADING CUSTOMER CREDITS</strong>
-            READING CREDIT HELD ON CUSTOMER ACCOUNTS.
+            <strong>LOADING CUSTOMER CASH ALLOCATION</strong>
+            READING CASH HELD ON CUSTOMER ACCOUNTS.
           </div>
         ) : query.isError ? (
           <PanelBody>
             <div className="error-state" role="alert">
-              [!] {apiErrorMessage(query.error, "THE CUSTOMER CREDIT LIST COULD NOT BE LOADED.")}
+              [!] {apiErrorMessage(query.error, "THE CUSTOMER CASH ALLOCATION COULD NOT BE LOADED.")}
             </div>
             <div className="form-actions">
               <Button onClick={() => void query.refetch()}>[ RETRY ]</Button>
@@ -239,12 +239,12 @@ export function CustomerCreditListPage({ canApply }: CustomerCreditListPageProps
             columns={columns}
             rows={query.data.data}
             getRowKey={(row) => row.id}
-            caption="Customer credit held on account, with held, applied and remaining amounts, origin and status."
-            emptyTitle={filterActive ? "NO MATCHING CREDITS" : "NO CUSTOMER CREDITS"}
+            caption="Customer cash held on account, with held, allocated and remaining amounts, origin and status."
+            emptyTitle={filterActive ? "NO MATCHING CASH ON ACCOUNT" : "NO CASH ON ACCOUNT"}
             emptyMessage={
               filterActive
                 ? "NO MATCHES FOR THE CURRENT FILTERS."
-                : "UNALLOCATED RECEIPT REMAINDERS AND CREDIT-NOTE EXCESS APPEAR HERE AS HELD CREDIT."
+                : "UNALLOCATED RECEIPT REMAINDERS AND CREDIT-NOTE EXCESS APPEAR HERE AS CASH ON ACCOUNT."
             }
           />
         )}
@@ -255,7 +255,7 @@ export function CustomerCreditListPage({ canApply }: CustomerCreditListPageProps
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="CUSTOMER CREDITS"
+              unit="CUSTOMER CASH BALANCES"
             />
           </PanelFoot>
         ) : null}

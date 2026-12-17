@@ -1535,23 +1535,23 @@ test("credit-sourced allocation line draws on a named held credit row", async ({
 test("apply-credit flow settles an invoice from held credit", async ({ page }) => {
   const state = await setup(page);
   await page.goto("/purchasing/supplier-credits");
-  await expect(page.getByRole("heading", { name: "SUPPLIER CREDITS" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "SUPPLIER CASH ALLOCATION" })).toBeVisible();
   await expect(page.getByText("PAY-20261211-001")).toBeVisible();
 
-  await page.getByRole("button", { name: /Apply credit of/ }).click();
+  await page.getByRole("button", { name: /Allocate cash of/ }).click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog.getByRole("heading", { name: "APPLY SUPPLIER CREDIT" })).toBeVisible();
+  await expect(dialog.getByRole("heading", { name: "ALLOCATE SUPPLIER CASH" })).toBeVisible();
   const invoiceSelect = dialog.locator("select").first();
   await invoiceSelect.selectOption(INV_1_ID);
   await expect(page.getByTestId("apply-credit-open-balance")).toContainText("£120.00");
   const amountInput = dialog.locator("input").first();
   await amountInput.fill("60");
-  // £60 exceeds the £50 credit row.
-  await expect(page.getByRole("button", { name: "[ APPLY CREDIT ]" })).toBeDisabled();
+  // £60 exceeds the £50 cash on account.
+  await expect(page.getByRole("button", { name: "[ ALLOCATE CASH ]" })).toBeDisabled();
   await amountInput.fill("50");
-  await dialog.getByRole("button", { name: "[ APPLY CREDIT ]" }).click();
+  await dialog.getByRole("button", { name: "[ ALLOCATE CASH ]" }).click();
 
-  await expect(page.getByText(/CREDIT APPLIED/)).toBeVisible();
+  await expect(page.getByText(/CASH ALLOCATED/)).toBeVisible();
   expect(state.creditApplyBodies[0]).toMatchObject({
     purchase_invoice_id: INV_1_ID,
     amount: "50",

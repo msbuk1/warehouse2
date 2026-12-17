@@ -154,7 +154,7 @@ export function ReceiptListPage({ canCreate }: ReceiptListPageProps) {
       <PageHeader
         title="CUSTOMER RECEIPTS"
         subtitle="ORDER TO CASH · MONEY IN FROM CUSTOMERS WITH ALLOCATIONS"
-        breadcrumbs={[{ label: "SALES" }, { label: "CUSTOMER RECEIPTS" }]}
+        breadcrumbs={[{ label: "BANKING" }, { label: "CUSTOMER RECEIPTS" }]}
         actions={
           canCreate ? (
             <Link className="btn btn-primary" to="/sales/customer-receipts/new">

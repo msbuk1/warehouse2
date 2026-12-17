@@ -14,6 +14,8 @@ import {
   compareDecimalStrings,
   formatMoneyGBP,
   isPositiveDecimal,
+  normalizeDecimal,
+  normalizeMoney2dp,
   sumDecimalStrings,
   todayISODate,
 } from "@/features/ledger/format";
@@ -310,11 +312,18 @@ export function ReceiptEntryPage({ canPost }: ReceiptEntryPageProps) {
       if (compareDecimalStrings(remaining, "0") <= 0) {
         break;
       }
-      const amountToApply =
+      const rawAmountToApply =
         compareDecimalStrings(remaining, invoice.open_balance) >= 0
           ? invoice.open_balance
           : remaining;
-      if (compareDecimalStrings(amountToApply, "0") <= 0) {
+      let amountToApply = normalizeMoney2dp(rawAmountToApply);
+      if (compareDecimalStrings(amountToApply, rawAmountToApply) > 0) {
+        amountToApply = normalizeDecimal(rawAmountToApply, 2);
+      }
+      if (
+        !isValidMoneyAmount(amountToApply) ||
+        compareDecimalStrings(amountToApply, invoice.open_balance) > 0
+      ) {
         continue;
       }
       nextDrafts[invoice.id] = {
@@ -369,7 +378,7 @@ export function ReceiptEntryPage({ canPost }: ReceiptEntryPageProps) {
         title="NEW CUSTOMER RECEIPT"
         subtitle="POSTS ON ENTRY · DR BANK / CR AR, ALLOCATIONS SETTLE INVOICES"
         breadcrumbs={[
-          { label: "SALES" },
+          { label: "BANKING" },
           { label: "CUSTOMER RECEIPTS", to: "/sales/customer-receipts" },
           { label: "NEW RECEIPT" },
         ]}

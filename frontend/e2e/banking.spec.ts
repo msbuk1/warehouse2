@@ -682,7 +682,7 @@ async function setup(page: Page, permissions: string[] = FULL_PERMISSIONS) {
 
 async function openReconSession(page: Page) {
   await page.goto("/finance/reconciliation");
-  await expect(page.getByRole("heading", { name: "RECONCILIATION", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "BANK RECONCILIATION", exact: true })).toBeVisible();
   await page.getByTestId("recon-bank-select").selectOption(BANK_ID);
   await page.getByTestId("recon-create-session").click();
   await expect(page.getByText("PAY-001")).toBeVisible();

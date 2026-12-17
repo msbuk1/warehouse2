@@ -282,7 +282,7 @@ export function BankAccountFormPage({
           title="EDIT BANK ACCOUNT"
           subtitle="LOADING BANK ACCOUNT RECORD"
           breadcrumbs={[
-            { label: "FINANCE" },
+            { label: "BANKING" },
             { label: "BANK ACCOUNTS", to: "/finance/bank-accounts" },
             { label: "EDIT" },
           ]}
@@ -302,7 +302,7 @@ export function BankAccountFormPage({
           title="EDIT BANK ACCOUNT"
           subtitle="THE BANK ACCOUNT COULD NOT BE LOADED"
           breadcrumbs={[
-            { label: "FINANCE" },
+            { label: "BANKING" },
             { label: "BANK ACCOUNTS", to: "/finance/bank-accounts" },
             { label: "EDIT" },
           ]}
@@ -335,7 +335,7 @@ export function BankAccountFormPage({
         title={title}
         subtitle={subtitle}
         breadcrumbs={[
-          { label: "FINANCE" },
+          { label: "BANKING" },
           { label: "BANK ACCOUNTS", to: "/finance/bank-accounts" },
           { label: title },
         ]}

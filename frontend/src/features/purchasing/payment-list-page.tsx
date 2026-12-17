@@ -174,7 +174,7 @@ export function PaymentListPage({ canCreate }: PaymentListPageProps) {
       <PageHeader
         title="SUPPLIER PAYMENTS"
         subtitle="PURCHASE TO PAY · MONEY OUT TO SUPPLIERS WITH ALLOCATIONS"
-        breadcrumbs={[{ label: "PURCHASING" }, { label: "SUPPLIER PAYMENTS" }]}
+        breadcrumbs={[{ label: "BANKING" }, { label: "SUPPLIER PAYMENTS" }]}
         actions={
           canCreate ? (
             <Link className="btn btn-primary" to="/purchasing/supplier-payments/new">

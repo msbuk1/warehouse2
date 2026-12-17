@@ -32,6 +32,8 @@ const ADMIN_PERMISSIONS = [
   "sales:order:create",
   "sales:order:approve",
   "accounting:journal:post",
+  "finance:receipt:view",
+  "finance:receipt:post",
   "reports:view",
 ];
 
@@ -378,8 +380,8 @@ test("navigation is a single-open accordion and starts closed", async ({ page })
   await openDrawerIfNeeded(page);
 
   const parents = page.locator(".nav-parent");
-  await expect(parents).toHaveCount(9);
-  for (let index = 0; index < 9; index += 1) {
+  await expect(parents).toHaveCount(10);
+  for (let index = 0; index < 10; index += 1) {
     await expect(parents.nth(index)).toHaveAttribute("aria-expanded", "false");
   }
 
@@ -500,6 +502,129 @@ test("navigation is a single-open accordion and starts closed", async ({ page })
   await expect(
     page.locator("#nav-panel-inventory .nav-link.is-stub"),
   ).toHaveCount(0);
+
+  expect(errors).toEqual([]);
+});
+
+test("Banking navigation groups money-movement screens and highlights the active group", async ({
+  page,
+}) => {
+  const errors = watchConsole(page);
+  const emptyPage = JSON.stringify({
+    data: [],
+    pagination: { page: 1, page_size: 20, total: 0, pages: 0 },
+  });
+  await page.route("**/api/v1/payments**", async (route) => {
+    if (route.request().method() === "GET") {
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: emptyPage,
+      });
+    }
+    return route.fallback();
+  });
+  await page.route("**/api/v1/customers**", async (route) => {
+    if (route.request().method() === "GET") {
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: emptyPage,
+      });
+    }
+    return route.fallback();
+  });
+  await page.route("**/api/v1/payment-methods**", async (route) => {
+    if (route.request().method() === "GET") {
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: emptyPage,
+      });
+    }
+    return route.fallback();
+  });
+
+  await page.goto("/");
+  await openDrawerIfNeeded(page);
+
+  await expect(page.locator(".nav-parent-label")).toHaveText([
+    "Overview",
+    "Inventory",
+    "Master Data",
+    "Purchasing",
+    "Sales",
+    "Banking",
+    "Planning",
+    "Finance",
+    "Ledger Setup",
+    "System",
+  ]);
+
+  const banking = page.getByRole("button", { name: "BANKING" });
+  await banking.click();
+  await expect(banking).toHaveAttribute("aria-expanded", "true");
+  const bankingPanel = page.locator("#nav-panel-banking");
+  await expect(bankingPanel).toBeVisible();
+
+  const bankingItems: [string, string][] = [
+    ["Bank Accounts", "/finance/bank-accounts"],
+    ["Bank Reconciliation", "/finance/reconciliation"],
+    ["Customer Receipts", "/sales/customer-receipts"],
+    ["Customer Cash Allocation", "/sales/customer-credits"],
+    ["Supplier Payments", "/purchasing/supplier-payments"],
+    ["Supplier Cash Allocation", "/purchasing/supplier-credits"],
+    ["Payment Runs", "/purchasing/payment-runs"],
+  ];
+  await expect(bankingPanel.locator(".nav-link")).toHaveText(
+    bankingItems.map(([label]) => label),
+  );
+  for (const [label, href] of bankingItems) {
+    await expect(
+      bankingPanel.getByRole("link", { name: label, exact: true }),
+    ).toHaveAttribute("href", href);
+  }
+
+  const movedItemsByGroup: Record<string, string[]> = {
+    "ledger-setup": ["Bank Accounts"],
+    finance: ["Reconciliation"],
+    sales: ["Customer Receipts", "Customer Cash Allocation"],
+    purchasing: ["Supplier Payments", "Supplier Cash Allocation", "Payment Runs"],
+  };
+  for (const [groupKey, movedLabels] of Object.entries(movedItemsByGroup)) {
+    for (const label of movedLabels) {
+      await expect(
+        page
+          .locator(`#nav-panel-${groupKey} .nav-link`)
+          .filter({ hasText: label }),
+      ).toHaveCount(0);
+    }
+  }
+
+  await bankingPanel
+    .getByRole("link", { name: "Customer Receipts", exact: true })
+    .click();
+  await page.waitForURL(/\/sales\/customer-receipts$/);
+  await expect(
+    page.getByRole("heading", { name: "CUSTOMER RECEIPTS" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "CUSTOMER RECEIPT WORKLIST" }),
+  ).toBeVisible();
+
+  if ((page.viewportSize()?.width ?? 0) <= 980) {
+    await openDrawerIfNeeded(page);
+  }
+  const bankingActive = page.getByRole("button", { name: "BANKING" });
+  await expect(bankingActive.locator(".nav-dot")).toBeVisible();
+  if ((await bankingActive.getAttribute("aria-expanded")) !== "true") {
+    await bankingActive.click();
+  }
+  const receiptsLink = page
+    .locator("#nav-panel-banking .nav-link")
+    .filter({ hasText: "Customer Receipts" });
+  await expect(receiptsLink).toHaveClass(/is-active/);
+  await expect(receiptsLink).toHaveAttribute("aria-current", "page");
 
   expect(errors).toEqual([]);
 });

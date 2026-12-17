@@ -176,7 +176,7 @@ export function BankAccountListPage({
       <PageHeader
         title="BANK ACCOUNTS"
         subtitle="COMPANY BANK ACCOUNTS · NUMBERS MASKED WITHOUT accounting:bank:reveal"
-        breadcrumbs={[{ label: "FINANCE" }, { label: "BANK ACCOUNTS" }]}
+        breadcrumbs={[{ label: "BANKING" }, { label: "BANK ACCOUNTS" }]}
         actions={
           canEdit ? (
             <Link className="btn btn-primary" to="/finance/bank-accounts/new">

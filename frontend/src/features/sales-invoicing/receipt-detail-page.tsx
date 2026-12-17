@@ -165,7 +165,7 @@ export function ReceiptDetailPage({
         <PageHeader
           title="CUSTOMER RECEIPT"
           subtitle="LOADING CUSTOMER RECEIPT"
-          breadcrumbs={[{ label: "SALES" }, { label: "CUSTOMER RECEIPTS", to: "/sales/customer-receipts" }, { label: "DOCUMENT" }]}
+          breadcrumbs={[{ label: "BANKING" }, { label: "CUSTOMER RECEIPTS", to: "/sales/customer-receipts" }, { label: "DOCUMENT" }]}
         />
         <div className="empty-state">
           <strong>LOADING CUSTOMER RECEIPT</strong>
@@ -181,7 +181,7 @@ export function ReceiptDetailPage({
         <PageHeader
           title="CUSTOMER RECEIPT"
           subtitle="THE CUSTOMER RECEIPT COULD NOT BE LOADED"
-          breadcrumbs={[{ label: "SALES" }, { label: "CUSTOMER RECEIPTS", to: "/sales/customer-receipts" }, { label: "DOCUMENT" }]}
+          breadcrumbs={[{ label: "BANKING" }, { label: "CUSTOMER RECEIPTS", to: "/sales/customer-receipts" }, { label: "DOCUMENT" }]}
         />
         <Panel aria-labelledby="receipt-load-error-title">
           <PanelHead title="CUSTOMER RECEIPT" id="receipt-load-error-title" meta="[!]" />
@@ -262,7 +262,7 @@ export function ReceiptDetailPage({
           method ? `${method.code} · ${method.name}` : "—",
         ].join(" · ")}
         breadcrumbs={[
-          { label: "SALES" },
+          { label: "BANKING" },
           { label: "CUSTOMER RECEIPTS", to: "/sales/customer-receipts" },
           { label: payment.document_number },
         ]}
@@ -376,7 +376,7 @@ export function ReceiptDetailPage({
                     </>
                   ) : null}{" "}
                   <Link className="row-link" to="/sales/customer-credits">
-                    [ VIEW CUSTOMER CREDITS ]
+                    [ VIEW CUSTOMER CASH ALLOCATION ]
                   </Link>
                 </p>
                 {creditRow &&
