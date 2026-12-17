@@ -14,11 +14,16 @@ import { StatusPill } from "@/components/ui/status-pill";
 import { useToast } from "@/components/ui/toast";
 import {
   deactivatePriceList,
-  validityLabel,
+  priceListProductCount,
+  priceListRangeCount,
+  rangePeriodLabel,
   type PriceListOut,
 } from "./api";
 import { apiErrorMessage, isUnauthenticated } from "./errors";
-import { priceListsQueryOptions } from "./queries";
+import {
+  invalidatePriceListQueries,
+  priceListsQueryOptions,
+} from "./queries";
 
 export interface PriceListListPageProps {
   canEdit: boolean;
@@ -48,18 +53,14 @@ export function PriceListListPage({ canEdit }: PriceListListPageProps) {
       pageSize: PAGE_SIZE,
       search: applied.search || undefined,
       isActive: applied.isActive,
+      kind: "GENERAL",
     }),
   );
 
   const deactivate = useMutation({
     mutationFn: (list: PriceListOut) => deactivatePriceList(list.id),
     onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: ["pricing", "price-lists"],
-      });
-      void queryClient.invalidateQueries({
-        queryKey: ["pricing", "price-list"],
-      });
+      invalidatePriceListQueries(queryClient);
       showToast("PRICE LIST DEACTIVATED. ORDER LINES KEEP THEIR PRICES.");
       setPendingDeactivate(null);
       setDeactivateError(null);
@@ -86,24 +87,43 @@ export function PriceListListPage({ canEdit }: PriceListListPageProps) {
       ),
     },
     {
-      key: "validity",
-      header: "VALIDITY",
-      render: (row) => validityLabel(row.valid_from, row.valid_to),
-    },
-    {
-      key: "lines",
-      header: "LINES",
-      numeric: true,
-      render: (row) => `${row.lines.length}`,
-    },
-    {
-      key: "active",
+      key: "status",
       header: "STATUS",
       render: (row) => (
         <StatusPill tone={row.is_active ? "default" : "muted"}>
           {row.is_active ? "ACTIVE" : "INACTIVE"}
         </StatusPill>
       ),
+    },
+    {
+      key: "ranges",
+      header: "RANGES / PERIODS",
+      render: (row) => (
+        <div className="price-list-period-list">
+          <span className="price-list-period-count">
+            {priceListRangeCount(row)} RANGE
+            {priceListRangeCount(row) === 1 ? "" : "S"}
+          </span>
+          {row.ranges.length === 0 ? (
+            <span className="price-list-period">NO EFFECTIVE RANGES</span>
+          ) : (
+            row.ranges.map((range, index) => (
+              <span
+                key={range.id || index}
+                className="price-list-period"
+              >
+                {rangePeriodLabel(range.valid_from, range.valid_to)}
+              </span>
+            ))
+          )}
+        </div>
+      ),
+    },
+    {
+      key: "products",
+      header: "PRODUCTS",
+      numeric: true,
+      render: (row) => priceListProductCount(row),
     },
     {
       key: "actions",
@@ -140,7 +160,7 @@ export function PriceListListPage({ canEdit }: PriceListListPageProps) {
     <>
       <PageHeader
         title="PRICE LISTS"
-        subtitle="PRICE LISTS · QUANTITY BREAKS · VALIDITY"
+        subtitle="GENERAL PRICE LISTS · EFFECTIVE RANGES · BULK MAINTENANCE"
         breadcrumbs={[{ label: "SALES" }, { label: "PRICE LISTS" }]}
         actions={
           canEdit ? (
@@ -245,7 +265,7 @@ export function PriceListListPage({ canEdit }: PriceListListPageProps) {
             columns={columns}
             rows={query.data.data}
             getRowKey={(row) => row.id}
-            caption="Price lists with name, validity, line count and active status."
+            caption="General price lists with name, active status, effective ranges, product count and actions."
             emptyTitle={filterActive ? "NO MATCHING LISTS" : "NO PRICE LISTS"}
             emptyMessage={
               filterActive

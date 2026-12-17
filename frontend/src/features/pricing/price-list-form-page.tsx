@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { useFieldArray, useForm, useWatch } from "react-hook-form";
+import { useEffect, useMemo, useState } from "react";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -14,93 +14,101 @@ import { LookupField } from "@/components/ui/lookup-field";
 import { Panel, PanelBody, PanelHead } from "@/components/ui/panel";
 import { StatusPill } from "@/components/ui/status-pill";
 import { useToast } from "@/components/ui/toast";
-import { compareDecimalStrings } from "@/features/ledger/format";
-import { productsQueryOptions } from "@/features/master-data/queries";
+import { customersQueryOptions } from "@/features/partners/queries";
 import {
   createPriceList,
   deactivatePriceList,
-  namedLabel,
+  priceListCustomerLabel,
+  priceListProductCount,
+  priceListRangeCount,
+  rangePeriodLabel,
   updatePriceList,
-  type PriceListLineInput,
+  type PriceListCreateInput,
   type PriceListOut,
+  type PriceListRangeInput,
+  type PriceListUpdateInput,
 } from "./api";
-import { apiErrorMessage, isConflict } from "./errors";
+import { apiErrorMessage, conflictField, isConflict } from "./errors";
+import { customerLabel, customerPickerColumns } from "./picker-columns";
+import { PricingPreviewPanel } from "./pricing-preview-panel";
+import { PriceListTreeEditor } from "./price-list-tree-editor";
 import {
-  productLabel,
-  productPickerColumns,
-} from "./picker-columns";
-import { priceListQueryOptions } from "./queries";
+  invalidatePriceListQueries,
+  priceListQueryOptions,
+  pricingCategoriesQueryOptions,
+  pricingProductsQueryOptions,
+  pricingProductTypesQueryOptions,
+} from "./queries";
 import {
-  priceListSchema,
+  makePriceListSchema,
   type PriceListFormValues,
-  type PriceListLineFormValues,
+  type PriceListRangeFormValue,
 } from "./schemas";
+
+export type PriceListFormKind = "GENERAL" | "CUSTOMER";
 
 export interface PriceListFormPageProps {
   priceListId?: string;
   canEdit: boolean;
+  kind?: PriceListFormKind;
 }
-
-const EMPTY_LINE: PriceListLineFormValues = {
-  productId: "",
-  productDisplay: "",
-  minQty: "1",
-  unitPrice: "",
-  validFrom: "",
-  validTo: "",
-  isActive: true,
-};
 
 const EMPTY_VALUES: PriceListFormValues = {
   name: "",
-  validFrom: "",
-  validTo: "",
+  customerId: "",
   isActive: true,
-  lines: [{ ...EMPTY_LINE }],
+  ranges: [],
 };
 
-/** Lines display (and post) sorted by quantity break, lowest first. */
-function sortByMinQty<T extends { minQty: string }>(lines: readonly T[]): T[] {
-  return [...lines].sort((a, b) => compareDecimalStrings(a.minQty, b.minQty));
-}
-
-function toFormValues(list: PriceListOut): PriceListFormValues {
-  const lines = [...list.lines]
-    .sort((a, b) => compareDecimalStrings(a.min_qty, b.min_qty))
-    .map((line) => ({
-      productId: line.product_id,
-      productDisplay: namedLabel(line.product_code, line.product_name, ""),
-      minQty: line.min_qty,
-      unitPrice: line.unit_price,
-      validFrom: line.valid_from ?? "",
-      validTo: line.valid_to ?? "",
-      // The read model carries no per-line active flag; lines that came
-      // back from the server are treated as active until edited.
-      isActive: true,
-    }));
+function toFormValues(record: PriceListOut): PriceListFormValues {
   return {
-    name: list.name,
-    validFrom: list.valid_from ?? "",
-    validTo: list.valid_to ?? "",
-    isActive: list.is_active,
-    lines: lines.length > 0 ? lines : [{ ...EMPTY_LINE }],
+    name: record.name,
+    customerId: record.customer_id ?? "",
+    isActive: record.is_active,
+    ranges: record.ranges.map((range, rangeIndex) => ({
+      key: range.id || `range-${rangeIndex}`,
+      validFrom: range.valid_from ?? "",
+      validTo: range.valid_to ?? "",
+      products: range.products.map((product, productIndex) => ({
+        key: product.id || `product-${rangeIndex}-${productIndex}`,
+        productId: product.product_id,
+        productCode: product.product_code ?? "",
+        productName: product.product_name ?? "",
+        productRrp: product.product_rrp ?? "",
+        unitPrice: product.unit_price,
+        breaks: product.breaks.map((breakRow, breakIndex) => ({
+          key:
+            breakRow.id ||
+            `break-${rangeIndex}-${productIndex}-${breakIndex}`,
+          minQty: breakRow.min_qty,
+          unitPrice: breakRow.unit_price,
+        })),
+      })),
+    })),
   };
 }
 
-function toLineInputs(values: PriceListFormValues): PriceListLineInput[] {
-  return sortByMinQty(values.lines).map((line) => ({
-    product_id: line.productId,
-    min_qty: line.minQty.trim(),
-    unit_price: line.unitPrice.trim(),
-    valid_from: line.validFrom.trim() || null,
-    valid_to: line.validTo.trim() || null,
-    is_active: line.isActive,
+function toRangesInput(
+  ranges: PriceListRangeFormValue[],
+): PriceListRangeInput[] {
+  return ranges.map((range) => ({
+    valid_from: range.validFrom.trim() || null,
+    valid_to: range.validTo.trim() || null,
+    products: range.products.map((product) => ({
+      product_id: product.productId,
+      unit_price: product.unitPrice.trim(),
+      breaks: product.breaks.map((breakRow) => ({
+        min_qty: breakRow.minQty.trim(),
+        unit_price: breakRow.unitPrice.trim(),
+      })),
+    })),
   }));
 }
 
 export function PriceListFormPage({
   priceListId,
   canEdit,
+  kind = "GENERAL",
 }: PriceListFormPageProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -110,14 +118,36 @@ export function PriceListFormPage({
   const [conflictError, setConflictError] = useState<string | null>(null);
   const [deactivateOpen, setDeactivateOpen] = useState(false);
   const [deactivateError, setDeactivateError] = useState<string | null>(null);
-  const [pickerLine, setPickerLine] = useState<number | null>(null);
+  const [customerPickerOpen, setCustomerPickerOpen] = useState(false);
+
+  const idPrefix = kind === "CUSTOMER" ? "customer-price" : "price-list";
+  const listPath:
+    | "/sales/price-lists"
+    | "/sales/customer-prices" =
+    kind === "CUSTOMER" ? "/sales/customer-prices" : "/sales/price-lists";
+  const listLabel = kind === "CUSTOMER" ? "CUSTOMER PRICES" : "PRICE LISTS";
 
   const listQuery = useQuery({
     ...priceListQueryOptions(priceListId ?? ""),
     enabled: editing,
   });
-  const productsQuery = useQuery(productsQueryOptions({ pageSize: 100 }));
+  const record = listQuery.data?.data;
+  const customersQuery = useQuery({
+    ...customersQueryOptions({ pageSize: 100 }),
+    enabled: kind === "CUSTOMER" && !editing,
+  });
+  const productsQuery = useQuery(pricingProductsQueryOptions());
+  const categoriesQuery = useQuery(pricingCategoriesQueryOptions());
+  const productTypesQuery = useQuery(pricingProductTypesQueryOptions());
 
+  const schema = useMemo(
+    () =>
+      makePriceListSchema({
+        requireName: kind === "GENERAL",
+        requireCustomer: kind === "CUSTOMER" && !editing,
+      }),
+    [editing, kind],
+  );
   const {
     register,
     handleSubmit,
@@ -126,51 +156,85 @@ export function PriceListFormPage({
     control,
     formState: { errors, isDirty },
   } = useForm<PriceListFormValues>({
-    resolver: zodResolver(priceListSchema),
+    resolver: zodResolver(schema),
     defaultValues: EMPTY_VALUES,
   });
-  const { fields, append, remove } = useFieldArray({
-    control,
-    name: "lines",
-  });
-
   const isActive = useWatch({ control, name: "isActive" });
-  const watchedLines = useWatch({ control, name: "lines" }) ?? [];
-  const list = listQuery.data?.data;
+  const selectedCustomerId = useWatch({ control, name: "customerId" }) ?? "";
+  const watchedRanges = useWatch({ control, name: "ranges" }) ?? [];
 
   useEffect(() => {
-    if (!list) {
+    if (!record) {
       return;
     }
-    reset(toFormValues(list));
-  }, [reset, list]);
+    reset(toFormValues(record));
+  }, [record, reset]);
+
+  const selectedCustomer = (customersQuery.data?.data ?? []).find(
+    (customer) => customer.id === selectedCustomerId,
+  );
+  const customerDisplay =
+    kind === "CUSTOMER"
+      ? editing
+        ? record
+          ? priceListCustomerLabel(record)
+          : ""
+        : selectedCustomer
+          ? customerLabel(selectedCustomer)
+          : selectedCustomerId && customersQuery.isPending
+            ? "LOADING ..."
+            : ""
+      : "";
+
+  const products = productsQuery.data ?? [];
+  const categories = categoriesQuery.data ?? [];
+  const productTypes = productTypesQuery.data ?? [];
+  const catalogsLoading =
+    productsQuery.isPending ||
+    categoriesQuery.isPending ||
+    productTypesQuery.isPending;
+  const catalogsError = productsQuery.isError
+    ? "THE PRODUCT CATALOGUE COULD NOT BE LOADED."
+    : categoriesQuery.isError
+      ? "THE PRODUCT CATEGORIES COULD NOT BE LOADED."
+      : productTypesQuery.isError
+        ? "THE PRODUCT TYPES COULD NOT BE LOADED."
+        : null;
 
   const save = useMutation({
     mutationFn: async (values: PriceListFormValues) => {
-      const base = {
-        name: values.name,
-        valid_from: values.validFrom.trim() || null,
-        valid_to: values.validTo.trim() || null,
-        is_active: values.isActive,
-        lines: toLineInputs(values),
-      };
+      const ranges = toRangesInput(values.ranges);
       if (editing && priceListId) {
-        return updatePriceList(priceListId, base, listQuery.data?.etag);
+        const body: PriceListUpdateInput = {
+          name: values.name.trim(),
+          is_active: values.isActive,
+          ranges,
+        };
+        return updatePriceList(priceListId, body, listQuery.data?.etag);
       }
-      return createPriceList(base);
+      const body: PriceListCreateInput = {
+        name: values.name.trim() || null,
+        customer_id: kind === "CUSTOMER" ? values.customerId : null,
+        is_active: values.isActive,
+        ranges,
+      };
+      return createPriceList(body);
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: ["pricing", "price-lists"],
-      });
-      void queryClient.invalidateQueries({
-        queryKey: ["pricing", "price-list"],
-      });
-      showToast(editing ? "PRICE LIST UPDATED." : "PRICE LIST CREATED.");
-      void navigate({ to: "/sales/price-lists" });
+      invalidatePriceListQueries(queryClient);
+      showToast(
+        kind === "CUSTOMER"
+          ? editing
+            ? "CUSTOMER PRICES UPDATED."
+            : "CUSTOMER PRICES CREATED."
+          : editing
+            ? "PRICE LIST UPDATED."
+            : "PRICE LIST CREATED.",
+      );
+      void navigate({ to: listPath });
     },
     onError: (error) => {
-      if (isConflict(error)) {
+      if (isConflict(error) && conflictField(error) === null) {
         setConflictError(
           apiErrorMessage(
             error,
@@ -179,7 +243,14 @@ export function PriceListFormPage({
         );
         return;
       }
-      setFormError(apiErrorMessage(error, "THE PRICE LIST COULD NOT BE SAVED."));
+      setFormError(
+        apiErrorMessage(
+          error,
+          kind === "CUSTOMER"
+            ? "THE CUSTOMER PRICES COULD NOT BE SAVED."
+            : "THE PRICE LIST COULD NOT BE SAVED.",
+        ),
+      );
     },
   });
 
@@ -188,19 +259,26 @@ export function PriceListFormPage({
       if (!priceListId) {
         throw new Error("NO PRICE LIST SELECTED.");
       }
-      return deactivatePriceList(priceListId);
+      return deactivatePriceList(priceListId, listQuery.data?.etag);
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: ["pricing", "price-lists"],
-      });
-      showToast("PRICE LIST DEACTIVATED. ORDER LINES KEEP THEIR PRICES.");
+      invalidatePriceListQueries(queryClient);
+      showToast(
+        kind === "CUSTOMER"
+          ? "CUSTOMER PRICES DEACTIVATED. ORDER LINES KEEP THEIR PRICES."
+          : "PRICE LIST DEACTIVATED. ORDER LINES KEEP THEIR PRICES.",
+      );
       setDeactivateOpen(false);
-      void navigate({ to: "/sales/price-lists" });
+      void navigate({ to: listPath });
     },
     onError: (error) => {
       setDeactivateError(
-        apiErrorMessage(error, "THE PRICE LIST COULD NOT BE DEACTIVATED."),
+        apiErrorMessage(
+          error,
+          kind === "CUSTOMER"
+            ? "THE CUSTOMER PRICES COULD NOT BE DEACTIVATED."
+            : "THE PRICE LIST COULD NOT BE DEACTIVATED.",
+        ),
       );
     },
   });
@@ -223,33 +301,39 @@ export function PriceListFormPage({
     }
   };
 
-  const productDisplayFor = (line: PriceListLineFormValues): string => {
-    const product = (productsQuery.data?.data ?? []).find(
-      (row) => row.id === line.productId,
-    );
-    if (product) {
-      return productLabel(product);
-    }
-    if (line.productDisplay) {
-      return line.productDisplay;
-    }
-    return line.productId && productsQuery.isPending ? "LOADING ..." : "";
-  };
+  const watchedProductCount = watchedRanges.reduce(
+    (total, range) => total + range.products.length,
+    0,
+  );
 
-  const title = editing ? (list?.name ?? "EDIT PRICE LIST") : "NEW PRICE LIST";
-  const subtitle = editing
-    ? `${list?.lines.length ?? 0} LINES · QUANTITY BREAKS`
-    : "CREATE A PRICE LIST WITH QUANTITY-BREAK LINES";
+  const title = editing
+    ? record?.name ??
+      (kind === "CUSTOMER" ? "EDIT CUSTOMER PRICES" : "EDIT PRICE LIST")
+    : kind === "CUSTOMER"
+      ? "NEW CUSTOMER PRICES"
+      : "NEW PRICE LIST";
+  const subtitle =
+    editing && record
+      ? `${priceListRangeCount(record)} RANGES · ${priceListProductCount(record)} PRODUCTS${
+          kind === "CUSTOMER"
+            ? ` · ${priceListCustomerLabel(record)}`
+            : ""
+        }`
+      : kind === "CUSTOMER"
+        ? "CHOOSE A CUSTOMER, THEN BUILD EFFECTIVE RANGES AND BREAKS"
+        : "BUILD EFFECTIVE RANGES OF PRODUCTS AND QUANTITY BREAKS";
 
   if (editing && listQuery.isPending) {
     return (
       <>
         <PageHeader
-          title="EDIT PRICE LIST"
+          title={
+            kind === "CUSTOMER" ? "EDIT CUSTOMER PRICES" : "EDIT PRICE LIST"
+          }
           subtitle="LOADING PRICE LIST RECORD"
           breadcrumbs={[
             { label: "SALES" },
-            { label: "PRICE LISTS", to: "/sales/price-lists" },
+            { label: listLabel, to: listPath },
             { label: "EDIT" },
           ]}
         />
@@ -265,11 +349,13 @@ export function PriceListFormPage({
     return (
       <>
         <PageHeader
-          title="EDIT PRICE LIST"
+          title={
+            kind === "CUSTOMER" ? "EDIT CUSTOMER PRICES" : "EDIT PRICE LIST"
+          }
           subtitle="THE PRICE LIST COULD NOT BE LOADED"
           breadcrumbs={[
             { label: "SALES" },
-            { label: "PRICE LISTS", to: "/sales/price-lists" },
+            { label: listLabel, to: listPath },
             { label: "EDIT" },
           ]}
         />
@@ -285,8 +371,8 @@ export function PriceListFormPage({
             </div>
             <div className="form-actions">
               <Button onClick={() => void listQuery.refetch()}>[ RETRY ]</Button>
-              <Link className="btn" to="/sales/price-lists">
-                [ BACK TO PRICE LISTS ]
+              <Link className="btn" to={listPath}>
+                [ BACK TO {listLabel} ]
               </Link>
             </div>
           </PanelBody>
@@ -302,37 +388,48 @@ export function PriceListFormPage({
         subtitle={subtitle}
         breadcrumbs={[
           { label: "SALES" },
-          { label: "PRICE LISTS", to: "/sales/price-lists" },
+          { label: listLabel, to: listPath },
           { label: title },
         ]}
         unsaved={isDirty}
         actions={
           <>
-            <Link className="btn" to="/sales/price-lists">
+            <Link className="btn" to={listPath}>
               [ CANCEL ]
             </Link>
             {canEdit ? (
               <Button
                 variant="primary"
                 type="submit"
-                form="price-list-form"
+                form={`${idPrefix}-form`}
                 disabled={save.isPending}
               >
                 {save.isPending ? "[ SAVING ... ]" : "[ SAVE ]"}
               </Button>
             ) : (
-              <span className="cell-sub" data-testid="price-list-read-only">
+              <span
+                className="cell-sub"
+                data-testid={
+                  kind === "CUSTOMER"
+                    ? "customer-price-read-only"
+                    : "price-list-read-only"
+                }
+              >
                 READ ONLY · sales:pricing:edit REQUIRED
               </span>
             )}
           </>
         }
       />
-      <form id="price-list-form" onSubmit={onSubmit} noValidate>
+      <form id={`${idPrefix}-form`} onSubmit={onSubmit} noValidate>
         <div className="editor-layout">
           <div>
             {formError ? (
-              <div className="error-state" role="alert">
+              <div
+                className="error-state"
+                role="alert"
+                data-testid="price-list-form-error"
+              >
                 [!] {formError}
               </div>
             ) : null}
@@ -340,7 +437,11 @@ export function PriceListFormPage({
               <div
                 className="error-state"
                 role="alert"
-                data-testid="price-list-conflict"
+                data-testid={
+                  kind === "CUSTOMER"
+                    ? "customer-price-conflict"
+                    : "price-list-conflict"
+                }
               >
                 [!] {conflictError}
                 <div className="form-actions">
@@ -351,21 +452,73 @@ export function PriceListFormPage({
               </div>
             ) : null}
 
-            <section className="form-section" aria-labelledby="price-list-identity">
+            <section
+              className="form-section"
+              aria-labelledby="price-list-identity"
+            >
               <div className="form-section-head">
                 <span className="ordinal">01</span>
                 <h2 id="price-list-identity">IDENTITY</h2>
-                <span className="panel-meta">PRICE LIST MASTER</span>
+                <span className="panel-meta">
+                  {kind === "CUSTOMER"
+                    ? "CUSTOMER PRICE STRUCTURE"
+                    : "PRICE LIST MASTER"}
+                </span>
               </div>
               <div className="form-grid">
+                {kind === "CUSTOMER" ? (
+                  editing ? (
+                    <Field
+                      label="CUSTOMER"
+                      htmlFor={`${idPrefix}-customer`}
+                      hint="CUSTOMER IS FIXED ON THIS PRICE STRUCTURE"
+                    >
+                      <Input
+                        id={`${idPrefix}-customer`}
+                        data-testid="customer-price-customer-display"
+                        value={customerDisplay}
+                        readOnly
+                        disabled
+                      />
+                    </Field>
+                  ) : (
+                    <LookupField
+                      id={`${idPrefix}-customer`}
+                      label="CUSTOMER"
+                      required
+                      value={customerDisplay}
+                      placeholder="OPEN THE RECORD PICKER"
+                      hint="ONE CUSTOMER PRICE STRUCTURE PER CUSTOMER."
+                      error={errors.customerId?.message}
+                      disabled={!canEdit}
+                      onBrowse={() => setCustomerPickerOpen(true)}
+                      onClear={
+                        selectedCustomerId
+                          ? () =>
+                              setValue("customerId", "", {
+                                shouldDirty: true,
+                                shouldValidate: true,
+                              })
+                          : undefined
+                      }
+                      browseLabel="Browse customers"
+                      testId="customer-price-customer-display"
+                    />
+                  )
+                ) : null}
                 <Field
                   label="NAME"
-                  htmlFor="price-list-name"
-                  required
+                  htmlFor={`${idPrefix}-name`}
+                  required={kind === "GENERAL"}
+                  hint={
+                    kind === "CUSTOMER"
+                      ? "OPTIONAL · LEAVE BLANK TO AUTO-NAME FROM THE CUSTOMER CODE"
+                      : undefined
+                  }
                   error={errors.name?.message}
                 >
                   <Input
-                    id="price-list-name"
+                    id={`${idPrefix}-name`}
                     autoComplete="off"
                     disabled={!canEdit}
                     {...register("name")}
@@ -373,12 +526,15 @@ export function PriceListFormPage({
                 </Field>
                 <Field
                   label="ACTIVE"
-                  htmlFor="price-list-active"
+                  htmlFor={`${idPrefix}-active`}
                   hint="INACTIVE LISTS NEVER RESOLVE FOR NEW LINES"
                 >
-                  <label className="check-control" htmlFor="price-list-active">
+                  <label
+                    className="check-control"
+                    htmlFor={`${idPrefix}-active`}
+                  >
                     <input
-                      id="price-list-active"
+                      id={`${idPrefix}-active`}
                       type="checkbox"
                       disabled={!canEdit}
                       {...register("isActive")}
@@ -386,189 +542,62 @@ export function PriceListFormPage({
                     <span>{isActive ? "ON" : "OFF"}</span>
                   </label>
                 </Field>
-                <Field
-                  label="VALID FROM"
-                  htmlFor="price-list-valid-from"
-                  hint="LEAVE BLANK FOR NO START BOUND"
-                  error={errors.validFrom?.message}
-                >
-                  <Input
-                    id="price-list-valid-from"
-                    type="date"
-                    disabled={!canEdit}
-                    {...register("validFrom")}
-                  />
-                </Field>
-                <Field
-                  label="VALID TO"
-                  htmlFor="price-list-valid-to"
-                  hint="LEAVE BLANK FOR NO END BOUND"
-                  error={errors.validTo?.message}
-                >
-                  <Input
-                    id="price-list-valid-to"
-                    type="date"
-                    disabled={!canEdit}
-                    {...register("validTo")}
-                  />
-                </Field>
               </div>
             </section>
 
-            <section className="form-section" aria-labelledby="price-list-lines">
+            <section
+              className="form-section"
+              aria-labelledby="price-list-ranges"
+            >
               <div className="form-section-head">
                 <span className="ordinal">02</span>
-                <h2 id="price-list-lines">LINES</h2>
-                <span className="panel-meta">QUANTITY BREAKS · SALES UOM QTY</span>
+                <h2 id="price-list-ranges">EFFECTIVE RANGES</h2>
+                <span className="panel-meta">DATES · PRODUCTS · BREAKS</span>
               </div>
-              <div className="panel-body">
-                <p className="cell-sub">
-                  EACH LINE PRICES ONE PRODUCT FROM ITS MINIMUM (SALES UOM)
-                  QUANTITY. LINES ARE KEPT SORTED BY MIN QTY; SAVING REPLACES
-                  THE STORED LINES WITH THESE.
-                </p>
-              </div>
-              {errors.lines?.message ? (
-                <div className="error-state" role="alert">
-                  [!] {errors.lines.message}
+              {errors.ranges?.message ? (
+                <div
+                  className="error-state"
+                  role="alert"
+                  data-testid="price-list-ranges-error"
+                >
+                  [!] {errors.ranges.message}
                 </div>
               ) : null}
-              {fields.map((field, index) => {
-                const line = watchedLines[index] ?? field;
-                const lineErrors = errors.lines?.[index];
-                return (
-                  <div key={field.id}>
-                    <div className="form-grid">
-                      <LookupField
-                        id={`price-list-line-${index + 1}-product`}
-                        label={`LINE ${index + 1} PRODUCT`}
-                        required
-                        value={line.productId ? productDisplayFor(line) : ""}
-                        placeholder="OPEN THE RECORD PICKER"
-                        hint="FOREIGN KEYS ARE PICKED, NEVER TYPED."
-                        error={lineErrors?.productId?.message}
-                        disabled={!canEdit}
-                        onBrowse={() => setPickerLine(index)}
-                        onClear={
-                          line.productId
-                            ? () => {
-                                setValue(`lines.${index}.productId`, "", {
-                                  shouldDirty: true,
-                                  shouldValidate: true,
-                                });
-                                setValue(`lines.${index}.productDisplay`, "", {
-                                  shouldDirty: true,
-                                });
-                              }
-                            : undefined
-                        }
-                        browseLabel={`Browse line ${index + 1} product`}
-                        testId={`price-list-line-${index + 1}-product-display`}
-                      />
-                      <Field
-                        label="MIN QTY"
-                        htmlFor={`price-list-line-${index + 1}-min-qty`}
-                        required
-                        hint="SALES UOM QTY · THE BREAK APPLIES FROM THIS QUANTITY"
-                        error={lineErrors?.minQty?.message}
-                      >
-                        <Input
-                          id={`price-list-line-${index + 1}-min-qty`}
-                          inputMode="decimal"
-                          autoComplete="off"
-                          disabled={!canEdit}
-                          data-testid={`price-list-line-${index + 1}-min-qty`}
-                          {...register(`lines.${index}.minQty`)}
-                        />
-                      </Field>
-                      <Field
-                        label="UNIT PRICE (GBP)"
-                        htmlFor={`price-list-line-${index + 1}-unit-price`}
-                        required
-                        hint="DECIMAL STRING · 0 OR MORE"
-                        error={lineErrors?.unitPrice?.message}
-                      >
-                        <Input
-                          id={`price-list-line-${index + 1}-unit-price`}
-                          inputMode="decimal"
-                          autoComplete="off"
-                          disabled={!canEdit}
-                          data-testid={`price-list-line-${index + 1}-unit-price`}
-                          {...register(`lines.${index}.unitPrice`)}
-                        />
-                      </Field>
-                      <Field
-                        label="VALID FROM"
-                        htmlFor={`price-list-line-${index + 1}-valid-from`}
-                        hint="LEAVE BLANK FOR NO START BOUND"
-                        error={lineErrors?.validFrom?.message}
-                      >
-                        <Input
-                          id={`price-list-line-${index + 1}-valid-from`}
-                          type="date"
-                          disabled={!canEdit}
-                          {...register(`lines.${index}.validFrom`)}
-                        />
-                      </Field>
-                      <Field
-                        label="VALID TO"
-                        htmlFor={`price-list-line-${index + 1}-valid-to`}
-                        hint="LEAVE BLANK FOR NO END BOUND"
-                        error={lineErrors?.validTo?.message}
-                      >
-                        <Input
-                          id={`price-list-line-${index + 1}-valid-to`}
-                          type="date"
-                          disabled={!canEdit}
-                          {...register(`lines.${index}.validTo`)}
-                        />
-                      </Field>
-                      <Field
-                        label="LINE ACTIVE"
-                        htmlFor={`price-list-line-${index + 1}-active`}
-                        hint="INACTIVE LINES NEVER RESOLVE"
-                      >
-                        <label
-                          className="check-control"
-                          htmlFor={`price-list-line-${index + 1}-active`}
-                        >
-                          <input
-                            id={`price-list-line-${index + 1}-active`}
-                            type="checkbox"
-                            disabled={!canEdit}
-                            {...register(`lines.${index}.isActive`)}
-                          />
-                          <span>{line.isActive ? "ON" : "OFF"}</span>
-                        </label>
-                      </Field>
-                    </div>
-                    <div className="form-actions">
-                      <Button
-                        type="button"
-                        disabled={!canEdit || fields.length <= 1}
-                        onClick={() => remove(index)}
-                      >
-                        [ REMOVE LINE ]
-                      </Button>
-                    </div>
-                  </div>
-                );
-              })}
-              <div className="panel-body">
-                <Button
-                  type="button"
-                  disabled={!canEdit}
-                  onClick={() => append({ ...EMPTY_LINE })}
-                >
-                  [ ADD LINE ]
-                </Button>
-              </div>
+              <Controller
+                control={control}
+                name="ranges"
+                render={({ field }) => (
+                  <PriceListTreeEditor
+                    idPrefix={idPrefix}
+                    value={field.value}
+                    onChange={field.onChange}
+                    errors={errors}
+                    disabled={!canEdit}
+                    products={products}
+                    categories={categories}
+                    productTypes={productTypes}
+                    catalogsLoading={catalogsLoading}
+                    catalogsError={catalogsError}
+                  />
+                )}
+              />
             </section>
           </div>
 
-          <aside className="rail" aria-label="Price list record rail">
+          <aside
+            className="rail"
+            aria-label={
+              kind === "CUSTOMER"
+                ? "Customer price structure rail"
+                : "Price list record rail"
+            }
+          >
             <Panel aria-labelledby="price-list-status-title">
-              <PanelHead title="STATUS" id="price-list-status-title" meta="PRICING" />
+              <PanelHead
+                title="STATUS"
+                id="price-list-status-title"
+                meta="PRICING"
+              />
               <PanelBody>
                 <p className="rail-status">
                   <StatusPill tone={isActive ? "default" : "muted"}>
@@ -576,23 +605,39 @@ export function PriceListFormPage({
                   </StatusPill>
                 </p>
                 <dl>
+                  {kind === "CUSTOMER" ? (
+                    <div className="kv">
+                      <dt>CUSTOMER</dt>
+                      <dd>{customerDisplay || "NEW"}</dd>
+                    </div>
+                  ) : null}
                   <div className="kv">
-                    <dt>VALID FROM</dt>
-                    <dd>{list?.valid_from ?? "—"}</dd>
+                    <dt>RANGES</dt>
+                    <dd>{String(watchedRanges.length).padStart(2, "0")}</dd>
                   </div>
                   <div className="kv">
-                    <dt>VALID TO</dt>
-                    <dd>{list?.valid_to ?? "OPEN"}</dd>
+                    <dt>PRODUCTS</dt>
+                    <dd>
+                      {String(watchedProductCount).padStart(2, "0")}
+                    </dd>
                   </div>
-                  <div className="kv">
-                    <dt>LINES</dt>
-                    <dd>{String(list?.lines.length ?? fields.length).padStart(2, "0")}</dd>
-                  </div>
+                  {record?.ranges.length ? (
+                    <div className="kv">
+                      <dt>PERIODS</dt>
+                      <dd>
+                        {record.ranges
+                          .map((range) =>
+                            rangePeriodLabel(range.valid_from, range.valid_to),
+                          )
+                          .join(" · ")}
+                      </dd>
+                    </div>
+                  ) : null}
                 </dl>
               </PanelBody>
             </Panel>
 
-            {editing && canEdit && list?.is_active ? (
+            {editing && canEdit && record?.is_active ? (
               <Panel aria-labelledby="price-list-danger-title">
                 <PanelHead
                   title="DANGER ZONE"
@@ -621,47 +666,53 @@ export function PriceListFormPage({
         </div>
       </form>
 
-      <EntityPicker
-        open={pickerLine !== null}
-        title="SELECT PRODUCT"
-        searchLabel="Search products"
-        searchPlaceholder="SEARCH SKU OR DESCRIPTION"
-        caption="Products that can be priced on this list."
-        records={productsQuery.data?.data ?? []}
-        getKey={(row) => row.id}
-        getSearchText={(row) => `${row.sku} ${row.description}`}
-        columns={productPickerColumns}
-        loading={productsQuery.isPending}
-        error={
-          productsQuery.isError
-            ? "THE PRODUCT CATALOGUE COULD NOT BE LOADED."
-            : undefined
-        }
-        addedKeys={
-          pickerLine !== null && watchedLines[pickerLine]?.productId
-            ? [watchedLines[pickerLine].productId]
-            : []
-        }
-        onSelect={(row) => {
-          if (pickerLine !== null) {
-            setValue(`lines.${pickerLine}.productId`, row.id, {
+      {kind === "CUSTOMER" ? (
+        <PricingPreviewPanel
+          ordinal="03"
+          initialCustomerId={selectedCustomerId}
+        />
+      ) : null}
+
+      {kind === "CUSTOMER" && !editing ? (
+        <EntityPicker
+          open={customerPickerOpen}
+          title="SELECT CUSTOMER"
+          searchLabel="Search customers"
+          searchPlaceholder="SEARCH CODE OR NAME"
+          caption="Customers that can have one price structure."
+          records={customersQuery.data?.data ?? []}
+          getKey={(row) => row.id}
+          getSearchText={(row) => `${row.code} ${row.name}`}
+          columns={customerPickerColumns}
+          loading={customersQuery.isPending}
+          error={
+            customersQuery.isError
+              ? "THE CUSTOMER CATALOGUE COULD NOT BE LOADED."
+              : undefined
+          }
+          addedKeys={selectedCustomerId ? [selectedCustomerId] : []}
+          onSelect={(row) => {
+            setValue("customerId", row.id, {
               shouldDirty: true,
               shouldValidate: true,
             });
-            setValue(`lines.${pickerLine}.productDisplay`, productLabel(row), {
-              shouldDirty: true,
-            });
-          }
-          setPickerLine(null);
-        }}
-        onClose={() => setPickerLine(null)}
-      />
+            setCustomerPickerOpen(false);
+          }}
+          onClose={() => setCustomerPickerOpen(false)}
+        />
+      ) : null}
 
       <ConfirmDialog
         open={deactivateOpen}
-        title="DEACTIVATE PRICE LIST"
+        title={
+          kind === "CUSTOMER"
+            ? "DEACTIVATE CUSTOMER PRICES"
+            : "DEACTIVATE PRICE LIST"
+        }
         description={
-          list ? `${list.name}. ORDER LINES KEEP THEIR PRICES.` : undefined
+          record
+            ? `${record.name}. ORDER LINES KEEP THEIR PRICES.`
+            : undefined
         }
         confirmLabel="[ DEACTIVATE ]"
         busy={deactivate.isPending}

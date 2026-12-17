@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Panel, PanelBody, PanelFoot, PanelHead } from "@/components/ui/panel";
+import { Panel, PanelBody, PanelHead } from "@/components/ui/panel";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/toast";
@@ -181,6 +181,36 @@ export function RolesPage({ canManage }: RolesPageProps) {
           [!] {error}
         </div>
       ) : null}
+      {creating || selectedRole ? (
+        <div
+          className="role-save-bar"
+          data-testid="role-save-bar"
+          role="region"
+          aria-label="Role save bar"
+        >
+          <div className="role-save-bar-context">
+            <span className="mini-label">ROLE</span>
+            <strong>
+              {creating ? "NEW ROLE" : `EDIT ${selectedRole?.code ?? ""}`}
+            </strong>
+          </div>
+          <span
+            className="role-save-count"
+            data-testid="role-save-count"
+            aria-live="polite"
+          >
+            {editor.permissionCodes.length} SCOPES SELECTED
+          </span>
+          <Button
+            variant="primary"
+            data-testid="role-save-submit"
+            disabled={!canManage || save.isPending}
+            onClick={() => save.mutate()}
+          >
+            {save.isPending ? "[ SAVING ... ]" : "[ SAVE ROLE ]"}
+          </Button>
+        </div>
+      ) : null}
       <div className="identity-stack">
         <Panel aria-labelledby="role-list-title" className="identity-role-list">
           <PanelHead
@@ -315,18 +345,6 @@ export function RolesPage({ canManage }: RolesPageProps) {
               </div>
             )}
           </PanelBody>
-          {canManage && (creating || selectedRole) ? (
-            <PanelFoot>
-              <span>{editor.permissionCodes.length} SCOPES SELECTED</span>
-              <Button
-                variant="primary"
-                disabled={save.isPending}
-                onClick={() => save.mutate()}
-              >
-                {save.isPending ? "[ SAVING ... ]" : "[ SAVE ROLE ]"}
-              </Button>
-            </PanelFoot>
-          ) : null}
         </Panel>
       </div>
     </>

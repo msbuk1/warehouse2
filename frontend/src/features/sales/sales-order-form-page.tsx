@@ -1905,6 +1905,12 @@ export function SalesOrderFormPage({
                                 >
                                   {formatMoneyGBP(preview.unit_price)} ·{" "}
                                   {pricingSourceLabel(preview.source)}
+                                  {preview.price_list_name
+                                    ? ` · ${preview.price_list_name}`
+                                    : ""}
+                                  {preview.matched_min_qty
+                                    ? ` · MIN QTY ${preview.matched_min_qty}`
+                                    : ""}
                                 </p>
                               ) : previewError ? (
                                 <p className="cell-sub">

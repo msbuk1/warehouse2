@@ -92,14 +92,20 @@ export function productTypeLabel(productType: ProductTypeRecord): string {
 export const priceListPickerColumns: EntityPickerColumn<PriceListOut>[] = [
   { key: "name", header: "PRICE LIST", render: (row) => row.name },
   {
-    key: "validFrom",
-    header: "VALID FROM",
-    render: (row) => row.valid_from ?? "—",
+    key: "ranges",
+    header: "RANGES",
+    numeric: true,
+    render: (row) => row.ranges.length,
   },
   {
-    key: "validTo",
-    header: "VALID TO",
-    render: (row) => row.valid_to ?? "—",
+    key: "products",
+    header: "PRODUCTS",
+    numeric: true,
+    render: (row) =>
+      row.ranges.reduce(
+        (total, range) => total + range.products.length,
+        0,
+      ),
   },
   {
     key: "status",

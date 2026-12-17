@@ -7,7 +7,6 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { LookupField } from "@/components/ui/lookup-field";
 import { formatMoneyGBP, todayISODate } from "@/features/ledger/format";
-import { productsQueryOptions } from "@/features/master-data/queries";
 import { customersQueryOptions } from "@/features/partners/queries";
 import {
   previewPricing,
@@ -22,7 +21,10 @@ import {
   productLabel,
   productPickerColumns,
 } from "./picker-columns";
-import { priceListsQueryOptions } from "./queries";
+import {
+  priceListsQueryOptions,
+  pricingProductsQueryOptions,
+} from "./queries";
 import { pricingPreviewSchema } from "./schemas";
 
 export interface PricingPreviewPanelProps {
@@ -78,18 +80,17 @@ export function PricingPreviewPanel({
     }
   }
 
-  const productsQuery = useQuery(productsQueryOptions({ pageSize: 100 }));
+  const productsQuery = useQuery(pricingProductsQueryOptions());
   const customersQuery = useQuery(customersQueryOptions({ pageSize: 100 }));
   const priceListsQuery = useQuery(priceListsQueryOptions({ pageSize: 100 }));
+  const products = productsQuery.data ?? [];
 
-  const selectedProduct = (productsQuery.data?.data ?? []).find(
-    (row) => row.id === productId,
-  );
+  const selectedProduct = products.find((row) => row.id === productId);
   const productDisplay = selectedProduct
     ? productLabel(selectedProduct)
     : productId && productsQuery.isPending
       ? "LOADING ..."
-      : productId || "";
+      : "";
   const selectedCustomer = (customersQuery.data?.data ?? []).find(
     (row) => row.id === customerId,
   );
@@ -97,14 +98,14 @@ export function PricingPreviewPanel({
     ? customerLabel(selectedCustomer)
     : customerId && customersQuery.isPending
       ? "LOADING ..."
-      : customerId || "";
+      : "";
   const selectedPriceList = (priceListsQuery.data?.data ?? []).find(
     (row) => row.id === headerPriceListId,
   );
   const priceListDisplay = selectedPriceList
     ? selectedPriceList.name
-    : headerPriceListId
-      ? headerPriceListId
+    : headerPriceListId && priceListsQuery.isPending
+      ? "LOADING ..."
       : "";
 
   const resolve = useMutation({
@@ -351,6 +352,14 @@ export function PricingPreviewPanel({
                     {pricingSourceLabel(result.source)}
                   </dd>
                 </div>
+                {result.price_list_name ? (
+                  <div className="kv">
+                    <dt>PRICE LIST</dt>
+                    <dd data-testid="pricing-preview-list-name">
+                      {result.price_list_name}
+                    </dd>
+                  </div>
+                ) : null}
                 <div className="kv">
                   <dt>UNIT PRICE</dt>
                   <dd>{formatMoneyGBP(result.unit_price)}</dd>
@@ -374,15 +383,12 @@ export function PricingPreviewPanel({
                   </div>
                 ) : null}
               </dl>
-              {result.price_list_id || result.customer_price_id ? (
-                <p className="cell-sub">
-                  {result.price_list_id
-                    ? `PRICE LIST ${result.price_list_id}`
-                    : null}
-                  {result.price_list_id && result.customer_price_id ? " · " : null}
-                  {result.customer_price_id
-                    ? `CUSTOMER PRICE ${result.customer_price_id}`
-                    : null}
+              {result.price_list_name ? (
+                <p className="cell-sub" data-testid="pricing-preview-resolved-list">
+                  PRICE LIST · {result.price_list_name}
+                  {result.matched_min_qty
+                    ? ` · BREAK MIN QTY ${result.matched_min_qty}`
+                    : ""}
                 </p>
               ) : null}
             </div>
@@ -396,7 +402,7 @@ export function PricingPreviewPanel({
         searchLabel="Search products"
         searchPlaceholder="SEARCH SKU OR DESCRIPTION"
         caption="Products that can be priced."
-        records={productsQuery.data?.data ?? []}
+        records={products}
         getKey={(row) => row.id}
         getSearchText={(row) => `${row.sku} ${row.description}`}
         columns={productPickerColumns}

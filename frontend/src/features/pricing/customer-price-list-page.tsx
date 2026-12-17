@@ -6,7 +6,6 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
-import { formatMoneyGBP } from "@/features/ledger/format";
 import { Input } from "@/components/ui/input";
 import { Pagination } from "@/components/ui/pagination";
 import { Panel, PanelFoot, PanelHead } from "@/components/ui/panel";
@@ -14,13 +13,18 @@ import { Select } from "@/components/ui/select";
 import { StatusPill } from "@/components/ui/status-pill";
 import { useToast } from "@/components/ui/toast";
 import {
-  deactivateCustomerPrice,
-  namedLabel,
-  validityLabel,
-  type CustomerPriceOut,
+  deactivatePriceList,
+  priceListCustomerLabel,
+  priceListProductCount,
+  priceListRangeCount,
+  rangePeriodLabel,
+  type PriceListOut,
 } from "./api";
 import { apiErrorMessage, isUnauthenticated } from "./errors";
-import { customerPricesQueryOptions } from "./queries";
+import {
+  invalidatePriceListQueries,
+  priceListsQueryOptions,
+} from "./queries";
 
 export interface CustomerPriceListPageProps {
   canEdit: boolean;
@@ -41,39 +45,35 @@ export function CustomerPriceListPage({ canEdit }: CustomerPriceListPageProps) {
   }>({ search: "", isActive: undefined });
   const [page, setPage] = useState(1);
   const [pendingDeactivate, setPendingDeactivate] =
-    useState<CustomerPriceOut | null>(null);
+    useState<PriceListOut | null>(null);
   const [deactivateError, setDeactivateError] = useState<string | null>(null);
 
   const query = useQuery(
-    customerPricesQueryOptions({
+    priceListsQueryOptions({
       page,
       pageSize: PAGE_SIZE,
       search: applied.search || undefined,
       isActive: applied.isActive,
+      kind: "CUSTOMER",
     }),
   );
 
   const deactivate = useMutation({
-    mutationFn: (row: CustomerPriceOut) => deactivateCustomerPrice(row.id),
+    mutationFn: (row: PriceListOut) => deactivatePriceList(row.id),
     onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: ["pricing", "customer-prices"],
-      });
-      void queryClient.invalidateQueries({
-        queryKey: ["pricing", "customer-price"],
-      });
-      showToast("CUSTOMER PRICE DEACTIVATED. ORDER LINES KEEP THEIR PRICES.");
+      invalidatePriceListQueries(queryClient);
+      showToast("CUSTOMER PRICES DEACTIVATED. ORDER LINES KEEP THEIR PRICES.");
       setPendingDeactivate(null);
       setDeactivateError(null);
     },
     onError: (error) => {
       setDeactivateError(
-        apiErrorMessage(error, "THE CUSTOMER PRICE COULD NOT BE DEACTIVATED."),
+        apiErrorMessage(error, "THE CUSTOMER PRICES COULD NOT BE DEACTIVATED."),
       );
     },
   });
 
-  const columns: DataTableColumn<CustomerPriceOut>[] = [
+  const columns: DataTableColumn<PriceListOut>[] = [
     {
       key: "customer",
       header: "CUSTOMER",
@@ -83,41 +83,53 @@ export function CustomerPriceListPage({ canEdit }: CustomerPriceListPageProps) {
           to="/sales/customer-prices/$customerPriceId"
           params={{ customerPriceId: row.id }}
         >
-          {namedLabel(row.customer_code, row.customer_name, row.customer_id)}
+          {priceListCustomerLabel(row)}
         </Link>
       ),
     },
     {
-      key: "product",
-      header: "PRODUCT",
-      render: (row) =>
-        namedLabel(row.product_code, row.product_name, row.product_id),
+      key: "name",
+      header: "STRUCTURE",
+      render: (row) => row.name,
     },
     {
-      key: "minQty",
-      header: "MIN QTY",
-      numeric: true,
-      render: (row) => row.min_qty,
-    },
-    {
-      key: "unitPrice",
-      header: "UNIT PRICE",
-      numeric: true,
-      render: (row) => formatMoneyGBP(row.unit_price),
-    },
-    {
-      key: "validity",
-      header: "VALIDITY",
-      render: (row) => validityLabel(row.valid_from, row.valid_to),
-    },
-    {
-      key: "active",
+      key: "status",
       header: "STATUS",
       render: (row) => (
         <StatusPill tone={row.is_active ? "default" : "muted"}>
           {row.is_active ? "ACTIVE" : "INACTIVE"}
         </StatusPill>
       ),
+    },
+    {
+      key: "ranges",
+      header: "RANGES / PERIODS",
+      render: (row) => (
+        <div className="price-list-period-list">
+          <span className="price-list-period-count">
+            {priceListRangeCount(row)} RANGE
+            {priceListRangeCount(row) === 1 ? "" : "S"}
+          </span>
+          {row.ranges.length === 0 ? (
+            <span className="price-list-period">NO EFFECTIVE RANGES</span>
+          ) : (
+            row.ranges.map((range, index) => (
+              <span
+                key={range.id || index}
+                className="price-list-period"
+              >
+                {rangePeriodLabel(range.valid_from, range.valid_to)}
+              </span>
+            ))
+          )}
+        </div>
+      ),
+    },
+    {
+      key: "products",
+      header: "PRODUCTS",
+      numeric: true,
+      render: (row) => priceListProductCount(row),
     },
     {
       key: "actions",
@@ -154,15 +166,18 @@ export function CustomerPriceListPage({ canEdit }: CustomerPriceListPageProps) {
     <>
       <PageHeader
         title="CUSTOMER PRICES"
-        subtitle="NEGOTIATED PRICES · QUANTITY BREAKS · VALIDITY"
+        subtitle="CUSTOMER PRICE STRUCTURES · EFFECTIVE RANGES · BULK MAINTENANCE"
         breadcrumbs={[{ label: "SALES" }, { label: "CUSTOMER PRICES" }]}
         actions={
           canEdit ? (
             <Link className="btn btn-primary" to="/sales/customer-prices/new">
-              [ NEW CUSTOMER PRICE ]
+              [ NEW CUSTOMER PRICES ]
             </Link>
           ) : (
-            <span className="cell-sub" data-testid="customer-price-list-read-only">
+            <span
+              className="cell-sub"
+              data-testid="customer-price-list-read-only"
+            >
               READ ONLY · sales:pricing:edit REQUIRED
             </span>
           )
@@ -172,7 +187,9 @@ export function CustomerPriceListPage({ canEdit }: CustomerPriceListPageProps) {
         <PanelHead
           title="CUSTOMER PRICE MASTER"
           id="customer-prices-title"
-          meta={query.data ? `${query.data.pagination.total} RECORDS` : "LOADING"}
+          meta={
+            query.data ? `${query.data.pagination.total} STRUCTURES` : "LOADING"
+          }
         />
         <form
           className="filter-bar"
@@ -198,7 +215,7 @@ export function CustomerPriceListPage({ canEdit }: CustomerPriceListPageProps) {
               type="search"
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
-              placeholder="SEARCH CUSTOMER OR PRODUCT"
+              placeholder="SEARCH CUSTOMER OR STRUCTURE NAME"
             />
           </div>
           <div className="filter-field">
@@ -259,12 +276,14 @@ export function CustomerPriceListPage({ canEdit }: CustomerPriceListPageProps) {
             columns={columns}
             rows={query.data.data}
             getRowKey={(row) => row.id}
-            caption="Customer prices with customer, product, minimum quantity, unit price, validity and active status."
-            emptyTitle={filterActive ? "NO MATCHING PRICES" : "NO CUSTOMER PRICES"}
+            caption="Customer price structures with customer, structure name, active status, effective ranges, product count and actions."
+            emptyTitle={
+              filterActive ? "NO MATCHING STRUCTURES" : "NO CUSTOMER PRICES"
+            }
             emptyMessage={
               filterActive
                 ? "NO MATCHES FOR THE CURRENT FILTERS."
-                : "NO CUSTOMER PRICES HAVE BEEN CREATED YET."
+                : "NO CUSTOMER PRICE STRUCTURES HAVE BEEN CREATED YET."
             }
           />
         )}
@@ -275,17 +294,17 @@ export function CustomerPriceListPage({ canEdit }: CustomerPriceListPageProps) {
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="PRICES"
+              unit="STRUCTURES"
             />
           </PanelFoot>
         ) : null}
       </Panel>
       <ConfirmDialog
         open={pendingDeactivate !== null}
-        title="DEACTIVATE CUSTOMER PRICE"
+        title="DEACTIVATE CUSTOMER PRICES"
         description={
           pendingDeactivate
-            ? `${namedLabel(pendingDeactivate.customer_code, pendingDeactivate.customer_name, pendingDeactivate.customer_id)} · ${namedLabel(pendingDeactivate.product_code, pendingDeactivate.product_name, pendingDeactivate.product_id)}. ORDER LINES KEEP THEIR PRICES.`
+            ? `${priceListCustomerLabel(pendingDeactivate)} · ${pendingDeactivate.name}. ORDER LINES KEEP THEIR PRICES.`
             : undefined
         }
         confirmLabel="[ DEACTIVATE ]"

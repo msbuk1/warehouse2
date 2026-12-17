@@ -102,7 +102,7 @@ Never communicate state by brightness alone — always pair it with a marker, la
 
 ### Chart ramp
 
-Charts reuse the ink scale instead of five unrelated hues:
+AS/400 stays on the monochrome ink ramp instead of five unrelated hues:
 
 | Token | Dark | Light |
 |---|---|---|
@@ -112,13 +112,17 @@ Charts reuse the ink scale instead of five unrelated hues:
 | `chart-4` | `ink-faint` | `ink-faint` |
 | `chart-5` | `line-strong` | `line-strong` |
 
+Optional themes use their own measured `--chart-1…--chart-5` hues in `globals.css`: Meridian and the refined Gruvbox define distinct source-palette chart hues, while Classic, Nord and Solarized currently alias the ink ramp. Charts still carry legends/labels and tabular values; no gradients, rounded corners or colour-only series identity.
+
 ### Themes
 
-Five palettes ship, each with light + dark modes: **AS/400** (default), **Classic**, **Nord**, **Gruvbox**, **Solarized**. `as400` needs no CSS block — it is the `:root` / `.dark` defaults. The other palettes are `[data-theme="…"]` / `[data-theme="…"].dark` token blocks in `globals.css`; each block defines the complete base token set plus the accent layer.
+Six palettes ship, each with light + dark modes: **AS/400** (default), **Classic**, **Nord**, **Gruvbox**, **Meridian**, **Solarized**. `as400` needs no CSS block — it is the `:root` / `.dark` defaults. The other palettes are `[data-theme="…"]` / `[data-theme="…"].dark` token blocks in `globals.css`; each block defines the complete base token set plus the accent layer.
 
 **Accent layer.** Components consume semantic tokens — `primary`, `primary-foreground`, `destructive`, `warning`, `success`, `info`, `priority-high/medium/low`, `ring` — never palette hex. On AS/400 every accent resolves to an ink level (mono rules above). On the optional themes the same tokens map to the palette's official or derived accent colours, contrast-adjusted where needed.
 
 **Classic** is the traditional enterprise palette: cool blue-tinted surfaces, a Bootstrap-style blue primary, a teal metric accent, and conventional red/amber/green state colours. In light mode the reverse-video fill is primary blue; dark mode keeps the ink fill. It keeps the system's square geometry, mono type and reverse-video interaction; it is not a second design language. Its tokens are defined here because it is derived for this project, not copied from an upstream palette.
+
+**MERIDIAN** is the corporate navy-and-slate palette grounded in SAP Fiori Quartz Light, IBM Carbon and USWDS: cool slate paper in light mode, slate-navy charcoal in dark mode, deep SAP blue primary (`#0854a0` light / `#78a9ff` dark, primary pair `#ffffff` / `#0b1622`), and five measured chart hues (light `#0854a0 #007d79 #a15c00 #b21d38 #6929c4`; dark `#78a9ff #f1c21b #3ddbd9 #ff7eb6 #a56eff`). Both modes clear every contrast floor: lowest text 4.76:1 (`ink-faint` light on `screen-deep`), accent text ≥4.95:1, `line-strong` ≥3.52:1, ring ≥3.94:1, primary pair 7.54:1 light / 7.74:1 dark, charts 3.90–11.01:1, colour-blind chart ΔE76 ≥16.1 light / 15.0 dark. Full tokens and measurements: `docs/02-reviews/2026-12-17-corporate-theme-research.md` §2.1.
 
 **Classic base tokens**
 
@@ -164,14 +168,16 @@ Five palettes ship, each with light + dark modes: **AS/400** (default), **Classi
 | Classic dark | 5.56 / 4.80 / 6.36 | 9.29 / 8.02 / 10.62 | 7.69 / 6.64 / 8.80 | 7.69 / 6.64 / 8.80 | 5.84 |
 | Nord light | 5.06 / 5.34 / 4.56 | 5.09 / 5.38 / 4.59 | 5.06 / 5.35 / 4.56 | 5.06 / 5.35 / 4.56 | 4.55 |
 | Nord dark | 5.32 / 4.56 / 6.60 | 6.44 / 5.52 / 8.00 | 5.32 / 4.56 / 6.60 | 5.32 / 4.56 / 6.60 | 6.24 |
-| Gruvbox light | 7.60 / 7.83 / 6.86 | 5.04 / 5.19 / 4.55 | 5.09 / 5.24 / 4.60 | 5.04 / 5.20 / 4.55 | 6.00 |
-| Gruvbox dark | 5.79 / 4.55 / 6.44 | 8.69 / 6.84 / 9.67 | 7.14 / 5.62 / 7.94 | 7.01 / 5.51 / 7.79 | 6.09 |
+| Gruvbox light | 7.60 / 7.83 / 6.86 | 6.28 / 6.47 / 5.67 | 5.65 / 5.82 / 5.10 | 5.65 / 5.82 / 5.10 | 6.12 |
+| Gruvbox dark | 5.40 / 4.81 / 6.01 | 8.69 / 7.74 / 9.67 | 7.14 / 6.36 / 7.94 | 7.14 / 6.36 / 7.94 | 6.49 |
 | Solarized light | 5.18 / 5.32 / 4.56 | 5.19 / 5.33 / 4.57 | 5.22 / 5.36 / 4.60 | 5.22 / 5.36 / 4.60 | 4.58 |
 | Solarized dark | 5.28 / 4.57 / 6.08 | 5.28 / 4.57 / 6.09 | 5.27 / 4.56 / 6.07 | 5.27 / 4.56 / 6.07 | 4.55 |
 
 Ring outlines clear 3:1 everywhere; the tightest pair is Nord light at 3.88:1 on `screen-deep`. `ink-faint` stays meta-only: it clears 4.5:1 on the page background in every theme, but may sit slightly below on recessed surfaces in some themes — never use it for prose.
 
-`info` is a metric accent, not a state role. Classic `info` measures 5.33 / 5.79 / 4.76 (light) and 9.30 / 8.03 / 10.64 (dark); AS/400 resolves it to `ink-bright`. Nord, Gruvbox and Solarized must pin a measured blue/cyan accent before using `info`. Classic light base tokens also clear the floors: `ink-faint` 5.22 / 5.66 / 4.65 and `line-strong` 3.50 / 3.79 / 3.12 on `screen` / `screen-soft` / `screen-deep`.
+**Gruvbox refinements** (official palette only; full measurements in `docs/02-reviews/2026-12-17-corporate-theme-research.md` §3.3): `line-strong` is `#7c6f64` light / `#928374` dark (4.29 / 4.42 / 3.87 and 4.02 / 3.58 / 4.47 on `screen` / `screen-soft` / `screen-deep`); light `ink-dim` is `#504945`, light `ink-faint` is `#665c54`, dark `ink-faint` is `#a89984` (5.74 / 5.92 / 5.18 and 5.30 / 4.72 / 5.90; dark `ink-dim` unchanged at 6.77 / 6.03 / 7.53). Distinct chart hues: light `#076678 #9d0006 #427b58 #8f3f71 #b57614` (screen / soft / deep: 5.82/6.00/5.25, 7.60/7.83/6.86, 4.40/4.53/3.97, 5.94/6.12/5.36, 3.33/3.43/3.00); dark `#83a598 #fabd2f #fe8019 #8ec07c #fb4934` (5.48/4.88/6.09, 8.69/7.74/9.67, 5.84/5.20/6.49, 7.01/6.24/7.79, 4.29/3.82/4.77). Keep the text-safe derived `warning`/`success` (light) and `destructive` (dark) because the official faded/bright counterparts fail 4.5 accent-text contrast on at least one surface.
+
+`info` is a metric accent, not a state role. Classic `info` measures 5.33 / 5.79 / 4.76 (light) and 9.30 / 8.03 / 10.64 (dark); Meridian `info` measures 5.60 / 6.12 / 5.01 and 10.10 / 8.79 / 10.89; Gruvbox `info` measures 5.82 / 6.00 / 5.25 and 5.48 / 4.88 / 6.09; AS/400 resolves it to `ink-bright`. Nord and Solarized must pin a measured blue/cyan accent before using `info`. Classic light base tokens also clear the floors: `ink-faint` 5.22 / 5.66 / 4.65 and `line-strong` 3.50 / 3.79 / 3.12 on `screen` / `screen-soft` / `screen-deep`.
 
 ---
 

@@ -1,11 +1,11 @@
 import { z } from "zod";
 
+import { compareDecimalStrings } from "@/features/ledger/format";
+
 /**
- * Form schemas for feature 14 (customer pricing). Quantities and amounts
+ * Form schemas for feature 14/31 (customer pricing). Quantities and amounts
  * stay decimal strings end to end: the unsigned-decimal pattern enforces
- * sign and range without ever converting through a float (the > 0 and
- * <= 100 checks below are pure string/BigInt comparisons, mirroring the
- * partners credit-limit validator).
+ * sign and range without ever converting through a float.
  */
 
 const UNSIGNED_DECIMAL_PATTERN = /^\d+(\.\d+)?$/;
@@ -145,14 +145,6 @@ function requiredDateField(label: string) {
     });
 }
 
-function nameField() {
-  return z
-    .string()
-    .trim()
-    .min(1, "NAME IS REQUIRED.")
-    .max(100, "NAME MUST BE 100 CHARACTERS OR FEWER.");
-}
-
 function validityRange(
   values: { validFrom: string; validTo: string },
   ctx: z.RefinementCtx,
@@ -170,57 +162,211 @@ function validityRange(
 }
 
 // ---------------------------------------------------------------------------
-// Price lists
+// Price lists / customer price structures (hierarchy editor)
 // ---------------------------------------------------------------------------
 
-export const priceListLineSchema = z
+export interface PriceListBreakFormValue {
+  key: string;
+  minQty: string;
+  unitPrice: string;
+}
+
+export interface PriceListProductFormValue {
+  key: string;
+  productId: string;
+  productCode: string;
+  productName: string;
+  productRrp: string;
+  unitPrice: string;
+  breaks: PriceListBreakFormValue[];
+}
+
+export interface PriceListRangeFormValue {
+  key: string;
+  validFrom: string;
+  validTo: string;
+  products: PriceListProductFormValue[];
+}
+
+export interface PriceListFormValues {
+  name: string;
+  customerId: string;
+  isActive: boolean;
+  ranges: PriceListRangeFormValue[];
+}
+
+const priceListBreakFormSchema = z.object({
+  key: z.string(),
+  minQty: z.string().superRefine((value, ctx) => {
+    const text = value.trim();
+    if (!text) {
+      ctx.addIssue({ code: "custom", message: "MIN QTY IS REQUIRED." });
+      return;
+    }
+    if (
+      !UNSIGNED_DECIMAL_PATTERN.test(text) ||
+      compareDecimalStrings(text, "1") <= 0
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        message: "MIN QTY MUST BE GREATER THAN 1.",
+      });
+    }
+  }),
+  unitPrice: nonNegativeDecimalField("BREAK UNIT PRICE"),
+});
+
+const priceListProductFormSchema = z
   .object({
+    key: z.string(),
     productId: z.string().trim().min(1, "PRODUCT IS REQUIRED."),
-    /** Display-only copy of the picked product label; never sent. */
-    productDisplay: z.string(),
-    minQty: positiveDecimalField("MIN QTY"),
-    unitPrice: nonNegativeDecimalField("UNIT PRICE"),
+    productCode: z.string(),
+    productName: z.string(),
+    productRrp: z.string(),
+    unitPrice: nonNegativeDecimalField("BASE PRICE"),
+    breaks: z.array(priceListBreakFormSchema),
+  })
+  .superRefine((values, ctx) => {
+    values.breaks.forEach((breakRow, breakIndex) => {
+      const text = breakRow.minQty.trim();
+      if (!UNSIGNED_DECIMAL_PATTERN.test(text)) {
+        return;
+      }
+      const duplicate = values.breaks
+        .slice(0, breakIndex)
+        .some(
+          (previous) =>
+            UNSIGNED_DECIMAL_PATTERN.test(previous.minQty.trim()) &&
+            compareDecimalStrings(previous.minQty.trim(), text) === 0,
+        );
+      if (duplicate) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["breaks", breakIndex, "minQty"],
+          message: "DUPLICATE MIN QTY BREAK.",
+        });
+      }
+    });
+  });
+
+const priceListRangeFormSchema = z
+  .object({
+    key: z.string(),
     validFrom: optionalDateField("VALID FROM"),
     validTo: optionalDateField("VALID TO"),
-    isActive: z.boolean(),
+    products: z.array(priceListProductFormSchema),
   })
-  .superRefine((values, ctx) => validityRange(values, ctx));
+  .superRefine((values, ctx) => {
+    const from = values.validFrom.trim();
+    const to = values.validTo.trim();
+    if (from && to && to < from) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["validTo"],
+        message: "VALID TO MUST BE ON OR AFTER VALID FROM.",
+      });
+    }
+    const seen = new Set<string>();
+    values.products.forEach((product, productIndex) => {
+      const productId = product.productId.trim();
+      if (!productId) {
+        return;
+      }
+      if (seen.has(productId)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["products", productIndex, "productId"],
+          message: "PRODUCT IS ALREADY IN THIS RANGE.",
+        });
+      }
+      seen.add(productId);
+    });
+  });
 
-export type PriceListLineFormValues = z.infer<typeof priceListLineSchema>;
+function rangesOverlap(
+  first: { from: string | null; to: string | null },
+  second: { from: string | null; to: string | null },
+): boolean {
+  const startsBeforeOtherEnd =
+    first.from === null ||
+    second.to === null ||
+    first.from <= second.to;
+  const otherStartsBeforeEnd =
+    second.from === null ||
+    first.to === null ||
+    second.from <= first.to;
+  return startsBeforeOtherEnd && otherStartsBeforeEnd;
+}
 
-export const priceListSchema = z.object({
-  name: nameField(),
-  validFrom: optionalDateField("VALID FROM"),
-  validTo: optionalDateField("VALID TO"),
-  isActive: z.boolean(),
-  lines: z
-    .array(priceListLineSchema)
-    .min(1, "AT LEAST ONE PRICE LINE IS REQUIRED."),
-}).superRefine((values, ctx) => validityRange(values, ctx));
+export interface PriceListSchemaOptions {
+  requireName: boolean;
+  requireCustomer: boolean;
+}
 
-export type PriceListFormValues = z.infer<typeof priceListSchema>;
+export function makePriceListSchema(options: PriceListSchemaOptions) {
+  return z
+    .object({
+      name: z.string(),
+      customerId: z.string(),
+      isActive: z.boolean(),
+      ranges: z.array(priceListRangeFormSchema),
+    })
+    .superRefine((values, ctx) => {
+      const name = values.name.trim();
+      if (options.requireName && !name) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["name"],
+          message: "NAME IS REQUIRED.",
+        });
+      } else if (name.length > 200) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["name"],
+          message: "NAME MUST BE 200 CHARACTERS OR FEWER.",
+        });
+      }
+      if (options.requireCustomer && !values.customerId.trim()) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["customerId"],
+          message: "CUSTOMER IS REQUIRED.",
+        });
+      }
 
-// ---------------------------------------------------------------------------
-// Customer prices
-// ---------------------------------------------------------------------------
-
-export const customerPriceSchema = z
-  .object({
-    customerId: z.string().trim().min(1, "CUSTOMER IS REQUIRED."),
-    /** Display-only copy of the picked customer label; never sent. */
-    customerDisplay: z.string(),
-    productId: z.string().trim().min(1, "PRODUCT IS REQUIRED."),
-    /** Display-only copy of the picked product label; never sent. */
-    productDisplay: z.string(),
-    minQty: positiveDecimalField("MIN QTY"),
-    unitPrice: nonNegativeDecimalField("UNIT PRICE"),
-    validFrom: optionalDateField("VALID FROM"),
-    validTo: optionalDateField("VALID TO"),
-    isActive: z.boolean(),
-  })
-  .superRefine((values, ctx) => validityRange(values, ctx));
-
-export type CustomerPriceFormValues = z.infer<typeof customerPriceSchema>;
+      const dated = values.ranges.map((range) => {
+        const from = range.validFrom.trim();
+        const to = range.validTo.trim();
+        if (
+          (from && !DATE_PATTERN.test(from)) ||
+          (to && !DATE_PATTERN.test(to)) ||
+          (from && to && to < from)
+        ) {
+          return null;
+        }
+        return { from: from || null, to: to || null };
+      });
+      let overlapAdded = false;
+      for (let first = 0; first < dated.length && !overlapAdded; first += 1) {
+        const firstRange = dated[first];
+        if (!firstRange) {
+          continue;
+        }
+        for (let second = first + 1; second < dated.length; second += 1) {
+          const secondRange = dated[second];
+          if (secondRange && rangesOverlap(firstRange, secondRange)) {
+            ctx.addIssue({
+              code: "custom",
+              path: ["ranges"],
+              message: "EFFECTIVE RANGES MUST NOT OVERLAP.",
+            });
+            overlapAdded = true;
+            break;
+          }
+        }
+      }
+    });
+}
 
 // ---------------------------------------------------------------------------
 // Discounts

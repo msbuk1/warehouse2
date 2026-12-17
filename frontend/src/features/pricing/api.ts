@@ -7,19 +7,11 @@ import {
 } from "@/lib/api/client";
 
 /**
- * Hand-written client for feature 14 (customer pricing). The generated
- * schema is stale for these endpoints until the coordinator regenerates it,
- * so the fixed contract for this feature is modelled here instead of
- * imported from schema.d.ts, mirroring the approach used by feature 05
- * (partners). Amounts and quantities cross the API boundary as decimal
- * strings end to end — never floats.
- *
- * Contract assumptions for the backend builder:
- * - List endpoints return the house page envelope `{ data, pagination }`;
- *   a plain array is also tolerated (normalised to a one-page envelope).
- * - Single-record reads may carry an ETag; PATCH sends `If-Match` only
- *   when the read returned one, so either ETag style works.
- * - Dates are `YYYY-MM-DD` strings or null (unbounded).
+ * Hand-written client for feature 14/31 (customer pricing). Price lists and
+ * customer price structures share one hierarchy under `/price-lists`:
+ * price list -> effective ranges -> products -> optional quantity breaks.
+ * Amounts and quantities cross the API boundary as decimal strings end to
+ * end — never floats.
  */
 
 export type PricingSource =
@@ -30,87 +22,75 @@ export type PricingSource =
   | "RETAIL_PRICE";
 
 export type DiscountScopeType = "PRODUCT" | "TYPE" | "CATEGORY";
+export type PriceListKind = "GENERAL" | "CUSTOMER" | "ALL";
 
-export interface PriceListLineOut {
+export interface PriceListBreakOut {
   id: string;
-  line_number: number;
+  min_qty: string;
+  unit_price: string;
+}
+
+export interface PriceListProductOut {
+  id: string;
   product_id: string;
   product_code: string | null;
   product_name: string | null;
-  min_qty: string;
+  product_rrp: string | null;
   unit_price: string;
+  breaks: PriceListBreakOut[];
+}
+
+export interface PriceListRangeOut {
+  id: string;
   valid_from: string | null;
   valid_to: string | null;
+  products: PriceListProductOut[];
 }
 
 export interface PriceListOut {
   id: string;
   name: string;
+  customer_id: string | null;
+  customer_code: string | null;
+  customer_name: string | null;
   is_active: boolean;
-  valid_from: string | null;
-  valid_to: string | null;
-  lines: PriceListLineOut[];
+  ranges: PriceListRangeOut[];
+  version: number;
+  created_by: string;
+  updated_by: string;
+  created_at: string;
+  updated_at: string;
 }
 
-export interface PriceListLineInput {
-  product_id: string;
+export interface PriceListBreakInput {
   min_qty: string;
   unit_price: string;
-  valid_from?: string | null;
-  valid_to?: string | null;
-  is_active?: boolean;
+}
+
+export interface PriceListProductInput {
+  product_id: string;
+  unit_price: string;
+  breaks: PriceListBreakInput[];
+}
+
+export interface PriceListRangeInput {
+  valid_from: string | null;
+  valid_to: string | null;
+  products: PriceListProductInput[];
 }
 
 export interface PriceListCreateInput {
-  name: string;
-  valid_from?: string | null;
-  valid_to?: string | null;
+  name?: string | null;
+  customer_id?: string | null;
   is_active?: boolean;
-  lines: PriceListLineInput[];
+  ranges: PriceListRangeInput[];
 }
 
 export interface PriceListUpdateInput {
-  name?: string;
-  valid_from?: string | null;
-  valid_to?: string | null;
+  name?: string | null;
   is_active?: boolean;
-  /** Omitted = unchanged; supplied = replace wholesale. */
-  lines?: PriceListLineInput[];
-}
-
-export interface CustomerPriceOut {
-  id: string;
-  customer_id: string;
-  customer_code: string | null;
-  customer_name: string | null;
-  product_id: string;
-  product_code: string | null;
-  product_name: string | null;
-  min_qty: string;
-  unit_price: string;
-  valid_from: string | null;
-  valid_to: string | null;
-  is_active: boolean;
-}
-
-export interface CustomerPriceCreateInput {
-  customer_id: string;
-  product_id: string;
-  min_qty: string;
-  unit_price: string;
-  valid_from?: string | null;
-  valid_to?: string | null;
-  is_active?: boolean;
-}
-
-export interface CustomerPriceUpdateInput {
-  customer_id?: string;
-  product_id?: string;
-  min_qty?: string;
-  unit_price?: string;
-  valid_from?: string | null;
-  valid_to?: string | null;
-  is_active?: boolean;
+  /** Omitted = unchanged; supplied (even empty) replaces the ranges tree. */
+  ranges?: PriceListRangeInput[];
 }
 
 export interface DiscountOut {
@@ -168,7 +148,7 @@ export interface PricingPreviewOut {
   source: PricingSource;
   matched_min_qty: string | null;
   price_list_id: string | null;
-  customer_price_id: string | null;
+  price_list_name: string | null;
 }
 
 export interface PageEnvelope<T> {
@@ -188,8 +168,12 @@ export interface PricingPageParams {
   isActive?: boolean;
 }
 
-export type PriceListListParams = PricingPageParams;
-export type CustomerPriceListParams = PricingPageParams;
+export interface PriceListListParams extends PricingPageParams {
+  kind?: PriceListKind;
+  customerId?: string;
+  sort?: string;
+}
+
 export type DiscountListParams = PricingPageParams;
 
 const BASE = "/api/v1";
@@ -213,6 +197,18 @@ function listQuery(params: PricingPageParams): string {
     page_size: params.pageSize,
     search: params.search,
     is_active: params.isActive,
+  });
+}
+
+function priceListQuery(params: PriceListListParams): string {
+  return queryString({
+    page: params.page,
+    page_size: params.pageSize,
+    search: params.search,
+    is_active: params.isActive,
+    kind: params.kind,
+    customer_id: params.customerId,
+    sort: params.sort,
   });
 }
 
@@ -275,16 +271,16 @@ export function pricingSourceLabel(source: PricingSource | string): string {
   }
 }
 
-/** "CODE · NAME" display, falling back to the id when names are absent. */
+/** "CODE · NAME" display, falling back to the supplied label. */
 export function namedLabel(
   code: string | null | undefined,
   name: string | null | undefined,
-  id: string,
+  fallback: string,
 ): string {
   const parts = [code, name].filter(
     (part): part is string => Boolean(part && part.trim()),
   );
-  return parts.length > 0 ? parts.join(" · ") : id;
+  return parts.length > 0 ? parts.join(" · ") : fallback;
 }
 
 export function validityLabel(
@@ -292,6 +288,58 @@ export function validityLabel(
   validTo: string | null,
 ): string {
   return `${validFrom ?? "…"} — ${validTo ?? "…"}`;
+}
+
+/** Human label for one effective range; null bounds are unbounded. */
+export function rangePeriodLabel(
+  validFrom: string | null,
+  validTo: string | null,
+): string {
+  if (!validFrom && !validTo) {
+    return "ALWAYS";
+  }
+  if (validFrom && validTo) {
+    return `${validFrom} — ${validTo}`;
+  }
+  if (validFrom) {
+    return `FROM ${validFrom}`;
+  }
+  return `TO ${validTo}`;
+}
+
+export function priceListRangeCount(
+  list: Pick<PriceListOut, "ranges">,
+): number {
+  return list.ranges.length;
+}
+
+export function priceListProductCount(
+  list: Pick<PriceListOut, "ranges">,
+): number {
+  return list.ranges.reduce(
+    (total, range) => total + range.products.length,
+    0,
+  );
+}
+
+/** Customer structure label; never falls back to a raw UUID. */
+export function priceListCustomerLabel(
+  list: Pick<PriceListOut, "customer_code" | "customer_name" | "name">,
+): string {
+  const parts = [list.customer_code, list.customer_name].filter(
+    (part): part is string => Boolean(part && part.trim()),
+  );
+  return parts.length > 0 ? parts.join(" · ") : list.name;
+}
+
+/** Product row label; never falls back to a raw UUID. */
+export function priceListProductLabel(
+  product: Pick<PriceListProductOut, "product_code" | "product_name">,
+): string {
+  const parts = [product.product_code, product.product_name].filter(
+    (part): part is string => Boolean(part && part.trim()),
+  );
+  return parts.length > 0 ? parts.join(" · ") : "PRODUCT";
 }
 
 export function scopeLabel(scope: DiscountScopeType): string {
@@ -309,17 +357,20 @@ export function discountTargetLabel(discount: DiscountOut): string {
     return namedLabel(
       discount.product_code,
       discount.product_name,
-      discount.product_id ?? discount.id,
+      "PRODUCT",
     );
   }
   if (discount.scope_type === "TYPE") {
-    return discount.product_type_name ?? discount.product_type_id ?? "—";
+    return (
+      discount.product_type_name ??
+      namedLabel(null, null, "PRODUCT TYPE")
+    );
   }
-  return discount.category_name ?? discount.category_id ?? "—";
+  return discount.category_name ?? namedLabel(null, null, "CATEGORY");
 }
 
 // ---------------------------------------------------------------------------
-// Price lists
+// Price lists (general lists and customer price structures)
 // ---------------------------------------------------------------------------
 
 export function listPriceLists(
@@ -327,7 +378,7 @@ export function listPriceLists(
   signal?: AbortSignal,
 ): Promise<PageEnvelope<PriceListOut>> {
   return listRequest<PriceListOut>(
-    `${BASE}/price-lists${listQuery(params)}`,
+    `${BASE}/price-lists${priceListQuery(params)}`,
     signal,
   );
 }
@@ -362,63 +413,14 @@ export function updatePriceList(
 
 export function deactivatePriceList(
   priceListId: string,
+  etag?: string | null,
 ): Promise<PriceListOut> {
   return apiMutation<PriceListOut>(
     `${BASE}/price-lists/${priceListId}/deactivate`,
-    { body: {} },
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Customer prices
-// ---------------------------------------------------------------------------
-
-export function listCustomerPrices(
-  params: CustomerPriceListParams = {},
-  signal?: AbortSignal,
-): Promise<PageEnvelope<CustomerPriceOut>> {
-  return listRequest<CustomerPriceOut>(
-    `${BASE}/customer-prices${listQuery(params)}`,
-    signal,
-  );
-}
-
-export function getCustomerPriceRecord(
-  customerPriceId: string,
-  signal?: AbortSignal,
-): Promise<ApiResult<CustomerPriceOut>> {
-  return apiRequestWithMeta<CustomerPriceOut>(
-    `${BASE}/customer-prices/${customerPriceId}`,
-    { signal },
-  );
-}
-
-export function createCustomerPrice(
-  input: CustomerPriceCreateInput,
-): Promise<CustomerPriceOut> {
-  return apiMutation<CustomerPriceOut>(`${BASE}/customer-prices`, {
-    body: input,
-  });
-}
-
-export function updateCustomerPrice(
-  customerPriceId: string,
-  input: CustomerPriceUpdateInput,
-  etag: string | null | undefined,
-): Promise<ApiResult<CustomerPriceOut>> {
-  return patchRecord<CustomerPriceOut>(
-    `${BASE}/customer-prices/${customerPriceId}`,
-    input,
-    etag,
-  );
-}
-
-export function deactivateCustomerPrice(
-  customerPriceId: string,
-): Promise<CustomerPriceOut> {
-  return apiMutation<CustomerPriceOut>(
-    `${BASE}/customer-prices/${customerPriceId}/deactivate`,
-    { body: {} },
+    {
+      body: {},
+      ...(etag ? { headers: { "If-Match": etag } } : {}),
+    },
   );
 }
 

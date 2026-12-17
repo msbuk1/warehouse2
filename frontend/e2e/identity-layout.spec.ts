@@ -584,6 +584,9 @@ test("roles editor stacks full width with aligned CODE/NAME and responsive permi
   await expect(
     page.getByRole("heading", { name: "EDIT ADMINISTRATOR" }),
   ).toBeVisible();
+  await page
+    .getByTestId("permission-section-select")
+    .selectOption("ALL");
 
   const listPanel = page.locator('section[aria-labelledby="role-list-title"]');
   const editorPanel = page.locator(
@@ -827,6 +830,154 @@ test("role permission search filters rows and per-domain select-all updates sele
   await expect(page.getByText("ROLE SAVED.")).toBeVisible();
 });
 
+test("permission picker section dropdown defaults to the first domain, swaps sections and searches all sections", async ({
+  page,
+}) => {
+  await setup(page);
+  await page.goto("/admin/roles");
+  await page.getByRole("row", { name: /ADMINISTRATOR/ }).click();
+  await expect(
+    page.getByRole("heading", { name: "EDIT ADMINISTRATOR" }),
+  ).toBeVisible();
+
+  const picker = page.getByTestId("permission-picker");
+  const section = picker.getByTestId("permission-section-select");
+  await expect(section).toHaveValue("catalog");
+  await expect(picker.getByTestId("permission-domain-catalog")).toBeVisible();
+  for (const hiddenDomain of ["finance", "identity", "purchasing", "sales"]) {
+    await expect(
+      picker.getByTestId(`permission-domain-${hiddenDomain}`),
+    ).toHaveCount(0);
+  }
+  await expect(picker.getByTestId("permission-picker-visible-count")).toHaveText(
+    "SHOWING 2 OF 13",
+  );
+  await expect(section.locator("option")).toHaveText([
+    "ALL SECTIONS (13)",
+    "CATALOG (2)",
+    "FINANCE (2)",
+    "IDENTITY (4)",
+    "PURCHASING (3)",
+    "SALES (2)",
+  ]);
+
+  await section.selectOption("finance");
+  await expect(picker.getByTestId("permission-domain-finance")).toBeVisible();
+  await expect(picker.getByTestId("permission-domain-catalog")).toHaveCount(0);
+  await expect(picker.getByTestId("permission-picker-visible-count")).toHaveText(
+    "SHOWING 2 OF 13",
+  );
+  await expect(
+    picker.getByTestId("permission-picker-selected-count"),
+  ).toHaveText("2 SELECTED");
+
+  await section.selectOption("ALL");
+  for (const domain of [
+    "catalog",
+    "finance",
+    "identity",
+    "purchasing",
+    "sales",
+  ]) {
+    await expect(picker.getByTestId(`permission-domain-${domain}`)).toBeVisible();
+  }
+  await expect(picker.getByTestId("permission-picker-visible-count")).toHaveText(
+    "SHOWING 13 OF 13",
+  );
+
+  await section.selectOption("catalog");
+  await expect(picker.getByTestId("permission-domain-catalog")).toBeVisible();
+  const filter = picker.getByLabel("Filter permissions");
+  await filter.fill("SALES:INVOICE");
+  await expect(section).toHaveValue("ALL");
+  await expect(
+    picker.getByRole("checkbox", {
+      name: "sales:invoice:view",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(picker.getByTestId("permission-domain-catalog")).toHaveCount(0);
+  await expect(picker.getByTestId("permission-picker-visible-count")).toHaveText(
+    "SHOWING 1 OF 13",
+  );
+
+  await filter.fill("");
+  await expect(picker.getByTestId("permission-domain-catalog")).toBeVisible();
+  await expect(picker.getByTestId("permission-picker-visible-count")).toHaveText(
+    "SHOWING 13 OF 13",
+  );
+});
+
+test("role sticky save bar shows the running scope count and stays in viewport after scrolling permissions", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  await page.goto("/admin/roles");
+  await page.getByRole("row", { name: /ADMINISTRATOR/ }).click();
+
+  const bar = page.getByTestId("role-save-bar");
+  await expect(bar).toBeVisible();
+  await expect(bar).toContainText("EDIT ADMINISTRATOR");
+  await expect(page.getByTestId("role-save-count")).toHaveText(
+    "2 SCOPES SELECTED",
+  );
+  expect(await bar.evaluate((element) => getComputedStyle(element).position)).toBe(
+    "sticky",
+  );
+
+  const picker = page.getByTestId("permission-picker");
+  await picker.getByTestId("permission-section-select").selectOption("ALL");
+  await picker.getByTestId("permission-domain-toggle-purchasing").click();
+  await expect(page.getByTestId("role-save-count")).toHaveText(
+    "5 SCOPES SELECTED",
+  );
+
+  const lastCheckbox = picker.getByRole("checkbox", {
+    name: "sales:invoice:view",
+    exact: true,
+  });
+  await lastCheckbox.scrollIntoViewIfNeeded();
+  await expect(lastCheckbox).toBeVisible();
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+
+  const viewport = page.viewportSize();
+  expect(viewport).not.toBeNull();
+  const box = await bar.boundingBox();
+  expect(box).not.toBeNull();
+  if (viewport && box) {
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height).toBeLessThanOrEqual(viewport.height + 1);
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(viewport.width + 1);
+  }
+  await expect(bar).toBeInViewport();
+  await expect(page.getByTestId("role-save-count")).toBeInViewport();
+  const saveButton = page.getByRole("button", { name: "[ SAVE ROLE ]" });
+  await expect(saveButton).toBeInViewport();
+  await expect(saveButton).toBeEnabled();
+  await saveButton.click();
+
+  await expect.poll(() => state.roleUpdateBodies.length).toBe(1);
+  await expect.poll(() => state.rolePermissionBodies.length).toBe(1);
+  const savedCodes = (
+    state.rolePermissionBodies[0].body?.permission_codes as string[]
+  )
+    .slice()
+    .sort();
+  expect(savedCodes).toEqual(
+    [
+      "identity:roles:view",
+      "identity:users:view",
+      "purchasing:order:approve",
+      "purchasing:order:create",
+      "purchasing:supplier:view",
+    ].sort(),
+  );
+  expect(state.reauthRequests).toBe(0);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByText("ROLE SAVED.")).toBeVisible();
+});
+
 test("creating a role submits the create payload directly without a reauth dialog", async ({
   page,
 }) => {
@@ -836,6 +987,11 @@ test("creating a role submits the create payload directly without a reauth dialo
   await expect(
     page.getByRole("heading", { name: "NEW ROLE" }),
   ).toBeVisible();
+  const saveBar = page.getByTestId("role-save-bar");
+  await expect(saveBar).toContainText("NEW ROLE");
+  await expect(page.getByTestId("role-save-count")).toHaveText(
+    "0 SCOPES SELECTED",
+  );
 
   await page.locator("#role-code").fill("AUDITOR");
   await page.locator("#role-name").fill("Auditor");
@@ -844,6 +1000,9 @@ test("creating a role submits the create payload directly without a reauth dialo
   await page
     .getByTestId("permission-domain-toggle-catalog")
     .click();
+  await expect(page.getByTestId("role-save-count")).toHaveText(
+    "2 SCOPES SELECTED",
+  );
   await page.getByRole("button", { name: "[ SAVE ROLE ]" }).click();
 
   await expect.poll(() => state.roleCreateBodies.length).toBe(1);
@@ -892,7 +1051,9 @@ test("user form roles and direct permissions render as wide grouped grids with s
   await page.goto("/admin/users/new");
   await expect(page.getByRole("heading", { name: "NEW USER" })).toBeVisible();
   await expect(page.getByTestId("user-role-grid")).toBeVisible();
-  await expect(page.getByTestId("permission-picker")).toBeVisible();
+  const picker = page.getByTestId("permission-picker");
+  await expect(picker).toBeVisible();
+  await picker.getByTestId("permission-section-select").selectOption("ALL");
 
   const detailsPanel = page.locator(
     'section[aria-labelledby="user-details-title"]',
@@ -941,7 +1102,6 @@ test("user form roles and direct permissions render as wide grouped grids with s
   ).toBeVisible();
 
   await page.getByRole("checkbox", { name: /SALES_CLERK/ }).check();
-  const picker = page.getByTestId("permission-picker");
   await picker.getByTestId("permission-domain-toggle-catalog").click();
   await expect(
     picker.getByRole("checkbox", { name: "catalog:product:view", exact: true }),
@@ -1047,6 +1207,7 @@ test("user edit form keeps role/permission payloads, MFA reset panel and reauth 
 
   await page.getByRole("checkbox", { name: /WAREHOUSE_OPERATOR/ }).check();
   await picker.getByTestId("permission-domain-toggle-catalog").click();
+  await picker.getByTestId("permission-section-select").selectOption("finance");
   await picker
     .getByRole("checkbox", { name: "finance:ledger:view", exact: true })
     .check();

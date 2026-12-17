@@ -3,6 +3,7 @@ export const THEMES = [
   "classic",
   "nord",
   "gruvbox",
+  "meridian",
   "solarized",
 ] as const;
 
@@ -14,6 +15,7 @@ export const THEME_LABELS: Record<Theme, string> = {
   classic: "CLASSIC",
   nord: "NORD",
   gruvbox: "GRUVBOX",
+  meridian: "MERIDIAN",
   solarized: "SOLARIZED",
 };
 

@@ -724,7 +724,7 @@ async function mockShared(page: Page, state: FulfilmentState) {
         source: "RETAIL_PRICE",
         matched_min_qty: null,
         price_list_id: null,
-        customer_price_id: null,
+        price_list_name: null,
       });
     }
     return route.fallback();

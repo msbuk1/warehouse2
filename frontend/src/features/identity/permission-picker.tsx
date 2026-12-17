@@ -1,6 +1,7 @@
 import { useId, useMemo, useState } from "react";
 
 import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import type { PermissionRecord } from "@/lib/api/identity";
 
 export interface PermissionPickerProps {
@@ -33,14 +34,41 @@ export function PermissionPicker({
 }: PermissionPickerProps) {
   const [search, setSearch] = useState("");
   const searchId = useId();
+  const sectionId = useId();
   const baseId = useId();
   const selectedSet = useMemo(() => new Set(selectedCodes), [selectedCodes]);
+
+  const domains = useMemo<Array<{ domain: string; count: number }>>(() => {
+    const counts = new Map<string, number>();
+    for (const permission of permissions) {
+      const domain = permission.domain || "GENERAL";
+      counts.set(domain, (counts.get(domain) ?? 0) + 1);
+    }
+    return [...counts.entries()]
+      .sort(([left], [right]) => left.localeCompare(right))
+      .map(([domain, count]) => ({ domain, count }));
+  }, [permissions]);
+  const [selectedSection, setSelectedSection] = useState<string>(
+    () => domains[0]?.domain ?? "ALL",
+  );
+  const effectiveSection =
+    selectedSection !== "ALL" &&
+    !domains.some((entry) => entry.domain === selectedSection)
+      ? (domains[0]?.domain ?? "ALL")
+      : selectedSection;
 
   const groups = useMemo<PermissionGroup[]>(() => {
     const query = search.trim().toLowerCase();
     const byDomain = new Map<string, PermissionRecord[]>();
     for (const permission of permissions) {
       const domain = permission.domain || "GENERAL";
+      if (
+        !query &&
+        effectiveSection !== "ALL" &&
+        domain !== effectiveSection
+      ) {
+        continue;
+      }
       const haystack = [
         permission.code,
         permission.name,
@@ -65,7 +93,7 @@ export function PermissionPicker({
           left.code.localeCompare(right.code),
         ),
       }));
-  }, [permissions, search]);
+  }, [effectiveSection, permissions, search]);
 
   const visibleCount = groups.reduce(
     (total, group) => total + group.permissions.length,
@@ -97,6 +125,29 @@ export function PermissionPicker({
   return (
     <div className="permission-picker" data-testid={testId}>
       <div className="permission-picker-toolbar">
+        <div className="permission-picker-section">
+          <label className="mini-label" htmlFor={sectionId}>
+            SECTION
+          </label>
+          <Select
+            id={sectionId}
+            data-testid="permission-section-select"
+            value={effectiveSection}
+            onChange={(event) => {
+              setSelectedSection(event.target.value);
+              if (search) {
+                setSearch("");
+              }
+            }}
+          >
+            <option value="ALL">ALL SECTIONS ({permissions.length})</option>
+            {domains.map((entry) => (
+              <option key={entry.domain} value={entry.domain}>
+                {entry.domain.toUpperCase()} ({entry.count})
+              </option>
+            ))}
+          </Select>
+        </div>
         <div className="permission-picker-search">
           <label className="mini-label" htmlFor={searchId}>
             FILTER PERMISSIONS
@@ -109,7 +160,13 @@ export function PermissionPicker({
             value={search}
             autoComplete="off"
             spellCheck={false}
-            onChange={(event) => setSearch(event.target.value)}
+            onChange={(event) => {
+              const value = event.target.value;
+              setSearch(value);
+              if (value.trim() && selectedSection !== "ALL") {
+                setSelectedSection("ALL");
+              }
+            }}
           />
         </div>
         <div className="permission-picker-meta">

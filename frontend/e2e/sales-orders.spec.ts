@@ -576,7 +576,7 @@ async function mockShared(page: Page, state: SoMockState) {
         source: body.line_override_price ? "LINE_OVERRIDE" : "RETAIL_PRICE",
         matched_min_qty: null,
         price_list_id: null,
-        customer_price_id: null,
+        price_list_name: null,
       });
     }
     return route.fallback();

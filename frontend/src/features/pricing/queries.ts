@@ -1,13 +1,18 @@
-import { queryOptions } from "@tanstack/react-query";
+import { queryOptions, type QueryClient } from "@tanstack/react-query";
 
 import {
-  getCustomerPriceRecord,
+  listProductCategories,
+  listProducts,
+  listProductTypes,
+  type ProductCategoryRecord,
+  type ProductRecord,
+  type ProductTypeRecord,
+} from "@/lib/api/catalog";
+import {
   getDiscountRecord,
   getPriceListRecord,
-  listCustomerPrices,
   listDiscounts,
   listPriceLists,
-  type CustomerPriceListParams,
   type DiscountListParams,
   type PriceListListParams,
 } from "./api";
@@ -17,14 +22,13 @@ export const pricingKeys = {
     ["pricing", "price-lists", params] as const,
   priceList: (priceListId: string) =>
     ["pricing", "price-list", priceListId] as const,
-  customerPrices: (params: CustomerPriceListParams) =>
-    ["pricing", "customer-prices", params] as const,
-  customerPrice: (customerPriceId: string) =>
-    ["pricing", "customer-price", customerPriceId] as const,
   discounts: (params: DiscountListParams) =>
     ["pricing", "discounts", params] as const,
   discount: (discountId: string) =>
     ["pricing", "discount", discountId] as const,
+  catalogProducts: ["pricing", "catalog", "products"] as const,
+  catalogCategories: ["pricing", "catalog", "product-categories"] as const,
+  catalogProductTypes: ["pricing", "catalog", "product-types"] as const,
 };
 
 export function priceListsQueryOptions(params: PriceListListParams = {}) {
@@ -42,20 +46,79 @@ export function priceListQueryOptions(priceListId: string) {
   });
 }
 
-export function customerPricesQueryOptions(
-  params: CustomerPriceListParams = {},
-) {
+async function fetchAllActiveProducts(
+  signal?: AbortSignal,
+): Promise<ProductRecord[]> {
+  const rows: ProductRecord[] = [];
+  let page = 1;
+  let pages = 1;
+  do {
+    const result = await listProducts(
+      { page, pageSize: 100, isActive: true },
+      signal,
+    );
+    rows.push(...result.data);
+    pages = Math.max(1, result.pagination.pages);
+    page += 1;
+  } while (page <= pages && page <= 500);
+  return rows.filter((row) => row.is_active);
+}
+
+async function fetchAllActiveCategories(
+  signal?: AbortSignal,
+): Promise<ProductCategoryRecord[]> {
+  const rows: ProductCategoryRecord[] = [];
+  let page = 1;
+  let pages = 1;
+  do {
+    const result = await listProductCategories(
+      { page, pageSize: 100, isActive: true },
+      signal,
+    );
+    rows.push(...result.data);
+    pages = Math.max(1, result.pagination.pages);
+    page += 1;
+  } while (page <= pages && page <= 500);
+  return rows.filter((row) => row.is_active);
+}
+
+async function fetchAllActiveProductTypes(
+  signal?: AbortSignal,
+): Promise<ProductTypeRecord[]> {
+  const rows: ProductTypeRecord[] = [];
+  let page = 1;
+  let pages = 1;
+  do {
+    const result = await listProductTypes(
+      { page, pageSize: 100, isActive: true },
+      signal,
+    );
+    rows.push(...result.data);
+    pages = Math.max(1, result.pagination.pages);
+    page += 1;
+  } while (page <= pages && page <= 500);
+  return rows.filter((row) => row.is_active);
+}
+
+/** All active products, following every page of the product master. */
+export function pricingProductsQueryOptions() {
   return queryOptions({
-    queryKey: pricingKeys.customerPrices(params),
-    queryFn: ({ signal }) => listCustomerPrices(params, signal),
+    queryKey: pricingKeys.catalogProducts,
+    queryFn: ({ signal }) => fetchAllActiveProducts(signal),
   });
 }
 
-export function customerPriceQueryOptions(customerPriceId: string) {
+export function pricingCategoriesQueryOptions() {
   return queryOptions({
-    queryKey: pricingKeys.customerPrice(customerPriceId),
-    queryFn: ({ signal }) => getCustomerPriceRecord(customerPriceId, signal),
-    enabled: Boolean(customerPriceId),
+    queryKey: pricingKeys.catalogCategories,
+    queryFn: ({ signal }) => fetchAllActiveCategories(signal),
+  });
+}
+
+export function pricingProductTypesQueryOptions() {
+  return queryOptions({
+    queryKey: pricingKeys.catalogProductTypes,
+    queryFn: ({ signal }) => fetchAllActiveProductTypes(signal),
   });
 }
 
@@ -71,5 +134,18 @@ export function discountQueryOptions(discountId: string) {
     queryKey: pricingKeys.discount(discountId),
     queryFn: ({ signal }) => getDiscountRecord(discountId, signal),
     enabled: Boolean(discountId),
+  });
+}
+
+/** Invalidate price-list list/detail caches and order-line preview caches. */
+export function invalidatePriceListQueries(queryClient: QueryClient): void {
+  void queryClient.invalidateQueries({
+    queryKey: ["pricing", "price-lists"],
+  });
+  void queryClient.invalidateQueries({
+    queryKey: ["pricing", "price-list"],
+  });
+  void queryClient.invalidateQueries({
+    queryKey: ["sales", "pricing-preview"],
   });
 }

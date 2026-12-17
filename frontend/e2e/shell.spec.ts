@@ -98,6 +98,12 @@ const THEME_CASES: ThemeCase[] = [
     dark: { screen: "#282828", ink: "#ebdbb2", primary: "#fe8019" },
   },
   {
+    theme: "meridian",
+    label: "MERIDIAN",
+    light: { screen: "#edf0f3", ink: "#1b2938", primary: "#0854a0" },
+    dark: { screen: "#141c24", ink: "#e3ebf2", primary: "#78a9ff" },
+  },
+  {
     theme: "solarized",
     label: "SOLARIZED",
     light: { screen: "#fdf6e3", ink: "#586e75", primary: "#1b6b99" },
@@ -630,7 +636,13 @@ test("theme switch applies all palettes and persists across reload", async ({ pa
   await page.getByRole("button", { name: /AS\/400/ }).click();
   await expect(page.getByRole("heading", { name: "THEME" })).toBeVisible();
 
-  for (const theme of ["CLASSIC", "NORD", "GRUVBOX", "SOLARIZED"] as const) {
+  for (const theme of [
+    "CLASSIC",
+    "NORD",
+    "GRUVBOX",
+    "MERIDIAN",
+    "SOLARIZED",
+  ] as const) {
     await page.getByRole("button", { name: theme, exact: true }).click();
   }
   await page.getByRole("button", { name: "NORD", exact: true }).click();
