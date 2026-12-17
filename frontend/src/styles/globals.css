@@ -4145,6 +4145,286 @@ button.list-row:hover .list-row-value {
   overflow-wrap: anywhere;
 }
 
+/* Full-width stacked identity editors (Roles and Users). The legacy
+   .identity-grid side-by-side layout stays intact for Break Glass. */
+.identity-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+
+.identity-stack > .identity-span {
+  grid-column: 1 / -1;
+}
+
+.identity-role-list,
+.identity-role-editor {
+  min-width: 0;
+}
+
+/* Compact inline label column for identity forms (96px, not 176px) so
+   CODE/NAME sit side by side with aligned inputs at desktop and 1024px;
+   the <=620px form rule stacks labels above controls. */
+.identity-form-section .field {
+  grid-template-columns: 96px minmax(0, 1fr);
+}
+
+.identity-form-grid .field:not(.field--full) .input,
+.identity-form-grid .field:not(.field--full) .select,
+.identity-form-grid .field:not(.field--full) .textarea {
+  max-width: none;
+}
+
+.identity-form-grid .identity-check-field {
+  display: flex;
+  align-items: center;
+  padding: 6px 10px;
+  border-right: 0;
+}
+
+.identity-panel-field {
+  margin-top: 8px;
+  padding: 0;
+  border-bottom: 0;
+}
+
+.identity-form-section > .permission-picker {
+  padding: 8px 10px 10px;
+}
+
+.identity-form-section > .empty-state,
+.identity-form-section > .error-state {
+  margin: 8px 10px 10px;
+}
+
+.role-check-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px 6px;
+  min-width: 0;
+}
+
+.role-check-row {
+  align-items: flex-start;
+  min-width: 0;
+  padding: 5px 7px;
+  border: 1px solid var(--line);
+  background: var(--screen-deep);
+  cursor: pointer;
+}
+
+.role-check-row:has(input:disabled),
+.permission-check-row:has(input:disabled) {
+  cursor: default;
+}
+
+.permission-picker {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.permission-picker-toolbar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  background: var(--screen-deep);
+}
+
+.permission-picker-search {
+  display: grid;
+  flex: 1 1 260px;
+  gap: 3px;
+  min-width: 0;
+}
+
+.permission-picker-search .input {
+  height: 30px;
+  padding: 3px 7px;
+  font-size: 11px;
+}
+
+.permission-picker-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  color: var(--ink-dim);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.permission-picker-selected {
+  color: var(--ink-bright);
+  font-weight: 700;
+}
+
+.permission-domain-list {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.permission-domain {
+  min-width: 0;
+  border: 1px solid var(--line);
+  background: var(--screen-deep);
+}
+
+.permission-domain-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  padding: 4px 7px;
+  border-bottom: 1px dashed var(--line);
+}
+
+.permission-domain-title {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 3px 8px;
+  min-width: 0;
+}
+
+.permission-domain-title h3 {
+  margin: 0;
+  color: var(--ink-bright);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  text-transform: uppercase;
+}
+
+.permission-domain-count {
+  color: var(--ink-dim);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.permission-domain-toggle {
+  flex: none;
+  min-height: 24px;
+  padding: 2px 6px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink-dim);
+  font-family: var(--font-geist-mono);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.permission-domain-toggle:hover:not(:disabled) {
+  border-color: var(--ink);
+  background: var(--reverse-bg);
+  color: var(--reverse-ink);
+}
+
+.permission-domain-toggle:focus-visible {
+  outline: 1px dashed currentColor;
+  outline-offset: 2px;
+}
+
+.permission-domain-toggle:disabled {
+  border-color: var(--line);
+  color: var(--ink-faint);
+  cursor: not-allowed;
+}
+
+.permission-check-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  min-width: 0;
+}
+
+.permission-check-row {
+  align-items: flex-start;
+  min-width: 0;
+  padding: 4px 7px;
+  border-bottom: 1px dashed var(--line);
+  cursor: pointer;
+}
+
+.permission-check-text {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  text-transform: none;
+}
+
+.permission-check-code {
+  color: var(--ink-bright);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  text-transform: uppercase;
+}
+
+.permission-check-name {
+  color: var(--ink);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.permission-check-description {
+  color: var(--ink-dim);
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 1100px) {
+  .role-check-grid,
+  .permission-check-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 620px) {
+  .role-check-grid,
+  .permission-check-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .permission-picker-toolbar {
+    align-items: stretch;
+  }
+
+  .permission-picker-meta {
+    justify-content: space-between;
+    white-space: normal;
+  }
+
+  .permission-domain-head {
+    align-items: flex-start;
+  }
+}
+
 .form-actions {
   display: flex;
   flex-wrap: wrap;

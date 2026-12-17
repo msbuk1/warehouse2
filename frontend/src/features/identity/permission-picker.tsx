@@ -1,0 +1,225 @@
+import { useId, useMemo, useState } from "react";
+
+import { Input } from "@/components/ui/input";
+import type { PermissionRecord } from "@/lib/api/identity";
+
+export interface PermissionPickerProps {
+  permissions: PermissionRecord[];
+  selectedCodes: string[];
+  onChange: (codes: string[]) => void;
+  disabled?: boolean;
+  name?: string;
+  testId?: string;
+}
+
+interface PermissionGroup {
+  domain: string;
+  permissions: PermissionRecord[];
+}
+
+/**
+ * Shared domain-grouped permission selector for roles and direct grants.
+ * Search filters code, name, description and domain; each domain has a
+ * select-all/clear toggle scoped to its visible permissions, and codes wrap
+ * inside a responsive 4/2/1-column grid.
+ */
+export function PermissionPicker({
+  permissions,
+  selectedCodes,
+  onChange,
+  disabled = false,
+  name,
+  testId = "permission-picker",
+}: PermissionPickerProps) {
+  const [search, setSearch] = useState("");
+  const searchId = useId();
+  const baseId = useId();
+  const selectedSet = useMemo(() => new Set(selectedCodes), [selectedCodes]);
+
+  const groups = useMemo<PermissionGroup[]>(() => {
+    const query = search.trim().toLowerCase();
+    const byDomain = new Map<string, PermissionRecord[]>();
+    for (const permission of permissions) {
+      const domain = permission.domain || "GENERAL";
+      const haystack = [
+        permission.code,
+        permission.name,
+        permission.description,
+        domain,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      if (query && !haystack.includes(query)) {
+        continue;
+      }
+      const list = byDomain.get(domain) ?? [];
+      list.push(permission);
+      byDomain.set(domain, list);
+    }
+    return [...byDomain.entries()]
+      .sort(([left], [right]) => left.localeCompare(right))
+      .map(([domain, domainPermissions]) => ({
+        domain,
+        permissions: [...domainPermissions].sort((left, right) =>
+          left.code.localeCompare(right.code),
+        ),
+      }));
+  }, [permissions, search]);
+
+  const visibleCount = groups.reduce(
+    (total, group) => total + group.permissions.length,
+    0,
+  );
+
+  const toggleCode = (code: string, checked: boolean) => {
+    if (checked) {
+      if (!selectedSet.has(code)) {
+        onChange([...selectedCodes, code]);
+      }
+      return;
+    }
+    onChange(selectedCodes.filter((selected) => selected !== code));
+  };
+
+  const toggleDomain = (codes: string[], clear: boolean) => {
+    if (clear) {
+      const removal = new Set(codes);
+      onChange(selectedCodes.filter((code) => !removal.has(code)));
+      return;
+    }
+    const additions = codes.filter((code) => !selectedSet.has(code));
+    if (additions.length > 0) {
+      onChange([...selectedCodes, ...additions]);
+    }
+  };
+
+  return (
+    <div className="permission-picker" data-testid={testId}>
+      <div className="permission-picker-toolbar">
+        <div className="permission-picker-search">
+          <label className="mini-label" htmlFor={searchId}>
+            FILTER PERMISSIONS
+          </label>
+          <Input
+            id={searchId}
+            type="search"
+            aria-label="Filter permissions"
+            placeholder="SEARCH CODE, NAME, DESCRIPTION OR DOMAIN"
+            value={search}
+            autoComplete="off"
+            spellCheck={false}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        </div>
+        <div className="permission-picker-meta">
+          <span data-testid="permission-picker-visible-count">
+            SHOWING {visibleCount} OF {permissions.length}
+          </span>
+          <span
+            className="permission-picker-selected"
+            data-testid="permission-picker-selected-count"
+            aria-live="polite"
+          >
+            {selectedCodes.length} SELECTED
+          </span>
+        </div>
+      </div>
+
+      {permissions.length === 0 ? (
+        <div className="empty-state" data-testid="permission-picker-empty">
+          NO PERMISSIONS AVAILABLE.
+        </div>
+      ) : groups.length === 0 ? (
+        <div className="empty-state" data-testid="permission-picker-empty">
+          NO PERMISSIONS MATCH THIS FILTER.
+        </div>
+      ) : (
+        <div className="permission-domain-list">
+          {groups.map((group, index) => {
+            const selectedInGroup = group.permissions.filter((permission) =>
+              selectedSet.has(permission.code),
+            ).length;
+            const allSelected = selectedInGroup === group.permissions.length;
+            const headingId = `${baseId}-domain-${index}`;
+            return (
+              <section
+                key={group.domain}
+                className="permission-domain"
+                data-testid={`permission-domain-${group.domain}`}
+                aria-labelledby={headingId}
+              >
+                <div className="permission-domain-head">
+                  <div className="permission-domain-title">
+                    <h3 id={headingId}>{group.domain}</h3>
+                    <span
+                      className="permission-domain-count"
+                      data-testid={`permission-domain-count-${group.domain}`}
+                    >
+                      {selectedInGroup} / {group.permissions.length} SELECTED
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    className="permission-domain-toggle"
+                    data-testid={`permission-domain-toggle-${group.domain}`}
+                    aria-label={
+                      allSelected
+                        ? `Clear ${group.domain} permissions`
+                        : `Select all ${group.domain} permissions`
+                    }
+                    disabled={disabled}
+                    onClick={() =>
+                      toggleDomain(
+                        group.permissions.map((permission) => permission.code),
+                        allSelected,
+                      )
+                    }
+                  >
+                    {allSelected ? "[ CLEAR ]" : "[ SELECT ALL ]"}
+                  </button>
+                </div>
+                <div className="permission-check-grid">
+                  {group.permissions.map((permission) => (
+                    <label
+                      key={permission.code}
+                      className="check-row permission-check-row"
+                    >
+                      <input
+                        type="checkbox"
+                        value={permission.code}
+                        checked={selectedSet.has(permission.code)}
+                        disabled={disabled}
+                        name={name}
+                        aria-label={permission.code}
+                        data-testid={`permission-check-${permission.code}`}
+                        onChange={(event) =>
+                          toggleCode(permission.code, event.target.checked)
+                        }
+                      />
+                      <span className="permission-check-text">
+                        <span className="permission-check-code">
+                          {permission.code}
+                        </span>
+                        {permission.name ? (
+                          <span className="permission-check-name">
+                            {permission.name}
+                          </span>
+                        ) : null}
+                        {permission.description ? (
+                          <span className="permission-check-description">
+                            {permission.description}
+                          </span>
+                        ) : null}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </section>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}

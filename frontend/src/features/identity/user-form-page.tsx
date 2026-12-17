@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { useController, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -14,6 +14,7 @@ import { useToast } from "@/components/ui/toast";
 import { createUser, resetUserMfa, setUserPermissions, setUserRoles, updateUser } from "@/lib/api/identity";
 import { ApiError } from "@/lib/api/client";
 import { isReauthenticationRequired } from "@/features/identity/errors";
+import { PermissionPicker } from "@/features/identity/permission-picker";
 import { ReauthDialog } from "@/features/identity/reauth-dialog";
 import {
   identityKeys,
@@ -114,8 +115,12 @@ export function UserFormPage({
       sodOverrideReason: "",
     },
   });
-  const selectedPermissionCodes = useWatch({ control, name: "permissionCodes" }) ?? [];
+  const permissionField = useController({ control, name: "permissionCodes" });
+  const selectedPermissionCodes = permissionField.field.value ?? [];
   const selectedRoleCodes = useWatch({ control, name: "roleCodes" }) ?? [];
+  const assignableRoles = (rolesQuery.data ?? []).filter(
+    (role) => !role.is_break_glass,
+  );
   const effectivePermissionCodes = new Set(selectedPermissionCodes);
   if (canViewRoles) {
     for (const role of rolesQuery.data ?? []) {
@@ -316,7 +321,7 @@ export function UserFormPage({
         }
       />
       <form id="user-form" onSubmit={onSubmit} noValidate>
-        <div className="identity-grid">
+        <div className="identity-stack">
           <div className="identity-span">
             {formError ? (
               <div className="error-state" role="alert">
@@ -327,8 +332,8 @@ export function UserFormPage({
           <Panel aria-labelledby="user-details-title">
             <PanelHead title="IDENTITY" id="user-details-title" meta="01" />
             <PanelBody>
-              <div className="form-section">
-                <div className="form-grid">
+              <div className="form-section identity-form-section">
+                <div className="form-grid identity-form-grid">
                   <Field
                     label="LOGIN"
                     htmlFor="user-login"
@@ -455,24 +460,24 @@ export function UserFormPage({
                 <div className="error-state" role="alert">
                   [!] ROLES COULD NOT BE LOADED.
                 </div>
+              ) : assignableRoles.length === 0 ? (
+                <div className="empty-state">NO ROLES AVAILABLE.</div>
               ) : (
-                <div className="check-stack">
-                  {rolesQuery.data
-                    .filter((role) => !role.is_break_glass)
-                    .map((role) => (
-                      <label key={role.id} className="check-row">
-                        <input
-                          type="checkbox"
-                          value={role.code}
-                          disabled={!canManage}
-                          {...register("roleCodes")}
-                        />
-                        <span>
-                          {role.code} · {role.name}
-                          {role.requires_mfa ? " · MFA" : ""}
-                        </span>
-                      </label>
-                    ))}
+                <div className="role-check-grid" data-testid="user-role-grid">
+                  {assignableRoles.map((role) => (
+                    <label key={role.id} className="check-row role-check-row">
+                      <input
+                        type="checkbox"
+                        value={role.code}
+                        disabled={!canManage}
+                        {...register("roleCodes")}
+                      />
+                      <span>
+                        {role.code} · {role.name}
+                        {role.requires_mfa ? " · MFA" : ""}
+                      </span>
+                    </label>
+                  ))}
                 </div>
               )}
             </PanelBody>
@@ -507,24 +512,18 @@ export function UserFormPage({
                   </div>
                 ) : (
                   <>
-                    <div className="permission-grid">
-                      {permissionsQuery.data.map((permission) => (
-                        <label key={permission.code} className="check-row">
-                          <input
-                            type="checkbox"
-                            value={permission.code}
-                            disabled={!canManage}
-                            {...register("permissionCodes")}
-                          />
-                          <span>{permission.code}</span>
-                        </label>
-                      ))}
-                    </div>
+                    <PermissionPicker
+                      permissions={permissionsQuery.data}
+                      selectedCodes={selectedPermissionCodes}
+                      onChange={(codes) => permissionField.field.onChange(codes)}
+                      disabled={!canManage}
+                      name={permissionField.field.name}
+                    />
                     <Field
                       label="GRANT REASON"
                       htmlFor="user-grant-reason"
                       hint="REQUIRED WHEN EXPLICIT GRANTS ARE SELECTED OR CHANGE"
-                      className="field--full"
+                      className="field--full identity-panel-field"
                     >
                       <Input
                         id="user-grant-reason"

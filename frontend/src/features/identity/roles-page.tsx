@@ -14,7 +14,6 @@ import {
   createRole,
   setRolePermissions,
   updateRole,
-  type PermissionRecord,
   type RoleRecord,
 } from "@/lib/api/identity";
 import { ApiError } from "@/lib/api/client";
@@ -23,10 +22,7 @@ import {
   permissionsQueryOptions,
   rolesQueryOptions,
 } from "@/features/identity/queries";
-import {
-  isReauthenticationRequired,
-} from "@/features/identity/errors";
-import { ReauthDialog } from "@/features/identity/reauth-dialog";
+import { PermissionPicker } from "@/features/identity/permission-picker";
 
 export interface RolesPageProps {
   canManage: boolean;
@@ -50,16 +46,6 @@ const EMPTY_EDITOR: EditorState = {
   sodOverrideReason: "",
 };
 
-function groupPermissions(permissions: PermissionRecord[]) {
-  const groups = new Map<string, PermissionRecord[]>();
-  for (const permission of permissions) {
-    const list = groups.get(permission.domain) ?? [];
-    list.push(permission);
-    groups.set(permission.domain, list);
-  }
-  return [...groups.entries()].sort(([left], [right]) => left.localeCompare(right));
-}
-
 export function RolesPage({ canManage }: RolesPageProps) {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
@@ -69,7 +55,6 @@ export function RolesPage({ canManage }: RolesPageProps) {
   const [creating, setCreating] = useState(false);
   const [editor, setEditor] = useState<EditorState>(EMPTY_EDITOR);
   const [error, setError] = useState<string | null>(null);
-  const [reauthOpen, setReauthOpen] = useState(false);
 
   const selectedRole = useMemo(
     () => rolesQuery.data?.find((role) => role.id === selectedId) ?? null,
@@ -88,11 +73,6 @@ export function RolesPage({ canManage }: RolesPageProps) {
       sodOverrideReason: "",
     });
   };
-
-  const permissionGroups = useMemo(
-    () => groupPermissions(permissionsQuery.data ?? []),
-    [permissionsQuery.data],
-  );
 
   const save = useMutation({
     mutationFn: async () => {
@@ -128,10 +108,6 @@ export function RolesPage({ canManage }: RolesPageProps) {
       showToast("ROLE SAVED.");
     },
     onError: (cause) => {
-      if (isReauthenticationRequired(cause)) {
-        setReauthOpen(true);
-        return;
-      }
       setError(cause instanceof ApiError ? cause.message : "THE ROLE COULD NOT BE SAVED.");
     },
   });
@@ -205,8 +181,8 @@ export function RolesPage({ canManage }: RolesPageProps) {
           [!] {error}
         </div>
       ) : null}
-      <div className="identity-grid">
-        <Panel aria-labelledby="role-list-title">
+      <div className="identity-stack">
+        <Panel aria-labelledby="role-list-title" className="identity-role-list">
           <PanelHead
             title="ROLE BUNDLES"
             id="role-list-title"
@@ -233,7 +209,7 @@ export function RolesPage({ canManage }: RolesPageProps) {
           )}
         </Panel>
 
-        <Panel aria-labelledby="role-editor-title">
+        <Panel aria-labelledby="role-editor-title" className="identity-role-editor">
           <PanelHead
             title={creating ? "NEW ROLE" : selectedRole ? `EDIT ${selectedRole.code}` : "ROLE EDITOR"}
             id="role-editor-title"
@@ -246,8 +222,8 @@ export function RolesPage({ canManage }: RolesPageProps) {
                 CHOOSE A ROLE FROM THE LIST OR CREATE A NEW ONE.
               </div>
             ) : (
-              <div className="form-section">
-                <div className="form-grid">
+              <div className="form-section identity-form-section">
+                <div className="form-grid identity-form-grid">
                   <Field label="CODE" htmlFor="role-code" required>
                     <Input
                       id="role-code"
@@ -282,20 +258,22 @@ export function RolesPage({ canManage }: RolesPageProps) {
                       }
                     />
                   </Field>
-                  <label className="check-row">
-                    <input
-                      type="checkbox"
-                      checked={editor.requiresMfa}
-                      disabled={!canManage}
-                      onChange={(event) =>
-                        setEditor((current) => ({
-                          ...current,
-                          requiresMfa: event.target.checked,
-                        }))
-                      }
-                    />
-                    <span>REQUIRE MFA</span>
-                  </label>
+                  <div className="field field--full identity-check-field">
+                    <label className="check-row">
+                      <input
+                        type="checkbox"
+                        checked={editor.requiresMfa}
+                        disabled={!canManage}
+                        onChange={(event) =>
+                          setEditor((current) => ({
+                            ...current,
+                            requiresMfa: event.target.checked,
+                          }))
+                        }
+                      />
+                      <span>REQUIRE MFA</span>
+                    </label>
+                  </div>
                 </div>
                 {!creating ? (
                   <Field
@@ -317,33 +295,23 @@ export function RolesPage({ canManage }: RolesPageProps) {
                     />
                   </Field>
                 ) : null}
-                <div className="permission-grid">
-                  {permissionGroups.map(([domain, permissions]) => (
-                    <div key={domain}>
-                      <p className="mini-label">{domain}</p>
-                      {permissions.map((permission) => (
-                        <label key={permission.code} className="check-row">
-                          <input
-                            type="checkbox"
-                            checked={editor.permissionCodes.includes(permission.code)}
-                            disabled={!canManage}
-                            onChange={(event) =>
-                              setEditor((current) => ({
-                                ...current,
-                                permissionCodes: event.target.checked
-                                  ? [...current.permissionCodes, permission.code]
-                                  : current.permissionCodes.filter(
-                                      (code) => code !== permission.code,
-                                    ),
-                              }))
-                            }
-                          />
-                          <span>{permission.code}</span>
-                        </label>
-                      ))}
-                    </div>
-                  ))}
-                </div>
+                {permissionsQuery.isPending ? (
+                  <div className="empty-state">LOADING PERMISSIONS ...</div>
+                ) : permissionsQuery.isError ? (
+                  <div className="error-state" role="alert">
+                    [!] THE PERMISSION CATALOGUE COULD NOT BE LOADED.
+                  </div>
+                ) : (
+                  <PermissionPicker
+                    key={creating ? "new-role" : selectedId ?? "none"}
+                    permissions={permissionsQuery.data ?? []}
+                    selectedCodes={editor.permissionCodes}
+                    onChange={(permissionCodes) =>
+                      setEditor((current) => ({ ...current, permissionCodes }))
+                    }
+                    disabled={!canManage}
+                  />
+                )}
               </div>
             )}
           </PanelBody>
@@ -361,11 +329,6 @@ export function RolesPage({ canManage }: RolesPageProps) {
           ) : null}
         </Panel>
       </div>
-      <ReauthDialog
-        open={reauthOpen}
-        onClose={() => setReauthOpen(false)}
-        onAuthenticated={() => showToast("RE-AUTHENTICATED. SAVE AGAIN.")}
-      />
     </>
   );
 }
