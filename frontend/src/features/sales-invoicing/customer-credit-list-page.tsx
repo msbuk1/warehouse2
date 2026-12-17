@@ -1,64 +1,47 @@
-import { useId, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { X } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
-import { Dialog } from "@/components/ui/dialog";
-import { IconButton } from "@/components/ui/icon-button";
-import { Input } from "@/components/ui/input";
 import { Pagination } from "@/components/ui/pagination";
 import { Panel, PanelBody, PanelFoot, PanelHead } from "@/components/ui/panel";
 import { Select } from "@/components/ui/select";
 import { StatusPill } from "@/components/ui/status-pill";
-import { useToast } from "@/components/ui/toast";
 import { compareDecimalStrings, formatMoneyGBP } from "@/features/ledger/format";
 import { customersQueryOptions } from "@/features/partners/queries";
 import type { PartyCreditOut } from "@/features/purchasing/payment-api";
 import {
   CREDIT_STATUS_FILTER_OPTIONS,
   creditStatusTone,
-  isValidMoneyAmount,
 } from "@/features/purchasing/payment-constants";
 import {
-  applyPartyCreditAndInvalidate,
   partyCreditsQueryOptions,
   paymentsQueryOptions,
 } from "@/features/purchasing/payment-queries";
-import { CREDIT_PAGE_SIZE, invoiceStatusLabel, invoiceStatusTone } from "./constants";
+import { ApplyCustomerCreditDialog } from "./apply-credit-dialog";
+import { CREDIT_PAGE_SIZE } from "./constants";
 import { apiErrorMessage, isUnauthenticated } from "./errors";
-import { salesInvoicesQueryOptions } from "./queries";
 
 export interface CustomerCreditListPageProps {
   canApply: boolean;
 }
 
 /**
- * Held customer credit (feature 17, DEC-17): unapplied receipt
- * remainders and credit-note excess held on the customer account.
- * [ APPLY ] settles one open sales invoice from a named credit row
- * through the generalized party-credit apply endpoint (mirrors the
- * supplier-credit apply flow). Balances are the server-derived
- * invoice open balances.
+ * Held customer credit (feature 17, DEC-17): unallocated receipt
+ * remainders and credit-note excess held on the customer account, and
+ * the place to reconcile them against open sales invoices. The shared
+ * apply dialog applies oldest invoices first or targets one named
+ * invoice, using the server-derived invoice open balances.
  */
 export function CustomerCreditListPage({ canApply }: CustomerCreditListPageProps) {
-  const queryClient = useQueryClient();
-  const { showToast } = useToast();
   const [customerInput, setCustomerInput] = useState("");
   const [statusInput, setStatusInput] = useState("");
   const [appliedCustomer, setAppliedCustomer] = useState("");
   const [appliedStatus, setAppliedStatus] = useState("");
   const [page, setPage] = useState(1);
   const [applyCredit, setApplyCredit] = useState<PartyCreditOut | null>(null);
-  const [applyInvoiceId, setApplyInvoiceId] = useState("");
-  const [applyAmount, setApplyAmount] = useState("");
-  const [applyBusy, setApplyBusy] = useState(false);
-  const [applyError, setApplyError] = useState<string | null>(null);
-  const applyTitleId = useId();
-  const applyInvoiceSelectId = useId();
-  const applyAmountId = useId();
 
   const query = useQuery(
     partyCreditsQueryOptions({
@@ -85,68 +68,6 @@ export function CustomerCreditListPage({ canApply }: CustomerCreditListPageProps
       ),
     [receiptsListQuery.data?.data],
   );
-
-  const applyCustomerId = applyCredit?.customer_id ?? "";
-  const applyInvoicesQuery = useQuery({
-    ...salesInvoicesQueryOptions({
-      customerId: applyCustomerId || undefined,
-      invoiceType: "INVOICE",
-      pageSize: 100,
-    }),
-    enabled: Boolean(applyCredit && applyCustomerId),
-    retry: false,
-  });
-  const applyOpenInvoices = useMemo(
-    () =>
-      (applyInvoicesQuery.data?.data ?? []).filter(
-        (row) =>
-          (row.status === "ISSUED" || row.status === "PARTIALLY_PAID") &&
-          compareDecimalStrings(row.open_balance, "0") > 0,
-      ),
-    [applyInvoicesQuery.data?.data],
-  );
-  const selectedApplyInvoice = applyOpenInvoices.find((row) => row.id === applyInvoiceId);
-  const applyAmountValid = isValidMoneyAmount(applyAmount);
-  const applyOverCredit =
-    applyAmountValid &&
-    applyCredit !== null &&
-    compareDecimalStrings(applyAmount.trim(), applyCredit.remaining_amount) > 0;
-  const applyOverBalance =
-    applyAmountValid &&
-    selectedApplyInvoice !== undefined &&
-    compareDecimalStrings(applyAmount.trim(), selectedApplyInvoice.open_balance) > 0;
-  const canApplySubmit =
-    Boolean(applyCredit) &&
-    Boolean(selectedApplyInvoice) &&
-    applyAmountValid &&
-    !applyOverCredit &&
-    !applyOverBalance &&
-    !applyBusy;
-
-  const openApply = (credit: PartyCreditOut) => {
-    setApplyCredit(credit);
-    setApplyInvoiceId("");
-    setApplyAmount("");
-    setApplyError(null);
-  };
-
-  const handleApplyConfirm = async () => {
-    if (!applyCredit || !canApplySubmit) return;
-    setApplyBusy(true);
-    setApplyError(null);
-    try {
-      await applyPartyCreditAndInvalidate(queryClient, applyCredit.id, {
-        sales_invoice_id: applyInvoiceId,
-        amount: applyAmount.trim(),
-      });
-      showToast(`CREDIT APPLIED. ${formatMoneyGBP(applyAmount.trim())} SETTLED THE INVOICE.`);
-      setApplyCredit(null);
-    } catch (error) {
-      setApplyError(apiErrorMessage(error, "THE CREDIT COULD NOT BE APPLIED."));
-    } finally {
-      setApplyBusy(false);
-    }
-  };
 
   const columns: DataTableColumn<PartyCreditOut>[] = [
     {
@@ -212,10 +133,10 @@ export function CustomerCreditListPage({ canApply }: CustomerCreditListPageProps
           <button
             type="button"
             className="row-action"
-            onClick={() => openApply(row)}
+            onClick={() => setApplyCredit(row)}
             aria-label={`Apply credit of ${formatMoneyGBP(row.remaining_amount)}`}
           >
-            [ APPLY ]
+            [ APPLY TO INVOICE ]
           </button>
         ) : (
           "—"
@@ -229,7 +150,7 @@ export function CustomerCreditListPage({ canApply }: CustomerCreditListPageProps
     <>
       <PageHeader
         title="CUSTOMER CREDITS"
-        subtitle="ORDER TO CASH · MONEY HELD ON CUSTOMER ACCOUNT UNTIL APPLIED"
+        subtitle="ORDER TO CASH · RECONCILE UNALLOCATED RECEIPT CASH OR CREDIT-NOTE EXCESS AGAINST OPEN INVOICES"
         breadcrumbs={[{ label: "SALES" }, { label: "CUSTOMER CREDITS" }]}
       />
       <Panel aria-labelledby="customer-credit-list-title">
@@ -340,136 +261,12 @@ export function CustomerCreditListPage({ canApply }: CustomerCreditListPageProps
         ) : null}
       </Panel>
 
-      <Dialog
-        open={applyCredit !== null}
-        onClose={() => {
-          if (!applyBusy) {
-            setApplyCredit(null);
-            setApplyError(null);
-          }
-        }}
-        aria-labelledby={applyTitleId}
-        className="confirm-dialog"
-      >
-        <div className="dialog-head">
-          <div className="dialog-head-main">
-            <span className="dialog-eyebrow">APPLY CREDIT</span>
-            <h2 id={applyTitleId} className="dialog-title">
-              APPLY CUSTOMER CREDIT
-            </h2>
-            <p className="dialog-sub">
-              {applyCredit
-                ? `${formatMoneyGBP(applyCredit.remaining_amount)} REMAINING · ${formatMoneyGBP(applyCredit.applied_amount)} ALREADY APPLIED`
-                : ""}
-            </p>
-            <p className="dialog-sub">
-              SETTLES THE CHOSEN OPEN INVOICE FROM THIS CREDIT ROW. NO JOURNAL
-              POSTS — THE MONEY ARRIVED WHEN THE CREDIT WAS CREATED.
-            </p>
-          </div>
-          <IconButton
-            label="Close apply credit dialog"
-            size="sm"
-            onClick={() => {
-              if (!applyBusy) setApplyCredit(null);
-            }}
-          >
-            <X aria-hidden="true" />
-          </IconButton>
-        </div>
-        <div className="dialog-body">
-          {applyError ? (
-            <div className="error-state" role="alert">
-              [!] {applyError}
-            </div>
-          ) : null}
-          <div className="field">
-            <label htmlFor={applyInvoiceSelectId}>TARGET INVOICE *</label>
-            <Select
-              id={applyInvoiceSelectId}
-              aria-label="Target sales invoice"
-              value={applyInvoiceId}
-              disabled={applyBusy}
-              onChange={(event) => {
-                setApplyInvoiceId(event.target.value);
-                setApplyError(null);
-              }}
-            >
-              <option value="">
-                {applyInvoicesQuery.isPending ? "LOADING OPEN INVOICES" : "SELECT OPEN INVOICE"}
-              </option>
-              {applyOpenInvoices.map((invoice) => (
-                <option key={invoice.id} value={invoice.id}>
-                  {invoice.document_number} · {formatMoneyGBP(invoice.open_balance)} OPEN ·{" "}
-                  {invoiceStatusLabel(invoice.status)}
-                </option>
-              ))}
-            </Select>
-            {selectedApplyInvoice ? (
-              <p className="field-hint" data-testid="apply-customer-credit-open-balance">
-                OPEN BALANCE {formatMoneyGBP(selectedApplyInvoice.open_balance)} · STATUS{" "}
-                <StatusPill tone={invoiceStatusTone(selectedApplyInvoice.status)}>
-                  {invoiceStatusLabel(selectedApplyInvoice.status)}
-                </StatusPill>
-              </p>
-            ) : applyCredit && applyOpenInvoices.length === 0 && !applyInvoicesQuery.isPending ? (
-              <p className="field-error">[ ! ] NO OPEN INVOICES FOR THIS CUSTOMER</p>
-            ) : null}
-          </div>
-          <div className="field">
-            <label htmlFor={applyAmountId}>AMOUNT TO APPLY *</label>
-            <Input
-              id={applyAmountId}
-              aria-label="Amount to apply"
-              inputMode="decimal"
-              style={{ textAlign: "right" }}
-              value={applyAmount}
-              autoComplete="off"
-              placeholder="0.00"
-              disabled={applyBusy}
-              aria-invalid={
-                applyAmount.trim() !== "" && (!applyAmountValid || applyOverCredit || applyOverBalance)
-                  ? true
-                  : undefined
-              }
-              onChange={(event) => setApplyAmount(event.target.value)}
-            />
-            {applyAmount.trim() !== "" && !applyAmountValid ? (
-              <p className="field-error">[ ! ] AMOUNT MUST BE &gt; 0 WITH AT MOST 2 DECIMALS</p>
-            ) : applyOverCredit ? (
-              <p className="field-error">
-                [!] ABOVE THIS CREDIT ROW&apos;S REMAINING{" "}
-                {formatMoneyGBP(applyCredit?.remaining_amount ?? "0")}
-              </p>
-            ) : applyOverBalance ? (
-              <p className="field-error">
-                [!] ABOVE THE INVOICE OPEN BALANCE{" "}
-                {formatMoneyGBP(selectedApplyInvoice?.open_balance ?? "0")}
-              </p>
-            ) : (
-              <p className="field-hint">BOUNDED BY THIS CREDIT ROW AND THE INVOICE OPEN BALANCE</p>
-            )}
-          </div>
-        </div>
-        <div className="dialog-foot">
-          <Button
-            onClick={() => {
-              setApplyCredit(null);
-              setApplyError(null);
-            }}
-            disabled={applyBusy}
-          >
-            [ CANCEL ]
-          </Button>
-          <Button
-            variant="primary"
-            disabled={!canApplySubmit}
-            onClick={() => void handleApplyConfirm()}
-          >
-            {applyBusy ? "[ APPLYING ... ]" : "[ APPLY CREDIT ]"}
-          </Button>
-        </div>
-      </Dialog>
+      {applyCredit ? (
+        <ApplyCustomerCreditDialog
+          credit={applyCredit}
+          onClose={() => setApplyCredit(null)}
+        />
+      ) : null}
     </>
   );
 }

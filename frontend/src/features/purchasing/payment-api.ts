@@ -1,4 +1,5 @@
 import {
+  apiMutation,
   apiMutationWithMeta,
   apiRequest,
   apiRequestWithMeta,
@@ -42,6 +43,30 @@ export interface PartyCreditApplyInput {
   purchase_invoice_id?: string | null;
   sales_invoice_id?: string | null;
   amount: string;
+}
+
+export interface PartyCreditApplyOldestFirstInput {
+  amount: string;
+}
+
+export interface PartyCreditOldestFirstApplicationOut {
+  allocation_id: string;
+  sales_invoice_id: string;
+  document_number: string;
+  invoice_status: string;
+  invoice_open_balance: string;
+  amount: string;
+}
+
+export interface PartyCreditApplyOldestFirstOut {
+  id: string;
+  status: "OPEN" | "APPLIED";
+  amount: string;
+  applied_amount: string;
+  remaining_amount: string;
+  amount_requested: string;
+  amount_applied: string;
+  applications: PartyCreditOldestFirstApplicationOut[];
 }
 
 export interface PaymentAllocationOut {
@@ -280,5 +305,15 @@ export function applyPartyCredit(
   return apiMutationWithMeta<PartyCreditApplyOut>(
     `${BASE}/party-credits/${partyCreditId}/apply`,
     { method: "POST", body: input },
+  );
+}
+
+export function applyPartyCreditOldestFirst(
+  partyCreditId: string,
+  input: PartyCreditApplyOldestFirstInput,
+): Promise<PartyCreditApplyOldestFirstOut> {
+  return apiMutation<PartyCreditApplyOldestFirstOut>(
+    `${BASE}/party-credits/${partyCreditId}/apply-oldest-first`,
+    { method: "POST", body: { amount: input.amount } },
   );
 }

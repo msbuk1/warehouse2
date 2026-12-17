@@ -385,6 +385,26 @@ class SalesCreditApplicationResult:
     sales_invoice: SalesInvoice
 
 
+@dataclass(frozen=True)
+class SalesCreditOldestFirstApplication:
+    """One invoice settled by an oldest-first customer credit apply."""
+
+    allocation: PaymentAllocation
+    sales_invoice: SalesInvoice
+    amount: Decimal
+    invoice_open_balance: Decimal
+
+
+@dataclass(frozen=True)
+class SalesCreditOldestFirstResult:
+    """Outcome of applying held customer credit oldest-first across invoices."""
+
+    party_credit: PartyCredit
+    amount_requested: Decimal
+    amount_applied: Decimal
+    applications: tuple[SalesCreditOldestFirstApplication, ...]
+
+
 @dataclass
 class _PreparedSalesAllocation:
     sales_invoice: SalesInvoice
@@ -1909,6 +1929,135 @@ class PaymentService:
         self._session.flush()
         return SalesCreditApplicationResult(
             party_credit=credit, allocation=allocation, sales_invoice=invoice
+        )
+
+    def apply_customer_credit_oldest_first(
+        self,
+        actor: str | ActorContext,
+        party_credit_id: uuid.UUID,
+        *,
+        amount: Decimal,
+        request_id: str | None = None,
+        today: date | None = None,
+    ) -> SalesCreditOldestFirstResult:
+        """Apply held customer credit across open invoices oldest-first (DEC-17).
+
+        Locks the credit row, then the customer's open invoices in id order
+        (to match the single-invoice lock order) and processes them by
+        ``document_date ASC, document_number ASC``. Each application goes
+        through ``apply_customer_credit`` so allocation bounds, invoice status
+        derivation, audit and outbox stay on the one write path. The request
+        is atomic; any failure rolls back the whole transaction.
+        """
+
+        _login, _user_id = _actor_parts(self._session, actor)
+        credit = self._session.execute(
+            select(PartyCredit).where(PartyCredit.id == party_credit_id).with_for_update()
+        ).scalar_one_or_none()
+        if credit is None:
+            raise NotFoundError("Party credit not found.")
+        if credit.party_type != "CUSTOMER" or credit.customer_id is None:
+            raise UnprocessableError(
+                "Only customer credit can be applied through this endpoint.",
+                details={"field": "party_type", "reason": "unsupported_party_type"},
+            )
+        if credit.status == "REVERSED":
+            raise ConflictError(
+                "A reversed party credit cannot be applied.",
+                details={"field": "status", "reason": "credit_reversed"},
+            )
+        if credit.status != "OPEN" or credit.remaining_amount <= ZERO:
+            raise UnprocessableError(
+                "This party credit has no remaining balance to apply.",
+                details={
+                    "field": "party_credit_id",
+                    "reason": "credit_not_open",
+                    "status": credit.status,
+                    "remaining_amount": str(credit.remaining_amount),
+                },
+            )
+        requested = _money(amount, field="amount")
+        if requested <= ZERO:
+            raise UnprocessableError(
+                "amount must be greater than zero.", details={"field": "amount"}
+            )
+        if requested > credit.remaining_amount:
+            raise UnprocessableError(
+                f"Amount {requested} exceeds the credit remaining ({credit.remaining_amount}).",
+                details={
+                    "field": "amount",
+                    "reason": "amount_exceeds_credit",
+                    "remaining_amount": str(credit.remaining_amount),
+                },
+            )
+
+        candidates = builtins.list(
+            self._session.execute(
+                select(SalesInvoice)
+                .where(
+                    SalesInvoice.customer_id == credit.customer_id,
+                    SalesInvoice.invoice_type == "INVOICE",
+                    SalesInvoice.status.in_(("ISSUED", "PARTIALLY_PAID")),
+                )
+                .order_by(SalesInvoice.id)
+                .with_for_update()
+            )
+            .scalars()
+            .all()
+        )
+        invoices = sorted(
+            (
+                invoice
+                for invoice in candidates
+                if sales_open_balance(self._session, invoice) > ZERO
+            ),
+            key=lambda invoice: (
+                invoice.document_date,
+                invoice.document_number,
+                str(invoice.id),
+            ),
+        )
+        if not invoices:
+            raise UnprocessableError(
+                "No open invoices to apply credit to.",
+                details={"field": "sales_invoice_id", "reason": "no_open_invoices"},
+            )
+
+        remaining_to_apply = requested
+        applications: builtins.list[SalesCreditOldestFirstApplication] = []
+        for invoice in invoices:
+            if remaining_to_apply <= ZERO:
+                break
+            open_balance = sales_open_balance(self._session, invoice)
+            if open_balance <= ZERO:
+                continue
+            apply_amount = round_line_money(min(remaining_to_apply, open_balance))
+            if apply_amount <= ZERO:
+                continue
+            outcome = self.apply_customer_credit(
+                actor,
+                party_credit_id,
+                sales_invoice_id=invoice.id,
+                amount=apply_amount,
+                request_id=request_id,
+                today=today,
+            )
+            remaining_to_apply = round_line_money(remaining_to_apply - apply_amount)
+            applications.append(
+                SalesCreditOldestFirstApplication(
+                    allocation=outcome.allocation,
+                    sales_invoice=outcome.sales_invoice,
+                    amount=apply_amount,
+                    invoice_open_balance=sales_open_balance(self._session, outcome.sales_invoice),
+                )
+            )
+            credit = outcome.party_credit
+        amount_applied = round_line_money(requested - remaining_to_apply)
+        return SalesCreditOldestFirstResult(
+            party_credit=credit,
+            amount_requested=requested,
+            amount_applied=amount_applied,
+            applications=tuple(applications),
         )
 
     # -- preparation ---------------------------------------------------------------

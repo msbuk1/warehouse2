@@ -13,6 +13,7 @@ function CustomerReceiptDetailRoute() {
     <ReceiptDetailPage
       paymentId={paymentId}
       canReverse={auth.hasPermission(session, "finance:receipt:reverse")}
+      canApply={auth.hasPermission(session, "finance:receipt:post")}
     />
   );
 }

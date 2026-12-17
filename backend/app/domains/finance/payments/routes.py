@@ -45,8 +45,11 @@ from app.domains.finance.payments.models import (
     Payment,
 )
 from app.domains.finance.payments.schemas import (
+    PartyCreditApplyOldestFirstOut,
+    PartyCreditApplyOldestFirstRequest,
     PartyCreditApplyOut,
     PartyCreditApplyRequest,
+    PartyCreditOldestFirstApplicationOut,
     PartyCreditOut,
     PartyCreditPageOut,
     PaymentAllocationOut,
@@ -84,6 +87,12 @@ def _require_scope(actor: ActorContext, scope: str) -> None:
 
 def _status_label(status: str) -> str:
     return STATUS_LABELS.get(status, str(status))
+
+
+def _oldest_first_credit_status(status: str) -> str:
+    # Fixed feature contract exposes OPEN | APPLIED for the oldest-first apply;
+    # the domain/table status for a fully applied credit remains EXHAUSTED.
+    return "APPLIED" if status == "EXHAUSTED" else status
 
 
 def _credit_id_for(session: Session, payment: Payment) -> uuid.UUID | None:
@@ -513,6 +522,62 @@ def apply_party_credit(
             invoice_status=ap_outcome.purchase_invoice.status,
             invoice_open_balance=service.open_balance(ap_outcome.purchase_invoice),
         )
+    headers = etag_headers(applied_credit.version)
+    idempotency.complete(status_code=200, body=result.model_dump(mode="json"), headers=headers)
+    session.commit()
+    response.headers.update(headers)
+    return result
+
+
+@party_credits_router.post(
+    "/{party_credit_id}/apply-oldest-first",
+    response_model=PartyCreditApplyOldestFirstOut,
+    summary="Apply held customer credit to open invoices oldest-first",
+    responses={404: {"description": "Party credit not found."}},
+)
+def apply_party_credit_oldest_first(
+    party_credit_id: uuid.UUID,
+    payload: PartyCreditApplyOldestFirstRequest,
+    response: Response,
+    request: Request,
+    session: Annotated[Session, Depends(get_db)],
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
+    _permission: Annotated[
+        PermissionScope, Depends(require_any_permission(_CREATE, _RECEIPT_POST))
+    ],
+    idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
+) -> PartyCreditApplyOldestFirstOut:
+    service = PaymentService(session)
+    credit = service.get_party_credit(party_credit_id)
+    if credit.party_type == "CUSTOMER":
+        _require_scope(actor, _RECEIPT_POST)
+    outcome = service.apply_customer_credit_oldest_first(
+        actor,
+        party_credit_id,
+        amount=payload.amount,
+        request_id=request_id(request),
+    )
+    applied_credit = outcome.party_credit
+    result = PartyCreditApplyOldestFirstOut(
+        id=applied_credit.id,
+        status=_oldest_first_credit_status(applied_credit.status),
+        amount=applied_credit.amount,
+        applied_amount=applied_credit.applied_amount,
+        remaining_amount=applied_credit.remaining_amount,
+        amount_requested=outcome.amount_requested,
+        amount_applied=outcome.amount_applied,
+        applications=[
+            PartyCreditOldestFirstApplicationOut(
+                allocation_id=item.allocation.id,
+                sales_invoice_id=item.sales_invoice.id,
+                document_number=item.sales_invoice.document_number,
+                invoice_status=item.sales_invoice.status,
+                invoice_open_balance=item.invoice_open_balance,
+                amount=item.amount,
+            )
+            for item in outcome.applications
+        ],
+    )
     headers = etag_headers(applied_credit.version)
     idempotency.complete(status_code=200, body=result.model_dump(mode="json"), headers=headers)
     session.commit()

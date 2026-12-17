@@ -3639,6 +3639,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/party-credits/{party_credit_id}/apply-oldest-first": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apply held customer credit to open invoices oldest-first */
+        post: operations["apply_party_credit_oldest_first_api_v1_party_credits__party_credit_id__apply_oldest_first_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/payment-runs": {
         parameters: {
             query?: never;
@@ -11152,6 +11169,39 @@ export interface components {
             pagination: components["schemas"]["PageMeta"];
         };
         /**
+         * PartyCreditApplyOldestFirstOut
+         * @description Result of applying held customer credit across open invoices.
+         */
+        PartyCreditApplyOldestFirstOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Status */
+            status: string;
+            /** Amount */
+            amount: string;
+            /** Applied Amount */
+            applied_amount: string;
+            /** Remaining Amount */
+            remaining_amount: string;
+            /** Amount Requested */
+            amount_requested: string;
+            /** Amount Applied */
+            amount_applied: string;
+            /** Applications */
+            applications?: components["schemas"]["PartyCreditOldestFirstApplicationOut"][];
+        };
+        /**
+         * PartyCreditApplyOldestFirstRequest
+         * @description Apply held customer credit across open invoices oldest-first (DEC-17).
+         */
+        PartyCreditApplyOldestFirstRequest: {
+            /** Amount */
+            amount: number | string;
+        };
+        /**
          * PartyCreditApplyOut
          * @description Result of applying held credit: updated credit plus invoice effect.
          */
@@ -11197,6 +11247,30 @@ export interface components {
             sales_invoice_id?: string | null;
             /** Amount */
             amount: number | string;
+        };
+        /**
+         * PartyCreditOldestFirstApplicationOut
+         * @description One invoice application inside an oldest-first credit apply.
+         */
+        PartyCreditOldestFirstApplicationOut: {
+            /**
+             * Allocation Id
+             * Format: uuid
+             */
+            allocation_id: string;
+            /**
+             * Sales Invoice Id
+             * Format: uuid
+             */
+            sales_invoice_id: string;
+            /** Document Number */
+            document_number: string;
+            /** Invoice Status */
+            invoice_status: string;
+            /** Invoice Open Balance */
+            invoice_open_balance: string;
+            /** Amount */
+            amount: string;
         };
         /**
          * PartyCreditOut
@@ -30320,6 +30394,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PartyCreditApplyOut"];
+                };
+            };
+            /** @description Party credit not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    apply_party_credit_oldest_first_api_v1_party_credits__party_credit_id__apply_oldest_first_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                party_credit_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartyCreditApplyOldestFirstRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartyCreditApplyOldestFirstOut"];
                 };
             };
             /** @description Party credit not found. */

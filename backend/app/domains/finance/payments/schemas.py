@@ -75,6 +75,12 @@ class PartyCreditApplyRequest(_StrictModel):
     amount: Decimal = Field(gt=0)
 
 
+class PartyCreditApplyOldestFirstRequest(_StrictModel):
+    """Apply held customer credit across open invoices oldest-first (DEC-17)."""
+
+    amount: Decimal = Field(gt=0)
+
+
 class PaymentAllocationOut(BaseModel):
     """One allocation row with its sourcing and live/reversed state."""
 
@@ -215,9 +221,36 @@ class PartyCreditApplyOut(BaseModel):
     invoice_open_balance: Decimal
 
 
+class PartyCreditOldestFirstApplicationOut(BaseModel):
+    """One invoice application inside an oldest-first credit apply."""
+
+    allocation_id: uuid.UUID
+    sales_invoice_id: uuid.UUID
+    document_number: str
+    invoice_status: str
+    invoice_open_balance: Decimal
+    amount: Decimal
+
+
+class PartyCreditApplyOldestFirstOut(BaseModel):
+    """Result of applying held customer credit across open invoices."""
+
+    id: uuid.UUID
+    status: str
+    amount: Decimal
+    applied_amount: Decimal
+    remaining_amount: Decimal
+    amount_requested: Decimal
+    amount_applied: Decimal
+    applications: list[PartyCreditOldestFirstApplicationOut] = Field(default_factory=list)
+
+
 __all__ = [
+    "PartyCreditApplyOldestFirstOut",
+    "PartyCreditApplyOldestFirstRequest",
     "PartyCreditApplyOut",
     "PartyCreditApplyRequest",
+    "PartyCreditOldestFirstApplicationOut",
     "PartyCreditOut",
     "PartyCreditPageOut",
     "PaymentAllocationOut",

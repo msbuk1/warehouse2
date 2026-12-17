@@ -187,3 +187,19 @@
       balances leave aged debt and appear on the customer statement.
 - [x] UI matches `DESIGN.md`; backend and frontend quality gates pass, including the migration
       round trip.
+
+## Implementation note (2026-12-17)
+
+Oldest-first customer credit apply: `POST /api/v1/party-credits/{party_credit_id}/apply-oldest-first`
+with `{"amount": ...}` applies held customer credit across the customer's open invoices
+(`invoice_type = 'INVOICE'`, status `ISSUED`/`PARTIALLY_PAID`, live open balance > 0)
+ordered by `document_date ASC, document_number ASC`. Each application calls
+`PaymentService.apply_customer_credit` for `min(remaining request, invoice open balance)`
+in one transaction, so per-invoice allocations, status derivation, audit and outbox stay
+on the single write path. The amount is validated against the credit remaining; a request
+above total open AR applies all open invoices and leaves the remainder as credit; no open
+invoices, non-open credit and supplier credit reject 422. The response reports the credit
+(OPEN / APPLIED per the fixed API contract, mapping the domain's EXHAUSTED fully-applied
+status), requested/applied/remaining amounts and the applications in order. Tests:
+`backend/app/tests/sales/test_customer_credit_oldest_first.py`. No migration; dev database
+head stays `20261217_0047`.

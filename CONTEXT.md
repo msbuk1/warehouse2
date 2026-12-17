@@ -180,7 +180,10 @@ Features 01–22, 24–25, 27, 28 and 30 are implemented. The rest of the plan (
     credit note, completing only when both parts are recorded (non-stocked
     RMA lines complete on credit alone); the real `CreditExposurePort`
     adapter now feeds feature 15's single credit calculation; AR aging
-    groups open balances by snapshotted control account. Screens:
+    groups open balances by snapshotted control account. Customer credit can
+    also be applied across open customer invoices oldest-first (document date
+    then invoice number) via
+    `POST /api/v1/party-credits/{id}/apply-oldest-first` (DEC-17). Screens:
     invoice-from-shipment/SO entry, invoice/credit-note detail with
     journal and AR account, customer receipts workbench, customer credits,
     RMA flow, write-off dialog, AR aging (`backend/app/domains/sales/invoices/`;

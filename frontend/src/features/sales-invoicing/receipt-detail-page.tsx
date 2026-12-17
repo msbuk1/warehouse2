@@ -14,24 +14,30 @@ import { StatusPill } from "@/components/ui/status-pill";
 import { useToast } from "@/components/ui/toast";
 import { formatTimestamp } from "@/features/inventory/format";
 import { allAccountsQueryOptions, journalQueryOptions } from "@/features/ledger/queries";
-import { formatMoneyGBP } from "@/features/ledger/format";
+import { compareDecimalStrings, formatMoneyGBP } from "@/features/ledger/format";
 import { bankAccountsQueryOptions } from "@/features/banking/queries";
 import { customersQueryOptions, paymentMethodsQueryOptions } from "@/features/partners/queries";
-import type { PaymentAllocationOut } from "@/features/purchasing/payment-api";
+import type {
+  PartyCreditOut,
+  PaymentAllocationOut,
+} from "@/features/purchasing/payment-api";
 import {
   paymentStatusLabel,
   paymentStatusTone,
 } from "@/features/purchasing/payment-constants";
 import {
+  partyCreditsQueryOptions,
   paymentQueryOptions,
   reversePaymentAndInvalidate,
 } from "@/features/purchasing/payment-queries";
+import { ApplyCustomerCreditDialog } from "./apply-credit-dialog";
 import { apiErrorMessage, isUnauthenticated } from "./errors";
 import { salesInvoicesQueryOptions } from "./queries";
 
 export interface ReceiptDetailPageProps {
   paymentId: string;
   canReverse: boolean;
+  canApply: boolean;
 }
 
 function accountLabel(
@@ -49,13 +55,19 @@ function accountLabel(
  * credit created from any remainder, and journal links resolved
  * to numbers. Reversal reopens the allocated invoices.
  */
-export function ReceiptDetailPage({ paymentId, canReverse }: ReceiptDetailPageProps) {
+export function ReceiptDetailPage({
+  paymentId,
+  canReverse,
+  canApply,
+}: ReceiptDetailPageProps) {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
   const [reverseOpen, setReverseOpen] = useState(false);
   const [reverseReason, setReverseReason] = useState("");
   const [reverseBusy, setReverseBusy] = useState(false);
   const [reverseError, setReverseError] = useState<string | null>(null);
+  const [applyCreditTarget, setApplyCreditTarget] =
+    useState<PartyCreditOut | null>(null);
   const titleId = useId();
   const reasonId = useId();
 
@@ -97,6 +109,27 @@ export function ReceiptDetailPage({ paymentId, canReverse }: ReceiptDetailPagePr
   const invoiceById = useMemo(
     () => new Map((invoicesQuery.data?.data ?? []).map((row) => [row.id, row])),
     [invoicesQuery.data?.data],
+  );
+  const creditQuery = useQuery({
+    ...partyCreditsQueryOptions({
+      customerId: payment?.customer_id ?? undefined,
+      partyType: "CUSTOMER",
+      status: "OPEN",
+      pageSize: 100,
+    }),
+    enabled: Boolean(
+      payment?.party_credit_id &&
+        payment?.customer_id &&
+        payment?.status !== "REVERSED",
+    ),
+    retry: false,
+  });
+  const creditRow = useMemo(
+    () =>
+      creditQuery.data?.data.find(
+        (row) => row.id === payment?.party_credit_id,
+      ) ?? null,
+    [creditQuery.data?.data, payment?.party_credit_id],
   );
 
   const journalQuery = useQuery({
@@ -322,16 +355,50 @@ export function ReceiptDetailPage({ paymentId, canReverse }: ReceiptDetailPagePr
 
           {payment.party_credit_id ? (
             <Panel aria-labelledby="receipt-detail-credit-title">
-              <PanelHead title="CUSTOMER CREDIT CREATED" id="receipt-detail-credit-title" meta="HELD" />
+              <PanelHead
+                title="CUSTOMER CREDIT CREATED"
+                id="receipt-detail-credit-title"
+                meta={creditRow ? "HELD" : "CREDIT"}
+              />
               <PanelBody>
                 <p className="doc-summary-note" data-testid="receipt-credit-created">
                   THE UNALLOCATED REMAINDER OF{" "}
                   {formatMoneyGBP(payment.unallocated_amount)} IS HELD AS
-                  CUSTOMER CREDIT ON THIS ACCOUNT.{" "}
+                  CUSTOMER CREDIT ON THIS ACCOUNT.
+                  {creditRow ? (
+                    <>
+                      {" "}
+                      REMAINING CREDIT{" "}
+                      <strong data-testid="receipt-credit-remaining">
+                        {formatMoneyGBP(creditRow.remaining_amount)}
+                      </strong>
+                      .
+                    </>
+                  ) : null}{" "}
                   <Link className="row-link" to="/sales/customer-credits">
                     [ VIEW CUSTOMER CREDITS ]
                   </Link>
                 </p>
+                {creditRow &&
+                !isReversed &&
+                compareDecimalStrings(creditRow.remaining_amount, "0") > 0 ? (
+                  canApply ? (
+                    <div className="form-actions">
+                      <Button
+                        variant="primary"
+                        data-testid="receipt-apply-credit-open"
+                        onClick={() => setApplyCreditTarget(creditRow)}
+                      >
+                        [ APPLY CREDIT TO OPEN INVOICES ]
+                      </Button>
+                    </div>
+                  ) : (
+                    <p className="field-hint">
+                      REMAINING CREDIT CAN BE APPLIED TO OPEN INVOICES BY A USER
+                      WITH finance:receipt:post.
+                    </p>
+                  )
+                ) : null}
               </PanelBody>
             </Panel>
           ) : null}
@@ -438,6 +505,13 @@ export function ReceiptDetailPage({ paymentId, canReverse }: ReceiptDetailPagePr
           </Panel>
         </aside>
       </div>
+
+      {applyCreditTarget ? (
+        <ApplyCustomerCreditDialog
+          credit={applyCreditTarget}
+          onClose={() => setApplyCreditTarget(null)}
+        />
+      ) : null}
 
       <Dialog
         open={reverseOpen}

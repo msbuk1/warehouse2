@@ -3148,6 +3148,225 @@ html[data-document-rail="hidden"] .document-layout > .rail {
   font-size: 9.5px;
 }
 
+/* Receipt allocation table (feature 17): compact editable grid with the
+   ALLOCATE amount column pinned to the right edge so amount inputs stay
+   reachable beside the document rail at laptop and mobile widths. */
+.receipt-allocation-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-bottom: 1px solid var(--line-strong);
+  background: var(--screen-deep);
+}
+
+.receipt-allocation-metric {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 7px 10px;
+}
+
+.receipt-allocation-metric + .receipt-allocation-metric {
+  border-left: 1px dashed var(--line);
+}
+
+.receipt-allocation-metric strong {
+  color: var(--ink-bright);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.receipt-allocation-help {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  padding: 7px 10px;
+  border-bottom: 1px dashed var(--line);
+}
+
+.receipt-allocation-help .doc-summary-note {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.receipt-allocation-help .btn {
+  flex: 0 0 auto;
+}
+
+.doc-table.receipt-allocation-table {
+  min-width: 840px;
+}
+
+.receipt-allocation-table thead th {
+  white-space: normal;
+  vertical-align: bottom;
+}
+
+.receipt-allocation-table th:nth-child(1),
+.receipt-allocation-table td:nth-child(1) {
+  width: 118px;
+}
+
+.receipt-allocation-table th:nth-child(2),
+.receipt-allocation-table td:nth-child(2) {
+  width: 124px;
+}
+
+.receipt-allocation-table th:nth-child(3),
+.receipt-allocation-table td:nth-child(3) {
+  width: 86px;
+}
+
+.receipt-allocation-table th:nth-child(4),
+.receipt-allocation-table td:nth-child(4) {
+  width: 92px;
+}
+
+.receipt-allocation-table th:nth-child(5),
+.receipt-allocation-table td:nth-child(5) {
+  width: 132px;
+}
+
+.receipt-allocation-table th:nth-child(6),
+.receipt-allocation-table td:nth-child(6) {
+  width: 156px;
+}
+
+.receipt-allocation-table th:nth-child(7),
+.receipt-allocation-table td:nth-child(7) {
+  width: 132px;
+}
+
+.receipt-allocation-table th:last-child,
+.receipt-allocation-table td:last-child {
+  position: sticky;
+  right: 0;
+  z-index: 2;
+  border-left: 1px solid var(--line-strong);
+  background: var(--screen-soft);
+}
+
+.receipt-allocation-table thead th:last-child {
+  z-index: 3;
+  background: var(--screen-deep);
+}
+
+.receipt-allocation-table td:last-child .input {
+  min-width: 84px;
+}
+
+.apply-credit-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border: 1px solid var(--line-strong);
+  background: var(--screen-deep);
+}
+
+.apply-credit-summary > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 7px 9px;
+}
+
+.apply-credit-summary > div + div {
+  border-left: 1px dashed var(--line);
+}
+
+.apply-credit-summary dt {
+  color: var(--ink-dim);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.apply-credit-summary dd {
+  color: var(--ink-bright);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.apply-credit-preview {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.apply-credit-preview-list,
+.apply-credit-result-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--line);
+  background: var(--screen-deep);
+}
+
+.apply-credit-preview-list li,
+.apply-credit-result-list li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  padding: 5px 7px;
+  border-bottom: 1px dashed var(--line);
+  font-size: 10.5px;
+}
+
+.apply-credit-preview-list li:last-child,
+.apply-credit-result-list li:last-child {
+  border-bottom: 0;
+}
+
+.apply-credit-preview-doc {
+  display: grid;
+  min-width: 0;
+  color: var(--ink-bright);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.apply-credit-preview-doc .cell-sub {
+  font-weight: 400;
+}
+
+.apply-credit-preview-amounts {
+  display: grid;
+  gap: 1px;
+  margin-left: auto;
+  color: var(--ink-dim);
+  font-size: 9.5px;
+  text-align: right;
+}
+
+.apply-credit-preview-amounts strong {
+  color: var(--ink-bright);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.apply-credit-result {
+  display: grid;
+  gap: 6px;
+}
+
+@media (max-width: 430px) {
+  .receipt-allocation-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .receipt-allocation-metric + .receipt-allocation-metric {
+    border-top: 1px dashed var(--line);
+    border-left: 0;
+  }
+}
+
 .line-sku {
   display: block;
   width: 100%;

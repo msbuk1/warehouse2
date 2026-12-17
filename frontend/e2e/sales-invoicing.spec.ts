@@ -619,6 +619,8 @@ interface State {
   returnBodies: MockRecord[];
   receiptBodies: MockRecord[];
   creditBodies: MockRecord[];
+  oldestFirstBodies: MockRecord[];
+  oldestFirstKeys: Array<string | undefined>;
   voidIds: string[];
   reverseIds: string[];
   writeOffReverseIds: string[];
@@ -814,6 +816,8 @@ function newState(): State {
     returnBodies: [],
     receiptBodies: [],
     creditBodies: [],
+    oldestFirstBodies: [],
+    oldestFirstKeys: [],
     voidIds: [],
     reverseIds: [],
     writeOffReverseIds: [],
@@ -1499,6 +1503,81 @@ async function setup(page: Page, permissions: string[] = FULL_PERMISSIONS) {
         invoice_open_balance: invoice?.open_balance ?? "0.00",
       });
     }
+    const creditApplyOldest = path.match(
+      /^\/api\/v1\/party-credits\/([^/]+)\/apply-oldest-first$/,
+    );
+    if (creditApplyOldest && method === "POST") {
+      const body = bodyJson();
+      state.oldestFirstBodies.push(body);
+      state.oldestFirstKeys.push(request.headers()["idempotency-key"]);
+      const credit = state.credits.find(
+        (r) => r.id === creditApplyOldest[1],
+      ) as MockRecord | undefined;
+      if (!credit) {
+        return fulfill(errorBody("Party credit not found.", "not_found"), 404);
+      }
+      const requested = num(body.amount);
+      const openInvoices = state.invoices
+        .filter(
+          (row) =>
+            row.invoice_type === "INVOICE" &&
+            row.customer_id === credit.customer_id &&
+            (row.status === "ISSUED" || row.status === "PARTIALLY_PAID") &&
+            num(row.open_balance) > 0,
+        )
+        .sort((a, b) => {
+          const dateCompare = String(a.document_date).localeCompare(
+            String(b.document_date),
+          );
+          if (dateCompare !== 0) return dateCompare;
+          return String(a.document_number).localeCompare(
+            String(b.document_number),
+          );
+        });
+      let remainingToApply = requested;
+      const applications: MockRecord[] = [];
+      for (const invoice of openInvoices) {
+        if (remainingToApply <= 0) break;
+        const open = num(invoice.open_balance);
+        const applied = Math.min(open, remainingToApply);
+        if (applied <= 0) continue;
+        remainingToApply =
+          Math.round((remainingToApply - applied) * 100) / 100;
+        invoice.open_balance = money(Math.max(open - applied, 0));
+        invoice.status =
+          num(invoice.open_balance) <= 0 ? "PAID" : "PARTIALLY_PAID";
+        applications.push({
+          allocation_id: `oldest-alloc-${applications.length + 1}`,
+          sales_invoice_id: invoice.id,
+          document_number: invoice.document_number,
+          invoice_status: invoice.status,
+          invoice_open_balance: invoice.open_balance,
+          amount: money(applied),
+        });
+      }
+      const appliedTotal = applications.reduce(
+        (total, application) => total + num(application.amount),
+        0,
+      );
+      credit.applied_amount = money(
+        num(credit.applied_amount) + appliedTotal,
+      );
+      credit.remaining_amount = money(
+        num(credit.remaining_amount) - appliedTotal,
+      );
+      credit.status =
+        num(credit.remaining_amount) <= 0 ? "APPLIED" : "OPEN";
+      return fulfill({
+        id: credit.id,
+        status: credit.status,
+        amount: credit.amount,
+        applied_amount: credit.applied_amount,
+        remaining_amount: credit.remaining_amount,
+        amount_requested: money(requested),
+        amount_applied: money(appliedTotal),
+        applications,
+      });
+    }
 
     // ---- Sales returns ----
     if (path === "/api/v1/sales-returns" && method === "GET") {
@@ -1687,6 +1766,95 @@ async function setup(page: Page, permissions: string[] = FULL_PERMISSIONS) {
   return state;
 }
 
+function seedOpenInvoices(
+  state: State,
+  invoices: Array<{
+    id: string;
+    number: string;
+    documentDate: string;
+    dueDate: string;
+    openBalance: string;
+    grandTotal?: string;
+  }>,
+): void {
+  state.invoices = invoices.map((invoice) =>
+    invoiceDetailRow(
+      invoice.id,
+      invoice.number,
+      "INVOICE",
+      "ISSUED",
+      SO_SHIP_ID,
+      [],
+      {
+        grandTotal: invoice.grandTotal ?? invoice.openBalance,
+        openBalance: invoice.openBalance,
+        dueDate: invoice.dueDate,
+        documentDate: invoice.documentDate,
+      },
+    ),
+  );
+}
+
+function seedReceiptWithCredit(
+  state: State,
+  creditId: string,
+  paymentId: string,
+  amount: string,
+): void {
+  state.credits.push({
+    id: creditId,
+    party_type: "CUSTOMER",
+    supplier_id: null,
+    customer_id: CUSTOMER_ID,
+    status: "OPEN",
+    version: 1,
+    amount,
+    applied_amount: "0.00",
+    remaining_amount: amount,
+    source_payment_id: paymentId,
+    reference: "RECEIPT REMAINDER",
+    created_by: "MSBUK1",
+    created_at: "2026-12-16T09:00:00Z",
+    updated_at: "2026-12-16T09:00:00Z",
+  });
+  state.payments.push({
+    id: paymentId,
+    document_type: "PAYMENT",
+    document_number: "RCT-20261216-001",
+    status: "POSTED",
+    status_label: "Posted",
+    version: 1,
+    currency_code: "GBP",
+    payment_type: "RECEIPT",
+    party_type: "CUSTOMER",
+    source_type: "MANUAL",
+    supplier_id: null,
+    customer_id: CUSTOMER_ID,
+    payment_method_id: METHOD_BACS_ID,
+    ap_gl_account_id: null,
+    ar_gl_account_id: AR_ACCOUNT_ID,
+    bank_gl_account_id: null,
+    amount,
+    allocated_amount: "0.00",
+    unallocated_amount: amount,
+    is_prepayment: false,
+    reference: null,
+    document_date: "2026-12-16",
+    accounting_date: "2026-12-16",
+    is_late: false,
+    journal_entry_id: JOURNAL_ID,
+    reversal_journal_entry_id: null,
+    party_credit_id: creditId,
+    reversed_by: null,
+    reversed_at: null,
+    reversal_reason: null,
+    created_by: "MSBUK1",
+    created_at: "2026-12-16T09:00:00Z",
+    updated_at: "2026-12-16T09:00:00Z",
+    allocations: [],
+  });
+}
+
 test("invoice from dispatched shipment posts a partial quantity once with an idempotency key", async ({
   page,
 }) => {
@@ -1847,6 +2015,312 @@ test("reversing a receipt reopens the invoice", async ({ page }) => {
   await expect(page.getByText("[ ISSUED ]").first()).toBeVisible();
 });
 
+test("receipt auto-allocates oldest document date first, keeps amounts editable and posts manual edits", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  seedOpenInvoices(state, [
+    {
+      id: "auto-inv-c",
+      number: "SIN-20261201-001",
+      documentDate: "2026-12-01",
+      dueDate: "2027-03-01",
+      openBalance: "90.00",
+    },
+    {
+      id: "auto-inv-a",
+      number: "SIN-20261210-001",
+      documentDate: "2026-12-10",
+      dueDate: "2026-12-01",
+      openBalance: "359.70",
+    },
+    {
+      id: "auto-inv-b",
+      number: "SIN-20261201-002",
+      documentDate: "2026-12-01",
+      dueDate: "2027-02-01",
+      openBalance: "359.70",
+    },
+  ]);
+  await page.goto("/sales/customer-receipts/new");
+  await page.getByLabel("Customer", { exact: true }).selectOption(CUSTOMER_ID);
+  await page.getByLabel("Payment method", { exact: true }).selectOption(METHOD_BACS_ID);
+
+  await expect(page.getByTestId("receipt-balance-to-allocate")).toHaveText(
+    "ENTER RECEIPT AMOUNT",
+  );
+  await page.getByLabel("Receipt amount", { exact: true }).fill("600.00");
+  await expect(page.getByTestId("receipt-allocation-table")).toBeVisible();
+  await expect(page.getByTestId("receipt-allocation-help")).toContainText(
+    "ALLOCATE COLUMN",
+  );
+  await expect(page.getByTestId("receipt-allocation-help")).toContainText(
+    "CUSTOMER CREDIT",
+  );
+  await expect(page.getByTestId("receipt-balance-to-allocate")).toHaveText(
+    "£600.00",
+  );
+  await expect(page.getByTestId("receipt-open-ar")).toHaveText("£809.40");
+  await expect(
+    page.getByLabel("Allocation amount for SIN-20261201-001"),
+  ).toBeVisible();
+  await expect(
+    page.getByLabel("Allocation amount for SIN-20261201-001"),
+  ).toBeEnabled();
+
+  await page.getByTestId("receipt-auto-allocate").click();
+  // Same document date: lower invoice number first. Earlier due dates lose to
+  // document date: SIN-20261210-001 is only filled third.
+  await expect(
+    page.getByLabel("Allocation amount for SIN-20261201-001"),
+  ).toHaveValue("90.00");
+  await expect(
+    page.getByLabel("Allocation amount for SIN-20261201-002"),
+  ).toHaveValue("359.70");
+  await expect(
+    page.getByLabel("Allocation amount for SIN-20261210-001"),
+  ).toHaveValue("150.30");
+  await expect(page.getByTestId("receipt-balance-to-allocate")).toHaveText(
+    "£0.00",
+  );
+
+  await page
+    .getByLabel("Allocation amount for SIN-20261210-001")
+    .fill("100.30");
+  await expect(page.getByTestId("receipt-balance-to-allocate")).toHaveText(
+    "£50.00",
+  );
+  await page.getByTestId("receipt-post-submit").click();
+
+  await expect.poll(() => state.paymentBodies.length).toBe(1);
+  const body = state.paymentBodies[0];
+  expect(body.amount).toBe("600.00");
+  const allocations = body.allocations as MockRecord[];
+  expect(allocations).toHaveLength(3);
+  const byInvoice = (id: string) =>
+    allocations.find((row) => row.sales_invoice_id === id);
+  expect(byInvoice("auto-inv-c")?.amount).toBe("90.00");
+  expect(byInvoice("auto-inv-b")?.amount).toBe("359.70");
+  expect(byInvoice("auto-inv-a")?.amount).toBe("100.30");
+  for (const allocation of allocations) {
+    expect(allocation.party_credit_id).toBeUndefined();
+  }
+  await expect(page.getByTestId("receipt-unallocated-credit")).toContainText(
+    "£50.00",
+  );
+  await expect(page.getByTestId("receipt-credit-created")).toContainText(
+    "CUSTOMER CREDIT",
+  );
+});
+
+test("receipt allocate input stays in view without page overflow at 390, 1024 and 1440 widths", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  seedOpenInvoices(state, [
+    {
+      id: "vis-inv-1",
+      number: "SIN-20261212-001",
+      documentDate: "2026-12-01",
+      dueDate: "2026-12-31",
+      openBalance: "120.00",
+    },
+    {
+      id: "vis-inv-2",
+      number: "SIN-20261212-002",
+      documentDate: "2026-12-02",
+      dueDate: "2027-01-31",
+      openBalance: "60.00",
+    },
+  ]);
+  await page.goto("/sales/customer-receipts/new");
+  await page.getByLabel("Customer", { exact: true }).selectOption(CUSTOMER_ID);
+  await page.getByLabel("Payment method", { exact: true }).selectOption(METHOD_BACS_ID);
+  await page.getByLabel("Receipt amount", { exact: true }).fill("100.00");
+  const allocateInput = page.getByLabel(
+    "Allocation amount for SIN-20261212-001",
+  );
+  await expect(allocateInput).toBeVisible();
+  await expect(allocateInput).toBeEnabled();
+
+  for (const viewport of [
+    { width: 390, height: 844 },
+    { width: 1024, height: 768 },
+    { width: 1440, height: 900 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await allocateInput.evaluate((element) =>
+      element.scrollIntoView({ block: "center", inline: "nearest" }),
+    );
+    await expect(allocateInput).toBeVisible();
+    await expect(allocateInput).toBeEnabled();
+    await expect(allocateInput).toBeInViewport();
+    const box = await allocateInput.boundingBox();
+    expect(box).not.toBeNull();
+    if (box) {
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(viewport.width + 1);
+    }
+    const widths = await page.evaluate(() => ({
+      documentWidth: document.documentElement.scrollWidth,
+      viewportWidth: window.innerWidth,
+    }));
+    expect(widths.documentWidth).toBeLessThanOrEqual(widths.viewportWidth + 1);
+  }
+});
+
+test("receipt detail applies held credit oldest first, refreshes remaining credit and still supports manual apply", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  seedOpenInvoices(state, [
+    {
+      id: "apply-inv-b",
+      number: "SIN-20261201-002",
+      documentDate: "2026-12-01",
+      dueDate: "2027-05-01",
+      openBalance: "100.00",
+    },
+    {
+      id: "apply-inv-c",
+      number: "SIN-20261210-001",
+      documentDate: "2026-12-10",
+      dueDate: "2026-12-01",
+      openBalance: "200.00",
+    },
+    {
+      id: "apply-inv-a",
+      number: "SIN-20261201-001",
+      documentDate: "2026-12-01",
+      dueDate: "2027-06-01",
+      openBalance: "50.00",
+    },
+  ]);
+  seedReceiptWithCredit(state, "held-credit-1", "held-receipt-1", "400.00");
+
+  await page.goto("/sales/customer-receipts/held-receipt-1");
+  await expect(page.getByTestId("receipt-credit-remaining")).toContainText(
+    "£400.00",
+  );
+  const openApply = page.getByTestId("receipt-apply-credit-open");
+  await expect(openApply).toBeVisible();
+  await expect(openApply).toHaveText("[ APPLY CREDIT TO OPEN INVOICES ]");
+  await expect(
+    page.getByRole("link", { name: "[ VIEW CUSTOMER CREDITS ]" }),
+  ).toBeVisible();
+  await openApply.click();
+
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByTestId("apply-credit-credit-balance")).toContainText(
+    "£400.00",
+  );
+  await expect(dialog.getByTestId("apply-credit-open-ar")).toContainText(
+    "£350.00",
+  );
+  const oldestAmount = dialog.getByTestId("apply-credit-oldest-first-amount");
+  await expect(oldestAmount).toHaveValue("350.00");
+
+  // Preview sorts by document date then invoice number, not due date.
+  const previewItems = dialog.locator(".apply-credit-preview-list li");
+  await expect(previewItems).toHaveCount(3);
+  await expect(previewItems.nth(0)).toHaveAttribute(
+    "data-testid",
+    "apply-credit-preview-SIN-20261201-001",
+  );
+  await expect(previewItems.nth(0)).toContainText("APPLY £50.00");
+  await expect(previewItems.nth(1)).toHaveAttribute(
+    "data-testid",
+    "apply-credit-preview-SIN-20261201-002",
+  );
+  await expect(previewItems.nth(1)).toContainText("APPLY £100.00");
+  await expect(previewItems.nth(2)).toHaveAttribute(
+    "data-testid",
+    "apply-credit-preview-SIN-20261210-001",
+  );
+  await expect(previewItems.nth(2)).toContainText("APPLY £200.00");
+
+  // More than open AR is allowed up to the credit remaining: excess stays credit.
+  await oldestAmount.fill("380.00");
+  await expect(dialog.getByTestId("apply-credit-excess-hint")).toContainText(
+    "REMAINING AFTER APPLY £20.00",
+  );
+  await expect(dialog.getByTestId("apply-credit-excess-hint")).toContainText(
+    "HELD AS CREDIT",
+  );
+  await oldestAmount.fill("280.00");
+  await expect(dialog.getByTestId("apply-credit-remaining-after")).toHaveText(
+    "£120.00",
+  );
+  await dialog.getByTestId("apply-credit-oldest-first").click();
+
+  await expect.poll(() => state.oldestFirstBodies.length).toBe(1);
+  expect(state.oldestFirstBodies[0]).toEqual({ amount: "280.00" });
+  expect(state.oldestFirstKeys[0]).toBeTruthy();
+  await expect(dialog.getByTestId("apply-credit-result-summary")).toContainText(
+    "APPLIED £280.00 ACROSS 3 INVOICES",
+  );
+  await expect(dialog.getByTestId("apply-credit-result-summary")).toContainText(
+    "REMAINING CREDIT £120.00",
+  );
+  await expect(
+    dialog.getByTestId("apply-credit-result-SIN-20261210-001"),
+  ).toContainText("£130.00");
+  await expect(page.getByText("CREDIT APPLIED").first()).toBeVisible();
+  await dialog.getByTestId("apply-credit-close-result").click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByTestId("receipt-credit-remaining")).toContainText(
+    "£120.00",
+  );
+
+  // Manual mode still settles a single named invoice.
+  await page.getByTestId("receipt-apply-credit-open").click();
+  const manualDialog = page.getByRole("dialog");
+  await expect(
+    manualDialog.getByTestId("apply-credit-credit-balance"),
+  ).toContainText("£120.00");
+  await manualDialog.getByRole("button", { name: "MANUAL INVOICE" }).click();
+  await manualDialog
+    .getByLabel("Target sales invoice")
+    .selectOption("apply-inv-c");
+  await manualDialog.getByLabel("Amount to apply").fill("25.00");
+  await manualDialog
+    .getByRole("button", { name: "[ APPLY CREDIT ]" })
+    .click();
+  await expect.poll(() => state.creditBodies.length).toBe(1);
+  expect(state.creditBodies[0].sales_invoice_id).toBe("apply-inv-c");
+  expect(state.creditBodies[0].amount).toBe("25.00");
+  await expect(manualDialog).toHaveCount(0);
+  await expect(page.getByTestId("receipt-credit-remaining")).toContainText(
+    "£95.00",
+  );
+});
+
+test("receipt detail held credit hides the apply action without finance:receipt:post", async ({
+  page,
+}) => {
+  const state = await setup(page, VIEW_ONLY_PERMISSIONS);
+  seedOpenInvoices(state, [
+    {
+      id: "perm-inv-1",
+      number: "SIN-20261201-001",
+      documentDate: "2026-12-01",
+      dueDate: "2027-01-01",
+      openBalance: "100.00",
+    },
+  ]);
+  seedReceiptWithCredit(state, "held-credit-2", "held-receipt-2", "150.00");
+  await page.goto("/sales/customer-receipts/held-receipt-2");
+  await expect(page.getByTestId("receipt-credit-remaining")).toContainText(
+    "£150.00",
+  );
+  await expect(page.getByTestId("receipt-apply-credit-open")).toHaveCount(0);
+  await expect(
+    page.getByRole("link", { name: "[ VIEW CUSTOMER CREDITS ]" }),
+  ).toBeVisible();
+  await expect(page.getByText(/finance:receipt:post/)).toBeVisible();
+});
+
 test("write-off needs reason code and text, full write-off sets WRITTEN OFF and reversal reopens", async ({
   page,
 }) => {
@@ -1928,8 +2402,23 @@ test("AR aging groups by control account with overdue flags", async ({ page }) =
 test("applying held customer credit settles an open invoice", async ({ page }) => {
   const state = await setup(page);
   await page.goto("/sales/customer-credits");
-  await page.getByRole("button", { name: /Apply credit of/ }).click();
+  const applyButton = page.getByRole("button", { name: /Apply credit of/ });
+  await expect(applyButton).toContainText("[ APPLY TO INVOICE ]");
+  await applyButton.click();
   const dialog = page.getByRole("dialog");
+  await expect(dialog.getByTestId("apply-credit-credit-balance")).toContainText(
+    "£30.00",
+  );
+  await expect(dialog.getByTestId("apply-credit-open-ar")).toContainText(
+    "£318.00",
+  );
+  await expect(
+    dialog.getByTestId("apply-credit-oldest-first-amount"),
+  ).toHaveValue("30.00");
+  await expect(
+    dialog.getByTestId("apply-credit-preview-SIN-20261212-001"),
+  ).toBeVisible();
+  await dialog.getByRole("button", { name: "MANUAL INVOICE" }).click();
   await dialog.getByLabel("Target sales invoice").selectOption(INV1_ID);
   await dialog.getByLabel("Amount to apply").fill("30.00");
   await dialog.getByRole("button", { name: "[ APPLY CREDIT ]" }).click();

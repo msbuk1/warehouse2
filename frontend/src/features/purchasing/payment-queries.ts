@@ -3,12 +3,15 @@ import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import type { ApiResult } from "@/lib/api/client";
 import {
   applyPartyCredit,
+  applyPartyCreditOldestFirst,
   createPayment,
   getPayment,
   listPartyCredits,
   listPayments,
   reversePayment,
   type PartyCreditApplyInput,
+  type PartyCreditApplyOldestFirstInput,
+  type PartyCreditApplyOldestFirstOut,
   type PartyCreditApplyOut,
   type PartyCreditListParams,
   type PaymentCreateInput,
@@ -90,6 +93,16 @@ export async function applyPartyCreditAndInvalidate(
   input: PartyCreditApplyInput,
 ): Promise<ApiResult<PartyCreditApplyOut>> {
   const applied = await applyPartyCredit(partyCreditId, input);
+  invalidatePayments(queryClient);
+  return applied;
+}
+
+export async function applyPartyCreditOldestFirstAndInvalidate(
+  queryClient: QueryClient,
+  partyCreditId: string,
+  input: PartyCreditApplyOldestFirstInput,
+): Promise<PartyCreditApplyOldestFirstOut> {
+  const applied = await applyPartyCreditOldestFirst(partyCreditId, input);
   invalidatePayments(queryClient);
   return applied;
 }

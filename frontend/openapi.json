@@ -18638,6 +18638,62 @@
         }
       }
     },
+    "/api/v1/party-credits/{party_credit_id}/apply-oldest-first": {
+      "post": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "Apply held customer credit to open invoices oldest-first",
+        "operationId": "apply_party_credit_oldest_first_api_v1_party_credits__party_credit_id__apply_oldest_first_post",
+        "parameters": [
+          {
+            "name": "party_credit_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Party Credit Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PartyCreditApplyOldestFirstRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartyCreditApplyOldestFirstOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Party credit not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/payment-runs": {
       "get": {
         "tags": [
@@ -44365,6 +44421,81 @@
         ],
         "title": "Page[WarehouseOut]"
       },
+      "PartyCreditApplyOldestFirstOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          },
+          "applied_amount": {
+            "type": "string",
+            "title": "Applied Amount"
+          },
+          "remaining_amount": {
+            "type": "string",
+            "title": "Remaining Amount"
+          },
+          "amount_requested": {
+            "type": "string",
+            "title": "Amount Requested"
+          },
+          "amount_applied": {
+            "type": "string",
+            "title": "Amount Applied"
+          },
+          "applications": {
+            "items": {
+              "$ref": "#/components/schemas/PartyCreditOldestFirstApplicationOut"
+            },
+            "type": "array",
+            "title": "Applications"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "amount",
+          "applied_amount",
+          "remaining_amount",
+          "amount_requested",
+          "amount_applied"
+        ],
+        "title": "PartyCreditApplyOldestFirstOut",
+        "description": "Result of applying held customer credit across open invoices."
+      },
+      "PartyCreditApplyOldestFirstRequest": {
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Amount"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "amount"
+        ],
+        "title": "PartyCreditApplyOldestFirstRequest",
+        "description": "Apply held customer credit across open invoices oldest-first (DEC-17)."
+      },
       "PartyCreditApplyOut": {
         "properties": {
           "id": {
@@ -44487,6 +44618,47 @@
         ],
         "title": "PartyCreditApplyRequest",
         "description": "Apply held party credit to one invoice (DEC-17).\n\nExactly one of ``purchase_invoice_id`` (supplier credit) or\n``sales_invoice_id`` (customer credit) must be set."
+      },
+      "PartyCreditOldestFirstApplicationOut": {
+        "properties": {
+          "allocation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Allocation Id"
+          },
+          "sales_invoice_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Sales Invoice Id"
+          },
+          "document_number": {
+            "type": "string",
+            "title": "Document Number"
+          },
+          "invoice_status": {
+            "type": "string",
+            "title": "Invoice Status"
+          },
+          "invoice_open_balance": {
+            "type": "string",
+            "title": "Invoice Open Balance"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "allocation_id",
+          "sales_invoice_id",
+          "document_number",
+          "invoice_status",
+          "invoice_open_balance",
+          "amount"
+        ],
+        "title": "PartyCreditOldestFirstApplicationOut",
+        "description": "One invoice application inside an oldest-first credit apply."
       },
       "PartyCreditOut": {
         "properties": {

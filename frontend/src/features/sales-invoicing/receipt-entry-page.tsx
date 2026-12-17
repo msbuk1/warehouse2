@@ -284,6 +284,50 @@ export function ReceiptEntryPage({ canPost }: ReceiptEntryPageProps) {
     } · ${credit.created_at.slice(0, 10)}`;
   };
 
+  const balanceToAllocate = amountValid
+    ? formatMoneyGBP(remainder)
+    : "ENTER RECEIPT AMOUNT";
+  const openArDisplay = customerId
+    ? invoicesQuery.isPending
+      ? "LOADING..."
+      : formatMoneyGBP(totalOpenAr)
+    : "SELECT CUSTOMER";
+
+  const autoAllocateOldestFirst = () => {
+    if (!canPost || !amountValid || openInvoices.length === 0) {
+      return;
+    }
+    const ordered = [...openInvoices].sort((a, b) => {
+      const dateCompare = a.document_date.localeCompare(b.document_date);
+      if (dateCompare !== 0) {
+        return dateCompare;
+      }
+      return a.document_number.localeCompare(b.document_number);
+    });
+    let remaining = amount.trim();
+    const nextDrafts: Record<string, DraftAllocation> = {};
+    for (const invoice of ordered) {
+      if (compareDecimalStrings(remaining, "0") <= 0) {
+        break;
+      }
+      const amountToApply =
+        compareDecimalStrings(remaining, invoice.open_balance) >= 0
+          ? invoice.open_balance
+          : remaining;
+      if (compareDecimalStrings(amountToApply, "0") <= 0) {
+        continue;
+      }
+      nextDrafts[invoice.id] = {
+        amount: amountToApply,
+        source: "CASH",
+        partyCreditId: "",
+      };
+      remaining = subtractDecimalStrings(remaining, amountToApply);
+    }
+    setDrafts(nextDrafts);
+    setFormError(null);
+  };
+
   const handlePost = async () => {
     if (!canSubmit) return;
     setFormError(null);
@@ -528,6 +572,21 @@ export function ReceiptEntryPage({ canPost }: ReceiptEntryPageProps) {
               id="receipt-entry-allocations-title"
               meta={customerId ? `${String(openInvoices.length).padStart(2, "0")} OPEN INVOICES` : "NO CUSTOMER SELECTED"}
             />
+            <div
+              className="receipt-allocation-summary"
+              data-testid="receipt-allocation-summary"
+            >
+              <div className="receipt-allocation-metric">
+                <span className="doc-meta-label">BALANCE TO ALLOCATE</span>
+                <strong data-testid="receipt-balance-to-allocate">
+                  {balanceToAllocate}
+                </strong>
+              </div>
+              <div className="receipt-allocation-metric">
+                <span className="doc-meta-label">OPEN AR</span>
+                <strong data-testid="receipt-open-ar">{openArDisplay}</strong>
+              </div>
+            </div>
             {!customerId ? (
               <div className="empty-state">
                 <strong>NO CUSTOMER SELECTED</strong>
@@ -555,8 +614,35 @@ export function ReceiptEntryPage({ canPost }: ReceiptEntryPageProps) {
                 EXCEEDS ANY HELD CREDIT ROW).
               </div>
             ) : (
-              <div className="table-scroll">
-                <table className="data-table doc-table doc-edit-table">
+              <>
+                <div
+                  className="receipt-allocation-help"
+                  data-testid="receipt-allocation-help"
+                >
+                  <p className="doc-summary-note">
+                    TYPE THE AMOUNT TO SETTLE AGAINST EACH INVOICE IN THE
+                    ALLOCATE COLUMN, OR USE THE BUTTON. ANY UNALLOCATED
+                    REMAINDER IS HELD AS CUSTOMER CREDIT.
+                  </p>
+                  <Button
+                    size="sm"
+                    data-testid="receipt-auto-allocate"
+                    disabled={
+                      !canPost ||
+                      !amountValid ||
+                      posting ||
+                      openInvoices.length === 0
+                    }
+                    onClick={autoAllocateOldestFirst}
+                  >
+                    [ AUTO-ALLOCATE OLDEST FIRST ]
+                  </Button>
+                </div>
+                <div className="table-scroll">
+                <table
+                  className="data-table doc-table doc-edit-table receipt-allocation-table"
+                  data-testid="receipt-allocation-table"
+                >
                   <caption className="sr-only">
                     Open sales invoices with due dates, open balances,
                     allocation source and the amount to allocate now.
@@ -692,7 +778,8 @@ export function ReceiptEntryPage({ canPost }: ReceiptEntryPageProps) {
                     })}
                   </tbody>
                 </table>
-              </div>
+                </div>
+              </>
             )}
             {customerId && openCredits.length > 0 ? (
               <PanelBody>
