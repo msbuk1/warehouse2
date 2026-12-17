@@ -626,3 +626,24 @@ charts ≥3.29:1, chart pairwise ΔE76 ≥19.72, chrome ink ≥7.06:1, chrome co
   for ≥3:1; dialog token reset, dark hover-border override and chrome scrollbar colour were added
   beyond the minimum brief to keep dialogs and hover states legible.
 - No backend, OpenAPI or other theme files were touched.
+
+---
+
+## Addendum (2026-12-17) — single-theme decision
+
+**Status:** applied on `main` (not committed). This addendum supersedes the six-theme setup
+described in the earlier sections of this document.
+
+- **Decision:** the user removed all palettes except MERIDIAN because the earlier themes
+  (AS/400, Classic, Nord, Gruvbox, Solarized) were too muted and too similar to each other,
+  with insufficient contrast. **MERIDIAN is the sole shipped theme**, with light and dark
+  modes; dark is the default mode and `meridian` is the sole/default theme key (cookie
+  fallback `meridian`). The theme dialog offers one MERIDIAN palette plus a light/dark mode
+  choice; the earlier theme CSS and logic were deleted.
+- **History:** all earlier sections of this research file and the previous addendum (§A.1–A.5)
+  are historical and kept for the research record only; where they describe, compare or make
+  recommendations about other themes, they are superseded by this decision. The MERIDIAN
+  tokens and measured contrast in §A.1–A.5 remain the current reference.
+- **Backend:** `app_user.theme` accepts only NULL or `meridian`; migration `20261217_0050`
+  maps existing non-null theme preferences to `meridian` and restricts the check constraint
+  accordingly. The API `Theme` schema literal is `meridian` only.

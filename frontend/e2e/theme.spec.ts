@@ -11,7 +11,7 @@ const ADMIN_USER: AuthUser = {
   permissions: ["dashboard:view", "identity:self"],
   explicitPermissions: [],
   locationScope: null,
-  theme: "as400",
+  theme: "meridian",
   themeMode: "dark",
   breakGlass: [],
   reauthenticatedUntil: null,
@@ -117,7 +117,7 @@ async function mockApp(page: Page) {
 async function openThemeDialog(page: Page) {
   await mockApp(page);
   await page.goto("/");
-  await page.getByRole("button", { name: /AS\/400/ }).click();
+  await page.getByRole("button", { name: /MERIDIAN/ }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("heading", { name: "THEME" })).toBeVisible();
   return dialog;
@@ -139,41 +139,39 @@ async function readTokens(page: Page, names: readonly string[]) {
   }, names);
 }
 
-test("theme dialog exposes six palettes including MERIDIAN and switches light/dark", async ({
+test("theme dialog exposes only MERIDIAN and switches light/dark", async ({
   page,
 }) => {
   const dialog = await openThemeDialog(page);
-  await expect(dialog.getByText("SIX PALETTES")).toBeVisible();
-  await expect(dialog.getByText("LIGHT AND DARK")).toBeVisible();
-  await expect(dialog.locator(".theme-option")).toHaveCount(6);
-  for (const label of [
-    "AS/400",
-    "CLASSIC",
-    "NORD",
-    "GRUVBOX",
-    "MERIDIAN",
-    "SOLARIZED",
-  ]) {
-    await expect(
-      dialog.getByRole("button", { name: label, exact: true }),
-    ).toBeVisible();
-  }
+  await expect(dialog.getByText("MERIDIAN — LIGHT AND DARK")).toBeVisible();
+  await expect(dialog.locator(".theme-option")).toHaveCount(1);
+  const meridian = dialog.getByRole("button", { name: "MERIDIAN", exact: true });
+  await expect(meridian).toBeVisible();
+  await expect(meridian).toHaveAttribute("aria-pressed", "true");
+  await expect(meridian).toContainText("[ ACTIVE ]");
 
-  await dialog.getByRole("button", { name: "MERIDIAN", exact: true }).click();
+  await meridian.click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "meridian");
-  await expect(
-    dialog.getByRole("button", { name: "MERIDIAN", exact: true }),
-  ).toHaveAttribute("aria-pressed", "true");
+  await expect(meridian).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("html")).toHaveClass(/dark/);
   expect((await readTokens(page, ["--primary"]))["--primary"]).toBe("#ff8a50");
 
   await dialog.getByRole("button", { name: "LIGHT", exact: true }).click();
   await expect(page.locator("html")).not.toHaveClass(/dark/);
   expect((await readTokens(page, ["--primary"]))["--primary"]).toBe("#e85d1f");
+  await expect
+    .poll(() => page.evaluate(() => document.cookie))
+    .toContain("theme=meridian");
+  await expect
+    .poll(() => page.evaluate(() => document.cookie))
+    .toContain("theme-mode=light");
 
   await dialog.getByRole("button", { name: "DARK", exact: true }).click();
   await expect(page.locator("html")).toHaveClass(/dark/);
   expect((await readTokens(page, ["--primary"]))["--primary"]).toBe("#ff8a50");
+  await expect
+    .poll(() => page.evaluate(() => document.cookie))
+    .toContain("theme-mode=dark");
 
   await dialog.getByRole("button", { name: "LIGHT", exact: true }).click();
   await dialog.getByRole("button", { name: "[ CLOSE ]" }).click();
@@ -224,7 +222,6 @@ test("MERIDIAN resolves the documented tokens in light and dark modes", async ({
     "--chrome-hover-bg",
     "--chrome-hover-ink",
     "--glow",
-    "--scanline",
     "--backdrop",
   ] as const;
 
@@ -266,7 +263,6 @@ test("MERIDIAN resolves the documented tokens in light and dark modes", async ({
     "--chrome-hover-bg": "#e85d1f",
     "--chrome-hover-ink": "#14202b",
     "--glow": "none",
-    "--scanline": "transparent",
     "--backdrop": "rgba(11, 18, 25, 0.45)",
   });
   await expect
@@ -353,7 +349,6 @@ test("MERIDIAN resolves the documented tokens in light and dark modes", async ({
     "--chrome-hover-bg": "#ff8a50",
     "--chrome-hover-ink": "#0b1219",
     "--glow": "none",
-    "--scanline": "transparent",
     "--backdrop": "rgba(4, 8, 12, 0.68)",
   });
   await expect
@@ -403,88 +398,35 @@ test("MERIDIAN resolves the documented tokens in light and dark modes", async ({
   ).toEqual({ background: "rgb(255, 138, 80)", color: "rgb(11, 18, 25)" });
 });
 
-test("Gruvbox refinements update action borders, meta ink and chart hues in light and dark", async ({
+test("MERIDIAN danger hover keeps readable text in dark and light", async ({
   page,
 }) => {
-  const dialog = await openThemeDialog(page);
-  await dialog.getByRole("button", { name: "GRUVBOX", exact: true }).click();
-  const tokens = [
-    "--line-strong",
-    "--ink-dim",
-    "--ink-faint",
-    "--chart-1",
-    "--chart-2",
-    "--chart-3",
-    "--chart-4",
-    "--chart-5",
-    "--primary",
-    "--destructive",
-    "--warning",
-    "--success",
-    "--ring",
-  ] as const;
+  await mockApp(page);
+  await page.goto("/");
 
-  await dialog.getByRole("button", { name: "LIGHT", exact: true }).click();
-  expect(await readTokens(page, tokens)).toEqual({
-    "--line-strong": "#7c6f64",
-    "--ink-dim": "#504945",
-    "--ink-faint": "#665c54",
-    "--chart-1": "#076678",
-    "--chart-2": "#9d0006",
-    "--chart-3": "#427b58",
-    "--chart-4": "#8f3f71",
-    "--chart-5": "#b57614",
-    "--primary": "#af3a03",
-    "--destructive": "#9d0006",
-    "--warning": "#7a4f00",
-    "--success": "#666100",
-    "--ring": "#af3a03",
+  await page.evaluate(() => {
+    const probe = document.createElement("button");
+    probe.className = "btn btn-danger";
+    probe.textContent = "PROBE";
+    probe.dataset.themeProbe = "danger";
+    probe.style.position = "fixed";
+    probe.style.top = "80px";
+    probe.style.left = "20px";
+    probe.style.zIndex = "200";
+    document.body.appendChild(probe);
   });
-  await expect
-    .poll(() =>
-      page
-        .locator(".theme-trigger")
-        .evaluate((element) => getComputedStyle(element).borderTopColor),
-    )
-    .toBe("rgb(124, 111, 100)");
-  await expect
-    .poll(() =>
-      page
-        .locator(".chart-bar-1")
-        .first()
-        .evaluate((element) => getComputedStyle(element).fill),
-    )
-    .toBe("rgb(7, 102, 120)");
+  const probe = page.locator("[data-theme-probe='danger']");
 
-  await dialog.getByRole("button", { name: "DARK", exact: true }).click();
-  expect(await readTokens(page, tokens)).toEqual({
-    "--line-strong": "#928374",
-    "--ink-dim": "#bdae93",
-    "--ink-faint": "#a89984",
-    "--chart-1": "#83a598",
-    "--chart-2": "#fabd2f",
-    "--chart-3": "#fe8019",
-    "--chart-4": "#8ec07c",
-    "--chart-5": "#fb4934",
-    "--primary": "#fe8019",
-    "--destructive": "#ff6f61",
-    "--warning": "#fabd2f",
-    "--success": "#b8bb26",
-    "--ring": "#83a598",
-  });
-  await expect
-    .poll(() =>
-      page
-        .locator(".theme-trigger")
-        .evaluate((element) => getComputedStyle(element).borderTopColor),
-    )
-    .toBe("rgb(146, 131, 116)");
-  await expect
-    .poll(() =>
-      page
-        .locator(".chart-bar-1")
-        .first()
-        .evaluate((element) => getComputedStyle(element).fill),
-    )
-    .toBe("rgb(131, 165, 152)");
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  await probe.hover();
+  await expect(probe).toHaveCSS("background-color", "rgb(240, 121, 108)");
+  await expect(probe).toHaveCSS("color", "rgb(11, 18, 25)");
+
+  await page.getByRole("button", { name: /MERIDIAN/ }).click();
+  await page.getByRole("button", { name: "LIGHT", exact: true }).click();
+  await page.getByRole("button", { name: "[ CLOSE ]" }).click();
+  await expect(page.locator("html")).not.toHaveClass(/dark/);
+  await probe.hover();
+  await expect(probe).toHaveCSS("background-color", "rgb(181, 51, 39)");
+  await expect(probe).toHaveCSS("color", "rgb(255, 255, 255)");
 });

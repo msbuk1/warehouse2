@@ -15,14 +15,17 @@ Features 01–22, 24–25, 27, 28 and 30 are implemented. The rest of the plan (
   - **01 Platform foundation** — money/quantity primitives, document numbering, idempotency,
     ETags, audit, outbox, jobs and the shared CSV import engine
     (`backend/app/domains/platform/`).
-  - **02 Frontend shell and generated client** — React SPA shell, themes, navigation and the
-    typed client generated from the OpenAPI contract (`frontend/`).
+  - **02 Frontend shell and generated client** — React SPA shell, the single MERIDIAN theme
+    (light + dark, dark default), navigation and the typed client generated from the OpenAPI
+    contract (`frontend/`).
   - **03 Identity, permissions and approvals** — users, roles and explicit grants, sessions,
     MFA, re-authentication, break-glass and approval records; role create/update/permission
     saves require `identity:roles:manage` and an authenticated non-break-glass session but
     no fresh re-authentication, while user admin, grants, MFA reset, approvals and other
-    privileged actions keep re-authentication; theme preferences accept `meridian`
-    (display label MERIDIAN) alongside AS/400, Classic, Nord, Gruvbox and Solarized
+    privileged actions keep re-authentication; theme preferences accept only `meridian`
+    (display label MERIDIAN; backend constraint allows NULL or `meridian`); migration
+    `20261217_0050` maps existing non-null theme preferences to `meridian`, and the earlier
+    AS/400, Classic, Nord, Gruvbox and Solarized themes were removed
     (`backend/app/domains/identity/`; screens under `frontend/src/features/auth/` and
     `frontend/src/features/identity/`).
   - **04 Product, UoM and warehouse master** — products with category/type masters, units of
@@ -314,8 +317,10 @@ Features 01–22, 24–25, 27, 28 and 30 are implemented. The rest of the plan (
     no bulk credit override, credit notes/receipts out of scope
     (`backend/app/domains/sales/bulk*.py`; plan
     `plans/warehouse2-erp-core/features/30 - bulk sales-chain actions.md`).
-  - Dev database is at Alembic head `20261217_0049` (MERIDIAN theme
-    preference; 0048 unified the price-list hierarchy for feature 31; 0047
+  - Dev database is at Alembic head `20261217_0050` (single MERIDIAN theme
+    constraint; 0049 added the MERIDIAN preference, 0050 restricts
+    `app_user.theme` to NULL or `meridian` and maps existing preferences to
+    `meridian`; 0048 unified the price-list hierarchy for feature 31; 0047
     added the reporting document cubes), permission catalogue `2026-12-13.15`
     (unchanged); the read-only reporting login `warehouse2_reporting` exists
     on the dev database (grants applied per `docs/reporting-role.sql` plus

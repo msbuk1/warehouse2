@@ -33,11 +33,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const hydrate = useCallback((theme?: Theme | null, mode?: ThemeMode | null) => {
-    // A null user preference is the documented NULL fallback: as400 / dark.
+    // A null user preference is the documented NULL fallback: meridian / dark.
     // Only an omitted value keeps whatever the cookies already applied.
     setState((current) => ({
       theme:
-        theme === undefined ? current.theme : isTheme(theme) ? theme : "as400",
+        theme === undefined ? current.theme : isTheme(theme) ? theme : "meridian",
       mode:
         mode === undefined ? current.mode : isThemeMode(mode) ? mode : "dark",
     }));

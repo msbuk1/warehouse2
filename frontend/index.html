@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en-GB" data-theme="as400" class="dark">
+<html lang="en-GB" data-theme="meridian" class="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -12,14 +12,7 @@
     <script>
       (function () {
         try {
-          var themes = [
-            "as400",
-            "classic",
-            "nord",
-            "gruvbox",
-            "meridian",
-            "solarized",
-          ];
+          var themes = ["meridian"];
           var cookies = {};
           String(document.cookie || "")
             .split(";")
@@ -32,7 +25,7 @@
               }
             });
           var theme =
-            themes.indexOf(cookies.theme) >= 0 ? cookies.theme : "as400";
+            themes.indexOf(cookies.theme) >= 0 ? cookies.theme : "meridian";
           var mode = cookies["theme-mode"] === "light" ? "light" : "dark";
           document.documentElement.setAttribute("data-theme", theme);
           document.documentElement.classList.toggle("dark", mode === "dark");

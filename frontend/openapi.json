@@ -31273,14 +31273,7 @@
             "anyOf": [
               {
                 "type": "string",
-                "enum": [
-                  "as400",
-                  "classic",
-                  "nord",
-                  "gruvbox",
-                  "solarized",
-                  "meridian"
-                ]
+                "const": "meridian"
               },
               {
                 "type": "null"
@@ -66781,14 +66774,7 @@
             "anyOf": [
               {
                 "type": "string",
-                "enum": [
-                  "as400",
-                  "classic",
-                  "nord",
-                  "gruvbox",
-                  "solarized",
-                  "meridian"
-                ]
+                "const": "meridian"
               },
               {
                 "type": "null"
@@ -67873,14 +67859,7 @@
             "anyOf": [
               {
                 "type": "string",
-                "enum": [
-                  "as400",
-                  "classic",
-                  "nord",
-                  "gruvbox",
-                  "solarized",
-                  "meridian"
-                ]
+                "const": "meridian"
               },
               {
                 "type": "null"

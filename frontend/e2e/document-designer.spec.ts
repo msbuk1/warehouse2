@@ -879,7 +879,7 @@ function wireUser(permissions: string[]): JsonRecord {
     permissions,
     explicit_permissions: [],
     location_scope: null,
-    theme: "as400",
+    theme: "meridian",
     theme_mode: "dark",
     break_glass: [],
     reauthenticated_until: null,

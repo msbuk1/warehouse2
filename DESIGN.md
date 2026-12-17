@@ -1,15 +1,15 @@
 # Design System
 
-A monochrome green-phosphor terminal interface by default, with optional traditional palettes: square edges, reverse-video selection, mono type, and a single blinking cursor. Every component and page **must** follow the rules below. When in doubt, do less: fewer colours, fewer sizes, fewer effects.
+A warm-paper corporate terminal interface in light mode and deep navy in dark mode, with permanent navy chrome and an orange primary: square edges, reverse-video selection, mono type, and a single blinking cursor. **MERIDIAN** is the only shipped theme; dark mode is the default. Every component and page **must** follow the rules below. When in doubt, do less: fewer sizes, fewer effects.
 
 ---
 
 ## Non-negotiables
 
-1. **One hue — for the default theme.** AS/400 uses no second accent colour anywhere — not for errors, not for charts, not for avatars. The optional themes (Classic, Nord, Gruvbox, Solarized) use their official or derived accent sets for state only: no gradients, no decorative colour, no colour-only state (see Themes).
+1. **Semantic colour only.** MERIDIAN uses its measured accent set for primary actions, state and charts — never gradients, never decorative colour, never colour-only state. Every state also carries a marker, label or weight (see Colours and Themes).
 2. **Square edges.** `border-radius: 0` on every element, including dots, scrollbars, and dialogs.
 3. **Reverse video is the only hover/focus treatment.** No soft tints, no lift, no opacity fades on text.
-4. **Borders define structure; shadows never do.** One `glow` token exists, reserved for "emitting" states.
+4. **Borders define structure; shadows never do.** `glow` is `none` and `scanline` is `transparent` in both modes; MERIDIAN is flat.
 5. **Mono type for all UI text**, with uppercase + tracking on chrome labels.
 6. **Motion is limited to the cursor blink and a 140ms toast fade.**
 
@@ -24,47 +24,91 @@ A monochrome green-phosphor terminal interface by default, with optional traditi
 - **Components:** shadcn/ui, re-skinned to this system (no default rounded/shadowed look survives)
 - **Icons:** Lucide React, monochrome only, `stroke-width` 1.75–2, never filled
 - **Fonts:** Geist Mono only (`--font-geist-mono`). Geist Sans is not used for UI.
-- **Theming:** `data-theme` + `dark` class on `<html>`, initialised before first paint from the `theme` / `theme-mode` cookies; **dark + AS/400 are the defaults**; no theme library
+- **Theming:** `data-theme="meridian"` + `dark` class on `<html>`, initialised before first paint from the `theme` / `theme-mode` cookies; **MERIDIAN is the only theme and dark is the default mode**; no theme library
 - **API client:** generated from the OpenAPI contract
 - **Utilities:** `cn()` from `@/lib/utils` (clsx + tailwind-merge)
 
 ---
 
-## Colors
+## Colours
 
-The default AS/400 values are `oklch`. Its palette is a single green hue (~150°) sampled at four ink levels plus two border strengths. Surfaces are named by depth, not elevation. Optional themes are listed under Themes below.
+MERIDIAN is the sole palette: warm cream paper in light mode and deep navy paper in dark mode, with permanent dark navy app chrome and an orange primary. Surfaces are named by depth, not elevation. Tokens live in `globals.css`; derivation and measurements are in `docs/02-reviews/2026-12-17-corporate-theme-research.md` (2026-12-17 addendum).
 
 ### Ink & surface tokens
 
-| Token | Dark | Light | Usage |
+| Token | Light | Dark | Usage |
 |---|---|---|---|
-| `screen` | `oklch(0.131 0.024 153.1)` | `oklch(0.926 0.129 149.7)` | Page background |
-| `screen-deep` | `oklch(0.093 0.024 152.7)` | `oklch(0.855 0.134 149.8)` | Recessed: topbar, panel headers/footers, inputs |
-| `screen-soft` | `oklch(0.181 0.033 154.4)` | `oklch(0.940 0.100 150.8)` | Raised: panels, columns, hover background |
-| `ink` | `oklch(0.903 0.176 150.1)` | `oklch(0.228 0.060 151.7)` | Body text, default borders on solids |
-| `ink-bright` | `oklch(0.953 0.076 153.4)` | `oklch(0 0 0)` | Headings, emphasis, focus, active |
-| `ink-dim` | `oklch(0.713 0.172 149.1)` | `oklch(0.383 0.088 151.6)` | Labels, meta, placeholders, secondary text |
-| `ink-faint` | `oklch(0.562 0.133 150.2)` | `oklch(0.472 0.095 151.2)` | Footer, disabled, out-of-range items — **never body copy** |
-| `line` | `oklch(0.320 0.071 152.1)` | `oklch(0.630 0.097 151.3)` | Hairline dividers, dashed separators |
-| `line-strong` | `oklch(0.609 0.150 149.9)` | `oklch(0.420 0.094 151.0)` | Panel and control borders |
-| `reverse-bg` | `ink` | `ink` | Solid fill for hover/selection |
-| `reverse-ink` | `oklch(0.155 0.031 156.7)` | `oklch(0.940 0.100 150.8)` | Text on solid fill |
+| `screen` | `#f4f1ea` | `#121b24` | Page background |
+| `screen-deep` | `#ece7dc` | `#0b1219` | Recessed: table head, panel headers/footers, inputs, wells |
+| `screen-soft` | `#ffffff` | `#1b2734` | Raised: panels, form sections, KPI cells, columns, hover background |
+| `ink` | `#14202b` | `#f2eee5` | Body text, default borders on solids |
+| `ink-bright` | `#0a141d` | `#ffffff` | Headings, emphasis, active |
+| `ink-dim` | `#4f5a64` | `#c2cad2` | Labels, meta, placeholders, secondary text |
+| `ink-faint` | `#5c6670` | `#9fabb6` | Footer, disabled, out-of-range items — **never body copy** |
+| `line` | `#d8d2c4` | `#35424f` | Hairline dividers, dashed separators |
+| `line-strong` | `#7c7669` | `#8193a2` | Panel and control borders |
+| `reverse-bg` | `#14202b` | `#f4f1ea` | Solid fill for hover/selection |
+| `reverse-ink` | `#ffffff` | `#14202b` | Text on solid fill |
 
-**Light is not white.** Light mode is inverted green paper (`screen`), with near-black ink. White surfaces do not exist in this system.
+**Light is warm paper, not green phosphor.** Light `screen` is cream `#f4f1ea` with white `screen-soft` panels; dark mode is deep navy paper with warm off-white ink.
+
+### Accent, chart and effect tokens
+
+| Token | Light | Dark | Usage |
+|---|---|---|---|
+| `primary` | `#e85d1f` | `#ff8a50` | Solid primary fill (not for text on light) |
+| `primary-foreground` | `#14202b` | `#0b1219` | Text/icon on `primary` fill |
+| `primary-text` | `#ad4510` | `#ff8a50` | Orange text roles, e.g. primary KPI value |
+| `destructive` / `priority-high` | `#b53327` | `#f0796c` | Error/cancel/danger state, priority-high |
+| `warning` / `priority-medium` | `#8f5a13` | `#e3b25c` | Overdue/attention, priority-medium |
+| `success` / `priority-low` | `#1b6e53` | `#5bc49a` | Done/posted/paid, priority-low |
+| `info` | `#2e5e8c` | `#78a9da` | Metric accent for KPI values and charts; never a state marker |
+| `ring` | `#2e5e8c` | `#78a9da` | Focus/control accent, rendered as a dashed outline |
+| `chart-1` | `#2e5e8c` | `#6fa3d6` | Chart series 1 |
+| `chart-2` | `#1f7a5c` | `#4fbb93` | Chart series 2 |
+| `chart-3` | `#a86d1a` | `#dfa94e` | Chart series 3 |
+| `chart-4` | `#c0392b` | `#ee7468` | Chart series 4 |
+| `chart-5` | `#d45719` | `#ff8f5c` | Chart series 5 |
+| `glow` | `none` | `none` | No emitted glow in MERIDIAN |
+| `scanline` | `transparent` | `transparent` | No scanline overlay in MERIDIAN |
+| `backdrop` | `rgba(11, 18, 25, 0.45)` | `rgba(4, 8, 12, 0.68)` | Modal dialog backdrop |
+
+### Chrome tokens
+
+The app frame (`.topbar`, `.sidebar`, `.statusbar`) stays dark navy in both modes via scoped chrome tokens; dialogs reset to the paper/ink tokens.
+
+| Token | Light | Dark |
+|---|---|---|
+| `chrome-bg` | `#14202b` | `#0e1720` |
+| `chrome-ink` | `#f4f1ea` | `#f4f1ea` |
+| `chrome-ink-dim` | `#c2ccd6` | `#c2ccd6` |
+| `chrome-ink-faint` | `#9eabb8` | `#9eabb8` |
+| `chrome-line` (hairline only) | `#33414f` | `#33414f` |
+| `chrome-line-strong` (control borders) | `#6b7a88` | `#6b7a88` |
+| `chrome-hover-bg` | `#e85d1f` | `#ff8a50` |
+| `chrome-hover-ink` | `#14202b` | `#0b1219` |
 
 ### Contrast budget
 
-| Pair | Dark | Light |
+Measured MERIDIAN contrast (`screen / screen-deep / screen-soft`):
+
+| Pair | Light | Dark |
 |---|---|---|
-| `ink` on `screen` | 15.9:1 | 14.0:1 |
-| `ink-bright` on `screen` | 17.9:1 | 17.6:1 |
-| `ink-dim` on `screen` | 8.4:1 | 8.0:1 |
-| `ink-faint` on `screen` | 4.6:1 | 5.4:1 |
-| `reverse-ink` on `ink` | 15.4:1 | 14.5:1 |
+| `ink` | 14.64 / 13.40 / 16.52 | 15.01 / 16.27 / 13.08 |
+| `ink-bright` | 16.46 / 15.06 / 18.57 | 17.38 / 18.84 / 15.15 |
+| `ink-dim` | 6.25 / 5.72 / 7.05 | 10.49 / 11.37 / 9.14 |
+| `ink-faint` | 5.19 / 4.74 / 5.85 | 7.43 / 8.05 / 6.47 |
+| `line-strong` | 4.00 / 3.66 / 4.51 | 5.49 / 5.95 / 4.78 |
+| `ring` | 6.01 / 5.50 / 6.78 | 7.03 / 7.61 / 6.12 |
+| `primary-text` | 5.12 / 4.68 / 5.78 | 7.45 / 8.08 / 6.49 |
+| `primary` fill vs surface (not text) | 3.09 / 2.83 / 3.49 | 7.45 / 8.08 / 6.49 |
+| `reverse-ink` on `reverse-bg` | 16.52 | 14.64 |
 
-`ink-faint` is the floor: meta only, never prose.
-
-These figures describe the AS/400 default. Optional themes carry their own measured accent contrast matrix under Themes.
+- `ink-faint` is the floor: meta only, never prose (lowest text ratio 4.74:1, light on `screen-deep`).
+- **Accent text** on `screen / screen-deep / screen-soft`: `destructive` 5.37 / 4.91 / 6.06 light, 6.34 / 6.87 / 5.52 dark; `warning` 5.11 / 4.68 / 5.77 light, 8.93 / 9.68 / 7.78 dark; `success` 5.47 / 5.01 / 6.17 light, 8.12 / 8.80 / 7.07 dark; `info` 6.01 / 5.50 / 6.78 light, 7.03 / 7.61 / 6.12 dark.
+- **Primary pair** (`primary` / `primary-foreground`): 4.73:1 light, 8.08:1 dark.
+- **Danger hover** text on `destructive`: 6.06:1 light (white override), 6.87:1 dark.
+- **Chrome** (on `chrome-bg`, light / dark): `chrome-ink` 14.64 / 16.02, `chrome-ink-dim` 10.15 / 11.10, `chrome-ink-faint` 7.06 / 7.72, brand/cursor `#ffffff` 16.52 / 18.07, `chrome-line-strong` 3.75 / 4.10, `chrome-line` hairline only 1.58 / 1.73, hover ink on hover fill 4.73 / 8.08, hover control border 3.09 / 8.08.
 
 ### Semantic mapping (shadcn / Tailwind)
 
@@ -74,112 +118,74 @@ These figures describe the AS/400 default. Optional themes carry their own measu
 | `foreground` | `ink` | |
 | `card` / `card-foreground` | `screen-soft` / `ink` | |
 | `popover` / `popover-foreground` | `screen-deep` / `ink` | |
-| `primary` | `primary` var (`ink` on AS/400) | Solid fill; `glow` only when `--glow` is not `none` |
-| `primary-foreground` | `primary-foreground` var (`reverse-ink` on AS/400) | |
+| `primary` | `primary` var | Solid fill; no glow (`--glow: none`) |
+| `primary-foreground` | `primary-foreground` var | |
 | `secondary` | `screen-deep` | Transparent-looking, still bordered |
 | `secondary-foreground` | `ink` | |
 | `muted` / `muted-foreground` | `screen-deep` / `ink-dim` | |
 | `accent` / `accent-foreground` | `screen-soft` / `ink-bright` | Hover background only |
-| `destructive` | `destructive` var (`ink-bright` on AS/400) | **No red on AS/400**; optional themes use their palette red |
-| `warning` | `warning` var (`ink-bright` on AS/400) | Overdue / priority-medium |
-| `success` | `success` var (`ink-dim` on AS/400) | Done / priority-low |
-| `info` | `info` var (`ink-bright` on AS/400) | Metric accent for KPI values and charts; never a state marker |
+| `destructive` | `destructive` var | Text-safe derived red: `#b53327` light / `#f0796c` dark |
+| `warning` | `warning` var | Overdue / priority-medium |
+| `success` | `success` var | Done / priority-low |
+| `info` | `info` var | Metric accent for KPI values and charts; never a state marker |
 | `priority-high` / `priority-medium` / `priority-low` | matching vars | Weight ramp always accompanies colour |
 | `border` | `line` | |
 | `input` | `line-strong` | |
-| `ring` | `ring` var (`ink-bright` on AS/400) | Rendered as a dashed outline, never a ring |
+| `ring` | `ring` var | Rendered as a dashed outline, never a ring |
 
-### State without a second hue (AS/400)
+### State and colour
 
-On AS/400 there is no success/error/warning colour set. State is carried by **ink level plus a text marker**:
+MERIDIAN carries state with **semantic accent colour plus an ink level and a text marker**. Markers stay even when accent colour is present:
 
-- **Error:** dashed `ink-bright` border, message prefixed `[!] `.
-- **Success / done:** `ink-dim` text with 1px line-through, and a `status-dot` at full brightness.
-- **Warning / due today / overdue:** `ink-bright` at weight 700, uppercase.
+- **Error / invalid:** dashed `ink-bright` border and outline, message prefixed `[!] `.
+- **Success / done:** `success` accent with 1px line-through text and a `status-dot` at full brightness.
+- **Warning / due today / overdue:** `warning` accent at weight 700, uppercase.
+- **Cancelled / failed:** `destructive` accent.
 - **Disabled:** `ink-faint` on `screen`, border `line`.
 
-Never communicate state by brightness alone — always pair it with a marker, label, or position. This holds in every theme: optional themes add accent colour on top of the marker, never instead of it.
+Never communicate state by colour or brightness alone — always pair it with a marker, label, or position. Accent colour is added on top of the marker, never instead of it.
 
 ### Chart ramp
 
-AS/400 stays on the monochrome ink ramp instead of five unrelated hues:
+MERIDIAN uses five measured chart hues per mode:
 
-| Token | Dark | Light |
+| Token | Light | Dark |
 |---|---|---|
-| `chart-1` | `ink-bright` | `ink-bright` |
-| `chart-2` | `ink` | `ink` |
-| `chart-3` | `ink-dim` | `ink-dim` |
-| `chart-4` | `ink-faint` | `ink-faint` |
-| `chart-5` | `line-strong` | `line-strong` |
+| `chart-1` | `#2e5e8c` | `#6fa3d6` |
+| `chart-2` | `#1f7a5c` | `#4fbb93` |
+| `chart-3` | `#a86d1a` | `#dfa94e` |
+| `chart-4` | `#c0392b` | `#ee7468` |
+| `chart-5` | `#d45719` | `#ff8f5c` |
 
-Optional themes use their own measured `--chart-1…--chart-5` hues in `globals.css`: Meridian and the refined Gruvbox define distinct source-palette chart hues, while Classic, Nord and Solarized currently alias the ink ramp. Charts still carry legends/labels and tabular values; no gradients, rounded corners or colour-only series identity.
+Contrast on `screen / screen-deep / screen-soft`: light `chart-1` 6.01 / 5.50 / 6.78, `chart-2` 4.66 / 4.26 / 5.25, `chart-3` 3.82 / 3.50 / 4.31, `chart-4` 4.82 / 4.41 / 5.44, `chart-5` 3.60 / 3.29 / 4.06; dark `chart-1` 6.53 / 7.07 / 5.69, `chart-2` 7.34 / 7.95 / 6.39, `chart-3` 8.21 / 8.90 / 7.16, `chart-4` 6.07 / 6.58 / 5.29, `chart-5` 7.73 / 8.37 / 6.73. All five clear ≥3:1 on every surface; minimum pairwise CIE76 ΔE76 is 19.79 light (chart-4 vs chart-5) and 19.72 dark (chart-4 vs chart-5). Charts still carry legends/labels and tabular values; no gradients, rounded corners or colour-only series identity.
 
 ### Themes
 
-Six palettes ship, each with light + dark modes: **AS/400** (default), **Classic**, **Nord**, **Gruvbox**, **Meridian**, **Solarized**. `as400` needs no CSS block — it is the `:root` / `.dark` defaults. The other palettes are `[data-theme="…"]` / `[data-theme="…"].dark` token blocks in `globals.css`; each block defines the complete base token set plus the accent layer.
+**MERIDIAN is the single shipped theme**, with light and dark modes; **dark is the default mode** and `meridian` is the only theme key. Token tables are in Colours above; `[data-theme="meridian"]` / `[data-theme="meridian"].dark` blocks in `globals.css` carry the full base token set, the accent layer and the chrome tokens. Full derivation and measurements: `docs/02-reviews/2026-12-17-corporate-theme-research.md` (2026-12-17 addendum).
 
-**Accent layer.** Components consume semantic tokens — `primary`, `primary-foreground`, `destructive`, `warning`, `success`, `info`, `priority-high/medium/low`, `ring` — never palette hex. On AS/400 every accent resolves to an ink level (mono rules above). On the optional themes the same tokens map to the palette's official or derived accent colours, contrast-adjusted where needed.
+**Accent layer.** Components consume semantic tokens — `primary`, `primary-foreground`, `primary-text`, `destructive`, `warning`, `success`, `info`, `priority-high/medium/low`, `ring` — never palette hex. MERIDIAN maps them to one measured, contrast-safe variant per source colour: light `destructive #b53327`, `warning #8f5a13`, `success #1b6e53`, `info #2e5e8c`, `ring #2e5e8c`, `primary-text #ad4510`; dark `destructive #f0796c`, `warning #e3b25c`, `success #5bc49a`, `info #78a9da`, `ring #78a9da`, `primary-text #ff8a50`. The `priority-*` tokens alias the three state hues.
 
-**Classic** is the traditional enterprise palette: cool blue-tinted surfaces, a Bootstrap-style blue primary, a teal metric accent, and conventional red/amber/green state colours. In light mode the reverse-video fill is primary blue; dark mode keeps the ink fill. It keeps the system's square geometry, mono type and reverse-video interaction; it is not a second design language. Its tokens are defined here because it is derived for this project, not copied from an upstream palette.
+**MERIDIAN design summary.** Warm cream paper in light mode, deep navy paper in dark mode, and an orange primary (`#e85d1f` fill with navy `#14202b` foreground, 4.73:1; dark `#ff8a50` with `#0b1219`, 8.08:1). Because light `primary-foreground` is navy, `--primary-text` carries orange text roles such as the primary KPI value, and light mode overrides destructive hover text to white (6.06:1; dark `#0b1219` on `#f0796c` is 6.87:1). The app frame (`.topbar`, `.sidebar`, `.statusbar`) stays dark navy in both modes via the chrome tokens; dialogs reset to the paper/ink tokens.
 
-**MERIDIAN** is the warm-paper palette with permanent navy chrome and an orange accent: warm cream paper in light mode (`screen #f4f1ea`, `screen-deep #ece7dc`, `screen-soft #ffffff`), deep navy paper in dark mode (`#121b24`, `#0b1219`, `#1b2734`), and an orange primary (`#e85d1f` fill with navy `#14202b` foreground, 4.73:1; dark `#ff8a50` with `#0b1219`, 8.08:1). Because light `primary-foreground` is navy, a `--primary-text` token (`#ad4510` light / `#ff8a50` dark) carries orange text roles such as the primary KPI value, and Meridian light overrides destructive hover text to white. Accent text uses derived text-safe variants of the source red/amber/green: light `destructive #b53327`, `warning #8f5a13`, `success #1b6e53`, `info #2e5e8c`, `ring #2e5e8c`; dark `destructive #f0796c`, `warning #e3b25c`, `success #5bc49a`, `info #78a9da`, `ring #78a9da`; the `priority-*` tokens alias those three state hues. Five measured chart hues: light `#2e5e8c #1f7a5c #a86d1a #c0392b #d45719`; dark `#6fa3d6 #4fbb93 #dfa94e #ee7468 #ff8f5c`. The app frame (`.topbar`, `.sidebar`, `.statusbar`) stays dark navy in both modes via scoped chrome tokens: chrome background `#14202b` light / `#0e1720` dark, ink `#f4f1ea`, dim `#c2ccd6`, faint `#9eabb8`, hairline `#33414f`, control border `#6b7a88`, hover fill `#e85d1f` / `#ff8a50` with hover ink `#14202b` / `#0b1219`; dialogs reset to the paper/ink tokens. Both modes clear every contrast floor: lowest text 4.74:1 (`ink-faint` light on `screen-deep`), accent text ≥4.68:1, `primary-text` ≥4.68:1, `line-strong` ≥3.66:1, ring ≥5.50:1, primary pair 4.73:1 light / 8.08:1 dark, charts 3.29–8.90:1, chart pairwise ΔE76 ≥19.79 light / 19.72 dark, chrome ink ≥7.06:1 with chrome `line-strong` 3.75:1 light / 4.10:1 dark, danger-hover text 6.06:1 light / 6.87:1 dark. Full tokens and measurements: `docs/02-reviews/2026-12-17-corporate-theme-research.md` §2.1 and the 2026-12-17 addendum.
+**Measured accent matrix** (text on `screen / screen-deep / screen-soft`; primary shows its fill/foreground pair):
 
-**Classic base tokens**
+| Theme | destructive | warning | success / priority-low | info | primary-text | primary fill |
+|---|---|---|---|---|---|---|
+| MERIDIAN light | 5.37 / 4.91 / 6.06 | 5.11 / 4.68 / 5.77 | 5.47 / 5.01 / 6.17 | 6.01 / 5.50 / 6.78 | 5.12 / 4.68 / 5.78 | 4.73 |
+| MERIDIAN dark | 6.34 / 6.87 / 5.52 | 8.93 / 9.68 / 7.78 | 8.12 / 8.80 / 7.07 | 7.03 / 7.61 / 6.12 | 7.45 / 8.08 / 6.49 | 8.08 |
 
-| Token | Light | Dark |
-|---|---|---|
-| `screen` | `#edf3fa` | `#212529` |
-| `screen-deep` | `#dce7f3` | `#16191c` |
-| `screen-soft` | `#f9fcff` | `#2b3035` |
-| `ink` | `#1b2733` | `#e9ecef` |
-| `ink-bright` | `#06121f` | `#ffffff` |
-| `ink-dim` | `#4b5f73` | `#adb5bd` |
-| `ink-faint` | `#556779` | `#8a929a` |
-| `line` | `#c9d6e4` | `#343a40` |
-| `line-strong` | `#6f8398` | `#7a828a` |
-| `reverse-bg` | `#0b5ed7` | `#e9ecef` |
-| `reverse-ink` | `#ffffff` | `#212529` |
+Both modes clear every contrast floor: lowest text 4.74:1 (`ink-faint` light on `screen-deep`), accent text ≥4.68:1, `primary-text` ≥4.68:1, `line-strong` ≥3.66:1 (4.00 / 3.66 / 4.51 light; 5.49 / 5.95 / 4.78 dark), ring ≥5.50:1 light / ≥6.12:1 dark, primary pair 4.73:1 light / 8.08:1 dark, charts 3.29–8.90:1 with pairwise ΔE76 ≥19.79 light / 19.72 dark, chrome ink ≥7.06:1 with chrome `line-strong` 3.75:1 light / 4.10:1 dark, danger-hover text 6.06:1 light / 6.87:1 dark. `ink-faint` clears 4.5:1 on all three surfaces in both modes (5.19 / 4.74 / 5.85 light; 7.43 / 8.05 / 6.47 dark) — still meta only, never prose. `info` is a metric accent, not a state role.
 
-**Classic accent layer**
+**Rules that survive (MERIDIAN):**
 
-| Token | Light | Dark |
-|---|---|---|
-| `primary` (fill) / `primary-foreground` | `#0b5ed7` / `#ffffff` | `#0b5ed7` / `#ffffff` |
-| `destructive` / `priority-high` | `#b02a37` | `#ff6b6b` |
-| `warning` / `priority-medium` | `#7a5c00` | `#f1c40f` |
-| `success` / `priority-low` | `#157347` | `#51cf66` |
-| `info` | `#0b6e7a` | `#66d9e8` |
-| `ring` | `#0056b3` | `#66b2ff` |
+- Every state marker stays: `[!]`, line-through, uppercase, weight ramps, status dots, brackets. Colour is added on top of the marker, never instead of it.
+- Focus-visible keeps the dashed outline treatment; the hue is `ring`.
+- Reverse video remains the hover/focus treatment; `glow` is `none` and `scanline` is `transparent` in both modes.
+- Accent text must measure ≥4.5:1 on `screen`, `screen-soft` and `screen-deep`; borders/outlines ≥3:1; primary fill/foreground pairs ≥4.5:1. One derived variant per source colour is shared across roles.
 
-**Rules that survive every theme:**
+**Storage.** `app_user.theme` and `app_user.theme_mode` are nullable user-preference columns. The backend accepts only `NULL` or `meridian` for `theme`; every read path NULL-falls-back to `meridian` / `dark`. Migration `20261217_0050` maps existing non-null theme preferences to `meridian` and restricts the check constraint to `NULL` or `meridian`. The SPA mirrors the preferences in cookies `theme` / `theme-mode`; the inline bootstrap script reads the cookies before first paint (missing or invalid `theme` falls back to `meridian`, missing `theme-mode` falls back to `dark`); sign-in hydrates the cookie from the user record; sign-out leaves it in place. The theme dialog offers the single MERIDIAN palette plus a light/dark mode choice.
 
-- Every state marker stays: `[!]`, line-through, uppercase, weight ramps, status dots. Colour is added on top of the marker, never instead of it.
-- Focus-visible keeps the dashed outline treatment; only the hue becomes `ring`.
-- Reverse video remains the hover/focus treatment; scanlines and `glow` are AS/400-only.
-- Accent text must measure ≥4.5:1 on `screen`, `screen-soft` and `screen-deep`; borders/outlines ≥3:1; primary fill/foreground pairs ≥4.5:1. One derived variant per (theme, source colour) is shared across roles.
-
-**Storage.** `user.theme` and `user.themeMode` (nullable user-preference columns; every read path NULL-falls-back to `as400` / `dark`). The SPA mirrors them in cookies `theme` / `theme-mode`; the inline bootstrap script reads the cookies before first paint; sign-in hydrates the cookie from the user record; sign-out leaves it in place.
-
-**Measured accent matrix** (text on screen / screen-soft / screen-deep; primary shows its fill/foreground pair):
-
-| Theme | destructive | warning | success | priority-low | primary fill |
-|---|---|---|---|---|---|
-| Classic light | 5.82 / 6.31 / 5.19 | 5.60 / 6.07 / 4.99 | 5.26 / 5.70 / 4.69 | 5.26 / 5.70 / 4.69 | 5.84 |
-| Classic dark | 5.56 / 4.80 / 6.36 | 9.29 / 8.02 / 10.62 | 7.69 / 6.64 / 8.80 | 7.69 / 6.64 / 8.80 | 5.84 |
-| Nord light | 5.06 / 5.34 / 4.56 | 5.09 / 5.38 / 4.59 | 5.06 / 5.35 / 4.56 | 5.06 / 5.35 / 4.56 | 4.55 |
-| Nord dark | 5.32 / 4.56 / 6.60 | 6.44 / 5.52 / 8.00 | 5.32 / 4.56 / 6.60 | 5.32 / 4.56 / 6.60 | 6.24 |
-| Gruvbox light | 7.60 / 7.83 / 6.86 | 6.28 / 6.47 / 5.67 | 5.65 / 5.82 / 5.10 | 5.65 / 5.82 / 5.10 | 6.12 |
-| Gruvbox dark | 5.40 / 4.81 / 6.01 | 8.69 / 7.74 / 9.67 | 7.14 / 6.36 / 7.94 | 7.14 / 6.36 / 7.94 | 6.49 |
-| Meridian light | 5.37 / 6.06 / 4.91 | 5.11 / 5.77 / 4.68 | 5.47 / 6.17 / 5.01 | 5.47 / 6.17 / 5.01 | 4.73 |
-| Meridian dark | 6.34 / 5.52 / 6.87 | 8.93 / 7.78 / 9.68 | 8.12 / 7.07 / 8.80 | 8.12 / 7.07 / 8.80 | 8.08 |
-| Solarized light | 5.18 / 5.32 / 4.56 | 5.19 / 5.33 / 4.57 | 5.22 / 5.36 / 4.60 | 5.22 / 5.36 / 4.60 | 4.58 |
-| Solarized dark | 5.28 / 4.57 / 6.08 | 5.28 / 4.57 / 6.09 | 5.27 / 4.56 / 6.07 | 5.27 / 4.56 / 6.07 | 4.55 |
-
-Ring outlines clear 3:1 everywhere; the tightest pair is Nord light at 3.88:1 on `screen-deep`. `ink-faint` stays meta-only: it clears 4.5:1 on the page background in every theme, but may sit slightly below on recessed surfaces in some themes — never use it for prose.
-
-**Gruvbox refinements** (official palette only; full measurements in `docs/02-reviews/2026-12-17-corporate-theme-research.md` §3.3): `line-strong` is `#7c6f64` light / `#928374` dark (4.29 / 4.42 / 3.87 and 4.02 / 3.58 / 4.47 on `screen` / `screen-soft` / `screen-deep`); light `ink-dim` is `#504945`, light `ink-faint` is `#665c54`, dark `ink-faint` is `#a89984` (5.74 / 5.92 / 5.18 and 5.30 / 4.72 / 5.90; dark `ink-dim` unchanged at 6.77 / 6.03 / 7.53). Distinct chart hues: light `#076678 #9d0006 #427b58 #8f3f71 #b57614` (screen / soft / deep: 5.82/6.00/5.25, 7.60/7.83/6.86, 4.40/4.53/3.97, 5.94/6.12/5.36, 3.33/3.43/3.00); dark `#83a598 #fabd2f #fe8019 #8ec07c #fb4934` (5.48/4.88/6.09, 8.69/7.74/9.67, 5.84/5.20/6.49, 7.01/6.24/7.79, 4.29/3.82/4.77). Keep the text-safe derived `warning`/`success` (light) and `destructive` (dark) because the official faded/bright counterparts fail 4.5 accent-text contrast on at least one surface.
-
-`info` is a metric accent, not a state role. Classic `info` measures 5.33 / 5.79 / 4.76 (light) and 9.30 / 8.03 / 10.64 (dark); Meridian `info` measures 6.01 / 6.78 / 5.50 and 7.03 / 6.12 / 7.61; Gruvbox `info` measures 5.82 / 6.00 / 5.25 and 5.48 / 4.88 / 6.09; AS/400 resolves it to `ink-bright`. Nord and Solarized must pin a measured blue/cyan accent before using `info`. Classic light base tokens also clear the floors: `ink-faint` 5.22 / 5.66 / 4.65 and `line-strong` 3.50 / 3.79 / 3.12 on `screen` / `screen-soft` / `screen-deep`.
+**History.** The earlier AS/400, Classic, Nord, Gruvbox and Solarized palettes were removed on 2026-12-17 (all preferences migrated to MERIDIAN by migration `20261217_0050`). Their tokens and research remain documented in `docs/02-reviews/2026-12-17-corporate-theme-research.md` for history only.
 
 ---
 
@@ -234,13 +240,13 @@ Never use sentence-case labels for controls. Never use italic or underline for e
 
 ```
 max-width: 1500px, centred
-topbar:    58px, sticky, screen-deep, border-bottom line-strong
-sidebar:   232px column, sticky under topbar, screen-deep, border-right line-strong
+topbar:    58px, sticky, chrome-bg, border-bottom line-strong
+sidebar:   232px column, sticky under topbar, chrome-bg, border-right line-strong
 main:      minmax(0, 1fr), padding 12px 20px 20px
-statusbar: 37px, screen-deep, border-top line
+statusbar: 37px, chrome-bg, border-top line
 ```
 
-Order is `topbar → shell(sidebar + main) → statusbar`. The sidebar is a grid column, not a floating panel; it scrolls independently (`height: calc(100vh - 58px - 37px)`) while the topbar and status bar stay put. `html { scroll-padding-top: 76px }` so anchors clear the sticky topbar.
+The frame uses the permanent dark navy chrome tokens in both modes; dialogs reset to the paper/ink tokens. Order is `topbar → shell(sidebar + main) → statusbar`. The sidebar is a grid column, not a floating panel; it scrolls independently (`height: calc(100vh - 58px - 37px)`) while the topbar and status bar stay put. `html { scroll-padding-top: 76px }` so anchors clear the sticky topbar.
 
 **Topbar.** Wordmark plus tagline on the left, then right-aligned actions: theme switch and user block. At ≤1180px the user block hides; at ≤980px the hamburger appears and the sidebar becomes a drawer. Global search, `[ NEW PO ]`, and notifications are not in the topbar yet — they return when their slices land.
 
@@ -268,11 +274,12 @@ Drawer (≤980px): fixed, `min(84vw, 300px)` wide, `z-index 50`, backdrop `40`, 
 
 ### Surfaces
 
-Three levels, each with a fixed role:
+Three surface levels, each with a fixed role, plus the permanent app-frame chrome:
 
-- `screen` — page background and form inputs
-- `screen-deep` — topbar, sidebar, table head, panel headers/footers, status bar, inputs, recessed wells
+- `screen` — page background
+- `screen-deep` — table head, panel headers/footers, inputs, recessed wells
 - `screen-soft` — panels, form sections, KPI cells, workflow strip, rail cards, hover fill
+- **Chrome** — topbar, sidebar and status bar use the navy chrome tokens in both modes; dialogs render on the paper/ink tokens.
 
 Panels are `1px solid line-strong` on `screen-soft`, with `screen-deep` header strips. No panel is ever raised with a shadow.
 
@@ -351,7 +358,7 @@ Selection uses the same checkbox in header and rows. Filtering, selection and pa
 
 Same skeleton as master data, plus:
 
-- **KPI strip** above the panel: four cells with `primary`, `info`, `warning`, `success` value accents; index `01–04` in `ink-faint`, label `9.5px/700`, value `20px/700`, meta `9.5px` uppercase. On Classic the four cells use four distinct hues; on AS/400 all four resolve to ink levels, so the labels carry the meaning.
+- **KPI strip** above the panel: four cells with `primary-text`, `info`, `warning`, `success` value accents; index `01–04` in `ink-faint`, label `9.5px/700`, value `20px/700`, meta `9.5px` uppercase. The four cells use four distinct measured hues; the labels still carry the meaning.
 - Status column uses the status pill (see Components).
 - A two-line cell is allowed for supplier/document reference; every other cell stays single-line.
 - Row density is identical to master data; do not enlarge rows for documents.
@@ -389,7 +396,7 @@ An editable order: same header, workflow strip, lines panel and rail as Transact
 - `[ ADD LINE ]` appends one blank row and moves focus to its SKU cell; the table never shows more than one blank row. With no lines it shows the empty state.
 - Line total, subtotal, VAT and grand total recompute on every input event. Money uses integer minor units or `Decimal`; never binary floats.
 - Editable rows do not reverse on hover; the focused input is the interaction state. Reverse video still applies to read-only row selection and confirmed documents.
-- Validation follows the Input invalid treatment (dashed `ink-bright`, `[!]` under the field) plus an `[!]` marker on the row. No red.
+- Validation follows the Input invalid treatment (dashed `ink-bright`, `[!]` under the field) plus an `[!]` marker on the row; `destructive` is reserved for destructive states and actions.
 
 | Field | Rule |
 |---|---|
@@ -441,7 +448,7 @@ A transactional document variant for the general ledger: same header, lines pane
 
 ### Print
 
-- `@page A4 portrait`, margin `12mm`; force light tokens (white surfaces, black ink, no glow, no scanlines).
+- `@page A4 portrait`, margin `12mm`; force light tokens (MERIDIAN paper surfaces, black ink, monochrome output, no glow, no scanlines).
 - Hide: topbar, sidebar/drawer, status bar, toast, breadcrumbs, page actions, workflow, rail, notes, filter bar, bulk bar, table foot, row actions.
 - Document layout becomes block; tables lose min-width and horizontal scroll; type drops to `9.5pt` (`8pt` in tables).
 - A `print-only` footer repeats document number, timestamp and user.
@@ -461,10 +468,9 @@ A transactional document variant for the general ledger: same header, lines pane
 
 | Token | Value | Usage |
 |---|---|---|
-| `glow` | `0 0 8px oklch(0.903 0.176 150.1 / 0.28)` | Primary button, focused field, dialog, toast, drop target |
-| `glow` (light) | `none` | Light mode emits nothing |
+| `glow` | `none` (light and dark) | Reserved for "emitting" states; MERIDIAN emits nothing |
 
-No `shadow-xs/sm/md/lg`. Nothing is lifted; things either emit or they don't.
+No `shadow-xs/sm/md/lg`. Nothing is lifted and nothing glows; structure comes from borders only.
 
 ---
 
@@ -477,7 +483,7 @@ No `shadow-xs/sm/md/lg`. Nothing is lifted; things either emit or they don't.
 
 That is the entire motion budget. No page transitions, no hover transitions on colour, no `animate-in` sets, no scale or fade-up entrances.
 
-`prefers-reduced-motion: reduce` → animation and transition durations to `0.01ms`, blink disabled with the cursor held visible, scanlines hidden.
+`prefers-reduced-motion: reduce` → animation and transition durations to `0.01ms`, blink disabled with the cursor held visible.
 
 ---
 
@@ -490,13 +496,13 @@ The one interaction pattern. Rest state is outlined and transparent; hover/focus
 | State | Fill | Text | Border |
 |---|---|---|---|
 | Rest | `transparent` | `ink` | `line-strong` |
-| Hover | `ink` | `reverse-ink` | `ink` |
-| Focus-visible | `ink` | `reverse-ink` | `ink` + dashed `reverse-ink` outline |
-| Pressed (`aria-pressed="true"`) | `ink` | `reverse-ink`, weight 700 | `ink` |
+| Hover | `reverse-bg` | `reverse-ink` | `ink` |
+| Focus-visible | `reverse-bg` | `reverse-ink` | `ink` + dashed `reverse-ink` outline |
+| Pressed (`aria-pressed="true"`) | `reverse-bg` | `reverse-ink`, weight 700 | `ink` |
 | Active | — | — | `translateY(1px)` |
 | Disabled | `transparent` | `ink-faint` | `line` |
 
-Children inside a reversed surface must switch to `reverse-ink` explicitly (title, notes, pills, badges, dots). Notes may drop to `0.82` opacity inside reverse video; nothing else may.
+Children inside a reversed surface must switch to `reverse-ink` explicitly (title, notes, pills, badges, dots). Notes may drop to `0.82` opacity inside reverse video; nothing else may. In the app-frame chrome, hover uses `chrome-hover-bg` (orange) with `chrome-hover-ink`.
 
 ### Focus
 
@@ -505,13 +511,13 @@ outline: 1px dashed currentColor;
 outline-offset: 2px;   /* 1px on inputs, -2px inside dense rows */
 ```
 
-Never a filled ring, never a glow alone, never `outline: none`. On a solid (reversed) surface the outline switches to `reverse-ink`.
+Never a filled ring, never `outline: none`. Focus-visible keeps the dashed outline with the `ring` hue; on a solid (reversed) surface the outline switches to `reverse-ink`.
 
 ### Drag & drop
 
 - Idle: `cursor: grab`; active: `cursor: grabbing`.
 - Dragged item: `opacity: 0.35`.
-- Drop target panel: `outline: 1–2px solid ink-bright; outline-offset: -2px`, optionally `glow`.
+- Drop target panel: `outline: 1–2px solid ink-bright; outline-offset: -2px` (no glow).
 - Insertion point: a 2px `ink-bright` rule above or below the row.
 
 ---
@@ -540,7 +546,7 @@ Rules:
 
 ## Screen treatment
 
-A static CRT scanline overlay: `repeating-linear-gradient` of a 1px rule every 4px, `rgba(0,0,0,0.16)` dark / `0.08` light, fixed full-viewport, `pointer-events: none`. Scanlines are part of the AS/400 theme only — the optional themes render without them (the overlay element stays gated off for their `data-theme` values).
+MERIDIAN renders flat: `--scanline` is `transparent` and `--glow` is `none` in both modes, so there is no CRT scanline overlay and no glow. Surfaces stay clean on screen and in print.
 
 Z-order is fixed and must not be reused:
 
@@ -548,13 +554,10 @@ Z-order is fixed and must not be reused:
 |---|---|
 | Skip link | 100 |
 | Toast | 80 |
-| Scanline overlay | 70 |
 | Drawer sidebar | 50 |
 | Drawer backdrop | 40 |
 | Sticky topbar | 30 |
 | Dialogs | top layer (native `<dialog>`) |
-
-Dialogs render above the scanlines by design — modal surfaces stay clean. Overlay is hidden under reduced motion and in print.
 
 ---
 
@@ -567,7 +570,7 @@ Base: `inline-flex`, `min-height 30px`, padding `5px 11px`, gap `6px`, `1px soli
 | Variant | Rest | Hover |
 |---|---|---|
 | `default` | transparent, `ink` text | solid `ink`, `reverse-ink` text |
-| `primary` | solid `primary`, `primary-foreground` text, weight 700, `glow` when emitted (AS/400: `ink` / `reverse-ink`) | transparent, `ink-bright` text, `ring` border |
+| `primary` | solid `primary`, `primary-foreground` text, weight 700, no glow | transparent, `ink-bright` text, `ring` border |
 | `secondary` | identical to default | identical to default |
 | `danger-quiet` | dashed `line-strong`, `ink-dim` text | solid `ink`, `reverse-ink`; confirmation state is the same solid fill |
 | `text` | no border, `ink-bright`, bracketed `[ ]` | solid `ink`, `reverse-ink` |
@@ -586,8 +589,8 @@ Outer `1px line-strong` on `screen-deep`; segments divided by `1px line`; each s
 - Background `screen-deep`, text `ink`, square, `1px line-strong`.
 - Sizes: input/select `32px` tall, textarea `min-height 76px`, search `30px`.
 - 12.5px text (search 12px); caret `ink-bright`; placeholder `ink-dim` at full opacity.
-- Hover: border `ink-dim`. Focus: border `ink-bright`, `1px dashed ink-bright` outline at offset 1, plus `glow`.
-- Invalid: dashed `ink-bright` outline + `[!]` message — no red.
+- Hover: border `ink-dim`. Focus: border `ink-bright`, `1px dashed ink-bright` outline at offset 1.
+- Invalid: dashed `ink-bright` outline + `[!]` message; `destructive` is reserved for destructive states and actions.
 - Select: custom 5px square chevron (two 1.5px borders, rotated 45°), not the native arrow.
 - Labels: `10.5px/600`, uppercase, `0.10em`, `ink-dim`; required mark `ink-bright`; in form sections the label sits beside the control in a `176px` column, hint `9.5px` `ink-faint` under the control (stacked at ≤620px); form-section controls `26px`.
 
@@ -612,25 +615,25 @@ Inline dot + bracketed text, `9.5px/600`, uppercase, nowrap, gap `5px`. State ne
 | CLOSED / archived | `is-muted` | `ink-dim` dot and text |
 | CANCELLED / failed | `is-danger` | `destructive` dot and text |
 
-On AS/400 every accent resolves to an ink level; the dot, weight and line-through carry the state alone. Status text always keeps its brackets.
+MERIDIAN resolves `is-warning`, `is-success` and `is-danger` to their semantic accents while the dot, weight, line-through and brackets still carry the state; status text always keeps its brackets.
 
 ### Priority pill
 
-Bracketed `[ HIGH ]`, `11px`, uppercase. Weight and ink are the primary carrier: high = `ink-bright/700`, medium = `ink/600`, low = `ink-dim/400`. Optional themes may tint the text with the `priority-*` accent, never the background.
+Bracketed `[ HIGH ]`, `11px`, uppercase. Weight and ink are the primary carrier: high = `ink-bright/700`, medium = `ink/600`, low = `ink-dim/400`. MERIDIAN tints the text with the `priority-*` accent, never the background.
 
 ### Dialog
 
-Native `<dialog>` in the top layer. Card: square, `screen-soft`, `1px line-strong`, `glow`, `min(560px, calc(100vw - 28px))`, max height `min(88vh, 800px)`.
+Native `<dialog>` in the top layer. Card: square, `screen-soft`, `1px line-strong`, no glow, `min(560px, calc(100vw - 28px))`, max height `min(88vh, 800px)`.
 
 - Head and foot on `screen-deep` with `line-strong` rules.
 - Eyebrow: reverse-video tag — solid `ink`, `reverse-ink` text, `10.5px/700`, uppercase.
 - Title `20px/700` `ink-bright`; subtitle `10.5px` `ink-dim`.
-- Backdrop: `rgba(0,4,1,0.74)` dark, `rgba(0,36,13,0.45)` light.
+- Backdrop: `rgba(4, 8, 12, 0.68)` dark, `rgba(11, 18, 25, 0.45)` light.
 - Fields separated by `1px dashed line`, no gap-only grouping.
 
 ### Record picker
 
-Native `<dialog>` in the top layer (see Dialog). Card: square, `screen-soft`, `1px line-strong`, `glow`, `min(720px, calc(100vw - 28px))`, max height `min(88vh, 800px)`.
+Native `<dialog>` in the top layer (see Dialog). Card: square, `screen-soft`, `1px line-strong`, no glow, `min(720px, calc(100vw - 28px))`, max height `min(88vh, 800px)`.
 
 - Head on `screen-deep`: title `SELECT PRODUCT` / `SELECT SUPPLIER` (`20px/700` `ink-bright`), result count `[ n ]`, `[ X ]` close.
 - Search field directly under the head: `===>` lead-in, autofocus. Results filter live on input; no Apply button.
@@ -649,7 +652,7 @@ Header `screen-deep` `9.5px/700` uppercase; rows `12px`; bottom `1px dashed line
 
 ### Toast
 
-Reverse-video bar, fixed bottom centre, `11px`, square, `1px` solid `ink`, `glow`, optional `[ ACTION ]` and `×`. Slides up 12px in 140ms linear. On ≤760px it spans the viewport width.
+Reverse-video bar, fixed bottom centre, `11px`, square, `1px` solid `ink`, no glow, optional `[ ACTION ]` and `×`. Slides up 12px in 140ms linear. On ≤760px it spans the viewport width.
 
 ### Empty state
 
@@ -657,26 +660,26 @@ Reverse-video bar, fixed bottom centre, `11px`, square, `1px` solid `ink`, `glow
 
 ### Status dot
 
-6×6 square. Brightness encodes emphasis: `ink-faint` (pending/inactive) → `ink-dim` (done/reference) → `ink` (open) → `ink-bright` (current/attention). Inside reverse video it becomes `reverse-ink`. In optional themes the status pill may add its accent to the dot, but the brightness step and marker text remain.
+6×6 square. Brightness encodes emphasis: `ink-faint` (pending/inactive) → `ink-dim` (done/reference) → `ink` (open) → `ink-bright` (current/attention). Inside reverse video it becomes `reverse-ink`. MERIDIAN's status pill tints the dot with its semantic accent, but the brightness step and marker text remain.
 
 ---
 
 ## Accessibility
 
-- Body text ≥ `4.5:1`; `ink-faint` (4.6:1) is for meta only.
+- Body text ≥ `4.5:1`; `ink-faint` is for meta only (5.19 / 4.74 / 5.85 light; 7.43 / 8.05 / 6.47 dark on `screen / screen-deep / screen-soft`).
 - Focus is always visible, always dashed, and always switches to `reverse-ink` on solid fills.
 - Every state signal has a non-colour carrier: `[!]`, label text, weight, or position.
 - Hit targets: 24px minimum, 30–32px default.
 - Keep the skip link, `sr-only` utility, `[hidden] { display: none !important }`, and generous `scroll-padding`.
 - Honest semantics: native `<button>`, `<dialog>`, `aria-pressed` for toggles, `aria-invalid` for fields.
-- Reduced motion removes the blink and the scanlines.
+- Reduced motion removes the blink; scanlines do not exist in MERIDIAN.
 
 ---
 
 ## Branding
 
 - **Wordmark:** `ink-bright`, `20px/700`, tracking `0.06em`, optionally followed by a blinking block cursor (`0.52em × 0.95em`, `ink-bright`).
-- **Mark:** 34×34 square, solid `ink` fill, `reverse-ink` glyph, `glow`. No radius, no gradient, no tile.
+- **Mark:** 34×34 square, solid `ink` fill, `reverse-ink` glyph. No radius, no gradient, no tile, no glow.
 - **Tagline:** `10px/600`, uppercase, tracking `0.14em`, `ink-dim`, hidden ≤980px.
 - Gradient text and rounded logo containers are not permitted.
 
@@ -698,7 +701,7 @@ Reverse-video bar, fixed bottom centre, `11px`, square, `1px` solid `ink`, `glow
 }
 ```
 
-- Dark + AS/400 are the defaults: a small inline script in `index.html` reads the `theme` / `theme-mode` cookies and sets `<html data-theme="…" class="dark?">` before first paint. Runtime theme changes update the same attributes and rewrite the cookie. No theme library.
-- Scanlines are a single `body::after` pseudo-element; never attach them per-panel.
+- Dark + MERIDIAN are the defaults: a small inline script in `index.html` reads the `theme` / `theme-mode` cookies, falls back to `meridian` / `dark` when missing or invalid, and sets `<html data-theme="meridian" class="dark?">` before first paint. Runtime theme changes update the same attributes and rewrite the cookie (the theme dialog offers the single MERIDIAN palette plus a light/dark mode choice). No theme library.
+- No CRT scanline overlay or glow in MERIDIAN (`--scanline: transparent`, `--glow: none`); never add per-panel textures.
 - `tabular-nums` belongs on `body`, not on individual numbers.
 - If a shadcn component's default radius, shadow, or sans font leaks through, override it at the token level rather than patching one instance.

@@ -1,22 +1,10 @@
-export const THEMES = [
-  "as400",
-  "classic",
-  "nord",
-  "gruvbox",
-  "meridian",
-  "solarized",
-] as const;
+export const THEMES = ["meridian"] as const;
 
 export type Theme = (typeof THEMES)[number];
 export type ThemeMode = "light" | "dark";
 
 export const THEME_LABELS: Record<Theme, string> = {
-  as400: "AS/400",
-  classic: "CLASSIC",
-  nord: "NORD",
-  gruvbox: "GRUVBOX",
   meridian: "MERIDIAN",
-  solarized: "SOLARIZED",
 };
 
 const THEME_COOKIE = "theme";
@@ -54,18 +42,18 @@ export function readThemePreference(): { theme: Theme; mode: ThemeMode } {
   const theme = readCookie(THEME_COOKIE);
   const mode = readCookie(THEME_MODE_COOKIE);
   return {
-    theme: isTheme(theme) ? theme : "as400",
+    theme: isTheme(theme) ? theme : "meridian",
     mode: isThemeMode(mode) ? mode : "dark",
   };
 }
 
 export function readAppliedTheme(): { theme: Theme; mode: ThemeMode } {
   if (typeof document === "undefined") {
-    return { theme: "as400", mode: "dark" };
+    return { theme: "meridian", mode: "dark" };
   }
   const theme = document.documentElement.getAttribute("data-theme");
   return {
-    theme: isTheme(theme) ? theme : "as400",
+    theme: isTheme(theme) ? theme : "meridian",
     mode: document.documentElement.classList.contains("dark") ? "dark" : "light",
   };
 }

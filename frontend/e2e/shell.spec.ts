@@ -46,7 +46,7 @@ const ADMIN_USER: AuthUser = {
   permissions: ADMIN_PERMISSIONS,
   explicitPermissions: [],
   locationScope: null,
-  theme: "as400",
+  theme: "meridian",
   themeMode: "dark",
   breakGlass: [],
   reauthenticatedUntil: null,
@@ -66,52 +66,12 @@ interface ThemeCase {
 }
 
 // Expected values are copied from the token blocks in `src/styles/globals.css`.
-const THEME_CASES: ThemeCase[] = [
-  {
-    theme: "as400",
-    label: "AS/400",
-    light: {
-      screen: "oklch(0.926 0.129 149.7)",
-      ink: "oklch(0.228 0.060 151.7)",
-      primary: "oklch(0.228 0.060 151.7)",
-    },
-    dark: {
-      screen: "oklch(0.131 0.024 153.1)",
-      ink: "oklch(0.903 0.176 150.1)",
-      primary: "oklch(0.903 0.176 150.1)",
-    },
-  },
-  {
-    theme: "classic",
-    label: "CLASSIC",
-    light: { screen: "#edf3fa", ink: "#1b2733", primary: "#0b5ed7" },
-    dark: { screen: "#212529", ink: "#e9ecef", primary: "#0b5ed7" },
-  },
-  {
-    theme: "nord",
-    label: "NORD",
-    light: { screen: "#e5e9f0", ink: "#2e3440", primary: "#4c6a92" },
-    dark: { screen: "#2e3440", ink: "#e5e9f0", primary: "#8fbcbb" },
-  },
-  {
-    theme: "gruvbox",
-    label: "GRUVBOX",
-    light: { screen: "#fbf1c7", ink: "#3c3836", primary: "#af3a03" },
-    dark: { screen: "#282828", ink: "#ebdbb2", primary: "#fe8019" },
-  },
-  {
-    theme: "meridian",
-    label: "MERIDIAN",
-    light: { screen: "#f4f1ea", ink: "#14202b", primary: "#e85d1f" },
-    dark: { screen: "#121b24", ink: "#f2eee5", primary: "#ff8a50" },
-  },
-  {
-    theme: "solarized",
-    label: "SOLARIZED",
-    light: { screen: "#fdf6e3", ink: "#586e75", primary: "#1b6b99" },
-    dark: { screen: "#002b36", ink: "#93a1a1", primary: "#6fb3e0" },
-  },
-];
+const MERIDIAN_THEME: ThemeCase = {
+  theme: "meridian",
+  label: "MERIDIAN",
+  light: { screen: "#f4f1ea", ink: "#14202b", primary: "#e85d1f" },
+  dark: { screen: "#121b24", ink: "#f2eee5", primary: "#ff8a50" },
+};
 
 const LIMITED_USER: AuthUser = {
   ...ADMIN_USER,
@@ -121,7 +81,7 @@ const LIMITED_USER: AuthUser = {
   role: "NO ROLE",
   roles: [],
   permissions: ["reports:view"],
-  theme: "nord",
+  theme: "meridian",
   themeMode: "light",
 };
 
@@ -297,21 +257,6 @@ async function kpiValueColors(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const cells = Array.from(document.querySelectorAll<HTMLElement>(".kpi .kpi-value"));
     return cells.map((cell) => getComputedStyle(cell).color);
-  });
-}
-
-async function as400InkScale(page: Page): Promise<string[]> {
-  return page.evaluate(() => {
-    const probe = document.createElement("span");
-    document.body.appendChild(probe);
-    const scale = ["--ink", "--ink-bright", "--ink-dim", "--ink-faint", "--line-strong"].map(
-      (token) => {
-        probe.style.color = `var(${token})`;
-        return getComputedStyle(probe).color;
-      },
-    );
-    probe.remove();
-    return scale;
   });
 }
 
@@ -709,89 +654,80 @@ test("System Settings link opens the company accounting settings form", async ({
   expect(errors).toEqual([]);
 });
 
-test("each palette and mode resolves the documented tokens and KPI hues", async ({
+test("MERIDIAN light and dark resolve the documented tokens and four KPI hues", async ({
   page,
 }) => {
   const errors = watchConsole(page);
   await page.goto("/");
-  await page.getByRole("button", { name: /AS\/400/ }).click();
+  await page.getByRole("button", { name: /MERIDIAN/ }).click();
   await expect(page.getByRole("heading", { name: "THEME" })).toBeVisible();
+  await expect(page.locator(".theme-option")).toHaveCount(1);
+  const meridian = page.getByRole("button", { name: "MERIDIAN", exact: true });
+  await expect(meridian).toHaveAttribute("aria-pressed", "true");
 
-  for (const palette of THEME_CASES) {
-    await page.getByRole("button", { name: palette.label, exact: true }).click();
-
-    for (const mode of ["light", "dark"] as const) {
-      await page.getByRole("button", { name: mode.toUpperCase(), exact: true }).click();
-      await expectDocumentedTheme(page, palette, mode);
-
-      if (palette.theme === "classic") {
-        const colors = await kpiValueColors(page);
-        expect(colors, `Classic ${mode} KPI cells`).toHaveLength(4);
-        expect(
-          new Set(colors).size,
-          `Classic ${mode} KPI cells must render four distinct hues`,
-        ).toBe(4);
-      }
-
-      if (palette.theme === "as400") {
-        const colors = await kpiValueColors(page);
-        const inkScale = await as400InkScale(page);
-        expect(colors, `AS/400 ${mode} KPI cells`).toHaveLength(4);
-        expect(
-          new Set(colors).size,
-          `AS/400 ${mode} KPI cells must stay on the mono ink scale`,
-        ).toBeLessThan(4);
-        for (const color of colors) {
-          expect(inkScale, `AS/400 ${mode} KPI colour ${color}`).toContain(color);
-        }
-      }
-    }
+  for (const mode of ["light", "dark"] as const) {
+    await page.getByRole("button", { name: mode.toUpperCase(), exact: true }).click();
+    await expectDocumentedTheme(page, MERIDIAN_THEME, mode);
+    const colors = await kpiValueColors(page);
+    expect(colors, `Meridian ${mode} KPI cells`).toHaveLength(4);
+    expect(
+      new Set(colors).size,
+      `Meridian ${mode} KPI cells must render four distinct hues`,
+    ).toBe(4);
   }
 
   expect(errors).toEqual([]);
 });
 
-test("theme switch applies all palettes and persists across reload", async ({ page }) => {
+test("theme switch persists mode and meridian cookie across reload", async ({ page }) => {
   const errors = watchConsole(page);
   await page.goto("/");
 
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "as400");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "meridian");
   await expect(page.locator("html")).toHaveClass(/dark/);
 
-  await page.getByRole("button", { name: /AS\/400/ }).click();
+  await page.getByRole("button", { name: /MERIDIAN/ }).click();
   await expect(page.getByRole("heading", { name: "THEME" })).toBeVisible();
-
-  for (const theme of [
-    "CLASSIC",
-    "NORD",
-    "GRUVBOX",
-    "MERIDIAN",
-    "SOLARIZED",
-  ] as const) {
-    await page.getByRole("button", { name: theme, exact: true }).click();
-  }
-  await page.getByRole("button", { name: "NORD", exact: true }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "nord");
-  await expect(page.getByRole("button", { name: "NORD", exact: true })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  const meridian = page.getByRole("button", { name: "MERIDIAN", exact: true });
+  await expect(meridian).toHaveAttribute("aria-pressed", "true");
+  await meridian.click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "meridian");
+  await expect(meridian).toHaveAttribute("aria-pressed", "true");
 
   await page.getByRole("button", { name: "LIGHT", exact: true }).click();
   await expect(page.locator("html")).not.toHaveClass(/dark/);
   await expect
     .poll(() => page.evaluate(() => document.cookie))
-    .toContain("theme=nord");
+    .toContain("theme=meridian");
   await expect
     .poll(() => page.evaluate(() => document.cookie))
     .toContain("theme-mode=light");
 
   await page.getByRole("button", { name: "[ CLOSE ]" }).click();
   await page.reload();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "nord");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "meridian");
   await expect(page.locator("html")).not.toHaveClass(/dark/);
   await expect(page.locator(".topbar")).toBeVisible();
 
+  expect(errors).toEqual([]);
+});
+
+test("old theme cookie values fall back to meridian", async ({ page }) => {
+  const errors = watchConsole(page);
+  await page.route("**/api/v1/auth/session", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ status: "anonymous" }),
+    }),
+  );
+  await page.context().addCookies([
+    { name: "theme", value: "as400", url: "http://127.0.0.1:5173" },
+    { name: "theme-mode", value: "light", url: "http://127.0.0.1:5173" },
+  ]);
+  await page.goto("/login");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "meridian");
+  await expect(page.locator("html")).not.toHaveClass(/dark/);
   expect(errors).toEqual([]);
 });
 
@@ -1015,7 +951,7 @@ test("guards redirect signed-out users and show no permission for a missing scop
   await expect(page.getByText("dashboard:view", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "NO PERMISSION" })).toBeVisible();
   // Sign-in hydrates the theme from the user record.
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "nord");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "meridian");
   await expect
     .poll(() => page.evaluate(() => document.documentElement.classList.contains("dark")))
     .toBe(false);
@@ -1023,7 +959,7 @@ test("guards redirect signed-out users and show no permission for a missing scop
   expect(errors).toEqual([]);
 });
 
-test("sign-in null theme preferences fall back to as400 dark", async ({ page }) => {
+test("sign-in null theme preferences fall back to meridian dark", async ({ page }) => {
   const errors = watchConsole(page);
   let session: unknown = { status: "anonymous" };
   await page.route("**/api/v1/auth/session", (route) =>
@@ -1042,14 +978,15 @@ test("sign-in null theme preferences fall back to as400 dark", async ({ page }) 
     });
   });
 
-  // Start on a non-default cookie state so the reset is observable.
+  // Start on a non-default cookie state so the reset is observable: an old
+  // theme value falls back to meridian, while light mode is valid and applied.
   await page.context().addCookies([
     { name: "theme", value: "nord", url: "http://127.0.0.1:5173" },
     { name: "theme-mode", value: "light", url: "http://127.0.0.1:5173" },
   ]);
 
   await page.goto("/login");
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "nord");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "meridian");
   await expect
     .poll(() => page.evaluate(() => document.documentElement.classList.contains("dark")))
     .toBe(false);
@@ -1060,13 +997,13 @@ test("sign-in null theme preferences fall back to as400 dark", async ({ page }) 
 
   await page.waitForURL((url) => url.pathname === "/");
   await expect(page.getByRole("heading", { name: "DASHBOARD" })).toBeVisible();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "as400");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "meridian");
   await expect
     .poll(() => page.evaluate(() => document.documentElement.classList.contains("dark")))
     .toBe(true);
   await expect
     .poll(() => page.evaluate(() => document.cookie))
-    .toContain("theme=as400");
+    .toContain("theme=meridian");
   await expect
     .poll(() => page.evaluate(() => document.cookie))
     .toContain("theme-mode=dark");
@@ -1160,7 +1097,7 @@ test("MFA enrolment renders a scannable QR code and URI fallback", async ({ page
 
   // Enrolment runs in dark mode: the QR must not inherit theme colours.
   await page.context().addCookies([
-    { name: "theme", value: "as400", url: "http://127.0.0.1:5173" },
+    { name: "theme", value: "meridian", url: "http://127.0.0.1:5173" },
     { name: "theme-mode", value: "dark", url: "http://127.0.0.1:5173" },
   ]);
 

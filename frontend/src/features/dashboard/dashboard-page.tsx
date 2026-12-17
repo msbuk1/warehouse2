@@ -28,7 +28,7 @@ interface AgedBucketRow {
  * GET /reports/dashboard. Sections the session cannot see are omitted
  * server-side, so each panel renders only when its section is present;
  * KPI tones cycle primary/info/warn/success over the tiles that exist
- * (Classic hues / AS/400 ink levels come from the tokens).
+ * (tone colours come from the tokens).
  */
 export function DashboardPage() {
   const query = useQuery(dashboardQueryOptions());

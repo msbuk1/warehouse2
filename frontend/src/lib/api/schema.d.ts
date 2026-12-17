@@ -6709,7 +6709,7 @@ export interface components {
             /** Location Scope */
             location_scope: string[] | null;
             /** Theme */
-            theme: ("as400" | "classic" | "nord" | "gruvbox" | "solarized" | "meridian") | null;
+            theme: "meridian" | null;
             /** Theme Mode */
             theme_mode: ("light" | "dark") | null;
             /** Break Glass */
@@ -18997,7 +18997,7 @@ export interface components {
         /** ThemePreferenceRequest */
         ThemePreferenceRequest: {
             /** Theme */
-            theme?: ("as400" | "classic" | "nord" | "gruvbox" | "solarized" | "meridian") | null;
+            theme?: "meridian" | null;
             /** Theme Mode */
             theme_mode?: ("light" | "dark") | null;
         };
@@ -19383,7 +19383,7 @@ export interface components {
             /** Location Scope */
             location_scope: string[] | null;
             /** Theme */
-            theme: ("as400" | "classic" | "nord" | "gruvbox" | "solarized" | "meridian") | null;
+            theme: "meridian" | null;
             /** Theme Mode */
             theme_mode: ("light" | "dark") | null;
             /** Roles */

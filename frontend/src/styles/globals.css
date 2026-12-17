@@ -7,7 +7,7 @@
 
 /* =========================================================================
    WAREHOUSE 2 · DESIGN TOKENS
-   Six themes x light/dark. AS/400 dark is the default.
+   Single MERIDIAN palette, light and dark. Meridian dark is the default.
    Tokens are raw custom properties; Tailwind consumes them through
    @theme inline below. No tailwind.config.ts.
    ========================================================================= */
@@ -23,312 +23,8 @@
   --radius: 0px;
 }
 
-/* AS/400 dark — the default */
-:root,
-[data-theme="as400"] {
-  color-scheme: dark;
-
-  --screen: oklch(0.131 0.024 153.1);
-  --screen-deep: oklch(0.093 0.024 152.7);
-  --screen-soft: oklch(0.181 0.033 154.4);
-  --ink: oklch(0.903 0.176 150.1);
-  --ink-bright: oklch(0.953 0.076 153.4);
-  --ink-dim: oklch(0.713 0.172 149.1);
-  --ink-faint: oklch(0.562 0.133 150.2);
-  --line: oklch(0.320 0.071 152.1);
-  --line-strong: oklch(0.609 0.150 149.9);
-  --reverse-bg: var(--ink);
-  --reverse-ink: oklch(0.155 0.031 156.7);
-
-  --chart-1: var(--ink-bright);
-  --chart-2: var(--ink);
-  --chart-3: var(--ink-dim);
-  --chart-4: var(--ink-faint);
-  --chart-5: var(--line-strong);
-
-  --primary: var(--ink);
-  --primary-foreground: var(--reverse-ink);
-  --destructive: var(--ink-bright);
-  --warning: var(--ink-bright);
-  --success: var(--ink-dim);
-  --info: var(--ink-bright);
-  --priority-high: var(--ink-bright);
-  --priority-medium: var(--ink);
-  --priority-low: var(--ink-dim);
-  --ring: var(--ink-bright);
-
-  --glow: 0 0 8px oklch(0.903 0.176 150.1 / 0.28);
-  --scanline: rgba(0, 0, 0, 0.16);
-  --backdrop: rgba(0, 4, 1, 0.74);
-}
-
-/* AS/400 light — inverted green paper */
-[data-theme="as400"]:not(.dark) {
-  color-scheme: light;
-
-  --screen: oklch(0.926 0.129 149.7);
-  --screen-deep: oklch(0.855 0.134 149.8);
-  --screen-soft: oklch(0.940 0.100 150.8);
-  --ink: oklch(0.228 0.060 151.7);
-  --ink-bright: oklch(0 0 0);
-  --ink-dim: oklch(0.383 0.088 151.6);
-  --ink-faint: oklch(0.472 0.095 151.2);
-  --line: oklch(0.630 0.097 151.3);
-  --line-strong: oklch(0.420 0.094 151.0);
-  --reverse-bg: var(--ink);
-  --reverse-ink: oklch(0.940 0.100 150.8);
-
-  --chart-1: var(--ink-bright);
-  --chart-2: var(--ink);
-  --chart-3: var(--ink-dim);
-  --chart-4: var(--ink-faint);
-  --chart-5: var(--line-strong);
-
-  --primary: var(--ink);
-  --primary-foreground: var(--reverse-ink);
-  --destructive: var(--ink-bright);
-  --warning: var(--ink-bright);
-  --success: var(--ink-dim);
-  --info: var(--ink-bright);
-  --priority-high: var(--ink-bright);
-  --priority-medium: var(--ink);
-  --priority-low: var(--ink-dim);
-  --ring: var(--ink-bright);
-
-  --glow: none;
-  --scanline: rgba(0, 0, 0, 0.08);
-  --backdrop: rgba(0, 36, 13, 0.45);
-}
-
-/* Classic light */
-[data-theme="classic"] {
-  color-scheme: light;
-
-  --screen: #edf3fa;
-  --screen-deep: #dce7f3;
-  --screen-soft: #f9fcff;
-  --ink: #1b2733;
-  --ink-bright: #06121f;
-  --ink-dim: #4b5f73;
-  --ink-faint: #556779;
-  --line: #c9d6e4;
-  --line-strong: #6f8398;
-  --reverse-bg: #0b5ed7;
-  --reverse-ink: #ffffff;
-
-  --chart-1: var(--ink-bright);
-  --chart-2: var(--ink);
-  --chart-3: var(--ink-dim);
-  --chart-4: var(--ink-faint);
-  --chart-5: var(--line-strong);
-
-  --primary: #0b5ed7;
-  --primary-foreground: #ffffff;
-  --destructive: #b02a37;
-  --warning: #7a5c00;
-  --success: #157347;
-  --info: #0b6e7a;
-  --priority-high: #b02a37;
-  --priority-medium: #7a5c00;
-  --priority-low: #157347;
-  --ring: #0056b3;
-
-  --glow: none;
-  --scanline: transparent;
-  --backdrop: rgba(0, 0, 0, 0.38);
-}
-
-/* Classic dark */
-[data-theme="classic"].dark {
-  color-scheme: dark;
-
-  --screen: #212529;
-  --screen-deep: #16191c;
-  --screen-soft: #2b3035;
-  --ink: #e9ecef;
-  --ink-bright: #ffffff;
-  --ink-dim: #adb5bd;
-  --ink-faint: #8a929a;
-  --line: #343a40;
-  --line-strong: #7a828a;
-  --reverse-bg: #e9ecef;
-  --reverse-ink: #212529;
-
-  --chart-1: var(--ink-bright);
-  --chart-2: var(--ink);
-  --chart-3: var(--ink-dim);
-  --chart-4: var(--ink-faint);
-  --chart-5: var(--line-strong);
-
-  --primary: #0b5ed7;
-  --primary-foreground: #ffffff;
-  --destructive: #ff6b6b;
-  --warning: #f1c40f;
-  --success: #51cf66;
-  --info: #66d9e8;
-  --priority-high: #ff6b6b;
-  --priority-medium: #f1c40f;
-  --priority-low: #51cf66;
-  --ring: #66b2ff;
-
-  --glow: none;
-  --scanline: transparent;
-  --backdrop: rgba(0, 0, 0, 0.62);
-}
-
-/* Nord light */
-[data-theme="nord"] {
-  color-scheme: light;
-
-  --screen: #e5e9f0;
-  --screen-deep: #d8dee9;
-  --screen-soft: #eceff4;
-  --ink: #2e3440;
-  --ink-bright: #242933;
-  --ink-dim: #4c566a;
-  --ink-faint: #566476;
-  --line: #b8c2d1;
-  --line-strong: #7b8698;
-  --reverse-bg: #2e3440;
-  --reverse-ink: #eceff4;
-
-  --chart-1: var(--ink-bright);
-  --chart-2: var(--ink);
-  --chart-3: var(--ink-dim);
-  --chart-4: var(--ink-faint);
-  --chart-5: var(--line-strong);
-
-  --primary: #4c6a92;
-  --primary-foreground: #ffffff;
-  --destructive: #a53d47;
-  --warning: #7d5a00;
-  --success: #2f6b45;
-  --info: #0f6573;
-  --priority-high: #a53d47;
-  --priority-medium: #7d5a00;
-  --priority-low: #2f6b45;
-  --ring: #3d6b99;
-
-  --glow: none;
-  --scanline: transparent;
-  --backdrop: rgba(24, 30, 40, 0.42);
-}
-
-/* Nord dark */
-[data-theme="nord"].dark {
-  color-scheme: dark;
-
-  --screen: #2e3440;
-  --screen-deep: #242933;
-  --screen-soft: #3b4252;
-  --ink: #e5e9f0;
-  --ink-bright: #eceff4;
-  --ink-dim: #a7b1c2;
-  --ink-faint: #98a3b4;
-  --line: #434c5e;
-  --line-strong: #5e6a7d;
-  --reverse-bg: #e5e9f0;
-  --reverse-ink: #2e3440;
-
-  --chart-1: var(--ink-bright);
-  --chart-2: var(--ink);
-  --chart-3: var(--ink-dim);
-  --chart-4: var(--ink-faint);
-  --chart-5: var(--line-strong);
-
-  --primary: #8fbcbb;
-  --primary-foreground: #2e3440;
-  --destructive: #ed9aa1;
-  --warning: #ebcb8b;
-  --success: #a3be8c;
-  --info: #88c0d0;
-  --priority-high: #ed9aa1;
-  --priority-medium: #ebcb8b;
-  --priority-low: #a3be8c;
-  --ring: #88c0d0;
-
-  --glow: none;
-  --scanline: transparent;
-  --backdrop: rgba(10, 13, 18, 0.66);
-}
-
-/* Gruvbox light */
-[data-theme="gruvbox"] {
-  color-scheme: light;
-
-  --screen: #fbf1c7;
-  --screen-deep: #f2e5bc;
-  --screen-soft: #f9f5d7;
-  --ink: #3c3836;
-  --ink-bright: #282828;
-  --ink-dim: #504945;
-  --ink-faint: #665c54;
-  --line: #d5c4a1;
-  --line-strong: #7c6f64;
-  --reverse-bg: #3c3836;
-  --reverse-ink: #f9f5d7;
-
-  --chart-1: #076678;
-  --chart-2: #9d0006;
-  --chart-3: #427b58;
-  --chart-4: #8f3f71;
-  --chart-5: #b57614;
-
-  --primary: #af3a03;
-  --primary-foreground: #ffffff;
-  --destructive: #9d0006;
-  --warning: #7a4f00;
-  --success: #666100;
-  --info: #076678;
-  --priority-high: #9d0006;
-  --priority-medium: #7a4f00;
-  --priority-low: #666100;
-  --ring: #af3a03;
-
-  --glow: none;
-  --scanline: transparent;
-  --backdrop: rgba(40, 40, 40, 0.42);
-}
-
-/* Gruvbox dark */
-[data-theme="gruvbox"].dark {
-  color-scheme: dark;
-
-  --screen: #282828;
-  --screen-deep: #1d2021;
-  --screen-soft: #32302f;
-  --ink: #ebdbb2;
-  --ink-bright: #fbf1c7;
-  --ink-dim: #bdae93;
-  --ink-faint: #a89984;
-  --line: #504945;
-  --line-strong: #928374;
-  --reverse-bg: #ebdbb2;
-  --reverse-ink: #282828;
-
-  --chart-1: #83a598;
-  --chart-2: #fabd2f;
-  --chart-3: #fe8019;
-  --chart-4: #8ec07c;
-  --chart-5: #fb4934;
-
-  --primary: #fe8019;
-  --primary-foreground: #1d2021;
-  --destructive: #ff6f61;
-  --warning: #fabd2f;
-  --success: #b8bb26;
-  --info: #83a598;
-  --priority-high: #ff6f61;
-  --priority-medium: #fabd2f;
-  --priority-low: #b8bb26;
-  --ring: #83a598;
-
-  --glow: none;
-  --scanline: transparent;
-  --backdrop: rgba(0, 0, 0, 0.66);
-}
-
 /* Meridian light — warm paper, navy chrome, orange accent */
+:root,
 [data-theme="meridian"] {
   color-scheme: light;
 
@@ -372,11 +68,11 @@
   --chrome-hover-ink: #14202b;
 
   --glow: none;
-  --scanline: transparent;
   --backdrop: rgba(11, 18, 25, 0.45);
 }
 
 /* Meridian dark — deep navy paper, navy chrome, bright orange accent */
+:root.dark,
 [data-theme="meridian"].dark {
   color-scheme: dark;
 
@@ -420,7 +116,6 @@
   --chrome-hover-ink: #0b1219;
 
   --glow: none;
-  --scanline: transparent;
   --backdrop: rgba(4, 8, 12, 0.68);
 }
 
@@ -488,82 +183,6 @@
   color: #ffffff;
 }
 
-/* Solarized light */
-[data-theme="solarized"] {
-  color-scheme: light;
-
-  --screen: #fdf6e3;
-  --screen-deep: #eee8d5;
-  --screen-soft: #f7f1df;
-  --ink: #586e75;
-  --ink-bright: #002b36;
-  --ink-dim: #4e646d;
-  --ink-faint: #5e727a;
-  --line: #93a1a1;
-  --line-strong: #839496;
-  --reverse-bg: #073642;
-  --reverse-ink: #fdf6e3;
-
-  --chart-1: var(--ink-bright);
-  --chart-2: var(--ink);
-  --chart-3: var(--ink-dim);
-  --chart-4: var(--ink-faint);
-  --chart-5: var(--line-strong);
-
-  --primary: #1b6b99;
-  --primary-foreground: #ffffff;
-  --destructive: #b02724;
-  --warning: #8a5a00;
-  --success: #5f6f00;
-  --info: #0f6a68;
-  --priority-high: #b02724;
-  --priority-medium: #8a5a00;
-  --priority-low: #5f6f00;
-  --ring: #1f6f9e;
-
-  --glow: none;
-  --scanline: transparent;
-  --backdrop: rgba(0, 43, 54, 0.4);
-}
-
-/* Solarized dark */
-[data-theme="solarized"].dark {
-  color-scheme: dark;
-
-  --screen: #002b36;
-  --screen-deep: #001f28;
-  --screen-soft: #073642;
-  --ink: #93a1a1;
-  --ink-bright: #fdf6e3;
-  --ink-dim: #839496;
-  --ink-faint: #7c969e;
-  --line: #0f4552;
-  --line-strong: #586e75;
-  --reverse-bg: #93a1a1;
-  --reverse-ink: #002b36;
-
-  --chart-1: var(--ink-bright);
-  --chart-2: var(--ink);
-  --chart-3: var(--ink-dim);
-  --chart-4: var(--ink-faint);
-  --chart-5: var(--line-strong);
-
-  --primary: #6fb3e0;
-  --primary-foreground: #002b36;
-  --destructive: #ef8582;
-  --warning: #cfa11a;
-  --success: #9bac12;
-  --info: #3bbcb2;
-  --priority-high: #ef8582;
-  --priority-medium: #cfa11a;
-  --priority-low: #9bac12;
-  --ring: #268bd2;
-
-  --glow: none;
-  --scanline: transparent;
-  --backdrop: rgba(0, 0, 0, 0.66);
-}
-
 /* Tailwind v4 token bridge */
 @theme inline {
   --font-mono: var(--font-geist-mono);
@@ -626,26 +245,6 @@ body {
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
-}
-
-body::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: 70;
-  pointer-events: none;
-  display: none;
-  background: repeating-linear-gradient(
-    to bottom,
-    transparent 0,
-    transparent 3px,
-    var(--scanline) 3px,
-    var(--scanline) 4px
-  );
-}
-
-[data-theme="as400"] body::after {
-  display: block;
 }
 
 h1,
@@ -781,10 +380,6 @@ a {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
-  }
-
-  body::after {
-    display: none !important;
   }
 
   .wordmark-cursor {
@@ -1609,11 +1204,6 @@ a.nav-link:focus-visible {
 
 .kpi.is-success .kpi-value {
   color: var(--success);
-}
-
-/* Classic dark keeps four KPI hues while primary stays a fill token */
-[data-theme="classic"].dark .kpi.is-primary .kpi-value {
-  color: var(--ring);
 }
 
 /* =========================================================================
@@ -6058,18 +5648,9 @@ dialog.picker.price-list-add-dialog {
   }
 
   :root,
-  [data-theme="as400"],
-  [data-theme="as400"]:not(.dark),
-  [data-theme="classic"],
-  [data-theme="classic"].dark,
-  [data-theme="nord"],
-  [data-theme="nord"].dark,
-  [data-theme="gruvbox"],
-  [data-theme="gruvbox"].dark,
+  :root.dark,
   [data-theme="meridian"],
-  [data-theme="meridian"].dark,
-  [data-theme="solarized"],
-  [data-theme="solarized"].dark {
+  [data-theme="meridian"].dark {
     color-scheme: light;
     --screen: #ffffff;
     --screen-deep: #ffffff;
@@ -6095,7 +5676,6 @@ dialog.picker.price-list-add-dialog {
     --success: #000000;
     --info: #000000;
     --glow: none;
-    --scanline: transparent;
   }
 
   body {
@@ -6104,10 +5684,6 @@ dialog.picker.price-list-add-dialog {
     color: #000000;
     font-size: 9.5pt;
     line-height: 1.4;
-  }
-
-  body::after {
-    display: none !important;
   }
 
   .skip-link,

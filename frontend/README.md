@@ -81,18 +81,18 @@ same origin.
 
 ## Themes
 
-Five palettes ship, each with light and dark modes: AS/400 (default), Classic,
-Nord, Gruvbox and Solarized. `data-theme` plus the `dark` class are set on
-`<html>`. Defaults are dark + AS/400.
+One palette ships: MERIDIAN, with light and dark modes. `data-theme="meridian"`
+plus the `dark` class are set on `<html>`. The default is dark + MERIDIAN.
 
 - The inline script in `index.html` reads the `theme` and `theme-mode` cookies
-  before first paint.
+  before first paint. Any `theme` value other than `meridian` falls back to
+  `meridian`.
 - The topbar theme switch writes the cookies immediately and persists the
   preference with `PATCH /api/v1/auth/preferences`.
-- Sign-in hydrates the cookies from the user record (NULL falls back to `as400` /
-  `dark`); sign-out leaves them in place.
-- Scanlines and glow exist only on AS/400. Classic keeps its four KPI hues;
-  AS/400 is mono.
+- Sign-in hydrates the cookies from the user record (NULL falls back to
+  `meridian` / `dark`); sign-out leaves them in place.
+- The backend accepts only `NULL` or `meridian` for the user theme preference;
+  migration `20261217_0050` maps old palette preferences to `meridian`.
 - Theme, mode and palette tokens live in `src/styles/globals.css`; components
   consume semantic tokens, never palette hex values.
 
