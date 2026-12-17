@@ -226,7 +226,7 @@ function documentLines() {
       counted_quantity: null,
       unit_cost: "4.8200",
       lot_id: null,
-      dimensions: null,
+      dimensions: [],
     },
   ];
 }
@@ -240,6 +240,7 @@ function baseDocument(overrides: Record<string, unknown>) {
     warehouse_id: WAREHOUSE_MAIN_ID,
     source_type: null,
     source_id: null,
+    source_document_number: null,
     reason: null,
     reverses_id: null,
     reversed_by_id: null,
@@ -361,7 +362,7 @@ function createdDocument(
       counted_quantity: line.counted_quantity ?? null,
       unit_cost: line.unit_cost ?? null,
       lot_id: null,
-      dimensions: null,
+      dimensions: [],
     })),
   });
 }
@@ -712,4 +713,86 @@ test("document detail reverses with confirmation and shows the reversal number",
   await expect(
     page.getByRole("button", { name: "[ REVERSE ]" }),
   ).toHaveCount(0);
+});
+
+test("stock document detail renders resolved dimension codes and source document number without raw UUIDs", async ({
+  page,
+}) => {
+  const state = freshState();
+  const documentId = "00000000-0000-0000-0000-000000007199";
+  const sourceId = "00000000-0000-0000-0000-000000008888";
+  const projectDimensionId = "00000000-0000-0000-0000-000000009101";
+  const projectValueId = "00000000-0000-0000-0000-000000009102";
+  const departmentDimensionId = "00000000-0000-0000-0000-000000009103";
+  const departmentValueId = "00000000-0000-0000-0000-000000009104";
+  state.documents.set(
+    documentId,
+    baseDocument({
+      id: documentId,
+      document_number: "STI-20261214-003",
+      document_type: "IN",
+      source_type: "GOODS_RECEIPT",
+      source_id: sourceId,
+      source_document_number: "GRN-20261214-003",
+      lines: [
+        {
+          id: "00000000-0000-0000-0000-000000007211",
+          line_number: 1,
+          product_id: PRODUCT_1_ID,
+          source_location_id: null,
+          destination_location_id: LOCATION_A1_ID,
+          quantity: "5.0000",
+          counted_quantity: null,
+          unit_cost: "4.8200",
+          lot_id: null,
+          dimensions: [
+            {
+              dimension_id: projectDimensionId,
+              dimension_code: "PROJ",
+              dimension_name: "Project",
+              value_id: projectValueId,
+              value_code: "PROJA",
+              value_name: "Project Alpha",
+            },
+            {
+              dimension_id: departmentDimensionId,
+              dimension_code: "DEPT",
+              dimension_name: "Department",
+              value_id: departmentValueId,
+              value_code: "PU",
+              value_name: "Purchasing",
+            },
+          ],
+        },
+      ],
+    }),
+  );
+  await mockSession(page, FULL_PERMISSIONS);
+  await mockMasterData(page);
+  await mockStock(page, state);
+
+  await page.goto(`/inventory/documents/${documentId}`);
+
+  await expect(
+    page.getByRole("heading", { name: "STI-20261214-003" }),
+  ).toBeVisible();
+  await expect(page.getByText("GOODS_RECEIPT · GRN-20261214-003")).toBeVisible();
+  await expect(page.getByText("PROJ=PROJA")).toBeVisible();
+  await expect(page.getByText("PROJ=PROJA")).toHaveAttribute(
+    "title",
+    "Project: Project Alpha",
+  );
+  await expect(page.getByText("DEPT=PU")).toBeVisible();
+  const bodyText = await page.locator("body").innerText();
+  for (const rawUuid of [
+    sourceId,
+    projectDimensionId,
+    projectValueId,
+    departmentDimensionId,
+    departmentValueId,
+  ]) {
+    expect(bodyText).not.toContain(rawUuid);
+  }
+  expect(bodyText).not.toContain('"VALUE_ID"');
+  expect(bodyText).not.toContain("VALUE_ID");
 });

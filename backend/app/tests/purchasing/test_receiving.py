@@ -191,6 +191,11 @@ def test_P2P_10_receipt_posts_stock_and_grn_together(
     assert body["document_number"].startswith("GRN-")
     assert body["status"] == 30
     assert body["stock_document_id"] is not None
+    stock_document = admin_client.get(f"/api/v1/stock/documents/{body['stock_document_id']}")
+    assert stock_document.status_code == 200, stock_document.text
+    stock_body = stock_document.json()
+    assert stock_body["source_type"] == "GOODS_RECEIPT"
+    assert stock_body["source_document_number"] == body["document_number"]
     assert body["journal_entry_id"] is not None
     assert dec(body["receipt_net_total"]) == Decimal("50.00")
     # Stock balance/WAC and the GRNI journal committed with the GRN.

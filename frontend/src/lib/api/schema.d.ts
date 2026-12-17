@@ -18108,6 +18108,30 @@ export interface components {
             reason?: string | null;
         };
         /**
+         * StockDimensionOut
+         * @description One resolved accounting dimension on a stock document line.
+         */
+        StockDimensionOut: {
+            /**
+             * Dimension Id
+             * Format: uuid
+             */
+            dimension_id: string;
+            /** Dimension Code */
+            dimension_code: string;
+            /** Dimension Name */
+            dimension_name: string;
+            /**
+             * Value Id
+             * Format: uuid
+             */
+            value_id: string;
+            /** Value Code */
+            value_code: string;
+            /** Value Name */
+            value_name: string;
+        };
+        /**
          * StockDocumentLineOut
          * @description A posted stock document line.
          */
@@ -18137,11 +18161,7 @@ export interface components {
             /** Lot Id */
             lot_id: string | null;
             /** Dimensions */
-            dimensions: {
-                [key: string]: unknown;
-            } | {
-                [key: string]: unknown;
-            }[] | null;
+            dimensions: components["schemas"]["StockDimensionOut"][];
         };
         /**
          * StockDocumentOut
@@ -18174,6 +18194,8 @@ export interface components {
             source_type: string | null;
             /** Source Id */
             source_id: string | null;
+            /** Source Document Number */
+            source_document_number?: string | null;
             /** Reason */
             reason: string | null;
             /** Reverses Id */

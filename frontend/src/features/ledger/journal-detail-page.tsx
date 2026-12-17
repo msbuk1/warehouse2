@@ -182,9 +182,7 @@ export function JournalDetailPage({
               <div className="doc-meta-cell">
                 <span className="doc-meta-label">SOURCE</span>
                 <span className="doc-meta-value is-dim">
-                  {journal.source_type
-                    ? `${journal.source_type} · ${journal.source_id ?? "—"}`
-                    : "—"}
+                  {journal.source_type ?? "—"}
                 </span>
               </div>
             </div>

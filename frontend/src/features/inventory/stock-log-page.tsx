@@ -116,7 +116,9 @@ export function StockLogPage({ canPost, canAdjust }: StockLogPageProps) {
         const product = productById.get(row.product_id);
         return product
           ? `${product.sku} · ${product.description}`
-          : row.product_id.slice(0, 8);
+          : productsQuery.isPending
+            ? "…"
+            : "—";
       },
     },
     {
@@ -126,7 +128,9 @@ export function StockLogPage({ canPost, canAdjust }: StockLogPageProps) {
         const location = locationById.get(row.location_id);
         return location
           ? `${location.code}${location.name ? ` · ${location.name}` : ""}`
-          : row.location_id.slice(0, 8);
+          : locationsQuery.isPending
+            ? "…"
+            : "—";
       },
     },
     {

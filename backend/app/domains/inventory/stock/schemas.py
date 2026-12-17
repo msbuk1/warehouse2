@@ -80,6 +80,19 @@ class StockAdjustmentRequest(BaseModel):
     lines: list[StockAdjustmentLineRequest] = Field(min_length=1)
 
 
+class StockDimensionOut(BaseModel):
+    """One resolved accounting dimension on a stock document line."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    dimension_id: uuid.UUID
+    dimension_code: str
+    dimension_name: str
+    value_id: uuid.UUID
+    value_code: str
+    value_name: str
+
+
 class StockDocumentLineOut(BaseModel):
     """A posted stock document line."""
 
@@ -94,7 +107,7 @@ class StockDocumentLineOut(BaseModel):
     counted_quantity: Decimal | None
     unit_cost: Decimal | None
     lot_id: uuid.UUID | None
-    dimensions: dict[str, Any] | list[dict[str, Any]] | None
+    dimensions: list[StockDimensionOut]
 
 
 class StockDocumentOut(BaseModel):
@@ -109,6 +122,7 @@ class StockDocumentOut(BaseModel):
     warehouse_id: uuid.UUID
     source_type: str | None
     source_id: str | None
+    source_document_number: str | None = None
     reason: str | None
     reverses_id: uuid.UUID | None
     reversed_by_id: uuid.UUID | None
@@ -190,6 +204,7 @@ __all__ = [
     "BalanceOut",
     "StockAdjustmentLineRequest",
     "StockAdjustmentRequest",
+    "StockDimensionOut",
     "StockDocumentLineOut",
     "StockDocumentOut",
     "StockLogOut",

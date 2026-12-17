@@ -42,3 +42,13 @@
 - [x] The allocation reserve/release primitive changes `allocated` only.
 - [x] UI matches `DESIGN.md` and shows on-hand, allocated and available separately.
 - [x] Quality gates pass, including the migration round trip.
+
+## Implementation note (2026-12-17)
+
+Stock document responses (`GET /api/v1/stock/documents/{id}` and the movement,
+transfer, adjustment and reverse responses) resolve each line's stored
+dimension map against the dimension registry into `StockDimensionOut` entries
+(`dimension_id`/`value_id` plus codes and names, sorted by dimension then value
+code; empty list when unset), and resolve `source_type`/`source_id` for goods
+receipts, shipments and stock counts into `source_document_number` while
+keeping the raw lineage columns. No migration is needed.

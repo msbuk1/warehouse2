@@ -176,8 +176,7 @@ export function LotDetailPage({ lotId, canEdit }: LotDetailPageProps) {
     {
       key: "source",
       header: "SOURCE",
-      render: (row) =>
-        row.source_type ? `${row.source_type} · ${row.source_id ?? "—"}` : "—",
+      render: (row) => row.source_type ?? "—",
     },
     {
       key: "created",
@@ -216,8 +215,7 @@ export function LotDetailPage({ lotId, canEdit }: LotDetailPageProps) {
     {
       key: "source",
       header: "SOURCE",
-      render: (row) =>
-        row.source_type ? `${row.source_type} · ${row.source_id ?? "—"}` : "—",
+      render: (row) => row.source_type ?? "—",
     },
   ];
 

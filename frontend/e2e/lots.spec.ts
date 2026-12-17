@@ -314,6 +314,7 @@ const TRACE = {
       warehouse_id: WAREHOUSE_MAIN_ID,
       source_type: null,
       source_id: null,
+      source_document_number: null,
       reverses_id: null,
       created_by: "MSBUK1",
       created_at: "2026-04-01T09:00:00Z",
@@ -325,7 +326,8 @@ const TRACE = {
       status: "POSTED",
       warehouse_id: WAREHOUSE_MAIN_ID,
       source_type: "SHIPMENT",
-      source_id: "SHP-9",
+      source_id: "00000000-0000-0000-0000-000000007777",
+      source_document_number: "SHP-9",
       reverses_id: null,
       created_by: "MSBUK1",
       created_at: "2026-04-02T09:00:00Z",
@@ -357,7 +359,7 @@ const TRACE = {
       stock_document_id: DOCUMENT_2_ID,
       document_number: "STM-2026-005",
       source_type: "SHIPMENT",
-      source_id: "SHP-9",
+      source_id: "00000000-0000-0000-0000-000000007777",
       unit_cost: null,
       created_by: "MSBUK1",
       created_at: "2026-04-02T09:00:00Z",
@@ -594,6 +596,7 @@ async function mockLots(page: Page, state: LotsMockState) {
         warehouse_id: body.warehouse_id ?? WAREHOUSE_MAIN_ID,
         source_type: null,
         source_id: null,
+        source_document_number: null,
         reason: null,
         reverses_id: null,
         reversed_by_id: null,
@@ -612,7 +615,7 @@ async function mockLots(page: Page, state: LotsMockState) {
           counted_quantity: null,
           unit_cost: line.unit_cost ?? null,
           lot_id: null,
-          dimensions: null,
+          dimensions: [],
         })),
       }, 201);
     }
@@ -633,6 +636,7 @@ async function mockLots(page: Page, state: LotsMockState) {
           warehouse_id: WAREHOUSE_MAIN_ID,
           source_type: null,
           source_id: null,
+          source_document_number: null,
           reason: null,
           reverses_id: null,
           reversed_by_id: null,
@@ -651,7 +655,7 @@ async function mockLots(page: Page, state: LotsMockState) {
             counted_quantity: null,
             unit_cost: line.unit_cost ?? null,
             lot_id: null,
-            dimensions: null,
+            dimensions: [],
           })),
         });
       }
@@ -729,7 +733,10 @@ test("lot detail shows facts, balances by location and the trace", async ({ page
   // Traceability: origin document, forward OUT movement with its source.
   await expect(page.getByRole("link", { name: "STM-2026-001" })).toBeVisible();
   await expect(page.getByRole("link", { name: "STM-2026-005" })).toBeVisible();
-  await expect(page.getByText("SHIPMENT · SHP-9").first()).toBeVisible();
+  await expect(page.getByText("SHIPMENT", { exact: true }).first()).toBeVisible();
+  const bodyText = await page.locator("body").innerText();
+  expect(bodyText).not.toContain("00000000-0000-0000-0000-000000007777");
+  expect(bodyText).not.toContain("SHP-9");
   await expect(page.getByText("-2", { exact: true }).last()).toBeVisible();
 });
 

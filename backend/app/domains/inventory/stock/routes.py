@@ -13,6 +13,7 @@ from datetime import date, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Request
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import (
@@ -31,9 +32,17 @@ from app.api.deps import (
 )
 from app.core.db import get_db
 from app.core.errors import PermissionDeniedError
+from app.domains.finance.dimensions.models import (
+    Dimension,
+    DimensionValue,
+    read_dimension_map,
+)
+from app.domains.inventory.stock.models import StockDocument
 from app.domains.inventory.stock.schemas import (
     BalanceOut,
     StockAdjustmentRequest,
+    StockDimensionOut,
+    StockDocumentLineOut,
     StockDocumentOut,
     StockLogOut,
     StockMovementRequest,
@@ -102,6 +111,125 @@ def _movement_lines(payload: StockMovementRequest | StockTransferRequest) -> lis
         )
         for line in payload.lines
     ]
+
+
+def _resolved_line_dimensions(
+    document: StockDocument, session: Session
+) -> list[list[StockDimensionOut]]:
+    """Resolve every line's stored dimension map in bulk, ordered by codes."""
+
+    parsed_maps: list[dict[uuid.UUID, uuid.UUID]] = []
+    value_ids: set[uuid.UUID] = set()
+    for line in document.lines:
+        parsed: dict[uuid.UUID, uuid.UUID] = {}
+        for raw_dimension_id, raw_value_id in read_dimension_map(line).items():
+            try:
+                dimension_id = uuid.UUID(raw_dimension_id)
+                value_id = uuid.UUID(raw_value_id)
+            except (TypeError, ValueError):
+                continue
+            parsed[dimension_id] = value_id
+            value_ids.add(value_id)
+        parsed_maps.append(parsed)
+    if not value_ids:
+        return [[] for _ in document.lines]
+    rows = session.execute(
+        select(DimensionValue, Dimension)
+        .join(Dimension, Dimension.id == DimensionValue.dimension_id)
+        .where(DimensionValue.id.in_(value_ids))
+    ).all()
+    resolved_by_value = {value.id: (value, dimension) for value, dimension in rows}
+    resolved_lines: list[list[StockDimensionOut]] = []
+    for parsed in parsed_maps:
+        entries: list[StockDimensionOut] = []
+        for dimension_id, value_id in parsed.items():
+            pair = resolved_by_value.get(value_id)
+            if pair is None:
+                continue
+            value, dimension = pair
+            if dimension.id != dimension_id:
+                continue
+            entries.append(
+                StockDimensionOut(
+                    dimension_id=dimension.id,
+                    dimension_code=dimension.code,
+                    dimension_name=dimension.name,
+                    value_id=value.id,
+                    value_code=value.code,
+                    value_name=value.name,
+                )
+            )
+        entries.sort(key=lambda entry: (entry.dimension_code, entry.value_code))
+        resolved_lines.append(entries)
+    return resolved_lines
+
+
+def _source_document_number(document: StockDocument, session: Session) -> str | None:
+    """Resolve the originating business document number for a lineage pair."""
+
+    if not document.source_type or not document.source_id:
+        return None
+    try:
+        source_id = uuid.UUID(document.source_id)
+    except (TypeError, ValueError):
+        return None
+    if document.source_type == "GOODS_RECEIPT":
+        from app.domains.purchasing.receiving.models import GoodsReceipt
+
+        return session.execute(
+            select(GoodsReceipt.document_number).where(GoodsReceipt.id == source_id)
+        ).scalar_one_or_none()
+    if document.source_type == "SHIPMENT":
+        from app.domains.sales.fulfilment.models import Shipment
+
+        return session.execute(
+            select(Shipment.document_number).where(Shipment.id == source_id)
+        ).scalar_one_or_none()
+    if document.source_type == "STOCK_COUNT":
+        from app.domains.inventory.counts.models import StockCount
+
+        return session.execute(
+            select(StockCount.document_number).where(StockCount.id == source_id)
+        ).scalar_one_or_none()
+    return None
+
+
+def _stock_document_out(document: StockDocument, session: Session) -> StockDocumentOut:
+    resolved_dimensions = _resolved_line_dimensions(document, session)
+    lines = [
+        StockDocumentLineOut(
+            id=line.id,
+            line_number=line.line_number,
+            product_id=line.product_id,
+            source_location_id=line.source_location_id,
+            destination_location_id=line.destination_location_id,
+            quantity=line.quantity,
+            counted_quantity=line.counted_quantity,
+            unit_cost=line.unit_cost,
+            lot_id=line.lot_id,
+            dimensions=resolved_dimensions[index],
+        )
+        for index, line in enumerate(document.lines)
+    ]
+    return StockDocumentOut(
+        id=document.id,
+        document_number=document.document_number,
+        document_type=document.document_type,
+        status=document.status,
+        warehouse_id=document.warehouse_id,
+        source_type=document.source_type,
+        source_id=document.source_id,
+        source_document_number=_source_document_number(document, session),
+        reason=document.reason,
+        reverses_id=document.reverses_id,
+        reversed_by_id=document.reversed_by_id,
+        journal_entry_id=document.journal_entry_id,
+        version=document.version,
+        created_by=document.created_by,
+        created_at=document.created_at,
+        updated_at=document.updated_at,
+        lines=lines,
+    )
 
 
 @router.get("/balances", response_model=Page[BalanceOut], summary="List stock balances")
@@ -193,7 +321,7 @@ def post_movement(
             capacity_override=payload.capacity_override,
             request_id=request_id(request),
         )
-    result = StockDocumentOut.model_validate(document)
+    result = _stock_document_out(document, session)
     idempotency.complete(status_code=201, body=result.model_dump(mode="json"))
     session.commit()
     return result
@@ -224,7 +352,7 @@ def post_transfer(
         capacity_override=payload.capacity_override,
         request_id=request_id(request),
     )
-    result = StockDocumentOut.model_validate(document)
+    result = _stock_document_out(document, session)
     idempotency.complete(status_code=201, body=result.model_dump(mode="json"))
     session.commit()
     return result
@@ -262,7 +390,7 @@ def post_adjustment(
         source_id=payload.source_id,
         request_id=request_id(request),
     )
-    result = StockDocumentOut.model_validate(document)
+    result = _stock_document_out(document, session)
     idempotency.complete(status_code=201, body=result.model_dump(mode="json"))
     session.commit()
     return result
@@ -280,7 +408,7 @@ def get_document(
     _permission: Annotated[PermissionScope, Depends(require_permission(_VIEW))],
 ) -> StockDocumentOut:
     document = StockPostingService(session).get_document(document_id)
-    return StockDocumentOut.model_validate(document)
+    return _stock_document_out(document, session)
 
 
 @router.post(
@@ -303,7 +431,7 @@ def reverse_document(
         document_id,
         request_id=request_id(request),
     )
-    result = StockDocumentOut.model_validate(document)
+    result = _stock_document_out(document, session)
     idempotency.complete(status_code=201, body=result.model_dump(mode="json"))
     session.commit()
     return result

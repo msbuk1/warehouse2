@@ -279,6 +279,7 @@ const STOCK_DOCUMENT = {
   warehouse_id: WAREHOUSE_MAIN_ID,
   source_type: "STOCK_COUNT",
   source_id: SESSION_POSTED_ID,
+  source_document_number: "SC-2026-005",
   reason: "Stock count SC-2026-005",
   reverses_id: null,
   reversed_by_id: null,
@@ -298,7 +299,7 @@ const STOCK_DOCUMENT = {
       counted_quantity: "9.5000",
       unit_cost: "4.8200",
       lot_id: null,
-      dimensions: null,
+      dimensions: [],
     },
   ],
 };

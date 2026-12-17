@@ -42,11 +42,14 @@ type StatusFilter = "all" | "active" | "inactive";
 function scopeLabel(
   rule: DeterminationRuleOut,
   labels: Map<string, string>,
+  mastersPending: boolean,
 ): string {
   const parts: string[] = [];
   const add = (kind: string, id: string | null) => {
     if (id) {
-      parts.push(`${kind} ${labels.get(id) ?? id}`);
+      parts.push(
+        `${kind} ${labels.get(id) ?? (mastersPending ? "…" : "UNKNOWN")}`,
+      );
     }
   };
   add("PRODUCT", rule.product_id);
@@ -132,6 +135,14 @@ export function DeterminationListPage({
     customerGroupsQuery.data?.data,
   ]);
 
+  const mastersPending =
+    warehousesQuery.isPending ||
+    categoriesQuery.isPending ||
+    productsQuery.isPending ||
+    suppliersQuery.isPending ||
+    customersQuery.isPending ||
+    customerGroupsQuery.isPending;
+
   const deactivate = useMutation({
     mutationFn: (rule: DeterminationRuleOut) =>
       deactivateDeterminationRuleAndInvalidate(queryClient, rule.id),
@@ -169,7 +180,7 @@ export function DeterminationListPage({
     {
       key: "scope",
       header: "SCOPE",
-      render: (row) => scopeLabel(row, dimensionLabels),
+      render: (row) => scopeLabel(row, dimensionLabels, mastersPending),
     },
     {
       key: "account",

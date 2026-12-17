@@ -55,7 +55,9 @@ Features 01–22, 24–25, 27, 28 and 30 are implemented. The rest of the plan (
   - **07 Stock engine** — balances and append-only stock log, one posting service for
     IN/OUT/MOVE/ADJUST/transfers under row locks, global WAC blended at receipt, negative
     stock only via the product/warehouse policy (warehouse total never negative),
-    reserve/release allocation primitive, adjustment journals via account determination
+    reserve/release allocation primitive, adjustment journals via account determination;
+    stock-document responses resolve dimension maps to codes/names and source lineage to
+    `source_document_number`
     (`backend/app/domains/inventory/stock/`; screens under `frontend/src/features/inventory/`).
   - **08 Lots, serials and traceability** — lot master unique per product with
     per-location lot balances (ADR-0032), serial rows never reused, FEFO/FIFO

@@ -25,6 +25,7 @@ const YE_ID = "00000000-0000-0000-0000-000000001110";
 
 const RULE_ID = "00000000-0000-0000-0000-000000002101";
 const COMPANY_RULE_ID = "00000000-0000-0000-0000-000000002102";
+const UNRESOLVED_PRODUCT_ID = "00000000-0000-0000-0000-00000000dead";
 
 const FULL_PERMISSIONS = [
   "dashboard:view",
@@ -420,6 +421,7 @@ interface DeterminationMockState {
   createBody: Record<string, unknown> | null;
   createStatus: number;
   simulateBody: Record<string, unknown> | null;
+  rules?: Record<string, unknown>[];
 }
 
 const AMBIGUITY_MESSAGE =
@@ -497,7 +499,7 @@ async function mockDetermination(
       request.method() === "GET" &&
       url.pathname === "/api/v1/account-determination/rules"
     ) {
-      return json(route, JSON.parse(pagePayload([RULE])));
+      return json(route, JSON.parse(pagePayload(state.rules ?? [RULE])));
     }
     if (
       request.method() === "POST" &&
@@ -743,6 +745,36 @@ test("determination rules list renders and the form shows the ambiguity error ve
   await expect(
     page.getByTestId("determination-form-error"),
   ).toContainText(AMBIGUITY_MESSAGE);
+});
+
+test("determination rules list shows no raw UUID when a scope master is unresolved", async ({
+  page,
+}) => {
+  const state: DeterminationMockState = {
+    changed: false,
+    createBody: null,
+    createStatus: 201,
+    simulateBody: null,
+    rules: [
+      {
+        ...RULE,
+        id: "00000000-0000-0000-0000-000000002199",
+        product_id: UNRESOLVED_PRODUCT_ID,
+      },
+    ],
+  };
+  await mockSession(page, FULL_PERMISSIONS);
+  await mockAccounts(page);
+  await mockDimensionLists(page);
+  await mockDetermination(page, state);
+
+  await page.goto("/finance/determination");
+
+  const table = page.locator(".data-table");
+  const row = table.locator("tbody tr").first();
+  await expect(row).toContainText("PRODUCT UNKNOWN");
+  await expect(row).not.toContainText(UNRESOLVED_PRODUCT_ID);
+  await expect(row).not.toContainText("00000000-0000-0000-0000");
 });
 
 test("simulate posting shows the resolved account and the rule trace", async ({

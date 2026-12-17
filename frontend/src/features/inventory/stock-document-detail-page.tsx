@@ -19,10 +19,7 @@ import {
   warehousesQueryOptions,
 } from "@/features/master-data/queries";
 import { formatDate, formatMoneyGBP } from "@/features/ledger/format";
-import type {
-  StockDimensionValue,
-  StockDocumentLineOut,
-} from "./api";
+import type { StockDimensionOut, StockDocumentLineOut } from "./api";
 import { apiErrorMessage, isUnauthenticated } from "./errors";
 import { formatQuantity, formatTimestamp, lotDisplayNumber } from "./format";
 import {
@@ -36,28 +33,35 @@ export interface StockDocumentDetailPageProps {
   canReverse: boolean;
 }
 
-function dimensionChips(dimensions: StockDocumentLineOut["dimensions"]): string[] {
-  if (!dimensions) {
+function dimensionChips(
+  dimensions: StockDocumentLineOut["dimensions"] | null | undefined,
+): Array<{ label: string; title: string }> {
+  if (!Array.isArray(dimensions)) {
     return [];
   }
-  if (Array.isArray(dimensions)) {
-    return dimensions.map((entry: StockDimensionValue) => {
-      if (typeof entry === "string") {
-        return entry;
-      }
-      if (entry.dimension_code && entry.value_code) {
-        return `${entry.dimension_code}=${entry.value_code}`;
-      }
-      if (entry.dimension_code && entry.value_id) {
-        return `${entry.dimension_code}=${entry.value_id.slice(0, 8)}`;
-      }
-      return JSON.stringify(entry);
-    });
-  }
-  return Object.entries(dimensions).map(([key, value]) => {
-    const text =
-      typeof value === "string" ? value : JSON.stringify(value);
-    return `${key}=${text}`;
+  return dimensions.flatMap((entry: StockDimensionOut) => {
+    if (!entry || typeof entry !== "object") {
+      return [];
+    }
+    const dimensionCode =
+      typeof entry.dimension_code === "string" ? entry.dimension_code.trim() : "";
+    const valueCode =
+      typeof entry.value_code === "string" ? entry.value_code.trim() : "";
+    const dimensionName =
+      typeof entry.dimension_name === "string" ? entry.dimension_name.trim() : "";
+    const valueName =
+      typeof entry.value_name === "string" ? entry.value_name.trim() : "";
+    const dimensionText = dimensionCode || dimensionName;
+    const valueText = valueCode || valueName;
+    if (!dimensionText || !valueText) {
+      return [];
+    }
+    const label = `${dimensionText}=${valueText}`;
+    const title =
+      dimensionName && valueName
+        ? `${dimensionName}: ${valueName}`
+        : label;
+    return [{ label, title }];
   });
 }
 
@@ -149,7 +153,9 @@ export function StockDocumentDetailPage({
     const location = locationById.get(locationId);
     return location
       ? `${location.code}${location.name ? ` · ${location.name}` : ""}`
-      : locationId.slice(0, 8);
+      : locationsQuery.isPending
+        ? "…"
+        : "—";
   };
 
   const lineLocation = (line: StockDocumentLineOut): string => {
@@ -235,12 +241,12 @@ export function StockDocumentDetailPage({
       label: "WAREHOUSE",
       value:
         warehouseById.get(document.warehouse_id) ??
-        document.warehouse_id.slice(0, 8),
+        (warehousesQuery.isPending ? "…" : "—"),
     },
     {
       label: "SOURCE",
       value: document.source_type
-        ? `${document.source_type} · ${document.source_id ?? "—"}`
+        ? `${document.source_type}${document.source_document_number ? ` · ${document.source_document_number}` : ""}`
         : "—",
     },
     { label: "CREATED", value: formatTimestamp(document.created_at) },
@@ -342,7 +348,9 @@ export function StockDocumentDetailPage({
                         <td>
                           {product
                             ? `${product.sku} · ${product.description}`
-                            : line.product_id.slice(0, 8)}
+                            : productsQuery.isPending
+                              ? "…"
+                              : "—"}
                         </td>
                         <td>
                           {line.lot_id ? (
@@ -375,9 +383,13 @@ export function StockDocumentDetailPage({
                         <td>
                           {chips.length > 0 ? (
                             <span className="dimension-list">
-                              {chips.map((chip) => (
-                                <span key={chip} className="cell-sub">
-                                  {chip}
+                              {chips.map((chip, index) => (
+                                <span
+                                  key={`${chip.label}-${index}`}
+                                  className="cell-sub"
+                                  title={chip.title}
+                                >
+                                  {chip.label}
                                 </span>
                               ))}
                             </span>

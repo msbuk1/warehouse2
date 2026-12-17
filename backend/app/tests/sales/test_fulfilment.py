@@ -676,6 +676,12 @@ def test_O2C_25_dispatch_posts_stock_out_per_warehouse(
     assert document.status == "POSTED"
     assert document.warehouse_id == uuid.UUID(w["warehouse"]["id"])
     assert document.source_type == "SHIPMENT"
+    stock_document = admin_client.get(f"/api/v1/stock/documents/{dispatched['stock_document_id']}")
+    assert stock_document.status_code == 200, stock_document.text
+    stock_body = stock_document.json()
+    assert stock_body["source_type"] == "SHIPMENT"
+    assert stock_body["source_id"] == shipment["id"]
+    assert stock_body["source_document_number"] == shipment["document_number"]
     balance = balance_row(so_session, product_id=w["product"]["id"], location_id=w["loc_a"]["id"])
     assert balance is not None
     assert dec(balance.on_hand) == Decimal("0")

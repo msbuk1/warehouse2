@@ -98,6 +98,11 @@ def test_P2I_22_stock_count_is_a_session_not_an_adjustment(
     posted = count_body(post_count(admin_client, approved))
     assert posted["status"] == "POSTED"
     assert posted["stock_document_id"] is not None
+    stock_document = admin_client.get(f"/api/v1/stock/documents/{posted['stock_document_id']}")
+    assert stock_document.status_code == 200, stock_document.text
+    stock_body = stock_document.json()
+    assert stock_body["source_type"] == "STOCK_COUNT"
+    assert stock_body["source_document_number"] == approved["document_number"]
     sign_in_as(admin_client, platform_engine, COUNTER)
     assert balance_on_hand(
         admin_client, product_id=product["id"], location_id=loc["id"]

@@ -102,16 +102,15 @@ export interface StockLogListParams {
   dateTo?: string;
 }
 
-export type StockDimensionValue =
-  | string
-  | {
-      dimension_id?: string;
-      dimension_code?: string;
-      value_id?: string;
-      value_code?: string;
-      source?: string;
-      [key: string]: unknown;
-    };
+/** A resolved dimension value attached to a stock document line. */
+export interface StockDimensionOut {
+  dimension_id: string;
+  dimension_code: string;
+  dimension_name: string;
+  value_id: string;
+  value_code: string;
+  value_name: string;
+}
 
 export interface StockDocumentLineOut {
   id: string;
@@ -123,7 +122,7 @@ export interface StockDocumentLineOut {
   counted_quantity: string | null;
   unit_cost: string | null;
   lot_id: string | null;
-  dimensions: StockDimensionValue[] | Record<string, unknown> | null;
+  dimensions: StockDimensionOut[];
 }
 
 export interface StockDocumentOut {
@@ -134,6 +133,7 @@ export interface StockDocumentOut {
   warehouse_id: string;
   source_type: string | null;
   source_id: string | null;
+  source_document_number: string | null;
   reason: string | null;
   reverses_id: string | null;
   reversed_by_id: string | null;

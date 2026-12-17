@@ -85,11 +85,11 @@ export function AccountLookupField({
   const selected = accounts.find((row) => row.id === value);
   const display = selected
     ? `${selected.code} · ${selected.name}`
-    : value && accountsQuery.isPending
-      ? "LOADING ..."
-      : value
-        ? value
-        : "";
+    : value
+      ? accountsQuery.isPending
+        ? "LOADING ..."
+        : "UNKNOWN ACCOUNT"
+      : "";
 
   return (
     <>
@@ -321,7 +321,7 @@ export function DeterminationDimensionFields({
     if (row) {
       return `${row.primary} · ${row.secondary}`;
     }
-    return pendingByField[field] ? "LOADING ..." : selectedId;
+    return pendingByField[field] ? "LOADING ..." : "UNKNOWN";
   };
 
   const openConfig = fields.find((field) => field.key === openField);

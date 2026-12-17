@@ -22,7 +22,7 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import UnprocessableError
 from app.domains.finance.ledger.models import Account, AccountDeterminationRule, JournalEntry
-from app.domains.inventory.stock.models import StockLog, StockLogError
+from app.domains.inventory.stock.models import StockDocumentLine, StockLog, StockLogError
 from app.domains.inventory.stock.services import MovementLine, StockPostingService, blended_wac
 from app.tests.identity.conftest import (
     create_user,
@@ -1132,7 +1132,140 @@ def test_dimension_map_validated_and_stored(admin_client: TestClient) -> None:
         },
     )
     stored = document["lines"][0]["dimensions"]
-    assert stored == [{"dimension_id": dimension["id"], "value_id": value["id"]}]
+    assert stored == [
+        {
+            "dimension_id": dimension["id"],
+            "dimension_code": "DEPT",
+            "dimension_name": "Department",
+            "value_id": value["id"],
+            "value_code": "OPS",
+            "value_name": "Operations",
+        }
+    ]
+
+
+def test_stock_document_dimensions_resolve_to_codes_and_names(
+    admin_client: TestClient, stock_session: Session
+) -> None:
+    zeta_response = admin_client.post(
+        "/api/v1/dimensions",
+        json={"code": "ZETA", "name": "Zeta Dimension", "required_for": "NONE"},
+        headers=idempotency_headers(),
+    )
+    assert zeta_response.status_code == 201, zeta_response.text
+    zeta = zeta_response.json()
+    zeta_value_response = admin_client.post(
+        f"/api/v1/dimensions/{zeta['id']}/values",
+        json={"code": "Z1", "name": "Zeta Value"},
+        headers=idempotency_headers(),
+    )
+    assert zeta_value_response.status_code == 201, zeta_value_response.text
+    zeta_value = zeta_value_response.json()
+    alpha_response = admin_client.post(
+        "/api/v1/dimensions",
+        json={"code": "ALPHA", "name": "Alpha Dimension", "required_for": "NONE"},
+        headers=idempotency_headers(),
+    )
+    assert alpha_response.status_code == 201, alpha_response.text
+    alpha = alpha_response.json()
+    alpha_value_response = admin_client.post(
+        f"/api/v1/dimensions/{alpha['id']}/values",
+        json={"code": "A1", "name": "Alpha Value"},
+        headers=idempotency_headers(),
+    )
+    assert alpha_value_response.status_code == 201, alpha_value_response.text
+    alpha_value = alpha_value_response.json()
+
+    product = make_product(admin_client)
+    warehouse = make_warehouse(admin_client)
+    location = make_location(admin_client, warehouse["id"])
+    document = post(
+        admin_client,
+        "/api/v1/stock/movements",
+        {
+            "movement_type": "IN",
+            "warehouse_id": warehouse["id"],
+            "lines": [
+                {
+                    "product_id": product["id"],
+                    "location_id": location["id"],
+                    "quantity": 1,
+                    "unit_cost": "1",
+                    "dimensions": [
+                        {"dimension_id": zeta["id"], "value_id": zeta_value["id"]},
+                        {"dimension_id": alpha["id"], "value_id": alpha_value["id"]},
+                    ],
+                }
+            ],
+        },
+    )
+    expected = [
+        {
+            "dimension_id": alpha["id"],
+            "dimension_code": "ALPHA",
+            "dimension_name": "Alpha Dimension",
+            "value_id": alpha_value["id"],
+            "value_code": "A1",
+            "value_name": "Alpha Value",
+        },
+        {
+            "dimension_id": zeta["id"],
+            "dimension_code": "ZETA",
+            "dimension_name": "Zeta Dimension",
+            "value_id": zeta_value["id"],
+            "value_code": "Z1",
+            "value_name": "Zeta Value",
+        },
+    ]
+    assert document["lines"][0]["dimensions"] == expected
+    fetched = admin_client.get(f"/api/v1/stock/documents/{document['id']}")
+    assert fetched.status_code == 200, fetched.text
+    assert fetched.json()["lines"][0]["dimensions"] == expected
+
+    # Legacy mapping form with unknown/malformed pairs still resolves cleanly,
+    # skipping the unresolvable entries instead of emitting raw UUIDs.
+    stock_session.expire_all()
+    line_row = stock_session.execute(select(StockDocumentLine)).scalar_one()
+    line_row.dimensions = {
+        zeta["id"]: zeta_value["id"],
+        alpha["id"]: alpha_value["id"],
+        str(uuid.uuid4()): str(uuid.uuid4()),
+        "not-a-uuid": str(uuid.uuid4()),
+    }
+    stock_session.commit()
+    legacy = admin_client.get(f"/api/v1/stock/documents/{document['id']}")
+    assert legacy.status_code == 200, legacy.text
+    assert legacy.json()["lines"][0]["dimensions"] == expected
+
+
+def test_stock_document_source_document_number_none_for_unresolvable_source(
+    admin_client: TestClient,
+) -> None:
+    product = make_product(admin_client)
+    warehouse = make_warehouse(admin_client)
+    location = make_location(admin_client, warehouse["id"])
+    for source_type, source_id in (
+        ("GOODS_RECEIPT", "not-a-uuid"),
+        ("SHIPMENT", "not-a-uuid"),
+        ("STOCK_COUNT", "not-a-uuid"),
+        ("OTHER", str(uuid.uuid4())),
+        ("GOODS_RECEIPT", str(uuid.uuid4())),
+        ("SHIPMENT", str(uuid.uuid4())),
+        ("STOCK_COUNT", str(uuid.uuid4())),
+    ):
+        document = post_in(
+            admin_client,
+            warehouse_id=warehouse["id"],
+            product_id=product["id"],
+            location_id=location["id"],
+            quantity=1,
+            unit_cost="1",
+            source_type=source_type,
+            source_id=source_id,
+        )
+        assert document["source_type"] == source_type
+        assert document["source_id"] == source_id
+        assert document["source_document_number"] is None
 
 
 def test_stock_log_is_append_only(
@@ -1651,7 +1784,7 @@ def test_empty_dimension_map_accepted(admin_client: TestClient) -> None:
             ],
         },
     )
-    assert document["lines"][0]["dimensions"] in (None, [])
+    assert document["lines"][0]["dimensions"] == []
 
 
 def test_quantity_precision_uses_product_uom(admin_client: TestClient) -> None:

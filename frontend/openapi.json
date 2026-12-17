@@ -64226,6 +64226,47 @@
         "title": "StockCountSubmitRequest",
         "description": "Submit for approval; ``reason`` becomes the approval request reason."
       },
+      "StockDimensionOut": {
+        "properties": {
+          "dimension_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Dimension Id"
+          },
+          "dimension_code": {
+            "type": "string",
+            "title": "Dimension Code"
+          },
+          "dimension_name": {
+            "type": "string",
+            "title": "Dimension Name"
+          },
+          "value_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Value Id"
+          },
+          "value_code": {
+            "type": "string",
+            "title": "Value Code"
+          },
+          "value_name": {
+            "type": "string",
+            "title": "Value Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dimension_id",
+          "dimension_code",
+          "dimension_name",
+          "value_id",
+          "value_code",
+          "value_name"
+        ],
+        "title": "StockDimensionOut",
+        "description": "One resolved accounting dimension on a stock document line."
+      },
       "StockDocumentLineOut": {
         "properties": {
           "id": {
@@ -64305,22 +64346,10 @@
             "title": "Lot Id"
           },
           "dimensions": {
-            "anyOf": [
-              {
-                "additionalProperties": true,
-                "type": "object"
-              },
-              {
-                "items": {
-                  "additionalProperties": true,
-                  "type": "object"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "items": {
+              "$ref": "#/components/schemas/StockDimensionOut"
+            },
+            "type": "array",
             "title": "Dimensions"
           }
         },
@@ -64395,6 +64424,17 @@
               }
             ],
             "title": "Source Id"
+          },
+          "source_document_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Document Number"
           },
           "reason": {
             "anyOf": [
