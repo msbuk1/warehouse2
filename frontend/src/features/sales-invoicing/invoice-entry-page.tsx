@@ -333,6 +333,7 @@ export function InvoiceEntryPage({ shipmentId, salesOrderId, canIssue }: Invoice
   return (
     <>
       <PageHeader
+        documentRail
         title="NEW SALES INVOICE"
         subtitle={
           shipment

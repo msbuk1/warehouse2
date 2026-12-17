@@ -506,6 +506,7 @@ export function PurchaseInvoiceDetailPage({
   return (
     <>
       <PageHeader
+        documentRail
         title={invoice.document_number}
         subtitle={[
           "PURCHASE INVOICE",

@@ -181,6 +181,7 @@ export function CreditNoteFormPage({ canIssue, presetOriginalInvoiceId }: Credit
   return (
     <>
       <PageHeader
+        documentRail
         title="NEW CREDIT NOTE"
         subtitle={original ? `AGAINST ${original.document_number}` : "AGAINST AN ISSUED SALES INVOICE"}
         breadcrumbs={[

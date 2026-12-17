@@ -298,6 +298,7 @@ export function ReturnDetailPage({ salesReturnId, canProcess }: ReturnDetailPage
   return (
     <>
       <PageHeader
+        documentRail
         title={salesReturn.document_number}
         subtitle={[
           "SALES RETURN",

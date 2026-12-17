@@ -447,6 +447,7 @@ export function GoodsReceiptEntryPage({
   return (
     <>
       <PageHeader
+        documentRail
         title="NEW GOODS RECEIPT"
         subtitle="POSTS ON ENTRY · STOCK AND GRNI COMMIT TOGETHER"
         breadcrumbs={[

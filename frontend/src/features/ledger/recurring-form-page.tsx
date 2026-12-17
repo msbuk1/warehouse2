@@ -314,6 +314,7 @@ export function RecurringFormPage({
   return (
     <>
       <PageHeader
+        documentRail
         title={title}
         subtitle="SUGGESTION ONLY ON THE DUE DATE · POSTING IS THE CONTROL · NO APPROVAL"
         breadcrumbs={[

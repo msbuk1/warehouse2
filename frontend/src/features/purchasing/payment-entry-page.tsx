@@ -367,6 +367,7 @@ export function PaymentEntryPage({ canCreate }: PaymentEntryPageProps) {
   return (
     <>
       <PageHeader
+        documentRail
         title="NEW SUPPLIER PAYMENT"
         subtitle="POSTS ON ENTRY · DR AP / CR BANK, ALLOCATIONS SETTLE INVOICES"
         breadcrumbs={[

@@ -124,6 +124,7 @@ export function JournalDetailPage({
   return (
     <>
       <PageHeader
+        documentRail
         title={title}
         subtitle="POSTED ON ENTRY · CORRECTIONS BY REVERSING JOURNAL"
         breadcrumbs={[

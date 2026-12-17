@@ -253,6 +253,7 @@ export function StockDocumentDetailPage({
   return (
     <>
       <PageHeader
+        documentRail
         title={document.document_number}
         subtitle={`${document.document_type} · POSTED ON ENTRY · CORRECTIONS BY REVERSAL`}
         breadcrumbs={[

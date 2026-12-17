@@ -441,6 +441,7 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
   return (
     <>
       <PageHeader
+        documentRail
         title="NEW JOURNAL"
         subtitle="POSTS ON ENTRY · THERE IS NO DRAFT STATE"
         breadcrumbs={[

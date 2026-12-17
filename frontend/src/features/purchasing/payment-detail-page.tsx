@@ -247,6 +247,7 @@ export function PaymentDetailPage({ paymentId, canReverse }: PaymentDetailPagePr
   return (
     <>
       <PageHeader
+        documentRail
         title={payment.document_number}
         subtitle={[
           "SUPPLIER PAYMENT",

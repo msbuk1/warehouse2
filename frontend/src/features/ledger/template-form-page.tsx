@@ -200,6 +200,7 @@ export function TemplateFormPage({
   return (
     <>
       <PageHeader
+        documentRail
         title={title}
         subtitle="NO ACCOUNTING EFFECT · LINES MUST BALANCE · DEACTIVATED, NEVER DELETED"
         breadcrumbs={[

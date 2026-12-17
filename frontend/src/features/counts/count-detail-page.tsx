@@ -730,6 +730,7 @@ export function CountDetailPage({
   return (
     <>
       <PageHeader
+        documentRail
         title={session.document_number}
         subtitle={`${warehouseLabel} · COUNT SHEET`}
         breadcrumbs={[

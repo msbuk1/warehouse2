@@ -2295,6 +2295,16 @@ dialog .form-section .field > .field-label,
   align-items: start;
 }
 
+/* Document rail visibility is scoped to .document-layout only, so editor
+   layouts (master-data forms, Query Writer) keep their rail unaffected. */
+html[data-document-rail="hidden"] .document-layout {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+html[data-document-rail="hidden"] .document-layout > .rail {
+  display: none;
+}
+
 .rail {
   display: grid;
   gap: 8px;

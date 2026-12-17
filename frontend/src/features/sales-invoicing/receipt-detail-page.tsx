@@ -220,6 +220,7 @@ export function ReceiptDetailPage({ paymentId, canReverse }: ReceiptDetailPagePr
   return (
     <>
       <PageHeader
+        documentRail
         title={payment.document_number}
         subtitle={[
           "CUSTOMER RECEIPT",

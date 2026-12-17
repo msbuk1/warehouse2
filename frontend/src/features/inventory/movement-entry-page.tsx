@@ -438,6 +438,7 @@ export function MovementEntryPage({
   return (
     <>
       <PageHeader
+        documentRail
         title="NEW MOVEMENT"
         subtitle="POSTS ON ENTRY · THERE IS NO DRAFT STATE"
         breadcrumbs={[

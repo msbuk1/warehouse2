@@ -321,6 +321,7 @@ export function ReceiptEntryPage({ canPost }: ReceiptEntryPageProps) {
   return (
     <>
       <PageHeader
+        documentRail
         title="NEW CUSTOMER RECEIPT"
         subtitle="POSTS ON ENTRY · DR BANK / CR AR, ALLOCATIONS SETTLE INVOICES"
         breadcrumbs={[

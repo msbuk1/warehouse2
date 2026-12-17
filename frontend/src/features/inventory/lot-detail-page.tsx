@@ -312,6 +312,7 @@ export function LotDetailPage({ lotId, canEdit }: LotDetailPageProps) {
   return (
     <>
       <PageHeader
+        documentRail
         title={displayNumber}
         subtitle={`${isSerial ? "SERIAL" : "LOT"} · ${productLabel(lot.product_id)}`}
         breadcrumbs={[

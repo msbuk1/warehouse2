@@ -593,6 +593,7 @@ export function ReconciliationPage({ canRun, canFinalise }: ReconciliationPagePr
   return (
     <>
       <PageHeader
+        documentRail
         title="RECONCILIATION"
         subtitle="MATCH BANK LINES TO POSTED JOURNALS · FINALISE LOCKS THE SESSION"
         breadcrumbs={[{ label: "FINANCE" }, { label: "RECONCILIATION" }]}

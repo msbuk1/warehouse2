@@ -494,6 +494,7 @@ export function PaymentRunDetailPage({
   return (
     <>
       <PageHeader
+        documentRail
         title={run.document_number}
         subtitle={[
           "PAYMENT RUN",

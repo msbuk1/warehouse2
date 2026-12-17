@@ -394,6 +394,7 @@ export function PurchaseReturnEntryPage({
   return (
     <>
       <PageHeader
+        documentRail
         title="NEW PURCHASE RETURN"
         subtitle="POSTS ON ENTRY · STOCK OUT AND DEBIT NOTE COMMIT TOGETHER"
         breadcrumbs={[

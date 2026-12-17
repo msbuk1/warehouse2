@@ -472,6 +472,7 @@ export function InvoiceDetailPage({
   return (
     <>
       <PageHeader
+        documentRail
         title={invoice.document_number}
         subtitle={[
           docKind,

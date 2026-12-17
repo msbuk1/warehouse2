@@ -180,6 +180,7 @@ export function CountCreatePage() {
   return (
     <>
       <PageHeader
+        documentRail
         title="NEW STOCK COUNT"
         subtitle="OPENS A DRAFT SESSION · THE SNAPSHOT IS TAKEN WHEN COUNTING STARTS"
         breadcrumbs={[

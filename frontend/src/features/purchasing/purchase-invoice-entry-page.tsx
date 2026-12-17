@@ -531,6 +531,7 @@ export function PurchaseInvoiceEntryPage({
   return (
     <>
       <PageHeader
+        documentRail
         title="NEW PURCHASE INVOICE"
         subtitle="RECORDS ON ENTRY · GRNI, VAT, PPV AND AP POST TOGETHER"
         breadcrumbs={[

@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 
 import type { NavPath } from "@/lib/navigation";
+import { DocumentRailToggle } from "./document-rail";
 
 export interface BreadcrumbItem {
   label: string;
@@ -36,6 +37,8 @@ export interface PageHeaderProps {
   breadcrumbs: BreadcrumbItem[];
   actions?: ReactNode;
   unsaved?: boolean;
+  /** Adds the persisted hide/show toggle for a document-layout right rail. */
+  documentRail?: boolean;
 }
 
 export function PageHeader({
@@ -44,6 +47,7 @@ export function PageHeader({
   breadcrumbs,
   actions,
   unsaved = false,
+  documentRail = false,
 }: PageHeaderProps) {
   return (
     <>
@@ -56,7 +60,12 @@ export function PageHeader({
           </h1>
           {subtitle ? <p className="page-sub">{subtitle}</p> : null}
         </div>
-        {actions ? <div className="page-actions">{actions}</div> : null}
+        {actions || documentRail ? (
+          <div className="page-actions">
+            {actions}
+            {documentRail ? <DocumentRailToggle /> : null}
+          </div>
+        ) : null}
       </header>
     </>
   );

@@ -294,6 +294,7 @@ export function ReturnCreatePage({ canProcess }: ReturnCreatePageProps) {
   return (
     <>
       <PageHeader
+        documentRail
         title="NEW SALES RETURN (RMA)"
         subtitle="STOCK AND CREDIT ARE RECORDED SEPARATELY AFTER CREATION"
         breadcrumbs={[

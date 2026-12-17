@@ -328,6 +328,7 @@ export function GoodsReceiptDetailPage({
   return (
     <>
       <PageHeader
+        documentRail
         title={receipt.document_number}
         subtitle={[
           "GOODS RECEIPT",

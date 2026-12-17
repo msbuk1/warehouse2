@@ -352,6 +352,7 @@ export function PurchaseReturnDetailPage({
   return (
     <>
       <PageHeader
+        documentRail
         title={ret.document_number}
         subtitle={[
           "PURCHASE RETURN",

@@ -1246,6 +1246,7 @@ export function PurchaseOrderFormPage({
   return (
     <>
       <PageHeader
+        documentRail
         title={title}
         subtitle={subtitleParts.join(" · ")}
         breadcrumbs={[
