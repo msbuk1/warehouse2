@@ -14443,6 +14443,11 @@ export interface components {
             category: string;
             /** Data Type */
             data_type: string;
+            /**
+             * Is Key
+             * @default false
+             */
+            is_key: boolean;
         };
         /** QueryExportCreate */
         QueryExportCreate: {

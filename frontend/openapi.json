@@ -53661,6 +53661,11 @@
           "data_type": {
             "type": "string",
             "title": "Data Type"
+          },
+          "is_key": {
+            "type": "boolean",
+            "title": "Is Key",
+            "default": false
           }
         },
         "type": "object",

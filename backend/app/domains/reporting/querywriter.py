@@ -1,4 +1,4 @@
-"""Query report writer core (feature 22, QRY-01...QRY-08; ADR-0009).
+"""Query report writer core (feature 22, QRY-01...QRY-09; ADR-0009).
 
 Two surfaces share one read-only execution path:
 
@@ -131,6 +131,13 @@ class ViewColumn:
     name: str
     category: str  # numeric | date | bool | jsonb | text
     data_type: str
+    is_key: bool  # opaque UUID key or *_ids map the visual builder hides by default
+
+
+def _is_key_column(name: str, data_type: str) -> bool:
+    """Whether a view column is a GUID key or an id-map (QRY-09)."""
+
+    return data_type.lower() == "uuid" or name.endswith("_ids")
 
 
 def introspect_views(session: Session) -> dict[str, list[ViewColumn]]:
@@ -156,6 +163,7 @@ def introspect_views(session: Session) -> dict[str, list[ViewColumn]]:
                 name=str(column_name),
                 category=_category(str(data_type)),
                 data_type=str(data_type),
+                is_key=_is_key_column(str(column_name), str(data_type)),
             )
         )
     return views
@@ -1072,12 +1080,18 @@ class QueryWriterService:
 
 def view_schema(
     views: dict[str, list[ViewColumn]],
-) -> dict[str, list[dict[str, str]]]:
+) -> dict[str, list[dict[str, Any]]]:
     """JSON-ready schema of the approved views for the later API/UI chunks."""
 
     return {
         name: [
-            {"name": col.name, "category": col.category, "data_type": col.data_type} for col in cols
+            {
+                "name": col.name,
+                "category": col.category,
+                "data_type": col.data_type,
+                "is_key": col.is_key,
+            }
+            for col in cols
         ]
         for name, cols in views.items()
     }

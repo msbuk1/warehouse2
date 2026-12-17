@@ -87,7 +87,7 @@ flowchart LR
 | X-20 | Master data is deactivated, not hard-deleted, once referenced. Codes are immutable after use; display names may change. | `INV` |
 | X-21 | Effective-dated reference data (VAT rates, price lists, customer prices, payment terms) is interpreted against the document date, not “today”. | `INV` |
 | X-22 | Cross-domain effects are published as events through a transactional outbox. Integrations (accounting, email, RPA, EDI) consume events/API, never the database. | `INV` |
-| X-23 | Reports are read-only, currency-consistent, paginated and generated from posted records only. Long exports are asynchronous jobs. The one exception is the dedicated, permissioned read-only query report writer (QRY-01…08, feature 22), which runs under a separate read-only database role for the specialist reporting role only; it never writes and never uses the application database role. | `PROC` |
+| X-23 | Reports are read-only, currency-consistent, paginated and generated from posted records only. Long exports are asynchronous jobs. The one exception is the dedicated, permissioned read-only query report writer (QRY-01…09, feature 22), which runs under a separate read-only database role for the specialist reporting role only; it never writes and never uses the application database role. | `PROC` |
 | X-24 | Data retention and backups are defined per record class; financial and audit records are retained according to UK statutory requirements. | `POL` |
 | X-25 | Purchase and sales orders share stable status codes with gaps: `10 Planned`, `20 Entered`, `30 Confirmed/Acknowledged`, `40–70` document-specific fulfilment states, `90 Closed`, `99 Cancelled`. Codes are never renumbered; each document type defines its labels and allowed transitions. | `PROC` |
 | X-26 | Approval is a separate record — pending, approved or rejected, with actor, timestamp, threshold and reason — not a status and not a boolean. It applies only to purchase/sales order confirmation, planned PO release and stock count approval. Event documents (GRNs, stock movements, adjustments, journals, invoices, payments) post on entry and are corrected by reversal; they have no approval gate. Purchase-order confirmation currently applies **no approval check**; an approval gate applies only if an approval matrix is introduced later. | `POL` |
@@ -125,6 +125,7 @@ flowchart LR
 | QRY-06 | Saved queries are owner-private by default. Sharing requires `reports:query:manage`. | `POL` |
 | QRY-07 | CSV export reuses the feature-21 asynchronous export job, re-running the query in the worker (labelled as at export time) under its own caps and audit. There are no writes, scheduled queries or dashboard dashlets in v1. | `PROC` |
 | QRY-08 | The reporting role may select only from the approved `reporting_*` views published by feature 21. Identity, session, MFA, bank-detail, audit and secret tables are unreachable — blocked by the validator and, as the hard backstop, by database grants. Data outside the views becomes a curated report or a new approved view. | `INV` |
+| QRY-09 | Reporting views expose business-readable codes and names for referenced parties, products, accounts, warehouses/locations, VAT codes, lots and documents. UUID keys may remain for joins and dimension grouping, but are never the only way to identify a record; the query-writer schema marks key columns and the visual builder hides them by default. | `INV` |
 
 ## 3. Record to Report (R2R)
 
@@ -961,7 +962,7 @@ sequenceDiagram
 7. **Deny-by-default authorization.** Every route declares a scope; service accounts are explicit; audit privileged actions.
 8. **Posting engine.** Stock and ledger postings are transactional, append-only and reversible; no direct balance edits.
 9. **Events/outbox.** Publish domain events for integrations and reporting; consumers are idempotent.
-10. **Reporting read models.** Financial reports from posted journals/subledgers; operational reports from read models; no ad-hoc SQL for ordinary users. The sole exception is the dedicated read-only query report writer for the specialist Reporting role (QRY-01…08), running under a separate read-only database role over approved views only.
+10. **Reporting read models.** Financial reports from posted journals/subledgers; operational reports from read models; no ad-hoc SQL for ordinary users. The sole exception is the dedicated read-only query report writer for the specialist Reporting role (QRY-01…09), running under a separate read-only database role over approved views only.
 11. **Test rule IDs.** Every rule has at least one test; property tests for totals, VAT, allocation and WAC; concurrency tests for posting.
 12. **Documentation as code.** Keep this document and ADRs current; mark decisions as accepted/rejected rather than leaving drafts.
 

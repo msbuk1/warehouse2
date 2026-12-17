@@ -1,4 +1,4 @@
-"""Query report writer routes (feature 22, chunk 2; QRY-01...QRY-08).
+"""Query report writer routes (feature 22, chunk 2; QRY-01...QRY-09).
 
 Every endpoint declares its ``reports:query:*`` scope. Runs execute through
 :class:`QueryWriterService`, which owns its commit (the run record and audit
@@ -66,6 +66,7 @@ class QueryColumnOut(BaseModel):
     name: str
     category: str
     data_type: str
+    is_key: bool = False
 
 
 class QueryViewOut(BaseModel):

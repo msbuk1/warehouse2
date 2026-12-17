@@ -7,7 +7,7 @@ import { Select } from "@/components/ui/select";
 import {
   AGGREGATE_OPTIONS,
   OPERATOR_OPTIONS,
-  VIEW_GRAIN,
+  viewCubeFor,
   type AggregateFunction,
   type BuilderSort,
   type QueryColumnOut,
@@ -30,23 +30,23 @@ export interface BuilderPanelProps {
 }
 
 function columnLabel(column: QueryColumnOut): string {
-  return `${column.name} (${column.category.toUpperCase()})`;
+  return `${column.name} (${column.category.toUpperCase()}${column.is_key ? " · ID" : ""})`;
 }
 
 /**
- * Single-view visual builder (feature 22, QRY-02): pick an approved view,
- * then fields or group-by + aggregates, filters and sort. Only columns the
- * server metadata allows for each slot are offered (JSONB is excluded from
- * builder slots; sum/avg only offer numeric columns). Values stay strings
- * and are bound as parameters by the server compiler.
+ * Single-view visual builder (feature 22, QRY-02): pick a pre-joined
+ * reporting cube, then fields or group-by + aggregates, filters and sort.
+ * Only columns the server metadata allows for each slot are offered (JSONB
+ * and ID/key columns are excluded from builder slots by default; sum/avg
+ * only offer numeric columns). Values stay strings and are bound as
+ * parameters by the server compiler.
  */
 export function BuilderPanel({ views, value, onChange }: BuilderPanelProps) {
   const currentView = views.find((item) => item.name === value.view) ?? views[0];
+  const currentCube = viewCubeFor(currentView?.name ?? value.view);
   const columns = currentView?.columns ?? [];
-  const selectable = columns.filter((column) => column.category !== "jsonb");
-  const numeric = columns.filter((column) => column.category === "numeric");
-  const outputKeys = builderOutputKeys(value);
 
+  const [showIds, setShowIds] = useState(false);
   const [fieldPick, setFieldPick] = useState("");
   const [groupPick, setGroupPick] = useState("");
   const [aggFunction, setAggFunction] = useState<AggregateFunction>("sum");
@@ -54,9 +54,80 @@ export function BuilderPanel({ views, value, onChange }: BuilderPanelProps) {
   const [sortKey, setSortKey] = useState("");
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
 
+  // Key columns already referenced by the query (a loaded saved query, or
+  // one edited while IDs were shown) stay selectable while the toggle is
+  // off so existing state remains editable. Unreferenced key columns are
+  // hidden from every builder selector.
+  const referencedColumnNames = new Set<string>();
+  for (const name of value.fields) referencedColumnNames.add(name);
+  for (const name of value.groupBy) referencedColumnNames.add(name);
+  for (const row of value.filters) referencedColumnNames.add(row.field);
+  for (const aggregate of value.aggregates) {
+    if (aggregate.field !== "*") referencedColumnNames.add(aggregate.field);
+  }
+  const keyColumnIncluded = (column: QueryColumnOut) =>
+    showIds || referencedColumnNames.has(column.name);
+  const selectable = [
+    ...columns.filter(
+      (column) => !column.is_key && column.category !== "jsonb",
+    ),
+    ...columns.filter(
+      (column) =>
+        column.is_key &&
+        column.category !== "jsonb" &&
+        keyColumnIncluded(column),
+    ),
+  ];
+  const numeric = selectable.filter((column) => column.category === "numeric");
+  const outputKeys = builderOutputKeys(value);
+
+  const columnByName = new Map(
+    columns.map((column) => [column.name, column]),
+  );
+  const keyOutputKeys = new Set<string>();
+  for (const key of outputKeys) {
+    const column = columnByName.get(key);
+    if (column?.is_key) {
+      keyOutputKeys.add(key);
+      continue;
+    }
+    if (
+      value.aggregates.some(
+        (aggregate) =>
+          aggregateAlias(aggregate) === key &&
+          aggregate.field !== "*" &&
+          columnByName.get(aggregate.field)?.is_key === true,
+      )
+    ) {
+      keyOutputKeys.add(key);
+    }
+  }
+  const referencedKeyOutputKeys = new Set<string>();
+  for (const key of keyOutputKeys) {
+    const column = columnByName.get(key);
+    if (
+      (column?.is_key && referencedColumnNames.has(column.name)) ||
+      value.aggregates.some(
+        (aggregate) =>
+          aggregateAlias(aggregate) === key &&
+          aggregate.field !== "*" &&
+          referencedColumnNames.has(aggregate.field),
+      ) ||
+      value.sort.some((item) => item.key === key)
+    ) {
+      referencedKeyOutputKeys.add(key);
+    }
+  }
+  const sortableKeys = outputKeys.filter(
+    (key) =>
+      showIds ||
+      !keyOutputKeys.has(key) ||
+      referencedKeyOutputKeys.has(key),
+  );
+
   const safeFieldPick = selectable.some((c) => c.name === fieldPick) ? fieldPick : "";
   const safeGroupPick = selectable.some((c) => c.name === groupPick) ? groupPick : "";
-  const safeSortKey = outputKeys.includes(sortKey) ? sortKey : "";
+  const safeSortKey = sortableKeys.includes(sortKey) ? sortKey : "";
 
   const aggregateChoices: { value: string; label: string }[] = [];
   if (aggFunction === "count") {
@@ -193,10 +264,10 @@ export function BuilderPanel({ views, value, onChange }: BuilderPanelProps) {
   return (
     <div className="form-grid qw-builder">
       <Field
-        label="VIEW"
+        label="REPORTING CUBE"
         htmlFor="qw-builder-view"
         className="field--full"
-        hint={VIEW_GRAIN[value.view] ?? "APPROVED REPORTING VIEW ONLY."}
+        hint={`${currentCube.grain} · ${currentCube.description}`}
       >
         <Select
           id="qw-builder-view"
@@ -204,13 +275,37 @@ export function BuilderPanel({ views, value, onChange }: BuilderPanelProps) {
           value={value.view}
           onChange={(event) => changeView(event.target.value)}
         >
-          {views.map((view) => (
-            <option key={view.name} value={view.name}>
-              {view.name}
-            </option>
-          ))}
+          {views.map((view) => {
+            const cube = viewCubeFor(view.name);
+            return (
+              <option key={view.name} value={view.name}>
+                {cube.title} — {view.name}
+              </option>
+            );
+          })}
         </Select>
       </Field>
+
+      <div className="field field--full qw-ids-row">
+        <span className="field-label">ID COLUMNS</span>
+        <div className="field-control">
+          <label className="check-control" htmlFor="qw-show-ids">
+            <input
+              id="qw-show-ids"
+              type="checkbox"
+              data-testid="qw-show-ids"
+              aria-describedby="qw-show-ids-hint"
+              checked={showIds}
+              onChange={(event) => setShowIds(event.target.checked)}
+            />
+            <span>SHOW ID COLUMNS</span>
+          </label>
+        </div>
+        <p className="field-hint" id="qw-show-ids-hint">
+          IDS ARE FOR RAW SQL JOINS · HIDDEN FROM SELECTORS UNLESS USED BY THIS
+          QUERY.
+        </p>
+      </div>
 
       <div className="field field--full">
         <span className="field-label">FIELDS</span>
@@ -464,11 +559,11 @@ export function BuilderPanel({ views, value, onChange }: BuilderPanelProps) {
               aria-label="Sort column"
               data-testid="qw-sort-key"
               value={safeSortKey}
-              disabled={outputKeys.length === 0}
+              disabled={sortableKeys.length === 0}
               onChange={(event) => setSortKey(event.target.value)}
             >
               <option value="">SELECT OUTPUT COLUMN…</option>
-              {outputKeys.map((key) => (
+              {sortableKeys.map((key) => (
                 <option key={key} value={key}>
                   {key}
                 </option>

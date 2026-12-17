@@ -109,7 +109,7 @@ export function toBuilderDefinition(
 /** Client-side checks mirroring the server compiler's basic rules. */
 export function validateBuilderState(state: BuilderState): string | null {
   if (!state.view) {
-    return "CHOOSE AN APPROVED VIEW.";
+    return "CHOOSE A REPORTING CUBE.";
   }
   const hasOutput =
     state.fields.length > 0 ||

@@ -347,7 +347,7 @@ Safe parallel groups once stage 3a is complete: P2P (09–13) and O2C pricing/or
 | P2I-39 | 04, 10, 16 |
 | P2I-40 | 04, 07 |
 | GLD-01…GLD-12 | 06A |
-| QRY-01…QRY-08 | 22 |
+| QRY-01…QRY-09 | 22 |
 | DOC-01…DOC-07 | 28 |
 | DEC-01…DEC-31 | Sign-off register above; no rule test needed beyond the feature gates. |
 

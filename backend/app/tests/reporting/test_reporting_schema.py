@@ -22,6 +22,8 @@ from sqlalchemy import Engine, select, text
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
+from app.domains.catalog.models import Product, ProductCategory
+from app.domains.finance.dimensions.services import DimensionRegistry
 from app.domains.finance.ledger.models import Account
 from app.domains.identity.policy import (
     FINANCE_CODE,
@@ -33,7 +35,9 @@ from app.domains.identity.policy import (
 )
 from app.domains.partners.models import Supplier
 from app.domains.purchasing.invoices.models import PurchaseInvoice
-from app.tests.masterdata_helpers import create_payment_term
+from app.domains.warehouse.models import Location
+from app.tests.masterdata_helpers import create_payment_term, idempotency_headers
+from app.tests.purchasing.test_payments_returns import post_return_ok, return_payload
 from app.tests.purchasing.test_purchase_invoices import (
     inv_line,
     invoice_payload,
@@ -41,14 +45,35 @@ from app.tests.purchasing.test_purchase_invoices import (
     post_invoice_ok,
     received_po,
 )
-from app.tests.sales.test_sales_invoices import (
-    inv_line as sales_inv_line,
+from app.tests.purchasing.test_purchase_orders import (
+    command as po_command,
 )
+from app.tests.purchasing.test_purchase_orders import (
+    line_payload as po_line_payload,
+)
+from app.tests.purchasing.test_purchase_orders import (
+    link as link_product_warehouse,
+)
+from app.tests.purchasing.test_purchase_orders import (
+    make_product as make_purchase_product,
+)
+from app.tests.purchasing.test_purchase_orders import (
+    standard_po,
+)
+from app.tests.sales.test_fulfilment import stock_in
 from app.tests.sales.test_sales_invoices import (
+    credit_line,
+    issue_credit_note,
     issue_invoice_ok,
+    post_receipt_ok,
+    receipt_alloc,
     sales_world,
     shipped_order,
 )
+from app.tests.sales.test_sales_invoices import (
+    inv_line as sales_inv_line,
+)
+from app.tests.sales.test_sales_orders import make_product as make_sales_product
 
 
 def _ap_account_id(session: Session) -> uuid.UUID:
@@ -455,3 +480,591 @@ def test_0042_backfill_stamps_legacy_purchase_invoices(
             engine.dispose()
             os.environ["WAREHOUSE2_DATABASE_URL"] = dummy_url
             get_settings.cache_clear()
+
+
+# ---------------------------------------------------------------------------
+# QRY-09: reporting views expose business-readable codes and names
+# ---------------------------------------------------------------------------
+
+
+def _account_by_code(session: Session, code: str) -> Account:
+    account = session.execute(select(Account).where(Account.code == code)).scalar_one()
+    return account
+
+
+def _post_account(client: TestClient, *, code: str, name: str, account_type: str) -> dict[str, Any]:
+    response = client.post(
+        "/api/v1/accounts",
+        json={"code": code, "name": name, "account_type": account_type},
+        headers=idempotency_headers(),
+    )
+    assert response.status_code == 201, response.text
+    body: dict[str, Any] = response.json()
+    return body
+
+
+def test_QRY_09_reporting_views_expose_business_codes_and_names(
+    admin_client: TestClient, reporting_session: Session, platform_engine: Engine
+) -> None:
+    w = sales_world(admin_client, reporting_session)
+    location_row = reporting_session.get(Location, uuid.UUID(w["loc_a"]["id"]))
+    assert location_row is not None
+    location_row.name = "Aisle A"
+    reporting_session.commit()
+
+    order, shipment = shipped_order(admin_client, w, quantity="5")
+    invoice = issue_invoice_ok(
+        admin_client,
+        order,
+        [sales_inv_line(order, shipment["lines"][0]["id"], "5")],
+    )
+    post_receipt_ok(
+        admin_client,
+        w["customer"]["id"],
+        "6.00",
+        allocations=[receipt_alloc(invoice["id"], "6.00")],
+        document_date=date.today().isoformat(),
+    )
+    credit_response = issue_credit_note(admin_client, invoice["id"], [credit_line(invoice, "1")])
+    assert credit_response.status_code == 201, credit_response.text
+    credit = credit_response.json()
+
+    # Manual journal reversal links and dimension names.
+    asset_account = _post_account(
+        admin_client, code="9001", name="Query Test Asset", account_type="ASSET"
+    )
+    revenue_account = _post_account(
+        admin_client, code="9002", name="Query Test Revenue", account_type="REVENUE"
+    )
+    created = admin_client.post(
+        "/api/v1/journals",
+        json={
+            "document_date": date.today().isoformat(),
+            "description": "QRY-09 reversal probe",
+            "lines": [
+                {"account_id": asset_account["id"], "debit": "5.00", "credit": "0"},
+                {"account_id": revenue_account["id"], "debit": "0", "credit": "5.00"},
+            ],
+        },
+        headers=idempotency_headers(),
+    )
+    assert created.status_code == 201, created.text
+    journal = created.json()
+    reversed_response = admin_client.post(
+        f"/api/v1/journals/{journal['id']}/reverse",
+        json={"description": "QRY-09 reversal"},
+        headers=idempotency_headers(),
+    )
+    assert reversed_response.status_code == 200, reversed_response.text
+    reversal = reversed_response.json()
+
+    registry = DimensionRegistry(reporting_session)
+    dimension = registry.create(actor="test", code="DEPT", name="Department", required_for="NONE")
+    dimension_value = registry.create_value(
+        actor="test", dimension_id=dimension.id, code="OPS", name="Operations"
+    )
+    reporting_session.commit()
+    dim_journal_response = admin_client.post(
+        "/api/v1/journals",
+        json={
+            "document_date": date.today().isoformat(),
+            "description": "QRY-09 dimension probe",
+            "lines": [
+                {"account_id": asset_account["id"], "debit": "7.00", "credit": "0"},
+                {
+                    "account_id": revenue_account["id"],
+                    "debit": "0",
+                    "credit": "7.00",
+                    "dimensions": [
+                        {
+                            "dimension_id": str(dimension.id),
+                            "value_id": str(dimension_value.id),
+                        }
+                    ],
+                },
+            ],
+        },
+        headers=idempotency_headers(),
+    )
+    assert dim_journal_response.status_code == 201, dim_journal_response.text
+    dim_journal = dim_journal_response.json()
+
+    # A lot-tracked receipt proves the lot/serial/expiry joins on movements.
+    lot_product = make_sales_product(
+        admin_client,
+        sku="LOT-QRY-09",
+        lot_tracked=True,
+        lot_policy="FEFO",
+        expiry_tracked=True,
+    )
+    stock_in(
+        admin_client,
+        w,
+        quantity="1",
+        unit_cost="1.0000",
+        product_id=lot_product["id"],
+        lot_number="LOT-QRY-1",
+        expiry_date="2027-01-31",
+    )
+
+    customer_id = uuid.UUID(w["customer"]["id"])
+    product_id = uuid.UUID(w["product"]["id"])
+    sales_revenue_account = _account_by_code(reporting_session, "4100")
+    ar_account = _account_by_code(reporting_session, "1200")
+    product_row = reporting_session.get(Product, product_id)
+    assert product_row is not None
+    category = reporting_session.get(ProductCategory, product_row.category_id)
+    assert category is not None
+
+    with platform_engine.connect() as connection:
+        sales_rows = (
+            connection.execute(
+                text(
+                    "SELECT * FROM reporting_sales_invoice_lines "
+                    "WHERE invoice_id IN (:invoice_id, :credit_id) ORDER BY line_number"
+                ),
+                {"invoice_id": invoice["id"], "credit_id": credit["id"]},
+            )
+            .mappings()
+            .all()
+        )
+        payment_rows = (
+            connection.execute(
+                text(
+                    "SELECT * FROM reporting_allocations WHERE kind = 'PAYMENT_ALLOCATION' "
+                    "AND sales_invoice_id = :invoice_id"
+                ),
+                {"invoice_id": invoice["id"]},
+            )
+            .mappings()
+            .all()
+        )
+        credit_alloc_rows = (
+            connection.execute(
+                text(
+                    "SELECT * FROM reporting_allocations WHERE kind = 'CREDIT_NOTE_APPLICATION' "
+                    "AND allocation_id = :credit_id"
+                ),
+                {"credit_id": credit["id"]},
+            )
+            .mappings()
+            .all()
+        )
+        journal_rows = (
+            connection.execute(
+                text(
+                    "SELECT * FROM reporting_journal_lines "
+                    "WHERE journal_entry_id IN (:orig_id, :rev_id) "
+                    "ORDER BY journal_entry_id, line_number"
+                ),
+                {"orig_id": journal["id"], "rev_id": reversal["id"]},
+            )
+            .mappings()
+            .all()
+        )
+        dim_rows = (
+            connection.execute(
+                text(
+                    "SELECT * FROM reporting_journal_lines WHERE journal_entry_id = :journal_id "
+                    "ORDER BY line_number"
+                ),
+                {"journal_id": dim_journal["id"]},
+            )
+            .mappings()
+            .all()
+        )
+        daily_rows = (
+            connection.execute(
+                text(
+                    "SELECT account_code, account_name FROM reporting_account_daily_balances "
+                    "WHERE account_code IN ('4100', '1200')"
+                )
+            )
+            .mappings()
+            .all()
+        )
+        balance_rows = (
+            connection.execute(
+                text("SELECT * FROM reporting_stock_balances WHERE product_id = :product_id"),
+                {"product_id": w["product"]["id"]},
+            )
+            .mappings()
+            .all()
+        )
+        movement_rows = (
+            connection.execute(
+                text(
+                    "SELECT * FROM reporting_stock_movements WHERE product_id = :product_id "
+                    "ORDER BY stock_log_id"
+                ),
+                {"product_id": w["product"]["id"]},
+            )
+            .mappings()
+            .all()
+        )
+        lot_movement_rows = (
+            connection.execute(
+                text("SELECT * FROM reporting_stock_movements WHERE product_id = :product_id"),
+                {"product_id": lot_product["id"]},
+            )
+            .mappings()
+            .all()
+        )
+
+    # Sales invoice LINE row carries readable customer/product/VAT/account data.
+    invoice_rows = [row for row in sales_rows if str(row["invoice_id"]) == invoice["id"]]
+    assert len(invoice_rows) == 1
+    line_row = invoice_rows[0]
+    assert line_row["row_kind"] == "LINE"
+    assert line_row["customer_id"] == customer_id
+    assert line_row["customer_code"] == w["customer"]["code"]
+    assert line_row["customer_name"] == w["customer"]["name"]
+    assert line_row["original_invoice_id"] is None
+    assert line_row["original_document_number"] is None
+    assert line_row["product_id"] == product_id
+    assert line_row["product_code"] == w["product"]["sku"]
+    assert line_row["product_name"] == w["product"]["description"]
+    assert line_row["vat_code"] == w["vat"]["code"]
+    assert line_row["vat_code_name"] == w["vat"]["name"]
+    assert line_row["posting_account_id"] == sales_revenue_account.id
+    assert line_row["posting_account_code"] == sales_revenue_account.code
+    assert line_row["posting_account_name"] == sales_revenue_account.name
+    assert line_row["ar_control_account_id"] == ar_account.id
+    assert line_row["ar_control_account_code"] == ar_account.code
+    assert line_row["ar_control_account_name"] == ar_account.name
+
+    # Credit-note line resolves the original invoice document number.
+    credit_rows = [row for row in sales_rows if str(row["invoice_id"]) == credit["id"]]
+    assert len(credit_rows) == 1
+    credit_row = credit_rows[0]
+    assert credit_row["invoice_type"] == "CREDIT_NOTE"
+    assert str(credit_row["original_invoice_id"]) == invoice["id"]
+    assert credit_row["original_document_number"] == invoice["document_number"]
+    assert credit_row["customer_code"] == w["customer"]["code"]
+    assert credit_row["customer_name"] == w["customer"]["name"]
+    assert credit_row["product_code"] == w["product"]["sku"]
+    assert credit_row["product_name"] == w["product"]["description"]
+    assert credit_row["posting_account_code"] == sales_revenue_account.code
+
+    # Allocations resolve party and control account names; credit-note rows
+    # carry the credit note document number.
+    assert len(payment_rows) == 1
+    payment_row = payment_rows[0]
+    assert payment_row["party_type"] == "CUSTOMER"
+    assert payment_row["party_id"] == customer_id
+    assert payment_row["party_code"] == w["customer"]["code"]
+    assert payment_row["party_name"] == w["customer"]["name"]
+    assert payment_row["control_account_id"] == ar_account.id
+    assert payment_row["control_account_code"] == ar_account.code
+    assert payment_row["control_account_name"] == ar_account.name
+    assert payment_row["credit_note_number"] is None
+    assert len(credit_alloc_rows) == 1
+    credit_alloc = credit_alloc_rows[0]
+    assert credit_alloc["party_code"] == w["customer"]["code"]
+    assert credit_alloc["party_name"] == w["customer"]["name"]
+    assert credit_alloc["credit_note_number"] == credit["document_number"]
+    assert credit_alloc["control_account_code"] == ar_account.code
+    assert credit_alloc["control_account_name"] == ar_account.name
+
+    # Journal reversal journal numbers and dimension value names.
+    original_rows = [row for row in journal_rows if str(row["journal_entry_id"]) == journal["id"]]
+    reversal_rows = [row for row in journal_rows if str(row["journal_entry_id"]) == reversal["id"]]
+    assert original_rows and reversal_rows
+    assert all(row["reverses_journal_number"] is None for row in original_rows)
+    assert all(
+        row["reversed_by_journal_number"] == reversal["journal_number"] for row in original_rows
+    )
+    assert all(row["dimension_value_names"] == {} for row in original_rows)
+    assert all(row["reverses_journal_number"] == journal["journal_number"] for row in reversal_rows)
+    assert all(row["reversed_by_journal_number"] is None for row in reversal_rows)
+    assert len(dim_rows) == 2
+    assert dim_rows[0]["dimensions"] == {}
+    assert dim_rows[0]["dimension_value_names"] == {}
+    assert dim_rows[1]["dimensions"] == {"DEPT": "OPS"}
+    assert dim_rows[1]["dimension_value_ids"] == {"DEPT": str(dimension_value.id)}
+    assert dim_rows[1]["dimension_value_names"] == {"DEPT": "Operations"}
+
+    # Daily balances include the account name.
+    assert {row["account_name"] for row in daily_rows if row["account_code"] == "4100"} == {
+        sales_revenue_account.name
+    }
+
+    # Stock balances include category, warehouse and location names.
+    loc_a_balances = [row for row in balance_rows if str(row["location_id"]) == w["loc_a"]["id"]]
+    assert len(loc_a_balances) == 1
+    balance = loc_a_balances[0]
+    assert balance["product_code"] == w["product"]["sku"]
+    assert balance["product_name"] == w["product"]["description"]
+    assert balance["category_code"] == category.code
+    assert balance["category_name"] == category.name
+    assert balance["warehouse_code"] == w["warehouse"]["code"]
+    assert balance["warehouse_name"] == w["warehouse"]["name"]
+    assert balance["location_code"] == w["loc_a"]["code"]
+    assert balance["location_name"] == "Aisle A"
+
+    # Stock movements include product/location/warehouse labels; untracked
+    # movements leave lot columns NULL and a lot receipt resolves its lot.
+    assert movement_rows
+    for row in movement_rows:
+        assert row["product_code"] == w["product"]["sku"]
+        assert row["product_name"] == w["product"]["description"]
+        assert row["location_code"] == w["loc_a"]["code"]
+        assert row["location_name"] == "Aisle A"
+        assert row["warehouse_code"] == w["warehouse"]["code"]
+        assert row["warehouse_name"] == w["warehouse"]["name"]
+        assert row["lot_number"] is None
+        assert row["serial_number"] is None
+        assert row["lot_expiry_date"] is None
+    assert len(lot_movement_rows) == 1
+    lot_movement = lot_movement_rows[0]
+    assert lot_movement["product_code"] == "LOT-QRY-09"
+    assert lot_movement["product_name"] == lot_product["description"]
+    assert lot_movement["lot_number"] == "LOT-QRY-1"
+    assert lot_movement["serial_number"] is None
+    assert lot_movement["lot_expiry_date"] == date(2027, 1, 31)
+
+
+def test_QRY_09_purchase_views_expose_business_codes_and_names(
+    admin_client: TestClient, reporting_session: Session, platform_engine: Engine
+) -> None:
+    w = invoice_world(admin_client, reporting_session)
+    po, grn = received_po(admin_client, w, quantity="5")
+    invoice = post_invoice_ok(
+        admin_client,
+        invoice_payload(po, "INV-QRY09-1", [inv_line(po, grn, quantity="5")]),
+    )
+    returned = post_return_ok(admin_client, return_payload(grn, invoice, quantity="2"))
+    debit_note = returned["debit_note"]
+    assert debit_note is not None
+
+    service_product = make_purchase_product(
+        admin_client,
+        sku="SKU-QRY-SVC",
+        type_code="SERVICE",
+        vat_code_id=w["vat"]["id"],
+    )
+    link_product_warehouse(
+        admin_client, product_id=service_product["id"], warehouse_id=w["warehouse"]["id"]
+    )
+    service_po = standard_po(
+        admin_client,
+        w,
+        lines=[po_line_payload(service_product["id"], quantity="3", unit_cost="10.0000")],
+    )
+    confirmed = po_command(admin_client, service_po["id"], "confirm")
+    assert confirmed.status_code == 200, confirmed.text
+    service_po_body = confirmed.json()
+    service_invoice = post_invoice_ok(
+        admin_client,
+        invoice_payload(
+            service_po_body,
+            "INV-QRY09-SVC",
+            [
+                {
+                    "purchase_order_line_id": service_po_body["lines"][0]["id"],
+                    "quantity": "3",
+                    "unit_cost": "10.0000",
+                }
+            ],
+        ),
+    )
+
+    ap_account = _account_by_code(reporting_session, "2100")
+    expense_account = reporting_session.get(Account, uuid.UUID(w["expense_account_id"]))
+    assert expense_account is not None
+
+    with platform_engine.connect() as connection:
+        rows = (
+            connection.execute(
+                text(
+                    "SELECT * FROM reporting_purchase_invoice_lines WHERE invoice_id = :invoice_id"
+                ),
+                {"invoice_id": invoice["id"]},
+            )
+            .mappings()
+            .all()
+        )
+        service_rows = (
+            connection.execute(
+                text(
+                    "SELECT * FROM reporting_purchase_invoice_lines WHERE invoice_id = :invoice_id"
+                ),
+                {"invoice_id": service_invoice["id"]},
+            )
+            .mappings()
+            .all()
+        )
+
+    assert len(rows) == 1
+    row = rows[0]
+    assert row["row_kind"] == "LINE"
+    assert row["supplier_id"] == uuid.UUID(w["supplier"]["id"])
+    assert row["supplier_code"] == w["supplier"]["code"]
+    assert row["supplier_name"] == w["supplier"]["name"]
+    assert row["purchase_order_id"] == uuid.UUID(po["id"])
+    assert row["purchase_order_number"] == po["document_number"]
+    assert row["warehouse_id"] == uuid.UUID(w["warehouse"]["id"])
+    assert row["warehouse_code"] == w["warehouse"]["code"]
+    assert row["warehouse_name"] == w["warehouse"]["name"]
+    assert row["product_id"] == uuid.UUID(w["product"]["id"])
+    assert row["product_code"] == w["product"]["sku"]
+    assert row["product_name"] == w["product"]["description"]
+    assert row["vat_code"] == w["vat"]["code"]
+    assert row["vat_code_name"] == w["vat"]["name"]
+    # Stock lines clear GRNI, so no purchase-expense posting account.
+    assert row["posting_account_id"] is None
+    assert row["posting_account_code"] is None
+    assert row["posting_account_name"] is None
+    assert row["ap_control_account_id"] == ap_account.id
+    assert row["ap_control_account_code"] == ap_account.code
+    assert row["ap_control_account_name"] == ap_account.name
+    assert [str(value) for value in row["debit_note_ids"]] == [debit_note["id"]]
+    assert row["debit_note_numbers"] == [debit_note["document_number"]]
+
+    assert len(service_rows) == 1
+    service_row = service_rows[0]
+    assert service_row["product_code"] == "SKU-QRY-SVC"
+    assert service_row["product_name"] == service_product["description"]
+    assert service_row["posting_account_id"] == expense_account.id
+    assert service_row["posting_account_code"] == expense_account.code
+    assert service_row["posting_account_name"] == expense_account.name
+    assert service_row["ap_control_account_code"] == ap_account.code
+    assert service_row["debit_note_numbers"] == []
+
+
+def test_QRY_09_all_reporting_views_expose_expected_business_columns(
+    platform_engine: Engine,
+) -> None:
+    expected_columns: dict[str, set[str]] = {
+        "reporting_journal_lines": {
+            "reverses_journal_number",
+            "reversed_by_journal_number",
+            "dimension_value_names",
+        },
+        "reporting_account_daily_balances": {"account_name"},
+        "reporting_sales_invoice_lines": {
+            "customer_code",
+            "customer_name",
+            "original_document_number",
+            "product_code",
+            "product_name",
+            "vat_code",
+            "vat_code_name",
+            "posting_account_code",
+            "posting_account_name",
+            "ar_control_account_code",
+            "ar_control_account_name",
+        },
+        "reporting_purchase_invoice_lines": {
+            "supplier_code",
+            "supplier_name",
+            "purchase_order_number",
+            "warehouse_code",
+            "warehouse_name",
+            "product_code",
+            "product_name",
+            "vat_code",
+            "vat_code_name",
+            "posting_account_code",
+            "posting_account_name",
+            "ap_control_account_code",
+            "ap_control_account_name",
+            "debit_note_numbers",
+        },
+        "reporting_allocations": {
+            "party_code",
+            "party_name",
+            "control_account_code",
+            "control_account_name",
+            "credit_note_number",
+        },
+        "reporting_stock_balances": {
+            "category_code",
+            "category_name",
+            "warehouse_code",
+            "warehouse_name",
+            "location_name",
+        },
+        "reporting_stock_movements": {
+            "product_code",
+            "product_name",
+            "location_code",
+            "location_name",
+            "warehouse_code",
+            "warehouse_name",
+            "lot_number",
+            "serial_number",
+            "lot_expiry_date",
+        },
+    }
+    companion_columns: dict[str, dict[str, set[str]]] = {
+        "reporting_journal_lines": {
+            "account_id": {"account_code", "account_name"},
+            "reverses_id": {"reverses_journal_number"},
+            "reversed_by_id": {"reversed_by_journal_number"},
+            "dimension_value_ids": {"dimension_value_names"},
+        },
+        "reporting_account_daily_balances": {
+            "account_id": {"account_code", "account_name"},
+        },
+        "reporting_sales_invoice_lines": {
+            "customer_id": {"customer_code", "customer_name"},
+            "original_invoice_id": {"original_document_number"},
+            "product_id": {"product_code", "product_name"},
+            "vat_code_id": {"vat_code", "vat_code_name"},
+            "posting_account_id": {"posting_account_code", "posting_account_name"},
+            "ar_control_account_id": {
+                "ar_control_account_code",
+                "ar_control_account_name",
+            },
+        },
+        "reporting_purchase_invoice_lines": {
+            "supplier_id": {"supplier_code", "supplier_name"},
+            "purchase_order_id": {"purchase_order_number"},
+            "warehouse_id": {"warehouse_code", "warehouse_name"},
+            "product_id": {"product_code", "product_name"},
+            "vat_code_id": {"vat_code", "vat_code_name"},
+            "posting_account_id": {"posting_account_code", "posting_account_name"},
+            "ap_control_account_id": {
+                "ap_control_account_code",
+                "ap_control_account_name",
+            },
+            "debit_note_ids": {"debit_note_numbers"},
+        },
+        "reporting_allocations": {
+            "party_id": {"party_code", "party_name"},
+            "control_account_id": {"control_account_code", "control_account_name"},
+        },
+        "reporting_stock_balances": {
+            "category_id": {"category_code", "category_name"},
+            "warehouse_id": {"warehouse_code", "warehouse_name"},
+            "location_id": {"location_code", "location_name"},
+        },
+        "reporting_stock_movements": {
+            "product_id": {"product_code", "product_name"},
+            "location_id": {"location_code", "location_name"},
+            "warehouse_id": {"warehouse_code", "warehouse_name"},
+            "lot_id": {"lot_number", "serial_number", "lot_expiry_date"},
+        },
+    }
+    with platform_engine.connect() as connection:
+        rows = connection.execute(
+            text(
+                "SELECT table_name, column_name FROM information_schema.columns "
+                "WHERE table_schema = 'public' AND table_name = ANY(:views)"
+            ),
+            {"views": list(expected_columns)},
+        ).all()
+    columns: dict[str, set[str]] = {view: set() for view in expected_columns}
+    for table_name, column_name in rows:
+        columns.setdefault(table_name, set()).add(column_name)
+    for view, needed in expected_columns.items():
+        missing = needed - columns[view]
+        assert not missing, f"{view} missing business columns {sorted(missing)}"
+    for view, pairs in companion_columns.items():
+        for key_column, readable_columns in pairs.items():
+            assert key_column in columns[view], f"{view} missing key column {key_column}"
+            missing = readable_columns - columns[view]
+            assert not missing, (
+                f"{view} key {key_column} missing readable companions {sorted(missing)}"
+            )

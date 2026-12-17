@@ -120,6 +120,14 @@ def test_QRY_01_reporter_can_open_workspace_and_see_schema(
     assert response.status_code == 200, response.text
     body = response.json()
     assert {view["name"] for view in body["views"]} == set(APPROVED_VIEWS)
+    columns = [col for view in body["views"] for col in view["columns"]]
+    assert columns
+    assert all("is_key" in col for col in columns)
+    schema_by_view = {
+        view["name"]: {col["name"]: col for col in view["columns"]} for view in body["views"]
+    }
+    assert schema_by_view["reporting_sales_invoice_lines"]["customer_id"]["is_key"] is True
+    assert schema_by_view["reporting_sales_invoice_lines"]["customer_code"]["is_key"] is False
     assert body["limits"]["max_limit"] >= body["limits"]["default_limit"]
     if reporting_role_grants is not None:
         assert body["configured"] is True

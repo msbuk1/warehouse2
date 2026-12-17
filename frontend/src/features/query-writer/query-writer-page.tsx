@@ -20,7 +20,7 @@ import { downloadReportExport } from "@/features/reporting/api";
 import { reportExportStatusQueryOptions } from "@/features/reporting/queries";
 import { ApiError } from "@/lib/api/client";
 import {
-  VIEW_GRAIN,
+  viewCubeFor,
   createQueryExport,
   createSavedQuery,
   deleteSavedQuery,
@@ -685,7 +685,7 @@ export function QueryWriterPage({
     <>
       <PageHeader
         title="QUERY WRITER"
-        subtitle="AD-HOC REPORTS OVER APPROVED REPORTING VIEWS · READ-ONLY"
+        subtitle="AD-HOC REPORTS OVER PRE-JOINED REPORTING CUBES · READ-ONLY"
         breadcrumbs={[{ label: "QUERY WRITER" }]}
         actions={
           <>
@@ -715,7 +715,7 @@ export function QueryWriterPage({
           [!]{" "}
           {queryErrorMessage(
             schemaQuery.error,
-            "THE APPROVED VIEW SCHEMA COULD NOT BE LOADED.",
+            "THE REPORTING CUBE SCHEMA COULD NOT BE LOADED.",
           )}
         </div>
       ) : null}
@@ -743,7 +743,7 @@ export function QueryWriterPage({
             <PanelHead
               title="QUERY"
               id="qw-query-title"
-              meta={mode === "BUILDER" ? "BUILDER · ONE VIEW" : "RAW · ONE STATEMENT"}
+              meta={mode === "BUILDER" ? "BUILDER · ONE CUBE" : "RAW · ONE STATEMENT"}
               actions={
                 <SegmentedControl
                   label="Query mode"
@@ -777,7 +777,7 @@ export function QueryWriterPage({
               ) : null}
               {schemaQuery.isLoading ? (
                 <div className="loading-line" role="status">
-                  LOADING APPROVED VIEW SCHEMA
+                  LOADING REPORTING CUBE SCHEMA
                 </div>
               ) : mode === "BUILDER" ? (
                 <BuilderPanel
@@ -916,43 +916,75 @@ export function QueryWriterPage({
           </Panel>
         </div>
 
-        <aside className="rail" aria-label="Approved views">
+        <aside className="rail" aria-label="Reporting cubes">
           <Panel aria-labelledby="qw-schema-title">
             <PanelHead
-              title="APPROVED VIEWS"
+              title="REPORTING CUBES"
               id="qw-schema-title"
-              meta={`${views.length} VIEWS · READ ONLY`}
+              meta={`${views.length} CUBES · READ ONLY`}
             />
             <PanelBody>
               {views.length === 0 && !schemaQuery.isLoading ? (
-                <span className="cell-sub">NO APPROVED VIEWS AVAILABLE.</span>
+                <span className="cell-sub">NO REPORTING CUBES AVAILABLE.</span>
               ) : null}
-              {views.map((view, index) => (
-                <details
-                  className="qw-schema-view"
-                  key={view.name}
-                  open={index === 0}
-                  data-testid={`qw-schema-view-${view.name}`}
-                >
-                  <summary>
-                    <span>{view.name}</span>
-                    <span className="cell-sub">
-                      {VIEW_GRAIN[view.name] ?? "APPROVED VIEW"}
-                    </span>
-                  </summary>
-                  <ul className="qw-schema-cols">
-                    {view.columns.map((column) => (
-                      <li key={column.name}>
-                        <span>{column.name}</span>
-                        <span className="qw-col-type">
-                          {column.category}
-                          {column.category === "jsonb" ? " · NOT IN BUILDER" : ""}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </details>
-              ))}
+              {views.map((view, index) => {
+                const cube = viewCubeFor(view.name);
+                const businessColumns = view.columns.filter(
+                  (column) => !column.is_key,
+                );
+                const idColumns = view.columns.filter(
+                  (column) => column.is_key,
+                );
+                return (
+                  <details
+                    className="qw-schema-view"
+                    key={view.name}
+                    open={index === 0}
+                    data-testid={`qw-schema-view-${view.name}`}
+                  >
+                    <summary>
+                      <span className="qw-schema-title">{cube.title}</span>
+                      <span className="cell-sub">{cube.grain}</span>
+                    </summary>
+                    <div className="qw-schema-meta">
+                      <span className="qw-schema-raw">{view.name}</span>
+                      <span className="qw-schema-desc">{cube.description}</span>
+                    </div>
+                    <ul className="qw-schema-cols">
+                      {businessColumns.map((column) => (
+                        <li key={column.name}>
+                          <span>{column.name}</span>
+                          <span className="qw-col-type">
+                            {column.category}
+                            {column.category === "jsonb"
+                              ? " · NOT IN BUILDER"
+                              : ""}
+                          </span>
+                        </li>
+                      ))}
+                      {idColumns.length > 0 ? (
+                        <li
+                          className="qw-schema-group"
+                          data-testid={`qw-schema-id-group-${view.name}`}
+                        >
+                          ID COLUMNS · RAW JOIN ONLY
+                        </li>
+                      ) : null}
+                      {idColumns.map((column) => (
+                        <li key={column.name}>
+                          <span>{column.name}</span>
+                          <span className="qw-col-type">
+                            {column.category} · ID
+                            {column.category === "jsonb"
+                              ? " · NOT IN BUILDER"
+                              : ""}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                );
+              })}
             </PanelBody>
           </Panel>
         </aside>

@@ -134,3 +134,12 @@ added in migration `20261215_0042` (opening items: excluded from VAT and
 analysis, included in aged). The seven `reporting_*` views are published in
 `docs/reporting-views.md` for feature 22. Permission catalogue
 `2026-12-13.12`.
+
+## Implementation note addendum (2026-12-17)
+
+All seven `reporting_*` views gained business-readable columns (codes, names,
+document numbers, lot/serial details, dimension value names, debit-note
+numbers) in migration `20261217_0046_reporting_views_business_columns`
+(QRY-09), applied with `CREATE OR REPLACE VIEW` so existing column order and
+reporting-role grants are preserved. `docs/reporting-views.md` documents the
+added columns.

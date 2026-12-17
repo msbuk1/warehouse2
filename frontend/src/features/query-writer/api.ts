@@ -17,6 +17,7 @@ export interface QueryColumnOut {
   name: string;
   category: string;
   data_type: string;
+  is_key: boolean;
 }
 
 export interface QueryViewOut {
@@ -179,16 +180,70 @@ export const AGGREGATE_OPTIONS: { value: AggregateFunction; label: string }[] = 
   { value: "max", label: "MAX" },
 ];
 
-/** Grain hints from docs/reporting-views.md, shown beside the view picker. */
-export const VIEW_GRAIN: Record<string, string> = {
-  reporting_journal_lines: "ONE ROW PER JOURNAL LINE",
-  reporting_account_daily_balances: "ACCOUNT × ACCOUNTING DATE",
-  reporting_sales_invoice_lines: "INVOICE LINE ∪ CHARGE ROW",
-  reporting_purchase_invoice_lines: "INVOICE LINE ∪ CHARGE ROW",
-  reporting_allocations: "ONE ROW PER SETTLEMENT EVENT",
-  reporting_stock_balances: "PRODUCT × LOCATION (CURRENT)",
-  reporting_stock_movements: "ONE ROW PER STOCK-LOG ENTRY",
+export interface ViewCube {
+  title: string;
+  grain: string;
+  description: string;
+}
+
+/**
+ * Friendly catalogue for the approved reporting views (docs/reporting-views.md).
+ * The SQL names stay unchanged so saved SQL, grants and docs remain stable;
+ * the UI presents them as pre-joined reporting cubes.
+ */
+export const VIEW_CUBES: Record<string, ViewCube> = {
+  reporting_journal_lines: {
+    title: "Journal lines",
+    grain: "ONE ROW PER JOURNAL LINE",
+    description:
+      "POSTED JOURNAL ENTRY, LINE, ACCOUNT AND DIMENSION MAPS ALREADY JOINED.",
+  },
+  reporting_account_daily_balances: {
+    title: "Account daily balances",
+    grain: "ACCOUNT × ACCOUNTING DATE",
+    description: "POSTED DEBIT AND CREDIT TOTALS PER ACCOUNT PER DAY.",
+  },
+  reporting_sales_invoice_lines: {
+    title: "Sales invoice lines",
+    grain: "INVOICE LINE ∪ CHARGE ROW",
+    description:
+      "INVOICE HEADER, CUSTOMER, PRODUCT, VAT AND ACCOUNTS ALREADY JOINED.",
+  },
+  reporting_purchase_invoice_lines: {
+    title: "Purchase invoice lines",
+    grain: "INVOICE LINE ∪ CHARGE ROW",
+    description:
+      "INVOICE HEADER, SUPPLIER, PURCHASE ORDER, WAREHOUSE, PRODUCT, VAT AND ACCOUNTS ALREADY JOINED.",
+  },
+  reporting_allocations: {
+    title: "Settlement allocations",
+    grain: "ONE ROW PER SETTLEMENT EVENT",
+    description:
+      "PAYMENT, CREDIT NOTE AND WRITE-OFF SETTLEMENTS JOINED TO INVOICE HEADER AND PARTY/CONTROL ACCOUNT.",
+  },
+  reporting_stock_balances: {
+    title: "Stock balances",
+    grain: "PRODUCT × LOCATION (CURRENT)",
+    description:
+      "PRODUCT, CATEGORY, LOCATION AND WAREHOUSE LABELS ALREADY JOINED; ON-HAND AND ALLOCATED.",
+  },
+  reporting_stock_movements: {
+    title: "Stock movements",
+    grain: "ONE ROW PER STOCK-LOG ENTRY",
+    description:
+      "MOVEMENT JOINED TO STOCK DOCUMENT, PRODUCT, LOCATION, WAREHOUSE AND LOT.",
+  },
 };
+
+export function viewCubeFor(viewName: string): ViewCube {
+  return (
+    VIEW_CUBES[viewName] ?? {
+      title: viewName,
+      grain: "APPROVED REPORTING CUBE",
+      description: "PRE-JOINED REPORTING CUBE APPROVED FOR AD-HOC QUERIES.",
+    }
+  );
+}
 
 export function getQuerySchema(signal?: AbortSignal): Promise<QuerySchemaOut> {
   return apiRequest<QuerySchemaOut>(`${QUERY_BASE}/schema`, { signal });

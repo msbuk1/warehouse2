@@ -4699,11 +4699,35 @@ button.list-row:hover .list-row-value {
   color: var(--ink-bright);
   font-size: 11px;
   font-weight: 600;
-  word-break: break-all;
+  overflow-wrap: anywhere;
 }
 
 .qw-schema-view summary .cell-sub {
   font-weight: 400;
+}
+
+.qw-schema-meta {
+  display: grid;
+  gap: 2px;
+  margin-top: 4px;
+  padding-left: 10px;
+  min-width: 0;
+}
+
+.qw-schema-raw {
+  color: var(--ink-dim);
+  font-size: 9.5px;
+  letter-spacing: 0.02em;
+  overflow-wrap: anywhere;
+}
+
+.qw-schema-desc {
+  color: var(--ink-dim);
+  font-size: 9.5px;
+  letter-spacing: 0.02em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
 }
 
 .qw-schema-cols {
@@ -4716,13 +4740,35 @@ button.list-row:hover .list-row-value {
 
 .qw-schema-cols li {
   display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
   justify-content: space-between;
-  gap: 8px;
+  gap: 2px 8px;
+  min-width: 0;
   color: var(--ink);
   font-size: 10.5px;
 }
 
+.qw-schema-cols li > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.qw-schema-cols li.qw-schema-group {
+  display: block;
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px dashed var(--line);
+  color: var(--ink-faint);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
 .qw-col-type {
+  flex: 0 0 auto;
+  margin-left: auto;
   color: var(--ink-faint);
   font-size: 9.5px;
   text-align: right;

@@ -3,7 +3,7 @@
 **Depends on:** 01, 03, 21
 **Goal:** Give the dedicated reporting role a permissioned, read-only query builder and raw SQL tool that cannot write or see sensitive data.
 
-**Rules:** QRY-01…QRY-08; X-13, X-14, X-19, X-23
+**Rules:** QRY-01…QRY-09; X-13, X-14, X-19, X-23
 **Gates:** none. ADR-0009 records the policy.
 
 ## Requirements
@@ -40,7 +40,7 @@
 
 ## Technical Implementation Steps
 
-1. Reference ADR-0009. Add `QRY-01…QRY-08` to the canonical model and update `X-23` and
+1. Reference ADR-0009. Add `QRY-01…QRY-09` to the canonical model and update `X-23` and
    implementation guardrail 10 to allow the dedicated read-only reporting role exception. Do not
    change the domain model's read-only report rule.
 2. Add settings `WAREHOUSE2_REPORTING_DATABASE_URL`, `WAREHOUSE2_QUERY_DEFAULT_LIMIT`,
@@ -129,3 +129,16 @@ Query Writer), a single workspace with builder, CodeMirror 6 raw editor +
 notice, saved queries (row click loads; share/delete actions), and run
 history detail dialog; Playwright `e2e/query-writer.spec.ts` 14 tests × 3
 viewports.
+
+## Implementation note (2026-12-17, follow-up)
+
+The seven reporting views were enriched with business-readable columns (codes,
+names, document numbers, lot/serial details, dimension value names, debit-note
+numbers) in migration `20261217_0046` (QRY-09); quoted UUID keys remain for
+joins and dimension grouping. The query schema (`GET
+/api/v1/reports/query/schema`) now marks key columns with `is_key` (`uuid`
+columns and `*_ids` maps such as `dimension_value_ids` and
+`debit_note_ids`); the visual builder hides these by default while still
+accepting an explicitly selected key field for backward compatibility. The
+single-approved-view-per-query rule is unchanged. Permission catalogue
+`2026-12-13.15` unchanged.

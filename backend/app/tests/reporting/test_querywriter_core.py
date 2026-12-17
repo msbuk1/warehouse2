@@ -1,4 +1,4 @@
-"""Feature 22 chunk 1 core tests (QRY-01...QRY-05, QRY-08).
+"""Feature 22 chunk 1 core tests (QRY-01...QRY-05, QRY-08, QRY-09).
 
 Execution tests run through the dedicated read-only reporting role against
 the test database; the session fixture re-grants the approved views after
@@ -39,6 +39,7 @@ from app.domains.reporting.querywriter import (
     compile_builder,
     introspect_views,
     validate_raw_sql,
+    view_schema,
 )
 
 
@@ -221,6 +222,47 @@ def test_QRY_03_raw_sql_allows_select_and_with() -> None:
 def test_QRY_03_raw_sql_rejects_dml_ddl_and_multiple_statements(sql: str) -> None:
     with pytest.raises(QueryBlockedError):
         validate_raw_sql(sql)
+
+
+# --- QRY-09: schema marks key columns so the builder can hide them --------
+
+
+def test_QRY_09_query_schema_marks_id_columns_as_keys(reporting_session: Session) -> None:
+    views = introspect_views(reporting_session)
+    by_view = {name: {col.name: col for col in cols} for name, cols in views.items()}
+    assert by_view["reporting_sales_invoice_lines"]["customer_id"].is_key is True
+    assert by_view["reporting_sales_invoice_lines"]["product_id"].is_key is True
+    assert by_view["reporting_sales_invoice_lines"]["customer_code"].is_key is False
+    assert by_view["reporting_sales_invoice_lines"]["product_name"].is_key is False
+    assert by_view["reporting_journal_lines"]["account_id"].is_key is True
+    assert by_view["reporting_journal_lines"]["dimension_value_ids"].is_key is True
+    assert by_view["reporting_journal_lines"]["dimension_value_names"].is_key is False
+    assert by_view["reporting_purchase_invoice_lines"]["debit_note_ids"].is_key is True
+    assert by_view["reporting_purchase_invoice_lines"]["debit_note_numbers"].is_key is False
+    for cols in views.values():
+        for col in cols:
+            expected = col.data_type == "uuid" or col.name.endswith("_ids")
+            assert col.is_key is expected, col
+
+    schema = view_schema(views)
+    assert schema
+    assert all("is_key" in column for cols in schema.values() for column in cols)
+    schema_by_name = {col["name"]: col for col in schema["reporting_sales_invoice_lines"]}
+    assert schema_by_name["customer_id"]["is_key"] is True
+    assert schema_by_name["customer_code"]["is_key"] is False
+    assert schema_by_name["product_name"]["is_key"] is False
+
+    # Builder compile still accepts an explicitly selected key field.
+    compiled = compile_builder(
+        BuilderDefinition(
+            view="reporting_sales_invoice_lines",
+            fields=["customer_id", "customer_code"],
+        ),
+        views,
+        effective_limit=10,
+    )
+    assert compiled.columns == ["customer_id", "customer_code"]
+    assert '"customer_id"' in compiled.sql
 
 
 # --- QRY-08: only approved views are reachable ----------------------------
