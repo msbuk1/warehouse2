@@ -55,12 +55,20 @@ from app.tests.purchasing.test_purchase_orders import (
     link as link_product_warehouse,
 )
 from app.tests.purchasing.test_purchase_orders import (
+    make_charge_definition as make_purchase_charge_definition,
+)
+from app.tests.purchasing.test_purchase_orders import (
     make_product as make_purchase_product,
 )
 from app.tests.purchasing.test_purchase_orders import (
     standard_po,
 )
-from app.tests.sales.test_fulfilment import stock_in
+from app.tests.sales.test_fulfilment import (
+    acknowledge_ok,
+    create_shipment_ok,
+    dispatch_ok,
+    stock_in,
+)
 from app.tests.sales.test_sales_invoices import (
     credit_line,
     issue_credit_note,
@@ -73,7 +81,19 @@ from app.tests.sales.test_sales_invoices import (
 from app.tests.sales.test_sales_invoices import (
     inv_line as sales_inv_line,
 )
-from app.tests.sales.test_sales_orders import make_product as make_sales_product
+from app.tests.sales.test_sales_orders import (
+    command as sales_command,
+)
+from app.tests.sales.test_sales_orders import (
+    line_payload as sales_line_payload,
+)
+from app.tests.sales.test_sales_orders import (
+    make_charge_definition as make_sales_charge_definition,
+)
+from app.tests.sales.test_sales_orders import (
+    make_product as make_sales_product,
+)
+from app.tests.sales.test_sales_orders import standard_so
 
 
 def _ap_account_id(session: Session) -> uuid.UUID:
@@ -996,6 +1016,81 @@ def test_QRY_09_all_reporting_views_expose_expected_business_columns(
             "serial_number",
             "lot_expiry_date",
         },
+        "reporting_sales_order_lines": {
+            "status_label",
+            "customer_code",
+            "customer_name",
+            "warehouse_code",
+            "warehouse_name",
+            "product_code",
+            "product_name",
+            "vat_code",
+            "vat_code_name",
+            "posting_account_code",
+            "posting_account_name",
+            "charge_description",
+            "definition_code",
+            "definition_name",
+        },
+        "reporting_purchase_order_lines": {
+            "status_label",
+            "supplier_code",
+            "supplier_name",
+            "warehouse_code",
+            "warehouse_name",
+            "planned_po_number",
+            "product_code",
+            "product_name",
+            "vat_code",
+            "vat_code_name",
+            "posting_account_code",
+            "posting_account_name",
+            "charge_description",
+            "definition_code",
+            "definition_name",
+        },
+        "reporting_goods_receipt_lines": {
+            "status_label",
+            "purchase_order_number",
+            "supplier_code",
+            "supplier_name",
+            "warehouse_code",
+            "warehouse_name",
+            "stock_document_number",
+            "product_code",
+            "product_name",
+            "location_code",
+            "location_name",
+            "lot_number",
+            "serial_number",
+            "expiry_date",
+            "vat_code",
+            "vat_code_name",
+            "charge_description",
+            "definition_code",
+            "definition_name",
+            "posting_account_code",
+            "posting_account_name",
+        },
+        "reporting_shipment_lines": {
+            "status_label",
+            "sales_order_number",
+            "customer_code",
+            "customer_name",
+            "warehouse_code",
+            "warehouse_name",
+            "stock_document_number",
+            "journal_number",
+            "product_code",
+            "product_name",
+            "vat_code",
+            "vat_code_name",
+            "charge_description",
+            "definition_code",
+            "definition_name",
+            "posting_account_code",
+            "posting_account_name",
+        },
     }
     companion_columns: dict[str, dict[str, set[str]]] = {
         "reporting_journal_lines": {
@@ -1046,6 +1141,46 @@ def test_QRY_09_all_reporting_views_expose_expected_business_columns(
             "warehouse_id": {"warehouse_code", "warehouse_name"},
             "lot_id": {"lot_number", "serial_number", "lot_expiry_date"},
         },
+        "reporting_sales_order_lines": {
+            "sales_order_id": {"document_number"},
+            "customer_id": {"customer_code", "customer_name"},
+            "warehouse_id": {"warehouse_code", "warehouse_name"},
+            "product_id": {"product_code", "product_name"},
+            "vat_code_id": {"vat_code", "vat_code_name"},
+            "posting_account_id": {"posting_account_code", "posting_account_name"},
+        },
+        "reporting_purchase_order_lines": {
+            "purchase_order_id": {"document_number"},
+            "supplier_id": {"supplier_code", "supplier_name"},
+            "warehouse_id": {"warehouse_code", "warehouse_name"},
+            "planned_po_id": {"planned_po_number"},
+            "product_id": {"product_code", "product_name"},
+            "vat_code_id": {"vat_code", "vat_code_name"},
+            "posting_account_id": {"posting_account_code", "posting_account_name"},
+        },
+        "reporting_goods_receipt_lines": {
+            "goods_receipt_id": {"document_number"},
+            "purchase_order_id": {"purchase_order_number"},
+            "supplier_id": {"supplier_code", "supplier_name"},
+            "warehouse_id": {"warehouse_code", "warehouse_name"},
+            "stock_document_id": {"stock_document_number"},
+            "product_id": {"product_code", "product_name"},
+            "location_id": {"location_code", "location_name"},
+            "lot_id": {"lot_number", "serial_number", "expiry_date"},
+            "vat_code_id": {"vat_code", "vat_code_name"},
+            "posting_account_id": {"posting_account_code", "posting_account_name"},
+        },
+        "reporting_shipment_lines": {
+            "shipment_id": {"document_number"},
+            "sales_order_id": {"sales_order_number"},
+            "customer_id": {"customer_code", "customer_name"},
+            "warehouse_id": {"warehouse_code", "warehouse_name"},
+            "stock_document_id": {"stock_document_number"},
+            "journal_entry_id": {"journal_number"},
+            "product_id": {"product_code", "product_name"},
+            "vat_code_id": {"vat_code", "vat_code_name"},
+            "posting_account_id": {"posting_account_code", "posting_account_name"},
+        },
     }
     with platform_engine.connect() as connection:
         rows = connection.execute(
@@ -1068,3 +1203,542 @@ def test_QRY_09_all_reporting_views_expose_expected_business_columns(
             assert not missing, (
                 f"{view} key {key_column} missing readable companions {sorted(missing)}"
             )
+    assert len(expected_columns) == 11
+    assert set(companion_columns) == set(expected_columns)
+
+
+def test_QRY_09_sales_order_and_shipment_cubes_expose_business_columns(
+    admin_client: TestClient, reporting_session: Session, platform_engine: Engine
+) -> None:
+    w = sales_world(admin_client, reporting_session)
+    charge_definition = make_sales_charge_definition(
+        admin_client,
+        code="SHIP-QRY",
+        basis="FLAT",
+        applies_per="SHIPMENT",
+        rate="5.0000",
+        vat_code_id=w["vat"]["id"],
+    )
+    stock_in(admin_client, w, quantity="10", unit_cost="2.0000")
+    order = standard_so(
+        admin_client,
+        w,
+        lines=[sales_line_payload(w["product"]["id"], quantity="5")],
+        charges=[{"charge_definition_id": charge_definition["id"]}],
+    )
+    acknowledge_ok(admin_client, order["id"])
+    shipment = create_shipment_ok(admin_client, order["id"])[0]
+    dispatched = dispatch_ok(admin_client, shipment["id"], {"carrier": "DPD"})
+
+    cancelled = standard_so(
+        admin_client,
+        w,
+        lines=[sales_line_payload(w["product"]["id"], quantity="1")],
+    )
+    cancel_response = sales_command(
+        admin_client, cancelled["id"], "cancel", {"reason": "QRY-09 cancel probe"}
+    )
+    assert cancel_response.status_code == 200, cancel_response.text
+
+    packed_order = standard_so(
+        admin_client,
+        w,
+        lines=[sales_line_payload(w["product"]["id"], quantity="5")],
+    )
+    acknowledge_ok(admin_client, packed_order["id"])
+    packed_shipment = create_shipment_ok(admin_client, packed_order["id"])[0]
+
+    with platform_engine.connect() as connection:
+        order_rows = (
+            connection.execute(
+                text(
+                    "SELECT * FROM reporting_sales_order_lines "
+                    "WHERE sales_order_id = :order_id ORDER BY row_kind, line_number"
+                ),
+                {"order_id": order["id"]},
+            )
+            .mappings()
+            .all()
+        )
+        shipment_rows = (
+            connection.execute(
+                text("SELECT * FROM reporting_shipment_lines WHERE shipment_id = :shipment_id"),
+                {"shipment_id": shipment["id"]},
+            )
+            .mappings()
+            .all()
+        )
+        packed_rows = (
+            connection.execute(
+                text("SELECT * FROM reporting_shipment_lines WHERE shipment_id = :shipment_id"),
+                {"shipment_id": packed_shipment["id"]},
+            )
+            .mappings()
+            .all()
+        )
+        cancelled_rows = (
+            connection.execute(
+                text("SELECT * FROM reporting_sales_order_lines WHERE sales_order_id = :order_id"),
+                {"order_id": cancelled["id"]},
+            )
+            .mappings()
+            .all()
+        )
+
+    assert len(order_rows) == 2
+    order_line = next(row for row in order_rows if row["row_kind"] == "LINE")
+    order_charge = next(row for row in order_rows if row["row_kind"] == "CHARGE")
+    assert order_line["sales_order_id"] == uuid.UUID(order["id"])
+    assert order_line["document_number"] == order["document_number"]
+    assert order_line["status"] == 60
+    assert order_line["status_label"] == "Shipped"
+    assert order_line["order_date"] == date.fromisoformat(order["order_date"])
+    if order.get("required_date"):
+        assert order_line["required_date"] == date.fromisoformat(order["required_date"])
+    if order.get("due_date"):
+        assert order_line["due_date"] == date.fromisoformat(order["due_date"])
+    assert order_line["reference"] == order.get("reference")
+    assert order_line["customer_id"] == uuid.UUID(w["customer"]["id"])
+    assert order_line["customer_code"] == w["customer"]["code"]
+    assert order_line["customer_name"] == w["customer"]["name"]
+    assert order_line["warehouse_id"] == uuid.UUID(w["warehouse"]["id"])
+    assert order_line["warehouse_code"] == w["warehouse"]["code"]
+    assert order_line["warehouse_name"] == w["warehouse"]["name"]
+    assert order_line["currency_code"] == order["currency_code"]
+    for key in (
+        "line_net_total",
+        "line_vat_total",
+        "charge_net_total",
+        "charge_vat_total",
+        "grand_total",
+    ):
+        assert order_line[key] == Decimal(str(order[key]))
+        assert order_charge[key] == Decimal(str(order[key]))
+    assert order_line["acknowledged_at"] is not None
+
+    so_line = order["lines"][0]
+    assert order_line["line_id"] == uuid.UUID(so_line["id"])
+    assert order_line["line_number"] == so_line["line_number"]
+    assert order_line["product_id"] == uuid.UUID(w["product"]["id"])
+    assert order_line["product_code"] == w["product"]["sku"]
+    assert order_line["product_name"] == w["product"]["description"]
+    assert order_line["product_type_code"] == "STOCK"
+    assert order_line["uom_code"] == "EA"
+    assert order_line["stock_uom_code"] == "EA"
+    assert order_line["quantity"] == Decimal("5")
+    assert order_line["unit_price"] == Decimal("10")
+    assert order_line["discount_percent"] == Decimal("0")
+    assert "price_source" in order_line
+    assert order_line["is_price_override"] is False
+    assert order_line["vat_code_id"] == uuid.UUID(w["vat"]["id"])
+    assert order_line["vat_code"] == w["vat"]["code"]
+    assert order_line["vat_code_name"] == w["vat"]["name"]
+    assert order_line["vat_rate_pct"] == Decimal("20")
+    assert order_line["net_amount"] == Decimal("50")
+    assert order_line["vat_amount"] == Decimal("10")
+    assert order_line["gross_amount"] == Decimal("60")
+    assert order_line["fulfilment_status"] == "shipped"
+    assert order_line["quantity_allocated"] is not None
+    assert order_line["quantity_fulfilled"] == Decimal("5")
+    assert order_line["quantity_invoiced"] == Decimal("0")
+    assert order_line["quantity_invoiced_stock_uom"] == Decimal("0")
+    assert order_line["quantity_closed"] == Decimal("0")
+    assert order_line["dimensions"] is None or order_line["dimensions"] == []
+    assert order_line["charge_description"] is None
+    assert order_line["posting_account_id"] is None
+
+    sales_revenue_account = _account_by_code(reporting_session, "4100")
+    so_charge = order["charges"][0]
+    assert order_charge["line_id"] == uuid.UUID(so_charge["id"])
+    assert order_charge["line_number"] == so_charge["line_number"]
+    assert order_charge["product_id"] is None
+    assert order_charge["product_code"] is None
+    assert order_charge["product_name"] is None
+    assert order_charge["product_type_code"] is None
+    assert order_charge["quantity"] is None
+    assert order_charge["unit_price"] is None
+    assert order_charge["charge_description"] == "SHIP-QRY"
+    assert order_charge["definition_code"] == "SHIP-QRY"
+    assert order_charge["definition_name"] is None
+    assert order_charge["basis"] == "FLAT"
+    assert order_charge["applies_per"] == "SHIPMENT"
+    assert order_charge["rate"] == Decimal("5")
+    assert order_charge["basis_quantity"] == Decimal("1")
+    assert order_charge["account_role"] == "SALES_REVENUE"
+    assert order_charge["vat_code_id"] == uuid.UUID(w["vat"]["id"])
+    assert order_charge["vat_code"] == w["vat"]["code"]
+    assert order_charge["vat_code_name"] == w["vat"]["name"]
+    assert order_charge["vat_rate_pct"] == Decimal("20")
+    assert order_charge["net_amount"] == Decimal("5")
+    assert order_charge["vat_amount"] == Decimal("1")
+    assert order_charge["gross_amount"] == Decimal("6")
+    assert order_charge["posting_account_id"] == sales_revenue_account.id
+    assert order_charge["posting_account_code"] == "4100"
+    assert order_charge["posting_account_name"] == sales_revenue_account.name
+
+    assert len(shipment_rows) == 2
+    ship_line = next(row for row in shipment_rows if row["row_kind"] == "LINE")
+    ship_charge = next(row for row in shipment_rows if row["row_kind"] == "CHARGE")
+    assert ship_line["shipment_id"] == uuid.UUID(shipment["id"])
+    assert ship_line["document_number"] == dispatched["document_number"]
+    assert ship_line["status"] == "DISPATCHED"
+    assert ship_line["status_label"] == "Dispatched"
+    assert ship_line["dispatch_date"] is not None
+    assert ship_line["dispatched_at"] is not None
+    assert ship_line["carrier"] == "DPD"
+    assert ship_line["sales_order_id"] == uuid.UUID(order["id"])
+    assert ship_line["sales_order_number"] == order["document_number"]
+    assert ship_line["customer_id"] == uuid.UUID(w["customer"]["id"])
+    assert ship_line["customer_code"] == w["customer"]["code"]
+    assert ship_line["customer_name"] == w["customer"]["name"]
+    assert ship_line["warehouse_id"] == uuid.UUID(w["warehouse"]["id"])
+    assert ship_line["warehouse_code"] == w["warehouse"]["code"]
+    assert ship_line["warehouse_name"] == w["warehouse"]["name"]
+    assert ship_line["stock_document_id"] is not None
+    assert ship_line["stock_document_number"] is not None
+    assert ship_line["journal_entry_id"] is not None
+    assert ship_line["journal_number"] is not None
+    assert ship_line["line_id"] == uuid.UUID(shipment["lines"][0]["id"])
+    assert ship_line["line_number"] == shipment["lines"][0]["line_number"]
+    assert ship_line["sales_order_line_id"] == uuid.UUID(so_line["id"])
+    assert ship_line["sales_order_allocation_id"] is not None
+    assert ship_line["product_id"] == uuid.UUID(w["product"]["id"])
+    assert ship_line["product_code"] == w["product"]["sku"]
+    assert ship_line["product_name"] == w["product"]["description"]
+    assert ship_line["product_type_code"] == "STOCK"
+    assert ship_line["quantity_allocated"] == Decimal("5")
+    assert ship_line["quantity_picked"] == Decimal("5")
+    assert ship_line["quantity_shipped"] == Decimal("5")
+    assert ship_line["short_pick_reason"] is None
+    assert ship_line["cogs_unit_cost"] == Decimal("2")
+    assert ship_line["stock_document_line_id"] is not None
+    assert ship_line["net_amount"] is None
+    assert ship_line["vat_amount"] is None
+    assert ship_line["gross_amount"] is None
+    assert ship_line["charge_description"] is None
+    assert ship_line["posting_account_id"] is None
+
+    assert ship_charge["line_id"] == uuid.UUID(dispatched["charges"][0]["id"])
+    assert ship_charge["document_number"] == dispatched["document_number"]
+    assert ship_charge["status_label"] == "Dispatched"
+    assert ship_charge["product_id"] is None
+    assert ship_charge["product_code"] is None
+    assert ship_charge["product_name"] is None
+    assert ship_charge["quantity_allocated"] is None
+    assert ship_charge["charge_description"] == "SHIP-QRY"
+    assert ship_charge["definition_code"] == "SHIP-QRY"
+    assert ship_charge["definition_name"] is None
+    assert ship_charge["basis"] == "FLAT"
+    assert ship_charge["applies_per"] == "SHIPMENT"
+    assert ship_charge["rate"] == Decimal("5")
+    assert ship_charge["basis_quantity"] == Decimal("1")
+    assert ship_charge["account_role"] == "SALES_REVENUE"
+    assert ship_charge["vat_code_id"] == uuid.UUID(w["vat"]["id"])
+    assert ship_charge["vat_code"] == w["vat"]["code"]
+    assert ship_charge["vat_code_name"] == w["vat"]["name"]
+    assert ship_charge["vat_rate_pct"] == Decimal("20")
+    assert ship_charge["net_amount"] == Decimal("5")
+    assert ship_charge["vat_amount"] == Decimal("1")
+    assert ship_charge["gross_amount"] == Decimal("6")
+    assert ship_charge["posting_account_id"] == sales_revenue_account.id
+    assert ship_charge["posting_account_code"] == "4100"
+    assert ship_charge["posting_account_name"] == sales_revenue_account.name
+
+    assert len(packed_rows) == 1
+    packed_row = packed_rows[0]
+    assert packed_row["row_kind"] == "LINE"
+    assert packed_row["status"] == "PACKED"
+    assert packed_row["status_label"] == "Packed"
+    assert packed_row["dispatch_date"] is None
+    assert packed_row["dispatched_at"] is None
+    assert packed_row["stock_document_id"] is None
+    assert packed_row["stock_document_number"] is None
+    assert packed_row["journal_entry_id"] is None
+
+    assert len(cancelled_rows) == 1
+    cancelled_row = cancelled_rows[0]
+    assert cancelled_row["row_kind"] == "LINE"
+    assert cancelled_row["status"] == 99
+    assert cancelled_row["status_label"] == "Cancelled"
+
+
+def test_QRY_09_purchase_order_and_goods_receipt_cubes_expose_business_columns(
+    admin_client: TestClient, reporting_session: Session, platform_engine: Engine
+) -> None:
+    w = invoice_world(admin_client, reporting_session)
+    location_row = reporting_session.get(Location, uuid.UUID(w["location"]["id"]))
+    assert location_row is not None
+    location_row.name = "Receiving Aisle"
+    reporting_session.commit()
+
+    receipt_charge_definition = make_purchase_charge_definition(
+        admin_client,
+        code="RCPT-QRY",
+        basis="FLAT",
+        applies_per="RECEIPT",
+        rate="4.0000",
+        vat_code_id=w["vat"]["id"],
+    )
+    order_charge_definition = make_purchase_charge_definition(
+        admin_client,
+        code="ORD-QRY",
+        basis="FLAT",
+        applies_per="ORDER",
+        rate="5.0000",
+        vat_code_id=w["vat"]["id"],
+    )
+    po, grn = received_po(
+        admin_client,
+        w,
+        quantity="5",
+        charges=[
+            {"charge_definition_id": receipt_charge_definition["id"]},
+            {"charge_definition_id": order_charge_definition["id"]},
+        ],
+    )
+
+    cancelled_po = standard_po(admin_client, w, lines=[po_line_payload(w["product"]["id"])])
+    cancel_response = po_command(
+        admin_client, cancelled_po["id"], "cancel", {"reason": "QRY-09 cancel probe"}
+    )
+    assert cancel_response.status_code == 200, cancel_response.text
+
+    _po2, grn2 = received_po(admin_client, w, quantity="2")
+    reverse_response = admin_client.post(
+        f"/api/v1/goods-receipts/{grn2['id']}/reverse",
+        json={},
+        headers=idempotency_headers(),
+    )
+    assert reverse_response.status_code == 200, reverse_response.text
+
+    with platform_engine.connect() as connection:
+        po_rows = (
+            connection.execute(
+                text(
+                    "SELECT * FROM reporting_purchase_order_lines "
+                    "WHERE purchase_order_id = :po_id ORDER BY row_kind, line_number"
+                ),
+                {"po_id": po["id"]},
+            )
+            .mappings()
+            .all()
+        )
+        grn_rows = (
+            connection.execute(
+                text(
+                    "SELECT * FROM reporting_goods_receipt_lines "
+                    "WHERE goods_receipt_id = :grn_id ORDER BY row_kind, line_number"
+                ),
+                {"grn_id": grn["id"]},
+            )
+            .mappings()
+            .all()
+        )
+        reversed_rows = (
+            connection.execute(
+                text(
+                    "SELECT * FROM reporting_goods_receipt_lines WHERE goods_receipt_id = :grn_id"
+                ),
+                {"grn_id": grn2["id"]},
+            )
+            .mappings()
+            .all()
+        )
+        cancelled_po_rows = (
+            connection.execute(
+                text(
+                    "SELECT * FROM reporting_purchase_order_lines WHERE purchase_order_id = :po_id"
+                ),
+                {"po_id": cancelled_po["id"]},
+            )
+            .mappings()
+            .all()
+        )
+
+    assert len(po_rows) == 3
+    po_line = next(row for row in po_rows if row["row_kind"] == "LINE")
+    po_charges = {row["definition_code"]: row for row in po_rows if row["row_kind"] == "CHARGE"}
+    assert set(po_charges) == {"RCPT-QRY", "ORD-QRY"}
+    assert po_line["purchase_order_id"] == uuid.UUID(po["id"])
+    assert po_line["document_number"] == po["document_number"]
+    assert po_line["status"] == 50
+    assert po_line["status_label"] == "Received"
+    assert po_line["order_date"] == date.fromisoformat(po["order_date"])
+    assert po_line["reference"] == po.get("reference")
+    assert po_line["supplier_id"] == uuid.UUID(w["supplier"]["id"])
+    assert po_line["supplier_code"] == w["supplier"]["code"]
+    assert po_line["supplier_name"] == w["supplier"]["name"]
+    assert po_line["warehouse_id"] == uuid.UUID(w["warehouse"]["id"])
+    assert po_line["warehouse_code"] == w["warehouse"]["code"]
+    assert po_line["warehouse_name"] == w["warehouse"]["name"]
+    assert po_line["planned_po_id"] is None
+    assert po_line["planned_po_number"] is None
+    assert po_line["currency_code"] == po["currency_code"]
+    for key in (
+        "line_net_total",
+        "line_vat_total",
+        "charge_net_total",
+        "charge_vat_total",
+        "grand_total",
+    ):
+        assert po_line[key] == Decimal(str(po[key]))
+
+    pol = po["lines"][0]
+    assert po_line["line_id"] == uuid.UUID(pol["id"])
+    assert po_line["line_number"] == pol["line_number"]
+    assert po_line["product_id"] == uuid.UUID(w["product"]["id"])
+    assert po_line["product_code"] == w["product"]["sku"]
+    assert po_line["product_name"] == w["product"]["description"]
+    assert po_line["product_type_code"] == "STANDARD"
+    assert po_line["uom_code"] == "EA"
+    assert po_line["quantity"] == Decimal("5")
+    assert po_line["unit_cost"] == Decimal("10")
+    assert po_line["discount_percent"] == Decimal("0")
+    assert po_line["expected_date"] == date.fromisoformat(pol["expected_date"])
+    assert po_line["vat_code_id"] == uuid.UUID(w["vat"]["id"])
+    assert po_line["vat_code"] == w["vat"]["code"]
+    assert po_line["vat_code_name"] == w["vat"]["name"]
+    assert po_line["vat_rate_pct"] == Decimal("20")
+    assert po_line["net_amount"] == Decimal("50")
+    assert po_line["vat_amount"] == Decimal("10")
+    assert po_line["gross_amount"] == Decimal("60")
+    assert po_line["quantity_received"] == Decimal("5")
+    assert po_line["quantity_invoiced"] == Decimal("0")
+    assert po_line["quantity_closed"] == Decimal("0")
+    assert po_line["dimensions"] is None or po_line["dimensions"] == []
+    assert po_line["charge_description"] is None
+    assert po_line["posting_account_id"] is None
+
+    expense_account = reporting_session.get(Account, uuid.UUID(w["expense_account_id"]))
+    assert expense_account is not None
+    for code, applies_per, rate, net, vat in (
+        ("RCPT-QRY", "RECEIPT", Decimal("4"), Decimal("4"), Decimal("0.80")),
+        ("ORD-QRY", "ORDER", Decimal("5"), Decimal("5"), Decimal("1.00")),
+    ):
+        charge_row = po_charges[code]
+        assert charge_row["product_id"] is None
+        assert charge_row["product_code"] is None
+        assert charge_row["product_name"] is None
+        assert charge_row["quantity"] is None
+        assert charge_row["unit_cost"] is None
+        assert charge_row["expected_date"] is None
+        assert charge_row["charge_description"] == code
+        assert charge_row["definition_code"] == code
+        assert charge_row["definition_name"] is None
+        assert charge_row["basis"] == "FLAT"
+        assert charge_row["applies_per"] == applies_per
+        assert charge_row["rate"] == rate
+        assert charge_row["basis_quantity"] == Decimal("1")
+        assert charge_row["account_role"] == "PURCHASE_EXPENSE"
+        assert charge_row["vat_code_id"] == uuid.UUID(w["vat"]["id"])
+        assert charge_row["vat_code"] == w["vat"]["code"]
+        assert charge_row["vat_code_name"] == w["vat"]["name"]
+        assert charge_row["vat_rate_pct"] == Decimal("20")
+        assert charge_row["net_amount"] == net
+        assert charge_row["vat_amount"] == vat
+        assert charge_row["gross_amount"] == net + vat
+        assert charge_row["posting_account_id"] == expense_account.id
+        assert charge_row["posting_account_code"] == expense_account.code
+        assert charge_row["posting_account_name"] == expense_account.name
+
+    assert len(grn_rows) == 2
+    grn_line = next(row for row in grn_rows if row["row_kind"] == "LINE")
+    grn_charge = next(row for row in grn_rows if row["row_kind"] == "CHARGE")
+    assert grn_line["goods_receipt_id"] == uuid.UUID(grn["id"])
+    assert grn_line["document_number"] == grn["document_number"]
+    assert grn_line["status"] == 30
+    assert grn_line["status_label"] == "Posted"
+    assert grn_line["receipt_date"] == date.fromisoformat(grn["receipt_date"])
+    assert grn_line["reference"] == grn.get("reference")
+    assert grn_line["purchase_order_id"] == uuid.UUID(po["id"])
+    assert grn_line["purchase_order_number"] == po["document_number"]
+    assert grn_line["supplier_id"] == uuid.UUID(w["supplier"]["id"])
+    assert grn_line["supplier_code"] == w["supplier"]["code"]
+    assert grn_line["supplier_name"] == w["supplier"]["name"]
+    assert grn_line["warehouse_id"] == uuid.UUID(w["warehouse"]["id"])
+    assert grn_line["warehouse_code"] == w["warehouse"]["code"]
+    assert grn_line["warehouse_name"] == w["warehouse"]["name"]
+    assert grn_line["stock_document_id"] == uuid.UUID(grn["stock_document_id"])
+    assert grn_line["stock_document_number"] is not None
+    assert grn_line["total_quantity"] == Decimal("5")
+    assert grn_line["receipt_net_total"] == Decimal("50")
+    assert grn_line["is_reversed"] is False
+    assert grn_line["reversed_at"] is None
+
+    grl = grn["lines"][0]
+    assert grn_line["line_id"] == uuid.UUID(grl["id"])
+    assert grn_line["line_number"] == grl["line_number"]
+    assert grn_line["purchase_order_line_id"] == uuid.UUID(po["lines"][0]["id"])
+    assert grn_line["product_id"] == uuid.UUID(w["product"]["id"])
+    assert grn_line["product_code"] == w["product"]["sku"]
+    assert grn_line["product_name"] == w["product"]["description"]
+    assert grn_line["product_type_code"] == "STANDARD"
+    assert grn_line["uom_code"] == "EA"
+    assert grn_line["quantity"] == Decimal("5")
+    assert grn_line["unit_cost"] == Decimal("10")
+    assert grn_line["line_net_amount"] == Decimal("50")
+    assert grn_line["net_amount"] == Decimal("50")
+    assert grn_line["vat_amount"] is None
+    assert grn_line["gross_amount"] is None
+    assert grn_line["vat_code_id"] is None
+    assert grn_line["vat_code"] is None
+    assert grn_line["vat_code_name"] is None
+    assert grn_line["vat_rate_pct"] is None
+    assert grn_line["ordered_quantity"] == Decimal("5")
+    assert grn_line["quantity_received_before"] == Decimal("0")
+    assert grn_line["quantity_received_after"] == Decimal("5")
+    assert grn_line["is_stock_line"] is True
+    assert grn_line["location_id"] == uuid.UUID(w["location"]["id"])
+    assert grn_line["location_code"] == w["location"]["code"]
+    assert grn_line["location_name"] == "Receiving Aisle"
+    assert grn_line["lot_id"] is None
+    assert grn_line["lot_number"] is None
+    assert grn_line["serial_number"] is None
+    assert grn_line["expiry_date"] is None
+    assert grn_line["stock_document_line_id"] is not None
+    assert grn_line["charge_description"] is None
+    assert grn_line["posting_account_id"] is None
+
+    expected_receipt_charge = next(
+        charge for charge in grn["charges"] if charge["applies_per"] == "RECEIPT"
+    )
+    assert grn_charge["line_id"] == uuid.UUID(expected_receipt_charge["id"])
+    assert grn_charge["product_id"] is None
+    assert grn_charge["product_code"] is None
+    assert grn_charge["product_name"] is None
+    assert grn_charge["quantity"] is None
+    assert grn_charge["location_id"] is None
+    assert grn_charge["lot_id"] is None
+    assert grn_charge["line_net_amount"] is None
+    assert grn_charge["charge_description"] == "RCPT-QRY"
+    assert grn_charge["definition_code"] == "RCPT-QRY"
+    assert grn_charge["definition_name"] is None
+    assert grn_charge["basis"] == "FLAT"
+    assert grn_charge["applies_per"] == "RECEIPT"
+    assert grn_charge["rate"] == Decimal("4")
+    assert grn_charge["basis_quantity"] == Decimal("1")
+    assert grn_charge["account_role"] == "PURCHASE_EXPENSE"
+    assert grn_charge["vat_code_id"] == uuid.UUID(w["vat"]["id"])
+    assert grn_charge["vat_code"] == w["vat"]["code"]
+    assert grn_charge["vat_code_name"] == w["vat"]["name"]
+    assert grn_charge["vat_rate_pct"] == Decimal("20")
+    assert grn_charge["net_amount"] == Decimal("4")
+    assert grn_charge["vat_amount"] == Decimal("0.80")
+    assert grn_charge["gross_amount"] == Decimal("4.80")
+    assert grn_charge["posting_account_id"] == expense_account.id
+    assert grn_charge["posting_account_code"] == expense_account.code
+    assert grn_charge["posting_account_name"] == expense_account.name
+
+    assert len(reversed_rows) == 1
+    reversed_row = reversed_rows[0]
+    assert reversed_row["row_kind"] == "LINE"
+    assert reversed_row["status"] == 99
+    assert reversed_row["status_label"] == "Reversed"
+    assert reversed_row["is_reversed"] is True
+    assert reversed_row["reversed_at"] is not None
+
+    assert len(cancelled_po_rows) == 1
+    cancelled_po_row = cancelled_po_rows[0]
+    assert cancelled_po_row["row_kind"] == "LINE"
+    assert cancelled_po_row["status"] == 99
+    assert cancelled_po_row["status_label"] == "Cancelled"

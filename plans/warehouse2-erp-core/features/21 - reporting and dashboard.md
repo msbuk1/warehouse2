@@ -143,3 +143,14 @@ numbers) in migration `20261217_0046_reporting_views_business_columns`
 (QRY-09), applied with `CREATE OR REPLACE VIEW` so existing column order and
 reporting-role grants are preserved. `docs/reporting-views.md` documents the
 added columns.
+
+## Implementation note addendum 2 (2026-12-17)
+
+Migration `20261217_0047_reporting_document_cubes` adds four new approved
+line/charge-grain document cubes: `reporting_sales_order_lines`,
+`reporting_purchase_order_lines`, `reporting_goods_receipt_lines` and
+`reporting_shipment_lines` (QRY-09 business columns + UUID keys; all document
+statuses including cancelled/reversed/packed stay visible). Existing
+`warehouse2_reporting` grants do not cover new views until
+`docs/reporting-role.sql` is re-run; `docs/reporting-views.md` documents the
+cubes.

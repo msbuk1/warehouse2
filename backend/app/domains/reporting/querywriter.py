@@ -43,6 +43,10 @@ APPROVED_VIEWS: tuple[str, ...] = (
     "reporting_allocations",
     "reporting_stock_balances",
     "reporting_stock_movements",
+    "reporting_sales_order_lines",
+    "reporting_purchase_order_lines",
+    "reporting_goods_receipt_lines",
+    "reporting_shipment_lines",
 )
 
 MAX_RAW_SQL_LENGTH = 20_000

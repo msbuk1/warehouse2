@@ -142,3 +142,13 @@ columns and `*_ids` maps such as `dimension_value_ids` and
 accepting an explicitly selected key field for backward compatibility. The
 single-approved-view-per-query rule is unchanged. Permission catalogue
 `2026-12-13.15` unchanged.
+
+## Implementation note (2026-12-17, document cubes)
+
+Migration `20261217_0047_reporting_document_cubes` adds the four core process
+cubes to `APPROVED_VIEWS` (11 approved views total): sales order lines,
+purchase order lines, goods receipt lines and shipment lines, each a
+LINE/CHARGE union with readable business columns and `is_key` auto-detection
+unchanged. Deployments must re-run `docs/reporting-role.sql` so the existing
+`warehouse2_reporting` role gains SELECT on the four new views; schema/API
+contract shape is unchanged (runtime view list only).

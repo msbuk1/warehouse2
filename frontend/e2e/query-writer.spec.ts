@@ -195,6 +195,320 @@ const SCHEMA = {
         },
       ],
     },
+    {
+      name: "reporting_sales_order_lines",
+      columns: [
+        {
+          name: "order_number",
+          category: "text",
+          data_type: "text",
+          is_key: false,
+        },
+        {
+          name: "customer_code",
+          category: "text",
+          data_type: "text",
+          is_key: false,
+        },
+        {
+          name: "customer_name",
+          category: "text",
+          data_type: "text",
+          is_key: false,
+        },
+        {
+          name: "product_code",
+          category: "text",
+          data_type: "text",
+          is_key: false,
+        },
+        {
+          name: "product_name",
+          category: "text",
+          data_type: "text",
+          is_key: false,
+        },
+        {
+          name: "ordered_quantity",
+          category: "numeric",
+          data_type: "numeric",
+          is_key: false,
+        },
+        {
+          name: "line_amount",
+          category: "numeric",
+          data_type: "numeric",
+          is_key: false,
+        },
+        {
+          name: "sales_order_id",
+          category: "text",
+          data_type: "uuid",
+          is_key: true,
+        },
+        {
+          name: "customer_id",
+          category: "text",
+          data_type: "uuid",
+          is_key: true,
+        },
+        {
+          name: "product_id",
+          category: "text",
+          data_type: "uuid",
+          is_key: true,
+        },
+        {
+          name: "dimension_value_ids",
+          category: "jsonb",
+          data_type: "jsonb",
+          is_key: true,
+        },
+      ],
+    },
+    {
+      name: "reporting_purchase_order_lines",
+      columns: [
+        {
+          name: "order_number",
+          category: "text",
+          data_type: "text",
+          is_key: false,
+        },
+        {
+          name: "supplier_code",
+          category: "text",
+          data_type: "text",
+          is_key: false,
+        },
+        {
+          name: "supplier_name",
+          category: "text",
+          data_type: "text",
+          is_key: false,
+        },
+        {
+          name: "product_code",
+          category: "text",
+          data_type: "text",
+          is_key: false,
+        },
+        {
+          name: "product_name",
+          category: "text",
+          data_type: "text",
+          is_key: false,
+        },
+        {
+          name: "ordered_quantity",
+          category: "numeric",
+          data_type: "numeric",
+          is_key: false,
+        },
+        {
+          name: "line_amount",
+          category: "numeric",
+          data_type: "numeric",
+          is_key: false,
+        },
+        {
+          name: "purchase_order_id",
+          category: "text",
+          data_type: "uuid",
+          is_key: true,
+        },
+        {
+          name: "supplier_id",
+          category: "text",
+          data_type: "uuid",
+          is_key: true,
+        },
+        {
+          name: "product_id",
+          category: "text",
+          data_type: "uuid",
+          is_key: true,
+        },
+        {
+          name: "dimension_value_ids",
+          category: "jsonb",
+          data_type: "jsonb",
+          is_key: true,
+        },
+      ],
+    },
+    {
+      name: "reporting_goods_receipt_lines",
+      columns: [
+        {
+          name: "receipt_number",
+          category: "text",
+          data_type: "text",
+          is_key: false,
+        },
+        {
+          name: "supplier_code",
+          category: "text",
+          data_type: "text",
+          is_key: false,
+        },
+        {
+          name: "product_code",
+          category: "text",
+          data_type: "text",
+          is_key: false,
+        },
+        {
+          name: "product_name",
+          category: "text",
+          data_type: "text",
+          is_key: false,
+        },
+        {
+          name: "received_quantity",
+          category: "numeric",
+          data_type: "numeric",
+          is_key: false,
+        },
+        {
+          name: "line_amount",
+          category: "numeric",
+          data_type: "numeric",
+          is_key: false,
+        },
+        {
+          name: "goods_receipt_id",
+          category: "text",
+          data_type: "uuid",
+          is_key: true,
+        },
+        {
+          name: "purchase_order_id",
+          category: "text",
+          data_type: "uuid",
+          is_key: true,
+        },
+        {
+          name: "supplier_id",
+          category: "text",
+          data_type: "uuid",
+          is_key: true,
+        },
+        {
+          name: "product_id",
+          category: "text",
+          data_type: "uuid",
+          is_key: true,
+        },
+        {
+          name: "warehouse_id",
+          category: "text",
+          data_type: "uuid",
+          is_key: true,
+        },
+        {
+          name: "location_id",
+          category: "text",
+          data_type: "uuid",
+          is_key: true,
+        },
+        {
+          name: "lot_id",
+          category: "text",
+          data_type: "uuid",
+          is_key: true,
+        },
+        {
+          name: "dimension_value_ids",
+          category: "jsonb",
+          data_type: "jsonb",
+          is_key: true,
+        },
+      ],
+    },
+    {
+      name: "reporting_shipment_lines",
+      columns: [
+        {
+          name: "shipment_number",
+          category: "text",
+          data_type: "text",
+          is_key: false,
+        },
+        {
+          name: "customer_code",
+          category: "text",
+          data_type: "text",
+          is_key: false,
+        },
+        {
+          name: "customer_name",
+          category: "text",
+          data_type: "text",
+          is_key: false,
+        },
+        {
+          name: "product_code",
+          category: "text",
+          data_type: "text",
+          is_key: false,
+        },
+        {
+          name: "product_name",
+          category: "text",
+          data_type: "text",
+          is_key: false,
+        },
+        {
+          name: "shipped_quantity",
+          category: "numeric",
+          data_type: "numeric",
+          is_key: false,
+        },
+        {
+          name: "line_amount",
+          category: "numeric",
+          data_type: "numeric",
+          is_key: false,
+        },
+        {
+          name: "shipment_id",
+          category: "text",
+          data_type: "uuid",
+          is_key: true,
+        },
+        {
+          name: "sales_order_id",
+          category: "text",
+          data_type: "uuid",
+          is_key: true,
+        },
+        {
+          name: "customer_id",
+          category: "text",
+          data_type: "uuid",
+          is_key: true,
+        },
+        {
+          name: "product_id",
+          category: "text",
+          data_type: "uuid",
+          is_key: true,
+        },
+        {
+          name: "warehouse_id",
+          category: "text",
+          data_type: "uuid",
+          is_key: true,
+        },
+        {
+          name: "dimension_value_ids",
+          category: "jsonb",
+          data_type: "jsonb",
+          is_key: true,
+        },
+      ],
+    },
   ],
   limits: { default_limit: 1000, max_limit: 5000, timeout_ms: 30000 },
   configured: true,
@@ -564,7 +878,7 @@ test("reporting cubes panel and builder present friendly cube metadata", async (
   await setup(page);
   await page.goto("/query-writer");
   await expect(page.locator("#qw-schema-title")).toHaveText("REPORTING CUBES");
-  await expect(page.getByText("3 CUBES · READ ONLY")).toBeVisible();
+  await expect(page.getByText("7 CUBES · READ ONLY")).toBeVisible();
   await expect(page.getByText("APPROVED VIEWS")).toHaveCount(0);
 
   const journalCube = page.getByTestId(
@@ -612,6 +926,68 @@ test("reporting cubes panel and builder present friendly cube metadata", async (
   await expect(viewHint).toContainText(
     "INVOICE HEADER, CUSTOMER, PRODUCT, VAT AND ACCOUNTS ALREADY JOINED.",
   );
+});
+
+test("new reporting cubes show friendly metadata and appear in the picker", async ({ page }) => {
+  await setup(page);
+  await page.goto("/query-writer");
+  await expect(page.getByText("7 CUBES · READ ONLY")).toBeVisible();
+  const viewSelect = page.getByTestId("qw-view-select");
+  const cubes = [
+    {
+      name: "reporting_sales_order_lines",
+      title: "Sales order lines",
+      grain: "ORDER LINE ∪ CHARGE ROW",
+      description:
+        "ORDER HEADER, CUSTOMER, WAREHOUSE, PRODUCT, VAT, FULFILMENT QUANTITIES AND CHARGES ALREADY JOINED.",
+    },
+    {
+      name: "reporting_purchase_order_lines",
+      title: "Purchase order lines",
+      grain: "ORDER LINE ∪ CHARGE ROW",
+      description:
+        "ORDER HEADER, SUPPLIER, WAREHOUSE, PRODUCT, VAT, RECEIPT/INVOICE PROGRESS AND CHARGES ALREADY JOINED.",
+    },
+    {
+      name: "reporting_goods_receipt_lines",
+      title: "Goods receipt lines",
+      grain: "RECEIPT LINE ∪ CHARGE ROW",
+      description:
+        "RECEIPT HEADER, PURCHASE ORDER, SUPPLIER, WAREHOUSE, PRODUCT, LOCATION, LOT AND CHARGES ALREADY JOINED.",
+    },
+    {
+      name: "reporting_shipment_lines",
+      title: "Shipment lines",
+      grain: "SHIPMENT LINE ∪ CHARGE ROW",
+      description:
+        "SHIPMENT HEADER, SALES ORDER, CUSTOMER, WAREHOUSE, PRODUCT, PICKED/SHIPPED QUANTITIES AND COGS ALREADY JOINED.",
+    },
+  ];
+  for (const cube of cubes) {
+    const element = page.getByTestId(`qw-schema-view-${cube.name}`);
+    await element.locator("summary").click();
+    await expect(element.locator("summary")).toContainText(cube.title);
+    await expect(element.locator("summary")).toContainText(cube.grain);
+    await expect(element).toContainText(cube.name);
+    await expect(element).toContainText(cube.description);
+    await expect(
+      viewSelect.locator(`option[value="${cube.name}"]`),
+    ).toHaveText(`${cube.title} — ${cube.name}`);
+  }
+
+  await viewSelect.selectOption("reporting_shipment_lines");
+  await expect(viewSelect).toHaveValue("reporting_shipment_lines");
+  const viewHint = page.locator("#qw-builder-view-hint");
+  await expect(viewHint).toContainText("SHIPMENT LINE ∪ CHARGE ROW");
+  await expect(viewHint).toContainText(
+    "SHIPMENT HEADER, SALES ORDER, CUSTOMER, WAREHOUSE, PRODUCT, PICKED/SHIPPED QUANTITIES AND COGS ALREADY JOINED.",
+  );
+  await expect(
+    page.getByTestId("qw-field-select").locator('option[value="shipment_number"]'),
+  ).toHaveCount(1);
+  await expect(
+    page.getByTestId("qw-field-select").locator('option[value="shipment_id"]'),
+  ).toHaveCount(0);
 });
 
 test("query writer route denies a session without reports:query:view", async ({ page }) => {

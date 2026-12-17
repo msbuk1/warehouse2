@@ -2,9 +2,11 @@
 --
 -- Run ONCE per database, as the `postgres` superuser, AFTER Alembic has
 -- migrated to head (the reporting_* views must exist first). Re-run the
--- GRANT block after any migration that recreates the views, because a
--- recreated view loses its grants. The application role
--- (WAREHOUSE2_DATABASE_URL) cannot create roles; that is deliberate.
+-- GRANT block after any migration that creates or recreates views: a
+-- recreated view loses its grants, and a brand-new view (migration 0047's
+-- four document cubes) is not reachable by the existing role until SELECT
+-- is granted on it. The application role (WAREHOUSE2_DATABASE_URL) cannot
+-- create roles; that is deliberate.
 --
 -- Replace <choose-a-password> with a strong password using only letters,
 -- digits, '-' and '_' so the DSN in WAREHOUSE2_REPORTING_DATABASE_URL
@@ -35,7 +37,11 @@ GRANT SELECT ON
     reporting_purchase_invoice_lines,
     reporting_allocations,
     reporting_stock_balances,
-    reporting_stock_movements
+    reporting_stock_movements,
+    reporting_sales_order_lines,
+    reporting_purchase_order_lines,
+    reporting_goods_receipt_lines,
+    reporting_shipment_lines
 TO warehouse2_reporting;
 
 -- Verify (as warehouse2_reporting): current_setting('default_transaction_read_only')

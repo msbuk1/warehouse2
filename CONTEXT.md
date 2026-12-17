@@ -238,9 +238,11 @@ Features 01–22, 24–25, 27 and 28 are implemented. The rest of the plan (feat
     stock position, PO/SO status, supplier performance list, sales/purchase
     analysis (revenue; margin deferred), dormant stock, a real-data KPI
     dashboard, and audited asynchronous CSV export jobs with 7-day expiry;
-    seven published `reporting_*` SQL views (`docs/reporting-views.md`) are
+    eleven published `reporting_*` SQL views (`docs/reporting-views.md`) are
     feature 22's input (`backend/app/domains/reporting/`; screens under
-    `frontend/src/features/reporting/`).
+    `frontend/src/features/reporting/`). Migration `20261217_0047` added four
+    document process cubes (sales order, purchase order, goods receipt and
+    shipment lines, each LINE ∪ CHARGE).
   - **22 Query report writer** — a specialist read-only tool for the seeded
     Reporting role (unassigned, MFA-required, exactly
     `reports:query:view/run/save/manage`; administrators and break-glass
@@ -259,7 +261,9 @@ Features 01–22, 24–25, 27 and 28 are implemented. The rest of the plan (feat
     `docs/reporting-role.sql`. Reporting views were enriched with
     business-readable codes/names in migration `20261217_0046` (QRY-09); the
     query schema marks key columns (`is_key`) so the visual builder hides IDs
-    by default.
+    by default. Migration `20261217_0047` added four document cubes (sales
+    order, purchase order, goods receipt, shipment lines) to the approved
+    view list (11 total).
   - **24 Payment runs** — one bank account + run date per run; proposals net
     invoice balances − debit notes − held supplier credits (debit notes and
     credits consumed as allocations at confirm, so invoices settle fully),
@@ -288,11 +292,12 @@ Features 01–22, 24–25, 27 and 28 are implemented. The rest of the plan (feat
     the package label renders real shipment/package data (wired at feature 16)
     and the sales-acknowledgement real-data assembler is still to wire
     (`backend/app/domains/documents/`; screens under `frontend/src/features/documents/`).
-  - Dev database is at Alembic head `20261217_0046` (reporting views enriched
-    with business-readable columns, QRY-09), permission catalogue
-    `2026-12-13.15` (unchanged); the read-only reporting login
-    `warehouse2_reporting` exists on the dev database (grants applied per
-    `docs/reporting-role.sql`; DSN in `WAREHOUSE2_REPORTING_DATABASE_URL`).
+  - Dev database is at Alembic head `20261217_0047` (reporting document
+    cubes: sales order, purchase order, goods receipt and shipment lines),
+    permission catalogue `2026-12-13.15` (unchanged); the read-only reporting
+    login `warehouse2_reporting` exists on the dev database (grants applied
+    per `docs/reporting-role.sql` plus SELECT on the four new 0047 views; DSN
+    in `WAREHOUSE2_REPORTING_DATABASE_URL`).
 - **Next:** two slices remain before go-live, both unblocked: 23 (bulk
   master data import) and 26 (budgets); 00 go-live remains last. All decision gates
   (DEC-01…DEC-33) are now recorded (ADR-0032…0045 closed the remaining ones,

@@ -215,6 +215,30 @@ export const VIEW_CUBES: Record<string, ViewCube> = {
     description:
       "INVOICE HEADER, SUPPLIER, PURCHASE ORDER, WAREHOUSE, PRODUCT, VAT AND ACCOUNTS ALREADY JOINED.",
   },
+  reporting_sales_order_lines: {
+    title: "Sales order lines",
+    grain: "ORDER LINE ∪ CHARGE ROW",
+    description:
+      "ORDER HEADER, CUSTOMER, WAREHOUSE, PRODUCT, VAT, FULFILMENT QUANTITIES AND CHARGES ALREADY JOINED.",
+  },
+  reporting_purchase_order_lines: {
+    title: "Purchase order lines",
+    grain: "ORDER LINE ∪ CHARGE ROW",
+    description:
+      "ORDER HEADER, SUPPLIER, WAREHOUSE, PRODUCT, VAT, RECEIPT/INVOICE PROGRESS AND CHARGES ALREADY JOINED.",
+  },
+  reporting_goods_receipt_lines: {
+    title: "Goods receipt lines",
+    grain: "RECEIPT LINE ∪ CHARGE ROW",
+    description:
+      "RECEIPT HEADER, PURCHASE ORDER, SUPPLIER, WAREHOUSE, PRODUCT, LOCATION, LOT AND CHARGES ALREADY JOINED.",
+  },
+  reporting_shipment_lines: {
+    title: "Shipment lines",
+    grain: "SHIPMENT LINE ∪ CHARGE ROW",
+    description:
+      "SHIPMENT HEADER, SALES ORDER, CUSTOMER, WAREHOUSE, PRODUCT, PICKED/SHIPPED QUANTITIES AND COGS ALREADY JOINED.",
+  },
   reporting_allocations: {
     title: "Settlement allocations",
     grain: "ONE ROW PER SETTLEMENT EVENT",

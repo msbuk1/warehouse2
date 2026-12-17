@@ -239,6 +239,12 @@ def test_QRY_09_query_schema_marks_id_columns_as_keys(reporting_session: Session
     assert by_view["reporting_journal_lines"]["dimension_value_names"].is_key is False
     assert by_view["reporting_purchase_invoice_lines"]["debit_note_ids"].is_key is True
     assert by_view["reporting_purchase_invoice_lines"]["debit_note_numbers"].is_key is False
+    assert by_view["reporting_sales_order_lines"]["sales_order_id"].is_key is True
+    assert by_view["reporting_sales_order_lines"]["document_number"].is_key is False
+    assert by_view["reporting_purchase_order_lines"]["purchase_order_id"].is_key is True
+    assert by_view["reporting_goods_receipt_lines"]["goods_receipt_id"].is_key is True
+    assert by_view["reporting_shipment_lines"]["shipment_id"].is_key is True
+    assert by_view["reporting_shipment_lines"]["line_number"].is_key is False
     for cols in views.values():
         for col in cols:
             expected = col.data_type == "uuid" or col.name.endswith("_ids")
@@ -263,6 +269,22 @@ def test_QRY_09_query_schema_marks_id_columns_as_keys(reporting_session: Session
     )
     assert compiled.columns == ["customer_id", "customer_code"]
     assert '"customer_id"' in compiled.sql
+
+
+def test_QRY_09_reporting_role_can_select_all_approved_views(
+    reporting_session: Session, reporting_role_grants: str | None
+) -> None:
+    if reporting_role_grants is None:
+        pytest.skip("no reporting DSN configured")
+    actor_id, label = _actor(reporting_session)
+    for view in APPROVED_VIEWS:
+        result = _service(reporting_session).run_raw(
+            actor_user_id=actor_id,
+            actor_label=label,
+            sql=f"SELECT COUNT(*) AS n FROM {view}",
+        )
+        assert result.run.outcome == "SUCCEEDED", (view, result.run.error_message)
+    assert len(APPROVED_VIEWS) == 11
 
 
 # --- QRY-08: only approved views are reachable ----------------------------

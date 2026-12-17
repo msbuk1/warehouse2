@@ -6,8 +6,13 @@ as the approved read-model surface for the feature 22 query report writer
 statement timeout, audit). Migration
 `20261217_0046_reporting_views_business_columns` enriched all seven views
 with business-readable columns (QRY-09) using `CREATE OR REPLACE VIEW`, so
-existing column order and view grants are preserved. Every view also carries
-a `COMMENT ON VIEW` in the database with the same semantics stated here.
+existing column order and view grants are preserved. Migration
+`20261217_0047_reporting_document_cubes` adds four document process cubes —
+`reporting_sales_order_lines`, `reporting_purchase_order_lines`,
+`reporting_goods_receipt_lines` and `reporting_shipment_lines` — as new views
+at line/charge grain with the same business-readable conventions. Every view
+also carries a `COMMENT ON VIEW` in the database with the same semantics
+stated here.
 
 ## Conventions (apply to every view)
 
@@ -26,16 +31,21 @@ a `COMMENT ON VIEW` in the database with the same semantics stated here.
 - **Posted records only.** Journal views include `POSTED` and `REVERSED`
   entries with a `status` column (reversal pairs net to zero; filter
   `is_closing` per report rules — trial balance/P&L exclude closing entries
-  by default, R2R-41/R2R-59). Document views exclude `VOID` outright.
+  by default, R2R-41/R2R-59). Invoice document views exclude `VOID` outright.
+  The 0047 document cubes (orders, receipts, shipments) keep every lifecycle
+  status visible — including Planned, Cancelled, Reversed and Packed — with
+  `status`/`status_label` so consumers decide what to filter.
 - **`is_opening` marks cutover items** (feature 00 sets the flags): the VAT
   return excludes them (R2R-62), aged AR/AP includes them (aged like any
   item), sales/purchase analysis excludes them (they never hit
   revenue/expense).
-- **Dimensions** (journal lines only): `dimensions` is a JSONB object
+- **Dimensions:** on journal lines `dimensions` is a JSONB object
   `{dimension_code: value_code}`, `dimension_value_ids` is
   `{dimension_code: value_id::text}` and `dimension_value_names` is
   `{dimension_code: dimension_value.name}`; all `{}` when the line carries
   no dimensions. Group by value **ID**, never by code (codes can be renamed).
+  Sales-order and purchase-order LINE rows also expose their raw `dimensions`
+  JSONB line snapshot (NULL on charge rows).
 - Amounts are `NUMERIC(18,4)`; consumers round money per line to 2dp
   (R2R-40) and never recompute VAT from rates where a stored amount exists.
 
@@ -50,19 +60,25 @@ a `COMMENT ON VIEW` in the database with the same semantics stated here.
 | `reporting_allocations` | One row per settlement event | Three-way union by `kind`: `PAYMENT_ALLOCATION` (shared payment aggregate, CASH or PARTY_CREDIT sourced), `CREDIT_NOTE_APPLICATION` (applied portion of non-VOID credit notes), `WRITE_OFF`. Reversed allocations keep `status = REVERSED` (open-balance consumers filter `ACTIVE`). `control_account_id` derives from the invoice snapshot, falling back to the payment snapshot (credit-note rows use the credit note's own AR snapshot). Business columns (0046): `party_code`/`party_name` (customer or supplier via `party_type`/`party_id`), `control_account_code`/`control_account_name`, `credit_note_number` (credit-note rows only). |
 | `reporting_stock_balances` | Product × location (current) | `on_hand` and `allocated` stored separately (available derived by consumers) + product SKU/description/WAC/category and location code/warehouse/type/`is_virtual`. Business columns (0046): `category_code`/`category_name`, `warehouse_code`/`warehouse_name`, `location_name`. Valuation is `on_hand × wac` (R2R-43). |
 | `reporting_stock_movements` | One row per stock-log entry | Movement (type, signed delta, unit cost, lot) joined to its stock document header (number, type, status, lineage `source_type`/`source_id`, warehouse). Business columns (0046): `product_code`/`product_name`, `location_code`/`location_name`, `warehouse_code`/`warehouse_name`, `lot_number`, `serial_number`, `lot_expiry_date` (NULL when no lot). Reversed documents stay visible beside their POSTED reversal document. |
+| `reporting_sales_order_lines` | Sales order line ∪ header charge (`row_kind` LINE/CHARGE, 0047) | Header repeated per row (document number, integer status + `status_label`, dates, reference, customer/warehouse codes and names, currency, header totals, `acknowledged_at`). LINE rows carry frozen product snapshot, UoM, price/discount/source, VAT snapshot, amounts, fulfilment status/counters and `dimensions`; CHARGE rows carry definition code/name, basis/applies_per/rate/basis_quantity, effective net/VAT/gross (VAT recomputed at snapshot rate), `account_role` and `posting_account_id/code/name` (NULL on LINE). All statuses incl. 10 Planned and 99 Cancelled stay visible (`status_label`); cancel/filter by status in consumers. |
+| `reporting_purchase_order_lines` | Purchase order line ∪ header charge (`row_kind`, 0047) | Mirrors sales orders: purchase order header (document number, integer status + `status_label`, order date, reference, supplier/warehouse codes and names, `planned_po_id`/`planned_po_number`, currency, header totals) repeated per row. LINE rows carry frozen product snapshot, UoM, quantity/unit cost/discount, expected date, VAT snapshot, amounts, received/invoiced/closed counters and `dimensions`; CHARGE rows carry definition, basis/applies_per/rate/basis_quantity, effective net/VAT/gross, `account_role` and `posting_account_id/code/name`. All statuses incl. 10 Planned and 99 Cancelled stay visible. |
+| `reporting_goods_receipt_lines` | Goods receipt line ∪ receipt charge (`row_kind`, 0047) | Header repeated per row (document number, status 30 Posted / 99 Reversed + `status_label`, receipt date, reference, purchase order number, supplier/warehouse codes and names, stock document number, totals, `is_reversed`/`reversed_at`). LINE rows carry PO-line link, frozen product snapshot, UoM, quantity/unit cost/`line_net_amount` (also `net_amount`; no VAT snapshot on receipt lines so VAT/gross NULL), ordered/before/after quantities, `is_stock_line`, location code/name, lot/serial/expiry snapshots and stock document line; CHARGE rows carry definition, basis/applies_per/rate/basis_quantity, effective net/VAT/gross, `account_role` and resolved posting account. Reversed receipts stay visible. |
+| `reporting_shipment_lines` | Shipment line ∪ shipment charge (`row_kind`, 0047) | Header repeated per row (document number, PACKED/DISPATCHED status + `status_label`, dispatch date/at, carrier, tracking, sales order number, customer/warehouse codes and names, stock document number, COGS journal number). LINE rows carry SO line/allocation links, product code snapshot + master product name, product type, allocated/picked/shipped quantities, short-pick reason, scanned barcode, COGS unit cost and stock document line (no monetary snapshot, so net/VAT/gross NULL); CHARGE rows carry definition, basis/applies_per/rate/basis_quantity, effective net/VAT/gross, `account_role` and resolved posting account. Packed and dispatched shipments stay visible. |
 
 ## Read-only reporting role (feature 22)
 
 User SQL never runs as the application role. The dedicated
 `warehouse2_reporting` login (`default_transaction_read_only = on`, 30s
-`statement_timeout`, `SELECT` on the seven views above and nothing else) is
+`statement_timeout`, `SELECT` on the eleven views above and nothing else) is
 created by [`reporting-role.sql`](reporting-role.sql), run once per database
 as `postgres` after migrations; grants must be re-applied after any migration
-that drops and recreates the views (migration 0046 upgrades with
-`CREATE OR REPLACE VIEW`, which preserves grants, but its downgrade drops the
-views — rerun the script after a downgrade). Its DSN lives in
-`WAREHOUSE2_REPORTING_DATABASE_URL`; when unset the query writer is disabled
-gracefully (QRY-04).
+that creates or drops views. Migration 0047 creates the four new document
+cubes, so the database upgrade alone does not grant them to the existing
+role — rerun the GRANT block (or `reporting-role.sql`) after deploying 0047.
+Migration 0046 upgraded with `CREATE OR REPLACE VIEW` (preserving grants),
+but its downgrade and 0047's downgrade drop views — rerun the script after a
+downgrade too. Its DSN lives in `WAREHOUSE2_REPORTING_DATABASE_URL`; when
+unset the query writer is disabled gracefully (QRY-04).
 
 ## Out of scope for the views
 
