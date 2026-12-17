@@ -24,6 +24,7 @@ from app.domains.identity.dependencies import (
     require_identity_administration,
     require_permission,
     require_reauthentication,
+    require_role_administration,
 )
 from app.domains.platform.documents import ETagMismatchError, ensure_if_match
 from app.domains.platform.idempotency import (
@@ -183,4 +184,5 @@ __all__ = [
     "require_if_match",
     "require_permission",
     "require_reauthentication",
+    "require_role_administration",
 ]

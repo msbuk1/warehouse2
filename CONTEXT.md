@@ -18,7 +18,10 @@ Features 01–22, 24–25, 27, 28 and 30 are implemented. The rest of the plan (
   - **02 Frontend shell and generated client** — React SPA shell, themes, navigation and the
     typed client generated from the OpenAPI contract (`frontend/`).
   - **03 Identity, permissions and approvals** — users, roles and explicit grants, sessions,
-    MFA, re-authentication, break-glass and approval records
+    MFA, re-authentication, break-glass and approval records; role create/update/permission
+    saves require `identity:roles:manage` and an authenticated non-break-glass session but
+    no fresh re-authentication, while user admin, grants, MFA reset, approvals and other
+    privileged actions keep re-authentication
     (`backend/app/domains/identity/`; screens under `frontend/src/features/auth/` and
     `frontend/src/features/identity/`).
   - **04 Product, UoM and warehouse master** — products with category/type masters, units of

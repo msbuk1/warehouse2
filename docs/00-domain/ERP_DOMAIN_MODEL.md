@@ -76,7 +76,7 @@ flowchart LR
 | X-14 | Authorization is permission-based (`stock:post`, `sales:invoice:issue`, `accounting:period:close`, etc.). Roles are bundles of permissions; warehouse/location scoping is data-level. | `INV` |
 | X-15 | Segregation of duties: creating, approving, posting and paying are separate permissions. Approval applies only to commitments, planned POs and stock counts (X-26); a user cannot both create and approve the same high-value document unless explicitly granted both by an administrator and audited. | `POL` |
 | X-16 | Sensitive data (bank details, payroll-like data, secrets) is encrypted at rest and access is permission-gated and audited. | `INV` |
-| X-17 | Sessions expire; privileged actions require re-authentication; MFA is supported for administrators and finance users. | `POL` `DECISION` |
+| X-17 | Sessions expire; privileged actions require re-authentication; MFA is supported for administrators and finance users. Role create/update/permission saves require `identity:roles:manage` and an authenticated non-break-glass session but not fresh re-authentication; other privileged actions retain it. | `POL` `DECISION` |
 | X-18 | There is no implicit “god mode”. If an emergency override exists, it is explicit, time-bound and audited. | `POL` |
 
 ### 2.4 Audit, master data and integration

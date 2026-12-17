@@ -21,6 +21,7 @@ from app.api.deps import (
     require_identity_administration,
     require_permission,
     require_reauthentication,
+    require_role_administration,
 )
 from app.core.config import Settings
 from app.core.db import get_db
@@ -351,7 +352,7 @@ def create_role(
     payload: RoleCreateRequest,
     request: Request,
     session: Annotated[Session, Depends(get_db)],
-    actor: Annotated[ActorContext, Depends(require_identity_administration)],
+    actor: Annotated[ActorContext, Depends(require_role_administration)],
     _permission: Annotated[PermissionScope, Depends(require_permission("identity:roles:manage"))],
     idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
 ) -> RoleOut:
@@ -398,7 +399,7 @@ def update_role(
     payload: RoleUpdateRequest,
     request: Request,
     session: Annotated[Session, Depends(get_db)],
-    actor: Annotated[ActorContext, Depends(require_identity_administration)],
+    actor: Annotated[ActorContext, Depends(require_role_administration)],
     _permission: Annotated[PermissionScope, Depends(require_permission("identity:roles:manage"))],
     idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
 ) -> RoleOut:
@@ -428,7 +429,7 @@ def set_role_permissions(
     payload: RolePermissionsRequest,
     request: Request,
     session: Annotated[Session, Depends(get_db)],
-    actor: Annotated[ActorContext, Depends(require_identity_administration)],
+    actor: Annotated[ActorContext, Depends(require_role_administration)],
     _permission: Annotated[PermissionScope, Depends(require_permission("identity:roles:manage"))],
     idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
 ) -> RoleOut:

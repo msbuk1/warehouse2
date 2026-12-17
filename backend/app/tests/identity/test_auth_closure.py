@@ -240,6 +240,32 @@ def test_X_18_break_glass_cannot_change_users_roles_or_grants(
             denied_roles.json()["error"]["details"]["policy"] == "no_break_glass_identity_mutation"
         )
 
+        denied_role_create = identity_client.post(
+            "/api/v1/admin/roles",
+            json={
+                "code": "BREAK_GLASS_CREATED",
+                "name": "Break Glass Created",
+                "permission_codes": ["dashboard:view"],
+            },
+            headers={"Idempotency-Key": str(uuid.uuid4())},
+        )
+        assert denied_role_create.status_code == 403
+        assert (
+            denied_role_create.json()["error"]["details"]["policy"]
+            == "no_break_glass_identity_mutation"
+        )
+
+        denied_role_update = identity_client.patch(
+            f"/api/v1/admin/roles/{viewer_role.id}",
+            json={"name": "Break Glass Renamed"},
+            headers={"Idempotency-Key": str(uuid.uuid4())},
+        )
+        assert denied_role_update.status_code == 403
+        assert (
+            denied_role_update.json()["error"]["details"]["policy"]
+            == "no_break_glass_identity_mutation"
+        )
+
         denied_grants = identity_client.put(
             f"/api/v1/admin/users/{target.id}/permissions",
             json={

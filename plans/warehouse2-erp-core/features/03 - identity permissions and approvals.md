@@ -43,3 +43,15 @@
 - [x] UI screens work at 1440×900 and 1024×768; the approval inbox has loading, empty and error states.
 - [x] Quality gates pass for backend and frontend, including the migration round trip.
 - [x] Amendment (post-build): users may set a format-valid email; a duplicate differing only by case is rejected, and login remains the identifier.
+
+## Implementation note (2026-12-17)
+
+Role saves no longer require a password/TOTP re-authentication challenge:
+`POST /api/v1/admin/roles`, `PATCH /api/v1/admin/roles/{id}` and
+`PUT /api/v1/admin/roles/{id}/permissions` use `require_role_administration`,
+which requires an authenticated, non-break-glass session and the
+`identity:roles:manage` scope. Break-glass remains barred from all role
+mutations (`no_break_glass_identity_mutation`). User administration, explicit
+grants, break-glass, approval thresholds/decisions, MFA reset, session revoke
+and all other privileged actions keep `require_identity_administration` and
+fresh re-authentication.

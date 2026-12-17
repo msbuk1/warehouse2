@@ -135,6 +135,21 @@ def require_identity_administration(
     return actor
 
 
+def require_role_administration(
+    request: Request,
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
+) -> ActorContext:
+    """Authenticated actor that is not acting under break-glass (X-17/X-18).
+
+    Role saves require ``identity:roles:manage`` but not a fresh
+    password/TOTP challenge; break-glass remains barred from changing roles
+    because that would turn temporary emergency access into permanent access.
+    """
+
+    ensure_not_break_glass(actor, request.url.path)
+    return actor
+
+
 __all__ = [
     "ActorContext",
     "PermissionScope",
@@ -144,5 +159,6 @@ __all__ = [
     "require_identity_administration",
     "require_permission",
     "require_reauthentication",
+    "require_role_administration",
     "session_token",
 ]

@@ -137,6 +137,112 @@ def test_X_17_privileged_action_requires_reauthentication(
     assert allowed.json()["login"] == "target-user"
 
 
+def test_X_17_role_save_does_not_require_reauthentication(
+    identity_client: TestClient,
+    identity_session: Session,
+    platform_engine: Engine,
+) -> None:
+    create_role(
+        identity_session,
+        code="ROLE_ADMIN",
+        permission_codes=["identity:roles:manage", "identity:roles:view"],
+    )
+    create_role(identity_session, code="NO_ROLE_ADMIN", permission_codes=["dashboard:view"])
+    create_user(
+        identity_session,
+        login="role-admin",
+        password="password-123456",
+        role_codes=["ROLE_ADMIN"],
+    )
+    create_user(
+        identity_session,
+        login="no-role-admin",
+        password="password-123456",
+        role_codes=["NO_ROLE_ADMIN"],
+    )
+
+    unauthenticated = identity_client.post(
+        "/api/v1/admin/roles",
+        json={
+            "code": "ANON_ROLE",
+            "name": "Anonymous Role",
+            "permission_codes": ["dashboard:view"],
+        },
+        headers={"Idempotency-Key": str(uuid.uuid4())},
+    )
+    assert unauthenticated.status_code == 401
+
+    sign_in(identity_client, platform_engine, "role-admin", "password-123456")
+    session = identity_client.get("/api/v1/auth/session").json()
+    assert session["status"] == "authenticated"
+    assert session["user"]["reauthenticated_until"] is None
+
+    created = identity_client.post(
+        "/api/v1/admin/roles",
+        json={
+            "code": "NO_REAUTH_ROLE",
+            "name": "No Reauth Role",
+            "description": "Created without a fresh reauthentication challenge.",
+            "requires_mfa": False,
+            "permission_codes": ["dashboard:view"],
+        },
+        headers={"Idempotency-Key": str(uuid.uuid4())},
+    )
+    assert created.status_code == 201, created.text
+    role_id = created.json()["id"]
+
+    updated = identity_client.patch(
+        f"/api/v1/admin/roles/{role_id}",
+        json={
+            "name": "Updated No Reauth Role",
+            "description": "Updated without a fresh reauthentication challenge.",
+        },
+        headers={"Idempotency-Key": str(uuid.uuid4())},
+    )
+    assert updated.status_code == 200, updated.text
+    assert updated.json()["name"] == "Updated No Reauth Role"
+
+    permissions = identity_client.put(
+        f"/api/v1/admin/roles/{role_id}/permissions",
+        json={"permission_codes": ["dashboard:view", "reports:view"]},
+        headers={"Idempotency-Key": str(uuid.uuid4())},
+    )
+    assert permissions.status_code == 200, permissions.text
+    assert set(permissions.json()["permissions"]) == {"dashboard:view", "reports:view"}
+
+    assert identity_client.post("/api/v1/auth/sign-out").status_code == 204
+    sign_in(identity_client, platform_engine, "no-role-admin", "password-123456")
+    denied_create = identity_client.post(
+        "/api/v1/admin/roles",
+        json={
+            "code": "DENIED_ROLE",
+            "name": "Denied Role",
+            "permission_codes": ["dashboard:view"],
+        },
+        headers={"Idempotency-Key": str(uuid.uuid4())},
+    )
+    assert denied_create.status_code == 403
+    assert denied_create.json()["error"]["details"]["required_scope"] == "identity:roles:manage"
+
+    denied_update = identity_client.patch(
+        f"/api/v1/admin/roles/{role_id}",
+        json={"name": "Denied Update"},
+        headers={"Idempotency-Key": str(uuid.uuid4())},
+    )
+    assert denied_update.status_code == 403
+    assert denied_update.json()["error"]["details"]["required_scope"] == "identity:roles:manage"
+
+    denied_permissions = identity_client.put(
+        f"/api/v1/admin/roles/{role_id}/permissions",
+        json={"permission_codes": ["dashboard:view"]},
+        headers={"Idempotency-Key": str(uuid.uuid4())},
+    )
+    assert denied_permissions.status_code == 403
+    assert (
+        denied_permissions.json()["error"]["details"]["required_scope"] == "identity:roles:manage"
+    )
+
+
 @pytest.mark.parametrize("role_code", ["ADMINISTRATOR", "FINANCE"])
 def test_X_17_mfa_required_for_admin_and_finance(
     identity_client: TestClient,
