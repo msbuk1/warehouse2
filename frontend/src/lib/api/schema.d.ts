@@ -4299,6 +4299,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sales-orders/bulk/acknowledge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bulk acknowledge sales orders */
+        post: operations["bulk_acknowledge_sales_orders_api_v1_sales_orders_bulk_acknowledge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-orders/bulk/allocate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bulk allocate sales orders */
+        post: operations["bulk_allocate_sales_orders_api_v1_sales_orders_bulk_allocate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-orders/bulk/create-shipments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bulk create shipments for sales orders */
+        post: operations["bulk_create_shipments_for_sales_orders_api_v1_sales_orders_bulk_create_shipments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sales-orders": {
         parameters: {
             query?: never;
@@ -4499,6 +4550,40 @@ export interface paths {
         put?: never;
         /** Release one allocation back to available stock */
         post: operations["release_allocation_api_v1_allocations__allocation_id__release_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shipments/bulk/dispatch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bulk dispatch shipments */
+        post: operations["bulk_dispatch_shipments_api_v1_shipments_bulk_dispatch_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shipments/bulk/create-invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bulk create invoices from dispatched shipments */
+        post: operations["bulk_create_invoices_from_shipments_api_v1_shipments_bulk_create_invoices_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7282,6 +7367,42 @@ export interface components {
             over_120: string;
             /** Total */
             total: string;
+        };
+        /**
+         * BulkActionResponse
+         * @description Per-document results in input order plus matching outcome counts.
+         */
+        BulkActionResponse: {
+            /** Results */
+            results: components["schemas"]["BulkDocumentResult"][];
+            /** Succeeded */
+            succeeded: number;
+            /** Failed */
+            failed: number;
+            /** Skipped */
+            skipped: number;
+        };
+        /**
+         * BulkDocumentResult
+         * @description Outcome of one selected document.
+         */
+        BulkDocumentResult: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Document Number */
+            document_number?: string | null;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "SUCCEEDED" | "FAILED" | "SKIPPED";
+            /** Message */
+            message?: string | null;
+            /** Created Document Numbers */
+            created_document_numbers?: string[];
         };
         /**
          * CandidateOut
@@ -16163,6 +16284,14 @@ export interface components {
             credit_override_reason?: string | null;
         };
         /**
+         * SalesOrderBulkRequest
+         * @description Selected sales orders for one bulk action (1..100 unique IDs).
+         */
+        SalesOrderBulkRequest: {
+            /** Sales Order Ids */
+            sales_order_ids: string[];
+        };
+        /**
          * SalesOrderChargeOut
          * @description One snapshotted header charge with its effective amount and VAT.
          */
@@ -17081,6 +17210,30 @@ export interface components {
             exception_reason?: string | null;
             /** Cancelled Reason */
             cancelled_reason?: string | null;
+        };
+        /**
+         * ShipmentBulkDispatchRequest
+         * @description Shared optional dispatch details applied to every selected shipment.
+         */
+        ShipmentBulkDispatchRequest: {
+            /** Shipment Ids */
+            shipment_ids: string[];
+            /** Dispatch Date */
+            dispatch_date?: string | null;
+            /** Carrier */
+            carrier?: string | null;
+            /** Tracking Number */
+            tracking_number?: string | null;
+        };
+        /**
+         * ShipmentBulkInvoiceRequest
+         * @description Shared optional document date for every created invoice.
+         */
+        ShipmentBulkInvoiceRequest: {
+            /** Shipment Ids */
+            shipment_ids: string[];
+            /** Document Date */
+            document_date?: string | null;
         };
         /** ShipmentChargeOut */
         ShipmentChargeOut: {
@@ -32086,6 +32239,105 @@ export interface operations {
             };
         };
     };
+    bulk_acknowledge_sales_orders_api_v1_sales_orders_bulk_acknowledge_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalesOrderBulkRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkActionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bulk_allocate_sales_orders_api_v1_sales_orders_bulk_allocate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalesOrderBulkRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkActionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bulk_create_shipments_for_sales_orders_api_v1_sales_orders_bulk_create_shipments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalesOrderBulkRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkActionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_sales_orders_api_v1_sales_orders_get: {
         parameters: {
             query?: {
@@ -32648,6 +32900,72 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bulk_dispatch_shipments_api_v1_shipments_bulk_dispatch_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShipmentBulkDispatchRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkActionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bulk_create_invoices_from_shipments_api_v1_shipments_bulk_create_invoices_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShipmentBulkInvoiceRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkActionResponse"];
+                };
             };
             /** @description Validation Error */
             422: {

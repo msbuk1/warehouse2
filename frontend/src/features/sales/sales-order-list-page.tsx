@@ -21,6 +21,7 @@ import {
   paymentTermsQueryOptions,
 } from "@/features/partners/queries";
 import type { SalesOrderListOut } from "./api";
+import { SalesOrderBulkActions } from "./bulk-actions";
 import {
   SALES_ORDER_PAGE_SIZE,
   STATUS_FILTER_OPTIONS,
@@ -33,6 +34,9 @@ import { salesOrdersQueryOptions } from "./queries";
 
 export interface SalesOrderListPageProps {
   canCreate: boolean;
+  canAcknowledge: boolean;
+  canAllocate: boolean;
+  canCreateShipments: boolean;
 }
 
 interface AppliedFilters {
@@ -61,7 +65,12 @@ function pad2(value: number): string {
  * payload carries no per-row credit/hold flags, so those indicators
  * live on the order form where the customer record is loaded.
  */
-export function SalesOrderListPage({ canCreate }: SalesOrderListPageProps) {
+export function SalesOrderListPage({
+  canCreate,
+  canAcknowledge,
+  canAllocate,
+  canCreateShipments,
+}: SalesOrderListPageProps) {
   const [searchInput, setSearchInput] = useState("");
   const [customerInput, setCustomerInput] = useState("");
   const [customerPickerOpen, setCustomerPickerOpen] = useState(false);
@@ -69,6 +78,7 @@ export function SalesOrderListPage({ canCreate }: SalesOrderListPageProps) {
   const [statusInput, setStatusInput] = useState("");
   const [applied, setApplied] = useState<AppliedFilters>(EMPTY_FILTERS);
   const [page, setPage] = useState(1);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
   const query = useQuery(
     salesOrdersQueryOptions({
@@ -263,6 +273,7 @@ export function SalesOrderListPage({ canCreate }: SalesOrderListPageProps) {
               warehouseId: warehouseInput,
               status: statusInput,
             });
+            setSelectedIds([]);
           }}
         >
           <div className="filter-field filter-search">
@@ -333,12 +344,20 @@ export function SalesOrderListPage({ canCreate }: SalesOrderListPageProps) {
                 setStatusInput("");
                 setApplied(EMPTY_FILTERS);
                 setPage(1);
+                setSelectedIds([]);
               }}
             >
               [ RESET ]
             </Button>
           </div>
         </form>
+        <SalesOrderBulkActions
+          selectedIds={selectedIds}
+          onClearSelection={() => setSelectedIds([])}
+          canAcknowledge={canAcknowledge}
+          canAllocate={canAllocate}
+          canCreateShipments={canCreateShipments}
+        />
         {query.isPending ? (
           <div className="empty-state">
             <strong>LOADING SALES ORDERS</strong>
@@ -374,6 +393,11 @@ export function SalesOrderListPage({ canCreate }: SalesOrderListPageProps) {
                 ? "NO MATCHES FOR THE CURRENT FILTERS."
                 : "NO SALES ORDERS HAVE BEEN RAISED YET."
             }
+            selectable={
+              canAcknowledge || canAllocate || canCreateShipments
+            }
+            selectedKeys={selectedIds}
+            onSelectionChange={setSelectedIds}
           />
         )}
         {query.data ? (
@@ -384,6 +408,7 @@ export function SalesOrderListPage({ canCreate }: SalesOrderListPageProps) {
               total={query.data.pagination.total}
               onPageChange={(next) => {
                 setPage(next);
+                setSelectedIds([]);
               }}
               unit="SALES ORDERS"
             />

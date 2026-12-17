@@ -10,6 +10,7 @@ import { Panel, PanelBody, PanelHead } from "@/components/ui/panel";
 import { StatusPill } from "@/components/ui/status-pill";
 import { isUnauthenticated } from "@/features/sales/errors";
 import type { SalesOrderListOut } from "@/features/sales/api";
+import { SalesOrderBulkActions } from "@/features/sales/bulk-actions";
 import { salesOrdersQueryOptions } from "@/features/sales/queries";
 import { statusLabel, statusTone } from "@/features/sales/constants";
 import { apiErrorMessage } from "./errors";
@@ -21,9 +22,18 @@ import { apiErrorMessage } from "./errors";
  * each row opens the per-order allocation screen. Allocation reserves
  * stock only; it is never a stock movement.
  */
-export function AllocationWorklistPage() {
+export interface AllocationWorklistPageProps {
+  canAllocate: boolean;
+  canCreateShipments: boolean;
+}
+
+export function AllocationWorklistPage({
+  canAllocate,
+  canCreateShipments,
+}: AllocationWorklistPageProps) {
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
   const acknowledgedQuery = useQuery(
     salesOrdersQueryOptions({ status: 30, pageSize: 100 }),
@@ -134,6 +144,7 @@ export function AllocationWorklistPage() {
           onSubmit={(event) => {
             event.preventDefault();
             setSearch(searchInput.trim());
+            setSelectedIds([]);
           }}
         >
           <div className="filter-field filter-search">
@@ -159,12 +170,20 @@ export function AllocationWorklistPage() {
               onClick={() => {
                 setSearchInput("");
                 setSearch("");
+                setSelectedIds([]);
               }}
             >
               [ RESET ]
             </Button>
           </div>
         </form>
+        <SalesOrderBulkActions
+          selectedIds={selectedIds}
+          onClearSelection={() => setSelectedIds([])}
+          canAcknowledge={false}
+          canAllocate={canAllocate}
+          canCreateShipments={canCreateShipments}
+        />
         {isPending ? (
           <div className="empty-state">
             <strong>LOADING ALLOCATIONS</strong>
@@ -207,6 +226,9 @@ export function AllocationWorklistPage() {
                 ? "NO MATCHES FOR THE CURRENT SEARCH."
                 : "NO ACKNOWLEDGED OR ALLOCATED ORDERS ARE WAITING."
             }
+            selectable={canAllocate || canCreateShipments}
+            selectedKeys={selectedIds}
+            onSelectionChange={setSelectedIds}
           />
         )}
       </Panel>

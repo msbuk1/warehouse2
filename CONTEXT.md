@@ -7,7 +7,7 @@ Do not port its code or copy its documentation as authority.
 
 ## Current status
 
-Features 01–22, 24–25, 27 and 28 are implemented. The rest of the plan (features
+Features 01–22, 24–25, 27, 28 and 30 are implemented. The rest of the plan (features
 23 and 26, plus 00 go-live) is not started. Status per feature is tracked in
 [`plans/warehouse2-erp-core/REQUIREMENTS.md`](plans/warehouse2-erp-core/REQUIREMENTS.md).
 
@@ -292,12 +292,23 @@ Features 01–22, 24–25, 27 and 28 are implemented. The rest of the plan (feat
     the package label renders real shipment/package data (wired at feature 16)
     and the sales-acknowledgement real-data assembler is still to wire
     (`backend/app/domains/documents/`; screens under `frontend/src/features/documents/`).
+  - **30 Bulk sales-chain actions** — multi-select bulk actions on the sales order
+    list, allocation worklist and shipment list: acknowledge, allocate and create
+    shipments for sales orders; dispatch with shared carrier/tracking/date and
+    create one invoice per dispatched shipment (shared document date, remaining
+    invoiceable quantities including non-stock lines) for shipments. Each selected
+    document runs through the owning named command in its own savepoint with
+    per-document results (partial success, X-36), idempotency and per-row audit;
+    no bulk credit override, credit notes/receipts out of scope
+    (`backend/app/domains/sales/bulk*.py`; plan
+    `plans/warehouse2-erp-core/features/30 - bulk sales-chain actions.md`).
   - Dev database is at Alembic head `20261217_0047` (reporting document
-    cubes: sales order, purchase order, goods receipt and shipment lines),
-    permission catalogue `2026-12-13.15` (unchanged); the read-only reporting
-    login `warehouse2_reporting` exists on the dev database (grants applied
-    per `docs/reporting-role.sql` plus SELECT on the four new 0047 views; DSN
-    in `WAREHOUSE2_REPORTING_DATABASE_URL`).
+    cubes: sales order, purchase order, goods receipt and shipment lines;
+    feature 30 has no migration), permission catalogue `2026-12-13.15`
+    (unchanged); the read-only reporting login `warehouse2_reporting` exists
+    on the dev database (grants applied per `docs/reporting-role.sql` plus
+    SELECT on the four new 0047 views; DSN in
+    `WAREHOUSE2_REPORTING_DATABASE_URL`).
 - **Next:** two slices remain before go-live, both unblocked: 23 (bulk
   master data import) and 26 (budgets); 00 go-live remains last. All decision gates
   (DEC-01…DEC-33) are now recorded (ADR-0032…0045 closed the remaining ones,

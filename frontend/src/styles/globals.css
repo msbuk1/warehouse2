@@ -1542,6 +1542,92 @@ a.nav-link:focus-visible {
   gap: 4px;
 }
 
+.bulk-result-summary {
+  color: var(--ink-bright);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.bulk-result-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bulk-result-list li {
+  display: grid;
+  gap: 3px;
+  padding: 6px 0;
+  border-bottom: 1px dashed var(--line);
+}
+
+.bulk-result-list li:last-child {
+  border-bottom: 0;
+}
+
+.bulk-result-row-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+
+.bulk-result-document {
+  color: var(--ink-bright);
+  font-size: 11px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.bulk-result-message {
+  color: var(--ink);
+  font-size: 10.5px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.bulk-result-created {
+  color: var(--ink-dim);
+  font-size: 9.5px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.bulk-form-field {
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 10px;
+  padding: 6px 0;
+  border-bottom: 1px dashed var(--line);
+}
+
+.bulk-form-field:last-child {
+  border-bottom: 0;
+}
+
+.bulk-form-field > label {
+  color: var(--ink-dim);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  line-height: 1.25;
+  text-transform: uppercase;
+}
+
+.bulk-form-field > .input {
+  min-width: 0;
+}
+
+.bulk-form-field > .field-hint {
+  grid-column: 2;
+  margin-top: 0;
+}
+
 /* =========================================================================
    Tables, status pills, empty states, pagination
    ========================================================================= */

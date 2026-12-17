@@ -21919,6 +21919,129 @@
         }
       }
     },
+    "/api/v1/sales-orders/bulk/acknowledge": {
+      "post": {
+        "tags": [
+          "sales"
+        ],
+        "summary": "Bulk acknowledge sales orders",
+        "operationId": "bulk_acknowledge_sales_orders_api_v1_sales_orders_bulk_acknowledge_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalesOrderBulkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkActionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sales-orders/bulk/allocate": {
+      "post": {
+        "tags": [
+          "sales"
+        ],
+        "summary": "Bulk allocate sales orders",
+        "operationId": "bulk_allocate_sales_orders_api_v1_sales_orders_bulk_allocate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalesOrderBulkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkActionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sales-orders/bulk/create-shipments": {
+      "post": {
+        "tags": [
+          "sales"
+        ],
+        "summary": "Bulk create shipments for sales orders",
+        "operationId": "bulk_create_shipments_for_sales_orders_api_v1_sales_orders_bulk_create_shipments_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalesOrderBulkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkActionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/sales-orders": {
       "get": {
         "tags": [
@@ -22866,6 +22989,88 @@
           },
           "404": {
             "description": "Allocation not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shipments/bulk/dispatch": {
+      "post": {
+        "tags": [
+          "sales-fulfilment"
+        ],
+        "summary": "Bulk dispatch shipments",
+        "operationId": "bulk_dispatch_shipments_api_v1_shipments_bulk_dispatch_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShipmentBulkDispatchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkActionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shipments/bulk/create-invoices": {
+      "post": {
+        "tags": [
+          "sales-fulfilment"
+        ],
+        "summary": "Bulk create invoices from dispatched shipments",
+        "operationId": "bulk_create_invoices_from_shipments_api_v1_shipments_bulk_create_invoices_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShipmentBulkInvoiceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkActionResponse"
+                }
+              }
+            }
           },
           "422": {
             "description": "Validation Error",
@@ -33150,6 +33355,94 @@
           "total"
         ],
         "title": "BucketTotalsOut"
+      },
+      "BulkActionResponse": {
+        "properties": {
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/BulkDocumentResult"
+            },
+            "type": "array",
+            "title": "Results"
+          },
+          "succeeded": {
+            "type": "integer",
+            "title": "Succeeded"
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed"
+          },
+          "skipped": {
+            "type": "integer",
+            "title": "Skipped"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "results",
+          "succeeded",
+          "failed",
+          "skipped"
+        ],
+        "title": "BulkActionResponse",
+        "description": "Per-document results in input order plus matching outcome counts."
+      },
+      "BulkDocumentResult": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "document_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Number"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "SUCCEEDED",
+              "FAILED",
+              "SKIPPED"
+            ],
+            "title": "Outcome"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "created_document_numbers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Created Document Numbers"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "outcome"
+        ],
+        "title": "BulkDocumentResult",
+        "description": "Outcome of one selected document."
       },
       "CandidateOut": {
         "properties": {
@@ -58355,6 +58648,27 @@
         "title": "SalesOrderAcknowledgeRequest",
         "description": "Acknowledge body; an override reason is only read when over the limit."
       },
+      "SalesOrderBulkRequest": {
+        "properties": {
+          "sales_order_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Sales Order Ids"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sales_order_ids"
+        ],
+        "title": "SalesOrderBulkRequest",
+        "description": "Selected sales orders for one bulk action (1..100 unique IDs)."
+      },
       "SalesOrderChargeOut": {
         "properties": {
           "id": {
@@ -61469,6 +61783,96 @@
         ],
         "title": "ScheduledReversalOut",
         "description": "The automatic reversal planned for one original journal (R2R-58)."
+      },
+      "ShipmentBulkDispatchRequest": {
+        "properties": {
+          "shipment_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Shipment Ids"
+          },
+          "dispatch_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dispatch Date"
+          },
+          "carrier": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Carrier"
+          },
+          "tracking_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tracking Number"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "shipment_ids"
+        ],
+        "title": "ShipmentBulkDispatchRequest",
+        "description": "Shared optional dispatch details applied to every selected shipment."
+      },
+      "ShipmentBulkInvoiceRequest": {
+        "properties": {
+          "shipment_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Shipment Ids"
+          },
+          "document_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Date"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "shipment_ids"
+        ],
+        "title": "ShipmentBulkInvoiceRequest",
+        "description": "Shared optional document date for every created invoice."
       },
       "ShipmentChargeOut": {
         "properties": {

@@ -80,6 +80,10 @@ from app.domains.reporting.routes import dashboard_router as reporting_dashboard
 from app.domains.reporting.routes import exports_router as reporting_exports_router
 from app.domains.reporting.routes import operational_router as reporting_operational_router
 from app.domains.reporting.routes import router as reporting_financial_router
+from app.domains.sales.bulk_routes import (
+    orders_bulk_router,
+    shipments_bulk_router,
+)
 from app.domains.sales.fulfilment.routes import allocation_actions_router
 from app.domains.sales.fulfilment.routes import allocations_router as sales_allocations_router
 from app.domains.sales.fulfilment.routes import router as shipments_router
@@ -161,10 +165,12 @@ router.include_router(price_lists_router)
 router.include_router(customer_prices_router)
 router.include_router(discounts_router)
 router.include_router(pricing_router)
+router.include_router(orders_bulk_router)
 router.include_router(sales_orders_router)
 router.include_router(sales_customers_router)
 router.include_router(sales_allocations_router)
 router.include_router(allocation_actions_router)
+router.include_router(shipments_bulk_router)
 router.include_router(shipments_router)
 router.include_router(sales_invoices_router)
 router.include_router(credit_notes_router)

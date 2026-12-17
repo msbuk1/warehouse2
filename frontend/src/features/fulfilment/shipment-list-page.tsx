@@ -1,6 +1,11 @@
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { useQueries, useQuery } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
@@ -10,6 +15,21 @@ import { Pagination } from "@/components/ui/pagination";
 import { Panel, PanelBody, PanelFoot, PanelHead } from "@/components/ui/panel";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { StatusPill } from "@/components/ui/status-pill";
+import {
+  BulkActionBar,
+  BulkResultDialog,
+  CreateInvoicesBulkDialog,
+  DispatchBulkDialog,
+  type BulkActionConfig,
+} from "@/features/sales/bulk-actions";
+import {
+  bulkCreateInvoicesForShipments,
+  bulkDispatchShipments,
+  invalidateAfterSalesBulkAction,
+  type BulkActionOut,
+  type BulkCreateInvoicesInput,
+  type BulkDispatchInput,
+} from "@/features/sales/bulk-api";
 import { isUnauthenticated } from "@/features/sales/errors";
 import { salesOrderQueryOptions } from "@/features/sales/queries";
 import type { ShipmentListOut } from "./api";
@@ -27,12 +47,30 @@ import { shipmentsQueryOptions } from "./queries";
  * Sales-order numbers are resolved from the order records, never
  * shown as raw GUIDs.
  */
-export function ShipmentListPage() {
+export interface ShipmentListPageProps {
+  canDispatch: boolean;
+  canInvoice: boolean;
+}
+
+export function ShipmentListPage({
+  canDispatch,
+  canInvoice,
+}: ShipmentListPageProps) {
+  const queryClient = useQueryClient();
   const [searchInput, setSearchInput] = useState("");
   const [appliedSearch, setAppliedSearch] = useState("");
   const [statusInput, setStatusInput] = useState("");
   const [appliedStatus, setAppliedStatus] = useState("");
   const [page, setPage] = useState(1);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [dialog, setDialog] = useState<"dispatch" | "create-invoices" | null>(
+    null,
+  );
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [result, setResult] = useState<{
+    title: string;
+    result: BulkActionOut;
+  } | null>(null);
 
   const query = useQuery(
     shipmentsQueryOptions({
@@ -42,6 +80,39 @@ export function ShipmentListPage() {
       search: appliedSearch || undefined,
     }),
   );
+
+  const dispatch = useMutation({
+    mutationFn: (input: BulkDispatchInput) => bulkDispatchShipments(input),
+    onSuccess: (data) => {
+      setDialog(null);
+      setActionError(null);
+      setSelectedIds([]);
+      setResult({ title: "DISPATCH RESULT", result: data });
+      invalidateAfterSalesBulkAction(queryClient);
+    },
+    onError: (error) => {
+      setActionError(
+        apiErrorMessage(error, "THE SHIPMENTS COULD NOT BE DISPATCHED."),
+      );
+    },
+  });
+
+  const createInvoices = useMutation({
+    mutationFn: (input: BulkCreateInvoicesInput) =>
+      bulkCreateInvoicesForShipments(input),
+    onSuccess: (data) => {
+      setDialog(null);
+      setActionError(null);
+      setSelectedIds([]);
+      setResult({ title: "CREATE INVOICE RESULT", result: data });
+      invalidateAfterSalesBulkAction(queryClient);
+    },
+    onError: (error) => {
+      setActionError(
+        apiErrorMessage(error, "THE INVOICES COULD NOT BE CREATED."),
+      );
+    },
+  });
 
   const soIds = useMemo(() => {
     const ids = new Set<string>();
@@ -150,6 +221,36 @@ export function ShipmentListPage() {
 
   const filterActive = appliedSearch !== "" || appliedStatus !== "";
 
+  const openBulkDialog = (next: "dispatch" | "create-invoices") => {
+    setActionError(null);
+    setDialog(next);
+  };
+
+  const bulkActions: BulkActionConfig[] = [];
+  if (canDispatch) {
+    bulkActions.push({
+      key: "dispatch",
+      label: "[ DISPATCH ]",
+      workingLabel: "[ DISPATCHING ... ]",
+      testId: "bulk-action-dispatch",
+      onClick: () => openBulkDialog("dispatch"),
+    });
+  }
+  if (canInvoice) {
+    bulkActions.push({
+      key: "create-invoices",
+      label: "[ CREATE INVOICE ]",
+      workingLabel: "[ CREATING INVOICES ... ]",
+      testId: "bulk-action-create-invoice",
+      onClick: () => openBulkDialog("create-invoices"),
+    });
+  }
+  const busyAction = dispatch.isPending
+    ? "dispatch"
+    : createInvoices.isPending
+      ? "create-invoices"
+      : null;
+
   return (
     <>
       <PageHeader
@@ -176,6 +277,7 @@ export function ShipmentListPage() {
             setPage(1);
             setAppliedSearch(searchInput.trim());
             setAppliedStatus(statusInput);
+            setSelectedIds([]);
           }}
         >
           <div className="filter-field filter-search">
@@ -215,12 +317,21 @@ export function ShipmentListPage() {
                 setAppliedSearch("");
                 setAppliedStatus("");
                 setPage(1);
+                setSelectedIds([]);
               }}
             >
               [ RESET ]
             </Button>
           </div>
         </form>
+        {selectedIds.length > 0 && bulkActions.length > 0 ? (
+          <BulkActionBar
+            selectedCount={selectedIds.length}
+            actions={bulkActions}
+            busyAction={busyAction}
+            onClear={() => setSelectedIds([])}
+          />
+        ) : null}
         {query.isPending ? (
           <div className="empty-state">
             <strong>LOADING SHIPMENTS</strong>
@@ -256,6 +367,9 @@ export function ShipmentListPage() {
                 ? "NO MATCHES FOR THE CURRENT FILTERS."
                 : "NO SHIPMENTS HAVE BEEN CREATED YET."
             }
+            selectable={canDispatch || canInvoice}
+            selectedKeys={selectedIds}
+            onSelectionChange={setSelectedIds}
           />
         )}
         {query.data ? (
@@ -264,12 +378,49 @@ export function ShipmentListPage() {
               page={query.data.pagination.page}
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
-              onPageChange={setPage}
+              onPageChange={(next) => {
+                setPage(next);
+                setSelectedIds([]);
+              }}
               unit="SHIPMENTS"
             />
           </PanelFoot>
         ) : null}
       </Panel>
+      {dialog === "dispatch" ? (
+        <DispatchBulkDialog
+          shipmentIds={selectedIds}
+          busy={dispatch.isPending}
+          error={actionError}
+          onSubmit={(input) => dispatch.mutate(input)}
+          onClose={() => {
+            if (!dispatch.isPending) {
+              setDialog(null);
+              setActionError(null);
+            }
+          }}
+        />
+      ) : null}
+      {dialog === "create-invoices" ? (
+        <CreateInvoicesBulkDialog
+          shipmentIds={selectedIds}
+          busy={createInvoices.isPending}
+          error={actionError}
+          onSubmit={(input) => createInvoices.mutate(input)}
+          onClose={() => {
+            if (!createInvoices.isPending) {
+              setDialog(null);
+              setActionError(null);
+            }
+          }}
+        />
+      ) : null}
+      <BulkResultDialog
+        open={result !== null}
+        title={result?.title ?? "BULK RESULT"}
+        result={result?.result ?? null}
+        onClose={() => setResult(null)}
+      />
     </>
   );
 }

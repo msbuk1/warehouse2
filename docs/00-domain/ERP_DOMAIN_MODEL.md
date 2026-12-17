@@ -100,6 +100,7 @@ flowchart LR
 | X-33 | Partner (customer/supplier) and warehouse master data carry a structured postal address including `country_code` (ISO 3166 alpha-2). Document delivery addresses (O2C-27) snapshot from the master at entry and never change retroactively (X-06). | `INV` |
 | X-34 | `app_user.email` is optional, unique case-insensitively, and used for alerts/notifications. Login remains the sign-in identifier; email is not a login credential in this system. | `POL` |
 | X-35 | Company settings are typed fields on singleton settings records owned by their domain, audited (X-19) and permission-gated. There is no generic key-value settings table. | `INV` |
+| X-36 | Bulk actions on document worklists invoke the owning named command for each selected document; each document is validated, authorised and audited independently, one failure never rolls back or blocks another, and the response/UI reports each document's outcome. | `PROC` `INV` |
 
 ### 2.5 Document designer
 

@@ -33,7 +33,7 @@ import builtins
 import uuid
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
-from decimal import Decimal
+from decimal import ROUND_DOWN, Decimal
 from typing import Any
 
 from sqlalchemy import func, or_, select
@@ -569,6 +569,82 @@ class SalesInvoiceService:
         )
         self._session.flush()
         return self.get(invoice.id)
+
+    def remaining_invoiceable_lines_for_shipment(
+        self, shipment: Shipment
+    ) -> builtins.list[SalesInvoiceLineInput]:
+        """Build the manual from-shipment invoice line set for remaining quantities.
+
+        Mirrors the invoice-entry page: stock lines bill the remaining stock
+        quantity of each dispatched shipment line converted back to sales UoM
+        (floored to the UoM precision so the invoice can never exceed what
+        shipped), and the order's non-stock lines bill their remaining
+        ordered-minus-closed-minus-invoiced quantity with no shipment line.
+        """
+
+        if shipment.status != STATUS_DISPATCHED:
+            raise ConflictError(
+                f"Shipment {shipment.document_number!r} is not dispatched; only a "
+                "dispatched shipment can be invoiced (R2R-10).",
+                details={"field": "status", "reason": "invoice_before_dispatch"},
+            )
+        order = SalesOrderService(self._session).get(shipment.sales_order_id)
+        so_lines = sorted(order.lines, key=lambda row: row.line_number)
+        so_by_id = {line.id: line for line in so_lines}
+        live_invoiced = self._live_invoiced_by_shipment_line()
+        lines: builtins.list[SalesInvoiceLineInput] = []
+        for shipment_line in sorted(shipment.lines, key=lambda row: row.line_number):
+            so_line = so_by_id.get(shipment_line.sales_order_line_id)
+            if so_line is None:  # pragma: no cover - FK guarantees existence
+                continue
+            shipped_stock = Decimal(str(shipment_line.quantity_shipped or ZERO))
+            if shipped_stock <= ZERO:
+                continue
+            remaining_stock = shipped_stock - live_invoiced.get(shipment_line.id, ZERO)
+            if remaining_stock <= ZERO:
+                continue
+            quantity = self._sales_quantity_from_stock(remaining_stock, so_line)
+            if quantity <= ZERO:
+                continue
+            lines.append(
+                SalesInvoiceLineInput(
+                    sales_order_line_id=so_line.id,
+                    quantity=quantity,
+                    shipment_line_id=shipment_line.id,
+                    vat_code_id=so_line.vat_code_id,
+                )
+            )
+        for so_line in so_lines:
+            if so_line.is_stock_line:
+                continue
+            remaining = so_line.quantity - so_line.quantity_closed - so_line.quantity_invoiced
+            if remaining <= ZERO:
+                continue
+            lines.append(
+                SalesInvoiceLineInput(
+                    sales_order_line_id=so_line.id,
+                    quantity=remaining,
+                    shipment_line_id=None,
+                    vat_code_id=so_line.vat_code_id,
+                )
+            )
+        return lines
+
+    def _sales_quantity_from_stock(
+        self, remaining_stock: Decimal, so_line: SalesOrderLine
+    ) -> Decimal:
+        """Floor a remaining stock quantity to the SO line's sales-UoM precision."""
+
+        conversion = so_line.sales_uom_conversion
+        if conversion <= ZERO:
+            return ZERO
+        uom = self._session.get(Uom, so_line.uom_id)
+        precision = uom.precision if uom is not None else 4
+        quantum = Decimal(1).scaleb(-precision)
+        quantity = (remaining_stock / conversion).quantize(quantum, rounding=ROUND_DOWN)
+        while quantity > ZERO and quantity * conversion > remaining_stock:
+            quantity -= quantum
+        return quantity if quantity > ZERO else ZERO
 
     # -- credit notes (R2R-17/18/19) ------------------------------------------------
 
