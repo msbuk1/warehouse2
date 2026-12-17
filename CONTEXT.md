@@ -21,7 +21,8 @@ Features 01–22, 24–25, 27, 28 and 30 are implemented. The rest of the plan (
     MFA, re-authentication, break-glass and approval records; role create/update/permission
     saves require `identity:roles:manage` and an authenticated non-break-glass session but
     no fresh re-authentication, while user admin, grants, MFA reset, approvals and other
-    privileged actions keep re-authentication
+    privileged actions keep re-authentication; theme preferences accept `meridian`
+    (display label MERIDIAN) alongside AS/400, Classic, Nord, Gruvbox and Solarized
     (`backend/app/domains/identity/`; screens under `frontend/src/features/auth/` and
     `frontend/src/features/identity/`).
   - **04 Product, UoM and warehouse master** — products with category/type masters, units of
@@ -311,12 +312,12 @@ Features 01–22, 24–25, 27, 28 and 30 are implemented. The rest of the plan (
     no bulk credit override, credit notes/receipts out of scope
     (`backend/app/domains/sales/bulk*.py`; plan
     `plans/warehouse2-erp-core/features/30 - bulk sales-chain actions.md`).
-  - Dev database is at Alembic head `20261217_0048` (unified price-list
-    hierarchy: feature 31; 0047 added the reporting document cubes),
-    permission catalogue `2026-12-13.15` (unchanged); the read-only reporting
-    login `warehouse2_reporting` exists on the dev database (grants applied
-    per `docs/reporting-role.sql` plus SELECT on the four 0047 views; DSN in
-    `WAREHOUSE2_REPORTING_DATABASE_URL`).
+  - Dev database is at Alembic head `20261217_0049` (MERIDIAN theme
+    preference; 0048 unified the price-list hierarchy for feature 31; 0047
+    added the reporting document cubes), permission catalogue `2026-12-13.15`
+    (unchanged); the read-only reporting login `warehouse2_reporting` exists
+    on the dev database (grants applied per `docs/reporting-role.sql` plus
+    SELECT on the four 0047 views; DSN in `WAREHOUSE2_REPORTING_DATABASE_URL`).
 - **Next:** two slices remain before go-live, both unblocked: 23 (bulk
   master data import) and 26 (budgets); 00 go-live remains last. All decision gates
   (DEC-01…DEC-33) are now recorded (ADR-0032…0045 closed the remaining ones,

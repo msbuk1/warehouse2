@@ -34,6 +34,7 @@ from app.core.security import (
 )
 from app.domains.identity.context import ActorContext, BreakGlassGrant
 from app.domains.identity.models import (
+    THEMES,
     AppUser,
     MfaCredential,
     Permission,
@@ -552,7 +553,7 @@ class UserService:
     ) -> AppUser:
         before = {"theme": user.theme, "theme_mode": user.theme_mode}
         if theme is not None:
-            if theme not in {"as400", "classic", "nord", "gruvbox", "solarized"}:
+            if theme not in THEMES:
                 raise UnprocessableError("Unknown theme.")
             user.theme = theme
         if theme_mode is not None:

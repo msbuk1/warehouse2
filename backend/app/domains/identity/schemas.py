@@ -9,7 +9,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-Theme = Literal["as400", "classic", "nord", "gruvbox", "solarized"]
+Theme = Literal["as400", "classic", "nord", "gruvbox", "solarized", "meridian"]
 ThemeMode = Literal["light", "dark"]
 ApprovalStatus = Literal["PENDING", "APPROVED", "REJECTED"]
 
