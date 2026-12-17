@@ -607,9 +607,18 @@ def _require_default_price_list(session: Session, price_list_id: uuid.UUID | Non
         return
     from app.domains.sales.pricing.models import PriceList
 
-    if session.get(PriceList, price_list_id) is None:
+    price_list = session.get(PriceList, price_list_id)
+    if price_list is None:
         raise UnprocessableError(
             "Default price list does not exist.", details={"field": "default_price_list_id"}
+        )
+    if price_list.customer_id is not None:
+        raise UnprocessableError(
+            "A customer-specific price structure cannot be selected as a group default price list.",
+            details={
+                "field": "default_price_list_id",
+                "reason": "customer_price_list_not_selectable",
+            },
         )
 
 

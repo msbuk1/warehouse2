@@ -1,13 +1,15 @@
-"""Customer pricing API routes (feature 14, O2C-07..15).
+"""Customer pricing API routes (feature 14/31, O2C-07..15).
 
-Every route declares its ``sales:pricing:*`` scope. Writes require an
-Idempotency-Key; single-record GETs carry an ETag and PATCHes enforce
-If-Match when the caller sends one (the frontend sends it only when its
-read returned one). Deactivation is a POST that only flips ``is_active``
-— there is intentionally no DELETE route (X-20). ``POST /pricing/preview``
-is the read-only half of the one resolution entry point: it runs
-``PricingService.resolve`` exactly as order entry will, and writes
-nothing, so it needs no idempotency key.
+Price lists and customer-specific prices share one hierarchy under
+``/api/v1/price-lists``: a general list has ``customer_id = NULL``, a customer
+structure has ``customer_id`` set and is unique per customer. Every route
+declares its ``sales:pricing:*`` scope. Writes require an Idempotency-Key;
+single-record GETs carry an ETag and PATCHes enforce If-Match when the caller
+sends one (the frontend sends it only when its read returned one).
+Deactivation is a POST that only flips ``is_active`` — there is intentionally
+no DELETE route (X-20). ``POST /pricing/preview`` is the read-only half of the
+one resolution entry point: it runs ``PricingService.resolve`` exactly as order
+entry will, and writes nothing, so it needs no idempotency key.
 """
 
 from __future__ import annotations
@@ -35,34 +37,34 @@ from app.api.deps import (
     require_permission,
 )
 from app.core.db import get_db
-from app.core.errors import NotFoundError
+from app.core.errors import NotFoundError, UnprocessableError
 from app.domains.catalog.models import Product
 from app.domains.finance.ledger.determination import UNSET
 from app.domains.partners.models import Customer
 from app.domains.sales.pricing.schemas import (
-    CustomerPriceCreateRequest,
-    CustomerPriceOut,
-    CustomerPriceUpdateRequest,
     DiscountCreateRequest,
     DiscountOut,
     DiscountUpdateRequest,
+    PriceListBreakInput,
     PriceListCreateRequest,
-    PriceListLineInput,
+    PriceListKind,
     PriceListOut,
+    PriceListProductInput,
+    PriceListRangeInput,
     PriceListUpdateRequest,
     PricingPreviewOut,
     PricingPreviewRequest,
 )
 from app.domains.sales.pricing.service import (
-    CustomerPriceService,
     DiscountService,
-    PriceListLineSpec,
+    PriceListBreakSpec,
+    PriceListProductSpec,
+    PriceListRangeSpec,
     PriceListService,
     PricingService,
 )
 
 price_lists_router = APIRouter(prefix="/price-lists", tags=["pricing"])
-customer_prices_router = APIRouter(prefix="/customer-prices", tags=["pricing"])
 discounts_router = APIRouter(prefix="/discounts", tags=["pricing"])
 pricing_router = APIRouter(prefix="/pricing", tags=["pricing"])
 
@@ -83,19 +85,28 @@ def _require_if_match_when_present(request: Request, version: int) -> None:
         require_if_match(request, version)
 
 
-def _line_spec(line: PriceListLineInput) -> PriceListLineSpec:
-    return PriceListLineSpec(
-        product_id=line.product_id,
-        min_qty=line.min_qty,
-        unit_price=line.unit_price,
-        valid_from=line.valid_from,
-        valid_to=line.valid_to,
-        is_active=line.is_active,
+def _break_spec(row: PriceListBreakInput) -> PriceListBreakSpec:
+    return PriceListBreakSpec(min_qty=row.min_qty, unit_price=row.unit_price)
+
+
+def _product_spec(row: PriceListProductInput) -> PriceListProductSpec:
+    return PriceListProductSpec(
+        product_id=row.product_id,
+        unit_price=row.unit_price,
+        breaks=[_break_spec(break_row) for break_row in row.breaks],
+    )
+
+
+def _range_spec(row: PriceListRangeInput) -> PriceListRangeSpec:
+    return PriceListRangeSpec(
+        valid_from=row.valid_from,
+        valid_to=row.valid_to,
+        products=[_product_spec(product) for product in row.products],
     )
 
 
 # ---------------------------------------------------------------------------
-# Price lists
+# Price lists (general lists and customer price structures)
 # ---------------------------------------------------------------------------
 
 
@@ -106,12 +117,16 @@ def list_price_lists(
     _permission: Annotated[PermissionScope, Depends(require_permission("sales:pricing:view"))],
     search: Annotated[str | None, Query(max_length=100)] = None,
     is_active: Annotated[bool | None, Query()] = None,
+    kind: Annotated[PriceListKind, Query()] = "GENERAL",
+    customer_id: Annotated[uuid.UUID | None, Query()] = None,
 ) -> Page[PriceListOut]:
     rows, total = PriceListService(session).list(
         offset=paging.offset,
         limit=paging.limit,
         search=search,
         is_active=is_active,
+        kind=kind,
+        customer_id=customer_id,
         sort=paging.sort,
         filter=paging.filter,
     )
@@ -133,10 +148,9 @@ def create_price_list(
     price_list = PriceListService(session).create(
         actor=actor.login,
         name=payload.name,
-        valid_from=payload.valid_from,
-        valid_to=payload.valid_to,
+        customer_id=payload.customer_id,
         is_active=payload.is_active,
-        lines=[_line_spec(line) for line in payload.lines],
+        ranges=[_range_spec(price_range) for price_range in payload.ranges],
         request_id=request_id(request),
     )
     result = PriceListOut.model_validate(price_list)
@@ -188,12 +202,10 @@ def update_price_list(
         actor=actor.login,
         price_list_id=price_list_id,
         name=payload.name,
-        valid_from=payload.valid_from if "valid_from" in fields else UNSET,
-        valid_to=payload.valid_to if "valid_to" in fields else UNSET,
         is_active=payload.is_active,
-        lines=(
-            [_line_spec(line) for line in payload.lines]
-            if "lines" in fields and payload.lines is not None
+        ranges=(
+            [_range_spec(price_range) for price_range in payload.ranges]
+            if "ranges" in fields and payload.ranges is not None
             else None
         ),
         request_id=request_id(request),
@@ -231,152 +243,6 @@ def deactivate_price_list(
         request_id=request_id(request),
     )
     result = PriceListOut.model_validate(updated)
-    headers = etag_headers(updated.version)
-    idempotency.complete(status_code=200, body=result.model_dump(mode="json"), headers=headers)
-    session.commit()
-    response.headers.update(headers)
-    return result
-
-
-# ---------------------------------------------------------------------------
-# Customer prices
-# ---------------------------------------------------------------------------
-
-
-@customer_prices_router.get(
-    "", response_model=Page[CustomerPriceOut], summary="List customer prices"
-)
-def list_customer_prices(
-    session: Annotated[Session, Depends(get_db)],
-    paging: Annotated[PaginationParams, Depends(pagination)],
-    _permission: Annotated[PermissionScope, Depends(require_permission("sales:pricing:view"))],
-    search: Annotated[str | None, Query(max_length=100)] = None,
-    is_active: Annotated[bool | None, Query()] = None,
-) -> Page[CustomerPriceOut]:
-    rows, total = CustomerPriceService(session).list(
-        offset=paging.offset,
-        limit=paging.limit,
-        search=search,
-        is_active=is_active,
-        sort=paging.sort,
-        filter=paging.filter,
-    )
-    return _page([CustomerPriceOut.model_validate(row) for row in rows], paging, total)
-
-
-@customer_prices_router.post(
-    "", response_model=CustomerPriceOut, status_code=201, summary="Create a customer price"
-)
-def create_customer_price(
-    payload: CustomerPriceCreateRequest,
-    response: Response,
-    request: Request,
-    session: Annotated[Session, Depends(get_db)],
-    actor: Annotated[ActorContext, Depends(require_authenticated)],
-    _permission: Annotated[PermissionScope, Depends(require_permission("sales:pricing:edit"))],
-    idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
-) -> CustomerPriceOut:
-    row = CustomerPriceService(session).create(
-        actor=actor.login,
-        customer_id=payload.customer_id,
-        product_id=payload.product_id,
-        min_qty=payload.min_qty,
-        unit_price=payload.unit_price,
-        valid_from=payload.valid_from,
-        valid_to=payload.valid_to,
-        is_active=payload.is_active,
-        request_id=request_id(request),
-    )
-    result = CustomerPriceOut.model_validate(row)
-    headers = etag_headers(row.version)
-    idempotency.complete(status_code=201, body=result.model_dump(mode="json"), headers=headers)
-    session.commit()
-    response.headers.update(headers)
-    return result
-
-
-@customer_prices_router.get(
-    "/{customer_price_id}",
-    response_model=CustomerPriceOut,
-    summary="Get one customer price",
-    responses={404: {"description": "Customer price not found."}},
-)
-def get_customer_price(
-    customer_price_id: uuid.UUID,
-    response: Response,
-    session: Annotated[Session, Depends(get_db)],
-    _permission: Annotated[PermissionScope, Depends(require_permission("sales:pricing:view"))],
-) -> CustomerPriceOut:
-    row = CustomerPriceService(session).get(customer_price_id)
-    response.headers.update(etag_headers(row.version))
-    return CustomerPriceOut.model_validate(row)
-
-
-@customer_prices_router.patch(
-    "/{customer_price_id}",
-    response_model=CustomerPriceOut,
-    summary="Update a customer price",
-    responses={404: {"description": "Customer price not found."}},
-)
-def update_customer_price(
-    customer_price_id: uuid.UUID,
-    payload: CustomerPriceUpdateRequest,
-    response: Response,
-    request: Request,
-    session: Annotated[Session, Depends(get_db)],
-    actor: Annotated[ActorContext, Depends(require_authenticated)],
-    _permission: Annotated[PermissionScope, Depends(require_permission("sales:pricing:edit"))],
-    idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
-) -> CustomerPriceOut:
-    service = CustomerPriceService(session)
-    row = service.get(customer_price_id)
-    _require_if_match_when_present(request, row.version)
-    fields = payload.model_fields_set
-    updated = service.update(
-        actor=actor.login,
-        customer_price_id=customer_price_id,
-        customer_id=payload.customer_id,
-        product_id=payload.product_id,
-        min_qty=payload.min_qty,
-        unit_price=payload.unit_price,
-        valid_from=payload.valid_from if "valid_from" in fields else UNSET,
-        valid_to=payload.valid_to if "valid_to" in fields else UNSET,
-        is_active=payload.is_active,
-        request_id=request_id(request),
-    )
-    result = CustomerPriceOut.model_validate(updated)
-    headers = etag_headers(updated.version)
-    idempotency.complete(status_code=200, body=result.model_dump(mode="json"), headers=headers)
-    session.commit()
-    response.headers.update(headers)
-    return result
-
-
-@customer_prices_router.post(
-    "/{customer_price_id}/deactivate",
-    response_model=CustomerPriceOut,
-    summary="Deactivate a customer price",
-    responses={404: {"description": "Customer price not found."}},
-)
-def deactivate_customer_price(
-    customer_price_id: uuid.UUID,
-    response: Response,
-    request: Request,
-    session: Annotated[Session, Depends(get_db)],
-    actor: Annotated[ActorContext, Depends(require_authenticated)],
-    _permission: Annotated[PermissionScope, Depends(require_permission("sales:pricing:edit"))],
-    idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
-    payload: _DeactivateBody | None = None,
-) -> CustomerPriceOut:
-    service = CustomerPriceService(session)
-    row = service.get(customer_price_id)
-    _require_if_match_when_present(request, row.version)
-    updated = service.deactivate(
-        actor=actor.login,
-        customer_price_id=customer_price_id,
-        request_id=request_id(request),
-    )
-    result = CustomerPriceOut.model_validate(updated)
     headers = etag_headers(updated.version)
     idempotency.complete(status_code=200, body=result.model_dump(mode="json"), headers=headers)
     session.commit()
@@ -559,6 +425,11 @@ def preview_pricing(
     header_price_list = None
     if payload.header_price_list_id is not None:
         header_price_list = PriceListService(session).get(payload.header_price_list_id)
+        if header_price_list.customer_id is not None:
+            raise UnprocessableError(
+                "A customer-specific price structure cannot be selected as a header price list.",
+                details={"field": "price_list_id", "reason": "customer_price_list_not_selectable"},
+            )
     resolution = PricingService(session).resolve(
         product,
         customer,
@@ -575,5 +446,5 @@ def preview_pricing(
         source=resolution.source,
         matched_min_qty=resolution.matched_min_qty,
         price_list_id=resolution.price_list_id,
-        customer_price_id=resolution.customer_price_id,
+        price_list_name=resolution.price_list_name,
     )

@@ -4190,59 +4190,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/customer-prices": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List customer prices */
-        get: operations["list_customer_prices_api_v1_customer_prices_get"];
-        put?: never;
-        /** Create a customer price */
-        post: operations["create_customer_price_api_v1_customer_prices_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/customer-prices/{customer_price_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get one customer price */
-        get: operations["get_customer_price_api_v1_customer_prices__customer_price_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Update a customer price */
-        patch: operations["update_customer_price_api_v1_customer_prices__customer_price_id__patch"];
-        trace?: never;
-    };
-    "/api/v1/customer-prices/{customer_price_id}/deactivate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Deactivate a customer price */
-        post: operations["deactivate_customer_price_api_v1_customer_prices__customer_price_id__deactivate_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/discounts": {
         parameters: {
             query?: never;
@@ -8066,112 +8013,6 @@ export interface components {
             updated_at: string;
         };
         /**
-         * CustomerPriceCreateRequest
-         * @description Create a negotiated customer price.
-         */
-        CustomerPriceCreateRequest: {
-            /**
-             * Customer Id
-             * Format: uuid
-             */
-            customer_id: string;
-            /**
-             * Product Id
-             * Format: uuid
-             */
-            product_id: string;
-            /** Min Qty */
-            min_qty: number | string;
-            /** Unit Price */
-            unit_price: number | string;
-            /** Valid From */
-            valid_from?: string | null;
-            /** Valid To */
-            valid_to?: string | null;
-            /**
-             * Is Active
-             * @default true
-             */
-            is_active: boolean;
-        };
-        /**
-         * CustomerPriceOut
-         * @description A negotiated customer price as returned by the API.
-         */
-        CustomerPriceOut: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /**
-             * Customer Id
-             * Format: uuid
-             */
-            customer_id: string;
-            /** Customer Code */
-            customer_code: string | null;
-            /** Customer Name */
-            customer_name: string | null;
-            /**
-             * Product Id
-             * Format: uuid
-             */
-            product_id: string;
-            /** Product Code */
-            product_code: string | null;
-            /** Product Name */
-            product_name: string | null;
-            /** Min Qty */
-            min_qty: string;
-            /** Unit Price */
-            unit_price: string;
-            /** Valid From */
-            valid_from: string | null;
-            /** Valid To */
-            valid_to: string | null;
-            /** Is Active */
-            is_active: boolean;
-            /** Version */
-            version: number;
-            /** Created By */
-            created_by: string;
-            /** Updated By */
-            updated_by: string;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
-        };
-        /**
-         * CustomerPriceUpdateRequest
-         * @description Change editable customer-price fields; omitted fields are unchanged.
-         *
-         *     ``valid_from``/``valid_to`` supplied as null clear the bound.
-         */
-        CustomerPriceUpdateRequest: {
-            /** Customer Id */
-            customer_id?: string | null;
-            /** Product Id */
-            product_id?: string | null;
-            /** Min Qty */
-            min_qty?: number | string | null;
-            /** Unit Price */
-            unit_price?: number | string | null;
-            /** Valid From */
-            valid_from?: string | null;
-            /** Valid To */
-            valid_to?: string | null;
-            /** Is Active */
-            is_active?: boolean | null;
-        };
-        /**
          * CustomerUpdateRequest
          * @description Change an editable customer field; omitted fields are unchanged.
          */
@@ -10910,12 +10751,6 @@ export interface components {
             data: components["schemas"]["CustomerOut"][];
             pagination: components["schemas"]["PageMeta"];
         };
-        /** Page[CustomerPriceOut] */
-        Page_CustomerPriceOut_: {
-            /** Data */
-            data: components["schemas"]["CustomerPriceOut"][];
-            pagination: components["schemas"]["PageMeta"];
-        };
         /** Page[DeterminationRuleOut] */
         Page_DeterminationRuleOut_: {
             /** Data */
@@ -12374,99 +12209,53 @@ export interface components {
             description?: string | null;
         };
         /**
-         * PriceListCreateRequest
-         * @description Create a price list with its quantity-break lines.
+         * PriceListBreakInput
+         * @description One optional quantity break supplied on create or wholesale replace.
          */
-        PriceListCreateRequest: {
-            /** Name */
-            name: string;
-            /** Valid From */
-            valid_from?: string | null;
-            /** Valid To */
-            valid_to?: string | null;
-            /**
-             * Is Active
-             * @default true
-             */
-            is_active: boolean;
-            /** Lines */
-            lines?: components["schemas"]["PriceListLineInput"][];
-        };
-        /**
-         * PriceListLineInput
-         * @description One quantity-break line supplied on create or wholesale replace.
-         */
-        PriceListLineInput: {
-            /**
-             * Product Id
-             * Format: uuid
-             */
-            product_id: string;
+        PriceListBreakInput: {
             /** Min Qty */
             min_qty: number | string;
             /** Unit Price */
             unit_price: number | string;
-            /** Valid From */
-            valid_from?: string | null;
-            /** Valid To */
-            valid_to?: string | null;
-            /**
-             * Is Active
-             * @default true
-             */
-            is_active: boolean;
         };
         /**
-         * PriceListLineOut
-         * @description One quantity-break line of a price list as returned by the API.
+         * PriceListBreakOut
+         * @description One optional quantity break of a product price.
          */
-        PriceListLineOut: {
+        PriceListBreakOut: {
             /**
              * Id
              * Format: uuid
              */
             id: string;
-            /** Line Number */
-            line_number: number;
-            /**
-             * Product Id
-             * Format: uuid
-             */
-            product_id: string;
-            /** Product Code */
-            product_code: string | null;
-            /** Product Name */
-            product_name: string | null;
             /** Min Qty */
             min_qty: string;
             /** Unit Price */
             unit_price: string;
-            /** Valid From */
-            valid_from: string | null;
-            /** Valid To */
-            valid_to: string | null;
-            /** Is Active */
+        };
+        /**
+         * PriceListCreateRequest
+         * @description Create a general price list or a customer-specific price structure.
+         *
+         *     ``name`` is required for general lists and optional for customer
+         *     structures (auto-generated from the customer code when omitted/blank).
+         */
+        PriceListCreateRequest: {
+            /** Name */
+            name?: string | null;
+            /** Customer Id */
+            customer_id?: string | null;
+            /**
+             * Is Active
+             * @default true
+             */
             is_active: boolean;
-            /** Version */
-            version: number;
-            /** Created By */
-            created_by: string;
-            /** Updated By */
-            updated_by: string;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
+            /** Ranges */
+            ranges?: components["schemas"]["PriceListRangeInput"][];
         };
         /**
          * PriceListOut
-         * @description A price list as returned by the API; lines ride along (feature 14).
+         * @description A general price list or customer-specific price structure.
          */
         PriceListOut: {
             /**
@@ -12476,14 +12265,16 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+            /** Customer Id */
+            customer_id: string | null;
+            /** Customer Code */
+            customer_code: string | null;
+            /** Customer Name */
+            customer_name: string | null;
             /** Is Active */
             is_active: boolean;
-            /** Valid From */
-            valid_from: string | null;
-            /** Valid To */
-            valid_to: string | null;
-            /** Lines */
-            lines: components["schemas"]["PriceListLineOut"][];
+            /** Ranges */
+            ranges: components["schemas"]["PriceListRangeOut"][];
             /** Version */
             version: number;
             /** Created By */
@@ -12502,24 +12293,90 @@ export interface components {
             updated_at: string;
         };
         /**
-         * PriceListUpdateRequest
-         * @description Change editable price-list fields; omitted fields are unchanged.
-         *
-         *     ``lines`` omitted means unchanged; supplied (even empty) replaces the
-         *     lines wholesale. ``valid_from``/``valid_to`` supplied as null clear the
-         *     bound (unbounded).
+         * PriceListProductInput
+         * @description One product supplied in a price-list range.
          */
-        PriceListUpdateRequest: {
-            /** Name */
-            name?: string | null;
+        PriceListProductInput: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Unit Price */
+            unit_price: number | string;
+            /** Breaks */
+            breaks?: components["schemas"]["PriceListBreakInput"][];
+        };
+        /**
+         * PriceListProductOut
+         * @description One product in a price-list range with its base price and breaks.
+         */
+        PriceListProductOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Product Code */
+            product_code: string | null;
+            /** Product Name */
+            product_name: string | null;
+            /** Product Rrp */
+            product_rrp: string | null;
+            /** Unit Price */
+            unit_price: string;
+            /** Breaks */
+            breaks: components["schemas"]["PriceListBreakOut"][];
+        };
+        /**
+         * PriceListRangeInput
+         * @description One effective date range supplied on create or range replacement.
+         */
+        PriceListRangeInput: {
             /** Valid From */
             valid_from?: string | null;
             /** Valid To */
             valid_to?: string | null;
+            /** Products */
+            products?: components["schemas"]["PriceListProductInput"][];
+        };
+        /**
+         * PriceListRangeOut
+         * @description One effective date range of a price list with its products.
+         */
+        PriceListRangeOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Valid From */
+            valid_from: string | null;
+            /** Valid To */
+            valid_to: string | null;
+            /** Products */
+            products: components["schemas"]["PriceListProductOut"][];
+        };
+        /**
+         * PriceListUpdateRequest
+         * @description Change editable price-list fields; omitted fields are unchanged.
+         *
+         *     ``ranges`` omitted means unchanged; supplied (even empty) replaces the
+         *     ranges tree wholesale. ``customer_id`` is immutable and rejected as an
+         *     unknown field.
+         */
+        PriceListUpdateRequest: {
+            /** Name */
+            name?: string | null;
             /** Is Active */
             is_active?: boolean | null;
-            /** Lines */
-            lines?: components["schemas"]["PriceListLineInput"][] | null;
+            /** Ranges */
+            ranges?: components["schemas"]["PriceListRangeInput"][] | null;
         };
         /**
          * PricingPreviewOut
@@ -12541,8 +12398,8 @@ export interface components {
             matched_min_qty: string | null;
             /** Price List Id */
             price_list_id: string | null;
-            /** Customer Price Id */
-            customer_price_id: string | null;
+            /** Price List Name */
+            price_list_name: string | null;
         };
         /**
          * PricingPreviewRequest
@@ -31747,6 +31604,8 @@ export interface operations {
             query?: {
                 search?: string | null;
                 is_active?: boolean | null;
+                kind?: "GENERAL" | "CUSTOMER" | "ALL";
+                customer_id?: string | null;
                 page?: number;
                 page_size?: number;
                 sort?: string | null;
@@ -31916,197 +31775,6 @@ export interface operations {
                 };
             };
             /** @description Price list not found. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_customer_prices_api_v1_customer_prices_get: {
-        parameters: {
-            query?: {
-                search?: string | null;
-                is_active?: boolean | null;
-                page?: number;
-                page_size?: number;
-                sort?: string | null;
-                filter?: string | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Page_CustomerPriceOut_"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_customer_price_api_v1_customer_prices_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CustomerPriceCreateRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CustomerPriceOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_customer_price_api_v1_customer_prices__customer_price_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                customer_price_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CustomerPriceOut"];
-                };
-            };
-            /** @description Customer price not found. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_customer_price_api_v1_customer_prices__customer_price_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                customer_price_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CustomerPriceUpdateRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CustomerPriceOut"];
-                };
-            };
-            /** @description Customer price not found. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    deactivate_customer_price_api_v1_customer_prices__customer_price_id__deactivate_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                customer_price_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["_DeactivateBody"] | null;
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CustomerPriceOut"];
-                };
-            };
-            /** @description Customer price not found. */
             404: {
                 headers: {
                     [name: string]: unknown;

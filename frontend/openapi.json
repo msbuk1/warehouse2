@@ -21003,6 +21003,38 @@
             }
           },
           {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "GENERAL",
+                "CUSTOMER",
+                "ALL"
+              ],
+              "type": "string",
+              "default": "GENERAL",
+              "title": "Kind"
+            }
+          },
+          {
+            "name": "customer_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Customer Id"
+            }
+          },
+          {
             "name": "page",
             "in": "query",
             "required": false,
@@ -21270,329 +21302,6 @@
           },
           "404": {
             "description": "Price list not found."
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/customer-prices": {
-      "get": {
-        "tags": [
-          "pricing"
-        ],
-        "summary": "List customer prices",
-        "operationId": "list_customer_prices_api_v1_customer_prices_get",
-        "parameters": [
-          {
-            "name": "search",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "maxLength": 100
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Search"
-            }
-          },
-          {
-            "name": "is_active",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "boolean"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Is Active"
-            }
-          },
-          {
-            "name": "page",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "default": 1,
-              "title": "Page"
-            }
-          },
-          {
-            "name": "page_size",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "maximum": 100,
-              "minimum": 1,
-              "default": 50,
-              "title": "Page Size"
-            }
-          },
-          {
-            "name": "sort",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Sort"
-            }
-          },
-          {
-            "name": "filter",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Filter"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Page_CustomerPriceOut_"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "tags": [
-          "pricing"
-        ],
-        "summary": "Create a customer price",
-        "operationId": "create_customer_price_api_v1_customer_prices_post",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CustomerPriceCreateRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CustomerPriceOut"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/customer-prices/{customer_price_id}": {
-      "get": {
-        "tags": [
-          "pricing"
-        ],
-        "summary": "Get one customer price",
-        "operationId": "get_customer_price_api_v1_customer_prices__customer_price_id__get",
-        "parameters": [
-          {
-            "name": "customer_price_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Customer Price Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CustomerPriceOut"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Customer price not found."
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      },
-      "patch": {
-        "tags": [
-          "pricing"
-        ],
-        "summary": "Update a customer price",
-        "operationId": "update_customer_price_api_v1_customer_prices__customer_price_id__patch",
-        "parameters": [
-          {
-            "name": "customer_price_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Customer Price Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CustomerPriceUpdateRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CustomerPriceOut"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Customer price not found."
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/customer-prices/{customer_price_id}/deactivate": {
-      "post": {
-        "tags": [
-          "pricing"
-        ],
-        "summary": "Deactivate a customer price",
-        "operationId": "deactivate_customer_price_api_v1_customer_prices__customer_price_id__deactivate_post",
-        "parameters": [
-          {
-            "name": "customer_price_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Customer Price Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "anyOf": [
-                  {
-                    "$ref": "#/components/schemas/_DeactivateBody"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "title": "Payload"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CustomerPriceOut"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Customer price not found."
           },
           "422": {
             "description": "Validation Error",
@@ -35466,321 +35175,6 @@
         "title": "CustomerOut",
         "description": "A customer as returned by the API; bank data is masked or absent."
       },
-      "CustomerPriceCreateRequest": {
-        "properties": {
-          "customer_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Customer Id"
-          },
-          "product_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Product Id"
-          },
-          "min_qty": {
-            "anyOf": [
-              {
-                "type": "number",
-                "exclusiveMinimum": 0.0
-              },
-              {
-                "type": "string"
-              }
-            ],
-            "title": "Min Qty"
-          },
-          "unit_price": {
-            "anyOf": [
-              {
-                "type": "number",
-                "minimum": 0.0
-              },
-              {
-                "type": "string"
-              }
-            ],
-            "title": "Unit Price"
-          },
-          "valid_from": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Valid From"
-          },
-          "valid_to": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Valid To"
-          },
-          "is_active": {
-            "type": "boolean",
-            "title": "Is Active",
-            "default": true
-          }
-        },
-        "type": "object",
-        "required": [
-          "customer_id",
-          "product_id",
-          "min_qty",
-          "unit_price"
-        ],
-        "title": "CustomerPriceCreateRequest",
-        "description": "Create a negotiated customer price."
-      },
-      "CustomerPriceOut": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Id"
-          },
-          "customer_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Customer Id"
-          },
-          "customer_code": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Customer Code"
-          },
-          "customer_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Customer Name"
-          },
-          "product_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Product Id"
-          },
-          "product_code": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Product Code"
-          },
-          "product_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Product Name"
-          },
-          "min_qty": {
-            "type": "string",
-            "title": "Min Qty"
-          },
-          "unit_price": {
-            "type": "string",
-            "title": "Unit Price"
-          },
-          "valid_from": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Valid From"
-          },
-          "valid_to": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Valid To"
-          },
-          "is_active": {
-            "type": "boolean",
-            "title": "Is Active"
-          },
-          "version": {
-            "type": "integer",
-            "title": "Version"
-          },
-          "created_by": {
-            "type": "string",
-            "title": "Created By"
-          },
-          "updated_by": {
-            "type": "string",
-            "title": "Updated By"
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Created At"
-          },
-          "updated_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Updated At"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "customer_id",
-          "customer_code",
-          "customer_name",
-          "product_id",
-          "product_code",
-          "product_name",
-          "min_qty",
-          "unit_price",
-          "valid_from",
-          "valid_to",
-          "is_active",
-          "version",
-          "created_by",
-          "updated_by",
-          "created_at",
-          "updated_at"
-        ],
-        "title": "CustomerPriceOut",
-        "description": "A negotiated customer price as returned by the API."
-      },
-      "CustomerPriceUpdateRequest": {
-        "properties": {
-          "customer_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Customer Id"
-          },
-          "product_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Product Id"
-          },
-          "min_qty": {
-            "anyOf": [
-              {
-                "type": "number",
-                "exclusiveMinimum": 0.0
-              },
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Min Qty"
-          },
-          "unit_price": {
-            "anyOf": [
-              {
-                "type": "number",
-                "minimum": 0.0
-              },
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Unit Price"
-          },
-          "valid_from": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Valid From"
-          },
-          "valid_to": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Valid To"
-          },
-          "is_active": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Is Active"
-          }
-        },
-        "type": "object",
-        "title": "CustomerPriceUpdateRequest",
-        "description": "Change editable customer-price fields; omitted fields are unchanged.\n\n``valid_from``/``valid_to`` supplied as null clear the bound."
-      },
       "CustomerUpdateRequest": {
         "properties": {
           "code": {
@@ -43561,26 +42955,6 @@
         ],
         "title": "Page[CustomerOut]"
       },
-      "Page_CustomerPriceOut_": {
-        "properties": {
-          "data": {
-            "items": {
-              "$ref": "#/components/schemas/CustomerPriceOut"
-            },
-            "type": "array",
-            "title": "Data"
-          },
-          "pagination": {
-            "$ref": "#/components/schemas/PageMeta"
-          }
-        },
-        "type": "object",
-        "required": [
-          "data",
-          "pagination"
-        ],
-        "title": "Page[CustomerPriceOut]"
-      },
       "Page_DeterminationRuleOut_": {
         "properties": {
           "data": {
@@ -47572,70 +46946,13 @@
         "title": "PostChargeRequest",
         "description": "Post a bank charge/interest journal for one unmatched bank line."
       },
-      "PriceListCreateRequest": {
+      "PriceListBreakInput": {
         "properties": {
-          "name": {
-            "type": "string",
-            "maxLength": 200,
-            "minLength": 1,
-            "title": "Name"
-          },
-          "valid_from": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Valid From"
-          },
-          "valid_to": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Valid To"
-          },
-          "is_active": {
-            "type": "boolean",
-            "title": "Is Active",
-            "default": true
-          },
-          "lines": {
-            "items": {
-              "$ref": "#/components/schemas/PriceListLineInput"
-            },
-            "type": "array",
-            "title": "Lines"
-          }
-        },
-        "type": "object",
-        "required": [
-          "name"
-        ],
-        "title": "PriceListCreateRequest",
-        "description": "Create a price list with its quantity-break lines."
-      },
-      "PriceListLineInput": {
-        "properties": {
-          "product_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Product Id"
-          },
           "min_qty": {
             "anyOf": [
               {
                 "type": "number",
-                "exclusiveMinimum": 0.0
+                "exclusiveMinimum": 1.0
               },
               {
                 "type": "string"
@@ -47654,83 +46971,23 @@
               }
             ],
             "title": "Unit Price"
-          },
-          "valid_from": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Valid From"
-          },
-          "valid_to": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Valid To"
-          },
-          "is_active": {
-            "type": "boolean",
-            "title": "Is Active",
-            "default": true
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "required": [
-          "product_id",
           "min_qty",
           "unit_price"
         ],
-        "title": "PriceListLineInput",
-        "description": "One quantity-break line supplied on create or wholesale replace."
+        "title": "PriceListBreakInput",
+        "description": "One optional quantity break supplied on create or wholesale replace."
       },
-      "PriceListLineOut": {
+      "PriceListBreakOut": {
         "properties": {
           "id": {
             "type": "string",
             "format": "uuid",
             "title": "Id"
-          },
-          "line_number": {
-            "type": "integer",
-            "title": "Line Number"
-          },
-          "product_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Product Id"
-          },
-          "product_code": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Product Code"
-          },
-          "product_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Product Name"
           },
           "min_qty": {
             "type": "string",
@@ -47739,78 +46996,60 @@
           "unit_price": {
             "type": "string",
             "title": "Unit Price"
-          },
-          "valid_from": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Valid From"
-          },
-          "valid_to": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Valid To"
-          },
-          "is_active": {
-            "type": "boolean",
-            "title": "Is Active"
-          },
-          "version": {
-            "type": "integer",
-            "title": "Version"
-          },
-          "created_by": {
-            "type": "string",
-            "title": "Created By"
-          },
-          "updated_by": {
-            "type": "string",
-            "title": "Updated By"
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Created At"
-          },
-          "updated_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Updated At"
           }
         },
         "type": "object",
         "required": [
           "id",
-          "line_number",
-          "product_id",
-          "product_code",
-          "product_name",
           "min_qty",
-          "unit_price",
-          "valid_from",
-          "valid_to",
-          "is_active",
-          "version",
-          "created_by",
-          "updated_by",
-          "created_at",
-          "updated_at"
+          "unit_price"
         ],
-        "title": "PriceListLineOut",
-        "description": "One quantity-break line of a price list as returned by the API."
+        "title": "PriceListBreakOut",
+        "description": "One optional quantity break of a product price."
+      },
+      "PriceListCreateRequest": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "customer_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Id"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "default": true
+          },
+          "ranges": {
+            "items": {
+              "$ref": "#/components/schemas/PriceListRangeInput"
+            },
+            "type": "array",
+            "title": "Ranges"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "PriceListCreateRequest",
+        "description": "Create a general price list or a customer-specific price structure.\n\n``name`` is required for general lists and optional for customer\nstructures (auto-generated from the customer code when omitted/blank)."
       },
       "PriceListOut": {
         "properties": {
@@ -47823,40 +47062,50 @@
             "type": "string",
             "title": "Name"
           },
+          "customer_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Id"
+          },
+          "customer_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Code"
+          },
+          "customer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Name"
+          },
           "is_active": {
             "type": "boolean",
             "title": "Is Active"
           },
-          "valid_from": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Valid From"
-          },
-          "valid_to": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Valid To"
-          },
-          "lines": {
+          "ranges": {
             "items": {
-              "$ref": "#/components/schemas/PriceListLineOut"
+              "$ref": "#/components/schemas/PriceListRangeOut"
             },
             "type": "array",
-            "title": "Lines"
+            "title": "Ranges"
           },
           "version": {
             "type": "integer",
@@ -47885,10 +47134,11 @@
         "required": [
           "id",
           "name",
+          "customer_id",
+          "customer_code",
+          "customer_name",
           "is_active",
-          "valid_from",
-          "valid_to",
-          "lines",
+          "ranges",
           "version",
           "created_by",
           "updated_by",
@@ -47896,22 +47146,159 @@
           "updated_at"
         ],
         "title": "PriceListOut",
-        "description": "A price list as returned by the API; lines ride along (feature 14)."
+        "description": "A general price list or customer-specific price structure."
       },
-      "PriceListUpdateRequest": {
+      "PriceListProductInput": {
         "properties": {
-          "name": {
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "unit_price": {
             "anyOf": [
               {
-                "type": "string",
-                "maxLength": 200,
-                "minLength": 1
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Unit Price"
+          },
+          "breaks": {
+            "items": {
+              "$ref": "#/components/schemas/PriceListBreakInput"
+            },
+            "type": "array",
+            "title": "Breaks"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "product_id",
+          "unit_price"
+        ],
+        "title": "PriceListProductInput",
+        "description": "One product supplied in a price-list range."
+      },
+      "PriceListProductOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "product_code": {
+            "anyOf": [
+              {
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Name"
+            "title": "Product Code"
+          },
+          "product_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Name"
+          },
+          "product_rrp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Rrp"
+          },
+          "unit_price": {
+            "type": "string",
+            "title": "Unit Price"
+          },
+          "breaks": {
+            "items": {
+              "$ref": "#/components/schemas/PriceListBreakOut"
+            },
+            "type": "array",
+            "title": "Breaks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "product_id",
+          "product_code",
+          "product_name",
+          "product_rrp",
+          "unit_price",
+          "breaks"
+        ],
+        "title": "PriceListProductOut",
+        "description": "One product in a price-list range with its base price and breaks."
+      },
+      "PriceListRangeInput": {
+        "properties": {
+          "valid_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid From"
+          },
+          "valid_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid To"
+          },
+          "products": {
+            "items": {
+              "$ref": "#/components/schemas/PriceListProductInput"
+            },
+            "type": "array",
+            "title": "Products"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "PriceListRangeInput",
+        "description": "One effective date range supplied on create or range replacement."
+      },
+      "PriceListRangeOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
           },
           "valid_from": {
             "anyOf": [
@@ -47937,6 +47324,38 @@
             ],
             "title": "Valid To"
           },
+          "products": {
+            "items": {
+              "$ref": "#/components/schemas/PriceListProductOut"
+            },
+            "type": "array",
+            "title": "Products"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "valid_from",
+          "valid_to",
+          "products"
+        ],
+        "title": "PriceListRangeOut",
+        "description": "One effective date range of a price list with its products."
+      },
+      "PriceListUpdateRequest": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
           "is_active": {
             "anyOf": [
               {
@@ -47948,11 +47367,11 @@
             ],
             "title": "Is Active"
           },
-          "lines": {
+          "ranges": {
             "anyOf": [
               {
                 "items": {
-                  "$ref": "#/components/schemas/PriceListLineInput"
+                  "$ref": "#/components/schemas/PriceListRangeInput"
                 },
                 "type": "array"
               },
@@ -47960,12 +47379,13 @@
                 "type": "null"
               }
             ],
-            "title": "Lines"
+            "title": "Ranges"
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "title": "PriceListUpdateRequest",
-        "description": "Change editable price-list fields; omitted fields are unchanged.\n\n``lines`` omitted means unchanged; supplied (even empty) replaces the\nlines wholesale. ``valid_from``/``valid_to`` supplied as null clear the\nbound (unbounded)."
+        "description": "Change editable price-list fields; omitted fields are unchanged.\n\n``ranges`` omitted means unchanged; supplied (even empty) replaces the\nranges tree wholesale. ``customer_id`` is immutable and rejected as an\nunknown field."
       },
       "PricingPreviewOut": {
         "properties": {
@@ -48015,17 +47435,16 @@
             ],
             "title": "Price List Id"
           },
-          "customer_price_id": {
+          "price_list_name": {
             "anyOf": [
               {
-                "type": "string",
-                "format": "uuid"
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Customer Price Id"
+            "title": "Price List Name"
           }
         },
         "type": "object",
@@ -48036,7 +47455,7 @@
           "source",
           "matched_min_qty",
           "price_list_id",
-          "customer_price_id"
+          "price_list_name"
         ],
         "title": "PricingPreviewOut",
         "description": "The resolved price, discount and line total as decimal strings."

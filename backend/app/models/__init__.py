@@ -107,10 +107,11 @@ if TYPE_CHECKING:
         SalesOrderLine,
     )
     from app.domains.sales.pricing.models import (
-        CustomerPrice,
         Discount,
         PriceList,
-        PriceListLine,
+        PriceListBreak,
+        PriceListProduct,
+        PriceListRange,
     )
     from app.domains.warehouse.models import Location, ProductWarehouse, Warehouse
     from app.models.base import Base, MasterDataMixin, TimestampMixin
@@ -130,7 +131,6 @@ __all__ = [
     "Customer",
     "CustomerBankDetails",
     "CustomerGroup",
-    "CustomerPrice",
     "Dimension",
     "DimensionDefault",
     "DimensionValue",
@@ -162,7 +162,9 @@ __all__ = [
     "PaymentTerm",
     "Permission",
     "PriceList",
-    "PriceListLine",
+    "PriceListBreak",
+    "PriceListProduct",
+    "PriceListRange",
     "Product",
     "ProductBarcode",
     "ProductCategory",
@@ -221,7 +223,9 @@ _CATALOG_EXPORTS = frozenset(
 
 _WAREHOUSE_EXPORTS = frozenset({"Location", "ProductWarehouse", "Warehouse"})
 
-_PRICING_EXPORTS = frozenset({"CustomerPrice", "Discount", "PriceList", "PriceListLine"})
+_PRICING_EXPORTS = frozenset(
+    {"Discount", "PriceList", "PriceListBreak", "PriceListProduct", "PriceListRange"}
+)
 
 _SALES_ORDER_EXPORTS = frozenset({"SalesOrder", "SalesOrderCharge", "SalesOrderLine"})
 

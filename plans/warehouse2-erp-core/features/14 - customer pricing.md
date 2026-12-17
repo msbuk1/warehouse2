@@ -39,3 +39,13 @@
 - [x] Every caller uses the same pricing service; no second resolution path exists.
 - [x] The price preview shows the resolved source and break.
 - [x] Quality gates pass, including the migration round trip.
+
+## Implementation note (2026-12-17)
+
+Feature 31 supersedes the flat `PriceList`/`PriceListLine` and standalone
+`CustomerPrice` tables with one `price_list -> price_list_range ->
+price_list_product -> price_list_break` hierarchy (customer-scoped root when
+`customer_id` is set). The single `PricingService` resolution chain keeps the
+rule order: line override, customer-specific structure, header general list,
+group default general list, then product RRP. See feature 31 for the hierarchy
+contract, migration `20261217_0048`, and tests.

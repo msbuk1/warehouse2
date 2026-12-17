@@ -93,7 +93,6 @@ from app.domains.sales.invoices.routes import router as sales_invoices_router
 from app.domains.sales.orders.routes import customers_router as sales_customers_router
 from app.domains.sales.orders.routes import router as sales_orders_router
 from app.domains.sales.pricing.routes import (
-    customer_prices_router,
     discounts_router,
     price_lists_router,
     pricing_router,
@@ -162,7 +161,6 @@ router.include_router(bank_transactions_router)
 router.include_router(purchase_returns_router)
 router.include_router(supplier_performance_router)
 router.include_router(price_lists_router)
-router.include_router(customer_prices_router)
 router.include_router(discounts_router)
 router.include_router(pricing_router)
 router.include_router(orders_bulk_router)

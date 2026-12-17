@@ -456,8 +456,7 @@ Convert customer demand into priced, allocated, fulfilled, shipped, invoiced and
 | Entity | Purpose |
 |---|---|
 | `Customer` / `CustomerGroup` | Buyer, payment terms, credit limit, group default price list |
-| `PriceList` / `PriceListLine` | Named price book with validity and quantity breaks |
-| `CustomerPrice` | Negotiated customer-product price with quantity breaks and validity |
+| `PriceList` / `PriceListRange` / `PriceListProduct` / `PriceListBreak` | Unified price hierarchy: general list or customer-specific structure (one per customer), effective date ranges, product base price (min qty 1) and quantity breaks |
 | `Discount` | Product/type/category percentage discount with validity |
 | `SalesOrder` / `SalesOrderLine` | Customer demand and snapshotted pricing/tax |
 | `StockAllocation` / `AllocationLine` | Reservation of specific stock/lot/location for an SO line |
@@ -495,10 +494,10 @@ flowchart LR
 
 | ID | Rule | Tag |
 |---|---|---|
-| O2C-07 | Price resolution order is strict: (1) line override, (2) customer price, (3) order-header price list, (4) customer group’s default price list, (5) product retail price. First match wins. | `POL` `DECISION` |
-| O2C-08 | A customer price beats any price list; a header price list replaces the group default for that order. | `POL` |
-| O2C-09 | Quantity breaks use the line with the highest `min_qty` that is ≤ the order quantity. Ties are resolved by the most specific scope, then latest validity start. | `CALC` |
-| O2C-10 | Price lists, customer prices and discounts are active only when `active = true` and the order date falls within `valid_from`/`valid_to`; null dates mean unbounded. | `INV` |
+| O2C-07 | Price resolution order is strict: (1) line override, (2) customer-specific price structure, (3) order-header general price list, (4) customer group’s default general price list, (5) product retail price. First match wins. | `POL` `DECISION` |
+| O2C-08 | A customer-specific price structure beats any general price list; a header price list replaces the group default for that order. Customer structures are unique per customer and never selectable as a header or group default. | `POL` |
+| O2C-09 | Quantity breaks use the entry with the highest `min_qty` that is ≤ the order quantity; the product base price covers min qty 1 and breaks require `min_qty > 1`. A quantity below 1 matches nothing. | `CALC` |
+| O2C-10 | Price lists, customer structures and discounts are active only when `active = true`; a price list applies only when the order/document date falls within one of its non-overlapping effective ranges (`valid_from`/`valid_to`, null bounds unbounded). | `INV` |
 | O2C-11 | Changing the header price list on an existing order prompts “reprice existing lines?”. Only lines without a manual override are repriced. | `PROC` |
 | O2C-12 | A manual line price or discount is sticky; auto-reprice never changes it. Overrides are audited. | `INV` |
 | O2C-13 | Discount resolution collects active product-, type- and category-level discounts and applies the **highest** percentage; discounts do not stack. | `CALC` |

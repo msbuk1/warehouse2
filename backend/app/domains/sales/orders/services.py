@@ -1779,6 +1779,15 @@ class SalesOrderService:
                 self._with_hint("Price list does not exist.", hint),
                 details={"field": "price_list_id"},
             )
+        if price_list.customer_id is not None:
+            raise UnprocessableError(
+                self._with_hint(
+                    "A customer-specific price structure cannot be selected as a "
+                    "header price list.",
+                    hint,
+                ),
+                details={"field": "price_list_id", "reason": "customer_price_list_not_selectable"},
+            )
         if strict and not price_list.is_active:
             raise UnprocessableError(
                 self._with_hint(

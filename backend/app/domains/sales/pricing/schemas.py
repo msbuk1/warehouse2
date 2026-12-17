@@ -1,9 +1,8 @@
-"""Pydantic request and response models for pricing endpoints (feature 14).
+"""Pydantic request and response models for pricing endpoints (feature 14/31).
 
-The frontend contract (``frontend/src/features/pricing/api.ts``) carries
-amounts and quantities as decimal strings end to end, never floats.
-Inputs therefore accept decimal strings (Pydantic parses them to
-``Decimal``) and outputs serialize ``Decimal`` values back to strings
+The frontend contract carries amounts and quantities as decimal strings end to
+end, never floats. Inputs therefore accept decimal strings (Pydantic parses
+them to ``Decimal``) and outputs serialize ``Decimal`` values back to strings
 with :data:`DecimalString`. Dates are ``YYYY-MM-DD`` or null (unbounded).
 """
 
@@ -24,6 +23,7 @@ PricingSource = Literal[
     "RETAIL_PRICE",
 ]
 DiscountScopeType = Literal["PRODUCT", "TYPE", "CATEGORY"]
+PriceListKind = Literal["GENERAL", "CUSTOMER", "ALL"]
 
 
 def _decimal_to_string(value: Decimal) -> str:
@@ -35,39 +35,53 @@ DecimalString = Annotated[
 ]
 
 
-class PriceListLineOut(BaseModel):
-    """One quantity-break line of a price list as returned by the API."""
+class PriceListBreakOut(BaseModel):
+    """One optional quantity break of a product price."""
 
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID
-    line_number: int
+    min_qty: DecimalString
+    unit_price: DecimalString
+
+
+class PriceListProductOut(BaseModel):
+    """One product in a price-list range with its base price and breaks."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
     product_id: uuid.UUID
     product_code: str | None
     product_name: str | None
-    min_qty: DecimalString
+    product_rrp: DecimalString | None
     unit_price: DecimalString
+    breaks: list[PriceListBreakOut]
+
+
+class PriceListRangeOut(BaseModel):
+    """One effective date range of a price list with its products."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
     valid_from: date | None
     valid_to: date | None
-    is_active: bool
-    version: int
-    created_by: str
-    updated_by: str
-    created_at: datetime
-    updated_at: datetime
+    products: list[PriceListProductOut]
 
 
 class PriceListOut(BaseModel):
-    """A price list as returned by the API; lines ride along (feature 14)."""
+    """A general price list or customer-specific price structure."""
 
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID
     name: str
+    customer_id: uuid.UUID | None
+    customer_code: str | None
+    customer_name: str | None
     is_active: bool
-    valid_from: date | None
-    valid_to: date | None
-    lines: list[PriceListLineOut]
+    ranges: list[PriceListRangeOut]
     version: int
     created_by: str
     updated_by: str
@@ -75,91 +89,63 @@ class PriceListOut(BaseModel):
     updated_at: datetime
 
 
-class PriceListLineInput(BaseModel):
-    """One quantity-break line supplied on create or wholesale replace."""
+class PriceListBreakInput(BaseModel):
+    """One optional quantity break supplied on create or wholesale replace."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    min_qty: Decimal = Field(gt=1)
+    unit_price: Decimal = Field(ge=0)
+
+
+class PriceListProductInput(BaseModel):
+    """One product supplied in a price-list range."""
+
+    model_config = ConfigDict(extra="forbid")
 
     product_id: uuid.UUID
-    min_qty: Decimal = Field(gt=0)
     unit_price: Decimal = Field(ge=0)
+    breaks: list[PriceListBreakInput] = Field(default_factory=list)
+
+
+class PriceListRangeInput(BaseModel):
+    """One effective date range supplied on create or range replacement."""
+
+    model_config = ConfigDict(extra="forbid")
+
     valid_from: date | None = None
     valid_to: date | None = None
-    is_active: bool = True
+    products: list[PriceListProductInput] = Field(default_factory=list)
 
 
 class PriceListCreateRequest(BaseModel):
-    """Create a price list with its quantity-break lines."""
+    """Create a general price list or a customer-specific price structure.
 
-    name: str = Field(min_length=1, max_length=200)
-    valid_from: date | None = None
-    valid_to: date | None = None
+    ``name`` is required for general lists and optional for customer
+    structures (auto-generated from the customer code when omitted/blank).
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str | None = Field(default=None, max_length=200)
+    customer_id: uuid.UUID | None = None
     is_active: bool = True
-    lines: list[PriceListLineInput] = Field(default_factory=list)
+    ranges: list[PriceListRangeInput] = Field(default_factory=list)
 
 
 class PriceListUpdateRequest(BaseModel):
     """Change editable price-list fields; omitted fields are unchanged.
 
-    ``lines`` omitted means unchanged; supplied (even empty) replaces the
-    lines wholesale. ``valid_from``/``valid_to`` supplied as null clear the
-    bound (unbounded).
+    ``ranges`` omitted means unchanged; supplied (even empty) replaces the
+    ranges tree wholesale. ``customer_id`` is immutable and rejected as an
+    unknown field.
     """
 
-    name: str | None = Field(default=None, min_length=1, max_length=200)
-    valid_from: date | None = None
-    valid_to: date | None = None
+    model_config = ConfigDict(extra="forbid")
+
+    name: str | None = Field(default=None, max_length=200)
     is_active: bool | None = None
-    lines: list[PriceListLineInput] | None = None
-
-
-class CustomerPriceOut(BaseModel):
-    """A negotiated customer price as returned by the API."""
-
-    model_config = ConfigDict(from_attributes=True)
-
-    id: uuid.UUID
-    customer_id: uuid.UUID
-    customer_code: str | None
-    customer_name: str | None
-    product_id: uuid.UUID
-    product_code: str | None
-    product_name: str | None
-    min_qty: DecimalString
-    unit_price: DecimalString
-    valid_from: date | None
-    valid_to: date | None
-    is_active: bool
-    version: int
-    created_by: str
-    updated_by: str
-    created_at: datetime
-    updated_at: datetime
-
-
-class CustomerPriceCreateRequest(BaseModel):
-    """Create a negotiated customer price."""
-
-    customer_id: uuid.UUID
-    product_id: uuid.UUID
-    min_qty: Decimal = Field(gt=0)
-    unit_price: Decimal = Field(ge=0)
-    valid_from: date | None = None
-    valid_to: date | None = None
-    is_active: bool = True
-
-
-class CustomerPriceUpdateRequest(BaseModel):
-    """Change editable customer-price fields; omitted fields are unchanged.
-
-    ``valid_from``/``valid_to`` supplied as null clear the bound.
-    """
-
-    customer_id: uuid.UUID | None = None
-    product_id: uuid.UUID | None = None
-    min_qty: Decimal | None = Field(default=None, gt=0)
-    unit_price: Decimal | None = Field(default=None, ge=0)
-    valid_from: date | None = None
-    valid_to: date | None = None
-    is_active: bool | None = None
+    ranges: list[PriceListRangeInput] | None = None
 
 
 class DiscountOut(BaseModel):
@@ -243,4 +229,4 @@ class PricingPreviewOut(BaseModel):
     source: PricingSource
     matched_min_qty: DecimalString | None
     price_list_id: uuid.UUID | None
-    customer_price_id: uuid.UUID | None
+    price_list_name: str | None

@@ -1,19 +1,21 @@
-"""Pricing use cases (feature 14, O2C-07..15, ADR-0026).
+"""Pricing use cases (feature 14/31, O2C-07..15, ADR-0026).
 
 Routes call these services; nothing else writes the pricing tables.
-``PricingService`` is the single resolution entry point (O2C-15): the
-preview endpoint and order entry (feature 15) both resolve through
-``resolve``/``resolve_discount`` here, so no caller re-implements the
-strict chain O2C-07 — (1) line override, (2) customer price, (3) header
-price list, (4) group default list, (5) retail price. Quantity breaks
-use the highest ``min_qty`` <= the supplied quantity, ties by latest
-validity start (O2C-09); the supplied quantity is the sales-UoM quantity
-(O2C-38) — conversion from stock quantity happens in order entry, this
-service treats the quantity abstractly. Validity is read against the
-document date, null bounds unbounded (O2C-10). ``mark_override`` applies
-a manual line override and audits it when given an audit service
-(O2C-12); ``reprice_lines`` is pure and audits nothing (the order-entry
-caller owns that audit).
+``PricingService`` is the single resolution entry point (O2C-15): the preview
+endpoint and order entry (feature 15) both resolve through ``resolve``/
+``resolve_discount`` here, so no caller re-implements the strict chain O2C-07 —
+(1) line override, (2) customer-specific price structure, (3) header price
+list, (4) group default list, (5) retail price. Price lists and customer prices
+share one hierarchy: ``PriceList -> PriceListRange -> PriceListProduct ->
+PriceListBreak``. Effective dates live only on the range and are read against
+the document date, null bounds unbounded (O2C-10). Quantity breaks use the
+highest ``min_qty`` <= the supplied quantity (O2C-09); the base product price
+acts as min_qty 1 and a quantity below 1 matches nothing. The supplied quantity
+is the sales-UoM quantity (O2C-38) — conversion from stock quantity happens in
+order entry, this service treats the quantity abstractly. ``mark_override``
+applies a manual line override and audits it when given an audit service
+(O2C-12); ``reprice_lines`` is pure and audits nothing (the order-entry caller
+owns that audit).
 """
 
 from __future__ import annotations
@@ -39,26 +41,43 @@ from app.domains.platform.money import MoneyError, as_decimal, line_net, to_mone
 from app.domains.platform.quantity import QUANTITY_QUANTUM
 from app.domains.sales.pricing.models import (
     DISCOUNT_SCOPE_TYPES,
-    CustomerPrice,
     Discount,
     PriceList,
-    PriceListLine,
+    PriceListBreak,
+    PriceListProduct,
+    PriceListRange,
 )
 from app.domains.sales.pricing.schemas import PricingSource
 
 ZERO = Decimal("0")
+ONE = Decimal("1")
+PRICE_LIST_KINDS = frozenset({"GENERAL", "CUSTOMER", "ALL"})
 
 
 @dataclass(frozen=True)
-class PriceListLineSpec:
-    """One quantity-break line supplied to the price-list write path."""
+class PriceListBreakSpec:
+    """One optional quantity break supplied to the price-list write path."""
 
-    product_id: uuid.UUID
     min_qty: Decimal | int | str
     unit_price: Decimal | int | str
+
+
+@dataclass(frozen=True)
+class PriceListProductSpec:
+    """One product row supplied in a price-list range."""
+
+    product_id: uuid.UUID
+    unit_price: Decimal | int | str
+    breaks: Sequence[PriceListBreakSpec] = ()
+
+
+@dataclass(frozen=True)
+class PriceListRangeSpec:
+    """One effective date range supplied to the price-list write path."""
+
     valid_from: date | None = None
     valid_to: date | None = None
-    is_active: bool = True
+    products: Sequence[PriceListProductSpec] = ()
 
 
 @dataclass(frozen=True)
@@ -71,15 +90,23 @@ class PricingResolution:
     source: PricingSource
     matched_min_qty: Decimal | None
     price_list_id: uuid.UUID | None
-    customer_price_id: uuid.UUID | None
+    price_list_name: str | None
+
+
+@dataclass(frozen=True)
+class _ProductPrice:
+    unit_price: Decimal
+    matched_min_qty: Decimal
+    price_list_id: uuid.UUID
+    price_list_name: str
 
 
 @dataclass
 class RepriceableLine:
     """Lightweight order line for ``PricingService.reprice_lines``.
 
-    ``quantity`` is the sales-UoM quantity (O2C-38). When ``is_override``
-    is set the line is sticky (O2C-11/12): ``override_price`` /
+    ``quantity`` is the sales-UoM quantity (O2C-38). When ``is_override`` is
+    set the line is sticky (O2C-11/12): ``override_price`` /
     ``current_unit_price`` is the manual price kept, and
     ``override_discount_pct`` / ``current_discount_pct`` the manual
     discount kept; repricing never replaces them.
@@ -119,7 +146,7 @@ def _decimal(value: Decimal | int | str, *, field: str) -> Decimal:
 
 
 def _quantity(value: Decimal | int | str, *, field: str) -> Decimal:
-    """A stored quantity-break quantity: exact, > 0, at most 4 dp (X-04)."""
+    """A stored quantity: exact, > 0, at most 4 dp (X-04)."""
 
     quantity = _decimal(value, field=field)
     if quantity != quantity.quantize(QUANTITY_QUANTUM):
@@ -128,6 +155,16 @@ def _quantity(value: Decimal | int | str, *, field: str) -> Decimal:
         )
     if quantity <= 0:
         raise UnprocessableError(f"{field} must be greater than zero.", details={"field": field})
+    return quantity
+
+
+def _break_quantity(value: Decimal | int | str) -> Decimal:
+    quantity = _quantity(value, field="min_qty")
+    if quantity <= ONE:
+        raise UnprocessableError(
+            "min_qty must be greater than 1; the base price covers quantity 1.",
+            details={"field": "min_qty"},
+        )
     return quantity
 
 
@@ -198,87 +235,138 @@ def _in_date(model: Any, on: date) -> list[Any]:
     ]
 
 
-def _is_in_date(valid_from: date | None, valid_to: date | None, on: date) -> bool:
-    return (valid_from is None or valid_from <= on) and (valid_to is None or on <= valid_to)
-
-
 def _resolve_date(value: date | _Unset | None, current: date | None) -> date | None:
     return current if isinstance(value, _Unset) else value
 
 
+def _ranges_overlap(
+    first: tuple[date | None, date | None], second: tuple[date | None, date | None]
+) -> bool:
+    a_from, a_to = first
+    b_from, b_to = second
+    starts_before_other_ends = a_from is None or b_to is None or a_from <= b_to
+    other_starts_before_ends = b_from is None or a_to is None or b_from <= a_to
+    return starts_before_other_ends and other_starts_before_ends
+
+
 @dataclass(frozen=True)
-class _CleanLine:
-    product_id: uuid.UUID
+class _CleanBreak:
     min_qty: Decimal
     unit_price: Decimal
+
+
+@dataclass(frozen=True)
+class _CleanProduct:
+    product_id: uuid.UUID
+    unit_price: Decimal
+    breaks: tuple[_CleanBreak, ...]
+
+
+@dataclass(frozen=True)
+class _CleanRange:
     valid_from: date | None
     valid_to: date | None
-    is_active: bool
+    products: tuple[_CleanProduct, ...]
 
 
-def _validate_line_specs(session: Session, specs: Sequence[PriceListLineSpec]) -> list[_CleanLine]:
-    clean: list[_CleanLine] = []
-    seen: set[tuple[uuid.UUID, Decimal]] = set()
+def _validate_ranges(session: Session, specs: Sequence[PriceListRangeSpec]) -> list[_CleanRange]:
+    clean_ranges: list[_CleanRange] = []
     for spec in specs:
-        _require_product(session, spec.product_id)
-        min_qty = _quantity(spec.min_qty, field="min_qty")
         _validate_validity(spec.valid_from, spec.valid_to)
-        key = (spec.product_id, min_qty)
-        if key in seen:
-            raise ConflictError(
-                "Duplicate price-list line for the same product and min_qty.",
-                details={"field": "lines"},
+        clean_products: list[_CleanProduct] = []
+        seen_products: set[uuid.UUID] = set()
+        for product_spec in spec.products:
+            _require_product(session, product_spec.product_id)
+            if product_spec.product_id in seen_products:
+                raise ConflictError(
+                    "Duplicate product in a price-list range.",
+                    details={"field": "ranges", "reason": "duplicate_product"},
+                )
+            seen_products.add(product_spec.product_id)
+            clean_breaks: list[_CleanBreak] = []
+            seen_breaks: set[Decimal] = set()
+            for break_spec in product_spec.breaks:
+                min_qty = _break_quantity(break_spec.min_qty)
+                if min_qty in seen_breaks:
+                    raise ConflictError(
+                        "Duplicate quantity break for the same product.",
+                        details={"field": "ranges", "reason": "duplicate_break"},
+                    )
+                seen_breaks.add(min_qty)
+                clean_breaks.append(
+                    _CleanBreak(
+                        min_qty=min_qty,
+                        unit_price=_price(break_spec.unit_price),
+                    )
+                )
+            clean_products.append(
+                _CleanProduct(
+                    product_id=product_spec.product_id,
+                    unit_price=_price(product_spec.unit_price),
+                    breaks=tuple(clean_breaks),
+                )
             )
-        seen.add(key)
-        clean.append(
-            _CleanLine(
-                product_id=spec.product_id,
-                min_qty=min_qty,
-                unit_price=_price(spec.unit_price),
+        clean_ranges.append(
+            _CleanRange(
                 valid_from=spec.valid_from,
                 valid_to=spec.valid_to,
-                is_active=spec.is_active,
+                products=tuple(clean_products),
             )
         )
-    return clean
+    for index, first in enumerate(clean_ranges):
+        for second in clean_ranges[index + 1 :]:
+            if _ranges_overlap(
+                (first.valid_from, first.valid_to), (second.valid_from, second.valid_to)
+            ):
+                raise ConflictError(
+                    "Price-list ranges must not overlap.",
+                    details={"field": "ranges", "reason": "overlapping_ranges"},
+                )
+    return clean_ranges
 
 
-def _build_line(clean: _CleanLine, *, line_number: int, actor: str) -> PriceListLine:
-    return PriceListLine(
-        product_id=clean.product_id,
-        line_number=line_number,
-        min_qty=clean.min_qty,
-        unit_price=clean.unit_price,
+def _build_range(clean: _CleanRange) -> PriceListRange:
+    return PriceListRange(
         valid_from=clean.valid_from,
         valid_to=clean.valid_to,
-        is_active=clean.is_active,
-        created_by=actor,
-        updated_by=actor,
+        products=[
+            PriceListProduct(
+                product_id=product.product_id,
+                unit_price=product.unit_price,
+                breaks=[
+                    PriceListBreak(min_qty=break_row.min_qty, unit_price=break_row.unit_price)
+                    for break_row in product.breaks
+                ],
+            )
+            for product in clean.products
+        ],
     )
 
 
-def _line_snapshot(line: PriceListLine) -> dict[str, object]:
+def _product_snapshot(product: PriceListProduct) -> dict[str, object]:
     return {
-        "product_id": line.product_id,
-        "line_number": line.line_number,
-        "min_qty": line.min_qty,
-        "unit_price": line.unit_price,
-        "valid_from": line.valid_from,
-        "valid_to": line.valid_to,
-        "is_active": line.is_active,
+        "product_id": product.product_id,
+        "unit_price": product.unit_price,
+        "breaks": [
+            {"min_qty": break_row.min_qty, "unit_price": break_row.unit_price}
+            for break_row in product.breaks
+        ],
+    }
+
+
+def _range_snapshot(price_range: PriceListRange) -> dict[str, object]:
+    return {
+        "valid_from": price_range.valid_from,
+        "valid_to": price_range.valid_to,
+        "products": [_product_snapshot(product) for product in price_range.products],
     }
 
 
 _PRICE_LIST_SORT_COLUMNS: dict[str, Any] = {
     "name": PriceList.name,
-    "valid_from": PriceList.valid_from,
+    "customer": Customer.code,
+    "customer_name": Customer.name,
     "created_at": PriceList.created_at,
-}
-_CUSTOMER_PRICE_SORT_COLUMNS: dict[str, Any] = {
-    "min_qty": CustomerPrice.min_qty,
-    "unit_price": CustomerPrice.unit_price,
-    "valid_from": CustomerPrice.valid_from,
-    "created_at": CustomerPrice.created_at,
 }
 _DISCOUNT_SORT_COLUMNS: dict[str, Any] = {
     "scope_type": Discount.scope_type,
@@ -289,7 +377,7 @@ _DISCOUNT_SORT_COLUMNS: dict[str, Any] = {
 
 
 class PriceListService:
-    """Price lists and their quantity-break lines (O2C-07, O2C-09)."""
+    """General price lists and customer price structures (O2C-07..10)."""
 
     def __init__(self, session: Session) -> None:
         self._session = session
@@ -301,9 +389,14 @@ class PriceListService:
             raise NotFoundError("Price list not found.")
         return price_list
 
-    def get_by_name(self, name: str) -> PriceList | None:
+    def get_general_by_name(self, name: str) -> PriceList | None:
         return self._session.execute(
-            select(PriceList).where(PriceList.name == name.strip())
+            select(PriceList).where(PriceList.name == name.strip(), PriceList.customer_id.is_(None))
+        ).scalar_one_or_none()
+
+    def get_by_customer(self, customer_id: uuid.UUID) -> PriceList | None:
+        return self._session.execute(
+            select(PriceList).where(PriceList.customer_id == customer_id)
         ).scalar_one_or_none()
 
     def list(
@@ -313,30 +406,55 @@ class PriceListService:
         limit: int,
         search: str | None = None,
         is_active: bool | None = None,
+        kind: str = "GENERAL",
+        customer_id: uuid.UUID | None = None,
         sort: str | None = None,
         filter: str | None = None,
     ) -> tuple[list[PriceList], int]:
+        clean_kind = kind.strip().upper() if kind else "GENERAL"
+        if clean_kind not in PRICE_LIST_KINDS:
+            raise UnprocessableError(
+                "kind must be GENERAL, CUSTOMER or ALL.", details={"field": "kind"}
+            )
         filters: list[Any] = []
+        if clean_kind == "GENERAL":
+            filters.append(PriceList.customer_id.is_(None))
+        elif clean_kind == "CUSTOMER":
+            filters.append(PriceList.customer_id.is_not(None))
+        if customer_id is not None:
+            filters.append(PriceList.customer_id == customer_id)
         if search:
-            filters.append(PriceList.name.ilike(f"%{search.strip()}%"))
+            pattern = f"%{search.strip()}%"
+            filters.append(
+                or_(
+                    PriceList.name.ilike(pattern),
+                    Customer.code.ilike(pattern),
+                    Customer.name.ilike(pattern),
+                )
+            )
         if is_active is not None:
             filters.append(PriceList.is_active.is_(is_active))
-        for field, value in parse_filter_terms(filter, frozenset({"name", "is_active"})):
+        for field, value in parse_filter_terms(
+            filter, frozenset({"name", "is_active", "customer_id"})
+        ):
             if field == "name":
                 filters.append(PriceList.name == value.strip())
             elif field == "is_active":
                 filters.append(PriceList.is_active.is_(parse_bool(value, field="is_active")))
+            elif field == "customer_id":
+                filters.append(PriceList.customer_id == parse_uuid(value, field="customer_id"))
+        joined = (
+            select(PriceList)
+            .outerjoin(Customer, Customer.id == PriceList.customer_id)
+            .where(*filters)
+        )
         total = self._session.execute(
-            select(func.count()).select_from(PriceList).where(*filters)
+            select(func.count()).select_from(joined.subquery())
         ).scalar_one()
         ordering = parse_sort(sort, _PRICE_LIST_SORT_COLUMNS, default=[PriceList.name.asc()])
         rows = (
             self._session.execute(
-                select(PriceList)
-                .where(*filters)
-                .order_by(*ordering, PriceList.id)
-                .offset(offset)
-                .limit(limit)
+                joined.order_by(*ordering, PriceList.id).offset(offset).limit(limit)
             )
             .scalars()
             .all()
@@ -347,34 +465,48 @@ class PriceListService:
         self,
         *,
         actor: str,
-        name: str,
-        valid_from: date | None = None,
-        valid_to: date | None = None,
+        name: str | None = None,
+        customer_id: uuid.UUID | None = None,
         is_active: bool = True,
-        lines: Sequence[PriceListLineSpec] = (),
+        ranges: Sequence[PriceListRangeSpec] = (),
         request_id: str | None = None,
     ) -> PriceList:
-        clean_name = _text(name, field="name", max_length=200)
-        _validate_validity(valid_from, valid_to)
-        clean_lines = _validate_line_specs(self._session, lines)
-        if self.get_by_name(clean_name) is not None:
-            raise ConflictError(
-                f"Price list name {clean_name!r} already exists.", details={"field": "name"}
+        clean_ranges = _validate_ranges(self._session, ranges)
+        if customer_id is not None:
+            customer = _require_customer(self._session, customer_id)
+            if self.get_by_customer(customer_id) is not None:
+                raise ConflictError(
+                    f"A price structure already exists for customer {customer.code!r}.",
+                    details={"field": "customer_id", "reason": "customer_price_list_exists"},
+                )
+            clean_name = (
+                f"{customer.code} customer prices"
+                if name is None or not name.strip()
+                else _text(name, field="name", max_length=200)
             )
+            conflict_field = "customer_id"
+        else:
+            clean_name = _text(name or "", field="name", max_length=200)
+            if self.get_general_by_name(clean_name) is not None:
+                raise ConflictError(
+                    f"Price list name {clean_name!r} already exists.",
+                    details={"field": "name"},
+                )
+            conflict_field = "name"
         price_list = PriceList(
             name=clean_name,
-            valid_from=valid_from,
-            valid_to=valid_to,
+            customer_id=customer_id,
             is_active=is_active,
-            lines=[
-                _build_line(clean, line_number=index + 1, actor=actor)
-                for index, clean in enumerate(clean_lines)
-            ],
+            ranges=[_build_range(clean) for clean in clean_ranges],
             created_by=actor,
             updated_by=actor,
         )
         self._session.add(price_list)
-        _flush(self._session, "Price list name already exists.", field="name")
+        _flush(
+            self._session,
+            "Price list conflicts with existing data.",
+            field=conflict_field,
+        )
         self._audit.record(
             actor=actor,
             action="sales.price_list_created",
@@ -392,42 +524,49 @@ class PriceListService:
         actor: str,
         price_list_id: uuid.UUID,
         name: str | None = None,
-        valid_from: date | _Unset | None = UNSET,
-        valid_to: date | _Unset | None = UNSET,
         is_active: bool | None = None,
-        lines: Sequence[PriceListLineSpec] | None = None,
+        ranges: Sequence[PriceListRangeSpec] | None = None,
         request_id: str | None = None,
     ) -> PriceList:
         price_list = self.get(price_list_id)
         before = self._snapshot(price_list)
         if name is not None:
-            clean_name = _text(name, field="name", max_length=200)
-            clash = self.get_by_name(clean_name)
-            if clash is not None and clash.id != price_list.id:
-                raise ConflictError(
-                    f"Price list name {clean_name!r} already exists.",
-                    details={"field": "name"},
+            if price_list.customer_id is not None:
+                customer = price_list.customer or _require_customer(
+                    self._session, price_list.customer_id
                 )
+                clean_name = (
+                    f"{customer.code} customer prices"
+                    if not name.strip()
+                    else _text(name, field="name", max_length=200)
+                )
+            else:
+                clean_name = _text(name, field="name", max_length=200)
+                clash = self.get_general_by_name(clean_name)
+                if clash is not None and clash.id != price_list.id:
+                    raise ConflictError(
+                        f"Price list name {clean_name!r} already exists.",
+                        details={"field": "name"},
+                    )
             price_list.name = clean_name
-        result_from = _resolve_date(valid_from, price_list.valid_from)
-        result_to = _resolve_date(valid_to, price_list.valid_to)
-        _validate_validity(result_from, result_to)
-        price_list.valid_from = result_from
-        price_list.valid_to = result_to
         if is_active is not None:
             price_list.is_active = is_active
-        if lines is not None:
-            clean_lines = _validate_line_specs(self._session, lines)
-            for old in list(price_list.lines):
+        if ranges is not None:
+            clean_ranges = _validate_ranges(self._session, ranges)
+            for old in list(price_list.ranges):
                 self._session.delete(old)
             self._session.flush()
             # Deleted children linger in the in-memory collection until expiry.
-            self._session.expire(price_list, ["lines"])
-            for index, clean in enumerate(clean_lines):
-                price_list.lines.append(_build_line(clean, line_number=index + 1, actor=actor))
+            self._session.expire(price_list, ["ranges"])
+            for clean in clean_ranges:
+                price_list.ranges.append(_build_range(clean))
         price_list.version += 1
         price_list.updated_by = actor
-        _flush(self._session, "Price list update conflicts with existing data.", field="lines")
+        _flush(
+            self._session,
+            "Price list update conflicts with existing data.",
+            field="ranges" if ranges is not None else "name",
+        )
         self._audit.record(
             actor=actor,
             action="sales.price_list_updated",
@@ -464,228 +603,10 @@ class PriceListService:
     def _snapshot(price_list: PriceList) -> dict[str, object]:
         return {
             "name": price_list.name,
-            "valid_from": price_list.valid_from,
-            "valid_to": price_list.valid_to,
+            "customer_id": price_list.customer_id,
             "is_active": price_list.is_active,
             "version": price_list.version,
-            "lines": [_line_snapshot(line) for line in price_list.lines],
-        }
-
-
-class CustomerPriceService:
-    """Negotiated customer prices (O2C-08)."""
-
-    def __init__(self, session: Session) -> None:
-        self._session = session
-        self._audit = AuditService(session)
-
-    def get(self, customer_price_id: uuid.UUID) -> CustomerPrice:
-        row = self._session.get(CustomerPrice, customer_price_id)
-        if row is None:
-            raise NotFoundError("Customer price not found.")
-        return row
-
-    def _find_break(
-        self, customer_id: uuid.UUID, product_id: uuid.UUID, min_qty: Decimal
-    ) -> CustomerPrice | None:
-        return self._session.execute(
-            select(CustomerPrice).where(
-                CustomerPrice.customer_id == customer_id,
-                CustomerPrice.product_id == product_id,
-                CustomerPrice.min_qty == min_qty,
-            )
-        ).scalar_one_or_none()
-
-    def list(
-        self,
-        *,
-        offset: int,
-        limit: int,
-        search: str | None = None,
-        is_active: bool | None = None,
-        sort: str | None = None,
-        filter: str | None = None,
-    ) -> tuple[list[CustomerPrice], int]:
-        filters: list[Any] = []
-        if search:
-            pattern = f"%{search.strip()}%"
-            filters.append(
-                or_(
-                    Customer.code.ilike(pattern),
-                    Customer.name.ilike(pattern),
-                    Product.sku.ilike(pattern),
-                    Product.description.ilike(pattern),
-                )
-            )
-        if is_active is not None:
-            filters.append(CustomerPrice.is_active.is_(is_active))
-        for field, value in parse_filter_terms(
-            filter,
-            frozenset({"customer_id", "product_id", "is_active"}),
-        ):
-            if field == "customer_id":
-                filters.append(CustomerPrice.customer_id == parse_uuid(value, field="customer_id"))
-            elif field == "product_id":
-                filters.append(CustomerPrice.product_id == parse_uuid(value, field="product_id"))
-            elif field == "is_active":
-                filters.append(CustomerPrice.is_active.is_(parse_bool(value, field="is_active")))
-        joined = (
-            select(CustomerPrice)
-            .join(Customer, Customer.id == CustomerPrice.customer_id)
-            .join(Product, Product.id == CustomerPrice.product_id)
-            .where(*filters)
-        )
-        total = self._session.execute(
-            select(func.count()).select_from(joined.subquery())
-        ).scalar_one()
-        ordering = parse_sort(
-            sort, _CUSTOMER_PRICE_SORT_COLUMNS, default=[CustomerPrice.created_at.asc()]
-        )
-        rows = (
-            self._session.execute(
-                joined.order_by(*ordering, CustomerPrice.id).offset(offset).limit(limit)
-            )
-            .scalars()
-            .all()
-        )
-        return list(rows), int(total)
-
-    def create(
-        self,
-        *,
-        actor: str,
-        customer_id: uuid.UUID,
-        product_id: uuid.UUID,
-        min_qty: Decimal | int | str,
-        unit_price: Decimal | int | str,
-        valid_from: date | None = None,
-        valid_to: date | None = None,
-        is_active: bool = True,
-        request_id: str | None = None,
-    ) -> CustomerPrice:
-        _require_customer(self._session, customer_id)
-        _require_product(self._session, product_id)
-        clean_qty = _quantity(min_qty, field="min_qty")
-        clean_price = _price(unit_price)
-        _validate_validity(valid_from, valid_to)
-        if self._find_break(customer_id, product_id, clean_qty) is not None:
-            raise ConflictError(
-                "A customer price already exists for this customer, product and min_qty.",
-                details={"field": "min_qty"},
-            )
-        row = CustomerPrice(
-            customer_id=customer_id,
-            product_id=product_id,
-            min_qty=clean_qty,
-            unit_price=clean_price,
-            valid_from=valid_from,
-            valid_to=valid_to,
-            is_active=is_active,
-            created_by=actor,
-            updated_by=actor,
-        )
-        self._session.add(row)
-        _flush(self._session, "Customer price already exists for this break.", field="min_qty")
-        self._audit.record(
-            actor=actor,
-            action="sales.customer_price_created",
-            entity_type="customer_price",
-            entity_id=str(row.id),
-            after=self._snapshot(row),
-            request_id=request_id,
-        )
-        self._session.flush()
-        return row
-
-    def update(
-        self,
-        *,
-        actor: str,
-        customer_price_id: uuid.UUID,
-        customer_id: uuid.UUID | None = None,
-        product_id: uuid.UUID | None = None,
-        min_qty: Decimal | int | str | None = None,
-        unit_price: Decimal | int | str | None = None,
-        valid_from: date | _Unset | None = UNSET,
-        valid_to: date | _Unset | None = UNSET,
-        is_active: bool | None = None,
-        request_id: str | None = None,
-    ) -> CustomerPrice:
-        row = self.get(customer_price_id)
-        before = self._snapshot(row)
-        result_customer = row.customer_id if customer_id is None else customer_id
-        result_product = row.product_id if product_id is None else product_id
-        if customer_id is not None:
-            _require_customer(self._session, customer_id)
-        if product_id is not None:
-            _require_product(self._session, product_id)
-        result_qty = row.min_qty if min_qty is None else _quantity(min_qty, field="min_qty")
-        clash = self._find_break(result_customer, result_product, result_qty)
-        if clash is not None and clash.id != row.id:
-            raise ConflictError(
-                "A customer price already exists for this customer, product and min_qty.",
-                details={"field": "min_qty"},
-            )
-        result_from = _resolve_date(valid_from, row.valid_from)
-        result_to = _resolve_date(valid_to, row.valid_to)
-        _validate_validity(result_from, result_to)
-        row.customer_id = result_customer
-        row.product_id = result_product
-        row.min_qty = result_qty
-        if unit_price is not None:
-            row.unit_price = _price(unit_price)
-        row.valid_from = result_from
-        row.valid_to = result_to
-        if is_active is not None:
-            row.is_active = is_active
-        row.version += 1
-        row.updated_by = actor
-        # FK changes leave joined name relationships stale in-session.
-        self._session.expire(row, ["customer", "product"])
-        _flush(self._session, "Customer price already exists for this break.", field="min_qty")
-        self._audit.record(
-            actor=actor,
-            action="sales.customer_price_updated",
-            entity_type="customer_price",
-            entity_id=str(row.id),
-            before=before,
-            after=self._snapshot(row),
-            request_id=request_id,
-        )
-        self._session.flush()
-        return row
-
-    def deactivate(
-        self, *, actor: str, customer_price_id: uuid.UUID, request_id: str | None = None
-    ) -> CustomerPrice:
-        row = self.get(customer_price_id)
-        before = self._snapshot(row)
-        row.is_active = False
-        row.version += 1
-        row.updated_by = actor
-        self._audit.record(
-            actor=actor,
-            action="sales.customer_price_deactivated",
-            entity_type="customer_price",
-            entity_id=str(row.id),
-            before=before,
-            after=self._snapshot(row),
-            request_id=request_id,
-        )
-        self._session.flush()
-        return row
-
-    @staticmethod
-    def _snapshot(row: CustomerPrice) -> dict[str, object]:
-        return {
-            "customer_id": row.customer_id,
-            "product_id": row.product_id,
-            "min_qty": row.min_qty,
-            "unit_price": row.unit_price,
-            "valid_from": row.valid_from,
-            "valid_to": row.valid_to,
-            "is_active": row.is_active,
-            "version": row.version,
+            "ranges": [_range_snapshot(price_range) for price_range in price_list.ranges],
         }
 
 
@@ -1083,47 +1004,45 @@ class PricingService:
         source: PricingSource
         matched_min_qty: Decimal | None = None
         price_list_id: uuid.UUID | None = None
-        customer_price_id: uuid.UUID | None = None
+        price_list_name: str | None = None
         if line_override_price is not None:
             unit_price = _price(line_override_price, field="line_override_price")
             source = "LINE_OVERRIDE"
         else:
-            found_customer_price = (
-                self._customer_price(product, customer, qty, document_date)
+            found_customer = (
+                self._customer_list_price(product, customer, qty, document_date)
                 if customer is not None
                 else None
             )
-            found_line = (
-                self._list_line(header_price_list, product, qty, document_date)
-                if found_customer_price is None and header_price_list is not None
+            found_header = (
+                self._list_price(header_price_list, product, qty, document_date)
+                if found_customer is None and header_price_list is not None
                 else None
             )
-            found_source: PricingSource | None = None
-            if found_customer_price is not None:
-                unit_price = found_customer_price.unit_price
-                customer_price_id = found_customer_price.id
-                matched_min_qty = found_customer_price.min_qty
-                found_source = "CUSTOMER_PRICE"
-            elif found_line is not None:
-                assert header_price_list is not None
-                unit_price = found_line.unit_price
-                price_list_id = header_price_list.id
-                matched_min_qty = found_line.min_qty
-                found_source = "HEADER_PRICE_LIST"
+            found_group = (
+                self._group_default_price(product, customer, qty, document_date)
+                if found_customer is None and found_header is None
+                else None
+            )
+            found: _ProductPrice | None
+            if found_customer is not None:
+                found = found_customer
+                source = "CUSTOMER_PRICE"
+            elif found_header is not None:
+                found = found_header
+                source = "HEADER_PRICE_LIST"
+            elif found_group is not None:
+                found = found_group
+                source = "GROUP_DEFAULT_PRICE_LIST"
             else:
-                group_line, group_list = self._group_default_line(
-                    product, customer, qty, document_date
-                )
-                if group_line is not None:
-                    assert group_list is not None
-                    unit_price = group_line.unit_price
-                    price_list_id = group_list.id
-                    matched_min_qty = group_line.min_qty
-                    found_source = "GROUP_DEFAULT_PRICE_LIST"
-                else:
-                    unit_price = to_money(product.retail_price)
-                    found_source = "RETAIL_PRICE"
-            source = found_source
+                found = None
+                unit_price = to_money(product.retail_price)
+                source = "RETAIL_PRICE"
+            if found is not None:
+                unit_price = found.unit_price
+                matched_min_qty = found.matched_min_qty
+                price_list_id = found.price_list_id
+                price_list_name = found.price_list_name
         discount = (
             override_discount
             if override_discount is not None
@@ -1140,7 +1059,7 @@ class PricingService:
             source=source,
             matched_min_qty=matched_min_qty,
             price_list_id=price_list_id,
-            customer_price_id=customer_price_id,
+            price_list_name=price_list_name,
         )
 
     def reprice_lines(
@@ -1239,75 +1158,105 @@ class PricingService:
             request_id=request_id,
         )
 
-    def _customer_price(
+    def _range_product_price(
+        self,
+        price_list: PriceList,
+        product: Product,
+        qty: Decimal,
+        document_date: date,
+    ) -> tuple[Decimal, Decimal] | None:
+        """Highest fitting break (or base min_qty 1) for a list/date/product."""
+
+        if qty < ONE:
+            return None
+        statement = (
+            select(PriceListProduct)
+            .join(PriceListRange, PriceListRange.id == PriceListProduct.range_id)
+            .where(
+                PriceListRange.price_list_id == price_list.id,
+                PriceListProduct.product_id == product.id,
+                *_in_date(PriceListRange, document_date),
+            )
+            .order_by(
+                PriceListRange.valid_from.desc().nulls_last(),
+                PriceListProduct.id,
+            )
+            .limit(1)
+        )
+        product_price = self._session.execute(statement).scalar_one_or_none()
+        if product_price is None:
+            return None
+        break_row = self._session.execute(
+            select(PriceListBreak)
+            .where(
+                PriceListBreak.price_list_product_id == product_price.id,
+                PriceListBreak.min_qty <= qty,
+            )
+            .order_by(PriceListBreak.min_qty.desc())
+            .limit(1)
+        ).scalar_one_or_none()
+        if break_row is not None:
+            return break_row.unit_price, break_row.min_qty
+        return product_price.unit_price, ONE
+
+    def _customer_list_price(
         self, product: Product, customer: Customer, qty: Decimal, document_date: date
-    ) -> CustomerPrice | None:
-        statement = (
-            select(CustomerPrice)
-            .where(
-                CustomerPrice.customer_id == customer.id,
-                CustomerPrice.product_id == product.id,
-                CustomerPrice.is_active.is_(True),
-                CustomerPrice.min_qty <= qty,
-                *_in_date(CustomerPrice, document_date),
-            )
-            .order_by(
-                CustomerPrice.min_qty.desc(),
-                CustomerPrice.valid_from.desc().nulls_last(),
-                CustomerPrice.created_at.desc(),
-            )
-            .limit(1)
-        )
-        return self._session.execute(statement).scalar_one_or_none()
-
-    def _list_line(
-        self, price_list: PriceList | None, product: Product, qty: Decimal, document_date: date
-    ) -> PriceListLine | None:
-        if price_list is None:
+    ) -> _ProductPrice | None:
+        price_list = self._session.execute(
+            select(PriceList).where(PriceList.customer_id == customer.id)
+        ).scalar_one_or_none()
+        if price_list is None or not price_list.is_active:
             return None
-        if not price_list.is_active or not _is_in_date(
-            price_list.valid_from, price_list.valid_to, document_date
-        ):
+        found = self._range_product_price(price_list, product, qty, document_date)
+        if found is None:
             return None
-        statement = (
-            select(PriceListLine)
-            .where(
-                PriceListLine.price_list_id == price_list.id,
-                PriceListLine.product_id == product.id,
-                PriceListLine.is_active.is_(True),
-                PriceListLine.min_qty <= qty,
-                *_in_date(PriceListLine, document_date),
-            )
-            .order_by(
-                PriceListLine.min_qty.desc(),
-                PriceListLine.valid_from.desc().nulls_last(),
-                PriceListLine.created_at.desc(),
-            )
-            .limit(1)
+        unit_price, matched_min_qty = found
+        return _ProductPrice(
+            unit_price=unit_price,
+            matched_min_qty=matched_min_qty,
+            price_list_id=price_list.id,
+            price_list_name=price_list.name,
         )
-        return self._session.execute(statement).scalar_one_or_none()
 
-    def _group_default_line(
+    def _list_price(
+        self,
+        price_list: PriceList | None,
+        product: Product,
+        qty: Decimal,
+        document_date: date,
+    ) -> _ProductPrice | None:
+        if price_list is None or not price_list.is_active or price_list.customer_id is not None:
+            return None
+        found = self._range_product_price(price_list, product, qty, document_date)
+        if found is None:
+            return None
+        unit_price, matched_min_qty = found
+        return _ProductPrice(
+            unit_price=unit_price,
+            matched_min_qty=matched_min_qty,
+            price_list_id=price_list.id,
+            price_list_name=price_list.name,
+        )
+
+    def _group_default_price(
         self, product: Product, customer: Customer | None, qty: Decimal, document_date: date
-    ) -> tuple[PriceListLine | None, PriceList | None]:
+    ) -> _ProductPrice | None:
         if customer is None or customer.customer_group_id is None:
-            return None, None
+            return None
         group = self._session.get(CustomerGroup, customer.customer_group_id)
         if group is None or group.default_price_list_id is None:
-            return None, None
+            return None
         price_list = self._session.get(PriceList, group.default_price_list_id)
-        line = self._list_line(price_list, product, qty, document_date)
-        if line is None:
-            return None, None
-        return line, price_list
+        return self._list_price(price_list, product, qty, document_date)
 
 
 __all__ = [
-    "CustomerPriceService",
     "DiscountService",
     "ManualOverrideLine",
     "OverrideLine",
-    "PriceListLineSpec",
+    "PriceListBreakSpec",
+    "PriceListProductSpec",
+    "PriceListRangeSpec",
     "PriceListService",
     "PricingResolution",
     "PricingService",

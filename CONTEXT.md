@@ -62,9 +62,12 @@ Features 01–22, 24–25, 27, 28 and 30 are implemented. The rest of the plan (
     lot/serial/expiry fields for tracked products
     (`backend/app/domains/inventory/lots/`; screens under
     `frontend/src/features/inventory/`).
-  - **14 Customer pricing** — price lists with quantity breaks, customer prices, scoped
-    discounts, customer-group default list, one strict resolution service and preview
-    (`backend/app/domains/sales/pricing/`; screens under `frontend/src/features/pricing/`).
+  - **14 Customer pricing** — unified price-list hierarchy (general lists and one
+    customer-specific structure per customer) with effective ranges, product base
+    prices and quantity breaks, scoped discounts, customer-group default general list,
+    one strict resolution service and preview
+    (`backend/app/domains/sales/pricing/`; screens under `frontend/src/features/pricing/`;
+    migration `20261217_0048`, feature 31 frontend follow-up pending).
   - **09 Purchase orders** — PO header/lines/charges with snapshotted lines (discount %,
     per-line expected dates, VAT, dimensions) and server-computed totals; Planned (10) is an
     editable work-in-progress that may be incomplete, Entered (20) and Confirmed (30) are
@@ -305,12 +308,11 @@ Features 01–22, 24–25, 27, 28 and 30 are implemented. The rest of the plan (
     no bulk credit override, credit notes/receipts out of scope
     (`backend/app/domains/sales/bulk*.py`; plan
     `plans/warehouse2-erp-core/features/30 - bulk sales-chain actions.md`).
-  - Dev database is at Alembic head `20261217_0047` (reporting document
-    cubes: sales order, purchase order, goods receipt and shipment lines;
-    feature 30 has no migration), permission catalogue `2026-12-13.15`
-    (unchanged); the read-only reporting login `warehouse2_reporting` exists
-    on the dev database (grants applied per `docs/reporting-role.sql` plus
-    SELECT on the four new 0047 views; DSN in
+  - Dev database is at Alembic head `20261217_0048` (unified price-list
+    hierarchy: feature 31; 0047 added the reporting document cubes),
+    permission catalogue `2026-12-13.15` (unchanged); the read-only reporting
+    login `warehouse2_reporting` exists on the dev database (grants applied
+    per `docs/reporting-role.sql` plus SELECT on the four 0047 views; DSN in
     `WAREHOUSE2_REPORTING_DATABASE_URL`).
 - **Next:** two slices remain before go-live, both unblocked: 23 (bulk
   master data import) and 26 (budgets); 00 go-live remains last. All decision gates

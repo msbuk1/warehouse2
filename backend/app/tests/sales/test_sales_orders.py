@@ -1348,7 +1348,17 @@ def test_header_price_list_change_reprices_non_override_lines(admin_client: Test
         "/api/v1/price-lists",
         json={
             "name": "Trade List",
-            "lines": [{"product_id": w["product"]["id"], "min_qty": "1", "unit_price": "8.0000"}],
+            "ranges": [
+                {
+                    "products": [
+                        {
+                            "product_id": w["product"]["id"],
+                            "unit_price": "8.0000",
+                            "breaks": [],
+                        }
+                    ]
+                }
+            ],
         },
         headers=idempotency_headers(),
     )
@@ -1376,6 +1386,29 @@ def test_header_price_list_change_reprices_non_override_lines(admin_client: Test
     # The manual override is sticky (O2C-12).
     assert dec(line2["unit_price"]) == Decimal("9")
     assert dec(repriced["line_net_total"]) == Decimal("25.00")  # 2x8 + 1x9
+
+    # A customer-specific price structure is never selectable as a header list.
+    structure = admin_client.post(
+        "/api/v1/price-lists",
+        json={
+            "customer_id": w["customer"]["id"],
+            "ranges": [{"products": [{"product_id": w["product"]["id"], "unit_price": "5.0000"}]}],
+        },
+        headers=idempotency_headers(),
+    )
+    assert structure.status_code == 201, structure.text
+    rejected = admin_client.post(
+        "/api/v1/sales-orders",
+        json={
+            "customer_id": w["customer"]["id"],
+            "warehouse_id": w["warehouse"]["id"],
+            "price_list_id": structure.json()["id"],
+            "lines": [line_payload(w["product"]["id"])],
+        },
+        headers=idempotency_headers(),
+    )
+    assert rejected.status_code == 422, rejected.text
+    assert rejected.json()["error"]["details"]["reason"] == "customer_price_list_not_selectable"
 
 
 def test_list_filter_terms(admin_client: TestClient) -> None:
