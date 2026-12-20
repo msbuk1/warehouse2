@@ -184,17 +184,6 @@ function blankLine(): DraftLine {
   };
 }
 
-function withTrailingBlank(lines: DraftLine[]): DraftLine[] {
-  if (lines.length === 0) {
-    return [blankLine()];
-  }
-  const last = lines[lines.length - 1];
-  if (last && last.productId) {
-    return [...lines, blankLine()];
-  }
-  return lines;
-}
-
 function dimensionsFromLine(
   dimensions: SalesOrderLineOut["dimensions"],
 ): Record<string, string> {
@@ -468,8 +457,8 @@ export function SalesOrderFormPage({
       setReference(draft.reference);
       setDelivery(draft.delivery);
       setLines(
-        EDITABLE_STATUSES.includes(data.status)
-          ? withTrailingBlank(draft.lines)
+        EDITABLE_STATUSES.includes(data.status) && draft.lines.length === 0
+          ? [blankLine()]
           : draft.lines,
       );
       setCharges(draft.charges);
@@ -1211,12 +1200,9 @@ export function SalesOrderFormPage({
       priceSource: target.id ? target.priceSource : null,
       isPriceOverride: target.id ? target.isPriceOverride : false,
     };
-    setLines((current) => {
-      const next = current.map((line, i) =>
-        i === index ? { ...line, ...patch } : line,
-      );
-      return withTrailingBlank(next);
-    });
+    setLines((current) =>
+      current.map((line, i) => (i === index ? { ...line, ...patch } : line)),
+    );
     setIsDirty(true);
     if (!target.id) {
       void prefillDimensions(target.key, product, customerId, warehouseId);
@@ -1799,7 +1785,7 @@ export function SalesOrderFormPage({
               meta={`${String(assessment.pickedCount).padStart(2, "0")} LINES`}
             />
             <div className="table-scroll">
-              <table className="data-table doc-table doc-edit-table">
+              <table className="data-table doc-table doc-edit-table order-lines-table">
                 <caption className="sr-only">
                   Sales order lines with SKU, description, type, quantity,
                   unit price, discount, line total, VAT and fulfilment state.

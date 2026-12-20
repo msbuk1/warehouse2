@@ -171,17 +171,6 @@ function isBlankLine(line: DraftLine): boolean {
   );
 }
 
-function withTrailingBlank(lines: DraftLine[], expectedDate: string): DraftLine[] {
-  if (lines.length === 0) {
-    return [blankLine(expectedDate)];
-  }
-  const last = lines[lines.length - 1];
-  if (last && last.productId) {
-    return [...lines, blankLine(expectedDate)];
-  }
-  return lines;
-}
-
 function dimensionsFromLine(
   dimensions: PurchaseOrderLineOut["dimensions"],
 ): Record<string, string> {
@@ -380,8 +369,8 @@ export function PurchaseOrderFormPage({
       setReference(draft.reference);
       setHeaderExpectedDate(draft.headerExpectedDate);
       setLines(
-        EDITABLE_STATUSES.includes(data.status)
-          ? withTrailingBlank(draft.lines, draft.headerExpectedDate)
+        EDITABLE_STATUSES.includes(data.status) && draft.lines.length === 0
+          ? [blankLine(draft.headerExpectedDate)]
           : draft.lines,
       );
       setCharges(draft.charges);
@@ -1076,12 +1065,9 @@ export function PurchaseOrderFormPage({
       vatCodeId: product.vat_code_id ?? target.vatCodeId,
       vatRatePct: target.id ? target.vatRatePct : null,
     };
-    setLines((current) => {
-      const next = current.map((line, i) =>
-        i === index ? { ...line, ...patch } : line,
-      );
-      return withTrailingBlank(next, headerExpectedDate);
-    });
+    setLines((current) =>
+      current.map((line, i) => (i === index ? { ...line, ...patch } : line)),
+    );
     setIsDirty(true);
     if (supplierId) {
       void prefillCost(target.key, product.id, supplierId);
@@ -1605,7 +1591,7 @@ export function PurchaseOrderFormPage({
               meta={`${String(assessment.pickedCount).padStart(2, "0")} LINES`}
             />
             <div className="table-scroll">
-              <table className="data-table doc-table doc-edit-table">
+              <table className="data-table doc-table doc-edit-table order-lines-table">
                 <caption className="sr-only">
                   Purchase order lines with SKU, description, quantity, unit
                   cost, discount, line total, expected date and VAT.

@@ -10,6 +10,8 @@ const SUPPLIER_PACK_ID = "00000000-0000-0000-0000-000000000105";
 const TERM_30_ID = "00000000-0000-0000-0000-000000000201";
 const TERM_14_ID = "00000000-0000-0000-0000-000000000202";
 const PRODUCT_ID = "00000000-0000-0000-0000-000000000301";
+const LONG_PRODUCT_ID = "00000000-0000-0000-0000-000000000399";
+const LONG_SKU = "STK-LONG-20CHARS-X99";
 const VAT_ID = "00000000-0000-0000-0000-000000000501";
 const CHARGE_DEF_ID = "00000000-0000-0000-0000-000000000403";
 const WAREHOUSE_MAIN_ID = "00000000-0000-0000-0000-000000005001";
@@ -323,6 +325,13 @@ const PRODUCT = {
   updated_at: "2026-01-03T14:22:00Z",
 };
 
+const LONG_PRODUCT = {
+  ...PRODUCT,
+  id: LONG_PRODUCT_ID,
+  sku: LONG_SKU,
+  description: "Long SKU Bearing",
+};
+
 const VAT_CODE = {
   id: VAT_ID,
   code: "STD",
@@ -396,7 +405,7 @@ async function mockShared(page: Page) {
     const request = route.request();
     const url = new URL(request.url());
     if (request.method() === "GET" && url.pathname === "/api/v1/products") {
-      return json(route, JSON.parse(pagePayload([PRODUCT])));
+      return json(route, JSON.parse(pagePayload([PRODUCT, LONG_PRODUCT])));
     }
     const suppliersMatch = url.pathname.match(
       /^\/api\/v1\/products\/([^/]+)\/suppliers$/,
@@ -1739,3 +1748,64 @@ test("over-received line shows OPEN qty 0, never negative", async ({ page }) => 
     page.getByRole("button", { name: "Close line 1 short" }),
   ).toHaveCount(0);
 });
+
+test("picking a product adds no row, ADD LINE adds exactly one, and a long SKU fits its input", async ({
+  page,
+}) => {
+  await setup(page);
+  await page.goto("/purchasing/purchase-orders/new");
+  await expect(
+    page.getByRole("heading", { name: "NEW PURCHASE ORDER" }),
+  ).toBeVisible();
+  const skuInputs = page.locator('input[id^="po-line-"][id$="-sku"]');
+  await expect(skuInputs).toHaveCount(1);
+
+  await pickSupplier(page, "Northwind Components");
+  await pickProduct(page, 1, LONG_SKU);
+  await expect(skuInputs).toHaveCount(1);
+  const skuInput = page.locator("#po-line-0-sku");
+  await expect(skuInput).toHaveValue(LONG_SKU);
+  const fit = await skuInput.evaluate((el) => ({
+    clientWidth: el.clientWidth,
+    scrollWidth: el.scrollWidth,
+  }));
+  expect(fit.clientWidth).toBeGreaterThan(100);
+  expect(fit.scrollWidth).toBeLessThanOrEqual(fit.clientWidth);
+
+  // ADD LINE appends exactly one row and opens the picker for it.
+  await page.getByRole("button", { name: "[ ADD LINE ]" }).click();
+  await expect(skuInputs).toHaveCount(2);
+  const dialog = page.getByRole("dialog");
+  await expect(
+    dialog.getByRole("heading", { name: "SELECT PRODUCT" }),
+  ).toBeVisible();
+  await dialog.getByRole("row").filter({ hasText: "FG-001-01" }).click();
+  await expect(page.locator("#po-line-1-sku")).toHaveValue("FG-001-01");
+  await expect(skuInputs).toHaveCount(2);
+});
+
+test("existing purchase orders show exactly their own lines with no trailing blank", async ({
+  page,
+}) => {
+  await setup(page);
+  const skuInputs = page.locator('input[id^="po-line-"][id$="-sku"]');
+
+  // Editable Entered order with one line: no auto-appended blank row.
+  await page.goto(`/purchasing/purchase-orders/${ORDER_E_ID}`);
+  await expect(
+    page.getByRole("heading", { name: "PO-20261202-001" }),
+  ).toBeVisible();
+  await expect(skuInputs).toHaveCount(1);
+  await expect(page.locator("#po-line-0-sku")).toHaveValue("FG-001-01");
+
+  // Read-only Cancelled order shows exactly its single line, no blank.
+  await page.goto(`/purchasing/purchase-orders/${ORDER_I_ID}`);
+  await expect(
+    page.getByRole("heading", { name: "PO-20261130-002" }),
+  ).toBeVisible();
+  const readOnlySkus = page.locator(".doc-edit-table tbody span.sku");
+  await expect(readOnlySkus).toHaveCount(1);
+  await expect(readOnlySkus.nth(0)).toHaveText("FG-001-01");
+  await expect(skuInputs).toHaveCount(0);
+});
+

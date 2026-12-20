@@ -10,6 +10,8 @@ const TERM_30_ID = "00000000-0000-0000-0000-000000000201";
 const P_STOCK_ID = "00000000-0000-0000-0000-000000000301";
 const P_SERVICE_ID = "00000000-0000-0000-0000-000000000302";
 const P_CHARGE_ID = "00000000-0000-0000-0000-000000000303";
+const P_LONG_ID = "00000000-0000-0000-0000-000000000304";
+const LONG_SKU = "STK-LONG-20CHARS-X99";
 const VAT_ID = "00000000-0000-0000-0000-000000000501";
 const CHARGE_DEF_ID = "00000000-0000-0000-0000-000000000403";
 const WAREHOUSE_MAIN_ID = "00000000-0000-0000-0000-000000005001";
@@ -372,12 +374,45 @@ const PRODUCTS = [
     created_at: "2026-01-02T09:00:00Z",
     updated_at: "2026-01-03T14:22:00Z",
   },
+  {
+    id: P_LONG_ID,
+    sku: LONG_SKU,
+    description: "Long SKU Widget",
+    category_id: "00000000-0000-0000-0000-000000000601",
+    category_code: "GEN",
+    category_name: "General",
+    type_id: "00000000-0000-0000-0000-000000000701",
+    type_code: "STOCK",
+    type_name: "Stock",
+    uom_id: UOM_EA_ID,
+    retail_price: "9.50",
+    wac: "5.0000",
+    lead_time_days: 3,
+    net_weight_kg: "0.100",
+    gross_weight_kg: "0.120",
+    unit_volume_m3: "0.001",
+    lot_tracked: false,
+    lot_policy: null,
+    serial_tracked: false,
+    sales_uom_id: null,
+    sales_uom_conversion: null,
+    vat_code_id: VAT_ID,
+    expiry_tracked: false,
+    default_supplier_id: null,
+    is_active: true,
+    version: 1,
+    created_by: "MSBUK1",
+    updated_by: "MSBUK1",
+    created_at: "2026-01-02T09:00:00Z",
+    updated_at: "2026-01-03T14:22:00Z",
+  },
 ];
 
 const PREVIEW_PRICES: Record<string, string> = {
   [P_STOCK_ID]: "9.50",
   [P_SERVICE_ID]: "25.00",
   [P_CHARGE_ID]: "4.00",
+  [P_LONG_ID]: "9.50",
 };
 
 const VAT_CODE = {
@@ -2219,3 +2254,74 @@ test("hovering a read-only sales order line keeps SKU, type and fulfilment colou
   expect(hovered.fulfilment).not.toBe(reverseInk);
   expect(["rgba(0, 0, 0, 0)", paper]).toContain(hovered.rowBackground);
 });
+
+test("picking a product adds no row, ADD LINE adds exactly one, and a long SKU fits its input", async ({
+  page,
+}) => {
+  await setup(page);
+  await page.goto("/sales/sales-orders/new");
+  await expect(
+    page.getByRole("heading", { name: "NEW SALES ORDER" }),
+  ).toBeVisible();
+  const skuInputs = page.locator('input[id^="so-line-"][id$="-sku"]');
+  await expect(skuInputs).toHaveCount(1);
+
+  await pickCustomer(page, "Acme Manufacturing");
+  await pickProduct(page, 1, LONG_SKU);
+  await expect(skuInputs).toHaveCount(1);
+  const skuInput = page.locator("#so-line-0-sku");
+  await expect(skuInput).toHaveValue(LONG_SKU);
+  const fit = await skuInput.evaluate((el) => ({
+    clientWidth: el.clientWidth,
+    scrollWidth: el.scrollWidth,
+  }));
+  expect(fit.clientWidth).toBeGreaterThan(100);
+  expect(fit.scrollWidth).toBeLessThanOrEqual(fit.clientWidth);
+
+  // ADD LINE appends exactly one row and opens the picker for it.
+  await page.getByRole("button", { name: "[ ADD LINE ]" }).click();
+  await expect(skuInputs).toHaveCount(2);
+  const dialog = page.getByRole("dialog");
+  await expect(
+    dialog.getByRole("heading", { name: "SELECT PRODUCT" }),
+  ).toBeVisible();
+  await dialog.getByRole("row").filter({ hasText: "STK-001" }).click();
+  await expect(page.locator("#so-line-1-sku")).toHaveValue("STK-001");
+  await expect(skuInputs).toHaveCount(2);
+});
+
+test("existing sales orders show exactly their own lines with no trailing blank", async ({
+  page,
+}) => {
+  await setup(page);
+  const skuInputs = page.locator('input[id^="so-line-"][id$="-sku"]');
+
+  // Editable Entered draft with one line: no auto-appended blank row.
+  await page.goto(`/sales/sales-orders/${ORDER_A_ID}`);
+  await expect(
+    page.getByRole("heading", { name: "SO-20261205-001" }),
+  ).toBeVisible();
+  await expect(skuInputs).toHaveCount(1);
+  await expect(page.locator("#so-line-0-sku")).toHaveValue("STK-001");
+
+  // Editable Planned order with zero lines falls back to one blank row.
+  await page.goto(`/sales/sales-orders/${ORDER_B_ID}`);
+  await expect(
+    page.getByRole("heading", { name: "SO-20261204-002" }),
+  ).toBeVisible();
+  await expect(skuInputs).toHaveCount(1);
+  await expect(page.locator("#so-line-0-sku")).toHaveValue("");
+
+  // Read-only Acknowledged order with two lines shows exactly those two.
+  await page.goto(`/sales/sales-orders/${ORDER_C_ID}`);
+  await expect(
+    page.getByRole("heading", { name: "SO-20261204-003" }),
+  ).toBeVisible();
+  const readOnlySkus = page.locator(".doc-edit-table tbody span.sku");
+  await expect(readOnlySkus).toHaveCount(2);
+  await expect(readOnlySkus.nth(0)).toHaveText("STK-001");
+  await expect(readOnlySkus.nth(1)).toHaveText("SRV-001");
+  await expect(skuInputs).toHaveCount(0);
+});
+
+

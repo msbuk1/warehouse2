@@ -2723,6 +2723,22 @@ html[data-document-rail="hidden"] .document-layout > .rail {
   width: 82px;
 }
 
+/* Sales/purchase order lines only: the editable SKU cell holds the
+   read-only SKU input plus the [...] picker button, so the shared
+   82px column squeezed the input to zero width. 232px fits a
+   20-character SKU beside the button; the table scrolls
+   horizontally. Other doc tables keep the shared 82px column.
+   The raised min-width stops fixed layout crushing the auto
+   columns (quantity etc.) when the panel is narrower than the
+   fixed columns sum. */
+.doc-table.order-lines-table {
+  min-width: 1140px;
+}
+
+.doc-table.order-lines-table .col-sku {
+  width: 232px;
+}
+
 .doc-table .col-ordered,
 .doc-table .col-received {
   width: 60px;

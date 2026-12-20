@@ -489,7 +489,7 @@ An editable order: same header, workflow strip, lines panel and rail as Transact
 | Line total | derived, never editable |
 | Remove | `[ X ]` at the row end |
 
-- `[ ADD LINE ]` appends one blank row and moves focus to its SKU cell; the table never shows more than one blank row. With no lines it shows the empty state.
+- `[ ADD LINE ]` appends one blank row and moves focus to its SKU cell. Picking a product does not add a row — the table shows exactly the entered lines, with no auto-appended blank row. With no lines it shows the empty state.
 - Line total, subtotal, VAT and grand total recompute on every input event. Money uses integer minor units or `Decimal`; never binary floats.
 - Editable rows do not reverse on hover; the focused input is the interaction state. Reverse video still applies to read-only row selection and confirmed documents.
 - Validation follows the Input invalid treatment (dashed `ink-bright`, `[!]` under the field) plus an `[!]` marker on the row; `destructive` is reserved for destructive states and actions.
