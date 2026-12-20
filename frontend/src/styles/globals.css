@@ -7,9 +7,9 @@
 
 /* =========================================================================
    WAREHOUSE 2 · DESIGN TOKENS
-   Single MERIDIAN palette, light and dark. Meridian dark is the default.
-   Tokens are raw custom properties; Tailwind consumes them through
-   @theme inline below. No tailwind.config.ts.
+   Two business themes, COBALT (default) and PETROL, each light and dark.
+   Dark mode is the default. Tokens are raw custom properties; Tailwind
+   consumes them through @theme inline below. No tailwind.config.ts.
    ========================================================================= */
 
 :root {
@@ -23,108 +23,189 @@
   --radius: 0px;
 }
 
-/* Meridian light — warm paper, navy chrome, orange accent */
+/* COBALT light */
 :root,
-[data-theme="meridian"] {
+[data-theme="cobalt"] {
   color-scheme: light;
 
-  --screen: #f4f1ea;
-  --screen-deep: #ece7dc;
+  --screen: #f4f4f4;
+  --screen-deep: #e0e0e0;
   --screen-soft: #ffffff;
-  --ink: #14202b;
-  --ink-bright: #0a141d;
-  --ink-dim: #4f5a64;
-  --ink-faint: #5c6670;
-  --line: #d8d2c4;
-  --line-strong: #7c7669;
-  --reverse-bg: #14202b;
+  --ink: #161616;
+  --ink-bright: #000000;
+  --ink-dim: #393939;
+  --ink-faint: #525252;
+  --line: #c6c6c6;
+  --line-strong: #6f6f6f;
+  --reverse-bg: #161616;
   --reverse-ink: #ffffff;
-
-  --chart-1: #2e5e8c;
-  --chart-2: #1f7a5c;
-  --chart-3: #a86d1a;
-  --chart-4: #c0392b;
-  --chart-5: #d45719;
-
-  --primary: #e85d1f;
-  --primary-foreground: #14202b;
-  --primary-text: #ad4510;
-  --destructive: #b53327;
-  --warning: #8f5a13;
-  --success: #1b6e53;
-  --info: #2e5e8c;
-  --priority-high: #b53327;
-  --priority-medium: #8f5a13;
-  --priority-low: #1b6e53;
-  --ring: #2e5e8c;
-
-  --chrome-bg: #14202b;
-  --chrome-ink: #f4f1ea;
-  --chrome-ink-dim: #c2ccd6;
-  --chrome-ink-faint: #9eabb8;
-  --chrome-line: #33414f;
-  --chrome-line-strong: #6b7a88;
-  --chrome-hover-bg: #e85d1f;
-  --chrome-hover-ink: #14202b;
-
+  --primary: #0043ce;
+  --primary-foreground: #ffffff;
+  --primary-text: #0043ce;
+  --destructive: #a2191f;
+  --warning: #684e00;
+  --success: #0e6027;
+  --info: #00539a;
+  --priority-high: #a2191f;
+  --priority-medium: #684e00;
+  --priority-low: #0e6027;
+  --ring: #0f62fe;
+  --chart-1: #0043ce;
+  --chart-2: #947100;
+  --chart-3: #2f4a0b;
+  --chart-4: #0081a1;
+  --chart-5: #711e6c;
+  --backdrop: rgba(0, 0, 0, 0.55);
+  --chrome-bg: #001d6c;
+  --chrome-ink: #f4f4f4;
+  --chrome-ink-dim: #c6c6c6;
+  --chrome-ink-faint: #a8a8a8;
+  --chrome-line: #525252;
+  --chrome-line-strong: #8d8d8d;
+  --chrome-hover-bg: #78a9ff;
+  --chrome-hover-ink: #001141;
   --glow: none;
-  --backdrop: rgba(11, 18, 25, 0.45);
 }
 
-/* Meridian dark — deep navy paper, navy chrome, bright orange accent */
+/* COBALT dark */
 :root.dark,
-[data-theme="meridian"].dark {
+[data-theme="cobalt"].dark {
   color-scheme: dark;
 
-  --screen: #121b24;
-  --screen-deep: #0b1219;
-  --screen-soft: #1b2734;
-  --ink: #f2eee5;
+  --screen: #161616;
+  --screen-deep: #000000;
+  --screen-soft: #262626;
+  --ink: #f4f4f4;
   --ink-bright: #ffffff;
-  --ink-dim: #c2cad2;
-  --ink-faint: #9fabb6;
-  --line: #35424f;
-  --line-strong: #8193a2;
-  --reverse-bg: #f4f1ea;
-  --reverse-ink: #14202b;
-
-  --chart-1: #6fa3d6;
-  --chart-2: #4fbb93;
-  --chart-3: #dfa94e;
-  --chart-4: #ee7468;
-  --chart-5: #ff8f5c;
-
-  --primary: #ff8a50;
-  --primary-foreground: #0b1219;
-  --primary-text: #ff8a50;
-  --destructive: #f0796c;
-  --warning: #e3b25c;
-  --success: #5bc49a;
-  --info: #78a9da;
-  --priority-high: #f0796c;
-  --priority-medium: #e3b25c;
-  --priority-low: #5bc49a;
-  --ring: #78a9da;
-
-  --chrome-bg: #0e1720;
-  --chrome-ink: #f4f1ea;
-  --chrome-ink-dim: #c2ccd6;
-  --chrome-ink-faint: #9eabb8;
-  --chrome-line: #33414f;
-  --chrome-line-strong: #6b7a88;
-  --chrome-hover-bg: #ff8a50;
-  --chrome-hover-ink: #0b1219;
-
+  --ink-dim: #c6c6c6;
+  --ink-faint: #a8a8a8;
+  --line: #393939;
+  --line-strong: #8d8d8d;
+  --reverse-bg: #f4f4f4;
+  --reverse-ink: #161616;
+  --primary: #78a9ff;
+  --primary-foreground: #001141;
+  --primary-text: #78a9ff;
+  --destructive: #ff8389;
+  --warning: #f1c21b;
+  --success: #42be65;
+  --info: #33b1ff;
+  --priority-high: #ff8389;
+  --priority-medium: #f1c21b;
+  --priority-low: #42be65;
+  --ring: #78a9ff;
+  --chart-1: #a6c8ff;
+  --chart-2: #42be65;
+  --chart-3: #f1c21b;
+  --chart-4: #ff7eb6;
+  --chart-5: #be95ff;
+  --backdrop: rgba(0, 0, 0, 0.72);
+  --chrome-bg: #001141;
+  --chrome-ink: #f4f4f4;
+  --chrome-ink-dim: #c6c6c6;
+  --chrome-ink-faint: #a8a8a8;
+  --chrome-line: #525252;
+  --chrome-line-strong: #8d8d8d;
+  --chrome-hover-bg: #78a9ff;
+  --chrome-hover-ink: #001141;
   --glow: none;
-  --backdrop: rgba(4, 8, 12, 0.68);
 }
 
-/* Meridian navy chrome: the app frame stays dark navy in both modes. The
-   dialogs live in the topbar DOM subtree, so reset the chrome token
-   overrides on them to keep modal surfaces on the Meridian paper/ink tokens. */
-[data-theme="meridian"] .topbar,
-[data-theme="meridian"] .sidebar,
-[data-theme="meridian"] .statusbar {
+/* PETROL light */
+[data-theme="petrol"] {
+  color-scheme: light;
+
+  --screen: #f7f3f2;
+  --screen-deep: #e5e0df;
+  --screen-soft: #ffffff;
+  --ink: #171414;
+  --ink-bright: #000000;
+  --ink-dim: #3c3838;
+  --ink-faint: #565151;
+  --line: #cac5c4;
+  --line-strong: #726e6e;
+  --reverse-bg: #022b30;
+  --reverse-ink: #ffffff;
+  --primary: #005d5d;
+  --primary-foreground: #ffffff;
+  --primary-text: #005d5d;
+  --destructive: #a2191f;
+  --warning: #684e00;
+  --success: #0e6027;
+  --info: #00539a;
+  --priority-high: #a2191f;
+  --priority-medium: #684e00;
+  --priority-low: #0e6027;
+  --ring: #007d79;
+  --chart-1: #005d5d;
+  --chart-2: #8a3ffc;
+  --chart-3: #c05600;
+  --chart-4: #2672de;
+  --chart-5: #b04abd;
+  --backdrop: rgba(8, 26, 28, 0.58);
+  --chrome-bg: #022b30;
+  --chrome-ink: #f7f3f2;
+  --chrome-ink-dim: #cac5c4;
+  --chrome-ink-faint: #ada8a8;
+  --chrome-line: #3c3838;
+  --chrome-line-strong: #8f8b8b;
+  --chrome-hover-bg: #3ddbd9;
+  --chrome-hover-ink: #081a1c;
+  --glow: none;
+}
+
+/* PETROL dark */
+[data-theme="petrol"].dark {
+  color-scheme: dark;
+
+  --screen: #171414;
+  --screen-deep: #000000;
+  --screen-soft: #272525;
+  --ink: #f7f3f2;
+  --ink-bright: #ffffff;
+  --ink-dim: #cac5c4;
+  --ink-faint: #ada8a8;
+  --line: #3c3838;
+  --line-strong: #8f8b8b;
+  --reverse-bg: #f7f3f2;
+  --reverse-ink: #171414;
+  --primary: #3ddbd9;
+  --primary-foreground: #081a1c;
+  --primary-text: #3ddbd9;
+  --destructive: #ff8389;
+  --warning: #f1c21b;
+  --success: #42be65;
+  --info: #33b1ff;
+  --priority-high: #ff8389;
+  --priority-medium: #f1c21b;
+  --priority-low: #42be65;
+  --ring: #3ddbd9;
+  --chart-1: #3ddbd9;
+  --chart-2: #a6c8ff;
+  --chart-3: #f1c21b;
+  --chart-4: #ff7eb6;
+  --chart-5: #be95ff;
+  --backdrop: rgba(0, 0, 0, 0.72);
+  --chrome-bg: #081a1c;
+  --chrome-ink: #f7f3f2;
+  --chrome-ink-dim: #cac5c4;
+  --chrome-ink-faint: #ada8a8;
+  --chrome-line: #3c3838;
+  --chrome-line-strong: #8f8b8b;
+  --chrome-hover-bg: #3ddbd9;
+  --chrome-hover-ink: #081a1c;
+  --glow: none;
+}
+
+/* Theme chrome: the app frame stays on the theme chrome tokens in both
+   modes. The dialogs live in the topbar DOM subtree, so reset the chrome
+   token overrides on them to that theme/mode paper/ink values. */
+[data-theme="cobalt"] .topbar,
+[data-theme="cobalt"] .sidebar,
+[data-theme="cobalt"] .statusbar,
+[data-theme="petrol"] .topbar,
+[data-theme="petrol"] .sidebar,
+[data-theme="petrol"] .statusbar {
   background: var(--chrome-bg);
   color: var(--chrome-ink);
   scrollbar-color: var(--chrome-line-strong) var(--chrome-bg);
@@ -138,49 +219,77 @@
   --reverse-ink: var(--chrome-hover-ink);
 }
 
-[data-theme="meridian"] .topbar dialog {
-  --ink: #14202b;
-  --ink-bright: #0a141d;
-  --ink-dim: #4f5a64;
-  --ink-faint: #5c6670;
-  --line: #d8d2c4;
-  --line-strong: #7c7669;
-  --reverse-bg: #14202b;
+[data-theme="cobalt"] .topbar dialog {
+  --ink: #161616;
+  --ink-bright: #000000;
+  --ink-dim: #393939;
+  --ink-faint: #525252;
+  --line: #c6c6c6;
+  --line-strong: #6f6f6f;
+  --reverse-bg: #161616;
   --reverse-ink: #ffffff;
 }
 
-[data-theme="meridian"].dark .topbar dialog {
-  --ink: #f2eee5;
+[data-theme="cobalt"].dark .topbar dialog {
+  --ink: #f4f4f4;
   --ink-bright: #ffffff;
-  --ink-dim: #c2cad2;
-  --ink-faint: #9fabb6;
-  --line: #35424f;
-  --line-strong: #8193a2;
-  --reverse-bg: #f4f1ea;
-  --reverse-ink: #14202b;
+  --ink-dim: #c6c6c6;
+  --ink-faint: #a8a8a8;
+  --line: #393939;
+  --line-strong: #8d8d8d;
+  --reverse-bg: #f4f4f4;
+  --reverse-ink: #161616;
 }
 
-/* Dark chrome hover fills are bright orange, so the hover control borders
-   switch to the dark hover ink instead of the pale chrome ink (>=3:1). */
-[data-theme="meridian"].dark .topbar .theme-trigger:hover,
-[data-theme="meridian"].dark .topbar .menu-toggle:hover,
-[data-theme="meridian"].dark .sidebar-head .btn:hover {
-  border-color: var(--reverse-ink);
+[data-theme="petrol"] .topbar dialog {
+  --ink: #171414;
+  --ink-bright: #000000;
+  --ink-dim: #3c3838;
+  --ink-faint: #565151;
+  --line: #cac5c4;
+  --line-strong: #726e6e;
+  --reverse-bg: #022b30;
+  --reverse-ink: #ffffff;
 }
 
-[data-theme="meridian"].dark .sidebar .nav-parent:hover,
-[data-theme="meridian"].dark .sidebar .nav-parent:focus-visible,
-[data-theme="meridian"].dark .sidebar a.nav-link:hover,
-[data-theme="meridian"].dark .sidebar a.nav-link:focus-visible,
-[data-theme="meridian"].dark .sidebar .nav-link.is-active {
+[data-theme="petrol"].dark .topbar dialog {
+  --ink: #f7f3f2;
+  --ink-bright: #ffffff;
+  --ink-dim: #cac5c4;
+  --ink-faint: #ada8a8;
+  --line: #3c3838;
+  --line-strong: #8f8b8b;
+  --reverse-bg: #f7f3f2;
+  --reverse-ink: #171414;
+}
+
+/* Controls on chrome hover fills use the chrome hover ink for borders
+   (text already uses reverse-ink, which maps to chrome-hover-ink). */
+[data-theme="cobalt"] .topbar .theme-trigger:hover,
+[data-theme="cobalt"] .topbar .menu-toggle:hover,
+[data-theme="cobalt"] .sidebar-head .btn:hover,
+[data-theme="petrol"] .topbar .theme-trigger:hover,
+[data-theme="petrol"] .topbar .menu-toggle:hover,
+[data-theme="petrol"] .sidebar-head .btn:hover {
+  border-color: var(--chrome-hover-ink);
+}
+
+[data-theme="cobalt"] .sidebar .nav-parent:hover,
+[data-theme="cobalt"] .sidebar .nav-parent:focus-visible,
+[data-theme="cobalt"] .sidebar a.nav-link:hover,
+[data-theme="cobalt"] .sidebar a.nav-link:focus-visible,
+[data-theme="cobalt"] .sidebar .nav-link.is-active,
+[data-theme="petrol"] .sidebar .nav-parent:hover,
+[data-theme="petrol"] .sidebar .nav-parent:focus-visible,
+[data-theme="petrol"] .sidebar a.nav-link:hover,
+[data-theme="petrol"] .sidebar a.nav-link:focus-visible,
+[data-theme="petrol"] .sidebar .nav-link.is-active {
   border-left-color: var(--chrome-hover-ink);
 }
 
-/* Meridian light primary-foreground is navy; destructive hover fills need
-   white text on the dark red (6.06:1). Dark mode navy on #f0796c is 6.87:1. */
-[data-theme="meridian"]:not(.dark) .btn-danger:hover,
-[data-theme="meridian"]:not(.dark) .row-remove:hover {
-  color: #ffffff;
+[data-theme="cobalt"] .topbar-user:hover,
+[data-theme="petrol"] .topbar-user:hover {
+  border-left-color: var(--chrome-hover-ink);
 }
 
 /* Tailwind v4 token bridge */
@@ -5649,8 +5758,10 @@ dialog.picker.price-list-add-dialog {
 
   :root,
   :root.dark,
-  [data-theme="meridian"],
-  [data-theme="meridian"].dark {
+  [data-theme="cobalt"],
+  [data-theme="cobalt"].dark,
+  [data-theme="petrol"],
+  [data-theme="petrol"].dark {
     color-scheme: light;
     --screen: #ffffff;
     --screen-deep: #ffffff;

@@ -81,18 +81,20 @@ same origin.
 
 ## Themes
 
-One palette ships: MERIDIAN, with light and dark modes. `data-theme="meridian"`
-plus the `dark` class are set on `<html>`. The default is dark + MERIDIAN.
+Two palettes ship: COBALT, the default, and PETROL, the alternative. Each has
+light and dark modes, with dark mode as the default. `data-theme="cobalt"` or
+`data-theme="petrol"` is set on `<html>`, plus the `dark` class in dark mode.
 
 - The inline script in `index.html` reads the `theme` and `theme-mode` cookies
-  before first paint. Any `theme` value other than `meridian` falls back to
-  `meridian`.
+  before first paint. A missing or invalid `theme` falls back to `cobalt`.
+- The palette picker offers COBALT and PETROL plus a light/dark mode choice.
 - The topbar theme switch writes the cookies immediately and persists the
   preference with `PATCH /api/v1/auth/preferences`.
 - Sign-in hydrates the cookies from the user record (NULL falls back to
-  `meridian` / `dark`); sign-out leaves them in place.
-- The backend accepts only `NULL` or `meridian` for the user theme preference;
-  migration `20261217_0050` maps old palette preferences to `meridian`.
+  `cobalt` / `dark`); sign-out leaves them in place.
+- The backend accepts only `NULL`, `cobalt` or `petrol` for the user theme
+  preference. Migration `20261220_0051` maps old palette preferences to
+  `cobalt` and applies the same constraint.
 - Theme, mode and palette tokens live in `src/styles/globals.css`; components
   consume semantic tokens, never palette hex values.
 

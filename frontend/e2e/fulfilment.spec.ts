@@ -79,7 +79,7 @@ const BASE_USER = {
   roles: ["ADMINISTRATOR"],
   explicitPermissions: [] as string[],
   locationScope: null,
-  theme: "meridian" as const,
+  theme: "cobalt" as const,
   themeMode: "dark" as const,
   breakGlass: [] as never[],
   reauthenticatedUntil: null,

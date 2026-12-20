@@ -31273,7 +31273,10 @@
             "anyOf": [
               {
                 "type": "string",
-                "const": "meridian"
+                "enum": [
+                  "cobalt",
+                  "petrol"
+                ]
               },
               {
                 "type": "null"
@@ -66774,7 +66777,10 @@
             "anyOf": [
               {
                 "type": "string",
-                "const": "meridian"
+                "enum": [
+                  "cobalt",
+                  "petrol"
+                ]
               },
               {
                 "type": "null"
@@ -67859,7 +67865,10 @@
             "anyOf": [
               {
                 "type": "string",
-                "const": "meridian"
+                "enum": [
+                  "cobalt",
+                  "petrol"
+                ]
               },
               {
                 "type": "null"

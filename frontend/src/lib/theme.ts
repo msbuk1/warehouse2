@@ -1,10 +1,11 @@
-export const THEMES = ["meridian"] as const;
+export const THEMES = ["cobalt", "petrol"] as const;
 
 export type Theme = (typeof THEMES)[number];
 export type ThemeMode = "light" | "dark";
 
 export const THEME_LABELS: Record<Theme, string> = {
-  meridian: "MERIDIAN",
+  cobalt: "COBALT",
+  petrol: "PETROL",
 };
 
 const THEME_COOKIE = "theme";
@@ -42,18 +43,18 @@ export function readThemePreference(): { theme: Theme; mode: ThemeMode } {
   const theme = readCookie(THEME_COOKIE);
   const mode = readCookie(THEME_MODE_COOKIE);
   return {
-    theme: isTheme(theme) ? theme : "meridian",
+    theme: isTheme(theme) ? theme : "cobalt",
     mode: isThemeMode(mode) ? mode : "dark",
   };
 }
 
 export function readAppliedTheme(): { theme: Theme; mode: ThemeMode } {
   if (typeof document === "undefined") {
-    return { theme: "meridian", mode: "dark" };
+    return { theme: "cobalt", mode: "dark" };
   }
   const theme = document.documentElement.getAttribute("data-theme");
   return {
-    theme: isTheme(theme) ? theme : "meridian",
+    theme: isTheme(theme) ? theme : "cobalt",
     mode: document.documentElement.classList.contains("dark") ? "dark" : "light",
   };
 }

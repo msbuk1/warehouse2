@@ -9,7 +9,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-Theme = Literal["meridian"]
+Theme = Literal["cobalt", "petrol"]
 ThemeMode = Literal["light", "dark"]
 ApprovalStatus = Literal["PENDING", "APPROVED", "REJECTED"]
 

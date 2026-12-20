@@ -11,7 +11,7 @@ const ADMIN_USER: AuthUser = {
   permissions: ["dashboard:view", "identity:self"],
   explicitPermissions: [],
   locationScope: null,
-  theme: "meridian",
+  theme: "cobalt",
   themeMode: "dark",
   breakGlass: [],
   reauthenticatedUntil: null,
@@ -117,7 +117,7 @@ async function mockApp(page: Page) {
 async function openThemeDialog(page: Page) {
   await mockApp(page);
   await page.goto("/");
-  await page.getByRole("button", { name: /MERIDIAN/ }).click();
+  await page.getByRole("button", { name: /COBALT/ }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("heading", { name: "THEME" })).toBeVisible();
   return dialog;
@@ -139,36 +139,376 @@ async function readTokens(page: Page, names: readonly string[]) {
   }, names);
 }
 
-test("theme dialog exposes only MERIDIAN and switches light/dark", async ({
+const TOKEN_NAMES = [
+  "--screen",
+  "--screen-deep",
+  "--screen-soft",
+  "--ink",
+  "--ink-bright",
+  "--ink-dim",
+  "--ink-faint",
+  "--line",
+  "--line-strong",
+  "--reverse-bg",
+  "--reverse-ink",
+  "--primary",
+  "--primary-foreground",
+  "--primary-text",
+  "--destructive",
+  "--warning",
+  "--success",
+  "--info",
+  "--priority-high",
+  "--priority-medium",
+  "--priority-low",
+  "--ring",
+  "--chart-1",
+  "--chart-2",
+  "--chart-3",
+  "--chart-4",
+  "--chart-5",
+  "--chrome-bg",
+  "--chrome-ink",
+  "--chrome-ink-dim",
+  "--chrome-ink-faint",
+  "--chrome-line",
+  "--chrome-line-strong",
+  "--chrome-hover-bg",
+  "--chrome-hover-ink",
+  "--glow",
+  "--backdrop",
+] as const;
+
+const COBALT_LIGHT = {
+  "--screen": "#f4f4f4",
+  "--screen-deep": "#e0e0e0",
+  "--screen-soft": "#ffffff",
+  "--ink": "#161616",
+  "--ink-bright": "#000000",
+  "--ink-dim": "#393939",
+  "--ink-faint": "#525252",
+  "--line": "#c6c6c6",
+  "--line-strong": "#6f6f6f",
+  "--reverse-bg": "#161616",
+  "--reverse-ink": "#ffffff",
+  "--primary": "#0043ce",
+  "--primary-foreground": "#ffffff",
+  "--primary-text": "#0043ce",
+  "--destructive": "#a2191f",
+  "--warning": "#684e00",
+  "--success": "#0e6027",
+  "--info": "#00539a",
+  "--priority-high": "#a2191f",
+  "--priority-medium": "#684e00",
+  "--priority-low": "#0e6027",
+  "--ring": "#0f62fe",
+  "--chart-1": "#0043ce",
+  "--chart-2": "#947100",
+  "--chart-3": "#2f4a0b",
+  "--chart-4": "#0081a1",
+  "--chart-5": "#711e6c",
+  "--backdrop": "rgba(0, 0, 0, 0.55)",
+  "--chrome-bg": "#001d6c",
+  "--chrome-ink": "#f4f4f4",
+  "--chrome-ink-dim": "#c6c6c6",
+  "--chrome-ink-faint": "#a8a8a8",
+  "--chrome-line": "#525252",
+  "--chrome-line-strong": "#8d8d8d",
+  "--chrome-hover-bg": "#78a9ff",
+  "--chrome-hover-ink": "#001141",
+  "--glow": "none",
+};
+
+const COBALT_DARK = {
+  "--screen": "#161616",
+  "--screen-deep": "#000000",
+  "--screen-soft": "#262626",
+  "--ink": "#f4f4f4",
+  "--ink-bright": "#ffffff",
+  "--ink-dim": "#c6c6c6",
+  "--ink-faint": "#a8a8a8",
+  "--line": "#393939",
+  "--line-strong": "#8d8d8d",
+  "--reverse-bg": "#f4f4f4",
+  "--reverse-ink": "#161616",
+  "--primary": "#78a9ff",
+  "--primary-foreground": "#001141",
+  "--primary-text": "#78a9ff",
+  "--destructive": "#ff8389",
+  "--warning": "#f1c21b",
+  "--success": "#42be65",
+  "--info": "#33b1ff",
+  "--priority-high": "#ff8389",
+  "--priority-medium": "#f1c21b",
+  "--priority-low": "#42be65",
+  "--ring": "#78a9ff",
+  "--chart-1": "#a6c8ff",
+  "--chart-2": "#42be65",
+  "--chart-3": "#f1c21b",
+  "--chart-4": "#ff7eb6",
+  "--chart-5": "#be95ff",
+  "--backdrop": "rgba(0, 0, 0, 0.72)",
+  "--chrome-bg": "#001141",
+  "--chrome-ink": "#f4f4f4",
+  "--chrome-ink-dim": "#c6c6c6",
+  "--chrome-ink-faint": "#a8a8a8",
+  "--chrome-line": "#525252",
+  "--chrome-line-strong": "#8d8d8d",
+  "--chrome-hover-bg": "#78a9ff",
+  "--chrome-hover-ink": "#001141",
+  "--glow": "none",
+};
+
+const PETROL_LIGHT = {
+  "--screen": "#f7f3f2",
+  "--screen-deep": "#e5e0df",
+  "--screen-soft": "#ffffff",
+  "--ink": "#171414",
+  "--ink-bright": "#000000",
+  "--ink-dim": "#3c3838",
+  "--ink-faint": "#565151",
+  "--line": "#cac5c4",
+  "--line-strong": "#726e6e",
+  "--reverse-bg": "#022b30",
+  "--reverse-ink": "#ffffff",
+  "--primary": "#005d5d",
+  "--primary-foreground": "#ffffff",
+  "--primary-text": "#005d5d",
+  "--destructive": "#a2191f",
+  "--warning": "#684e00",
+  "--success": "#0e6027",
+  "--info": "#00539a",
+  "--priority-high": "#a2191f",
+  "--priority-medium": "#684e00",
+  "--priority-low": "#0e6027",
+  "--ring": "#007d79",
+  "--chart-1": "#005d5d",
+  "--chart-2": "#8a3ffc",
+  "--chart-3": "#c05600",
+  "--chart-4": "#2672de",
+  "--chart-5": "#b04abd",
+  "--backdrop": "rgba(8, 26, 28, 0.58)",
+  "--chrome-bg": "#022b30",
+  "--chrome-ink": "#f7f3f2",
+  "--chrome-ink-dim": "#cac5c4",
+  "--chrome-ink-faint": "#ada8a8",
+  "--chrome-line": "#3c3838",
+  "--chrome-line-strong": "#8f8b8b",
+  "--chrome-hover-bg": "#3ddbd9",
+  "--chrome-hover-ink": "#081a1c",
+  "--glow": "none",
+};
+
+const PETROL_DARK = {
+  "--screen": "#171414",
+  "--screen-deep": "#000000",
+  "--screen-soft": "#272525",
+  "--ink": "#f7f3f2",
+  "--ink-bright": "#ffffff",
+  "--ink-dim": "#cac5c4",
+  "--ink-faint": "#ada8a8",
+  "--line": "#3c3838",
+  "--line-strong": "#8f8b8b",
+  "--reverse-bg": "#f7f3f2",
+  "--reverse-ink": "#171414",
+  "--primary": "#3ddbd9",
+  "--primary-foreground": "#081a1c",
+  "--primary-text": "#3ddbd9",
+  "--destructive": "#ff8389",
+  "--warning": "#f1c21b",
+  "--success": "#42be65",
+  "--info": "#33b1ff",
+  "--priority-high": "#ff8389",
+  "--priority-medium": "#f1c21b",
+  "--priority-low": "#42be65",
+  "--ring": "#3ddbd9",
+  "--chart-1": "#3ddbd9",
+  "--chart-2": "#a6c8ff",
+  "--chart-3": "#f1c21b",
+  "--chart-4": "#ff7eb6",
+  "--chart-5": "#be95ff",
+  "--backdrop": "rgba(0, 0, 0, 0.72)",
+  "--chrome-bg": "#081a1c",
+  "--chrome-ink": "#f7f3f2",
+  "--chrome-ink-dim": "#cac5c4",
+  "--chrome-ink-faint": "#ada8a8",
+  "--chrome-line": "#3c3838",
+  "--chrome-line-strong": "#8f8b8b",
+  "--chrome-hover-bg": "#3ddbd9",
+  "--chrome-hover-ink": "#081a1c",
+  "--glow": "none",
+};
+
+interface ThemeExpectation {
+  label: string;
+  value: string;
+  light: typeof COBALT_LIGHT;
+  dark: typeof COBALT_DARK;
+  chartLight: string;
+  chartDark: string;
+  chromeLight: string;
+  chromeDark: string;
+  dialog: {
+    light: { background: string; color: string; title: string };
+    dark: { background: string; color: string; title: string };
+  };
+  primaryButton: {
+    light: { background: string; color: string };
+    dark: { background: string; color: string };
+  };
+}
+
+const THEME_EXPECTATIONS: ThemeExpectation[] = [
+  {
+    label: "COBALT",
+    value: "cobalt",
+    light: COBALT_LIGHT,
+    dark: COBALT_DARK,
+    chartLight: "rgb(0, 67, 206)",
+    chartDark: "rgb(166, 200, 255)",
+    chromeLight: "rgb(0, 29, 108)",
+    chromeDark: "rgb(0, 17, 65)",
+    dialog: {
+      light: {
+        background: "rgb(255, 255, 255)",
+        color: "rgb(22, 22, 22)",
+        title: "rgb(0, 0, 0)",
+      },
+      dark: {
+        background: "rgb(38, 38, 38)",
+        color: "rgb(244, 244, 244)",
+        title: "rgb(255, 255, 255)",
+      },
+    },
+    primaryButton: {
+      light: { background: "rgb(0, 67, 206)", color: "rgb(255, 255, 255)" },
+      dark: { background: "rgb(120, 169, 255)", color: "rgb(0, 17, 65)" },
+    },
+  },
+  {
+    label: "PETROL",
+    value: "petrol",
+    light: PETROL_LIGHT,
+    dark: PETROL_DARK,
+    chartLight: "rgb(0, 93, 93)",
+    chartDark: "rgb(61, 219, 217)",
+    chromeLight: "rgb(2, 43, 48)",
+    chromeDark: "rgb(8, 26, 28)",
+    dialog: {
+      light: {
+        background: "rgb(255, 255, 255)",
+        color: "rgb(23, 20, 20)",
+        title: "rgb(0, 0, 0)",
+      },
+      dark: {
+        background: "rgb(39, 37, 37)",
+        color: "rgb(247, 243, 242)",
+        title: "rgb(255, 255, 255)",
+      },
+    },
+    primaryButton: {
+      light: { background: "rgb(0, 93, 93)", color: "rgb(255, 255, 255)" },
+      dark: { background: "rgb(61, 219, 217)", color: "rgb(8, 26, 28)" },
+    },
+  },
+];
+
+async function expectThemeState(
+  page: Page,
+  expectation: ThemeExpectation,
+  mode: "light" | "dark",
+) {
+  expect(await readTokens(page, TOKEN_NAMES)).toEqual(expectation[mode]);
+  await expect
+    .poll(() =>
+      page
+        .locator(".chart-bar-1")
+        .first()
+        .evaluate((element) => getComputedStyle(element).fill),
+    )
+    .toBe(mode === "light" ? expectation.chartLight : expectation.chartDark);
+  const chrome = mode === "light" ? expectation.chromeLight : expectation.chromeDark;
+  const dialogColors = expectation.dialog[mode];
+  expect(
+    await page.evaluate(() => {
+      const frame = [".topbar", ".sidebar", ".statusbar"].map((selector) => [
+        selector,
+        getComputedStyle(document.querySelector(selector) as Element)
+          .backgroundColor,
+      ]);
+      const modal = document.querySelector("dialog.dialog") as HTMLElement;
+      const modalTitle = document.querySelector(
+        "dialog.dialog .dialog-title",
+      ) as HTMLElement;
+      return {
+        frame: Object.fromEntries(frame),
+        dialogBackground: getComputedStyle(modal).backgroundColor,
+        dialogColor: getComputedStyle(modal).color,
+        dialogTitleColor: getComputedStyle(modalTitle).color,
+      };
+    }),
+  ).toEqual({
+    frame: {
+      ".topbar": chrome,
+      ".sidebar": chrome,
+      ".statusbar": chrome,
+    },
+    dialogBackground: dialogColors.background,
+    dialogColor: dialogColors.color,
+    dialogTitleColor: dialogColors.title,
+  });
+  expect(
+    await page.evaluate(() => {
+      const probe = document.createElement("button");
+      probe.className = "btn btn-primary";
+      probe.textContent = "PROBE";
+      document.body.appendChild(probe);
+      const styles = getComputedStyle(probe);
+      const colors = { background: styles.backgroundColor, color: styles.color };
+      probe.remove();
+      return colors;
+    }),
+  ).toEqual(expectation.primaryButton[mode]);
+}
+
+test("theme dialog exposes COBALT and PETROL and switches light/dark", async ({
   page,
 }) => {
   const dialog = await openThemeDialog(page);
-  await expect(dialog.getByText("MERIDIAN — LIGHT AND DARK")).toBeVisible();
-  await expect(dialog.locator(".theme-option")).toHaveCount(1);
-  const meridian = dialog.getByRole("button", { name: "MERIDIAN", exact: true });
-  await expect(meridian).toBeVisible();
-  await expect(meridian).toHaveAttribute("aria-pressed", "true");
-  await expect(meridian).toContainText("[ ACTIVE ]");
+  await expect(dialog.getByText("TWO PALETTES - LIGHT AND DARK")).toBeVisible();
+  await expect(dialog.locator(".theme-option")).toHaveCount(2);
+  const cobalt = dialog.getByRole("button", { name: "COBALT", exact: true });
+  const petrol = dialog.getByRole("button", { name: "PETROL", exact: true });
+  await expect(cobalt).toBeVisible();
+  await expect(petrol).toBeVisible();
+  await expect(cobalt).toHaveAttribute("aria-pressed", "true");
+  await expect(cobalt).toContainText("[ ACTIVE ]");
+  await expect(petrol).toHaveAttribute("aria-pressed", "false");
 
-  await meridian.click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "meridian");
-  await expect(meridian).toHaveAttribute("aria-pressed", "true");
+  await petrol.click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "petrol");
+  await expect(petrol).toHaveAttribute("aria-pressed", "true");
+  await expect(cobalt).toHaveAttribute("aria-pressed", "false");
   await expect(page.locator("html")).toHaveClass(/dark/);
-  expect((await readTokens(page, ["--primary"]))["--primary"]).toBe("#ff8a50");
+  expect((await readTokens(page, ["--primary"]))["--primary"]).toBe("#3ddbd9");
 
   await dialog.getByRole("button", { name: "LIGHT", exact: true }).click();
   await expect(page.locator("html")).not.toHaveClass(/dark/);
-  expect((await readTokens(page, ["--primary"]))["--primary"]).toBe("#e85d1f");
+  expect((await readTokens(page, ["--primary"]))["--primary"]).toBe("#005d5d");
   await expect
     .poll(() => page.evaluate(() => document.cookie))
-    .toContain("theme=meridian");
+    .toContain("theme=petrol");
   await expect
     .poll(() => page.evaluate(() => document.cookie))
     .toContain("theme-mode=light");
 
+  await cobalt.click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "cobalt");
+  expect((await readTokens(page, ["--primary"]))["--primary"]).toBe("#0043ce");
+
   await dialog.getByRole("button", { name: "DARK", exact: true }).click();
   await expect(page.locator("html")).toHaveClass(/dark/);
-  expect((await readTokens(page, ["--primary"]))["--primary"]).toBe("#ff8a50");
+  expect((await readTokens(page, ["--primary"]))["--primary"]).toBe("#78a9ff");
   await expect
     .poll(() => page.evaluate(() => document.cookie))
     .toContain("theme-mode=dark");
@@ -176,229 +516,33 @@ test("theme dialog exposes only MERIDIAN and switches light/dark", async ({
   await dialog.getByRole("button", { name: "LIGHT", exact: true }).click();
   await dialog.getByRole("button", { name: "[ CLOSE ]" }).click();
   await page.reload();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "meridian");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "cobalt");
   await expect(page.locator("html")).not.toHaveClass(/dark/);
 });
 
-test("MERIDIAN resolves the documented tokens in light and dark modes", async ({
+test("COBALT and PETROL resolve the documented tokens in light and dark modes", async ({
   page,
 }) => {
   const dialog = await openThemeDialog(page);
-  await dialog.getByRole("button", { name: "MERIDIAN", exact: true }).click();
-  const tokens = [
-    "--screen",
-    "--screen-deep",
-    "--screen-soft",
-    "--ink",
-    "--ink-bright",
-    "--ink-dim",
-    "--ink-faint",
-    "--line",
-    "--line-strong",
-    "--reverse-bg",
-    "--reverse-ink",
-    "--primary",
-    "--primary-foreground",
-    "--primary-text",
-    "--destructive",
-    "--warning",
-    "--success",
-    "--info",
-    "--priority-high",
-    "--priority-medium",
-    "--priority-low",
-    "--ring",
-    "--chart-1",
-    "--chart-2",
-    "--chart-3",
-    "--chart-4",
-    "--chart-5",
-    "--chrome-bg",
-    "--chrome-ink",
-    "--chrome-ink-dim",
-    "--chrome-ink-faint",
-    "--chrome-line",
-    "--chrome-line-strong",
-    "--chrome-hover-bg",
-    "--chrome-hover-ink",
-    "--glow",
-    "--backdrop",
-  ] as const;
 
-  await dialog.getByRole("button", { name: "LIGHT", exact: true }).click();
-  expect(await readTokens(page, tokens)).toEqual({
-    "--screen": "#f4f1ea",
-    "--screen-deep": "#ece7dc",
-    "--screen-soft": "#ffffff",
-    "--ink": "#14202b",
-    "--ink-bright": "#0a141d",
-    "--ink-dim": "#4f5a64",
-    "--ink-faint": "#5c6670",
-    "--line": "#d8d2c4",
-    "--line-strong": "#7c7669",
-    "--reverse-bg": "#14202b",
-    "--reverse-ink": "#ffffff",
-    "--primary": "#e85d1f",
-    "--primary-foreground": "#14202b",
-    "--primary-text": "#ad4510",
-    "--destructive": "#b53327",
-    "--warning": "#8f5a13",
-    "--success": "#1b6e53",
-    "--info": "#2e5e8c",
-    "--priority-high": "#b53327",
-    "--priority-medium": "#8f5a13",
-    "--priority-low": "#1b6e53",
-    "--ring": "#2e5e8c",
-    "--chart-1": "#2e5e8c",
-    "--chart-2": "#1f7a5c",
-    "--chart-3": "#a86d1a",
-    "--chart-4": "#c0392b",
-    "--chart-5": "#d45719",
-    "--chrome-bg": "#14202b",
-    "--chrome-ink": "#f4f1ea",
-    "--chrome-ink-dim": "#c2ccd6",
-    "--chrome-ink-faint": "#9eabb8",
-    "--chrome-line": "#33414f",
-    "--chrome-line-strong": "#6b7a88",
-    "--chrome-hover-bg": "#e85d1f",
-    "--chrome-hover-ink": "#14202b",
-    "--glow": "none",
-    "--backdrop": "rgba(11, 18, 25, 0.45)",
-  });
-  await expect
-    .poll(() =>
-      page
-        .locator(".chart-bar-1")
-        .first()
-        .evaluate((element) => getComputedStyle(element).fill),
-    )
-    .toBe("rgb(46, 94, 140)");
-  expect(
-    await page.evaluate(() => {
-      const frame = [".topbar", ".sidebar", ".statusbar"].map((selector) => [
-        selector,
-        getComputedStyle(document.querySelector(selector) as Element).backgroundColor,
-      ]);
-      const modal = document.querySelector("dialog.dialog") as HTMLElement;
-      const modalTitle = document.querySelector("dialog.dialog .dialog-title") as HTMLElement;
-      return {
-        frame: Object.fromEntries(frame),
-        dialogBackground: getComputedStyle(modal).backgroundColor,
-        dialogColor: getComputedStyle(modal).color,
-        dialogTitleColor: getComputedStyle(modalTitle).color,
-      };
-    }),
-  ).toEqual({
-    frame: {
-      ".topbar": "rgb(20, 32, 43)",
-      ".sidebar": "rgb(20, 32, 43)",
-      ".statusbar": "rgb(20, 32, 43)",
-    },
-    dialogBackground: "rgb(255, 255, 255)",
-    dialogColor: "rgb(20, 32, 43)",
-    dialogTitleColor: "rgb(10, 20, 29)",
-  });
-  expect(
-    await page.evaluate(() => {
-      const probe = document.createElement("button");
-      probe.className = "btn btn-primary";
-      probe.textContent = "PROBE";
-      document.body.appendChild(probe);
-      const styles = getComputedStyle(probe);
-      const colors = { background: styles.backgroundColor, color: styles.color };
-      probe.remove();
-      return colors;
-    }),
-  ).toEqual({ background: "rgb(232, 93, 31)", color: "rgb(20, 32, 43)" });
+  for (const expectation of THEME_EXPECTATIONS) {
+    await dialog
+      .getByRole("button", { name: expectation.label, exact: true })
+      .click();
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-theme",
+      expectation.value,
+    );
 
-  await dialog.getByRole("button", { name: "DARK", exact: true }).click();
-  expect(await readTokens(page, tokens)).toEqual({
-    "--screen": "#121b24",
-    "--screen-deep": "#0b1219",
-    "--screen-soft": "#1b2734",
-    "--ink": "#f2eee5",
-    "--ink-bright": "#ffffff",
-    "--ink-dim": "#c2cad2",
-    "--ink-faint": "#9fabb6",
-    "--line": "#35424f",
-    "--line-strong": "#8193a2",
-    "--reverse-bg": "#f4f1ea",
-    "--reverse-ink": "#14202b",
-    "--primary": "#ff8a50",
-    "--primary-foreground": "#0b1219",
-    "--primary-text": "#ff8a50",
-    "--destructive": "#f0796c",
-    "--warning": "#e3b25c",
-    "--success": "#5bc49a",
-    "--info": "#78a9da",
-    "--priority-high": "#f0796c",
-    "--priority-medium": "#e3b25c",
-    "--priority-low": "#5bc49a",
-    "--ring": "#78a9da",
-    "--chart-1": "#6fa3d6",
-    "--chart-2": "#4fbb93",
-    "--chart-3": "#dfa94e",
-    "--chart-4": "#ee7468",
-    "--chart-5": "#ff8f5c",
-    "--chrome-bg": "#0e1720",
-    "--chrome-ink": "#f4f1ea",
-    "--chrome-ink-dim": "#c2ccd6",
-    "--chrome-ink-faint": "#9eabb8",
-    "--chrome-line": "#33414f",
-    "--chrome-line-strong": "#6b7a88",
-    "--chrome-hover-bg": "#ff8a50",
-    "--chrome-hover-ink": "#0b1219",
-    "--glow": "none",
-    "--backdrop": "rgba(4, 8, 12, 0.68)",
-  });
-  await expect
-    .poll(() =>
-      page
-        .locator(".chart-bar-1")
-        .first()
-        .evaluate((element) => getComputedStyle(element).fill),
-    )
-    .toBe("rgb(111, 163, 214)");
-  expect(
-    await page.evaluate(() => {
-      const frame = [".topbar", ".sidebar", ".statusbar"].map((selector) => [
-        selector,
-        getComputedStyle(document.querySelector(selector) as Element).backgroundColor,
-      ]);
-      const modal = document.querySelector("dialog.dialog") as HTMLElement;
-      const modalTitle = document.querySelector("dialog.dialog .dialog-title") as HTMLElement;
-      return {
-        frame: Object.fromEntries(frame),
-        dialogBackground: getComputedStyle(modal).backgroundColor,
-        dialogColor: getComputedStyle(modal).color,
-        dialogTitleColor: getComputedStyle(modalTitle).color,
-      };
-    }),
-  ).toEqual({
-    frame: {
-      ".topbar": "rgb(14, 23, 32)",
-      ".sidebar": "rgb(14, 23, 32)",
-      ".statusbar": "rgb(14, 23, 32)",
-    },
-    dialogBackground: "rgb(27, 39, 52)",
-    dialogColor: "rgb(242, 238, 229)",
-    dialogTitleColor: "rgb(255, 255, 255)",
-  });
-  expect(
-    await page.evaluate(() => {
-      const probe = document.createElement("button");
-      probe.className = "btn btn-primary";
-      probe.textContent = "PROBE";
-      document.body.appendChild(probe);
-      const styles = getComputedStyle(probe);
-      const colors = { background: styles.backgroundColor, color: styles.color };
-      probe.remove();
-      return colors;
-    }),
-  ).toEqual({ background: "rgb(255, 138, 80)", color: "rgb(11, 18, 25)" });
+    await dialog.getByRole("button", { name: "LIGHT", exact: true }).click();
+    await expectThemeState(page, expectation, "light");
+
+    await dialog.getByRole("button", { name: "DARK", exact: true }).click();
+    await expectThemeState(page, expectation, "dark");
+  }
 });
 
-test("MERIDIAN danger hover keeps readable text in dark and light", async ({
+test("danger hover keeps readable text in COBALT and PETROL light and dark", async ({
   page,
 }) => {
   await mockApp(page);
@@ -417,16 +561,34 @@ test("MERIDIAN danger hover keeps readable text in dark and light", async ({
   });
   const probe = page.locator("[data-theme-probe='danger']");
 
+  // COBALT dark (default): destructive #ff8389, primary-foreground #001141.
   await expect(page.locator("html")).toHaveClass(/dark/);
   await probe.hover();
-  await expect(probe).toHaveCSS("background-color", "rgb(240, 121, 108)");
-  await expect(probe).toHaveCSS("color", "rgb(11, 18, 25)");
+  await expect(probe).toHaveCSS("background-color", "rgb(255, 131, 137)");
+  await expect(probe).toHaveCSS("color", "rgb(0, 17, 65)");
 
-  await page.getByRole("button", { name: /MERIDIAN/ }).click();
+  await page.getByRole("button", { name: /COBALT/ }).click();
   await page.getByRole("button", { name: "LIGHT", exact: true }).click();
   await page.getByRole("button", { name: "[ CLOSE ]" }).click();
   await expect(page.locator("html")).not.toHaveClass(/dark/);
   await probe.hover();
-  await expect(probe).toHaveCSS("background-color", "rgb(181, 51, 39)");
+  await expect(probe).toHaveCSS("background-color", "rgb(162, 25, 31)");
+  await expect(probe).toHaveCSS("color", "rgb(255, 255, 255)");
+
+  // PETROL: same destructive values, different dark foreground.
+  await page.getByRole("button", { name: /COBALT/ }).click();
+  await page.getByRole("button", { name: "PETROL", exact: true }).click();
+  await page.getByRole("button", { name: "DARK", exact: true }).click();
+  await page.getByRole("button", { name: "[ CLOSE ]" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "petrol");
+  await probe.hover();
+  await expect(probe).toHaveCSS("background-color", "rgb(255, 131, 137)");
+  await expect(probe).toHaveCSS("color", "rgb(8, 26, 28)");
+
+  await page.getByRole("button", { name: /PETROL/ }).click();
+  await page.getByRole("button", { name: "LIGHT", exact: true }).click();
+  await page.getByRole("button", { name: "[ CLOSE ]" }).click();
+  await probe.hover();
+  await expect(probe).toHaveCSS("background-color", "rgb(162, 25, 31)");
   await expect(probe).toHaveCSS("color", "rgb(255, 255, 255)");
 });

@@ -1,4 +1,4 @@
-"""Migrations 20261217_0049 (MERIDIAN key) and 0050 (MERIDIAN-only theme)."""
+"""Theme migrations 0049-0051, including COBALT and PETROL business themes."""
 
 from __future__ import annotations
 
@@ -123,7 +123,7 @@ def test_20261217_0050_meridian_only_theme_migration_and_downgrade(
                 )
             )
 
-        command.upgrade(config, "head")
+        command.upgrade(config, "20261217_0050")
         with engine.connect() as connection:
             themes = {
                 row[0]: row[1]
@@ -187,6 +187,110 @@ def test_20261217_0050_meridian_only_theme_migration_and_downgrade(
             "mig-meridian": "meridian",
             "mig-null": "meridian",
         }
+    finally:
+        try:
+            command.downgrade(config, "base")
+            command.upgrade(config, "head")
+        finally:
+            engine.dispose()
+            os.environ["WAREHOUSE2_DATABASE_URL"] = dummy_url
+            get_settings.cache_clear()
+
+
+def test_20261220_0051_business_themes_migration_and_downgrade(
+    test_database_url: str, platform_engine: Engine
+) -> None:
+    from alembic import command
+
+    from app.core.config import get_settings
+
+    _ = platform_engine
+    config = _alembic_config()
+    dummy_url = os.environ["WAREHOUSE2_DATABASE_URL"]
+    os.environ["WAREHOUSE2_DATABASE_URL"] = test_database_url
+    get_settings.cache_clear()
+    engine = create_engine(test_database_url)
+    try:
+        command.downgrade(config, "20261217_0050")
+        with engine.begin() as connection:
+            connection.execute(text("TRUNCATE app_user CASCADE"))
+            connection.execute(
+                text(
+                    "INSERT INTO app_user "
+                    "(id, login, display_name, password_hash, theme) VALUES "
+                    "(gen_random_uuid(), 'mig-meridian', 'Mig Meridian', "
+                    "'migration-test-hash', 'meridian'), "
+                    "(gen_random_uuid(), 'mig-null', 'Mig Null', "
+                    "'migration-test-hash', NULL)"
+                )
+            )
+
+        command.upgrade(config, "20261220_0051")
+        with engine.connect() as connection:
+            themes = {
+                row[0]: row[1]
+                for row in connection.execute(text("SELECT login, theme FROM app_user"))
+            }
+        assert themes == {"mig-meridian": "cobalt", "mig-null": None}
+
+        with engine.begin() as connection:
+            connection.execute(
+                text(
+                    "INSERT INTO app_user "
+                    "(id, login, display_name, password_hash, theme) VALUES "
+                    "(gen_random_uuid(), 'mig-petrol', 'Mig Petrol', "
+                    "'migration-test-hash', 'petrol')"
+                )
+            )
+
+        insert_theme = text(
+            "INSERT INTO app_user "
+            "(id, login, display_name, password_hash, theme) VALUES "
+            "(gen_random_uuid(), :login, 'Mig Bad', 'migration-test-hash', :theme)"
+        )
+        for rejected in (
+            "meridian",
+            "as400",
+            "classic",
+            "nord",
+            "gruvbox",
+            "solarized",
+            "not-a-theme",
+        ):
+            with pytest.raises(IntegrityError), engine.begin() as connection:
+                connection.execute(
+                    insert_theme,
+                    {"login": f"mig-bad-{rejected}", "theme": rejected},
+                )
+
+        command.downgrade(config, "20261217_0050")
+        with engine.connect() as connection:
+            themes = {
+                row[0]: row[1]
+                for row in connection.execute(text("SELECT login, theme FROM app_user"))
+            }
+            definition = connection.execute(
+                text(
+                    "SELECT pg_get_constraintdef(oid) FROM pg_constraint "
+                    "WHERE conrelid = 'app_user'::regclass "
+                    "AND conname LIKE '%theme_allowed'"
+                )
+            ).scalar_one()
+        assert themes == {
+            "mig-meridian": "meridian",
+            "mig-null": None,
+            "mig-petrol": "meridian",
+        }
+        assert "'meridian'" in definition
+        assert "'cobalt'" not in definition
+        assert "'petrol'" not in definition
+
+        for rejected in ("cobalt", "petrol", "classic"):
+            with pytest.raises(IntegrityError), engine.begin() as connection:
+                connection.execute(
+                    insert_theme,
+                    {"login": f"mig-restored-{rejected}", "theme": rejected},
+                )
     finally:
         try:
             command.downgrade(config, "base")

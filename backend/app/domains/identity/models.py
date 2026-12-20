@@ -31,7 +31,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, TimestampMixin
 
-THEMES = ("meridian",)
+THEMES = ("cobalt", "petrol")
 THEME_MODES = ("light", "dark")
 SESSION_STATES = ("PENDING_MFA", "ACTIVE", "REVOKED")
 APPROVAL_STATUSES = ("PENDING", "APPROVED", "REJECTED")

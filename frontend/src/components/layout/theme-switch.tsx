@@ -49,7 +49,7 @@ export function ThemeSwitch() {
             <h2 className="dialog-title" id="theme-dialog-title">
               THEME
             </h2>
-            <p className="dialog-sub">MERIDIAN — LIGHT AND DARK</p>
+            <p className="dialog-sub">TWO PALETTES - LIGHT AND DARK</p>
           </div>
           <button
             ref={closeRef}

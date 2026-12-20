@@ -97,9 +97,9 @@ Fixed; do not relitigate.
 - **Database:** PostgreSQL 17+ native on the development machine. No Docker. The new `warehouse2` database only; never the legacy `warehouse` database.
 - **Frontend:** React + TypeScript + Vite, TanStack Router and TanStack Query, React Hook Form + Zod, Tailwind CSS + shadcn/ui.
 - **API:** API-first `/api/v1`; generated TypeScript client from `/openapi.json`.
-- **UI contract:** [`DESIGN.md`](../../DESIGN.md). Single theme: MERIDIAN with light and dark modes (dark default). Square geometry, mono type, reverse-video interaction, single-open accordion navigation, no right-click or overflow menus in v1.
+- **UI contract:** [`DESIGN.md`](../../DESIGN.md). Two measured business themes: COBALT, the default, and PETROL, the alternative. Both have light and dark modes, with dark mode as the default. Square geometry, mono type, reverse-video interaction, single-open accordion navigation, no right-click or overflow menus in v1.
 
-**Implementation note (2026-12-17) — single theme.** Only MERIDIAN remains (light + dark, dark default; sole theme key `meridian`, cookie fallback `meridian`). The earlier AS/400, Classic, Nord, Gruvbox and Solarized palettes were deleted from the frontend and removed from the backend constraint; `app_user.theme` accepts only NULL or `meridian`, and migration `20261217_0050` maps existing non-null theme preferences to `meridian`.
+**Implementation note (2026-12-20): two business themes.** COBALT and PETROL replaced MERIDIAN after the user approved both. The theme keys are `cobalt` and `petrol`, with `cobalt` as the default and cookie fallback. `app_user.theme` accepts only NULL, `cobalt` or `petrol`. Migration `20261220_0051` maps existing non-null theme preferences to `cobalt` and applies the constraint. The earlier AS/400, Classic, Nord, Gruvbox and Solarized palettes remain removed.
 
 ## Global constraints
 
@@ -115,7 +115,7 @@ Fixed; do not relitigate.
 10. **Reports are read-only and use posted records only.** Long exports are asynchronous jobs (`202` plus `/api/v1/jobs/{id}`). The query builder (feature 22) is the only ad-hoc SQL path and is restricted to the dedicated reporting role, a read-only database role, statement timeout, row cap and audit.
 11. **Every rule ID gets a test.** Name it for the rule, for example `test_O2C_18_credit_limit_blocks_confirmation`. Property tests cover totals, VAT, allocation and WAC; concurrency tests cover posting.
 12. **Migrations are reversible and reviewed.** Do not edit an applied migration. Test from an empty database and from the previous revision.
-13. **UI follows `DESIGN.md`.** Use the single MERIDIAN theme (light + dark, dark default), its measured semantic accents, density, components and patterns. Do not introduce a new visual language.
+13. **UI follows `DESIGN.md`.** Use COBALT, the default, or PETROL, the alternative, in light or dark mode. Dark mode is the default. Keep the measured semantic accents, density, components and patterns. Do not introduce a new visual language.
 14. **No v1 scope creep:** no multi-company, FX, payroll, fixed assets, manufacturing/MRP, e-commerce, portals, mobile apps or offline mode.
 15. **Every posting resolves its nominal account through the R2R account-determination service.** No posting code hard-codes an account. The resolved account and rule trace are stored with the journal, and the master record shows the effective account.
 
@@ -220,7 +220,7 @@ Also required when the OpenAPI contract changes: regenerate the client, typechec
 |---|---|---|---|---|---|
 | 00 | Opening balances and go-live cutover | 03, 04, 05, 06, 06A, 07, 11, 17, 21 | — | Not started | Cutover state, CSV imports for trial balance, AR, AP and stock, reconciliations, sign-off; built last despite its number |
 | 01 | Domain foundation and API conventions | — | DEC-19 Recorded | Done | Money, UoM precision, document base, document lineage, audit, numbering, idempotency, outbox, jobs, shared CSV import engine |
-| 02 | Frontend shell and generated client | 01 | — | Done | App frame, accordion nav, MERIDIAN theme, typed client, auth shell |
+| 02 | Frontend shell and generated client | 01 | — | Done | App frame, accordion nav, COBALT and PETROL themes, typed client, auth shell |
 | 03 | Identity, permissions and approvals | 01, 02 | DEC-20 Recorded | Done | RBAC, sessions, MFA, re-authentication, break-glass, approval records |
 | 04 | Product, UoM and warehouse master | 01, 02, 03 | DEC-19 Recorded | Done | Parallel with 05; unit weight/volume for charges |
 | 05 | Supplier and customer master | 01, 02, 03 | — | Done | Parallel with 04; bank details encrypted and permissioned |

@@ -56,10 +56,10 @@ grants, break-glass, approval thresholds/decisions, MFA reset, session revoke
 and all other privileged actions keep `require_identity_administration` and
 fresh re-authentication.
 
-The theme preference accepts only `meridian` (display label MERIDIAN; light +
-dark, dark default). Migration `20261217_0049` had widened
-`ck_app_user_theme_allowed` to six values; migration `20261217_0050`
-(2026-12-17) supersedes it: the earlier AS/400, Classic, Nord, Gruvbox and
-Solarized themes are removed, existing non-null theme preferences are mapped
-to `meridian`, and `ck_app_user_theme_allowed` is restricted to NULL or
-`meridian`. The API schema `Theme` literal is `meridian` only.
+## Theme addendum (2026-12-20)
+
+Non-null theme preferences accept only `cobalt` or `petrol`, with display
+labels COBALT and PETROL. COBALT is the default theme and dark is the default
+mode. Migration `20261220_0051` maps existing non-null theme preferences to
+`cobalt` and restricts `ck_app_user_theme_allowed` to NULL, `cobalt` or
+`petrol`. The API schema `Theme` literals are `cobalt` and `petrol`.

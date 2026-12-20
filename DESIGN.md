@@ -1,15 +1,15 @@
 # Design System
 
-A warm-paper corporate terminal interface in light mode and deep navy in dark mode, with permanent navy chrome and an orange primary: square edges, reverse-video selection, mono type, and a single blinking cursor. **MERIDIAN** is the only shipped theme; dark mode is the default. Every component and page **must** follow the rules below. When in doubt, do less: fewer sizes, fewer effects.
+A measured business terminal interface with two palettes. COBALT uses neutral grey surfaces with cobalt blue actions and chrome. PETROL uses warm grey surfaces with petrol teal actions and chrome. Both have light and dark modes. COBALT is the default theme and dark is the default mode. Square edges, reverse-video selection, mono type and a single blinking cursor apply to both. Every component and page **must** follow the rules below. When in doubt, do less: fewer sizes, fewer effects.
 
 ---
 
 ## Non-negotiables
 
-1. **Semantic colour only.** MERIDIAN uses its measured accent set for primary actions, state and charts — never gradients, never decorative colour, never colour-only state. Every state also carries a marker, label or weight (see Colours and Themes).
+1. **Semantic colour only.** COBALT and PETROL use measured accent sets for primary actions, state and charts. Never use gradients, decorative colour or colour-only state. Every state also carries a marker, label or weight (see Colours and Themes).
 2. **Square edges.** `border-radius: 0` on every element, including dots, scrollbars, and dialogs.
 3. **Reverse video is the only hover/focus treatment.** No soft tints, no lift, no opacity fades on text.
-4. **Borders define structure; shadows never do.** `glow` is `none` and `scanline` is `transparent` in both modes; MERIDIAN is flat.
+4. **Borders define structure; shadows never do.** `glow` is `none` and `scanline` is `transparent` in both modes. Both themes are flat.
 5. **Mono type for all UI text**, with uppercase + tracking on chrome labels.
 6. **Motion is limited to the cursor blink and a 140ms toast fade.**
 
@@ -20,11 +20,11 @@ A warm-paper corporate terminal interface in light mode and deep navy in dark mo
 - **Framework:** React + TypeScript + Vite (SPA)
 - **Routing / data:** TanStack Router and TanStack Query
 - **Forms / validation:** React Hook Form + Zod
-- **Styling:** Tailwind CSS v4 (CSS-first config via `@theme inline` in `globals.css` — no `tailwind.config.ts`), with the `@tailwindcss/vite` plugin
+- **Styling:** Tailwind CSS v4 (CSS-first config via `@theme inline` in `globals.css`, with no `tailwind.config.ts`), with the `@tailwindcss/vite` plugin
 - **Components:** shadcn/ui, re-skinned to this system (no default rounded/shadowed look survives)
 - **Icons:** Lucide React, monochrome only, `stroke-width` 1.75–2, never filled
 - **Fonts:** Geist Mono only (`--font-geist-mono`). Geist Sans is not used for UI.
-- **Theming:** `data-theme="meridian"` + `dark` class on `<html>`, initialised before first paint from the `theme` / `theme-mode` cookies; **MERIDIAN is the only theme and dark is the default mode**; no theme library
+- **Theming:** `data-theme="cobalt"` or `data-theme="petrol"`, plus the `dark` class on `<html>` in dark mode. Initialise both attributes before first paint from the `theme` and `theme-mode` cookies. COBALT and dark mode are the defaults. No theme library.
 - **API client:** generated from the OpenAPI contract
 - **Utilities:** `cn()` from `@/lib/utils` (clsx + tailwind-merge)
 
@@ -32,83 +32,152 @@ A warm-paper corporate terminal interface in light mode and deep navy in dark mo
 
 ## Colours
 
-MERIDIAN is the sole palette: warm cream paper in light mode and deep navy paper in dark mode, with permanent dark navy app chrome and an orange primary. Surfaces are named by depth, not elevation. Tokens live in `globals.css`; derivation and measurements are in `docs/02-reviews/2026-12-17-corporate-theme-research.md` (2026-12-17 addendum).
+COBALT is the default palette and PETROL is the alternative. Surfaces are named by depth, not elevation. Tokens live in `globals.css`. The adopted values and measurements come from sections 3.1 to 3.4 and section 5 of `docs/02-reviews/2026-12-20-business-theme-research.md`. The implementation record is `docs/02-reviews/2026-12-20-business-themes-implementation.md`.
 
-### Ink & surface tokens
-
-| Token | Light | Dark | Usage |
-|---|---|---|---|
-| `screen` | `#f4f1ea` | `#121b24` | Page background |
-| `screen-deep` | `#ece7dc` | `#0b1219` | Recessed: table head, panel headers/footers, inputs, wells |
-| `screen-soft` | `#ffffff` | `#1b2734` | Raised: panels, form sections, KPI cells, columns, hover background |
-| `ink` | `#14202b` | `#f2eee5` | Body text, default borders on solids |
-| `ink-bright` | `#0a141d` | `#ffffff` | Headings, emphasis, active |
-| `ink-dim` | `#4f5a64` | `#c2cad2` | Labels, meta, placeholders, secondary text |
-| `ink-faint` | `#5c6670` | `#9fabb6` | Footer, disabled, out-of-range items — **never body copy** |
-| `line` | `#d8d2c4` | `#35424f` | Hairline dividers, dashed separators |
-| `line-strong` | `#7c7669` | `#8193a2` | Panel and control borders |
-| `reverse-bg` | `#14202b` | `#f4f1ea` | Solid fill for hover/selection |
-| `reverse-ink` | `#ffffff` | `#14202b` | Text on solid fill |
-
-**Light is warm paper, not green phosphor.** Light `screen` is cream `#f4f1ea` with white `screen-soft` panels; dark mode is deep navy paper with warm off-white ink.
-
-### Accent, chart and effect tokens
+### COBALT ink and surface tokens
 
 | Token | Light | Dark | Usage |
 |---|---|---|---|
-| `primary` | `#e85d1f` | `#ff8a50` | Solid primary fill (not for text on light) |
-| `primary-foreground` | `#14202b` | `#0b1219` | Text/icon on `primary` fill |
-| `primary-text` | `#ad4510` | `#ff8a50` | Orange text roles, e.g. primary KPI value |
-| `destructive` / `priority-high` | `#b53327` | `#f0796c` | Error/cancel/danger state, priority-high |
-| `warning` / `priority-medium` | `#8f5a13` | `#e3b25c` | Overdue/attention, priority-medium |
-| `success` / `priority-low` | `#1b6e53` | `#5bc49a` | Done/posted/paid, priority-low |
-| `info` | `#2e5e8c` | `#78a9da` | Metric accent for KPI values and charts; never a state marker |
-| `ring` | `#2e5e8c` | `#78a9da` | Focus/control accent, rendered as a dashed outline |
-| `chart-1` | `#2e5e8c` | `#6fa3d6` | Chart series 1 |
-| `chart-2` | `#1f7a5c` | `#4fbb93` | Chart series 2 |
-| `chart-3` | `#a86d1a` | `#dfa94e` | Chart series 3 |
-| `chart-4` | `#c0392b` | `#ee7468` | Chart series 4 |
-| `chart-5` | `#d45719` | `#ff8f5c` | Chart series 5 |
-| `glow` | `none` | `none` | No emitted glow in MERIDIAN |
-| `scanline` | `transparent` | `transparent` | No scanline overlay in MERIDIAN |
-| `backdrop` | `rgba(11, 18, 25, 0.45)` | `rgba(4, 8, 12, 0.68)` | Modal dialog backdrop |
+| `screen` | `#f4f4f4` | `#161616` | Page background |
+| `screen-deep` | `#e0e0e0` | `#000000` | Recessed table heads, panel headers and footers, inputs and wells |
+| `screen-soft` | `#ffffff` | `#262626` | Panels, form sections, KPI cells, columns and hover background |
+| `ink` | `#161616` | `#f4f4f4` | Body text and default borders on solids |
+| `ink-bright` | `#000000` | `#ffffff` | Headings, emphasis and active content |
+| `ink-dim` | `#393939` | `#c6c6c6` | Labels, meta, placeholders and secondary text |
+| `ink-faint` | `#525252` | `#a8a8a8` | Footer, disabled and out-of-range items. Never body copy. |
+| `line` | `#c6c6c6` | `#393939` | Hairline dividers and dashed separators |
+| `line-strong` | `#6f6f6f` | `#8d8d8d` | Panel and control borders |
+| `reverse-bg` | `#161616` | `#f4f4f4` | Solid fill for hover and selection |
+| `reverse-ink` | `#ffffff` | `#161616` | Text on solid fill |
 
-### Chrome tokens
+### COBALT accent, chart and effect tokens
 
-The app frame (`.topbar`, `.sidebar`, `.statusbar`) stays dark navy in both modes via scoped chrome tokens; dialogs reset to the paper/ink tokens.
+| Token | Light | Dark | Usage |
+|---|---|---|---|
+| `primary` | `#0043ce` | `#78a9ff` | Solid primary fill |
+| `primary-foreground` | `#ffffff` | `#001141` | Text and icons on `primary` |
+| `primary-text` | `#0043ce` | `#78a9ff` | Primary text roles, including primary KPI values |
+| `destructive` / `priority-high` | `#a2191f` | `#ff8389` | Error, cancel, danger and high priority |
+| `warning` / `priority-medium` | `#684e00` | `#f1c21b` | Overdue, attention and medium priority |
+| `success` / `priority-low` | `#0e6027` | `#42be65` | Done, posted, paid and low priority |
+| `info` | `#00539a` | `#33b1ff` | Metric accent for KPI values and charts, never a state marker |
+| `ring` | `#0f62fe` | `#78a9ff` | Focus and control accent, rendered as a dashed outline |
+| `chart-1` | `#0043ce` | `#a6c8ff` | Chart series 1 |
+| `chart-2` | `#947100` | `#42be65` | Chart series 2 |
+| `chart-3` | `#2f4a0b` | `#f1c21b` | Chart series 3 |
+| `chart-4` | `#0081a1` | `#ff7eb6` | Chart series 4 |
+| `chart-5` | `#711e6c` | `#be95ff` | Chart series 5 |
+| `glow` | `none` | `none` | No emitted glow |
+| `scanline` | `transparent` | `transparent` | No scanline overlay |
+| `backdrop` | `rgba(0, 0, 0, 0.55)` | `rgba(0, 0, 0, 0.72)` | Modal dialog backdrop |
+
+### COBALT chrome tokens
+
+The app frame (`.topbar`, `.sidebar`, `.statusbar`) uses scoped dark cobalt chrome in both modes. Dialogs reset to the surface and ink tokens.
 
 | Token | Light | Dark |
 |---|---|---|
-| `chrome-bg` | `#14202b` | `#0e1720` |
-| `chrome-ink` | `#f4f1ea` | `#f4f1ea` |
-| `chrome-ink-dim` | `#c2ccd6` | `#c2ccd6` |
-| `chrome-ink-faint` | `#9eabb8` | `#9eabb8` |
-| `chrome-line` (hairline only) | `#33414f` | `#33414f` |
-| `chrome-line-strong` (control borders) | `#6b7a88` | `#6b7a88` |
-| `chrome-hover-bg` | `#e85d1f` | `#ff8a50` |
-| `chrome-hover-ink` | `#14202b` | `#0b1219` |
+| `chrome-bg` | `#001d6c` | `#001141` |
+| `chrome-ink` | `#f4f4f4` | `#f4f4f4` |
+| `chrome-ink-dim` | `#c6c6c6` | `#c6c6c6` |
+| `chrome-ink-faint` | `#a8a8a8` | `#a8a8a8` |
+| `chrome-line` (hairline only) | `#525252` | `#525252` |
+| `chrome-line-strong` (resting control borders) | `#8d8d8d` | `#8d8d8d` |
+| `chrome-hover-bg` | `#78a9ff` | `#78a9ff` |
+| `chrome-hover-ink` | `#001141` | `#001141` |
+
+### PETROL ink and surface tokens
+
+| Token | Light | Dark | Usage |
+|---|---|---|---|
+| `screen` | `#f7f3f2` | `#171414` | Page background |
+| `screen-deep` | `#e5e0df` | `#000000` | Recessed table heads, panel headers and footers, inputs and wells |
+| `screen-soft` | `#ffffff` | `#272525` | Panels, form sections, KPI cells, columns and hover background |
+| `ink` | `#171414` | `#f7f3f2` | Body text and default borders on solids |
+| `ink-bright` | `#000000` | `#ffffff` | Headings, emphasis and active content |
+| `ink-dim` | `#3c3838` | `#cac5c4` | Labels, meta, placeholders and secondary text |
+| `ink-faint` | `#565151` | `#ada8a8` | Footer, disabled and out-of-range items. Never body copy. |
+| `line` | `#cac5c4` | `#3c3838` | Hairline dividers and dashed separators |
+| `line-strong` | `#726e6e` | `#8f8b8b` | Panel and control borders |
+| `reverse-bg` | `#022b30` | `#f7f3f2` | Solid fill for hover and selection |
+| `reverse-ink` | `#ffffff` | `#171414` | Text on solid fill |
+
+### PETROL accent, chart and effect tokens
+
+| Token | Light | Dark | Usage |
+|---|---|---|---|
+| `primary` | `#005d5d` | `#3ddbd9` | Solid primary fill |
+| `primary-foreground` | `#ffffff` | `#081a1c` | Text and icons on `primary` |
+| `primary-text` | `#005d5d` | `#3ddbd9` | Primary text roles, including primary KPI values |
+| `destructive` / `priority-high` | `#a2191f` | `#ff8389` | Error, cancel, danger and high priority |
+| `warning` / `priority-medium` | `#684e00` | `#f1c21b` | Overdue, attention and medium priority |
+| `success` / `priority-low` | `#0e6027` | `#42be65` | Done, posted, paid and low priority |
+| `info` | `#00539a` | `#33b1ff` | Metric accent for KPI values and charts, never a state marker |
+| `ring` | `#007d79` | `#3ddbd9` | Focus and control accent, rendered as a dashed outline |
+| `chart-1` | `#005d5d` | `#3ddbd9` | Chart series 1 |
+| `chart-2` | `#8a3ffc` | `#a6c8ff` | Chart series 2 |
+| `chart-3` | `#c05600` | `#f1c21b` | Chart series 3 |
+| `chart-4` | `#2672de` | `#ff7eb6` | Chart series 4 |
+| `chart-5` | `#b04abd` | `#be95ff` | Chart series 5 |
+| `glow` | `none` | `none` | No emitted glow |
+| `scanline` | `transparent` | `transparent` | No scanline overlay |
+| `backdrop` | `rgba(8, 26, 28, 0.58)` | `rgba(0, 0, 0, 0.72)` | Modal dialog backdrop |
+
+### PETROL chrome tokens
+
+The app frame uses scoped dark petrol chrome in both modes. Dialogs reset to the surface and ink tokens.
+
+| Token | Light | Dark |
+|---|---|---|
+| `chrome-bg` | `#022b30` | `#081a1c` |
+| `chrome-ink` | `#f7f3f2` | `#f7f3f2` |
+| `chrome-ink-dim` | `#cac5c4` | `#cac5c4` |
+| `chrome-ink-faint` | `#ada8a8` | `#ada8a8` |
+| `chrome-line` (hairline only) | `#3c3838` | `#3c3838` |
+| `chrome-line-strong` (resting control borders) | `#8f8b8b` | `#8f8b8b` |
+| `chrome-hover-bg` | `#3ddbd9` | `#3ddbd9` |
+| `chrome-hover-ink` | `#081a1c` | `#081a1c` |
 
 ### Contrast budget
 
-Measured MERIDIAN contrast (`screen / screen-deep / screen-soft`):
+All surface measurements use `screen / screen-deep / screen-soft` order. Values are contrast ratios.
 
-| Pair | Light | Dark |
-|---|---|---|
-| `ink` | 14.64 / 13.40 / 16.52 | 15.01 / 16.27 / 13.08 |
-| `ink-bright` | 16.46 / 15.06 / 18.57 | 17.38 / 18.84 / 15.15 |
-| `ink-dim` | 6.25 / 5.72 / 7.05 | 10.49 / 11.37 / 9.14 |
-| `ink-faint` | 5.19 / 4.74 / 5.85 | 7.43 / 8.05 / 6.47 |
-| `line-strong` | 4.00 / 3.66 / 4.51 | 5.49 / 5.95 / 4.78 |
-| `ring` | 6.01 / 5.50 / 6.78 | 7.03 / 7.61 / 6.12 |
-| `primary-text` | 5.12 / 4.68 / 5.78 | 7.45 / 8.08 / 6.49 |
-| `primary` fill vs surface (not text) | 3.09 / 2.83 / 3.49 | 7.45 / 8.08 / 6.49 |
-| `reverse-ink` on `reverse-bg` | 16.52 | 14.64 |
+| Token | COBALT light | COBALT dark | PETROL light | PETROL dark |
+|---|---|---|---|---|
+| `ink` | 16.45 / 13.71 / 18.10 | 16.45 / 19.09 / 13.76 | 16.62 / 14.01 / 18.32 | 16.62 / 19.06 / 13.83 |
+| `ink-bright` | 19.09 / 15.91 / 21.00 | 18.10 / 21.00 / 15.13 | 19.06 / 16.06 / 21.00 | 18.32 / 21.00 / 15.24 |
+| `ink-dim` | 10.50 / 8.75 / 11.55 | 10.59 / 12.29 / 8.86 | 10.50 / 8.85 / 11.57 | 10.72 / 12.29 / 8.92 |
+| `ink-faint` | 7.10 / 5.92 / 7.81 | 7.61 / 8.83 / 6.36 | 7.08 / 5.97 / 7.80 | 7.80 / 8.94 / 6.49 |
+| `primary` fill against surfaces, not text | 7.09 / 5.90 / 7.79 | 7.68 / 8.92 / 6.43 | 7.00 / 5.90 / 7.71 | 10.76 / 12.33 / 8.95 |
+| `primary-text` | 7.09 / 5.90 / 7.79 | 7.68 / 8.92 / 6.43 | 7.00 / 5.90 / 7.71 | 10.76 / 12.33 / 8.95 |
+| `destructive` and `priority-high` | 7.08 / 5.90 / 7.79 | 7.63 / 8.86 / 6.38 | 7.07 / 5.96 / 7.79 | 7.73 / 8.86 / 6.43 |
+| `warning` and `priority-medium` | 7.13 / 5.94 / 7.84 | 10.75 / 12.47 / 8.99 | 7.12 / 6.00 / 7.84 | 10.88 / 12.47 / 9.05 |
+| `success` and `priority-low` | 7.02 / 5.85 / 7.72 | 7.57 / 8.78 / 6.33 | 7.00 / 5.90 / 7.72 | 7.66 / 8.78 / 6.38 |
+| `info` | 7.06 / 5.88 / 7.77 | 7.65 / 8.87 / 6.39 | 7.05 / 5.94 / 7.77 | 7.74 / 8.87 / 6.44 |
+| `line-strong` | 4.57 / 3.81 / 5.02 | 5.45 / 6.33 / 4.56 | 4.57 / 3.85 / 5.03 | 5.44 / 6.23 / 4.53 |
+| `ring` | 4.55 / 3.79 / 5.00 | 7.68 / 8.92 / 6.43 | 4.53 / 3.82 / 4.99 | 10.76 / 12.33 / 8.95 |
 
-- `ink-faint` is the floor: meta only, never prose (lowest text ratio 4.74:1, light on `screen-deep`).
-- **Accent text** on `screen / screen-deep / screen-soft`: `destructive` 5.37 / 4.91 / 6.06 light, 6.34 / 6.87 / 5.52 dark; `warning` 5.11 / 4.68 / 5.77 light, 8.93 / 9.68 / 7.78 dark; `success` 5.47 / 5.01 / 6.17 light, 8.12 / 8.80 / 7.07 dark; `info` 6.01 / 5.50 / 6.78 light, 7.03 / 7.61 / 6.12 dark.
-- **Primary pair** (`primary` / `primary-foreground`): 4.73:1 light, 8.08:1 dark.
-- **Danger hover** text on `destructive`: 6.06:1 light (white override), 6.87:1 dark.
-- **Chrome** (on `chrome-bg`, light / dark): `chrome-ink` 14.64 / 16.02, `chrome-ink-dim` 10.15 / 11.10, `chrome-ink-faint` 7.06 / 7.72, brand/cursor `#ffffff` 16.52 / 18.07, `chrome-line-strong` 3.75 / 4.10, `chrome-line` hairline only 1.58 / 1.73, hover ink on hover fill 4.73 / 8.08, hover control border 3.09 / 8.08.
+| Pair | COBALT light | COBALT dark | PETROL light | PETROL dark |
+|---|---|---|---|---|
+| `primary-foreground` on `primary` | 7.79 | 7.71 | 7.71 | 10.50 |
+| `reverse-ink` on `reverse-bg` | 18.10 | 16.45 | 15.10 | 16.62 |
+| `primary-foreground` on `destructive` for danger hover | 7.79 | 7.66 | 7.79 | 7.54 |
+
+Chrome measurements use each theme's `chrome-bg`, except the hover rows.
+
+| Pair | COBALT light | COBALT dark | PETROL light | PETROL dark |
+|---|---|---|---|---|
+| `chrome-ink` on `chrome-bg` | 13.71 | 16.51 | 13.70 | 16.22 |
+| `chrome-ink-dim` on `chrome-bg` | 8.83 | 10.63 | 8.84 | 10.47 |
+| `chrome-ink-faint` on `chrome-bg` | 6.34 | 7.64 | 6.43 | 7.61 |
+| `chrome-line-strong` on `chrome-bg` | 4.54 | 5.47 | 4.48 | 5.31 |
+| `chrome-hover-bg` on `chrome-bg` | 6.41 | 7.71 | 8.87 | 10.50 |
+| `chrome-hover-ink` on `chrome-hover-bg` | 7.71 | 7.71 | 10.50 | 10.50 |
+| Hover border using `chrome-hover-ink` on `chrome-hover-bg` | 7.71 | 7.71 | 10.50 | 10.50 |
+| `chrome-line` on `chrome-bg`, hairline only | 1.93 | 2.32 | 1.30 | 1.54 |
+| `chrome-line-strong` on `chrome-hover-bg`, not used | 1.41 fail | 1.41 fail | 1.98 fail | 1.98 fail |
+
+`ink-faint` is for meta only, never prose. Use `chrome-hover-ink` for both text and control borders on `chrome-hover-bg`. Leaving `chrome-line-strong` on the hover fill fails the 3:1 control-border floor in both themes.
 
 ### Semantic mapping (shadcn / Tailwind)
 
@@ -118,24 +187,24 @@ Measured MERIDIAN contrast (`screen / screen-deep / screen-soft`):
 | `foreground` | `ink` | |
 | `card` / `card-foreground` | `screen-soft` / `ink` | |
 | `popover` / `popover-foreground` | `screen-deep` / `ink` | |
-| `primary` | `primary` var | Solid fill; no glow (`--glow: none`) |
+| `primary` | `primary` var | Solid fill with no glow |
 | `primary-foreground` | `primary-foreground` var | |
 | `secondary` | `screen-deep` | Transparent-looking, still bordered |
 | `secondary-foreground` | `ink` | |
 | `muted` / `muted-foreground` | `screen-deep` / `ink-dim` | |
 | `accent` / `accent-foreground` | `screen-soft` / `ink-bright` | Hover background only |
-| `destructive` | `destructive` var | Text-safe derived red: `#b53327` light / `#f0796c` dark |
-| `warning` | `warning` var | Overdue / priority-medium |
-| `success` | `success` var | Done / priority-low |
-| `info` | `info` var | Metric accent for KPI values and charts; never a state marker |
-| `priority-high` / `priority-medium` / `priority-low` | matching vars | Weight ramp always accompanies colour |
+| `destructive` | `destructive` var | Theme-specific measured red |
+| `warning` | `warning` var | Overdue and priority-medium |
+| `success` | `success` var | Done and priority-low |
+| `info` | `info` var | Metric accent for KPI values and charts, never a state marker |
+| `priority-high` / `priority-medium` / `priority-low` | Matching vars | Weight ramp always accompanies colour |
 | `border` | `line` | |
 | `input` | `line-strong` | |
 | `ring` | `ring` var | Rendered as a dashed outline, never a ring |
 
 ### State and colour
 
-MERIDIAN carries state with **semantic accent colour plus an ink level and a text marker**. Markers stay even when accent colour is present:
+Both themes carry state with **semantic accent colour plus an ink level and a text marker**. Markers stay even when accent colour is present:
 
 - **Error / invalid:** dashed `ink-bright` border and outline, message prefixed `[!] `.
 - **Success / done:** `success` accent with 1px line-through text and a `status-dot` at full brightness.
@@ -143,49 +212,52 @@ MERIDIAN carries state with **semantic accent colour plus an ink level and a tex
 - **Cancelled / failed:** `destructive` accent.
 - **Disabled:** `ink-faint` on `screen`, border `line`.
 
-Never communicate state by colour or brightness alone — always pair it with a marker, label, or position. Accent colour is added on top of the marker, never instead of it.
+Never communicate state by colour or brightness alone. Always pair it with a marker, label or position. Accent colour is added on top of the marker, never instead of it.
 
 ### Chart ramp
 
-MERIDIAN uses five measured chart hues per mode:
+Each theme uses the five measured chart hues per mode listed in its token table. Their contrast on `screen / screen-deep / screen-soft` is:
 
-| Token | Light | Dark |
-|---|---|---|
-| `chart-1` | `#2e5e8c` | `#6fa3d6` |
-| `chart-2` | `#1f7a5c` | `#4fbb93` |
-| `chart-3` | `#a86d1a` | `#dfa94e` |
-| `chart-4` | `#c0392b` | `#ee7468` |
-| `chart-5` | `#d45719` | `#ff8f5c` |
+| Chart | COBALT light | COBALT dark | PETROL light | PETROL dark |
+|---|---|---|---|---|
+| `chart-1` | 7.09 / 5.90 / 7.79 | 10.62 / 12.33 / 8.88 | 7.00 / 5.90 / 7.71 | 10.76 / 12.33 / 8.95 |
+| `chart-2` | 4.13 / 3.44 / 4.54 | 7.57 / 8.78 / 6.33 | 4.54 / 3.83 / 5.00 | 10.76 / 12.33 / 8.95 |
+| `chart-3` | 9.07 / 7.56 / 9.98 | 10.75 / 12.47 / 8.99 | 4.17 / 3.51 / 4.59 | 10.88 / 12.47 / 9.05 |
+| `chart-4` | 4.10 / 3.42 / 4.51 | 7.68 / 8.91 / 6.42 | 4.19 / 3.53 / 4.62 | 7.77 / 8.91 / 6.47 |
+| `chart-5` | 9.07 / 7.56 / 9.98 | 7.70 / 8.93 / 6.44 | 4.18 / 3.52 / 4.60 | 7.79 / 8.93 / 6.48 |
 
-Contrast on `screen / screen-deep / screen-soft`: light `chart-1` 6.01 / 5.50 / 6.78, `chart-2` 4.66 / 4.26 / 5.25, `chart-3` 3.82 / 3.50 / 4.31, `chart-4` 4.82 / 4.41 / 5.44, `chart-5` 3.60 / 3.29 / 4.06; dark `chart-1` 6.53 / 7.07 / 5.69, `chart-2` 7.34 / 7.95 / 6.39, `chart-3` 8.21 / 8.90 / 7.16, `chart-4` 6.07 / 6.58 / 5.29, `chart-5` 7.73 / 8.37 / 6.73. All five clear ≥3:1 on every surface; minimum pairwise CIE76 ΔE76 is 19.79 light (chart-4 vs chart-5) and 19.72 dark (chart-4 vs chart-5). Charts still carry legends/labels and tabular values; no gradients, rounded corners or colour-only series identity.
+Closest chart pairs by CIE76 Delta E:
+
+| Vision model | COBALT light | COBALT dark | PETROL light | PETROL dark |
+|---|---|---|---|---|
+| Normal | 41.59, `chart-2` and `chart-3` | 40.03, `chart-1` and `chart-5` | 41.37, `chart-2` and `chart-5` | 40.03, `chart-2` and `chart-5` |
+| Protanopia model | 20.37, `chart-4` and `chart-5` | 22.45, `chart-2` and `chart-3` | 23.24, `chart-1` and `chart-3` | 34.24, `chart-1` and `chart-4` |
+| Deuteranopia model | 20.88, `chart-3` and `chart-5` | 26.57, `chart-1` and `chart-5` | 29.68, `chart-2` and `chart-4` | 26.57, `chart-2` and `chart-5` |
+| Tritanomaly model | 20.37, `chart-2` and `chart-5` | 23.37, `chart-3` and `chart-4` | 22.27, `chart-1` and `chart-4` | 22.24, `chart-1` and `chart-2` |
+
+All chart marks clear 3:1 on every surface. Charts still carry legends, labels and tabular values. Do not place text directly on chart fills. Adjacent slices need a gap or an inverse border. No gradients, rounded corners or colour-only series identity.
 
 ### Themes
 
-**MERIDIAN is the single shipped theme**, with light and dark modes; **dark is the default mode** and `meridian` is the only theme key. Token tables are in Colours above; `[data-theme="meridian"]` / `[data-theme="meridian"].dark` blocks in `globals.css` carry the full base token set, the accent layer and the chrome tokens. Full derivation and measurements: `docs/02-reviews/2026-12-17-corporate-theme-research.md` (2026-12-17 addendum).
+**COBALT and PETROL are the two shipped themes.** Each has light and dark modes, with dark as the default mode. COBALT is the default theme, `cobalt` is the default and fallback key, and `petrol` selects the alternative. The `[data-theme="cobalt"]` and `[data-theme="petrol"]` blocks in `globals.css`, with their `.dark` variants, carry the full base token set, accent layer and chrome tokens.
 
-**Accent layer.** Components consume semantic tokens — `primary`, `primary-foreground`, `primary-text`, `destructive`, `warning`, `success`, `info`, `priority-high/medium/low`, `ring` — never palette hex. MERIDIAN maps them to one measured, contrast-safe variant per source colour: light `destructive #b53327`, `warning #8f5a13`, `success #1b6e53`, `info #2e5e8c`, `ring #2e5e8c`, `primary-text #ad4510`; dark `destructive #f0796c`, `warning #e3b25c`, `success #5bc49a`, `info #78a9da`, `ring #78a9da`, `primary-text #ff8a50`. The `priority-*` tokens alias the three state hues.
+**Accent layer.** Components consume semantic tokens, never palette hex values. Keep `primary` and `primary-text` separate even where their values match. The `priority-*` tokens alias the three state hues. `info` is a metric accent, not a state role.
 
-**MERIDIAN design summary.** Warm cream paper in light mode, deep navy paper in dark mode, and an orange primary (`#e85d1f` fill with navy `#14202b` foreground, 4.73:1; dark `#ff8a50` with `#0b1219`, 8.08:1). Because light `primary-foreground` is navy, `--primary-text` carries orange text roles such as the primary KPI value, and light mode overrides destructive hover text to white (6.06:1; dark `#0b1219` on `#f0796c` is 6.87:1). The app frame (`.topbar`, `.sidebar`, `.statusbar`) stays dark navy in both modes via the chrome tokens; dialogs reset to the paper/ink tokens.
+**COBALT design summary.** Neutral grey surfaces support a cobalt primary. The light primary pair is `#ffffff` on `#0043ce` at 7.79:1. The dark pair is `#001141` on `#78a9ff` at 7.71:1. The app frame stays dark cobalt in both modes.
 
-**Measured accent matrix** (text on `screen / screen-deep / screen-soft`; primary shows its fill/foreground pair):
+**PETROL design summary.** Warm grey surfaces support a petrol primary. The light primary pair is `#ffffff` on `#005d5d` at 7.71:1. The dark pair is `#081a1c` on `#3ddbd9` at 10.50:1. The app frame stays dark petrol in both modes.
 
-| Theme | destructive | warning | success / priority-low | info | primary-text | primary fill |
-|---|---|---|---|---|---|---|
-| MERIDIAN light | 5.37 / 4.91 / 6.06 | 5.11 / 4.68 / 5.77 | 5.47 / 5.01 / 6.17 | 6.01 / 5.50 / 6.78 | 5.12 / 4.68 / 5.78 | 4.73 |
-| MERIDIAN dark | 6.34 / 6.87 / 5.52 | 8.93 / 9.68 / 7.78 | 8.12 / 8.80 / 7.07 | 7.03 / 7.61 / 6.12 | 7.45 / 8.08 / 6.49 | 8.08 |
+**Rules that survive in both themes:**
 
-Both modes clear every contrast floor: lowest text 4.74:1 (`ink-faint` light on `screen-deep`), accent text ≥4.68:1, `primary-text` ≥4.68:1, `line-strong` ≥3.66:1 (4.00 / 3.66 / 4.51 light; 5.49 / 5.95 / 4.78 dark), ring ≥5.50:1 light / ≥6.12:1 dark, primary pair 4.73:1 light / 8.08:1 dark, charts 3.29–8.90:1 with pairwise ΔE76 ≥19.79 light / 19.72 dark, chrome ink ≥7.06:1 with chrome `line-strong` 3.75:1 light / 4.10:1 dark, danger-hover text 6.06:1 light / 6.87:1 dark. `ink-faint` clears 4.5:1 on all three surfaces in both modes (5.19 / 4.74 / 5.85 light; 7.43 / 8.05 / 6.47 dark) — still meta only, never prose. `info` is a metric accent, not a state role.
+- Every state marker stays: `[!]`, line-through, uppercase, weight ramps, status dots and brackets. Colour is added on top of the marker, never instead of it.
+- Focus-visible keeps the dashed outline treatment. The hue is `ring`.
+- Reverse video remains the hover and focus treatment. `glow` is `none` and `scanline` is `transparent` in both modes.
+- Accent text must measure at least 4.5:1 on `screen`, `screen-soft` and `screen-deep`. Borders and outlines must measure at least 3:1. Primary fill and foreground pairs must measure at least 4.5:1.
+- Keep `line` and `chrome-line` away from control boundaries. Use `line-strong` and `chrome-line-strong` in the resting state.
 
-**Rules that survive (MERIDIAN):**
+**Storage.** `app_user.theme` and `app_user.theme_mode` are nullable user-preference columns. The backend accepts only `NULL`, `cobalt` or `petrol` for `theme`. Every read path falls back from NULL to `cobalt` and `dark`. Migration `20261220_0051` maps existing non-null theme preferences to `cobalt` and restricts the check constraint to `NULL`, `cobalt` or `petrol`. The SPA mirrors the preferences in the `theme` and `theme-mode` cookies. The inline bootstrap script reads the cookies before first paint. A missing or invalid `theme` falls back to `cobalt`, and a missing or invalid `theme-mode` falls back to `dark`. Sign-in hydrates the cookies from the user record, and sign-out leaves them in place. The palette picker offers COBALT and PETROL plus a light/dark mode choice.
 
-- Every state marker stays: `[!]`, line-through, uppercase, weight ramps, status dots, brackets. Colour is added on top of the marker, never instead of it.
-- Focus-visible keeps the dashed outline treatment; the hue is `ring`.
-- Reverse video remains the hover/focus treatment; `glow` is `none` and `scanline` is `transparent` in both modes.
-- Accent text must measure ≥4.5:1 on `screen`, `screen-soft` and `screen-deep`; borders/outlines ≥3:1; primary fill/foreground pairs ≥4.5:1. One derived variant per source colour is shared across roles.
-
-**Storage.** `app_user.theme` and `app_user.theme_mode` are nullable user-preference columns. The backend accepts only `NULL` or `meridian` for `theme`; every read path NULL-falls-back to `meridian` / `dark`. Migration `20261217_0050` maps existing non-null theme preferences to `meridian` and restricts the check constraint to `NULL` or `meridian`. The SPA mirrors the preferences in cookies `theme` / `theme-mode`; the inline bootstrap script reads the cookies before first paint (missing or invalid `theme` falls back to `meridian`, missing `theme-mode` falls back to `dark`); sign-in hydrates the cookie from the user record; sign-out leaves it in place. The theme dialog offers the single MERIDIAN palette plus a light/dark mode choice.
-
-**History.** The earlier AS/400, Classic, Nord, Gruvbox and Solarized palettes were removed on 2026-12-17 (all preferences migrated to MERIDIAN by migration `20261217_0050`). Their tokens and research remain documented in `docs/02-reviews/2026-12-17-corporate-theme-research.md` for history only.
+**History.** COBALT and PETROL replaced MERIDIAN on 2026-12-20 after the user approved both themes. The earlier AS/400, Classic, Nord, Gruvbox and Solarized palettes were removed on 2026-12-17. Earlier tokens and rationale remain in `docs/02-reviews/2026-12-17-corporate-theme-research.md` and `docs/02-reviews/2026-12-20-business-theme-research.md` for history.
 
 ---
 
@@ -246,7 +318,7 @@ main:      minmax(0, 1fr), padding 12px 20px 20px
 statusbar: 37px, chrome-bg, border-top line
 ```
 
-The frame uses the permanent dark navy chrome tokens in both modes; dialogs reset to the paper/ink tokens. Order is `topbar → shell(sidebar + main) → statusbar`. The sidebar is a grid column, not a floating panel; it scrolls independently (`height: calc(100vh - 58px - 37px)`) while the topbar and status bar stay put. `html { scroll-padding-top: 76px }` so anchors clear the sticky topbar.
+The frame uses the selected theme's dark chrome tokens in both modes. Dialogs reset to the surface and ink tokens. Order is `topbar → shell(sidebar + main) → statusbar`. The sidebar is a grid column, not a floating panel; it scrolls independently (`height: calc(100vh - 58px - 37px)`) while the topbar and status bar stay put. `html { scroll-padding-top: 76px }` so anchors clear the sticky topbar.
 
 **Topbar.** Wordmark plus tagline on the left, then right-aligned actions: theme switch and user block. At ≤1180px the user block hides; at ≤980px the hamburger appears and the sidebar becomes a drawer. Global search, `[ NEW PO ]`, and notifications are not in the topbar yet — they return when their slices land.
 
@@ -279,7 +351,7 @@ Three surface levels, each with a fixed role, plus the permanent app-frame chrom
 - `screen` — page background
 - `screen-deep` — table head, panel headers/footers, inputs, recessed wells
 - `screen-soft` — panels, form sections, KPI cells, workflow strip, rail cards, hover fill
-- **Chrome** — topbar, sidebar and status bar use the navy chrome tokens in both modes; dialogs render on the paper/ink tokens.
+- **Chrome** — topbar, sidebar and status bar use the selected theme's dark chrome tokens in both modes. Dialogs render on the surface and ink tokens.
 
 Panels are `1px solid line-strong` on `screen-soft`, with `screen-deep` header strips. No panel is ever raised with a shadow.
 
@@ -448,7 +520,7 @@ A transactional document variant for the general ledger: same header, lines pane
 
 ### Print
 
-- `@page A4 portrait`, margin `12mm`; force light tokens (MERIDIAN paper surfaces, black ink, monochrome output, no glow, no scanlines).
+- `@page A4 portrait`, margin `12mm`; force the selected theme's light surface tokens, black ink, monochrome output, no glow and no scanlines.
 - Hide: topbar, sidebar/drawer, status bar, toast, breadcrumbs, page actions, workflow, rail, notes, filter bar, bulk bar, table foot, row actions.
 - Document layout becomes block; tables lose min-width and horizontal scroll; type drops to `9.5pt` (`8pt` in tables).
 - A `print-only` footer repeats document number, timestamp and user.
@@ -468,7 +540,7 @@ A transactional document variant for the general ledger: same header, lines pane
 
 | Token | Value | Usage |
 |---|---|---|
-| `glow` | `none` (light and dark) | Reserved for "emitting" states; MERIDIAN emits nothing |
+| `glow` | `none` (light and dark) | Reserved for "emitting" states. Neither theme emits light. |
 
 No `shadow-xs/sm/md/lg`. Nothing is lifted and nothing glows; structure comes from borders only.
 
@@ -502,7 +574,7 @@ The one interaction pattern. Rest state is outlined and transparent; hover/focus
 | Active | — | — | `translateY(1px)` |
 | Disabled | `transparent` | `ink-faint` | `line` |
 
-Children inside a reversed surface must switch to `reverse-ink` explicitly (title, notes, pills, badges, dots). Notes may drop to `0.82` opacity inside reverse video; nothing else may. In the app-frame chrome, hover uses `chrome-hover-bg` (orange) with `chrome-hover-ink`.
+Children inside a reversed surface must switch to `reverse-ink` explicitly (title, notes, pills, badges, dots). Notes may drop to `0.82` opacity inside reverse video; nothing else may. In the app-frame chrome, hover uses `chrome-hover-bg` with `chrome-hover-ink` for both text and control borders.
 
 ### Focus
 
@@ -546,7 +618,7 @@ Rules:
 
 ## Screen treatment
 
-MERIDIAN renders flat: `--scanline` is `transparent` and `--glow` is `none` in both modes, so there is no CRT scanline overlay and no glow. Surfaces stay clean on screen and in print.
+Both themes render flat. `--scanline` is `transparent` and `--glow` is `none` in both modes, so there is no CRT scanline overlay and no glow. Surfaces stay clean on screen and in print.
 
 Z-order is fixed and must not be reused:
 
@@ -615,11 +687,11 @@ Inline dot + bracketed text, `9.5px/600`, uppercase, nowrap, gap `5px`. State ne
 | CLOSED / archived | `is-muted` | `ink-dim` dot and text |
 | CANCELLED / failed | `is-danger` | `destructive` dot and text |
 
-MERIDIAN resolves `is-warning`, `is-success` and `is-danger` to their semantic accents while the dot, weight, line-through and brackets still carry the state; status text always keeps its brackets.
+Both themes resolve `is-warning`, `is-success` and `is-danger` to their semantic accents while the dot, weight, line-through and brackets still carry the state. Status text always keeps its brackets.
 
 ### Priority pill
 
-Bracketed `[ HIGH ]`, `11px`, uppercase. Weight and ink are the primary carrier: high = `ink-bright/700`, medium = `ink/600`, low = `ink-dim/400`. MERIDIAN tints the text with the `priority-*` accent, never the background.
+Bracketed `[ HIGH ]`, `11px`, uppercase. Weight and ink are the primary carrier: high = `ink-bright/700`, medium = `ink/600`, low = `ink-dim/400`. Both themes tint the text with the `priority-*` accent, never the background.
 
 ### Dialog
 
@@ -628,7 +700,7 @@ Native `<dialog>` in the top layer. Card: square, `screen-soft`, `1px line-stron
 - Head and foot on `screen-deep` with `line-strong` rules.
 - Eyebrow: reverse-video tag — solid `ink`, `reverse-ink` text, `10.5px/700`, uppercase.
 - Title `20px/700` `ink-bright`; subtitle `10.5px` `ink-dim`.
-- Backdrop: `rgba(4, 8, 12, 0.68)` dark, `rgba(11, 18, 25, 0.45)` light.
+- Backdrop: COBALT uses `rgba(0, 0, 0, 0.55)` light and `rgba(0, 0, 0, 0.72)` dark. PETROL uses `rgba(8, 26, 28, 0.58)` light and `rgba(0, 0, 0, 0.72)` dark.
 - Fields separated by `1px dashed line`, no gap-only grouping.
 
 ### Record picker
@@ -660,19 +732,19 @@ Reverse-video bar, fixed bottom centre, `11px`, square, `1px` solid `ink`, no gl
 
 ### Status dot
 
-6×6 square. Brightness encodes emphasis: `ink-faint` (pending/inactive) → `ink-dim` (done/reference) → `ink` (open) → `ink-bright` (current/attention). Inside reverse video it becomes `reverse-ink`. MERIDIAN's status pill tints the dot with its semantic accent, but the brightness step and marker text remain.
+6×6 square. Brightness encodes emphasis: `ink-faint` (pending/inactive) → `ink-dim` (done/reference) → `ink` (open) → `ink-bright` (current/attention). Inside reverse video it becomes `reverse-ink`. Each theme's status pill tints the dot with its semantic accent, but the brightness step and marker text remain.
 
 ---
 
 ## Accessibility
 
-- Body text ≥ `4.5:1`; `ink-faint` is for meta only (5.19 / 4.74 / 5.85 light; 7.43 / 8.05 / 6.47 dark on `screen / screen-deep / screen-soft`).
+- Body text ≥ `4.5:1`. `ink-faint` is for meta only. On `screen / screen-deep / screen-soft`, its ratios are 7.10 / 5.92 / 7.81 for COBALT light, 7.61 / 8.83 / 6.36 for COBALT dark, 7.08 / 5.97 / 7.80 for PETROL light and 7.80 / 8.94 / 6.49 for PETROL dark.
 - Focus is always visible, always dashed, and always switches to `reverse-ink` on solid fills.
 - Every state signal has a non-colour carrier: `[!]`, label text, weight, or position.
 - Hit targets: 24px minimum, 30–32px default.
 - Keep the skip link, `sr-only` utility, `[hidden] { display: none !important }`, and generous `scroll-padding`.
 - Honest semantics: native `<button>`, `<dialog>`, `aria-pressed` for toggles, `aria-invalid` for fields.
-- Reduced motion removes the blink; scanlines do not exist in MERIDIAN.
+- Reduced motion removes the blink. Neither theme uses scanlines.
 
 ---
 
@@ -701,7 +773,7 @@ Reverse-video bar, fixed bottom centre, `11px`, square, `1px` solid `ink`, no gl
 }
 ```
 
-- Dark + MERIDIAN are the defaults: a small inline script in `index.html` reads the `theme` / `theme-mode` cookies, falls back to `meridian` / `dark` when missing or invalid, and sets `<html data-theme="meridian" class="dark?">` before first paint. Runtime theme changes update the same attributes and rewrite the cookie (the theme dialog offers the single MERIDIAN palette plus a light/dark mode choice). No theme library.
-- No CRT scanline overlay or glow in MERIDIAN (`--scanline: transparent`, `--glow: none`); never add per-panel textures.
+- Dark mode and COBALT are the defaults. A small inline script in `index.html` reads the `theme` and `theme-mode` cookies, falls back to `cobalt` and `dark` when missing or invalid, and sets `<html data-theme="cobalt" class="dark">` before first paint. Runtime changes select `cobalt` or `petrol`, update the same attributes and rewrite the cookies. The palette picker offers COBALT and PETROL plus a light/dark mode choice. No theme library.
+- Neither theme has a CRT scanline overlay or glow (`--scanline: transparent`, `--glow: none`). Never add per-panel textures.
 - `tabular-nums` belongs on `body`, not on individual numbers.
 - If a shadcn component's default radius, shadow, or sans font leaks through, override it at the token level rather than patching one instance.

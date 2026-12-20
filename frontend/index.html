@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en-GB" data-theme="meridian" class="dark">
+<html lang="en-GB" data-theme="cobalt" class="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -12,7 +12,7 @@
     <script>
       (function () {
         try {
-          var themes = ["meridian"];
+          var themes = ["cobalt", "petrol"];
           var cookies = {};
           String(document.cookie || "")
             .split(";")
@@ -25,7 +25,7 @@
               }
             });
           var theme =
-            themes.indexOf(cookies.theme) >= 0 ? cookies.theme : "meridian";
+            themes.indexOf(cookies.theme) >= 0 ? cookies.theme : "cobalt";
           var mode = cookies["theme-mode"] === "light" ? "light" : "dark";
           document.documentElement.setAttribute("data-theme", theme);
           document.documentElement.classList.toggle("dark", mode === "dark");

@@ -1,4 +1,4 @@
-"""Theme preference tests (feature 03, MERIDIAN-only theme)."""
+"""Theme preference tests (feature 03, COBALT and PETROL business themes)."""
 
 from __future__ import annotations
 
@@ -18,10 +18,10 @@ from app.domains.identity.service import UserService
 from app.tests.identity.conftest import create_role, create_user, sign_in
 
 PASSWORD = "password-123456"
-REMOVED_THEMES = ("as400", "classic", "nord", "gruvbox", "solarized")
+REMOVED_THEMES = ("as400", "classic", "nord", "gruvbox", "solarized", "meridian")
 
 
-def test_theme_preferences_accept_meridian_and_persist(
+def test_theme_preferences_accept_business_themes_and_persist(
     identity_client: TestClient,
     identity_session: Session,
     platform_engine: Engine,
@@ -29,39 +29,40 @@ def test_theme_preferences_accept_meridian_and_persist(
     create_role(identity_session, code="BASIC", permission_codes=["dashboard:view"])
     user = create_user(
         identity_session,
-        login="theme-meridian",
+        login="theme-business",
         password=PASSWORD,
         role_codes=["BASIC"],
     )
     user_id = user.id
-    sign_in(identity_client, platform_engine, "theme-meridian", PASSWORD)
+    sign_in(identity_client, platform_engine, "theme-business", PASSWORD)
 
-    updated = identity_client.patch(
-        "/api/v1/auth/preferences",
-        json={"theme": "meridian", "theme_mode": "dark"},
-    )
-    assert updated.status_code == 200, updated.text
-    body = updated.json()
-    assert body["status"] == "authenticated"
-    assert body["user"]["theme"] == "meridian"
-    assert body["user"]["theme_mode"] == "dark"
+    for theme in ("cobalt", "petrol"):
+        updated = identity_client.patch(
+            "/api/v1/auth/preferences",
+            json={"theme": theme, "theme_mode": "dark"},
+        )
+        assert updated.status_code == 200, updated.text
+        body = updated.json()
+        assert body["status"] == "authenticated"
+        assert body["user"]["theme"] == theme
+        assert body["user"]["theme_mode"] == "dark"
 
-    identity_session.expire_all()
-    stored = identity_session.get(AppUser, user_id)
-    assert stored is not None
-    assert stored.theme == "meridian"
-    assert stored.theme_mode == "dark"
+        identity_session.expire_all()
+        stored = identity_session.get(AppUser, user_id)
+        assert stored is not None
+        assert stored.theme == theme
+        assert stored.theme_mode == "dark"
 
-    session = identity_client.get("/api/v1/auth/session")
-    assert session.status_code == 200, session.text
-    assert session.json()["user"]["theme"] == "meridian"
+        session = identity_client.get("/api/v1/auth/session")
+        assert session.status_code == 200, session.text
+        assert session.json()["user"]["theme"] == theme
 
     mode_only = identity_client.patch(
         "/api/v1/auth/preferences",
         json={"theme_mode": "light"},
     )
     assert mode_only.status_code == 200, mode_only.text
-    assert mode_only.json()["user"]["theme"] == "meridian"
+    assert mode_only.json()["user"]["theme"] == "petrol"
     assert mode_only.json()["user"]["theme_mode"] == "light"
 
     for rejected in (*REMOVED_THEMES, "not-a-theme"):
@@ -73,15 +74,15 @@ def test_theme_preferences_accept_meridian_and_persist(
         identity_session.expire_all()
         unchanged = identity_session.get(AppUser, user_id)
         assert unchanged is not None
-        assert unchanged.theme == "meridian"
+        assert unchanged.theme == "petrol"
         assert unchanged.theme_mode == "light"
 
 
-def test_set_theme_accepts_meridian_and_rejects_unknown(
+def test_set_theme_accepts_business_themes_and_rejects_removed_values(
     seeded_identity: object,
     identity_session: Session,
 ) -> None:
-    assert THEMES == ("meridian",)
+    assert THEMES == ("cobalt", "petrol")
     create_role(identity_session, code="BASIC", permission_codes=["dashboard:view"])
     user = create_user(
         identity_session,
@@ -97,25 +98,26 @@ def test_set_theme_accepts_meridian_and_rejects_unknown(
     )
     service = UserService(identity_session, get_settings())
 
-    service.set_theme(actor=actor, user=user, theme="meridian", theme_mode="light")
-    assert user.theme == "meridian"
-    assert user.theme_mode == "light"
+    for theme, mode in (("cobalt", "light"), ("petrol", "dark")):
+        service.set_theme(actor=actor, user=user, theme=theme, theme_mode=mode)
+        assert user.theme == theme
+        assert user.theme_mode == mode
 
-    service.set_theme(actor=actor, user=user, theme=None, theme_mode="dark")
-    assert user.theme == "meridian"
-    assert user.theme_mode == "dark"
+    service.set_theme(actor=actor, user=user, theme=None, theme_mode="light")
+    assert user.theme == "petrol"
+    assert user.theme_mode == "light"
 
     for rejected in (*REMOVED_THEMES, "unknown"):
         with pytest.raises(UnprocessableError, match=r"Unknown theme\."):
             service.set_theme(actor=actor, user=user, theme=rejected, theme_mode=None)
-        assert user.theme == "meridian"
+        assert user.theme == "petrol"
 
     with pytest.raises(UnprocessableError):
         service.set_theme(actor=actor, user=user, theme=None, theme_mode="sepia")
-    assert user.theme_mode == "dark"
+    assert user.theme_mode == "light"
 
 
-def test_openapi_theme_enum_is_meridian_only(client: TestClient) -> None:
+def test_openapi_theme_enum_is_business_themes_only(client: TestClient) -> None:
     application = cast(FastAPI, client.app)
     schemas = application.openapi()["components"]["schemas"]
     for name in ("AuthUserOut", "UserOut", "ThemePreferenceRequest"):
@@ -124,5 +126,4 @@ def test_openapi_theme_enum_is_meridian_only(client: TestClient) -> None:
         assert {"type": "null"} in branches, name
         non_null = [branch for branch in branches if branch.get("type") != "null"]
         assert len(non_null) == 1, name
-        branch = non_null[0]
-        assert branch.get("const") == "meridian" or branch.get("enum") == ["meridian"], name
+        assert non_null[0].get("enum") == ["cobalt", "petrol"], name

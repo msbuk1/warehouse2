@@ -40,8 +40,8 @@
   delivery, fill rate, price variance, rejection/return rate; read-only (P2P-24). The stock
   report includes derived `committed` among its quantities (P2I-15); optionally, a dormant/
   no-movement stock report gives read-only visibility and never auto-deactivates anything.
-- **Dashboard.** A KPI strip and charts built from the same read models as the reports. The single
-  MERIDIAN theme uses its distinct measured KPI accents (`primary-text`, `info`, `warning`,
+- **Dashboard.** A KPI strip and charts built from the same read models as the reports. The active
+  COBALT or PETROL theme uses its distinct measured KPI accents (`primary-text`, `info`, `warning`,
   `success`) and chart ramp per `DESIGN.md`.
 - **Exports.** CSV exports are asynchronous `202` jobs with a status endpoint and a download link.
   Export files contain only the columns the user is permitted to see.
@@ -63,7 +63,7 @@
    date and optional filters and returns paginated rows plus totals. The trial balance and P&L
    filter `is_closing = false` by default; the post-closing trial balance includes closing entries.
 4. Implement the dashboard endpoints from the same services; no duplicate calculations. Apply the
-   MERIDIAN KPI accents and chart ramp from `DESIGN.md`.
+   active COBALT or PETROL KPI accents and chart ramp from `DESIGN.md`.
 5. Implement the VAT return export: one CSV per period with the period, filing due date, boxes 1–9
    and the underlying figures, generated from the same calculation service as the screen and audited.
 5. Implement the export job: `202 Accepted`, job row, background worker, status endpoint and
@@ -109,7 +109,7 @@
 - [x] Financial reports filter and group by dimension; dimensioned totals reconcile to the undimensioned report.
 - [x] Operational reports show on-hand, allocated, available, on-order and projected separately.
 - [x] Supplier performance is derived and read-only.
-- [x] The dashboard uses the MERIDIAN KPI accents and chart ramp from `DESIGN.md`.
+- [x] The dashboard uses the COBALT and PETROL KPI accents and chart ramps from `DESIGN.md`.
 - [x] Exports are asynchronous `202` jobs, permission-filtered and audited.
 - [x] An approved reporting-view list exists for feature 22.
 - [x] UI matches `DESIGN.md`; backend and frontend quality gates pass, including the migration
@@ -156,10 +156,11 @@ statuses including cancelled/reversed/packed stay visible). Existing
 `docs/reporting-role.sql` is re-run; `docs/reporting-views.md` documents the
 cubes.
 
-## Implementation note addendum 3 (2026-12-17)
+## Implementation note addendum 3 (2026-12-20)
 
-Only MERIDIAN remains (light + dark, dark default); the earlier AS/400, Classic, Nord,
-Gruvbox and Solarized themes were removed. The dashboard KPI accents (`primary-text`,
-`info`, `warning`, `success`) and five-hue chart ramp follow the MERIDIAN tokens in
-`DESIGN.md`; backend theme preferences accept only NULL or `meridian` (migration
-`20261217_0050` maps existing non-null preferences to `meridian`).
+COBALT and PETROL each support light and dark modes, with COBALT as the default
+theme and dark as the default mode. The dashboard KPI accents (`primary-text`,
+`info`, `warning`, `success`) and five-hue chart ramps follow the active
+theme's tokens in `DESIGN.md`. Backend theme preferences accept only NULL,
+`cobalt` or `petrol`. Migration `20261220_0051` maps existing non-null
+preferences to `cobalt` and applies the constraint.
