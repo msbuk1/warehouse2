@@ -14,6 +14,7 @@ function PurchaseOrderRoute() {
   return (
     <PurchaseOrderFormPage
       purchaseOrderId={purchaseOrderId}
+      canCreate={auth.hasPermission(session, "purchasing:order:create")}
       canEdit={auth.hasPermission(session, "purchasing:order:edit")}
       canConfirm={auth.hasPermission(session, "purchasing:order:confirm")}
       canCancel={auth.hasPermission(session, "purchasing:order:cancel")}

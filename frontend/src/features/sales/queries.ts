@@ -5,6 +5,7 @@ import {
   acknowledgeSalesOrder,
   cancelSalesOrder,
   closeShortSalesOrder,
+  copySalesOrder,
   createSalesOrder,
   enterSalesOrder,
   getSalesOrder,
@@ -77,6 +78,16 @@ export async function updateSalesOrderAndInvalidate(
   queryClient.setQueryData(salesKeys.detail(salesOrderId), updated);
   invalidateSales(queryClient, salesOrderId);
   return updated;
+}
+
+export async function copySalesOrderAndInvalidate(
+  queryClient: QueryClient,
+  salesOrderId: string,
+): Promise<ApiResult<SalesOrderOut>> {
+  const copied = await copySalesOrder(salesOrderId);
+  queryClient.setQueryData(salesKeys.detail(copied.data.id), copied);
+  invalidateSales(queryClient, copied.data.id);
+  return copied;
 }
 
 export async function enterSalesOrderAndInvalidate(

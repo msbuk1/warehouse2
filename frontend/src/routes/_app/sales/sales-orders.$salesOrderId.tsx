@@ -14,6 +14,7 @@ function SalesOrderRoute() {
   return (
     <SalesOrderFormPage
       salesOrderId={salesOrderId}
+      canCreate={auth.hasPermission(session, "sales:order:create")}
       canEdit={auth.hasPermission(session, "sales:order:edit")}
       canAcknowledge={auth.hasPermission(session, "sales:order:acknowledge")}
       canCancel={auth.hasPermission(session, "sales:order:cancel")}

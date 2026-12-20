@@ -54,6 +54,7 @@ const ADMIN_USER: AuthUser = {
 
 interface ThemeTokens {
   screen: string;
+  screenDeep: string;
   ink: string;
   primary: string;
 }
@@ -69,15 +70,35 @@ interface ThemeCase {
 const COBALT_THEME: ThemeCase = {
   theme: "cobalt",
   label: "COBALT",
-  light: { screen: "#f4f4f4", ink: "#161616", primary: "#0043ce" },
-  dark: { screen: "#161616", ink: "#f4f4f4", primary: "#78a9ff" },
+  light: {
+    screen: "#f4f4f4",
+    screenDeep: "#e0e0e0",
+    ink: "#161616",
+    primary: "#0043ce",
+  },
+  dark: {
+    screen: "#161616",
+    screenDeep: "#000000",
+    ink: "#f4f4f4",
+    primary: "#78a9ff",
+  },
 };
 
 const PETROL_THEME: ThemeCase = {
   theme: "petrol",
   label: "PETROL",
-  light: { screen: "#f7f3f2", ink: "#171414", primary: "#005d5d" },
-  dark: { screen: "#171414", ink: "#f7f3f2", primary: "#3ddbd9" },
+  light: {
+    screen: "#f7f3f2",
+    screenDeep: "#e5e0df",
+    ink: "#171414",
+    primary: "#005d5d",
+  },
+  dark: {
+    screen: "#171414",
+    screenDeep: "#000000",
+    ink: "#f7f3f2",
+    primary: "#3ddbd9",
+  },
 };
 
 const THEME_CASES: ThemeCase[] = [COBALT_THEME, PETROL_THEME];
@@ -260,12 +281,27 @@ async function expectDocumentedTheme(
   expect(normalizeToken(snapshot.screen)).toBe(normalizeToken(expected.screen));
   expect(normalizeToken(snapshot.ink)).toBe(normalizeToken(expected.ink));
   expect(normalizeToken(snapshot.primary)).toBe(normalizeToken(expected.primary));
+
+  // The sidebar sits on the normal screen-deep surface in both modes;
+  // only the top bar and status bar keep the dark chrome.
+  const sidebarBackground = await page.evaluate(() => {
+    const sidebar = document.querySelector(".sidebar");
+    return sidebar ? getComputedStyle(sidebar).backgroundColor : "";
+  });
+  const deep = parseInt(expected.screenDeep.slice(1), 16);
+  expect(sidebarBackground).toBe(
+    `rgb(${(deep >> 16) & 255}, ${(deep >> 8) & 255}, ${deep & 255})`,
+  );
 }
 
-async function kpiValueColors(page: Page): Promise<string[]> {
+async function kpiBackgroundColors(page: Page): Promise<string[]> {
   return page.evaluate(() => {
-    const cells = Array.from(document.querySelectorAll<HTMLElement>(".kpi .kpi-value"));
-    return cells.map((cell) => getComputedStyle(cell).color);
+    const cells = Array.from(
+      document.querySelectorAll<HTMLElement>(
+        ".kpi.is-primary, .kpi.is-info, .kpi.is-warn, .kpi.is-success",
+      ),
+    );
+    return cells.map((cell) => getComputedStyle(cell).backgroundColor);
   });
 }
 
@@ -687,11 +723,11 @@ test("COBALT and PETROL light and dark resolve the documented tokens and four KP
         .getByRole("button", { name: mode.toUpperCase(), exact: true })
         .click();
       await expectDocumentedTheme(page, palette, mode);
-      const colors = await kpiValueColors(page);
+      const colors = await kpiBackgroundColors(page);
       expect(colors, `${palette.label} ${mode} KPI cells`).toHaveLength(4);
       expect(
         new Set(colors).size,
-        `${palette.label} ${mode} KPI cells must render four distinct hues`,
+        `${palette.label} ${mode} KPI tint backgrounds must be four distinct hues`,
       ).toBe(4);
     }
   }

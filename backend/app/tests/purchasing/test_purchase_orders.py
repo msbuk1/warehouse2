@@ -2000,3 +2000,186 @@ def test_payment_term_defaults_from_supplier_and_blank_allowed(
     bare_supplier = make_supplier(admin_client, code="SUP-BARE", vat_code_id=w["vat"]["id"])
     order = standard_po(admin_client, w, supplier_id=bare_supplier["id"])
     assert order["payment_term_id"] is None
+
+
+# ---------------------------------------------------------------------------
+# Copy order (new Planned draft from any source status)
+# ---------------------------------------------------------------------------
+
+
+def test_purchase_order_copy_from_partly_received_creates_planned_draft(
+    admin_client: TestClient, platform_engine: Engine
+) -> None:
+    w = world(admin_client)
+    definition = make_charge_definition(admin_client, vat_code_id=w["vat"]["id"])
+    order = standard_po(
+        admin_client,
+        w,
+        reference="COPY-09",
+        lines=[
+            line_payload(
+                w["product"]["id"],
+                quantity="5",
+                unit_cost="10.0000",
+                discount_percent="10",
+                expected_date=future(3),
+            )
+        ],
+        charges=[{"charge_definition_id": definition["id"]}],
+    )
+    assert command(admin_client, order["id"], "confirm").status_code == 200
+    set_received(platform_engine, order["id"], "2")
+    set_status(platform_engine, order["id"], 40)
+    source = get_po(admin_client, order["id"])
+    on_order_before = on_order(platform_engine, w["product"]["id"], w["warehouse"]["id"])
+
+    response = command(admin_client, order["id"], "copy")
+    assert response.status_code == 201, response.text
+    copied = response.json()
+    assert copied["id"] != source["id"]
+    assert copied["document_number"] != source["document_number"]
+    assert copied["status"] == 10
+    assert copied["status_label"] == "Planned"
+    assert copied["order_date"] == date.today().isoformat()
+    assert copied["supplier_id"] == source["supplier_id"]
+    assert copied["warehouse_id"] == source["warehouse_id"]
+    assert copied["payment_term_id"] == source["payment_term_id"]
+    assert copied["reference"] == "COPY-09"
+    assert copied["created_by"] == "admin"
+    assert copied["confirmed_by"] is None
+    assert copied["confirmed_at"] is None
+    assert dec(copied["received_pct"]) == Decimal("0")
+
+    source_line = source["lines"][0]
+    copied_line = copied["lines"][0]
+    assert copied_line["id"] != source_line["id"]
+    assert copied_line["product_id"] == source_line["product_id"]
+    assert dec(copied_line["quantity"]) == dec(source_line["quantity"]) == Decimal("5")
+    assert dec(copied_line["unit_cost"]) == dec(source_line["unit_cost"])
+    assert dec(copied_line["discount_percent"]) == dec(source_line["discount_percent"])
+    assert copied_line["expected_date"] == source_line["expected_date"] == future(3)
+    assert copied_line["vat_code_id"] == source_line["vat_code_id"]
+    assert dec(copied_line["quantity_received"]) == Decimal("0")
+    assert dec(copied_line["quantity_invoiced"]) == Decimal("0")
+    assert dec(copied_line["quantity_closed"]) == Decimal("0")
+
+    assert len(copied["charges"]) == 1
+    assert copied["charges"][0]["id"] != source["charges"][0]["id"]
+    assert copied["charges"][0]["charge_definition_id"] == definition["id"]
+    assert dec(copied["charges"][0]["amount"]) == dec(source["charges"][0]["amount"])
+
+    totals = (
+        "line_net_total",
+        "line_vat_total",
+        "charge_net_total",
+        "charge_vat_total",
+        "grand_total",
+    )
+    for total in totals:
+        assert dec(copied[total]) == dec(source[total])
+
+    # Copying does not move on-order quantities; the source is untouched.
+    assert on_order(platform_engine, w["product"]["id"], w["warehouse"]["id"]) == on_order_before
+    after = get_po(admin_client, order["id"])
+    assert after["status"] == 40
+    assert after["version"] == source["version"]
+    assert dec(after["lines"][0]["quantity_received"]) == Decimal("2")
+
+    assert command(admin_client, str(uuid.uuid4()), "copy").status_code == 404
+
+
+def test_purchase_order_copy_from_cancelled_and_received_orders(
+    admin_client: TestClient, platform_engine: Engine
+) -> None:
+    w = world(admin_client)
+    cancelled = standard_po(admin_client, w, reference="COPY-CXL")
+    assert (
+        command(admin_client, cancelled["id"], "cancel", {"reason": "Withdrawn."}).status_code
+        == 200
+    )
+    copied = command(admin_client, cancelled["id"], "copy")
+    assert copied.status_code == 201, copied.text
+    body = copied.json()
+    assert body["status"] == 10
+    assert body["cancelled_by"] is None
+    assert dec(body["lines"][0]["quantity"]) == Decimal("5")
+    assert dec(body["lines"][0]["quantity_received"]) == Decimal("0")
+    assert get_po(admin_client, cancelled["id"])["status"] == 99
+
+    received = standard_po(admin_client, w, reference="COPY-RCV")
+    assert command(admin_client, received["id"], "confirm").status_code == 200
+    set_received(platform_engine, received["id"], "5")
+    set_status(platform_engine, received["id"], 50)
+    copied_received = command(admin_client, received["id"], "copy")
+    assert copied_received.status_code == 201, copied_received.text
+    received_body = copied_received.json()
+    assert received_body["status"] == 10
+    assert dec(received_body["lines"][0]["quantity"]) == Decimal("5")
+    assert dec(received_body["lines"][0]["quantity_received"]) == Decimal("0")
+    source_after = get_po(admin_client, received["id"])
+    assert source_after["status"] == 50
+    assert dec(source_after["lines"][0]["quantity_received"]) == Decimal("5")
+
+
+def test_purchase_order_copy_requires_create_permission(
+    admin_client: TestClient, po_session: Session, platform_engine: Engine
+) -> None:
+    w = world(admin_client)
+    order = standard_po(admin_client, w)
+    _make_user(po_session, "viewer-copy09", ["purchasing:order:view"])
+    _make_user(
+        po_session,
+        "creator-copy09",
+        ["purchasing:order:view", "purchasing:order:create"],
+    )
+
+    sign_in(admin_client, platform_engine, "viewer-copy09", PASSWORD)
+    assert command(admin_client, order["id"], "copy").status_code == 403
+
+    sign_in(admin_client, platform_engine, "creator-copy09", PASSWORD)
+    copied = command(admin_client, order["id"], "copy")
+    assert copied.status_code == 201, copied.text
+    assert copied.json()["created_by"] == "creator-copy09"
+    assert copied.json()["status"] == 10
+
+
+def test_purchase_order_copy_idempotency_replay(admin_client: TestClient) -> None:
+    w = world(admin_client)
+    order = standard_po(admin_client, w, reference="COPY-IDEMP-09")
+    headers = idempotency_headers()
+    first = admin_client.post(
+        f"/api/v1/purchase-orders/{order['id']}/copy", json={}, headers=headers
+    )
+    assert first.status_code == 201, first.text
+    second = admin_client.post(
+        f"/api/v1/purchase-orders/{order['id']}/copy", json={}, headers=headers
+    )
+    assert second.status_code == 201, second.text
+    assert second.json()["id"] == first.json()["id"]
+    assert second.json()["document_number"] == first.json()["document_number"]
+    listing = admin_client.get("/api/v1/purchase-orders", params={"search": "COPY-IDEMP-09"}).json()
+    assert listing["pagination"]["total"] == 2
+
+
+def test_po_line_open_quantity_floored_at_zero_on_over_receipt(
+    admin_client: TestClient, platform_engine: Engine
+) -> None:
+    from app.domains.reporting.operational import OperationalReportService
+
+    w = world(admin_client)
+    order = standard_po(admin_client, w, lines=[line_payload(w["product"]["id"], quantity="5")])
+    assert command(admin_client, order["id"], "confirm").status_code == 200
+    # Over-receipt (received beyond ordered) via the fixture helper.
+    set_received(platform_engine, order["id"], "7")
+
+    with Session(platform_engine) as session:
+        stored = session.get(PurchaseOrder, uuid.UUID(order["id"]))
+        assert stored is not None and stored.lines
+        assert dec(stored.lines[0].quantity_received) == Decimal("7")
+        assert stored.lines[0].open_quantity == Decimal("0")
+
+        result = OperationalReportService(session).purchase_order_status(
+            supplier_id=uuid.UUID(w["supplier"]["id"])
+        )
+        row = next(entry for entry in result.rows if str(entry.purchase_order_id) == order["id"])
+        assert dec(row.open_quantity_total) == Decimal("0")

@@ -1450,3 +1450,168 @@ def test_stub_ports_directly() -> None:
 
     credit_stub = StubCreditExposurePort()
     assert credit_stub.balances_for(uuid.uuid4()) == (Decimal("0"), Decimal("0"))
+
+
+# ---------------------------------------------------------------------------
+# Copy order (new Planned draft from any source status)
+# ---------------------------------------------------------------------------
+
+
+def test_sales_order_copy_from_acknowledged_creates_planned_draft(
+    admin_client: TestClient,
+) -> None:
+    w = world(admin_client)
+    definition = make_charge_definition(admin_client, vat_code_id=w["vat"]["id"])
+    required = (date.today() + timedelta(days=9)).isoformat()
+    order = create_so(
+        admin_client,
+        {
+            "customer_id": w["customer"]["id"],
+            "warehouse_id": w["warehouse"]["id"],
+            "order_date": (date.today() - timedelta(days=30)).isoformat(),
+            "required_date": required,
+            "reference": "COPY-15",
+            "lines": [
+                line_payload(
+                    w["product"]["id"],
+                    quantity="5",
+                    unit_price="12.5000",
+                    discount_percent="10",
+                )
+            ],
+            "charges": [{"charge_definition_id": definition["id"]}],
+        },
+    )
+    assert command(admin_client, order["id"], "acknowledge").status_code == 200
+    source = get_so(admin_client, order["id"])
+
+    response = command(admin_client, order["id"], "copy")
+    assert response.status_code == 201, response.text
+    copied = response.json()
+    assert copied["id"] != source["id"]
+    assert copied["document_number"] != source["document_number"]
+    assert copied["status"] == 10
+    assert copied["status_label"] == "Planned"
+    assert copied["order_date"] == today_iso()
+    assert copied["required_date"] == source["required_date"] == required
+    assert copied["due_date"] == source["due_date"]
+    assert copied["customer_id"] == source["customer_id"]
+    assert copied["warehouse_id"] == source["warehouse_id"]
+    assert copied["payment_term_id"] == source["payment_term_id"]
+    assert copied["reference"] == "COPY-15"
+    assert copied["created_by"] == "admin"
+    assert copied["acknowledged_by"] is None
+    assert copied["acknowledged_at"] is None
+
+    source_line = source["lines"][0]
+    copied_line = copied["lines"][0]
+    assert copied_line["id"] != source_line["id"]
+    assert copied_line["product_id"] == source_line["product_id"]
+    assert dec(copied_line["quantity"]) == dec(source_line["quantity"]) == Decimal("5")
+    assert dec(copied_line["unit_price"]) == dec(source_line["unit_price"])
+    assert dec(copied_line["discount_percent"]) == dec(source_line["discount_percent"])
+    assert copied_line["vat_code_id"] == source_line["vat_code_id"]
+    assert dec(copied_line["net_amount"]) == dec(source_line["net_amount"])
+    assert copied_line["fulfilment_status"] == "unfulfilled"
+    assert dec(copied_line["quantity_allocated"]) == Decimal("0")
+    assert dec(copied_line["quantity_fulfilled"]) == Decimal("0")
+    assert dec(copied_line["quantity_invoiced"]) == Decimal("0")
+    assert dec(copied_line["quantity_invoiced_stock_uom"]) == Decimal("0")
+    assert dec(copied_line["quantity_closed"]) == Decimal("0")
+
+    assert len(copied["charges"]) == 1
+    assert copied["charges"][0]["id"] != source["charges"][0]["id"]
+    assert copied["charges"][0]["charge_definition_id"] == definition["id"]
+    assert dec(copied["charges"][0]["amount"]) == dec(source["charges"][0]["amount"])
+
+    totals = (
+        "line_net_total",
+        "line_vat_total",
+        "charge_net_total",
+        "charge_vat_total",
+        "grand_total",
+    )
+    for total in totals:
+        assert dec(copied[total]) == dec(source[total])
+
+    # The source order is untouched by the copy.
+    after = get_so(admin_client, order["id"])
+    assert after["status"] == 30
+    assert after["version"] == source["version"]
+    assert dec(after["lines"][0]["quantity"]) == Decimal("5")
+    assert dec(after["grand_total"]) == dec(source["grand_total"])
+
+    assert command(admin_client, str(uuid.uuid4()), "copy").status_code == 404
+
+
+def test_sales_order_copy_from_cancelled_and_closed_orders(admin_client: TestClient) -> None:
+    w = world(admin_client)
+    cancelled = standard_so(admin_client, w, reference="COPY-CXL")
+    assert (
+        command(admin_client, cancelled["id"], "cancel", {"reason": "Withdrawn."}).status_code
+        == 200
+    )
+    copied = command(admin_client, cancelled["id"], "copy")
+    assert copied.status_code == 201, copied.text
+    body = copied.json()
+    assert body["status"] == 10
+    assert body["cancelled_by"] is None
+    assert dec(body["lines"][0]["quantity"]) == Decimal("5")
+    assert dec(body["lines"][0]["quantity_closed"]) == Decimal("0")
+    assert get_so(admin_client, cancelled["id"])["status"] == 99
+
+    closed = standard_so(admin_client, w, reference="COPY-CLS")
+    assert command(admin_client, closed["id"], "acknowledge").status_code == 200
+    assert (
+        command(admin_client, closed["id"], "close-short", {"reason": "Short."}).status_code == 200
+    )
+    copied_closed = command(admin_client, closed["id"], "copy")
+    assert copied_closed.status_code == 201, copied_closed.text
+    closed_body = copied_closed.json()
+    assert closed_body["status"] == 10
+    assert closed_body["closed_by"] is None
+    assert dec(closed_body["lines"][0]["quantity"]) == Decimal("5")
+    assert dec(closed_body["lines"][0]["quantity_closed"]) == Decimal("0")
+    assert get_so(admin_client, closed["id"])["status"] == 90
+
+
+def test_sales_order_copy_requires_create_permission(
+    admin_client: TestClient, so_session: Session, platform_engine: Engine
+) -> None:
+    w = world(admin_client)
+    order = standard_so(admin_client, w)
+    create_user(
+        so_session,
+        login="viewer-copy15",
+        password=PASSWORD,
+        permission_codes=["sales:order:view"],
+    )
+    create_user(
+        so_session,
+        login="copier15",
+        password=PASSWORD,
+        permission_codes=["sales:order:view", "sales:order:create"],
+    )
+
+    sign_in(admin_client, platform_engine, "viewer-copy15", PASSWORD)
+    assert command(admin_client, order["id"], "copy").status_code == 403
+
+    sign_in(admin_client, platform_engine, "copier15", PASSWORD)
+    copied = command(admin_client, order["id"], "copy")
+    assert copied.status_code == 201, copied.text
+    assert copied.json()["created_by"] == "copier15"
+    assert copied.json()["status"] == 10
+
+
+def test_sales_order_copy_idempotency_replay(admin_client: TestClient) -> None:
+    w = world(admin_client)
+    order = standard_so(admin_client, w, reference="COPY-IDEMP-15")
+    headers = idempotency_headers()
+    first = admin_client.post(f"/api/v1/sales-orders/{order['id']}/copy", json={}, headers=headers)
+    assert first.status_code == 201, first.text
+    second = admin_client.post(f"/api/v1/sales-orders/{order['id']}/copy", json={}, headers=headers)
+    assert second.status_code == 201, second.text
+    assert second.json()["id"] == first.json()["id"]
+    assert second.json()["document_number"] == first.json()["document_number"]
+    listing = admin_client.get("/api/v1/sales-orders", params={"search": "COPY-IDEMP-15"}).json()
+    assert listing["pagination"]["total"] == 2

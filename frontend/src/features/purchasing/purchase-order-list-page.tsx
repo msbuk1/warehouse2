@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
-import { Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
@@ -22,7 +22,7 @@ import { exportPurchaseOrders, type PurchaseOrderListOut } from "./api";
 import { PURCHASE_ORDER_PAGE_SIZE, STATUS_FILTER_OPTIONS, statusLabel, statusTone } from "./constants";
 import { apiErrorMessage, isUnauthenticated } from "./errors";
 import { supplierLabel, supplierPickerColumns } from "./picker-columns";
-import { purchaseOrdersQueryOptions } from "./queries";
+import { copyPurchaseOrderAndInvalidate, purchaseOrdersQueryOptions } from "./queries";
 import { formatReceivedPercent } from "./schemas";
 
 export interface PurchaseOrderListPageProps {
@@ -65,7 +65,27 @@ async function downloadCsv(blob: Blob): Promise<void> {
  * parity). Status cells show the label text, never the numeric code.
  */
 export function PurchaseOrderListPage({ canCreate }: PurchaseOrderListPageProps) {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { showToast } = useToast();
+  const copyOrder = useMutation({
+    mutationFn: (purchaseOrderId: string) =>
+      copyPurchaseOrderAndInvalidate(queryClient, purchaseOrderId),
+    onSuccess: (copied) => {
+      showToast(
+        `ORDER COPIED. NEW DRAFT ${copied.data.document_number} OPENED.`,
+      );
+      void navigate({
+        to: "/purchasing/purchase-orders/$purchaseOrderId",
+        params: { purchaseOrderId: copied.data.id },
+      });
+    },
+    onError: (error) => {
+      showToast(
+        apiErrorMessage(error, "THE PURCHASE ORDER COULD NOT BE COPIED."),
+      );
+    },
+  });
   const [searchInput, setSearchInput] = useState("");
   const [supplierInput, setSupplierInput] = useState("");
   const [supplierPickerOpen, setSupplierPickerOpen] = useState(false);
@@ -237,14 +257,29 @@ export function PurchaseOrderListPage({ canCreate }: PurchaseOrderListPageProps)
       key: "actions",
       header: "ACTIONS",
       render: (row) => (
-        <Link
-          className="row-action"
-          to="/purchasing/purchase-orders/$purchaseOrderId"
-          params={{ purchaseOrderId: row.id }}
-          aria-label={`Open ${row.document_number}`}
-        >
-          [ OPEN ]
-        </Link>
+        <span className="row-actions">
+          <Link
+            className="row-action"
+            to="/purchasing/purchase-orders/$purchaseOrderId"
+            params={{ purchaseOrderId: row.id }}
+            aria-label={`Open ${row.document_number}`}
+          >
+            [ OPEN ]
+          </Link>
+          {canCreate ? (
+            <button
+              type="button"
+              className="row-action"
+              disabled={copyOrder.isPending}
+              aria-label={`Copy ${row.document_number}`}
+              onClick={() => copyOrder.mutate(row.id)}
+            >
+              {copyOrder.isPending && copyOrder.variables === row.id
+                ? "[ COPYING ... ]"
+                : "[ COPY ]"}
+            </button>
+          ) : null}
+        </span>
       ),
     },
   ];

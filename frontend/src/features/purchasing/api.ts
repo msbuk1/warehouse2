@@ -303,6 +303,16 @@ function command(
   );
 }
 
+/** Copy: POST with no body; the server returns a new draft (201). */
+export function copyPurchaseOrder(
+  purchaseOrderId: string,
+): Promise<ApiResult<PurchaseOrderOut>> {
+  return apiMutationWithMeta<PurchaseOrderOut>(
+    `${BASE}/purchase-orders/${purchaseOrderId}/copy`,
+    { method: "POST", body: {} },
+  );
+}
+
 export function enterPurchaseOrder(
   purchaseOrderId: string,
 ): Promise<ApiResult<PurchaseOrderOut>> {

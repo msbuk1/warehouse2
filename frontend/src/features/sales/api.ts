@@ -328,6 +328,16 @@ export function updateSalesOrder(
   );
 }
 
+/** Copy: POST with no body; the server returns a new draft (201). */
+export function copySalesOrder(
+  salesOrderId: string,
+): Promise<ApiResult<SalesOrderOut>> {
+  return apiMutationWithMeta<SalesOrderOut>(
+    `${BASE}/sales-orders/${salesOrderId}/copy`,
+    { method: "POST", body: {} },
+  );
+}
+
 export function enterSalesOrder(
   salesOrderId: string,
 ): Promise<ApiResult<SalesOrderOut>> {

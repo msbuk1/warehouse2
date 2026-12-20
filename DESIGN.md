@@ -40,7 +40,7 @@ COBALT is the default palette and PETROL is the alternative. Surfaces are named 
 |---|---|---|---|
 | `screen` | `#f4f4f4` | `#161616` | Page background |
 | `screen-deep` | `#e0e0e0` | `#000000` | Recessed table heads, panel headers and footers, inputs and wells |
-| `screen-soft` | `#ffffff` | `#262626` | Panels, form sections, KPI cells, columns and hover background |
+| `screen-soft` | `#ffffff` | `#262626` | Panels, form sections, untinted KPI cells, columns and hover background |
 | `ink` | `#161616` | `#f4f4f4` | Body text and default borders on solids |
 | `ink-bright` | `#000000` | `#ffffff` | Headings, emphasis and active content |
 | `ink-dim` | `#393939` | `#c6c6c6` | Labels, meta, placeholders and secondary text |
@@ -56,24 +56,29 @@ COBALT is the default palette and PETROL is the alternative. Surfaces are named 
 |---|---|---|---|
 | `primary` | `#0043ce` | `#78a9ff` | Solid primary fill |
 | `primary-foreground` | `#ffffff` | `#001141` | Text and icons on `primary` |
-| `primary-text` | `#0043ce` | `#78a9ff` | Primary text roles, including primary KPI values |
+| `primary-text` | `#0043ce` | `#78a9ff` | Primary text roles |
 | `destructive` / `priority-high` | `#a2191f` | `#ff8389` | Error, cancel, danger and high priority |
 | `warning` / `priority-medium` | `#684e00` | `#f1c21b` | Overdue, attention and medium priority |
 | `success` / `priority-low` | `#0e6027` | `#42be65` | Done, posted, paid and low priority |
-| `info` | `#00539a` | `#33b1ff` | Metric accent for KPI values and charts, never a state marker |
+| `info` | `#00539a` | `#33b1ff` | Metric accent for KPI tiles and charts, never a state marker |
 | `ring` | `#0f62fe` | `#78a9ff` | Focus and control accent, rendered as a dashed outline |
-| `chart-1` | `#0043ce` | `#a6c8ff` | Chart series 1 |
-| `chart-2` | `#947100` | `#42be65` | Chart series 2 |
-| `chart-3` | `#2f4a0b` | `#f1c21b` | Chart series 3 |
-| `chart-4` | `#0081a1` | `#ff7eb6` | Chart series 4 |
-| `chart-5` | `#711e6c` | `#be95ff` | Chart series 5 |
+| `chart-1` | `#0019e8` | `#a6c8ff` | Chart series 1 (blue) |
+| `chart-2` | `#00593e` | `#00b248` | Chart series 2 (green) |
+| `chart-3` | `#ac6911` | `#ffc400` | Chart series 3 (amber) |
+| `chart-4` | `#e6177e` | `#ff4fa3` | Chart series 4 (pink) |
+| `chart-5` | `#8311a6` | `#a56eff` | Chart series 5 (purple) |
+| `tint-primary` | `#0043ce` | `#78a9ff` | Primary KPI tile fill |
+| `tint-info` | `#00539a` | `#33b1ff` | Info KPI tile fill |
+| `tint-warning` | `#8f3400` | `#f1c21b` | Warn KPI tile fill |
+| `tint-success` | `#0e6027` | `#42be65` | Success KPI tile fill |
+| `tint-ink` | `#ffffff` | `#000000` | All text on tinted KPI tiles |
 | `glow` | `none` | `none` | No emitted glow |
 | `scanline` | `transparent` | `transparent` | No scanline overlay |
 | `backdrop` | `rgba(0, 0, 0, 0.55)` | `rgba(0, 0, 0, 0.72)` | Modal dialog backdrop |
 
 ### COBALT chrome tokens
 
-The app frame (`.topbar`, `.sidebar`, `.statusbar`) uses scoped dark cobalt chrome in both modes. Dialogs reset to the surface and ink tokens.
+The top bar and status bar (`.topbar`, `.statusbar`) use scoped dark cobalt chrome in both modes. The sidebar uses the normal `screen-deep` surface and ink tokens. Dialogs reset to the surface and ink tokens.
 
 | Token | Light | Dark |
 |---|---|---|
@@ -92,7 +97,7 @@ The app frame (`.topbar`, `.sidebar`, `.statusbar`) uses scoped dark cobalt chro
 |---|---|---|---|
 | `screen` | `#f7f3f2` | `#171414` | Page background |
 | `screen-deep` | `#e5e0df` | `#000000` | Recessed table heads, panel headers and footers, inputs and wells |
-| `screen-soft` | `#ffffff` | `#272525` | Panels, form sections, KPI cells, columns and hover background |
+| `screen-soft` | `#ffffff` | `#272525` | Panels, form sections, untinted KPI cells, columns and hover background |
 | `ink` | `#171414` | `#f7f3f2` | Body text and default borders on solids |
 | `ink-bright` | `#000000` | `#ffffff` | Headings, emphasis and active content |
 | `ink-dim` | `#3c3838` | `#cac5c4` | Labels, meta, placeholders and secondary text |
@@ -108,24 +113,29 @@ The app frame (`.topbar`, `.sidebar`, `.statusbar`) uses scoped dark cobalt chro
 |---|---|---|---|
 | `primary` | `#005d5d` | `#3ddbd9` | Solid primary fill |
 | `primary-foreground` | `#ffffff` | `#081a1c` | Text and icons on `primary` |
-| `primary-text` | `#005d5d` | `#3ddbd9` | Primary text roles, including primary KPI values |
+| `primary-text` | `#005d5d` | `#3ddbd9` | Primary text roles |
 | `destructive` / `priority-high` | `#a2191f` | `#ff8389` | Error, cancel, danger and high priority |
 | `warning` / `priority-medium` | `#684e00` | `#f1c21b` | Overdue, attention and medium priority |
 | `success` / `priority-low` | `#0e6027` | `#42be65` | Done, posted, paid and low priority |
-| `info` | `#00539a` | `#33b1ff` | Metric accent for KPI values and charts, never a state marker |
+| `info` | `#00539a` | `#33b1ff` | Metric accent for KPI tiles and charts, never a state marker |
 | `ring` | `#007d79` | `#3ddbd9` | Focus and control accent, rendered as a dashed outline |
-| `chart-1` | `#005d5d` | `#3ddbd9` | Chart series 1 |
-| `chart-2` | `#8a3ffc` | `#a6c8ff` | Chart series 2 |
-| `chart-3` | `#c05600` | `#f1c21b` | Chart series 3 |
-| `chart-4` | `#2672de` | `#ff7eb6` | Chart series 4 |
-| `chart-5` | `#b04abd` | `#be95ff` | Chart series 5 |
+| `chart-1` | `#0081b9` | `#3ddbd9` | Chart series 1 (blue) |
+| `chart-2` | `#00593e` | `#00a651` | Chart series 2 (green) |
+| `chart-3` | `#ac6911` | `#ffc400` | Chart series 3 (amber) |
+| `chart-4` | `#e8257a` | `#ff5c9e` | Chart series 4 (pink) |
+| `chart-5` | `#8416d9` | `#a56eff` | Chart series 5 (purple) |
+| `tint-primary` | `#005d5d` | `#3ddbd9` | Primary KPI tile fill |
+| `tint-info` | `#00539a` | `#33b1ff` | Info KPI tile fill |
+| `tint-warning` | `#8f3400` | `#f1c21b` | Warn KPI tile fill |
+| `tint-success` | `#0e6027` | `#42be65` | Success KPI tile fill |
+| `tint-ink` | `#ffffff` | `#000000` | All text on tinted KPI tiles |
 | `glow` | `none` | `none` | No emitted glow |
 | `scanline` | `transparent` | `transparent` | No scanline overlay |
 | `backdrop` | `rgba(8, 26, 28, 0.58)` | `rgba(0, 0, 0, 0.72)` | Modal dialog backdrop |
 
 ### PETROL chrome tokens
 
-The app frame uses scoped dark petrol chrome in both modes. Dialogs reset to the surface and ink tokens.
+The top bar and status bar use scoped dark petrol chrome in both modes. The sidebar uses the normal `screen-deep` surface and ink tokens. Dialogs reset to the surface and ink tokens.
 
 | Token | Light | Dark |
 |---|---|---|
@@ -196,7 +206,8 @@ Chrome measurements use each theme's `chrome-bg`, except the hover rows.
 | `destructive` | `destructive` var | Theme-specific measured red |
 | `warning` | `warning` var | Overdue and priority-medium |
 | `success` | `success` var | Done and priority-low |
-| `info` | `info` var | Metric accent for KPI values and charts, never a state marker |
+| `info` | `info` var | Metric accent for KPI tiles and charts, never a state marker |
+| `tint-primary` / `tint-info` / `tint-warning` / `tint-success` | Matching CSS vars | Tinted KPI tile fills only; `tint-ink` is their text colour |
 | `priority-high` / `priority-medium` / `priority-low` | Matching vars | Weight ramp always accompanies colour |
 | `border` | `line` | |
 | `input` | `line-strong` | |
@@ -220,28 +231,41 @@ Each theme uses the five measured chart hues per mode listed in its token table.
 
 | Chart | COBALT light | COBALT dark | PETROL light | PETROL dark |
 |---|---|---|---|---|
-| `chart-1` | 7.09 / 5.90 / 7.79 | 10.62 / 12.33 / 8.88 | 7.00 / 5.90 / 7.71 | 10.76 / 12.33 / 8.95 |
-| `chart-2` | 4.13 / 3.44 / 4.54 | 7.57 / 8.78 / 6.33 | 4.54 / 3.83 / 5.00 | 10.76 / 12.33 / 8.95 |
-| `chart-3` | 9.07 / 7.56 / 9.98 | 10.75 / 12.47 / 8.99 | 4.17 / 3.51 / 4.59 | 10.88 / 12.47 / 9.05 |
-| `chart-4` | 4.10 / 3.42 / 4.51 | 7.68 / 8.91 / 6.42 | 4.19 / 3.53 / 4.62 | 7.77 / 8.91 / 6.47 |
-| `chart-5` | 9.07 / 7.56 / 9.98 | 7.70 / 8.93 / 6.44 | 4.18 / 3.52 / 4.60 | 7.79 / 8.93 / 6.48 |
+| `chart-1` | 8.29 / 6.90 / 9.11 | 10.62 / 12.33 / 8.88 | 3.94 / 3.32 / 4.34 | 10.76 / 12.33 / 8.95 |
+| `chart-2` | 7.64 / 6.37 / 8.41 | 6.43 / 7.46 / 5.38 | 7.63 / 6.43 / 8.41 | 5.73 / 6.57 / 4.77 |
+| `chart-3` | 3.99 / 3.33 / 4.39 | 11.33 / 13.15 / 9.48 | 3.98 / 3.36 / 4.39 | 11.47 / 13.15 / 9.54 |
+| `chart-4` | 3.99 / 3.32 / 4.39 | 5.95 / 6.90 / 4.97 | 3.83 / 3.23 / 4.22 | 6.35 / 7.28 / 5.28 |
+| `chart-5` | 7.36 / 6.13 / 8.09 | 5.41 / 6.27 / 4.52 | 6.15 / 5.18 / 6.78 | 5.47 / 6.27 / 4.55 |
 
-Closest chart pairs by CIE76 Delta E:
+Closest chart pairs by CIE76 Delta E, measured with the research screening method (Machado severity-1.0 matrices on linear sRGB, as in the business theme research):
 
 | Vision model | COBALT light | COBALT dark | PETROL light | PETROL dark |
 |---|---|---|---|---|
-| Normal | 41.59, `chart-2` and `chart-3` | 40.03, `chart-1` and `chart-5` | 41.37, `chart-2` and `chart-5` | 40.03, `chart-2` and `chart-5` |
-| Protanopia model | 20.37, `chart-4` and `chart-5` | 22.45, `chart-2` and `chart-3` | 23.24, `chart-1` and `chart-3` | 34.24, `chart-1` and `chart-4` |
-| Deuteranopia model | 20.88, `chart-3` and `chart-5` | 26.57, `chart-1` and `chart-5` | 29.68, `chart-2` and `chart-4` | 26.57, `chart-2` and `chart-5` |
-| Tritanomaly model | 20.37, `chart-2` and `chart-5` | 23.37, `chart-3` and `chart-4` | 22.27, `chart-1` and `chart-4` | 22.24, `chart-1` and `chart-2` |
+| Normal | 44.81, `chart-1` and `chart-5` | 61.18, `chart-4` and `chart-5` | 54.65, `chart-1` and `chart-2` | 51.40, `chart-1` and `chart-2` |
+| Protanopia model | 21.84, `chart-2` and `chart-3` | 30.62, `chart-2` and `chart-3` | 20.12, `chart-2` and `chart-4` | 40.07, `chart-2` and `chart-3` |
+| Deuteranopia model | 20.80, `chart-2` and `chart-4` | 33.97, `chart-2` and `chart-4` | 20.61, `chart-3` and `chart-4` | 22.85, `chart-2` and `chart-4` |
+| Tritanomaly model | 26.91, `chart-1` and `chart-2` | 32.68, `chart-1` and `chart-2` | 22.72, `chart-1` and `chart-2` | 31.92, `chart-3` and `chart-4` |
 
-All chart marks clear 3:1 on every surface. Charts still carry legends, labels and tabular values. Do not place text directly on chart fills. Adjacent slices need a gap or an inverse border. No gradients, rounded corners or colour-only series identity.
+All chart marks clear 3:1 on every surface (lowest: 3.32 COBALT light, 4.52 COBALT dark, 3.23 PETROL light, 4.55 PETROL dark). Every closest pair clears 40 in normal vision and 20 in each colour-vision simulation. Charts still carry legends, labels and tabular values. Colour is never the only cue. Do not place text directly on chart fills. Adjacent slices need a gap or an inverse border. No gradients, rounded corners or colour-only series identity.
+
+### KPI tint tiles
+
+Toned KPI cells are solid tint blocks. Every text element in the cell — index, label, value and meta — uses `tint-ink`, so one ratio covers all four elements per tile. White ink sits on the deep light-mode tints; black ink sits on the bright dark-mode tints.
+
+| Tile | COBALT light | COBALT dark | PETROL light | PETROL dark |
+|---|---|---|---|---|
+| `tint-primary` with `tint-ink` | 7.79 | 8.92 | 7.71 | 12.33 |
+| `tint-info` with `tint-ink` | 7.77 | 8.87 | 7.77 | 8.87 |
+| `tint-warning` with `tint-ink` | 7.90 | 12.47 | 7.90 | 12.47 |
+| `tint-success` with `tint-ink` | 7.72 | 8.78 | 7.72 | 8.78 |
+
+Lowest text-on-tint ratio: 7.71 in all four theme/mode blocks combined (PETROL light primary). Every tint also clears 6:1 against `screen`, so the tiles read as colour blocks, not pastel washes. Untoned `.kpi` cells keep the `screen-soft` surface and normal ink colours. In print the tints force to white with black ink.
 
 ### Themes
 
 **COBALT and PETROL are the two shipped themes.** Each has light and dark modes, with dark as the default mode. COBALT is the default theme, `cobalt` is the default and fallback key, and `petrol` selects the alternative. The `[data-theme="cobalt"]` and `[data-theme="petrol"]` blocks in `globals.css`, with their `.dark` variants, carry the full base token set, accent layer and chrome tokens.
 
-**Accent layer.** Components consume semantic tokens, never palette hex values. Keep `primary` and `primary-text` separate even where their values match. The `priority-*` tokens alias the three state hues. `info` is a metric accent, not a state role.
+**Accent layer.** Components consume semantic tokens, never palette hex values. Keep `primary` and `primary-text` separate even where their values match. The `priority-*` tokens alias the three state hues. `info` is a metric accent, not a state role. The `tint-*` tokens tint KPI tiles only: deep fills with white ink in light mode, bright fills with black ink in dark mode. The sidebar is not chrome: it uses the normal `screen-deep` surface in both modes, while the top bar and status bar keep the dark chrome tokens.
 
 **COBALT design summary.** Neutral grey surfaces support a cobalt primary. The light primary pair is `#ffffff` on `#0043ce` at 7.79:1. The dark pair is `#001141` on `#78a9ff` at 7.71:1. The app frame stays dark cobalt in both modes.
 
@@ -257,7 +281,7 @@ All chart marks clear 3:1 on every surface. Charts still carry legends, labels a
 
 **Storage.** `app_user.theme` and `app_user.theme_mode` are nullable user-preference columns. The backend accepts only `NULL`, `cobalt` or `petrol` for `theme`. Every read path falls back from NULL to `cobalt` and `dark`. Migration `20261220_0051` maps existing non-null theme preferences to `cobalt` and restricts the check constraint to `NULL`, `cobalt` or `petrol`. The SPA mirrors the preferences in the `theme` and `theme-mode` cookies. The inline bootstrap script reads the cookies before first paint. A missing or invalid `theme` falls back to `cobalt`, and a missing or invalid `theme-mode` falls back to `dark`. Sign-in hydrates the cookies from the user record, and sign-out leaves them in place. The palette picker offers COBALT and PETROL plus a light/dark mode choice.
 
-**History.** COBALT and PETROL replaced MERIDIAN on 2026-12-20 after the user approved both themes. The earlier AS/400, Classic, Nord, Gruvbox and Solarized palettes were removed on 2026-12-17. Earlier tokens and rationale remain in `docs/02-reviews/2026-12-17-corporate-theme-research.md` and `docs/02-reviews/2026-12-20-business-theme-research.md` for history.
+**History.** COBALT and PETROL replaced MERIDIAN on 2026-12-20 after the user approved both themes. Later on 2026-12-20 the chart ramps were boosted to saturated primary hues, KPI tiles were tinted, and the sidebar reverted from dark chrome to the normal `screen-deep` surface. The earlier AS/400, Classic, Nord, Gruvbox and Solarized palettes were removed on 2026-12-17. Earlier tokens and rationale remain in `docs/02-reviews/2026-12-17-corporate-theme-research.md` and `docs/02-reviews/2026-12-20-business-theme-research.md` for history.
 
 ---
 
@@ -313,12 +337,12 @@ Never use sentence-case labels for controls. Never use italic or underline for e
 ```
 max-width: 1500px, centred
 topbar:    58px, sticky, chrome-bg, border-bottom line-strong
-sidebar:   232px column, sticky under topbar, chrome-bg, border-right line-strong
+sidebar:   232px column, sticky under topbar, screen-deep, border-right line-strong
 main:      minmax(0, 1fr), padding 12px 20px 20px
 statusbar: 37px, chrome-bg, border-top line
 ```
 
-The frame uses the selected theme's dark chrome tokens in both modes. Dialogs reset to the surface and ink tokens. Order is `topbar → shell(sidebar + main) → statusbar`. The sidebar is a grid column, not a floating panel; it scrolls independently (`height: calc(100vh - 58px - 37px)`) while the topbar and status bar stay put. `html { scroll-padding-top: 76px }` so anchors clear the sticky topbar.
+The top bar and status bar use the selected theme's dark chrome tokens in both modes; the sidebar uses the normal `screen-deep` surface and ink tokens, so its hover and active rows use standard reverse video. Dialogs reset to the surface and ink tokens. Order is `topbar → shell(sidebar + main) → statusbar`. The sidebar is a grid column, not a floating panel; it scrolls independently (`height: calc(100vh - 58px - 37px)`) while the topbar and status bar stay put. `html { scroll-padding-top: 76px }` so anchors clear the sticky topbar.
 
 **Topbar.** Wordmark plus tagline on the left, then right-aligned actions: theme switch and user block. At ≤1180px the user block hides; at ≤980px the hamburger appears and the sidebar becomes a drawer. Global search, `[ NEW PO ]`, and notifications are not in the topbar yet — they return when their slices land.
 
@@ -350,8 +374,8 @@ Three surface levels, each with a fixed role, plus the permanent app-frame chrom
 
 - `screen` — page background
 - `screen-deep` — table head, panel headers/footers, inputs, recessed wells
-- `screen-soft` — panels, form sections, KPI cells, workflow strip, rail cards, hover fill
-- **Chrome** — topbar, sidebar and status bar use the selected theme's dark chrome tokens in both modes. Dialogs render on the surface and ink tokens.
+- `screen-soft` — panels, form sections, untinted KPI cells, workflow strip, rail cards, hover fill
+- **Chrome** — top bar and status bar use the selected theme's dark chrome tokens in both modes. The sidebar uses `screen-deep` with the normal ink tokens. Dialogs render on the surface and ink tokens.
 
 Panels are `1px solid line-strong` on `screen-soft`, with `screen-deep` header strips. No panel is ever raised with a shadow.
 
@@ -430,7 +454,7 @@ Selection uses the same checkbox in header and rows. Filtering, selection and pa
 
 Same skeleton as master data, plus:
 
-- **KPI strip** above the panel: four cells with `primary-text`, `info`, `warning`, `success` value accents; index `01–04` in `ink-faint`, label `9.5px/700`, value `20px/700`, meta `9.5px` uppercase. The four cells use four distinct measured hues; the labels still carry the meaning.
+- **KPI strip** above the panel: four tinted tiles. Each tone (`primary`, `info`, `warn`, `success`) fills its cell with the matching `tint-*` token, and every text element in the cell — index `01–04`, label `9.5px/700`, value `20px/700`, meta `9.5px` uppercase — sits in `tint-ink` (white on the deep light-mode tints, black on the bright dark-mode tints; lowest measured text-on-tint ratio 7.71:1). The four tiles use four distinct measured hues; the labels and values still carry the meaning, never colour alone. Untoned `.kpi` cells keep `screen-soft`.
 - Status column uses the status pill (see Components).
 - A two-line cell is allowed for supplier/document reference; every other cell stays single-line.
 - Row density is identical to master data; do not enlarge rows for documents.
@@ -497,7 +521,7 @@ A transactional document variant for the general ledger: same header, lines pane
 
 - KPI strip across the top: four cells with the same contract as Transactional list.
 - Below, a panel grid: one primary worklist panel plus chart panels. 2 columns at desktop, 1 column at ≤1100px, gap `8–10px`; charts `180–240px` tall.
-- Charts use the `chart-1…chart-5` ramp only — no gradients, no rounded corners, no 3D. Axes and gridlines use `line`; labels `9.5px` uppercase; legends uppercase. `info` may accent one series; nothing else is coloured.
+- Charts use the saturated `chart-1…chart-5` ramp only — no gradients, no rounded corners, no 3D. Axes and gridlines use `line`; labels `9.5px` uppercase; legends uppercase. The KPI strip above is the dashboard's other colour block (four tinted tiles); panels, worklists and axes stay ink and line only.
 - Every panel has a `screen-deep` header strip with a right-aligned meta label; empty panels use the standard empty state.
 - No chart library is mandated; SVG or canvas is fine if it keeps these tokens.
 
@@ -574,7 +598,7 @@ The one interaction pattern. Rest state is outlined and transparent; hover/focus
 | Active | — | — | `translateY(1px)` |
 | Disabled | `transparent` | `ink-faint` | `line` |
 
-Children inside a reversed surface must switch to `reverse-ink` explicitly (title, notes, pills, badges, dots). Notes may drop to `0.82` opacity inside reverse video; nothing else may. In the app-frame chrome, hover uses `chrome-hover-bg` with `chrome-hover-ink` for both text and control borders.
+Children inside a reversed surface must switch to `reverse-ink` explicitly (title, notes, pills, badges, dots). Notes may drop to `0.82` opacity inside reverse video; nothing else may. In the top-bar and status-bar chrome, hover uses `chrome-hover-bg` with `chrome-hover-ink` for both text and control borders. Sidebar hover and active rows use standard reverse video on `screen-deep`.
 
 ### Focus
 

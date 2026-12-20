@@ -88,6 +88,7 @@ import {
   closeShortPurchaseOrderAndInvalidate,
   closeShortPurchaseOrderLineAndInvalidate,
   confirmPurchaseOrderAndInvalidate,
+  copyPurchaseOrderAndInvalidate,
   createPurchaseOrderAndInvalidate,
   enterPurchaseOrderAndInvalidate,
   planPurchaseOrderAndInvalidate,
@@ -97,6 +98,8 @@ import {
 
 export interface PurchaseOrderFormPageProps {
   purchaseOrderId?: string;
+  /** `purchasing:order:create` — shows [ COPY ] on an existing order. */
+  canCreate?: boolean;
   canEdit: boolean;
   canConfirm: boolean;
   canCancel: boolean;
@@ -298,6 +301,7 @@ function isStructurallyValidLine(line: DraftLine): boolean {
  */
 export function PurchaseOrderFormPage({
   purchaseOrderId,
+  canCreate = false,
   canEdit,
   canConfirm,
   canCancel,
@@ -848,6 +852,35 @@ export function PurchaseOrderFormPage({
     }
   };
 
+  const handleCopy = async () => {
+    if (!detail || busyAction || !canCreate) return;
+    setFormError(null);
+    setSaveAttempted(false);
+    setBusyAction("COPY");
+    try {
+      const copied = await copyPurchaseOrderAndInvalidate(
+        queryClient,
+        detail.id,
+      );
+      showToast(
+        `ORDER COPIED. NEW DRAFT ${copied.data.document_number} OPENED.`,
+      );
+      void navigate({
+        to: "/purchasing/purchase-orders/$purchaseOrderId",
+        params: { purchaseOrderId: copied.data.id },
+      });
+    } catch (error) {
+      setFormError(
+        error instanceof Error && !("status" in error)
+          ? error.message
+          : poErrorMessage(error, "THE PURCHASE ORDER COULD NOT BE COPIED."),
+      );
+      setSaveAttempted(true);
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
   const handleConfirm = async () => {
     if (!detail || busyAction) return;
     setFormError(null);
@@ -1267,6 +1300,15 @@ export function PurchaseOrderFormPage({
             <Link className="btn" to="/purchasing/purchase-orders">
               [ BACK ]
             </Link>
+            {!isNew && detail && canCreate ? (
+              <Button
+                type="button"
+                disabled={busyAction !== null}
+                onClick={() => void handleCopy()}
+              >
+                {busyAction === "COPY" ? "[ COPYING ... ]" : "[ COPY ]"}
+              </Button>
+            ) : null}
             {canPrint && detail ? (
               <>
                 <label className="sr-only" htmlFor="po-document-template">
@@ -1607,13 +1649,19 @@ export function PurchaseOrderFormPage({
                     const costError = Boolean(assessment.lineCostError[index]);
                     const discError = Boolean(assessment.lineDiscountError[index]);
                     const expectedError = Boolean(assessment.lineExpectedError[index]);
-                    const openQty = subtractDecimalStrings(
+                    const openQtyRaw = subtractDecimalStrings(
                       subtractDecimalStrings(
                         line.quantity,
                         line.quantityReceived,
                       ),
                       line.quantityClosed,
                     );
+                    // Over-receipt can drive the remainder negative; the
+                    // open quantity never displays below zero.
+                    const openQty =
+                      compareDecimalStrings(openQtyRaw, "0") > 0
+                        ? openQtyRaw
+                        : "0";
                     const resolvedVat = resolveVatForLine(line);
                     const vatLabel = line.vatRatePct
                       ? `${resolvedVat?.code ?? vatCodeById.get(line.vatCodeId ?? "")?.code ?? "—"} · ${trimDecimalZeros(line.vatRatePct)}%`
@@ -1764,7 +1812,12 @@ export function PurchaseOrderFormPage({
                             <td className="num">
                               {formatQuantity(line.quantityClosed)}
                             </td>
-                            <td className="num">{formatQuantity(openQty)}</td>
+                            <td
+                              className="num"
+                              data-testid={`po-open-qty-${index}`}
+                            >
+                              {formatQuantity(openQty)}
+                            </td>
                           </>
                         ) : null}
                         {showLineCloseAction ? (

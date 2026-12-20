@@ -5,6 +5,7 @@ import {
   closeShortPurchaseOrder,
   closeShortPurchaseOrderLine,
   confirmPurchaseOrder,
+  copyPurchaseOrder,
   createPurchaseOrder,
   enterPurchaseOrder,
   getPurchaseOrder,
@@ -83,6 +84,16 @@ export async function updatePurchaseOrderAndInvalidate(
   queryClient.setQueryData(purchasingKeys.detail(purchaseOrderId), updated);
   invalidatePurchasing(queryClient, purchaseOrderId);
   return updated;
+}
+
+export async function copyPurchaseOrderAndInvalidate(
+  queryClient: QueryClient,
+  purchaseOrderId: string,
+): Promise<ApiResult<PurchaseOrderOut>> {
+  const copied = await copyPurchaseOrder(purchaseOrderId);
+  queryClient.setQueryData(purchasingKeys.detail(copied.data.id), copied);
+  invalidatePurchasing(queryClient, copied.data.id);
+  return copied;
 }
 
 export async function enterPurchaseOrderAndInvalidate(

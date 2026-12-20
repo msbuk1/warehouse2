@@ -414,6 +414,28 @@ def update_sales_order(
 
 
 @router.post(
+    "/{sales_order_id}/copy",
+    response_model=SalesOrderOut,
+    status_code=201,
+    summary="Copy a sales order into a new Planned order",
+    responses={404: {"description": "Sales order not found."}},
+)
+def copy_sales_order(
+    sales_order_id: uuid.UUID,
+    response: Response,
+    request: Request,
+    session: Annotated[Session, Depends(get_db)],
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
+    _permission: Annotated[PermissionScope, Depends(require_permission(_CREATE))],
+    idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
+    payload: Annotated[SalesOrderCommandRequest | None, Body()] = None,
+) -> SalesOrderOut:
+    _ = payload
+    order = SalesOrderService(session).copy(actor, sales_order_id, request_id=request_id(request))
+    return _complete(idempotency, session, response, _detail_out(order, session), 201)
+
+
+@router.post(
     "/{sales_order_id}/enter",
     response_model=SalesOrderOut,
     summary="Enter a Planned sales order",

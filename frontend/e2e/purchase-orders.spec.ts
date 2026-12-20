@@ -752,6 +752,7 @@ interface PoMockState {
   patchRequests: Array<{ body: Record<string, unknown>; ifMatch: string | undefined }>;
   exportBodies: Array<Record<string, unknown>>;
   cancelBodies: Array<Record<string, unknown>>;
+  copyRequests: string[];
   requestLog: string[];
 }
 
@@ -774,6 +775,7 @@ function newPoState(): PoMockState {
     patchRequests: [],
     exportBodies: [],
     cancelBodies: [],
+    copyRequests: [],
     requestLog: [],
   };
 }
@@ -1041,6 +1043,68 @@ async function mockPurchaseOrders(page: Page, state: PoMockState) {
       };
       state.orders = [order, ...state.orders];
       return json(route, order, 201, '"1"');
+    }
+
+    const copyMatch = path.match(/^\/([^/]+)\/copy$/);
+    if (method === "POST" && copyMatch) {
+      const source = state.orders.find((row) => row.id === copyMatch[1]);
+      if (!source) {
+        return json(route, errorBody("Purchase order not found.", "not_found"), 404);
+      }
+      state.copyRequests.push(source.id as string);
+      state.requestLog.push("COPY");
+      state.createdCount += 1;
+      const lines = ((source.lines as MockRecord[]) ?? []).map((line, index) =>
+        computeLine(
+          {
+            product_id: PRODUCT_ID,
+            quantity: String(line.quantity),
+            unit_cost: String(line.unit_cost),
+            discount_percent: String(line.discount_percent),
+            expected_date: (line.expected_date as string | null) ?? null,
+          },
+          index + 1,
+        ),
+      );
+      const charges = ((source.charges as MockRecord[]) ?? []).map(
+        (charge, index) =>
+          computeCharge(
+            {
+              charge_definition_id: String(
+                charge.charge_definition_id ?? CHARGE_DEF_ID,
+              ),
+              override_amount: (charge.override_amount as string | null) ?? null,
+              override_reason: (charge.override_reason as string | null) ?? null,
+              is_overridden: Boolean(charge.is_overridden),
+            },
+            index + 1,
+          ),
+      );
+      const copied: MockRecord = {
+        ...source,
+        id: `00000000-0000-0000-0000-0000000010${String(50 + state.createdCount).padStart(2, "0")}`,
+        document_number: `PO-20261210-${String(900 + state.createdCount).padStart(3, "0")}`,
+        status: 10,
+        status_label: STATUS_LABELS[10],
+        version: 1,
+        order_date: new Date().toISOString().slice(0, 10),
+        received_pct: "0.00",
+        earliest_expected_date: lines[0]?.expected_date ?? null,
+        confirmed_by: null,
+        confirmed_at: null,
+        cancelled_by: null,
+        cancelled_at: null,
+        cancel_reason: null,
+        closed_by: null,
+        closed_at: null,
+        created_at: "2026-12-10T09:00:00Z",
+        updated_at: "2026-12-10T09:00:00Z",
+        lines,
+        charges,
+        ...totalsOf(lines, charges),
+      };
+      state.orders = [copied, ...state.orders];
+      return json(route, copied, 201, '"1"');
     }
 
     const detailMatch = path.match(/^\/([^/]+)$/);
@@ -1546,4 +1610,132 @@ test("PRINT opens the designed print route instead of window.print", async ({
   await expect(
     page.getByRole("heading", { name: "PURCHASE ORDER" }),
   ).toBeVisible();
+});
+
+function todayISO(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+test("copy from the detail page opens a new draft with the same supplier and lines", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  await page.goto(`/purchasing/purchase-orders/${ORDER_A_ID}`);
+  await expect(
+    page.getByRole("heading", { name: "PO-20261205-001" }),
+  ).toBeVisible();
+
+  const copyButton = page.getByRole("button", { name: "[ COPY ]" });
+  await expect(copyButton).toBeVisible();
+  await expect(copyButton).toBeEnabled();
+  await copyButton.click();
+
+  await expect(
+    page.getByText("ORDER COPIED. NEW DRAFT PO-20261210-901 OPENED."),
+  ).toBeVisible();
+  await expect(page).toHaveURL(
+    /\/purchasing\/purchase-orders\/00000000-0000-0000-0000-000000001051$/,
+  );
+  await expect(
+    page.getByRole("heading", { name: "PO-20261210-901" }),
+  ).toBeVisible();
+  await expect(page.getByText("[ PLANNED ]").first()).toBeVisible();
+  await expect(page.locator("#po-supplier")).toHaveValue(
+    "NW-001 · Northwind Components",
+  );
+  await expect(page.locator("#po-line-0-quantity")).toHaveValue("10.0000");
+  await expect(page.locator("#po-line-0-unit-cost")).toHaveValue("10.0000");
+  await expect(page.locator("#po-order-date")).toHaveValue(todayISO());
+
+  expect(state.copyRequests).toEqual([ORDER_A_ID]);
+  // Navigation must not re-fire copy against the source order.
+  await expect.poll(() => state.copyRequests.length).toBe(1);
+  expect(state.requestLog.filter((entry) => entry === "COPY")).toEqual([
+    "COPY",
+  ]);
+});
+
+test("copy from the list row opens a new draft with the same supplier and lines", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  await page.goto("/purchasing/purchase-orders");
+  await expect(
+    page.getByRole("heading", { name: "PURCHASE ORDERS", exact: true }),
+  ).toBeVisible();
+
+  const row = page
+    .locator(".data-table tbody tr")
+    .filter({ hasText: "PO-20261205-001" });
+  const copyButton = row.getByRole("button", {
+    name: "Copy PO-20261205-001",
+  });
+  await expect(copyButton).toBeVisible();
+  await expect(copyButton).toBeEnabled();
+  await copyButton.click();
+
+  await expect(
+    page.getByText("ORDER COPIED. NEW DRAFT PO-20261210-901 OPENED."),
+  ).toBeVisible();
+  await expect(page).toHaveURL(
+    /\/purchasing\/purchase-orders\/00000000-0000-0000-0000-000000001051$/,
+  );
+  await expect(
+    page.getByRole("heading", { name: "PO-20261210-901" }),
+  ).toBeVisible();
+  await expect(page.locator("#po-supplier")).toHaveValue(
+    "NW-001 · Northwind Components",
+  );
+  await expect(page.locator("#po-line-0-quantity")).toHaveValue("10.0000");
+  await expect(page.locator("#po-order-date")).toHaveValue(todayISO());
+
+  expect(state.copyRequests).toEqual([ORDER_A_ID]);
+  await expect.poll(() => state.copyRequests.length).toBe(1);
+});
+
+test("copy is absent without the create permission on the list and the detail page", async ({
+  page,
+}) => {
+  const permissions = FULL_PERMISSIONS.filter(
+    (scope) => scope !== "purchasing:order:create",
+  );
+  await setup(page, permissions);
+
+  await page.goto("/purchasing/purchase-orders");
+  await expect(
+    page.getByRole("heading", { name: "PURCHASE ORDERS", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "[ COPY ]" })).toHaveCount(0);
+  // Sibling convention: [ NEW PO ] is hidden without create too.
+  await expect(page.getByText("[ NEW PO ]")).toHaveCount(0);
+  await expect(page.getByText("[ OPEN ]").first()).toBeVisible();
+
+  await page.goto(`/purchasing/purchase-orders/${ORDER_A_ID}`);
+  await expect(
+    page.getByRole("heading", { name: "PO-20261205-001" }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "[ COPY ]" })).toHaveCount(0);
+});
+
+test("over-received line shows OPEN qty 0, never negative", async ({ page }) => {
+  const state = await setup(page);
+  // Over-receipt payload: received (12) exceeds ordered (10) on the
+  // read-only Partially Received order, so the raw remainder is -2.
+  const order = state.orders.find((row) => row.id === ORDER_B_ID);
+  const line = (order?.lines as MockRecord[] | undefined)?.[0];
+  expect(line).toBeTruthy();
+  if (line) {
+    line.quantity_received = "12.0000";
+  }
+
+  await page.goto(`/purchasing/purchase-orders/${ORDER_B_ID}`);
+  await expect(
+    page.getByRole("heading", { name: "PO-20261204-003" }),
+  ).toBeVisible();
+  await expect(page.getByTestId("po-open-qty-0")).toHaveText("0");
+  await expect(page.getByText("-2", { exact: true })).toHaveCount(0);
+  // Zero open qty also means there is nothing left to close short.
+  await expect(
+    page.getByRole("button", { name: "Close line 1 short" }),
+  ).toHaveCount(0);
 });

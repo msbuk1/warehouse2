@@ -330,8 +330,12 @@ class PurchaseOrderLine(Base, DimensionedLineMixin, TimestampMixin):
 
     @property
     def open_quantity(self) -> Decimal:
-        """Ordered quantity not yet received or closed short."""
-        return self.quantity - self.quantity_received - self.quantity_closed
+        """Ordered quantity not yet received or closed short.
+
+        Floored at zero: an over-receipt (received beyond ordered) must
+        never report negative open quantity.
+        """
+        return max(self.quantity - self.quantity_received - self.quantity_closed, ZERO)
 
     @property
     def is_closed_short(self) -> bool:

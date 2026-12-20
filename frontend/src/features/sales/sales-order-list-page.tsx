@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
-import { Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,7 @@ import { Panel, PanelBody, PanelFoot, PanelHead } from "@/components/ui/panel";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select } from "@/components/ui/select";
 import { StatusPill } from "@/components/ui/status-pill";
+import { useToast } from "@/components/ui/toast";
 import { formatMoneyGBP } from "@/features/ledger/format";
 import { warehousesQueryOptions } from "@/features/master-data/queries";
 import {
@@ -30,7 +31,7 @@ import {
 } from "./constants";
 import { apiErrorMessage, isUnauthenticated } from "./errors";
 import { customerLabel, salesCustomerPickerColumns } from "./picker-columns";
-import { salesOrdersQueryOptions } from "./queries";
+import { copySalesOrderAndInvalidate, salesOrdersQueryOptions } from "./queries";
 
 export interface SalesOrderListPageProps {
   canCreate: boolean;
@@ -71,6 +72,27 @@ export function SalesOrderListPage({
   canAllocate,
   canCreateShipments,
 }: SalesOrderListPageProps) {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { showToast } = useToast();
+  const copyOrder = useMutation({
+    mutationFn: (salesOrderId: string) =>
+      copySalesOrderAndInvalidate(queryClient, salesOrderId),
+    onSuccess: (copied) => {
+      showToast(
+        `ORDER COPIED. NEW DRAFT ${copied.data.document_number} OPENED.`,
+      );
+      void navigate({
+        to: "/sales/sales-orders/$salesOrderId",
+        params: { salesOrderId: copied.data.id },
+      });
+    },
+    onError: (error) => {
+      showToast(
+        apiErrorMessage(error, "THE SALES ORDER COULD NOT BE COPIED."),
+      );
+    },
+  });
   const [searchInput, setSearchInput] = useState("");
   const [customerInput, setCustomerInput] = useState("");
   const [customerPickerOpen, setCustomerPickerOpen] = useState(false);
@@ -214,14 +236,29 @@ export function SalesOrderListPage({
       key: "actions",
       header: "ACTIONS",
       render: (row) => (
-        <Link
-          className="row-action"
-          to="/sales/sales-orders/$salesOrderId"
-          params={{ salesOrderId: row.id }}
-          aria-label={`Open ${row.document_number}`}
-        >
-          [ OPEN ]
-        </Link>
+        <span className="row-actions">
+          <Link
+            className="row-action"
+            to="/sales/sales-orders/$salesOrderId"
+            params={{ salesOrderId: row.id }}
+            aria-label={`Open ${row.document_number}`}
+          >
+            [ OPEN ]
+          </Link>
+          {canCreate ? (
+            <button
+              type="button"
+              className="row-action"
+              disabled={copyOrder.isPending}
+              aria-label={`Copy ${row.document_number}`}
+              onClick={() => copyOrder.mutate(row.id)}
+            >
+              {copyOrder.isPending && copyOrder.variables === row.id
+                ? "[ COPYING ... ]"
+                : "[ COPY ]"}
+            </button>
+          ) : null}
+        </span>
       ),
     },
   ];

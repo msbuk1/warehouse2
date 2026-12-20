@@ -452,6 +452,30 @@ def update_purchase_order(
 
 
 @router.post(
+    "/{purchase_order_id}/copy",
+    response_model=PurchaseOrderOut,
+    status_code=201,
+    summary="Copy a purchase order into a new Planned order",
+    responses={404: {"description": "Purchase order not found."}},
+)
+def copy_purchase_order(
+    purchase_order_id: uuid.UUID,
+    response: Response,
+    request: Request,
+    session: Annotated[Session, Depends(get_db)],
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
+    _permission: Annotated[PermissionScope, Depends(require_permission(_CREATE))],
+    idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
+    payload: Annotated[PurchaseOrderCommandRequest | None, Body()] = None,
+) -> PurchaseOrderOut:
+    _ = payload
+    order = PurchaseOrderService(session).copy(
+        actor, purchase_order_id, request_id=request_id(request)
+    )
+    return _complete(idempotency, session, response, _detail_out(order, session), 201)
+
+
+@router.post(
     "/{purchase_order_id}/enter",
     response_model=PurchaseOrderOut,
     summary="Enter a Planned purchase order",

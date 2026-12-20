@@ -167,6 +167,11 @@ const TOKEN_NAMES = [
   "--chart-3",
   "--chart-4",
   "--chart-5",
+  "--tint-primary",
+  "--tint-info",
+  "--tint-warning",
+  "--tint-success",
+  "--tint-ink",
   "--chrome-bg",
   "--chrome-ink",
   "--chrome-ink-dim",
@@ -202,11 +207,16 @@ const COBALT_LIGHT = {
   "--priority-medium": "#684e00",
   "--priority-low": "#0e6027",
   "--ring": "#0f62fe",
-  "--chart-1": "#0043ce",
-  "--chart-2": "#947100",
-  "--chart-3": "#2f4a0b",
-  "--chart-4": "#0081a1",
-  "--chart-5": "#711e6c",
+  "--chart-1": "#0019e8",
+  "--chart-2": "#00593e",
+  "--chart-3": "#ac6911",
+  "--chart-4": "#e6177e",
+  "--chart-5": "#8311a6",
+  "--tint-primary": "#0043ce",
+  "--tint-info": "#00539a",
+  "--tint-warning": "#8f3400",
+  "--tint-success": "#0e6027",
+  "--tint-ink": "#ffffff",
   "--backdrop": "rgba(0, 0, 0, 0.55)",
   "--chrome-bg": "#001d6c",
   "--chrome-ink": "#f4f4f4",
@@ -243,10 +253,15 @@ const COBALT_DARK = {
   "--priority-low": "#42be65",
   "--ring": "#78a9ff",
   "--chart-1": "#a6c8ff",
-  "--chart-2": "#42be65",
-  "--chart-3": "#f1c21b",
-  "--chart-4": "#ff7eb6",
-  "--chart-5": "#be95ff",
+  "--chart-2": "#00b248",
+  "--chart-3": "#ffc400",
+  "--chart-4": "#ff4fa3",
+  "--chart-5": "#a56eff",
+  "--tint-primary": "#78a9ff",
+  "--tint-info": "#33b1ff",
+  "--tint-warning": "#f1c21b",
+  "--tint-success": "#42be65",
+  "--tint-ink": "#000000",
   "--backdrop": "rgba(0, 0, 0, 0.72)",
   "--chrome-bg": "#001141",
   "--chrome-ink": "#f4f4f4",
@@ -282,11 +297,16 @@ const PETROL_LIGHT = {
   "--priority-medium": "#684e00",
   "--priority-low": "#0e6027",
   "--ring": "#007d79",
-  "--chart-1": "#005d5d",
-  "--chart-2": "#8a3ffc",
-  "--chart-3": "#c05600",
-  "--chart-4": "#2672de",
-  "--chart-5": "#b04abd",
+  "--chart-1": "#0081b9",
+  "--chart-2": "#00593e",
+  "--chart-3": "#ac6911",
+  "--chart-4": "#e8257a",
+  "--chart-5": "#8416d9",
+  "--tint-primary": "#005d5d",
+  "--tint-info": "#00539a",
+  "--tint-warning": "#8f3400",
+  "--tint-success": "#0e6027",
+  "--tint-ink": "#ffffff",
   "--backdrop": "rgba(8, 26, 28, 0.58)",
   "--chrome-bg": "#022b30",
   "--chrome-ink": "#f7f3f2",
@@ -323,10 +343,15 @@ const PETROL_DARK = {
   "--priority-low": "#42be65",
   "--ring": "#3ddbd9",
   "--chart-1": "#3ddbd9",
-  "--chart-2": "#a6c8ff",
-  "--chart-3": "#f1c21b",
-  "--chart-4": "#ff7eb6",
-  "--chart-5": "#be95ff",
+  "--chart-2": "#00a651",
+  "--chart-3": "#ffc400",
+  "--chart-4": "#ff5c9e",
+  "--chart-5": "#a56eff",
+  "--tint-primary": "#3ddbd9",
+  "--tint-info": "#33b1ff",
+  "--tint-warning": "#f1c21b",
+  "--tint-success": "#42be65",
+  "--tint-ink": "#000000",
   "--backdrop": "rgba(0, 0, 0, 0.72)",
   "--chrome-bg": "#081a1c",
   "--chrome-ink": "#f7f3f2",
@@ -339,6 +364,11 @@ const PETROL_DARK = {
   "--glow": "none",
 };
 
+type KpiTintExpectation = Record<
+  "primary" | "info" | "warn" | "success",
+  { background: string; color: string }
+>;
+
 interface ThemeExpectation {
   label: string;
   value: string;
@@ -348,6 +378,12 @@ interface ThemeExpectation {
   chartDark: string;
   chromeLight: string;
   chromeDark: string;
+  sidebarLight: string;
+  sidebarDark: string;
+  kpiTint: {
+    light: KpiTintExpectation;
+    dark: KpiTintExpectation;
+  };
   dialog: {
     light: { background: string; color: string; title: string };
     dark: { background: string; color: string; title: string };
@@ -364,10 +400,26 @@ const THEME_EXPECTATIONS: ThemeExpectation[] = [
     value: "cobalt",
     light: COBALT_LIGHT,
     dark: COBALT_DARK,
-    chartLight: "rgb(0, 67, 206)",
+    chartLight: "rgb(0, 25, 232)",
     chartDark: "rgb(166, 200, 255)",
     chromeLight: "rgb(0, 29, 108)",
     chromeDark: "rgb(0, 17, 65)",
+    sidebarLight: "rgb(224, 224, 224)",
+    sidebarDark: "rgb(0, 0, 0)",
+    kpiTint: {
+      light: {
+        primary: { background: "rgb(0, 67, 206)", color: "rgb(255, 255, 255)" },
+        info: { background: "rgb(0, 83, 154)", color: "rgb(255, 255, 255)" },
+        warn: { background: "rgb(143, 52, 0)", color: "rgb(255, 255, 255)" },
+        success: { background: "rgb(14, 96, 39)", color: "rgb(255, 255, 255)" },
+      },
+      dark: {
+        primary: { background: "rgb(120, 169, 255)", color: "rgb(0, 0, 0)" },
+        info: { background: "rgb(51, 177, 255)", color: "rgb(0, 0, 0)" },
+        warn: { background: "rgb(241, 194, 27)", color: "rgb(0, 0, 0)" },
+        success: { background: "rgb(66, 190, 101)", color: "rgb(0, 0, 0)" },
+      },
+    },
     dialog: {
       light: {
         background: "rgb(255, 255, 255)",
@@ -390,10 +442,26 @@ const THEME_EXPECTATIONS: ThemeExpectation[] = [
     value: "petrol",
     light: PETROL_LIGHT,
     dark: PETROL_DARK,
-    chartLight: "rgb(0, 93, 93)",
+    chartLight: "rgb(0, 129, 185)",
     chartDark: "rgb(61, 219, 217)",
     chromeLight: "rgb(2, 43, 48)",
     chromeDark: "rgb(8, 26, 28)",
+    sidebarLight: "rgb(229, 224, 223)",
+    sidebarDark: "rgb(0, 0, 0)",
+    kpiTint: {
+      light: {
+        primary: { background: "rgb(0, 93, 93)", color: "rgb(255, 255, 255)" },
+        info: { background: "rgb(0, 83, 154)", color: "rgb(255, 255, 255)" },
+        warn: { background: "rgb(143, 52, 0)", color: "rgb(255, 255, 255)" },
+        success: { background: "rgb(14, 96, 39)", color: "rgb(255, 255, 255)" },
+      },
+      dark: {
+        primary: { background: "rgb(61, 219, 217)", color: "rgb(0, 0, 0)" },
+        info: { background: "rgb(51, 177, 255)", color: "rgb(0, 0, 0)" },
+        warn: { background: "rgb(241, 194, 27)", color: "rgb(0, 0, 0)" },
+        success: { background: "rgb(66, 190, 101)", color: "rgb(0, 0, 0)" },
+      },
+    },
     dialog: {
       light: {
         background: "rgb(255, 255, 255)",
@@ -428,6 +496,8 @@ async function expectThemeState(
     )
     .toBe(mode === "light" ? expectation.chartLight : expectation.chartDark);
   const chrome = mode === "light" ? expectation.chromeLight : expectation.chromeDark;
+  const sidebarBg =
+    mode === "light" ? expectation.sidebarLight : expectation.sidebarDark;
   const dialogColors = expectation.dialog[mode];
   expect(
     await page.evaluate(() => {
@@ -450,7 +520,7 @@ async function expectThemeState(
   ).toEqual({
     frame: {
       ".topbar": chrome,
-      ".sidebar": chrome,
+      ".sidebar": sidebarBg,
       ".statusbar": chrome,
     },
     dialogBackground: dialogColors.background,
@@ -469,6 +539,40 @@ async function expectThemeState(
       return colors;
     }),
   ).toEqual(expectation.primaryButton[mode]);
+
+  // Tinted KPI tiles: each tone paints its cell with its tint token and
+  // sets every text element (label and value included) to tint-ink.
+  const kpiData = await page.evaluate(() => {
+    const tones = ["is-primary", "is-info", "is-warn", "is-success"];
+    const out: Record<
+      string,
+      { background: string; valueColor: string; labelColor: string }
+    > = {};
+    document.querySelectorAll(".kpi").forEach((cell) => {
+      const tone = tones.find((name) => cell.classList.contains(name));
+      if (!tone) return;
+      const key = tone.replace("is-", "");
+      const value = cell.querySelector(".kpi-value");
+      const label = cell.querySelector(".kpi-label");
+      out[key] = {
+        background: getComputedStyle(cell).backgroundColor,
+        valueColor: value ? getComputedStyle(value).color : "",
+        labelColor: label ? getComputedStyle(label).color : "",
+      };
+    });
+    return out;
+  });
+  const expectedKpi = Object.fromEntries(
+    Object.entries(expectation.kpiTint[mode]).map(([tone, tint]) => [
+      tone,
+      {
+        background: tint.background,
+        valueColor: tint.color,
+        labelColor: tint.color,
+      },
+    ]),
+  );
+  expect(kpiData).toEqual(expectedKpi);
 }
 
 test("theme dialog exposes COBALT and PETROL and switches light/dark", async ({

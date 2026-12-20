@@ -428,6 +428,7 @@ interface SoMockState {
   ackBodies: Array<Record<string, unknown>>;
   cancelBodies: Array<Record<string, unknown>>;
   holdBodies: Array<{ customerId: string; action: string; reason: string }>;
+  copyRequests: string[];
   requestLog: string[];
 }
 
@@ -963,6 +964,7 @@ function newSoState(): SoMockState {
     ackBodies: [],
     cancelBodies: [],
     holdBodies: [],
+    copyRequests: [],
     requestLog: [],
   };
   state.orders = [
@@ -1303,6 +1305,71 @@ async function mockSalesOrders(page: Page, state: SoMockState) {
       };
       state.orders = [order, ...state.orders];
       return json(route, order, 201, '"1"');
+    }
+
+    const copyMatch = path.match(/^\/([^/]+)\/copy$/);
+    if (method === "POST" && copyMatch) {
+      const source = state.orders.find((row) => row.id === copyMatch[1]);
+      if (!source) {
+        return json(route, errorBody("Sales order not found.", "not_found"), 404);
+      }
+      state.copyRequests.push(source.id as string);
+      state.requestLog.push("COPY");
+      state.createdCount += 1;
+      const lines = ((source.lines as MockRecord[]) ?? []).map((line, index) =>
+        computeLine(
+          state,
+          {
+            product_id: String(line.product_id),
+            quantity: String(line.quantity),
+            unit_price: line.is_price_override ? String(line.unit_price) : null,
+            discount_percent: String(line.discount_percent),
+          },
+          index + 1,
+        ),
+      );
+      const charges = ((source.charges as MockRecord[]) ?? []).map(
+        (charge, index) =>
+          computeCharge(
+            {
+              charge_definition_id: String(
+                charge.charge_definition_id ?? CHARGE_DEF_ID,
+              ),
+              override_amount: (charge.override_amount as string | null) ?? null,
+              override_reason: (charge.override_reason as string | null) ?? null,
+              is_overridden: Boolean(charge.is_overridden),
+            },
+            index + 1,
+          ),
+      );
+      const copied: MockRecord = {
+        ...source,
+        id: `00000000-0000-0000-0000-0000000010${String(50 + state.createdCount).padStart(2, "0")}`,
+        document_number: `SO-20261210-${String(900 + state.createdCount).padStart(3, "0")}`,
+        status: 10,
+        status_label: STATUS_LABELS[10],
+        version: 1,
+        order_date: new Date().toISOString().slice(0, 10),
+        acknowledged_by: null,
+        acknowledged_at: null,
+        credit_exposure_at_acknowledgement: null,
+        credit_override_reason: null,
+        credit_override_by: null,
+        credit_override_at: null,
+        approval_id: null,
+        cancelled_by: null,
+        cancelled_at: null,
+        cancel_reason: null,
+        closed_by: null,
+        closed_at: null,
+        created_at: "2026-12-10T09:00:00Z",
+        updated_at: "2026-12-10T09:00:00Z",
+        lines,
+        charges,
+        ...totalsOf(lines, charges),
+      };
+      state.orders = [copied, ...state.orders];
+      return json(route, copied, 201, '"1"');
     }
 
     const detailMatch = path.match(/^\/([^/]+)$/);
@@ -1990,4 +2057,165 @@ test("changing a dimension away from the default needs an override reason before
   await expect(
     page.getByRole("button", { name: "[ ACKNOWLEDGE ]" }),
   ).toBeEnabled();
+});
+
+test("copy from the detail page opens a new draft with the same customer and lines", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  await page.goto(`/sales/sales-orders/${ORDER_A_ID}`);
+  await expect(
+    page.getByRole("heading", { name: "SO-20261205-001" }),
+  ).toBeVisible();
+
+  const copyButton = page.getByRole("button", { name: "[ COPY ]" });
+  await expect(copyButton).toBeVisible();
+  await expect(copyButton).toBeEnabled();
+  await copyButton.click();
+
+  await expect(
+    page.getByText("ORDER COPIED. NEW DRAFT SO-20261210-901 OPENED."),
+  ).toBeVisible();
+  await expect(page).toHaveURL(
+    /\/sales\/sales-orders\/00000000-0000-0000-0000-000000001051$/,
+  );
+  await expect(
+    page.getByRole("heading", { name: "SO-20261210-901" }),
+  ).toBeVisible();
+  await expect(page.getByText("[ PLANNED ]").first()).toBeVisible();
+  await expect(page.locator("#so-customer")).toHaveValue(
+    "ACM-001 · Acme Manufacturing",
+  );
+  await expect(page.locator("#so-line-0-quantity")).toHaveValue("2.0000");
+  await expect(page.locator("#so-order-date")).toHaveValue(todayPlus(0));
+
+  expect(state.copyRequests).toEqual([ORDER_A_ID]);
+  // Navigation must not re-fire copy against the source order.
+  await expect.poll(() => state.copyRequests.length).toBe(1);
+  expect(state.requestLog.filter((entry) => entry === "COPY")).toEqual([
+    "COPY",
+  ]);
+});
+
+test("copy from the list row opens a new draft with the same customer and lines", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  await page.goto("/sales/sales-orders");
+  await expect(
+    page.getByRole("heading", { name: "SALES ORDERS", exact: true }),
+  ).toBeVisible();
+
+  const row = page
+    .locator(".data-table tbody tr")
+    .filter({ hasText: "SO-20261205-001" });
+  const copyButton = row.getByRole("button", {
+    name: "Copy SO-20261205-001",
+  });
+  await expect(copyButton).toBeVisible();
+  await expect(copyButton).toBeEnabled();
+  await copyButton.click();
+
+  await expect(
+    page.getByText("ORDER COPIED. NEW DRAFT SO-20261210-901 OPENED."),
+  ).toBeVisible();
+  await expect(page).toHaveURL(
+    /\/sales\/sales-orders\/00000000-0000-0000-0000-000000001051$/,
+  );
+  await expect(
+    page.getByRole("heading", { name: "SO-20261210-901" }),
+  ).toBeVisible();
+  await expect(page.locator("#so-customer")).toHaveValue(
+    "ACM-001 · Acme Manufacturing",
+  );
+  await expect(page.locator("#so-line-0-quantity")).toHaveValue("2.0000");
+  await expect(page.locator("#so-order-date")).toHaveValue(todayPlus(0));
+
+  expect(state.copyRequests).toEqual([ORDER_A_ID]);
+  await expect.poll(() => state.copyRequests.length).toBe(1);
+});
+
+test("copy is absent without the create permission on the list and the detail page", async ({
+  page,
+}) => {
+  const permissions = FULL_PERMISSIONS.filter(
+    (scope) => scope !== "sales:order:create",
+  );
+  await setup(page, permissions);
+
+  await page.goto("/sales/sales-orders");
+  await expect(
+    page.getByRole("heading", { name: "SALES ORDERS", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "[ COPY ]" })).toHaveCount(0);
+  // Sibling convention: [ NEW SO ] is hidden without create too.
+  await expect(page.getByText("[ NEW SO ]")).toHaveCount(0);
+  await expect(page.getByText("[ OPEN ]").first()).toBeVisible();
+
+  await page.goto(`/sales/sales-orders/${ORDER_A_ID}`);
+  await expect(
+    page.getByRole("heading", { name: "SO-20261205-001" }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "[ COPY ]" })).toHaveCount(0);
+});
+
+test("hovering a read-only sales order line keeps SKU, type and fulfilment colours unchanged", async ({
+  page,
+}) => {
+  await setup(page);
+  await page.goto(`/sales/sales-orders/${ORDER_C_ID}`);
+  await expect(
+    page.getByRole("heading", { name: "SO-20261204-003" }),
+  ).toBeVisible();
+  await expect(page.getByTestId("so-line-type-0")).toContainText("[ STOCK ]");
+  await expect(page.getByTestId("so-line-fulfilment-0")).toContainText(
+    "[ UNFULFILLED ]",
+  );
+
+  const row = page.locator(".doc-edit-table tbody tr").first();
+  const sku = row.locator("span.sku");
+  const type = page.getByTestId("so-line-type-0");
+  const fulfilment = page.getByTestId("so-line-fulfilment-0");
+  await expect(sku).toBeVisible();
+  await expect(type).toBeVisible();
+  await expect(fulfilment).toBeVisible();
+
+  const readColors = async () => ({
+    sku: await sku.evaluate((el) => getComputedStyle(el).color),
+    type: await type.evaluate((el) => getComputedStyle(el).color),
+    fulfilment: await fulfilment.evaluate((el) => getComputedStyle(el).color),
+    rowBackground: await row.evaluate(
+      (el) => getComputedStyle(el).backgroundColor,
+    ),
+  });
+  const themeRgb = (name: string) =>
+    page.evaluate((variable) => {
+      const raw = getComputedStyle(document.documentElement)
+        .getPropertyValue(variable)
+        .trim()
+        .replace("#", "");
+      const r = parseInt(raw.slice(0, 2), 16);
+      const g = parseInt(raw.slice(2, 4), 16);
+      const b = parseInt(raw.slice(4, 6), 16);
+      return `rgb(${r}, ${g}, ${b})`;
+    }, name);
+  const reverseInk = await themeRgb("--reverse-ink");
+  const paper = await themeRgb("--screen-soft");
+
+  await page.mouse.move(1, 1);
+  const resting = await readColors();
+
+  // Hover a neutral cell (the description) in the first line row.
+  await row.locator("td.desc").hover();
+  const hovered = await readColors();
+
+  // Doc-edit rows keep a transparent/paper background on hover, so their
+  // text must keep its resting colour instead of flipping to reverse-ink.
+  expect(hovered.sku).toBe(resting.sku);
+  expect(hovered.type).toBe(resting.type);
+  expect(hovered.fulfilment).toBe(resting.fulfilment);
+  expect(hovered.sku).not.toBe(reverseInk);
+  expect(hovered.type).not.toBe(reverseInk);
+  expect(hovered.fulfilment).not.toBe(reverseInk);
+  expect(["rgba(0, 0, 0, 0)", paper]).toContain(hovered.rowBackground);
 });

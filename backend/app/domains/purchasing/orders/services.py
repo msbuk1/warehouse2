@@ -519,6 +519,146 @@ class PurchaseOrderService:
         self._session.flush()
         return self._load(order.id)
 
+    def copy(
+        self,
+        actor: str | ActorContext,
+        purchase_order_id: uuid.UUID,
+        *,
+        request_id: str | None = None,
+        today: date | None = None,
+    ) -> PurchaseOrder:
+        """Clone any source order into a new Planned (10) order.
+
+        The source may be in any status. Header snapshots, lines (full
+        ordered quantities, costs, discounts, expected dates, VAT,
+        dimensions) and header charges copy as stored; received/invoiced/
+        closed counters and stamps reset, the planned-PO link is dropped
+        (a copy is not a planned release), and no on-order quantity moves
+        until the copy is confirmed. The new order gets a fresh document
+        number and today's order date. The audit mirrors the create path
+        (``purchase_order.created``) and notes the source order.
+        """
+
+        login, user_id, _permissions = _actor_parts(self._session, actor)
+        source, source_lines, source_charges = self._lock(purchase_order_id)
+        reference_date = today or date.today()
+        number = DocumentNumberService(self._session).next_number("PURCHASE_ORDER", reference_date)
+        order = PurchaseOrder(
+            document_type=source.document_type,
+            document_number=number,
+            status=10,
+            version=1,
+            currency_code=source.currency_code,
+            supplier_id=source.supplier_id,
+            warehouse_id=source.warehouse_id,
+            order_date=reference_date,
+            payment_term_id=source.payment_term_id,
+            reference=source.reference,
+            supplier_code=source.supplier_code,
+            supplier_name=source.supplier_name,
+            supplier_address_line1=source.supplier_address_line1,
+            supplier_address_line2=source.supplier_address_line2,
+            supplier_city=source.supplier_city,
+            supplier_county=source.supplier_county,
+            supplier_postcode=source.supplier_postcode,
+            supplier_country_code=source.supplier_country_code,
+            warehouse_code=source.warehouse_code,
+            warehouse_name=source.warehouse_name,
+            created_by=login,
+            updated_by=login,
+            created_by_user_id=user_id,
+        )
+        self._session.add(order)
+        self._session.flush()
+        line_rows = [
+            self._clone_line(order, index, source_line)
+            for index, source_line in enumerate(source_lines, start=1)
+        ]
+        charge_rows = [
+            self._clone_charge(order, index, source_charge)
+            for index, source_charge in enumerate(source_charges, start=1)
+        ]
+        self._recompute_totals(order, line_rows, charge_rows)
+        self._session.flush()
+        after = self._snapshot(order, line_rows)
+        after["copied_from_order_id"] = str(source.id)
+        after["copied_from_document_number"] = source.document_number
+        self._audit.record(
+            actor=login,
+            action="purchase_order.created",
+            entity_type="purchase_order",
+            entity_id=str(order.id),
+            after=after,
+            request_id=request_id,
+        )
+        self._session.flush()
+        return self._load(order.id)
+
+    def _clone_line(
+        self, order: PurchaseOrder, line_number: int, source_line: PurchaseOrderLine
+    ) -> PurchaseOrderLine:
+        """Copy one stored line snapshot onto the new order with zeroed counters."""
+
+        row = PurchaseOrderLine(
+            purchase_order_id=order.id,
+            line_number=line_number,
+            product_id=source_line.product_id,
+            product_sku=source_line.product_sku,
+            product_description=source_line.product_description,
+            product_type_code=source_line.product_type_code,
+            uom_id=source_line.uom_id,
+            uom_code=source_line.uom_code,
+            gross_weight_kg=source_line.gross_weight_kg,
+            unit_volume_m3=source_line.unit_volume_m3,
+            quantity=source_line.quantity,
+            unit_cost=source_line.unit_cost,
+            discount_percent=source_line.discount_percent,
+            expected_date=source_line.expected_date,
+            vat_code_id=source_line.vat_code_id,
+            vat_rate_pct=source_line.vat_rate_pct,
+            net_amount=source_line.net_amount,
+            vat_amount=source_line.vat_amount,
+            gross_amount=source_line.gross_amount,
+            quantity_received=ZERO,
+            quantity_closed=ZERO,
+            quantity_invoiced=ZERO,
+        )
+        row.copy_map_from(source_line)
+        self._session.add(row)
+        self._session.flush()
+        return row
+
+    def _clone_charge(
+        self, order: PurchaseOrder, line_number: int, source_charge: PurchaseOrderCharge
+    ) -> PurchaseOrderCharge:
+        """Copy one stored charge snapshot, resetting its source linkage."""
+
+        row = PurchaseOrderCharge(
+            purchase_order_id=order.id,
+            line_number=line_number,
+            charge_definition_id=source_charge.charge_definition_id,
+            definition_code=source_charge.definition_code,
+            definition_name=source_charge.definition_name,
+            side=source_charge.side,
+            basis=source_charge.basis,
+            applies_per=source_charge.applies_per,
+            rate=source_charge.rate,
+            basis_quantity=source_charge.basis_quantity,
+            amount=source_charge.amount,
+            vat_code_id=source_charge.vat_code_id,
+            vat_rate_pct=source_charge.vat_rate_pct,
+            account_role=source_charge.account_role,
+            resolved_account_id=source_charge.resolved_account_id,
+            determination_rule_id=source_charge.determination_rule_id,
+            override_amount=source_charge.override_amount,
+            override_reason=source_charge.override_reason,
+            override_by=source_charge.override_by,
+            override_at=source_charge.override_at,
+        )
+        self._session.add(row)
+        self._session.flush()
+        return row
+
     # -- update (PATCH in 10/20/30) ----------------------------------------------
 
     def update(

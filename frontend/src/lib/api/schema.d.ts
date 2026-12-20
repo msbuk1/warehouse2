@@ -3313,6 +3313,23 @@ export interface paths {
         patch: operations["update_purchase_order_api_v1_purchase_orders__purchase_order_id__patch"];
         trace?: never;
     };
+    "/api/v1/purchase-orders/{purchase_order_id}/copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Copy a purchase order into a new Planned order */
+        post: operations["copy_purchase_order_api_v1_purchase_orders__purchase_order_id__copy_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/purchase-orders/{purchase_order_id}/enter": {
         parameters: {
             query?: never;
@@ -4348,6 +4365,23 @@ export interface paths {
         head?: never;
         /** Update a sales order */
         patch: operations["update_sales_order_api_v1_sales_orders__sales_order_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/sales-orders/{sales_order_id}/copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Copy a sales order into a new Planned order */
+        post: operations["copy_sales_order_api_v1_sales_orders__sales_order_id__copy_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/sales-orders/{sales_order_id}/enter": {
@@ -29418,6 +29452,48 @@ export interface operations {
             };
         };
     };
+    copy_purchase_order_api_v1_purchase_orders__purchase_order_id__copy_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                purchase_order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PurchaseOrderCommandRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOrderOut"];
+                };
+            };
+            /** @description Purchase order not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     enter_purchase_order_api_v1_purchase_orders__purchase_order_id__enter_post: {
         parameters: {
             query?: never;
@@ -32272,6 +32348,48 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesOrderOut"];
+                };
+            };
+            /** @description Sales order not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    copy_sales_order_api_v1_sales_orders__sales_order_id__copy_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sales_order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SalesOrderCommandRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };

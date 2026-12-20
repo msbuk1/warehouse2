@@ -97,6 +97,7 @@ import {
   acknowledgeSalesOrderAndInvalidate,
   cancelSalesOrderAndInvalidate,
   closeShortSalesOrderAndInvalidate,
+  copySalesOrderAndInvalidate,
   createSalesOrderAndInvalidate,
   enterSalesOrderAndInvalidate,
   planSalesOrderAndInvalidate,
@@ -107,6 +108,8 @@ import {
 
 export interface SalesOrderFormPageProps {
   salesOrderId?: string;
+  /** `sales:order:create` — shows [ COPY ] on an existing order. */
+  canCreate?: boolean;
   canEdit: boolean;
   canAcknowledge: boolean;
   canCancel: boolean;
@@ -366,6 +369,7 @@ function addDaysToISODate(dateISO: string, days: number): string {
  */
 export function SalesOrderFormPage({
   salesOrderId,
+  canCreate = false,
   canEdit,
   canAcknowledge,
   canCancel,
@@ -932,6 +936,27 @@ export function SalesOrderFormPage({
     }
   };
 
+  const handleCopy = async () => {
+    if (!detail || busyAction || !canCreate) return;
+    setFormError(null);
+    setSaveAttempted(false);
+    setBusyAction("COPY");
+    try {
+      const copied = await copySalesOrderAndInvalidate(queryClient, detail.id);
+      showToast(
+        `ORDER COPIED. NEW DRAFT ${copied.data.document_number} OPENED.`,
+      );
+      void navigate({
+        to: "/sales/sales-orders/$salesOrderId",
+        params: { salesOrderId: copied.data.id },
+      });
+    } catch (error) {
+      surfaceError(error, "THE SALES ORDER COULD NOT BE COPIED.");
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
   const handleEnter = async () => {
     if (!detail || busyAction) return;
     setFormError(null);
@@ -1428,6 +1453,15 @@ export function SalesOrderFormPage({
             <Link className="btn" to="/sales/sales-orders">
               [ BACK ]
             </Link>
+            {!isNew && detail && canCreate ? (
+              <Button
+                type="button"
+                disabled={busyAction !== null}
+                onClick={() => void handleCopy()}
+              >
+                {busyAction === "COPY" ? "[ COPYING ... ]" : "[ COPY ]"}
+              </Button>
+            ) : null}
             {showCloseAction ? (
               <Button
                 type="button"

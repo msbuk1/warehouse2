@@ -50,11 +50,16 @@
   --priority-medium: #684e00;
   --priority-low: #0e6027;
   --ring: #0f62fe;
-  --chart-1: #0043ce;
-  --chart-2: #947100;
-  --chart-3: #2f4a0b;
-  --chart-4: #0081a1;
-  --chart-5: #711e6c;
+  --chart-1: #0019e8;
+  --chart-2: #00593e;
+  --chart-3: #ac6911;
+  --chart-4: #e6177e;
+  --chart-5: #8311a6;
+  --tint-primary: #0043ce;
+  --tint-info: #00539a;
+  --tint-warning: #8f3400;
+  --tint-success: #0e6027;
+  --tint-ink: #ffffff;
   --backdrop: rgba(0, 0, 0, 0.55);
   --chrome-bg: #001d6c;
   --chrome-ink: #f4f4f4;
@@ -95,10 +100,15 @@
   --priority-low: #42be65;
   --ring: #78a9ff;
   --chart-1: #a6c8ff;
-  --chart-2: #42be65;
-  --chart-3: #f1c21b;
-  --chart-4: #ff7eb6;
-  --chart-5: #be95ff;
+  --chart-2: #00b248;
+  --chart-3: #ffc400;
+  --chart-4: #ff4fa3;
+  --chart-5: #a56eff;
+  --tint-primary: #78a9ff;
+  --tint-info: #33b1ff;
+  --tint-warning: #f1c21b;
+  --tint-success: #42be65;
+  --tint-ink: #000000;
   --backdrop: rgba(0, 0, 0, 0.72);
   --chrome-bg: #001141;
   --chrome-ink: #f4f4f4;
@@ -137,11 +147,16 @@
   --priority-medium: #684e00;
   --priority-low: #0e6027;
   --ring: #007d79;
-  --chart-1: #005d5d;
-  --chart-2: #8a3ffc;
-  --chart-3: #c05600;
-  --chart-4: #2672de;
-  --chart-5: #b04abd;
+  --chart-1: #0081b9;
+  --chart-2: #00593e;
+  --chart-3: #ac6911;
+  --chart-4: #e8257a;
+  --chart-5: #8416d9;
+  --tint-primary: #005d5d;
+  --tint-info: #00539a;
+  --tint-warning: #8f3400;
+  --tint-success: #0e6027;
+  --tint-ink: #ffffff;
   --backdrop: rgba(8, 26, 28, 0.58);
   --chrome-bg: #022b30;
   --chrome-ink: #f7f3f2;
@@ -181,10 +196,15 @@
   --priority-low: #42be65;
   --ring: #3ddbd9;
   --chart-1: #3ddbd9;
-  --chart-2: #a6c8ff;
-  --chart-3: #f1c21b;
-  --chart-4: #ff7eb6;
-  --chart-5: #be95ff;
+  --chart-2: #00a651;
+  --chart-3: #ffc400;
+  --chart-4: #ff5c9e;
+  --chart-5: #a56eff;
+  --tint-primary: #3ddbd9;
+  --tint-info: #33b1ff;
+  --tint-warning: #f1c21b;
+  --tint-success: #42be65;
+  --tint-ink: #000000;
   --backdrop: rgba(0, 0, 0, 0.72);
   --chrome-bg: #081a1c;
   --chrome-ink: #f7f3f2;
@@ -197,14 +217,13 @@
   --glow: none;
 }
 
-/* Theme chrome: the app frame stays on the theme chrome tokens in both
-   modes. The dialogs live in the topbar DOM subtree, so reset the chrome
-   token overrides on them to that theme/mode paper/ink values. */
+/* Theme chrome: the top bar and status bar stay on the theme chrome
+   tokens in both modes. The sidebar uses the normal screen-deep surface
+   and ink tokens. The dialogs live in the topbar DOM subtree, so reset
+   the chrome token overrides on them to that theme/mode paper/ink values. */
 [data-theme="cobalt"] .topbar,
-[data-theme="cobalt"] .sidebar,
 [data-theme="cobalt"] .statusbar,
 [data-theme="petrol"] .topbar,
-[data-theme="petrol"] .sidebar,
 [data-theme="petrol"] .statusbar {
   background: var(--chrome-bg);
   color: var(--chrome-ink);
@@ -267,24 +286,9 @@
    (text already uses reverse-ink, which maps to chrome-hover-ink). */
 [data-theme="cobalt"] .topbar .theme-trigger:hover,
 [data-theme="cobalt"] .topbar .menu-toggle:hover,
-[data-theme="cobalt"] .sidebar-head .btn:hover,
 [data-theme="petrol"] .topbar .theme-trigger:hover,
-[data-theme="petrol"] .topbar .menu-toggle:hover,
-[data-theme="petrol"] .sidebar-head .btn:hover {
+[data-theme="petrol"] .topbar .menu-toggle:hover {
   border-color: var(--chrome-hover-ink);
-}
-
-[data-theme="cobalt"] .sidebar .nav-parent:hover,
-[data-theme="cobalt"] .sidebar .nav-parent:focus-visible,
-[data-theme="cobalt"] .sidebar a.nav-link:hover,
-[data-theme="cobalt"] .sidebar a.nav-link:focus-visible,
-[data-theme="cobalt"] .sidebar .nav-link.is-active,
-[data-theme="petrol"] .sidebar .nav-parent:hover,
-[data-theme="petrol"] .sidebar .nav-parent:focus-visible,
-[data-theme="petrol"] .sidebar a.nav-link:hover,
-[data-theme="petrol"] .sidebar a.nav-link:focus-visible,
-[data-theme="petrol"] .sidebar .nav-link.is-active {
-  border-left-color: var(--chrome-hover-ink);
 }
 
 [data-theme="cobalt"] .topbar-user:hover,
@@ -1298,21 +1302,41 @@ a.nav-link:focus-visible {
   text-transform: uppercase;
 }
 
-.kpi.is-primary .kpi-value {
-  color: var(--primary-text, var(--primary));
+.kpi.is-primary {
+  background: var(--tint-primary);
 }
 
-.kpi.is-info .kpi-value {
-  color: var(--info);
+.kpi.is-info {
+  background: var(--tint-info);
 }
 
-.kpi.is-warn .kpi-value {
-  color: var(--warning);
-  font-weight: 700;
+.kpi.is-warn {
+  background: var(--tint-warning);
 }
 
-.kpi.is-success .kpi-value {
-  color: var(--success);
+.kpi.is-success {
+  background: var(--tint-success);
+}
+
+/* Tinted KPI tiles: every text element in a toned cell sits on the tint
+   in tint-ink. Untoned .kpi cells keep the screen-soft surface. */
+.kpi.is-primary .kpi-index,
+.kpi.is-primary .kpi-label,
+.kpi.is-primary .kpi-value,
+.kpi.is-primary .kpi-meta,
+.kpi.is-info .kpi-index,
+.kpi.is-info .kpi-label,
+.kpi.is-info .kpi-value,
+.kpi.is-info .kpi-meta,
+.kpi.is-warn .kpi-index,
+.kpi.is-warn .kpi-label,
+.kpi.is-warn .kpi-value,
+.kpi.is-warn .kpi-meta,
+.kpi.is-success .kpi-index,
+.kpi.is-success .kpi-label,
+.kpi.is-success .kpi-value,
+.kpi.is-success .kpi-meta {
+  color: var(--tint-ink);
 }
 
 /* =========================================================================
@@ -1560,42 +1584,42 @@ a.nav-link:focus-visible {
   color: var(--ink);
 }
 
-.data-table tbody tr:hover a,
+.data-table:not(.doc-edit-table) tbody tr:hover a,
 .data-table tbody tr.is-selected a,
-.data-table tbody tr:hover button:not(.line-sku):not(.row-remove),
+.data-table:not(.doc-edit-table) tbody tr:hover button:not(.line-sku):not(.row-remove),
 .data-table tbody tr.is-selected button:not(.line-sku):not(.row-remove) {
   color: var(--reverse-ink);
 }
 
-.data-table tbody tr:hover .status-pill,
+.data-table:not(.doc-edit-table) tbody tr:hover .status-pill,
 .data-table tbody tr.is-selected .status-pill,
-.data-table tbody tr:hover .status-text,
+.data-table:not(.doc-edit-table) tbody tr:hover .status-text,
 .data-table tbody tr.is-selected .status-text {
   color: var(--reverse-ink);
 }
 
-.data-table tbody tr:hover .dot,
+.data-table:not(.doc-edit-table) tbody tr:hover .dot,
 .data-table tbody tr.is-selected .dot {
   background: var(--reverse-ink);
 }
 
-.data-table tbody tr:hover .bar,
+.data-table:not(.doc-edit-table) tbody tr:hover .bar,
 .data-table tbody tr.is-selected .bar {
   border-color: var(--reverse-ink);
 }
 
-.data-table tbody tr:hover .bar-fill,
+.data-table:not(.doc-edit-table) tbody tr:hover .bar-fill,
 .data-table tbody tr.is-selected .bar-fill {
   background: var(--reverse-ink);
 }
 
-.data-table tbody tr:hover input[type="checkbox"],
+.data-table:not(.doc-edit-table) tbody tr:hover input[type="checkbox"],
 .data-table tbody tr.is-selected input[type="checkbox"] {
   border-color: var(--reverse-ink);
   background: transparent;
 }
 
-.data-table tbody tr:hover input[type="checkbox"]::after,
+.data-table:not(.doc-edit-table) tbody tr:hover input[type="checkbox"]::after,
 .data-table tbody tr.is-selected input[type="checkbox"]::after {
   background: var(--reverse-ink);
 }
@@ -1650,7 +1674,7 @@ a.nav-link:focus-visible {
   letter-spacing: 0.03em;
 }
 
-.data-table tbody tr:hover .sku,
+.data-table:not(.doc-edit-table) tbody tr:hover .sku,
 .data-table tbody tr.is-selected .sku {
   color: var(--reverse-ink);
 }
@@ -4933,7 +4957,7 @@ dialog.picker.price-list-add-dialog {
   text-transform: uppercase;
 }
 
-.data-table tbody tr:hover .cell-sub,
+.data-table:not(.doc-edit-table) tbody tr:hover .cell-sub,
 .data-table tbody tr.is-selected .cell-sub {
   color: var(--reverse-ink);
 }
@@ -5786,6 +5810,11 @@ dialog.picker.price-list-add-dialog {
     --warning: #000000;
     --success: #000000;
     --info: #000000;
+    --tint-primary: #ffffff;
+    --tint-info: #ffffff;
+    --tint-warning: #ffffff;
+    --tint-success: #ffffff;
+    --tint-ink: #000000;
     --glow: none;
   }
 
@@ -5895,7 +5924,7 @@ dialog.picker.price-list-add-dialog {
     color: #000000;
   }
 
-  .data-table tbody tr:hover {
+  .data-table:not(.doc-edit-table) tbody tr:hover {
     background: transparent;
     color: #000000;
   }
