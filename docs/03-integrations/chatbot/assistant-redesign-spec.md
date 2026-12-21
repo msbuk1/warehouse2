@@ -1,6 +1,6 @@
 # Warehouse² AI Assistant — Redesign Spec (BYO Expert + Community Plugins)
 
-Status: decisions D1-D7 recorded 2026-12-21, ready for phased build · Date: 2026-12-21 · Grounded in repo `msbuk1/warehouse2` @ `c9479f5` (2026-12-20)
+Status: decisions D1-D7 recorded 2026-12-21; amended 2026-12-21 after comparison against the working assistant in the old repo (`msbuk1/warehouse`) — see Appendix A · Date: 2026-12-21 · Grounded in repo `msbuk1/warehouse2` @ `c9479f5` (2026-12-20)
 
 ## 1. Purpose and positioning
 
@@ -47,6 +47,36 @@ and `docs/03-integrations/rpa/0001-warehouse-rpa-assistant.md`. All of it
 targets the **old Flask app** (`app/chat/engine.py`, `WhsTransHead`,
 `InventoryBalance`, `SystemConfig`) — none of that code exists in this repo.
 
+**Old-repo reality (amendment, 2026-12-21).** The old Flask app in
+`msbuk1/warehouse` is not just design material — it has a **working**
+assistant, read for this amendment (`app/chat/engine.py`, `provider.py`,
+`pending.py`, `tools/`, `sema4_client.py`, `rpa_flow.py`,
+`actions/rpa_wrapper.py`, `app/static/js/chat.js`): 30 read tools + 1 write
+tool (`create_draft_po`), SSE streaming with text yielded immediately and
+tool calls accumulated to stream end, fingerprint loop detection, mixed
+read/write batches, a confirmation flow that resumes the loop so the model
+narrates the outcome, auto-broaden search, 30s TTL caching on hot read
+tools, link sanitising, per-page suggestion chips and markdown export.
+Proven behaviours are ported below (§3–§9); known flaws are not: plaintext
+DB-stored API key, `is_configured()` requiring a key (which silently breaks
+keyless local Ollama/LM Studio despite DD-001), no per-tool permission
+checks (margin data for anyone with `chatbot:use`), client-supplied history
+trusted by the server, in-memory single-slot pending state, silent
+truncation of tool results in history, malformed/no-arg tool calls silently
+dropped, mid-stream retry replaying already-yielded text, tool args printed
+to stderr, and a duplicated (~150-line) confirmation loop.
+
+**Sema4 reality.** The Sema4/RPA side is also built and wired in, not
+deferred vapour: two consequential `@action`s
+(`create_sales_order_from_po_text`, `create_stock_adjust_from_text`) parse
+free text and resolve products/customers/locations by calling back into the
+app; `sema4_client.py` fetches `openapi.json`, converts actions to tool
+definitions and registers them write-gated, never breaking chat startup if
+Sema4 is down; `rpa_flow.py` mints persistent **approvals cards** (a second
+HITL pattern alongside chat confirmation, §6). §7.7/§11 cover migrating
+these two parse actions to first-party RPA plugins rather than treating
+them as greenfield.
+
 **Reuse (decisions that still hold):**
 - DD-001 pluggable provider (OpenRouter / Ollama / any OpenAI-compatible).
 - DD-002 structured tools, **not raw SQL** from the model.
@@ -66,11 +96,15 @@ targets the **old Flask app** (`app/chat/engine.py`, `WhsTransHead`,
   key), `sessionStorage`-only history as the system of record, in-memory
   `pending.py`, `chatbot:use` single-permission model (too coarse for the
   current catalogue), Claude Sonnet as default model.
-- **ADR-0002 (Sema4.ai Action Server)**: recommend superseding. It adds a
+- **ADR-0002 (Sema4.ai Action Server) as core runtime**: not adopted (see
+  D7, §11 — kept under research; RPA as a plugin type, not core). It adds a
   second runtime + RCC/conda packaging to solve isolation/observability that
   this spec gets from the existing worker, job queue, audit service and a
-  small plugin host (§7). MCP/OpenAPI tool exposure can be added later
-  without Sema4. Needs a new ADR either way (working rule 2).
+  small plugin host (§7). What is kept from the old integration is the
+  pattern: openapi.json → tool definitions, write-gating external actions
+  by default, and a never-break-chat discovery guard (§7.3). The two working
+  parse actions migrate as first-party RPA plugins (§7.7). Needs a new ADR
+  either way (working rule 2).
 
 ## 3. Architecture overview
 
@@ -101,6 +135,18 @@ use-case (X-12: one write path) with idempotency key = pending_action id.
 
 Plugins run **out of process** (§7) and call back into a scoped internal API
 with a per-install token; they never touch the DB.
+
+**Engine responsibilities** (ported from the old loop where proven):
+stream text tokens to the client immediately while accumulating tool-call
+fragments to stream end; execute tool batches with the mixed-batch,
+loop-detection and forced-summary semantics of §5/§6; run synchronous tool
+handlers (sync SQLAlchemy) in a threadpool so the async SSE stream never
+blocks; emit periodic SSE **heartbeat** events during long provider/tool/
+plugin calls so proxies don't kill idle streams (the old code had none and
+relied on `X-Accel-Buffering: no` — send both); sanitise links in model
+text (§5); enforce iteration/token/time budgets; and use **one** loop
+implementation for both fresh turns and confirmation-resumed turns (§6) —
+the old code duplicated the loop for confirmations, and the copies drifted.
 
 ### 3.1 New runtime dependency
 
@@ -133,7 +179,10 @@ WAREHOUSE2_ASSISTANT_DAILY_TOKEN_BUDGET=0   # 0 = unlimited; per-user later
 Validators mirror `config.py` habits: if enabled and base URL is not
 loopback/private, API key required; model required; timeouts bounded.
 Disabled or unconfigured → endpoints return `NOT_CONFIGURED` (same graceful
-pattern as the query writer), UI hides the panel.
+pattern as the query writer), UI hides the panel. Keyless local endpoints
+must actually work: `is_configured` must not require a key for
+loopback/private base URLs (the old code required one, silently breaking
+the claimed Ollama/local support).
 
 Admin UI may *override* model/base URL/key at runtime for non-technical
 owners: stored in a settings table, key encrypted with the existing
@@ -142,6 +191,39 @@ owners: stored in a settings table, key encrypted with the existing
 (`require_reauthentication`, as identity administration does). Env wins over
 DB if both set; UI shows which source is active. **Decision D2** — env-only
 for MVP is simpler and safer; DB override is the SME-friendly option.
+
+**Provider resilience** (cheap models and cheap endpoints are messy; the
+client is defensive by design, porting the old retry policy and fixing its
+failure modes):
+
+- **Retry policy**: up to 3 attempts on 429/500/502/503 and on
+  timeout/connect errors, exponential backoff honouring `Retry-After`
+  (capped at 10s).
+- **Mid-stream failure**: retry only if nothing has been yielded to the
+  client yet. Once text/tool events have streamed, a dropped stream is
+  surfaced as an SSE error event with what was already shown left intact —
+  never replay from scratch (the old code duplicated already-yielded text).
+- **Malformed tool-args JSON**: never silently drop the call (old
+  behaviour). Feed a structured tool error back to the model naming the
+  tool and the parse failure, so it can self-repair on the next iteration;
+  count it against the iteration budget so a model that cannot emit valid
+  JSON terminates via the forced summary turn (§5).
+- **No-arg tools**: a tool call with empty/absent `arguments` is valid and
+  must execute (e.g. `get_quick_stats`); schemas may declare
+  `properties: {}`. The old provider dropped these, so no-arg tools could
+  never fire.
+- **`[DONE]`-less streams**: some OpenAI-compatible servers end the stream
+  without a `[DONE]` sentinel; treat clean EOF as stream end and finalise
+  accumulated tool calls the same way.
+- **Usage capture**: record provider `usage` (prompt/completion tokens)
+  when present, for the daily budget and audit (§9); absence is not an
+  error.
+- **Test-connection**: keep the old system's test-connection affordance
+  from MVP — an admin-only check against the configured endpoint
+  (`/models` or a 1-token completion) reporting reachability, auth and
+  tool-calling support, without exposing the key. This is a read-only
+  diagnostic over the env config; it does not change D2 (env-only config
+  for MVP, UI override in phase 3).
 
 Cost guardrails: per-request iteration cap, max output tokens, per-user rate
 limit (DB-backed or in-process token bucket keyed by user — single-process
@@ -179,10 +261,30 @@ Seed set remapped from the old DD-002 catalogue onto current domains
 | `get_customer_margin_report`, `get_purchase_spend_by_supplier` | reporting views | finance/reporting scope — **D3** |
 | `get_reorder_suggestions` | planning (feature 18) | planning view scope |
 | `get_quick_stats` | reporting/dashboard | `dashboard:view` |
+| `get_inventory_health` | inventory + warehouse | `inventory:view` |
+| `get_slow_moving_inventory` | inventory + sales history | `inventory:view` |
+| `get_customer_recommended_items` | sales history + catalog | `sales:view` |
+| `get_planned_pos` | planning (feature 18) | planning view scope |
+| `get_transaction_history` | inventory movements | `inventory:view` |
+| `search_all` | catalog/partners/sales search | intersection — only entity types the actor may view |
 | `create_draft_purchase_order` ✎ | planning planned POs / purchasing | `purchasing:order:create` |
 | `create_draft_sales_order` ✎ | sales/orders (status 10 Planned) | `sales:order:create` |
 
 ✎ = write tool → pending-action confirmation (§6), draft status only.
+The last six read tools are restored from the old working catalogue
+(amendment): they were proven useful in the old assistant and the original
+seed list dropped them. Tool descriptions carry usage guidance, as the old
+ones did ("use `search_products` first if the user gives a name") — cheap
+models need it. Server-side caps clamp any model-supplied `limit`; results
+are size-capped regardless of what the model asks for.
+
+**Search behaviour**: `search_*` and `search_all` use **auto-broaden**
+(ported): if an over-specific query matches nothing, progressively drop
+words until something matches, and mark the result as broadened so the
+model can tell the user. **TTL cache**: hot read tools may cache results
+for ~30s (ported), keyed by tool + args fingerprint + actor + location
+scope — never across actors, never for write tools or pending actions, and
+never serving a result the actor's current permissions wouldn't allow.
 
 Analytical questions: rather than raw SQL (DD-002 stands), offer a
 `run_report_query` tool that compiles through the **existing query-writer
@@ -193,11 +295,32 @@ read-only reporting role with its caps/timeout/audit. The model picks a view
 
 Tool results: compact JSON, Decimal-as-string (house rule), hard size cap
 with explicit `truncated: true` marker (chat_findings #8), structured
-errors (`{error: {code, message}}`) the model can recover from. Loop
-detection by `(tool, args-fingerprint)` — same call twice = stop and
-explain (chat_findings #5). Glossary: adapt
-`docs/03-integrations/chatbot/WAREHOUSE_GLOSSARY.md` into the system prompt,
-updated to current vocabulary (status codes 10–99, WAC, FEFO/FIFO).
+errors (`{error: {code, message}}`) the model can recover from — including
+unknown-tool and handler-exception cases, fed back to the model rather
+than failing the turn.
+
+**Loop detection** (ported fingerprint logic, replacing stop-on-repeat):
+fingerprint each call as `(tool, args-fingerprint)`. Within a batch,
+dedupe to first occurrences and continue — batch duplicates from cheap
+models are normal, and a repeated call after state has changed can be
+legitimate. Three identical calls consecutively, or ABAB alternation
+between two fingerprints, is a loop. On a true loop, or when the iteration
+cap is reached, do not dead-end with an error (old behaviour): make one
+**forced summary turn** — a final provider call with tools disabled
+(`tool_choice: none`) instructing the model to summarise what it found,
+state plainly what it could not complete, and ask for direction. Only if
+that call itself fails does the user get an error event.
+
+**Link sanitising** (ported): models invent absolute URLs. Strip domains
+from markdown links in streamed text, keep only relative links to known
+app routes, and validate entity links against real routes/ids before
+rendering them as links; anything else renders as plain text.
+
+Glossary: adapt `docs/03-integrations/chatbot/WAREHOUSE_GLOSSARY.md` into
+the system prompt, updated to current vocabulary (status codes 10–99, WAC,
+FEFO/FIFO) — and fail loudly in tests if the glossary file is missing,
+rather than silently prompting without it (the old engine swallowed
+`FileNotFound` and loaded an empty glossary).
 
 ## 6. Confirmation gate (pending actions)
 
@@ -207,7 +330,21 @@ Carries DD-003 forward, fixing its known flaw (in-memory `pending.py`):
   `pending_action` row: actor, conversation, tool name, args JSON,
   human-readable summary (rendered server-side from args, not by the model),
   status `PENDING`, `expires_at` = now + 30 min (configurable), idempotency
-  key.
+  key. Summaries are **enriched server-side** (ported): product, supplier,
+  customer and warehouse codes are resolved to names, with quantities and
+  totals, so the card shows what will actually happen — never a raw args
+  dict (the old card showed enriched args but still as a dict).
+- **Mixed read/write batches** (ported, old issue36): when one model turn
+  contains both, the reads execute immediately and their results go back
+  to the model and the UI; the writes pend. Reads are never discarded
+  because a write rode along. Pending writes still get a tool-result
+  message ("awaiting confirmation") so the assistant/tool message pair in
+  history is always complete (§8).
+- **Multiple pendings**: a user/conversation may hold several pending
+  actions at once (several writes in one batch, or across turns).
+  Confirmation is per-action; a new write batch does not invalidate or
+  overwrite earlier pendings (the old single-slot in-memory store silently
+  replaced them). Each expires on its own TTL.
 - SSE event `confirmation_required` with the summary; UI renders an
   approve/reject card. The model is told the action is awaiting confirmation
   and must not claim it happened.
@@ -215,12 +352,38 @@ Carries DD-003 forward, fixing its known flaw (in-memory `pending.py`):
   + the tool's own permission re-checked) executes via the domain use-case,
   marks `EXECUTED` with resulting entity id; reject → `REJECTED`; expiry
   swept lazily + by worker. Double-confirm is idempotent (same key).
+  Confirmation is the explicit approve press on the card; typed "yes" in
+  chat (old behaviour) does not confirm anything.
+- **Confirm resumes the conversation** (ported UX, fixed engineering):
+  the outcome is appended to the conversation as a tool/system result and
+  the engine re-enters the same loop (§3) as a resumed SSE stream, so the
+  model narrates what was created and can chain next steps — including a
+  further confirmation round. Rejection and expiry are fed back the same
+  way. The assistant must never be left not knowing the outcome, and must
+  not claim success before the confirm result exists.
 - Draft-only is structural: write tools map only to create-draft use cases.
   Posting/approving stays in the normal UI with its existing approval
   thresholds/segregation (ADR-0029) untouched.
 - Every step audited via `AuditService` (`assistant.pending_created /
   confirmed / rejected / expired`, privileged=false; plugin-originated
   actions record plugin id in reason/entity fields).
+
+### 6.1 Approvals inbox — second HITL pattern
+
+In-chat confirmation is for the person chatting, now. The old system had a
+second, complementary pattern (amendment): a persistent **approvals card**
+in an inbox, for document-ingestion flows where the person who pastes the
+input is not necessarily the person who approves — clerk pastes a supplier
+PO, manager approves the draft sales order later. It is the same
+`pending_action` machinery with a `surface` of `inbox` instead of `chat`:
+card carries summary (enriched as above), source (plugin/tool, originating
+actor), severity, status (`PENDING`/`EXECUTED`/`REJECTED`/`EXPIRED`/
+`FAILED` with reason + retry), idempotency key, and visibility scoped by
+the tool's permission so only users who could perform the action can
+approve it — the approver need not be the originator, and both identities
+are audited. Draft-only still holds: approval creates the draft; posting
+stays in the normal UI. Plugin write tools (§7) may declare which surface
+they use; ingestion/RPA plugins (§7.7) default to the inbox.
 
 ## 7. Community plugins (hard requirement)
 
@@ -293,6 +456,23 @@ honest:
   Host sends `{tool, arguments, actor: {login, permissions}, context}`;
   plugin returns `{result: ...}` or `{error: {...}}`. Long-running/async
   plugin jobs via worker are a phase-2 extension.
+- **HTTP plugins via openapi→tools** (ported pattern): a plugin may instead
+  be an HTTP service declaring an OpenAPI document (bundled `openapi.json`
+  or a declared URL). The host converts operations to tool definitions —
+  as the old `sema4_client.py` did — namespaced `plugin_id.tool_name`,
+  with parameter schemas validated and capped before being offered to the
+  model. External actions are **write-gated by default**: an operation is
+  treated as a write (pending-action gate, §6) unless the manifest marks
+  it read-only and the admin approves that classification at install.
+  Invocation goes through the same permission intersection and audit as
+  subprocess plugins; the service gets the per-install token, never DB
+  credentials.
+- **Never-break-chat discovery guard** (ported): plugin discovery —
+  manifest load, venv check, openapi fetch — runs with a short timeout and
+  never raises into chat startup. A plugin that fails discovery is
+  omitted from the offered tools, marked unhealthy in plugin admin with
+  the reason, and chat proceeds without it. A plugin that dies at call
+  time returns a structured tool error the model can recover from.
 - Callback API: plugin may call `POST /api/v1/assistant/plugin-api/tools/{name}`
   (internal, token auth) to invoke **core read tools** it declared scopes
   for — e.g. resolve SKU → product before checking a portal. Token is
@@ -350,6 +530,19 @@ free/open by community norm.
    and minimum-order logic, proposes a draft PO (write tool → confirmation
    gate). Demonstrates plugin write path. (If core `get_reorder_suggestions`
    covers it, this becomes the template plugin instead.)
+4. **RPA parse plugins (migrated from the old Sema4 actions)** —
+   `create_sales_order_from_po_text` and `create_stock_adjust_from_text`
+   are working code in the old repo, not greenfield: they parse free text
+   (pasted PO, stock-adjust note), resolve products/customers/locations
+   via the callback API, and propose a draft. They migrate as first-party
+   RPA plugins in the subprocess host (RPA Framework libraries where UI
+   automation of an external system is genuinely needed, per D7), with
+   two upgrades on the old design: the `DRAFT_READY: {json}` /
+   `VALIDATION_FAILED: reason` string protocol becomes a validated
+   structured result, and the proposal lands as an approvals-inbox card
+   (§6.1) by default, as the old `rpa_flow.py` did. No Sema4 Action Server
+   runtime is required; an owner who already runs one can expose it as an
+   HTTP plugin via the openapi→tools route above.
 
 ## 8. Frontend
 
@@ -363,13 +556,37 @@ free/open by community norm.
   suggestion chips, export-to-markdown (DD-010).
 - Page context: TanStack Router route + params (entity type/id where the
   route declares it) sent with each message (DD-008, modernised).
+  **Validated server-side**: the entity is loaded and checked against the
+  actor's permissions and location scope, and name/status in the prompt
+  are derived from the loaded record, never trusted from the client; an
+  entity the actor cannot see is omitted from context entirely.
 - History: server-side conversations (per user, list/resume/delete) —
   supersedes sessionStorage-only; panel keeps last conversation open across
   navigation. Retention configurable; delete is hard delete of messages
-  (audit events remain).
+  (audit events remain). **Server-held history is a security property**,
+  not just a convenience: the client sends only the new message, the
+  conversation id and the page reference — it cannot supply or fabricate
+  prior turns or tool results (the old server trusted client-sent history,
+  including invented tool results). Only the server appends tool messages.
+- **History windowing** (amendment): the prompt window is built from
+  complete turns, **pair-aware** — an assistant `tool_calls` message and
+  its `tool` results are kept or dropped together, never orphaned or
+  split (several providers 400 on orphaned tool messages; the old code
+  truncated naively to the last 30). Dropping older turns inserts an
+  explicit truncation marker so the model knows context is missing rather
+  than silently losing it; tool results truncated for the prompt carry
+  the same explicit marker with original size (chat_findings #8, still
+  open in the old code) — never silent truncation.
+- Confirmation cards support several pendings at once (§6), and the
+  approvals inbox (§6.1) has its own list/detail UI for approvers;
+  suggestion chips are per-page (ported), export-to-markdown kept
+  (DD-010). SSE client handles heartbeat events (§3) and resumed streams
+  after confirmation (§6).
 - Admin screens under existing identity/settings area: provider settings
   (masked key, test-connection button → provider `/models` or 1-token
-  completion), plugin list/install/approve/enable/disable, usage/budget.
+  completion — available from MVP against the env config, §4), plugin
+  list/install/approve/enable/disable with per-plugin health from the
+  discovery guard (§7.3), usage/budget.
 - Types from generated `schema.d.ts` as usual (`npm run gen:client`);
   SSE event types hand-typed in the feature (OpenAPI can't express them).
 
@@ -392,7 +609,29 @@ free/open by community norm.
   pending actions, confirmations, plugin invocations, provider errors,
   token usage) via `AuditService` + conversation/message tables. Message
   content retention is an admin setting (default: store; privacy-conscious
-  owners can set metadata-only).
+  owners can set metadata-only). **No raw tool args in logs** — application
+  logs/stderr carry tool name, args hash, actor, duration and status only
+  (the old engine printed full args to stderr; that is PII in log files).
+  The same applies to provider request/response bodies and plugin output.
+- **Prompt-size budget**: glossary + business rules + history window +
+  tool results is a large prompt every turn, and cheap models have smaller
+  windows. Measure and budget system-prompt size; do not inject a full
+  auto-generated DB schema summary (the old engine did — it bloats every
+  turn and invites SQL-ish reasoning; tools already describe the data, and
+  `run_report_query` gets its own bounded view-schema summary, §5). Keep
+  the business-rules section of the old schema summary. When the budget is
+  exceeded, degrade by the pair-aware windowing/truncation markers of §8,
+  never by silently dropping tool definitions or the confirmation rules.
+- **Conformance test harness**: cheap-model tool calling is messier than
+  the happy path (the old code needed URL sanitising, loop dedupe,
+  auto-broaden and history tool-context fixes in production). Ship
+  recorded-stream fixtures and tests for malformed tool-args JSON,
+  no-arg calls, `[DONE]`-less streams, mid-stream drops after partial
+  text, 429 with `Retry-After`, duplicate/ABAB tool batches, mixed
+  read/write batches, invented links, oversized `limit`/results, and
+  orphaned-history windowing. A model joins the tested-models list (§4)
+  by passing the harness against a live or recorded endpoint, not by
+  anecdote.
 - **Abuse/cost**: rate limit, iteration cap, timeouts, output caps, daily
   budget, kill switch (`WAREHOUSE2_ASSISTANT_ENABLED=false` or admin
   toggle) that also disables plugin execution.
@@ -408,12 +647,12 @@ tests per house rule (every rule ID gets a test — assistant rules get an
 
 | Phase | Scope | Size |
 |---|---|---|
-| 0 | ADR superseding ADR-0002 + canonical-model rules (`AST-01…`), glossary refresh | 1–2d |
-| 1 MVP | Provider client + config + capabilities; engine loop; ~12 read tools; SSE chat endpoint; panel UI with suggestions/page context; conversations; audit; rate limit | 8–12d |
-| 2 Writes | Pending actions + confirmation UI; draft PO + draft sales order tools; `run_report_query` tool over query-writer builder | 4–6d |
-| 3 Plugins | Manifest/loader/host (subprocess JSON protocol), install/approve UI, callback API + tokens, secrets, example plugins ×3, author guide + template | 10–15d |
+| 0 | ADR on ADR-0002/Sema4 position (D7) + canonical-model rules (`AST-01…`), glossary refresh, old-loop port checklist from Appendix A | 1–2d |
+| 1 MVP | Provider client with resilience (§4: retry, mid-stream, malformed-args self-repair, no-arg, `[DONE]`-less) + config + capabilities + test-connection; engine loop with fingerprint dedupe/ABAB, forced summary turn, link sanitising, heartbeat, threadpool tool execution; restored read catalogue (§5) with auto-broaden + TTL cache; SSE chat endpoint; panel UI with per-page suggestions/validated page context; server-side conversations with pair-aware windowing; audit (no raw args in logs); rate limit; conformance harness (§9) | 10–14d |
+| 2 Writes | Pending actions (mixed batches, multiple pendings, enriched summaries, confirm-resumes-conversation) + confirmation UI; approvals-inbox surface on the same machinery (§6.1); draft PO + draft sales order tools; `run_report_query` tool over query-writer builder | 5–7d |
+| 3 Plugins | Manifest/loader/host (subprocess JSON protocol + HTTP openapi→tools plugins, never-break-chat discovery guard), install/approve UI, callback API + tokens, secrets, example plugins ×3, migrated RPA parse plugins ×2 (§7.7), approvals-inbox UI, author guide + template, provider UI override (D2) | 12–18d |
 | 4 Registry | Index repo + browse/install-by-hash UI, upgrade diffs, signing (optional) | 5–8d |
-| Later | Async plugin jobs via worker, MCP exposure of tools, document Q&A, voice, per-user budgets | — |
+| Later | Async plugin jobs via worker, MCP exposure of tools, optional Sema4 Action Server adapter via HTTP plugin route, document Q&A, voice, per-user budgets | — |
 
 Demo-instance note: assistant ships **disabled**; demo can enable with a
 cheap model + tight budget, or local-only messaging. Plugin root and
@@ -456,3 +695,43 @@ provider key must be excluded from demo nightly-reset templates/secrets.
   as a plugin type, not as core runtime. Recommendation: don't adopt as
   core; allow an "RPA plugin" pattern later using RPA Framework
   libraries inside the subprocess plugin host.
+
+**D7 migration note (amendment, 2026-12-21).** The old-repo comparison
+found the Sema4 side is working, integrated code — two consequential parse
+actions, openapi→tools auto-registration, approvals cards — not just an
+ADR. D7 therefore carries a migration obligation, not a greenfield
+decision: `create_sales_order_from_po_text` and
+`create_stock_adjust_from_text` become first-party RPA plugins (§7.7),
+their string result protocol becomes structured/validated, their
+approvals-card flow becomes the §6.1 inbox, and the openapi→tools +
+never-break-chat patterns are kept in the plugin host (§7.3) whether or
+not an Action Server is ever run again.
+
+## Appendix A — Amendment log (2026-12-21)
+
+Amended after `agent-loop-comparison.md` (2026-12-21), a comparison of the
+working assistant in the old repo (`msbuk1/warehouse`: `app/chat/engine.py`,
+`provider.py`, `pending.py`, `tools/`, `sema4_client.py`, `rpa_flow.py`,
+`actions/rpa_wrapper.py`, `chat.js`, `chat_findings.md`) against this spec.
+Decisions D1–D7 are unchanged in substance. Amendments, by comparison §5
+priority:
+
+1. Loop detection: fingerprint dedupe/3-repeat/ABAB + forced summary turn
+   replaces stop-on-repeat (§5).
+2. Mixed read/write batches, multiple pendings, confirm-resumes-
+   conversation (§6).
+3. Provider resilience: retry policy, mid-stream failure rule, malformed-
+   args self-repair, no-arg tools, `[DONE]`-less streams, test-connection
+   kept from MVP (§4).
+4. Restored tool catalogue, auto-broaden search, TTL cache, link
+   sanitising (§5).
+5. Pair-aware history windowing, truncation markers, validated page
+   context, server-history security property (§8).
+6. Approvals inbox as second HITL pattern (§6.1); openapi→tools for HTTP
+   plugins and never-break-chat discovery guard (§7.3).
+7. Prompt-size budget, no raw tool args in logs, conformance test harness
+   (§9); SSE heartbeat + threadpool tool execution (§3).
+8. D7 migration note for the two working Sema4 parse actions (§7.7, §11).
+
+Also folded in: old-repo/Sema4 reality (§2.2), enriched confirmation
+summaries (§6), phase adjustments (§10).
