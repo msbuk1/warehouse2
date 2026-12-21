@@ -1,6 +1,6 @@
 # Warehouse² AI Assistant — Redesign Spec (BYO Expert + Community Plugins)
 
-Status: decisions D1-D7 recorded 2026-12-21; amended 2026-12-21 after comparison against the working assistant in the old repo (`msbuk1/warehouse`) — see Appendix A · Date: 2026-12-21 · Grounded in repo `msbuk1/warehouse2` @ `c9479f5` (2026-12-20)
+Status: decisions D1-D7 recorded 2026-12-21; amended 2026-12-21 after comparison against the working assistant in the old repo (`msbuk1/warehouse`) and reuse analysis of `msbuk1/model_bench` — see Appendix A · Date: 2026-12-21 · Grounded in repo `msbuk1/warehouse2` @ `c9479f5` (2026-12-20)
 
 ## 1. Purpose and positioning
 
@@ -77,6 +77,20 @@ HITL pattern alongside chat confirmation, §6). §7.7/§11 cover migrating
 these two parse actions to first-party RPA plugins rather than treating
 them as greenfield.
 
+**model_bench reality (amendment, 2026-12-21).** `msbuk1/model_bench`
+was read for its chat loop. The loop itself is the acorn framework over
+LiteLLM (forced structured `__finish__` termination); what makes it feel
+far better is the machinery around it, tuned by benchmarking 1–2B local
+models: a recovery ladder (salvage plain-text answers before retrying —
+measured 6→3 LLM calls — blank-answer detection, one hinted retry,
+length-truncation diagnosis, double-encoded JSON unwrap), staged writes
+with diff previews and supersede semantics, a review-only staging
+policy, tool auto-enable heuristics, TTFT/tokens-per-second/LLM-call
+stats, reasoning capture, stop/cancel, an integrity canary, per-model
+sampling profiles, and an A/B compare harness. Those layers are ported
+below (§3–§9); acorn and LiteLLM themselves are explicitly not adopted
+(§3.2). Provenance: `model-bench-reuse.md` (2026-12-21).
+
 **Reuse (decisions that still hold):**
 - DD-001 pluggable provider (OpenRouter / Ollama / any OpenAI-compatible).
 - DD-002 structured tools, **not raw SQL** from the model.
@@ -96,6 +110,17 @@ them as greenfield.
   key), `sessionStorage`-only history as the system of record, in-memory
   `pending.py`, `chatbot:use` single-permission model (too coarse for the
   current catalogue), Claude Sonnet as default model.
+- **acorn as the loop and LiteLLM as provider layer** (evaluated from
+  model_bench, §3.2): not adopted — forced-`__finish__` termination
+  fights streamed-prose UX and imports the failure mode the salvage
+  layers exist to fix; permission/pending/plugin hooks would mean
+  fighting the framework; LiteLLM's dependency tree and callback seams
+  are unnecessary when every target endpoint speaks OpenAI-compatible
+  and our own httpx client gets usage/reasoning natively. Also not
+  taken from model_bench: client-supplied transcript history (loses tool
+  pairs), global mutable pending/log state, regex error classification
+  as the primary mechanism (typed provider errors instead), undeclared
+  direct dependencies, and ungated immediate writes.
 - **ADR-0002 (Sema4.ai Action Server) as core runtime**: not adopted (see
   D7, §11 — kept under research; RPA as a plugin type, not core). It adds a
   second runtime + RCC/conda packaging to solve isolation/observability that
@@ -147,6 +172,14 @@ relied on `X-Accel-Buffering: no` — send both); sanitise links in model
 text (§5); enforce iteration/token/time budgets; and use **one** loop
 implementation for both fresh turns and confirmation-resumed turns (§6) —
 the old code duplicated the loop for confirmations, and the copies drifted.
+The engine also owns the **recovery ladder** and **cancellation**
+(ported from model_bench, §4/§5): salvage-before-retry, blank-answer
+detection, at most one hinted retry, all flagged in audit/UI and never
+silent; a cancellation registry keyed by turn id so Stop (or client
+disconnect) propagates through the provider client and actually aborts
+generation — and billing — server-side. Per-turn **step trace** (tool
+calls, latencies, recovery events, redacted args) is recorded for the
+admin/debug trace view (§8).
 
 ### 3.1 New runtime dependency
 
@@ -155,6 +188,24 @@ family; async streaming client for provider + plugin host calls). No vendor
 LLM SDK — the OpenAI-compatible wire format is the abstraction. Manifest
 parsing: use stdlib `tomllib` (plugin.toml) to avoid a YAML dependency, or
 JSON manifest. **Decision D1 (§11).**
+
+### 3.2 Framework decision: hand-written loop, no acorn/LiteLLM
+
+Recorded to pre-empt re-litigation (ADR fodder, Phase 0). acorn (MIT,
+async, Pydantic I/O) demonstrably runs 1–2B models through tool loops,
+but: its forced structured `__finish__` termination makes plain-text
+answers a failure mode requiring salvage apparatus, whereas this spec
+terminates on "no tool calls" and treats streamed prose as success; it
+owns the loop where we need hooks it doesn't expose (per-tool
+permission intersection, mixed read/write batches, pending-action
+creation mid-loop, confirm-resumes-conversation, runtime plugin tool
+discovery, fingerprint loop detection, forced summary turn, per-step
+audit) — model_bench already reaches into acorn privates and
+monkeypatches LiteLLM; and a young framework (0.8 was a breaking
+async-first change) plus LiteLLM is heavy surface for self-hosting
+owners. LiteLLM likewise: one OpenAI-compatible httpx client is
+deliberately narrower. Revisit only if a must-have provider doesn't
+speak OpenAI-compatible. Adopting acorn would not shorten Phase 1.
 
 ## 4. Provider layer (BYO expert)
 
@@ -217,7 +268,28 @@ failure modes):
   accumulated tool calls the same way.
 - **Usage capture**: record provider `usage` (prompt/completion tokens)
   when present, for the daily budget and audit (§9); absence is not an
-  error.
+  error. Also record **TTFT, tokens/sec and LLM-call count per turn**
+  (ported from model_bench stats), aggregated across retries/steps:
+  `llm_calls > 1` is the visible cost of recovery and the key
+  tested-models signal. Our own client gets these natively (first-chunk
+  time, usage in stream) — no callback seam needed.
+- **Blank answers are failures** (ported): a schema-valid but empty
+  reply (reasoning ate the token budget) is treated as a failed turn
+  entering the recovery ladder (§5), never presented as success.
+- **Length-truncation diagnosis** (ported): if completion tokens hit
+  the max-output cap, rewrite the error in plain language ("cut off
+  mid-tool-call; raise max tokens or ask for smaller output"). Our own
+  output cap makes this more likely, not less — name it.
+- **Local-endpoint errors named plainly**: "model not loaded" and
+  connection-refused on loopback endpoints get specific, actionable
+  messages. The product does not manage the owner's model server (no
+  LM Studio load/unload integration); test-connection below is the
+  diagnostic surface.
+- **Per-model sampling/quirks profiles** (ported): the tested-models
+  list carries temperature/top_p/max_tokens/thinking quirks per model
+  (e.g. `reasoning_effort: "none"` as the only accepted disable value
+  on some servers), applied automatically when the configured model
+  matches. BYO-expert owners won't tune these themselves.
 - **Test-connection**: keep the old system's test-connection affordance
   from MVP — an admin-only check against the configured endpoint
   (`/models` or a 1-token completion) reporting reachability, auth and
@@ -311,6 +383,48 @@ cap is reached, do not dead-end with an error (old behaviour): make one
 state plainly what it could not complete, and ask for direction. Only if
 that call itself fails does the user get an error event.
 
+**Recovery ladder** (ported from model_bench, ordering matters):
+when a turn fails to finish cleanly — blank answer (§4), plain-text
+answer where a tool/structured result was expected, double-encoded
+JSON (`{"response": "..."}` as the field value, unwrapped and
+flagged), or iteration cap — **salvage before retrying**: reuse the
+model's last usable plain-text answer first (measured saving in
+model_bench: 6→3 LLM calls per turn on a non-compliant model), then at
+most **one hinted retry** with a concrete corrective hint appended,
+then last-resort salvage. Every recovery is flagged in the response,
+audit and UI badge — never silent. Error classification uses typed
+provider errors from our own client, not regex over exception text
+(model_bench's bench-grade approach, not ported). This sits alongside
+malformed-args self-repair (§4) and the forced summary turn above:
+salvage what exists, hint once, summarise honestly, error last.
+
+**Tool subsetting by intent** (adapted from model_bench auto-enable):
+offering all permitted tools every turn (~25 + plugins) is prompt
+bloat and wrong-tool risk on small models. Subset by page context and
+message intent, with a **false-negative-safe default** — ambiguous
+messages get all permitted read tools; missing a needed tool is the
+expensive failure. Write tools are offered only on explicit change
+intent (§6 review-only gate). Subsetting may defer to Phase 3 (§10).
+
+**Honesty guard** (ported): when a capability is unavailable — plugin
+disabled/unhealthy, permission missing, tools subsetted away — the
+system prompt carries a concrete good/bad example against claiming the
+action was done or the tool was used. Concrete examples over abstract
+prohibitions, throughout prompt design; likewise "never claim to have
+used a tool you did not call", minimal structured-output schemas
+(small models fail complex JSON), and history-before-question ordering
+in prompt assembly (recency bias: small models re-emit previous
+answers when the new message comes first).
+
+**Write-tool rationale** (adapted): write tools declare a required
+`rationale` argument — the model commits to why — rendered on the
+confirmation card (§6) alongside the server-rendered summary.
+
+**Forgiving code lookup** (adapted): exact-code lookups (SKU, customer,
+supplier codes) resolve case-insensitively and canonicalise in the
+result, extending auto-broaden's forgiveness — small models mangle
+case.
+
 **Link sanitising** (ported): models invent absolute URLs. Strip domains
 from markdown links in streamed text, keep only relative links to known
 app routes, and validate entity links against real routes/ids before
@@ -361,6 +475,20 @@ Carries DD-003 forward, fixing its known flaw (in-memory `pending.py`):
   further confirmation round. Rejection and expiry are fed back the same
   way. The assistant must never be left not knowing the outcome, and must
   not claim success before the confirm result exists.
+- **Diff-style summaries and supersede semantics** (ported from
+  model_bench staged writes): where a draft modifies existing state,
+  the card shows before/after values, not just the new state. If the
+  model stages the same entity draft again while one is pending, the
+  new pending **supersedes** the old (old marked `SUPERSEDED`, audited,
+  `replaced_previous` surfaced on the card) rather than silently
+  accumulating duplicates — distinct entities still pend independently
+  (multiple pendings above).
+- **Review-only intent gate** (adapted): analysis questions ("review
+  our margins", "what should we reorder?") must not stage drafts until
+  the user agrees. Enforced by tool-offering (write tools only on
+  explicit change intent, §5) plus a pending-creation check; the model
+  is instructed to propose and ask first. The policy is spec-level;
+  model_bench's regex intent detection is not ported as-is.
 - Draft-only is structural: write tools map only to create-draft use cases.
   Posting/approving stays in the normal UI with its existing approval
   thresholds/segregation (ADR-0029) untouched.
@@ -577,6 +705,14 @@ free/open by community norm.
   than silently losing it; tool results truncated for the prompt carry
   the same explicit marker with original size (chat_findings #8, still
   open in the old code) — never silent truncation.
+- **Stop button** (ported): cancels the turn server-side via the
+  cancellation registry (§3) — generation actually stops at the
+  provider, not just in the UI; client disconnect cancels the same
+  way. Essential on slow local models.
+- **Recovery visibility** (ported): salvaged/recovered answers carry a
+  badge; admin/debug shows the per-turn step trace (redacted args,
+  tool latencies, recovery events) and a stats line (TTFT, tok/s,
+  LLM-call count) — admin surface, not end-user UI clutter.
 - Confirmation cards support several pendings at once (§6), and the
   approvals inbox (§6.1) has its own list/detail UI for approvers;
   suggestion chips are per-page (ported), export-to-markdown kept
@@ -622,6 +758,23 @@ free/open by community norm.
   the business-rules section of the old schema summary. When the budget is
   exceeded, degrade by the pair-aware windowing/truncation markers of §8,
   never by silently dropping tool definitions or the confirmation rules.
+- **Reasoning content policy**: providers return reasoning deltas
+  under varying field names (`reasoning_content` vs `reasoning`);
+  with our own client this is stream parsing, no monkeypatching.
+  Default: **discard** — not displayed, not stored, not audited beyond
+  token counts. Displaying/storing thinking is a later explicit
+  decision (privacy + audit weight), not an accident of capture.
+- **Read-turn integrity assertion** (adapted from model_bench canary):
+  tests assert a read-only turn mutates nothing — no pending_action,
+  no entity change outside the confirmation path; optionally a runtime
+  audit check. Turns must never write.
+- **Eval runner as tested-models gate** (adapted from model_bench
+  compare harness, dev-only): scripted prompts with assertions (tool
+  called? draft staged? blank? salvaged? llm_calls? TTFT?) run
+  against OpenRouter/OpenCode/Ollama endpoints, same prompt across
+  models side by side with raw traces. A model joins the tested-models
+  list by passing this, not by anecdote. Lives outside the product;
+  replaces part of the conformance-harness build below.
 - **Conformance test harness**: cheap-model tool calling is messier than
   the happy path (the old code needed URL sanitising, loop dedupe,
   auto-broaden and history tool-context fixes in production). Ship
@@ -648,9 +801,10 @@ tests per house rule (every rule ID gets a test — assistant rules get an
 | Phase | Scope | Size |
 |---|---|---|
 | 0 | ADR on ADR-0002/Sema4 position (D7) + canonical-model rules (`AST-01…`), glossary refresh, old-loop port checklist from Appendix A | 1–2d |
-| 1 MVP | Provider client with resilience (§4: retry, mid-stream, malformed-args self-repair, no-arg, `[DONE]`-less) + config + capabilities + test-connection; engine loop with fingerprint dedupe/ABAB, forced summary turn, link sanitising, heartbeat, threadpool tool execution; restored read catalogue (§5) with auto-broaden + TTL cache; SSE chat endpoint; panel UI with per-page suggestions/validated page context; server-side conversations with pair-aware windowing; audit (no raw args in logs); rate limit; conformance harness (§9) | 10–14d |
-| 2 Writes | Pending actions (mixed batches, multiple pendings, enriched summaries, confirm-resumes-conversation) + confirmation UI; approvals-inbox surface on the same machinery (§6.1); draft PO + draft sales order tools; `run_report_query` tool over query-writer builder | 5–7d |
+| 1 MVP | Provider client with resilience (§4: retry, mid-stream, malformed-args self-repair, no-arg, `[DONE]`-less, blank-answer detection, length-truncation diagnosis, per-model profiles, TTFT/tok-s/LLM-call stats) + config + capabilities + test-connection; engine loop with fingerprint dedupe/ABAB, forced summary turn, recovery ladder (§5), link sanitising, heartbeat, threadpool tool execution, stop/cancel registry, step trace; restored read catalogue (§5) with auto-broaden + TTL cache; SSE chat endpoint; panel UI with Stop button, recovery badge, per-page suggestions/validated page context; server-side conversations with pair-aware windowing; audit (no raw args in logs); rate limit; conformance harness (§9). Tool subsetting may defer to Phase 3 | 10–14d (plan upper half: recovery/stats/cancel add ~1–2d but de-risk cheap-model conformance already budgeted) |
+| 2 Writes | Pending actions (mixed batches, multiple pendings, enriched + diff-style summaries, supersede semantics, review-only intent gate, write-tool rationale, confirm-resumes-conversation) + confirmation UI; approvals-inbox surface on the same machinery (§6.1); draft PO + draft sales order tools; `run_report_query` tool over query-writer builder | 5–7d (unchanged; additions ride on planned pending machinery) |
 | 3 Plugins | Manifest/loader/host (subprocess JSON protocol + HTTP openapi→tools plugins, never-break-chat discovery guard), install/approve UI, callback API + tokens, secrets, example plugins ×3, migrated RPA parse plugins ×2 (§7.7), approvals-inbox UI, author guide + template, provider UI override (D2) | 12–18d |
+| Dev-only | Eval/compare runner adapted from model_bench (§9): scripted assertions, tested-models admission gate; parallel to Phase 1, replaces part of harness build. Not a product phase | 2–3d |
 | 4 Registry | Index repo + browse/install-by-hash UI, upgrade diffs, signing (optional) | 5–8d |
 | Later | Async plugin jobs via worker, MCP exposure of tools, optional Sema4 Action Server adapter via HTTP plugin route, document Q&A, voice, per-user budgets | — |
 
@@ -735,3 +889,20 @@ priority:
 
 Also folded in: old-repo/Sema4 reality (§2.2), enriched confirmation
 summaries (§6), phase adjustments (§10).
+
+Second amendment (same date) after `model-bench-reuse.md`, a reuse
+analysis of `msbuk1/model_bench` (acorn + LiteLLM loop; Matt's recovery
+layers around it). Decisions D1–D7 unchanged. Folded in: recovery
+ladder, blank-answer detection, double-encoded JSON unwrap, hinted
+retry — all flagged, never silent (§3, §5); length-truncation
+plain-language diagnosis, per-model sampling/quirks profiles, named
+local-endpoint errors, TTFT/tok-s/LLM-call stats (§4); tool subsetting
+by intent, honesty guard, write-tool rationale, forgiving code lookup
+(§5); diff-style summaries, supersede semantics, review-only intent
+gate (§6); Stop/cancel, step trace, recovery badge (§3, §8);
+reasoning-content discard policy, read-turn integrity assertion,
+dev-only eval runner as tested-models gate (§9); Phase 1 upper-half
+planning + 2–3d dev-only eval runner (§10). Explicitly not taken, with
+reasons (§2.2, §3.2): acorn as loop, LiteLLM as provider layer,
+transcript history, global mutable state, regex error classification,
+undeclared deps, ungated writes, LM Studio admin integration.
