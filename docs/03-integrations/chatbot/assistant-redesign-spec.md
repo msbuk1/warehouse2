@@ -1,6 +1,6 @@
 # Warehouse² AI Assistant — Redesign Spec (BYO Expert + Community Plugins)
 
-Status: decisions D1-D7 recorded 2026-12-21; amended 2026-12-21 after comparison against the working assistant in the old repo (`msbuk1/warehouse`), reuse analysis of `msbuk1/model_bench`, and Matt's model-floor decision (no compare feature, no small models) — see Appendix A · Date: 2026-12-21 · Grounded in repo `msbuk1/warehouse2` @ `c9479f5` (2026-12-20)
+Status: decisions D1-D7 recorded 2026-12-21; amended 2026-12-21 after comparison against the working assistant in the old repo (`msbuk1/warehouse`), reuse analysis of `msbuk1/model_bench`, Matt's model-floor decision (no compare feature, no small models), and a detail expansion (diagrams, pseudocode, data model, API/SSE/error/config references, enumerated tests, research citations §2.3) — see Appendix A · Date: 2026-12-21 · Grounded in repo `msbuk1/warehouse2` @ `c9479f5` (2026-12-20)
 
 ## 1. Purpose and positioning
 
@@ -136,6 +136,25 @@ below (§3–§9); acorn and LiteLLM themselves are explicitly not adopted
   parse actions migrate as first-party RPA plugins (§7.7). Needs a new ADR
   either way (working rule 2).
 
+
+### 2.3 External research evidence (added 2026-12-21)
+
+Design choices below are not just house preference; each maps to published
+evidence. Citations are to the sources as reported; figures are as
+published by their authors.
+
+| Finding | Evidence | Where it lands in this spec |
+|---|---|---|
+| **Silent tool failures cause fabrication.** Across 1,024 unusable payloads, `status:error` produced 0.0% dishonesty vs 45.3% for `status:ok` carrying corrupted/stale/empty data; a mandatory `retrieval_status: OK/FAILED` flag cut dishonesty from 14.10% to 0.87%. None of 9 audited frameworks defined post-failure behaviour. | Synthesis of primary sources, aithosllc.com/blog/why-ai-agent-tool-calling-and-retry-loops-fail (2026) | §5.1 status-flag envelope on **every** tool result; §9.3 error taxonomy; conformance cases F-01…F-04 |
+| **Plausible-but-wrong payloads slip past self-checks.** Agents flagged 91.3% of explicit errors but only 58.8% of plausible wrong values; reasoning variants noticed *fewer* faults. | Same synthesis | Server-side validation/enrichment (§6), never rely on model self-check; structured errors fed back (§4) |
+| **Novelty/progress monitors stop loops cheaply.** Halted 48/48 held-out scripted loops, 87–99.8% fewer tokens. | Same synthesis (harness livelock study) | §5.3 novelty monitor alongside fingerprint/ABAB |
+| **Context compression causes loops.** DeLoop (Google, Oct 2026, arXiv:2610.19376): Qwen3-8B loop rate 29.0% full history → 57.3% under summarisation at 4k tokens, 64.7% at 2k; looping runs fail far more often (59.5% vs 33.4%). Loop defined as same canonicalised call + byte-identical observation repeated. | Chen & Singh, *DeLoop: Repeated Actions as Self-Supervision for Long-Horizon Agents* | §8 pair-aware windowing, no aggressive summarisation, last-50 retention (D5), explicit truncation markers; fingerprint definition in §5.3 |
+| **Every feedback path needs an explicit bound.** Static analysis of 6,549 agent repos found 68 confirmed infinite agentic loops across 47 projects (91.9% precision); unbounded paths amplify one request into cost exhaustion and repeated side effects. | Hou et al., *When Agents Do Not Stop*, arXiv:2607.01641 (2026) | §5.4 bounds table: iterations, recovery budget, retries, plugin timeout, pending TTL, rate limit — every loop in the system enumerated with its bound |
+| **Bounded, failure-aware recovery beats blind retry.** Self-healing orchestrator (monitor–detect–diagnose–recover–verify): 98.8% success vs 94.5% retry-only, 93.8% full replanning on 100 fault-injected tasks; verifier-guided recovery took silent failures to 0.0%. Largest gap at a single recovery attempt. | Babu & Agrawal, *Self-Healing Agentic Orchestrators* (2026) | §5.2 recovery ladder with per-turn recovery budget + verification step (§5.2.1) |
+| **Tool design discipline.** Few focused tools beat many overlapping; short responses; error messages that say what to do next; tool descriptions are read every request, so load/subset deliberately. | Anthropic, *Writing effective tools for agents* (Sep 2025); harness-engineering literature 2025–26 | §5 tool catalogue discipline, subsetting, actionable structured errors |
+| **MCP is the de facto tool-interop standard.** Major providers ship open harnesses; MCP is the common tool protocol. | Harness-engineering surveys (2026) | §7.3 MCP as a plugin transport option alongside subprocess JSON and HTTP/openapi |
+| **Harness, not prompt, is the reliability layer.** Agent = model + harness; permissioning, context management, recovery and observability live in runtime code. | Anthropic/OpenAI harness-engineering posts (2025–26) | Whole spec: hand-written loop (§3.2), permission intersection (§7.4), step trace/audit (§3, §9) |
+
 ## 3. Architecture overview
 
 New domain package `backend/app/domains/assistant/`, following existing
@@ -185,6 +204,64 @@ disconnect) propagates through the provider client and actually aborts
 generation — and billing — server-side. Per-turn **step trace** (tool
 calls, latencies, recovery events, redacted args) is recorded for the
 admin/debug trace view (§8).
+
+
+### 3.0 System architecture diagram
+
+```mermaid
+flowchart LR
+    subgraph Browser["Browser (React 19)"]
+        Panel["Assistant panel<br/>SSE client, confirmation cards,<br/>suggestion chips, Stop button"]
+        Admin["Admin screens<br/>provider, plugins, usage,<br/>approvals inbox"]
+    end
+    subgraph API["FastAPI app (single process)"]
+        Routes["assistant/routes.py<br/>chat SSE, conversations,<br/>pending, plugin admin"]
+        Engine["engine.py<br/>agent loop, loop detection,<br/>recovery ladder, budgets,<br/>cancellation registry"]
+        Tools["tools/ built-in registry<br/>permission-scoped handlers"]
+        Provider["provider.py<br/>OpenAI-compatible<br/>streaming httpx client"]
+        Host["plugins/host<br/>discovery guard, spawn,<br/>timeout, protocol"]
+        Callback["plugin callback API<br/>scoped token auth"]
+    end
+    subgraph External["External / out of process"]
+        LLM["BYO model endpoint<br/>OpenRouter / OpenCode /<br/>DeepSeek / Ollama"]
+        Sub["Plugin subprocess<br/>scrubbed env, JSON stdio"]
+        HttpP["HTTP plugin service<br/>openapi to tools"]
+        McpP["MCP plugin server<br/>stdio or HTTP"]
+    end
+    subgraph Data["PostgreSQL + worker"]
+        DB[("conversation, message,<br/>pending_action,<br/>plugin_install, audit")]
+        Worker["python -m app.worker<br/>expiry sweep, plugin venv<br/>install jobs, retention purge"]
+        Domains["Domain use-cases<br/>sales, purchasing, planning,<br/>inventory, reporting views"]
+    end
+    Panel -->|"POST /assistant/chat (SSE)"| Routes
+    Admin --> Routes
+    Routes --> Engine
+    Engine --> Provider --> LLM
+    Engine --> Tools --> Domains
+    Engine --> Host
+    Host --> Sub
+    Host --> HttpP
+    Host --> McpP
+    Sub -->|"callback: core read tools"| Callback
+    Callback --> Tools
+    Engine --> DB
+    Routes --> DB
+    Worker --> DB
+    Worker -.->|"venv install"| Host
+```
+
+Trust boundaries, explicitly:
+
+1. **Browser ↔ API**: session cookie + CSRF posture of the host app;
+   client supplies only message, conversation id, page reference (§8).
+2. **Engine ↔ provider**: prompts leave the box only to the configured
+   endpoint; key in header only, never in prompt/log (§9).
+3. **Host ↔ plugin**: process boundary; plugin gets declared secrets +
+   scoped token + callback URL, no DB credentials, no host env (§7.3).
+4. **Plugin ↔ callback API**: token scoped to approved scopes ∩ calling
+   user (§7.4); read tools only in v1.
+5. **Engine ↔ domains**: tools call the same use-cases as the UI (X-12);
+   writes only via pending-action confirmation (§6).
 
 ### 3.1 New runtime dependency
 
@@ -313,6 +390,80 @@ failure modes):
   tool-calling support, without exposing the key. This is a read-only
   diagnostic over the env config; it does not change D2 (env-only config
   for MVP, UI override in phase 3).
+
+
+#### 4.1 Configuration reference
+
+All settings follow house style (`WAREHOUSE2_` prefix, pydantic-settings,
+`SecretStr` for secrets). Env-only for MVP (D2); Phase 3 admin override
+covers only the rows marked †, env still wins.
+
+| Env var | Type / default | † | Meaning / validation |
+|---|---|---|---|
+| `WAREHOUSE2_ASSISTANT_ENABLED` | bool, `false` | | Master kill switch; also disables plugin execution |
+| `WAREHOUSE2_ASSISTANT_BASE_URL` | URL, unset | † | OpenAI-compatible base, e.g. `https://openrouter.ai/api/v1`; scheme must be http/https |
+| `WAREHOUSE2_ASSISTANT_API_KEY` | SecretStr, unset | † | Required if base URL is not loopback/private; never returned by API |
+| `WAREHOUSE2_ASSISTANT_MODEL` | str, unset | † | Required when enabled; matched against documented-models profiles |
+| `WAREHOUSE2_ASSISTANT_MAX_TOOL_ITERATIONS` | int, `8` | | Loop bound (§5.4); range 1–20 |
+| `WAREHOUSE2_ASSISTANT_REQUEST_TIMEOUT_SECONDS` | int, `120` | | Whole-turn wall clock; range 10–600 |
+| `WAREHOUSE2_ASSISTANT_PROVIDER_TIMEOUT_SECONDS` | int, `60` | | Per provider call (connect+stream idle) |
+| `WAREHOUSE2_ASSISTANT_RATE_LIMIT_PER_MINUTE` | int, `15` | | Per user, chat turns |
+| `WAREHOUSE2_ASSISTANT_DAILY_TOKEN_BUDGET` | int, `0` | | 0 = unlimited; summed from provider `usage` |
+| `WAREHOUSE2_ASSISTANT_MAX_OUTPUT_TOKENS` | int, `2048` | | Per provider call; truncation diagnosed (§4) |
+| `WAREHOUSE2_ASSISTANT_PENDING_TTL_MINUTES` | int, `30` | | Confirmation expiry (§6) |
+| `WAREHOUSE2_ASSISTANT_CONVERSATION_RETENTION` | int, `50` | | Conversations kept per user (D5); worker purges beyond |
+| `WAREHOUSE2_ASSISTANT_PLUGIN_ROOT` | path, `data/plugins` | | Mirrors `attachment_root` |
+| `WAREHOUSE2_ASSISTANT_PLUGIN_TIMEOUT_SECONDS` | int, `30` | | Per plugin invocation wall clock |
+| `WAREHOUSE2_ASSISTANT_PLUGIN_OUTPUT_CAP_BYTES` | int, `262144` | | Plugin stdout/result cap |
+| `WAREHOUSE2_ASSISTANT_TOOL_RESULT_CAP_BYTES` | int, `32768` | | Per tool result into prompt, explicit truncation marker |
+| `WAREHOUSE2_ASSISTANT_RECOVERY_BUDGET` | int, `2` | | Recovery actions per turn (§5.2.1); range 0–4 |
+| `WAREHOUSE2_ASSISTANT_HISTORY_TURN_WINDOW` | int, `20` | | Complete turns in prompt window, pair-aware (§8) |
+
+`is_configured` = enabled AND base_url AND model AND (api_key OR
+loopback/private base_url). Anything else → `NOT_CONFIGURED` everywhere,
+panel hidden.
+
+#### 4.2 Provider call pseudocode (retry, cancel, typed errors)
+
+```python
+async def stream_completion(req, cancel_token) -> AsyncIterator[ProviderEvent]:
+    attempt = 0
+    yielded_anything = False
+    while True:
+        attempt += 1
+        try:
+            async with httpx.AsyncClient(timeout=provider_timeout) as client:
+                async with client.stream("POST", f"{base}/chat/completions",
+                        json=req, headers=auth_header()) as resp:
+                    if resp.status_code in (429, 500, 502, 503) and attempt <= 3 \
+                            and not yielded_anything:
+                        await sleep(min(retry_after(resp), 10) * 2 ** (attempt - 1))
+                        continue
+                    resp.raise_for_status()          # typed ProviderHTTPError
+                    async for line in resp.aiter_lines():
+                        if cancel_token.cancelled:
+                            raise TurnCancelled()    # aborts generation/billing
+                        if line == "data: [DONE]":
+                            break
+                        chunk = parse_sse_data(line) # may be reasoning delta: discard (§9)
+                        for event in normalise(chunk):   # text | tool_fragment | usage
+                            yielded_anything = True
+                            yield event
+                    return                            # clean EOF without [DONE] is OK
+        except (httpx.TimeoutException, httpx.ConnectError) as e:
+            if attempt <= 3 and not yielded_anything:
+                await sleep(backoff(attempt)); continue
+            raise ProviderUnavailable(plain_language(e))   # named local-endpoint errors
+        except httpx.HTTPStatusError as e:
+            raise classify(e)   # 401/403 -> ProviderAuthError, 404 model -> ProviderModelError,
+                                # 400 -> ProviderRequestError; never regex over text
+    # mid-stream drop after yielded_anything: caller surfaces SSE error,
+    # already-shown text stands; NEVER replay (old-code bug)
+```
+
+Rules: retries only before first yield; `Retry-After` honoured, capped
+10s; cancellation checked per chunk and closes the HTTP stream;
+`usage`, TTFT (first chunk time) and finish reason recorded per call.
 
 Cost guardrails: per-request iteration cap, max output tokens, per-user rate
 limit (DB-backed or in-process token bucket keyed by user — single-process
@@ -445,6 +596,237 @@ from markdown links in streamed text, keep only relative links to known
 app routes, and validate entity links against real routes/ids before
 rendering them as links; anything else renders as plain text.
 
+
+### 5.1 Tool result envelope — explicit status flags (research-backed)
+
+Every tool result fed to the model — built-in, plugin, callback,
+`run_report_query` — is wrapped in one envelope. This is the single
+cheapest reliability measure in §2.3: models fabricate over silent
+failures and (mostly) don't over explicit ones.
+
+```json
+{
+  "retrieval_status": "OK",
+  "tool": "get_stock_levels",
+  "data": { "...": "..." },
+  "truncated": false,
+  "broadened": false,
+  "cached": false,
+  "warnings": []
+}
+```
+
+```json
+{
+  "retrieval_status": "FAILED",
+  "tool": "check_supplier_price",
+  "error": {
+    "code": "PLUGIN_TIMEOUT",
+    "message": "Supplier portal did not respond within 30s.",
+    "retryable": true,
+    "next_step": "Tell the user the price could not be checked; do not estimate it."
+  }
+}
+```
+
+Rules:
+
+- `retrieval_status` is mandatory and exactly `OK` or `FAILED`; partial
+  data is `OK` with `warnings` + `truncated`/`broadened` flags, never a
+  silent subset presented as complete.
+- Empty result ≠ failure: `OK` with empty `data` and a `warnings` note
+  ("no products matched") so the model can say so instead of inventing.
+- Errors carry `code` (taxonomy §9.3), plain-language `message`,
+  `retryable`, and `next_step` — what the model should do, per tool-design
+  guidance (§2.3). Unknown tool, permission denied, handler exception,
+  malformed args, plugin crash/timeout all become `FAILED` envelopes fed
+  back to the model; the turn does not die.
+- System prompt states the contract: *"If retrieval_status is FAILED,
+  say what failed and stop that line of enquiry. Never estimate,
+  interpolate or present remembered values as retrieved data."*
+- Envelope is constructed server-side; plugins return bare
+  `{result}`/`{error}` and the host wraps (§7.3) — a plugin cannot forge
+  `OK` over its own failure, and plugin output claiming success with
+  empty/garbage payload is validated against the tool's result schema
+  where declared, else `FAILED`/`PLUGIN_BAD_RESULT`.
+
+### 5.2 Recovery ladder, budget and verification
+
+#### 5.2.1 Per-turn recovery budget (research-backed)
+
+Recovery is a bounded runtime control problem (§2.3), not open-ended
+retrying. Each turn has a **recovery budget** (default 2,
+`WAREHOUSE2_ASSISTANT_RECOVERY_BUDGET`). Every recovery action spends
+from it: hinted retry, malformed-args self-repair round, salvage
+re-ask. Salvage that reuses existing text is free. Budget exhausted →
+forced summary turn → error event. The budget, spend and outcome are in
+the step trace and audit, so a model chronically exhausting it is
+visible evidence it is below the floor (§4).
+
+**Verification step**: before a recovered/salvaged answer is presented,
+the engine checks it does not claim tool use that didn't happen
+(tool names mentioned vs step trace), does not present figures absent
+from tool results in this turn where a data tool ran, and carries the
+recovery badge (§8). Verification failure spends budget and falls to
+the summary turn. This is the verifier-guided step that took silent
+failures to zero in the cited work; ours is deliberately cheap
+(deterministic checks, no second LLM judge in v1).
+
+### 5.3 Novelty/progress monitor (research-backed)
+
+Alongside fingerprint dedupe and ABAB detection: track the set of
+`(tool, args-fingerprint, result-hash)` seen this turn. A call whose
+result hash is byte-identical to an earlier result in the same turn
+added no information (DeLoop's loop definition, §2.3) — count it as a
+**no-progress step**. Two consecutive no-progress steps, or three in a
+turn, trigger the same path as a detected loop: stop tool execution,
+forced summary turn. Legitimate repeats are protected: a repeat after a
+write/pending state change, or with different args, produces a
+different result hash or fingerprint and is not counted; TTL-cache hits
+(§5) return `cached: true` and are excluded from no-progress counting
+only when the model was told the data is cached.
+
+### 5.4 Every feedback path is bounded
+
+Per the infinite-agentic-loops research (§2.3), enumerate every loop:
+
+| Feedback path | Bound | On bound hit |
+|---|---|---|
+| Tool-calling iterations | `MAX_TOOL_ITERATIONS` (8) | Forced summary turn |
+| Recovery actions | `RECOVERY_BUDGET` (2) | Forced summary → error |
+| Provider retries | 3, pre-yield only | Typed provider error |
+| Malformed-args self-repair | Counts as iteration + budget | Summary turn |
+| Loop/no-progress detection | 3-repeat / ABAB / §5.3 | Summary turn |
+| Plugin invocation | 30s wall clock, output cap | `FAILED` envelope |
+| Plugin discovery | Short timeout, never raises | Plugin omitted, unhealthy |
+| Pending confirmation | TTL 30 min, per-action | `EXPIRED`, fed back |
+| Confirmation-resumed loop | Same iteration cap, fresh budget | Summary turn |
+| Chat rate / token budget | 15/min, daily budget | 429 / budget error event |
+| Whole turn | `REQUEST_TIMEOUT_SECONDS` | Cancel + error event |
+| Approvals-inbox retry | Manual, per card, audited | Stays `FAILED` with reason |
+
+No other recursion exists: plugins cannot invoke the assistant, callback
+tools cannot call plugin tools, confirmation cannot auto-confirm.
+
+### 5.5 Agent loop pseudocode
+
+```python
+async def run_turn(actor, conversation, user_message, page_context, cancel):
+    tools = offer_tools(actor, page_context, user_message)   # permission ∩ subsetting (§5)
+    messages = assemble_prompt(actor, conversation, page_context)  # pair-aware window (§8)
+    messages.append(user(user_message))
+    state = TurnState(iterations=0, recovery_spent=0, seen=set(),
+                      fingerprints=[], no_progress=0, llm_calls=0)
+    while state.iterations < MAX_TOOL_ITERATIONS:
+        if cancel.cancelled: yield cancelled_event(); return
+        state.iterations += 1
+        text, tool_calls, finish = "", [], None
+        async for ev in stream_completion(request(messages, tools), cancel):
+            if ev is TextDelta:
+                text += ev.text
+                yield sse("token", sanitise_links_incremental(ev.text))
+            elif ev is ToolFragment:
+                accumulate(tool_calls, ev)        # by index/id, args concatenated
+            elif ev is Usage:
+                state.record_usage(ev)
+            finish = ev.finish_reason or finish
+        state.llm_calls += 1
+        if not tool_calls:
+            if is_blank(text):                    # reasoning ate budget (§4)
+                if recover(state, "blank_answer"):   # salvage -> hinted retry (§5.2)
+                    messages.append(hint("Your last reply was empty. Answer directly."))
+                    continue
+                break_to_summary()
+            yield sse("message_complete", verify(text, state))   # §5.2.1 checks + badge
+            persist_turn(...); return
+        messages.append(assistant_tool_calls(tool_calls))
+        batch = dedupe_batch(tool_calls)          # first occurrences win (§5)
+        for call in batch:
+            result = await dispatch(actor, call, state)   # §5.6; reads run, writes pend
+            messages.append(tool_result(call.id, envelope(result)))
+            yield sse(event_for(result))          # tool_result | confirmation_required
+            if is_no_progress(call, result, state): state.no_progress += 1
+        if loop_detected(state) or state.no_progress >= 2:
+            break_to_summary()
+    # iteration cap, loop, or budget exhausted:
+    yield from forced_summary(messages, state)    # tool_choice: none, honest summary
+    persist_turn(...)
+```
+
+`forced_summary` is one provider call with tools disabled; if it fails,
+the user gets a typed error event with what was already shown intact.
+Confirmation-resumed turns call this same `run_turn` with the outcome
+appended as a tool result (§6) — one loop implementation, no drift.
+
+### 5.6 Tool dispatch pseudocode
+
+```python
+async def dispatch(actor, call, state) -> ToolResult:
+    tool = registry.get(call.name)                # built-in or plugin_id.tool_name
+    if tool is None:
+        return failed(call, "UNKNOWN_TOOL", next_step="Use only listed tools.")
+    if not actor.has_all(tool.required_scopes):   # re-check at execution (§7.4)
+        return failed(call, "PERMISSION_DENIED",
+                      next_step="Tell the user they lack access; do not retry.")
+    try:
+        args = tool.args_model.model_validate_json(call.arguments or "{}")
+    except ValidationError as e:                  # incl. malformed JSON (§4)
+        state.spend_recovery()
+        return failed(call, "INVALID_ARGUMENTS", detail=e.errors(),
+                      next_step="Correct the arguments and call again once.")
+    if tool.write:
+        if not explicit_change_intent(state):     # review-only gate (§6)
+            return failed(call, "REVIEW_ONLY",
+                          next_step="Propose the draft and ask the user first.")
+        pending = create_pending(actor, tool, args)   # enriched summary, TTL, audit
+        return pending_result(pending)            # "awaiting confirmation", never executed
+    try:
+        data = await run_in_threadpool(tool.handler, actor, args)  # sync SQLAlchemy
+        return ok(call, cap_and_flag(data))       # size cap + truncated marker
+    except DomainError as e:
+        return failed(call, e.code, message=e.plain_language, retryable=False)
+    except Exception:
+        log_tool_failure(tool.name, args_hash(args), actor)   # no raw args (§9)
+        return failed(call, "TOOL_ERROR", retryable=True,
+                      next_step="Apologise and offer to try another way.")
+```
+
+Plugin tools dispatch through the host (§7.3) at the `handler` step;
+everything else — permission, envelope, audit, caps — is identical.
+
+### 5.7 Turn sequence diagram
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant Panel as React panel
+    participant API as assistant routes
+    participant Engine as engine.run_turn
+    participant LLM as Provider (BYO model)
+    participant Tools as Tool registry / plugin host
+    participant DB as PostgreSQL
+    User->>Panel: "What's below reorder point at Unit 2?"
+    Panel->>API: POST /assistant/chat {conversation_id, message, page}
+    API->>API: auth, assistant:use, rate limit, validate page entity
+    API->>Engine: run_turn(actor, conversation, message)
+    Engine->>DB: load history (pair-aware window), persist user message
+    loop iterations (max 8, recovery budget 2)
+        Engine->>LLM: chat/completions (tools, stream)
+        LLM-->>Engine: token deltas
+        Engine-->>Panel: SSE token events
+        LLM-->>Engine: tool call fragments
+        Engine->>Tools: dispatch (permission re-check, envelope)
+        Tools-->>Engine: retrieval_status OK/FAILED + data
+        Engine-->>Panel: SSE tool_result
+        Engine->>Engine: fingerprint / ABAB / novelty check
+    end
+    LLM-->>Engine: final text (no tool calls)
+    Engine->>Engine: verification checks (§5.2.1)
+    Engine->>DB: persist turn, audit, usage/stats
+    Engine-->>Panel: SSE message_complete + stats
+    Note over Panel,DB: Write tools pend instead of executing;<br/>confirm resumes this same loop (§6)
+```
+
 Glossary: adapt `docs/03-integrations/chatbot/WAREHOUSE_GLOSSARY.md` into
 the system prompt, updated to current vocabulary (status codes 10–99, WAC,
 FEFO/FIFO) — and fail loudly in tests if the glossary file is missing,
@@ -527,6 +909,52 @@ approve it — the approver need not be the originator, and both identities
 are audited. Draft-only still holds: approval creates the draft; posting
 stays in the normal UI. Plugin write tools (§7) may declare which surface
 they use; ingestion/RPA plugins (§7.7) default to the inbox.
+
+
+### 6.2 Pending-action state machine
+
+```mermaid
+stateDiagram-v2
+    [*] --> PENDING: write tool call validated<br/>(summary enriched, TTL set, audited)
+    PENDING --> SUPERSEDED: same entity re-staged<br/>(replaced_previous on new card)
+    PENDING --> EXECUTED: confirm (actor/approver,<br/>permission re-checked, idempotent)
+    PENDING --> REJECTED: reject press
+    PENDING --> EXPIRED: TTL passes (lazy + worker sweep)
+    PENDING --> FAILED: execution error<br/>(inbox surface: reason + manual retry)
+    FAILED --> PENDING: manual retry (inbox only, audited)
+    EXECUTED --> [*]
+    REJECTED --> [*]
+    EXPIRED --> [*]
+    SUPERSEDED --> [*]
+    note right of EXECUTED
+        Outcome appended to conversation;
+        engine resumes loop and narrates (§6)
+    end note
+```
+
+Invariants: terminal states never transition (except inbox `FAILED →
+PENDING` manual retry); double-confirm returns the original result
+(idempotency key = pending id); expiry and rejection are fed back to
+the model exactly like execution; no state is reachable by typed chat
+text — only the card press or inbox action.
+
+```python
+async def confirm_pending(actor, pending_id):
+    pending = load_for_update(pending_id)          # row lock
+    if pending.status == EXECUTED: return pending.result      # idempotent
+    assert pending.status == PENDING and not pending.expired()
+    assert actor.has_all(pending.tool.required_scopes)        # re-check (§7.4)
+    assert pending.surface == "inbox" or pending.actor_id == actor.id
+    try:
+        entity = execute_domain_use_case(pending)  # draft only, X-12 write path
+        pending.mark(EXECUTED, entity_id=entity.id)
+    except DomainError as e:
+        pending.mark(FAILED, reason=e.plain_language)
+    audit("assistant.pending_confirmed", pending, actor)
+    # resume conversation so the model knows and can chain (§6)
+    append_tool_outcome(pending.conversation, pending)
+    return stream(run_turn(actor, pending.conversation, resumed=True))
+```
 
 ## 7. Community plugins (hard requirement)
 
@@ -687,6 +1115,159 @@ free/open by community norm.
    runtime is required; an owner who already runs one can expose it as an
    HTTP plugin via the openapi→tools route above.
 
+
+### 7.8 Plugin lifecycle diagram
+
+```mermaid
+flowchart TD
+    A["Admin uploads zip / drops folder"] --> B["Manifest validation<br/>schema, slug, api_version,<br/>tool-name collisions, scopes exist"]
+    B -->|invalid| B1["Refused with reasons<br/>(admin-visible)"]
+    B -->|valid| C["Approval screen<br/>declared scopes, network hosts,<br/>secret names, write classification<br/>shown verbatim"]
+    C -->|reject| C1["Nothing installed"]
+    C -->|approve| D["plugin_install row<br/>manifest snapshot + hash,<br/>approved scopes, token (hashed)"]
+    D --> E["Worker job: venv from<br/>requirements.txt if present"]
+    E --> F["Register namespaced permissions<br/>plugin:&lt;id&gt;:&lt;action&gt; (D3)<br/>admin assigns to roles"]
+    F --> G["Enabled: discovery guard probes<br/>manifest / openapi / MCP list-tools"]
+    G -->|unhealthy| G1["Omitted from offered tools,<br/>marked unhealthy, chat proceeds"]
+    G -->|healthy| H["Tools offered as plugin_id.tool_name<br/>permission-intersected per actor"]
+    H --> I["Invocation (§7.9)<br/>subprocess / HTTP / MCP"]
+    I --> J{"Upgrade?"}
+    J -->|new scopes/network/secrets| C
+    J -->|no new declarations| D
+    H --> K["Disable: immediate, tools withdrawn"]
+    K --> L["Uninstall: files + token + secrets removed,<br/>permissions deregistered, audit kept"]
+```
+
+### 7.9 Invocation protocol and permission intersection
+
+```mermaid
+flowchart LR
+    A["Actor permissions<br/>(roles + grants)"] --> X{"∩"}
+    B["Plugin approved scopes<br/>(install approval)"] --> X
+    C["Tool required scopes<br/>(manifest)"] --> X
+    X --> D["Effective scopes for this call"]
+    D --> E["Offer tool to model?<br/>only if required ⊆ effective"]
+    D --> F["Callback token claims<br/>effective scopes, actor id,<br/>plugin id, expiry 5 min"]
+    F --> G["Core read tools via callback<br/>re-checked per call"]
+```
+
+A plugin can never exceed the intersection: not the approving admin's
+rights, not its declared scopes alone, and never the triggering user's.
+Location scope from `ActorContext` applies to callback tools exactly as
+to built-ins.
+
+Subprocess protocol (JSON lines over stdin/stdout, one invocation per
+process in MVP):
+
+```json
+// host -> plugin (stdin, one line)
+{"protocol": 1, "tool": "check_supplier_price",
+ "arguments": {"sku": "WDG-100", "supplier_code": "ACME"},
+ "actor": {"login": "matt", "permissions": ["catalog:product:view"]},
+ "context": {"conversation_id": "…", "page": {"route": "products", "id": "…"}},
+ "callback": {"url": "http://127.0.0.1:8000/api/v1/assistant/plugin-api",
+              "token": "<per-invocation, 5-min expiry>"}}
+// plugin -> host (stdout, one line; stderr = logs, capped, no secrets)
+{"result": {"price_gbp": "12.40", "in_stock": true, "checked_at": "…"}}
+// or
+{"error": {"code": "PORTAL_LOGIN_FAILED", "message": "…", "retryable": false}}
+```
+
+Host pseudocode:
+
+```python
+async def invoke_plugin(install, tool, args, actor):
+    env = scrubbed_env(install.declared_secrets)     # + token + callback URL only
+    proc = spawn(install.entrypoint, cwd=install.dir, env=env)
+    try:
+        out = await communicate(proc, request_json, timeout=PLUGIN_TIMEOUT)
+    except Timeout:
+        kill_process_group(proc)
+        return failed("PLUGIN_TIMEOUT", retryable=True)
+    if len(out) > OUTPUT_CAP: return failed("PLUGIN_OUTPUT_TOO_LARGE")
+    parsed = parse_single_json_line(out)             # garbage -> PLUGIN_BAD_RESULT
+    return wrap_envelope(parsed)                     # host owns retrieval_status (§5.1)
+```
+
+HTTP plugins: host calls the declared operation with the per-install
+token; response validated/capped, then wrapped identically. **MCP
+plugins** (§2.3): a plugin may instead declare an MCP server (stdio
+command or HTTP URL); host performs MCP `initialize` + `tools/list`
+under the discovery guard, maps tools to `plugin_id.tool_name` with the
+same manifest declarations (scopes, write classification — MCP tools
+are write-gated by default like HTTP actions), and invokes via
+`tools/call`. MCP is a transport, not a trust change: same approval,
+intersection, envelope, audit. Phase 3 if demand; manifest reserves
+`transport = "subprocess" | "http" | "mcp"` from day one so the
+contract doesn't break later.
+
+### 7.10 Annotated manifest (full example)
+
+```toml
+[plugin]
+id = "supplier-price-check"     # slug: [a-z0-9-], unique, immutable after install
+name = "Supplier Price Check"   # display name in admin + tool provenance
+version = "1.2.0"               # semver; upgrades diff declarations (§7.2)
+author = "Jane Distributor"     # shown on approval screen
+description = "Checks live prices on supplier portals."
+api_version = 1                 # integer contract version (§7.5); core supports current + previous
+transport = "subprocess"        # subprocess | http | mcp (§7.9)
+entrypoint = "python main.py"   # subprocess only; run in plugin dir + venv
+# openapi = "openapi.json"      # http only: bundled doc or declared URL
+# mcp_command = "python mcp_server.py"   # mcp only
+
+[[tools]]
+name = "check_supplier_price"   # offered to model as supplier-price-check.check_supplier_price
+description = "Look up current price and availability for a SKU at a supplier. Use when the user asks what a supplier charges now; not for historical PO costs."
+write = false                   # true -> pending-action gate (§6); HTTP/MCP default true
+surface = "chat"                # chat | inbox (§6.1); write tools only
+[tools.parameters]              # JSON Schema, validated + size-capped at install
+type = "object"
+required = ["sku", "supplier_code"]
+additionalProperties = false
+[tools.parameters.properties.sku]
+type = "string"
+description = "Our product code, e.g. WDG-100"
+[tools.parameters.properties.supplier_code]
+type = "string"
+description = "Supplier code as in Warehouse²"
+[tools.result]                  # optional result schema; host validates (§5.1)
+type = "object"
+required = ["price_gbp", "in_stock"]
+
+[permissions]
+scopes = ["catalog:product:view", "partners:supplier:view"]
+# ^ must exist in catalogue; also the ceiling for callback calls (§7.4)
+network = ["*.example-supplier.co.uk"]  # declared egress; approval surface (MVP)
+secrets = ["SUPPLIER_PORTAL_PASSWORD"]  # names only; admin enters values, encrypted
+```
+
+Validation at install: unknown scope, duplicate tool name within the
+plugin, oversized schema, non-semver version, `api_version` outside
+supported range, or a write tool without `surface` → refused with
+reasons. Tool descriptions are length-capped and shown on the approval
+screen — a description is prompt surface, so the admin reads what the
+model will read (prompt-injection via manifest is an install-time
+review item, §9).
+
+### 7.11 Example plugin walkthrough (supplier-price-check)
+
+1. Author writes `main.py`: reads one JSON line, calls callback
+   `search_products` to resolve the SKU (scoped token), logs into the
+   supplier portal with `SUPPLIER_PORTAL_PASSWORD` from env, scrapes
+   price/availability, prints one JSON result line.
+2. Admin uploads zip → approval screen shows scopes, network host,
+   secret name, tool description → approves → enters portal password
+   (FieldCipher-encrypted) → worker builds venv → health probe passes.
+3. Admin assigns `plugin:supplier-price-check:use` to the Buyers role.
+4. Buyer asks "what does Acme charge for WDG-100 now?" → tool offered
+   (buyer has scopes) → model calls it → host spawns subprocess with
+   scrubbed env → result wrapped `retrieval_status: OK` → model answers
+   with price + checked-at time. Portal down → `FAILED` envelope with
+   `next_step`, model says it couldn't check and does not estimate.
+5. Upgrade to 1.3.0 adding `network = ["api.acme.co.uk"]` → permission
+   diff re-approval required before the new version enables.
+
 ## 8. Frontend
 
 - Slide-out panel from the app shell (`components/layout/app-shell.tsx` /
@@ -741,7 +1322,32 @@ free/open by community norm.
 - Types from generated `schema.d.ts` as usual (`npm run gen:client`);
   SSE event types hand-typed in the feature (OpenAPI can't express them).
 
+### 8.1 SSE event catalogue
+
+`POST /assistant/chat` and confirm-resume return `text/event-stream`.
+Every event: `event: <name>` + `data: <json>`. Heartbeat every 15s
+during provider/tool/plugin waits.
+
+| Event | Payload | Meaning |
+|---|---|---|
+| `turn_started` | `{turn_id, conversation_id, model, cloud: bool}` | Stream open; UI shows model indicator |
+| `token` | `{text}` | Sanitised text delta, append |
+| `tool_call` | `{tool, label}` | Model invoked a tool; UI shows activity chip (no args) |
+| `tool_result` | `{tool, retrieval_status, summary}` | Tool finished; summary is server-rendered, not raw data |
+| `confirmation_required` | `{pending_id, tool, summary, diff?, rationale, expires_at, replaced_previous}` | Render approve/reject card (§6) |
+| `recovery` | `{kind: salvage\|hinted_retry\|summary_turn, detail}` | Recovery happened; badge the answer (§8) |
+| `heartbeat` | `{}` | Keep-alive; ignore |
+| `message_complete` | `{message_id, stats: {ttft_ms, tokens_per_sec, llm_calls, prompt_tokens, completion_tokens}}` | Turn done |
+| `error` | `{code, message, retryable}` | Typed failure (§9.3); shown text stands |
+| `cancelled` | `{}` | Stop/disconnect honoured server-side |
+
+Client rules: unknown events ignored (forward compatibility); stream
+close without `message_complete`/`error`/`cancelled` = connection
+failure UI state with retry of the *message*, never auto-resubmit of a
+write.
+
 ## 9. Security
+
 
 - **Prompt injection**: tool results and plugin output are data, never
   instructions — system prompt says so, results are fenced/structured JSON,
@@ -799,6 +1405,202 @@ free/open by community norm.
 - **SSRF**: provider base URL and plugin callback are admin-controlled;
   validate URL scheme, warn on private-network endpoints in admin UI
   (Ollama legitimately lives there — warn, don't block).
+
+
+### 9.1 Data model
+
+New tables in `domains/assistant/models.py`, Alembic migration, UUID PKs
+and timestamp mixin per house style. Money/quantities never stored here
+except inside args/summary JSON as strings.
+
+**`assistant_conversation`**
+| Field | Type | Notes |
+|---|---|---|
+| `id` | UUID PK | |
+| `user_id` | FK user | Owner; all access owner-scoped |
+| `title` | str(120) | Derived from first user message, editable |
+| `created_at` / `updated_at` | timestamptz | Retention: last 50 per user (D5) |
+| `model_snapshot` | str | Model in use at creation, for provenance |
+
+**`assistant_message`**
+| Field | Type | Notes |
+|---|---|---|
+| `id` | UUID PK | |
+| `conversation_id` | FK, cascade delete | Hard delete with conversation (§8) |
+| `role` | enum `user/assistant/tool/system` | Tool pairs kept together (§8) |
+| `content` | text | Assistant/user text; tool content = envelope JSON |
+| `tool_calls` | JSONB null | Assistant tool-call array as sent |
+| `tool_call_id` | str null | Pairs tool result to its call |
+| `turn_id` | UUID | Groups one user turn incl. resumed segments |
+| `stats` | JSONB null | TTFT, tok/s, llm_calls, usage (§4) |
+| `recovery` | JSONB null | Recovery events for badge/trace |
+| `created_at` | timestamptz | Ordering key with `id` tiebreak |
+
+**`assistant_pending_action`**
+| Field | Type | Notes |
+|---|---|---|
+| `id` | UUID PK | Also the idempotency key |
+| `conversation_id` / `message_id` | FK null | Null for inbox-originated |
+| `actor_id` | FK user | Originator |
+| `approver_id` | FK user null | Who confirmed/rejected (may differ, §6.1) |
+| `tool_name` | str | Built-in or `plugin_id.tool_name` |
+| `plugin_install_id` | FK null | Provenance for plugin writes |
+| `args` | JSONB | Validated args; Decimal as string |
+| `summary` | text | Server-rendered, enriched, diff where applicable |
+| `rationale` | text null | Model's stated why (§5) |
+| `surface` | enum `chat/inbox` | §6 vs §6.1 |
+| `status` | enum | `PENDING/EXECUTED/REJECTED/EXPIRED/SUPERSEDED/FAILED` (§6.2) |
+| `entity_type` / `entity_id` | str/UUID null | Created draft on execution |
+| `failure_reason` | text null | Plain language, inbox retry surface |
+| `superseded_by_id` | FK self null | Supersede chain (§6) |
+| `expires_at` | timestamptz | TTL; lazy + worker sweep |
+| `created_at` / `decided_at` | timestamptz | |
+
+**`assistant_plugin_install`**
+| Field | Type | Notes |
+|---|---|---|
+| `id` | UUID PK | |
+| `plugin_id` | str unique | Manifest slug, immutable |
+| `version` | str | Semver installed |
+| `manifest` | JSONB | Snapshot as approved |
+| `manifest_hash` | str | Hash of package; registry verification (§7.6) |
+| `approved_scopes` / `approved_network` | JSONB | As approved, diffed on upgrade |
+| `enabled` / `health` / `health_detail` | bool/enum/text | Discovery guard state (§7.3) |
+| `token_hash` | str | Per-install token, hashed at rest |
+| `installed_by` / `installed_at` | FK/timestamptz | |
+
+**`assistant_plugin_secret`** — `plugin_install_id`, `name`,
+`value_encrypted` (FieldCipher), unique per install+name; values never
+returned by API.
+
+**Audit**: reuse platform `AuditService` (no parallel table) with
+actions `assistant.turn`, `assistant.tool_call`,
+`assistant.pending_created/confirmed/rejected/expired/superseded`,
+`assistant.plugin_installed/approved/enabled/disabled/uninstalled/
+invoked`, `assistant.provider_config_changed`,
+`assistant.test_connection`. Args recorded as hash + tool name, never
+raw (§9). Step trace (§3) is derived from message/stats/recovery rows
+plus audit, not a separate store.
+
+### 9.2 API endpoints
+
+All under `/api/v1`, session cookie, deny-by-default permissions.
+
+| Method & path | Permission | Request → Response |
+|---|---|---|
+| `GET /assistant/capabilities` | `assistant:use` | → `{configured, cloud_model, model, plugins_enabled}` |
+| `POST /assistant/chat` | `assistant:use` | `{conversation_id?, message, page?}` → SSE (§8.1) |
+| `POST /assistant/chat/{turn_id}/cancel` | `assistant:use` | → `{cancelled: true}` |
+| `GET /assistant/conversations` | `assistant:use` | → `[{id, title, updated_at}]` (own, last 50) |
+| `GET /assistant/conversations/{id}` | `assistant:use` | → `{id, title, messages[]}` owner only |
+| `DELETE /assistant/conversations/{id}` | `assistant:use` | → 204; audit remains |
+| `POST /assistant/pending/{id}/confirm` | `assistant:use` + tool scope | → SSE resumed turn (§6) |
+| `POST /assistant/pending/{id}/reject` | `assistant:use` + tool scope | → SSE resumed turn |
+| `GET /assistant/inbox` | tool scopes (filtered) | → pending inbox cards visible to actor |
+| `POST /assistant/inbox/{id}/approve` / `/reject` / `/retry` | tool scope | → `{status, entity_id?}` |
+| `GET /assistant/admin/provider` | `assistant:admin` | → config view, key masked, source env/db |
+| `PUT /assistant/admin/provider` | `assistant:admin` + re-auth | Phase 3 override (D2) |
+| `POST /assistant/admin/test-connection` | `assistant:admin` | → `{reachable, auth_ok, tool_calling, detail}` |
+| `GET /assistant/admin/plugins` | `assistant:plugins:view` | → installs + health |
+| `POST /assistant/admin/plugins/install` | `assistant:plugins:manage` + re-auth | multipart zip → manifest + approval payload |
+| `POST /assistant/admin/plugins/{id}/approve` | manage + re-auth | `{secrets: {name: value}}` → install enabled |
+| `POST /assistant/admin/plugins/{id}/enable` / `/disable` | manage | → install state |
+| `DELETE /assistant/admin/plugins/{id}` | manage + re-auth | → 204; audit kept |
+| `POST /assistant/plugin-api/tools/{name}` | per-invocation token | `{arguments}` → envelope (§5.1); read tools only |
+
+Errors use the house error shape with codes from §9.3; `NOT_CONFIGURED`
+mirrors the query-writer pattern.
+
+### 9.3 Error taxonomy
+
+| Code | Layer | Retryable | User-facing message (plain language) |
+|---|---|---|---|
+| `NOT_CONFIGURED` | config | no | "The assistant isn't set up yet. An admin can configure it in Settings." |
+| `PROVIDER_UNREACHABLE` | provider | yes | "Can't reach the model service. Check it's running / your connection." |
+| `PROVIDER_AUTH` | provider | no | "The model service rejected the API key." (admin detail in audit) |
+| `PROVIDER_MODEL_NOT_FOUND` | provider | no | "That model isn't available on the configured service." |
+| `PROVIDER_RATE_LIMITED` | provider | yes | "The model service is busy; try again in a moment." |
+| `PROVIDER_STREAM_DROPPED` | provider | yes | "The reply was cut off. What's shown above is what arrived." |
+| `OUTPUT_TRUNCATED` | provider | yes | "The reply hit the length limit mid-answer; ask for a smaller answer." |
+| `BLANK_ANSWER` | engine | yes | Recovered silently-flagged (§5.2); only shown if recovery fails |
+| `LOOP_DETECTED` | engine | no | Summary turn explains; no raw error shown |
+| `RECOVERY_EXHAUSTED` | engine | yes | "I couldn't complete that reliably. Try rephrasing." |
+| `TURN_TIMEOUT` / `TURN_CANCELLED` | engine | yes/no | "That took too long and was stopped." / silent |
+| `RATE_LIMITED` / `BUDGET_EXHAUSTED` | engine | yes | "Too many requests just now." / "Daily AI budget reached." |
+| `UNKNOWN_TOOL` / `INVALID_ARGUMENTS` | dispatch | model-repair | Fed to model (§5.6); user sees only if unrecovered |
+| `PERMISSION_DENIED` | dispatch | no | Model told to say access is lacking |
+| `REVIEW_ONLY` | dispatch | no | Model proposes and asks first (§6) |
+| `TOOL_ERROR` | tool | yes | "That lookup failed; I can try another way." |
+| `PLUGIN_TIMEOUT` / `PLUGIN_CRASHED` / `PLUGIN_BAD_RESULT` / `PLUGIN_OUTPUT_TOO_LARGE` / `PLUGIN_UNHEALTHY` | plugin | varies | "The {plugin} add-on didn't respond / returned something unusable." |
+| `PENDING_EXPIRED` / `PENDING_SUPERSEDED` | confirmation | no | Card state + fed back to model |
+| `CONFIRM_FORBIDDEN` | confirmation | no | "Only {originator/approver role} can approve this." |
+
+Every code: audit event with actor/tool/args-hash; no raw args, prompts
+or provider bodies in logs (§9).
+
+### 9.4 Testing strategy (enumerated)
+
+House rule: every `AST-` rule ID gets a test. Recorded-stream fixtures
+(fake provider replaying SSE) drive engine tests; no live model in CI.
+
+**Provider conformance (P)**: P-01 clean stream + tool call; P-02
+`[DONE]`-less EOF; P-03 malformed tool-args JSON → self-repair round;
+P-04 no-arg tool fires; P-05 429 + `Retry-After` honoured, capped;
+P-06 503 pre-yield retry succeeds; P-07 mid-stream drop after text →
+no replay, error event, text stands; P-08 blank answer → recovery;
+P-09 length truncation → plain-language diagnosis; P-10 reasoning
+deltas discarded, not stored; P-11 usage absent → stats still recorded;
+P-12 cancel mid-stream closes provider connection; P-13 keyless
+loopback config works, keyless remote refused.
+
+**Loop detection (L)**: L-01 batch duplicates deduped, turn continues;
+L-02 three identical consecutive → summary turn; L-03 ABAB → summary;
+L-04 legitimate repeat after state change not flagged; L-05 identical
+result hash twice → no-progress path (§5.3); L-06 cached result not
+counted as no-progress; L-07 iteration cap → summary, not error;
+L-08 summary call itself fails → typed error, shown text intact.
+
+**Recovery (R)**: R-01 salvage plain-text before retry (llm_calls
+asserted); R-02 one hinted retry then stop; R-03 double-encoded JSON
+unwrapped + flagged; R-04 budget exhaustion → summary; R-05 recovered
+answer claiming unused tool → verification blocks, badge/summary path;
+R-06 every recovery audited + badge present.
+
+**Status envelope / fault injection (F)**: F-01 tool raises →
+`FAILED` envelope, model informed, turn survives; F-02 empty result →
+`OK` + warning, no fabrication prompt path; F-03 plugin timeout/crash/
+garbage/oversized → respective codes; F-04 plugin returns success-shaped
+empty payload → schema validation → `PLUGIN_BAD_RESULT`; F-05 unknown
+tool + permission-denied tool → envelopes, no execution; F-06 oversized
+`limit` clamped, result capped with `truncated: true`; F-07 invented
+links sanitised; F-08 prompt-injection text in tool result does not
+create pending action without confirmation.
+
+**Confirmation (C)**: C-01 mixed batch reads run, writes pend; C-02
+multiple pendings independent; C-03 confirm executes draft only,
+idempotent double-confirm; C-04 reject/expiry fed back, model narrates;
+C-05 confirm resumes and chains second confirmation; C-06 supersede
+same entity, distinct entities unaffected; C-07 review-only question
+stages nothing; C-08 typed "yes" confirms nothing; C-09 inbox approver
+≠ originator, both audited; C-10 permission revoked between pend and
+confirm → `CONFIRM_FORBIDDEN`.
+
+**Plugins (PL)**: PL-01 manifest validation refusals (unknown scope,
+bad api_version, oversized schema); PL-02 approval diff on upgrade with
+new network host requires re-approval; PL-03 intersection: plugin
+cannot exceed actor, callback re-checks; PL-04 scrubbed env (no DB
+creds, only declared secrets); PL-05 discovery failure → omitted,
+chat works; PL-06 HTTP action write-gated by default; PL-07 MCP
+tools/list mapping + write-gating (when transport lands); PL-08
+disable immediate, uninstall keeps audit, permissions deregistered;
+PL-09 namespaced permissions registered/assignable (D3).
+
+**History/security (H)**: H-01 pair-aware windowing never orphans tool
+messages; H-02 truncation markers present; H-03 client-fabricated
+history ignored; H-04 page entity not visible to actor omitted;
+H-05 read-only turn mutates nothing (integrity assertion); H-06 no raw
+args/prompts in logs (log capture assertion); H-07 retention purge
+keeps last 50, audit survives; H-08 kill switch disables chat + plugins.
 
 ## 10. Phased plan and rough sizing
 
@@ -926,3 +1728,20 @@ recommended; local Ollama only with a model in the recommended
 capability class. Recovery ladder retained as belt-and-braces, not
 life support for weak models; wording implying tuning for tiny models
 adjusted (§2.2, §3.2, §5). D1–D7 otherwise unchanged.
+
+Fourth amendment (same date), detail expansion at Matt's request ("as
+detailed as possible with what we know, diagrams pseudo code logic if
+needed"). No decision changed; D1–D7, model floor, no-compare and phase
+estimates preserved. Added: external research evidence table (§2.3 —
+status-flag dishonesty findings, DeLoop context-compression loops,
+infinite-agentic-loops bounds, self-healing recovery budgets, tool-design
+discipline, MCP); system architecture diagram + trust boundaries (§3.0);
+configuration reference and provider pseudocode (§4.1–4.2); tool-result
+status-flag envelope (§5.1), recovery budget + verification (§5.2.1),
+novelty monitor (§5.3), bounds table (§5.4), agent-loop and dispatch
+pseudocode (§5.5–5.6), turn sequence diagram (§5.7); pending-action
+state machine + confirm pseudocode (§6.2); plugin lifecycle and
+permission-intersection diagrams, invocation protocol, MCP transport,
+annotated manifest, example walkthrough (§7.8–7.11); SSE event
+catalogue (§8.1); data model, API endpoints, error taxonomy and
+enumerated testing strategy (§9.1–9.4).
