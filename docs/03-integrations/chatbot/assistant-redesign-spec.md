@@ -1,13 +1,15 @@
 # Warehouse² AI Assistant — Redesign Spec (BYO Expert + Community Plugins)
 
-Status: decisions D1-D7 recorded 2026-12-21; amended 2026-12-21 after comparison against the working assistant in the old repo (`msbuk1/warehouse`) and reuse analysis of `msbuk1/model_bench` — see Appendix A · Date: 2026-12-21 · Grounded in repo `msbuk1/warehouse2` @ `c9479f5` (2026-12-20)
+Status: decisions D1-D7 recorded 2026-12-21; amended 2026-12-21 after comparison against the working assistant in the old repo (`msbuk1/warehouse`), reuse analysis of `msbuk1/model_bench`, and Matt's model-floor decision (no compare feature, no small models) — see Appendix A · Date: 2026-12-21 · Grounded in repo `msbuk1/warehouse2` @ `c9479f5` (2026-12-20)
 
 ## 1. Purpose and positioning
 
 "Bring your own expert": an assistant inside Warehouse² that answers questions
 over the live ledger and drafts actions, powered by a model the **owner**
-chooses and pays for (or runs free locally) — cheap OpenAI-compatible cloud
-APIs (DeepSeek, MiMo, GLM, OpenRouter) or a local Ollama box. No bundled
+chooses and pays for — a capable, cheap OpenAI-compatible model such as
+DeepSeek V4.1 Flash or Muse Ember 1.1 via OpenCode/OpenRouter (§4 model
+floor). Local Ollama is supported only with a model in that capability
+class; small local models are explicitly not recommended. No bundled
 frontier-model subscription, no per-seat AI fee, and business data leaves the
 box only if the owner configures a cloud endpoint.
 
@@ -80,14 +82,17 @@ them as greenfield.
 **model_bench reality (amendment, 2026-12-21).** `msbuk1/model_bench`
 was read for its chat loop. The loop itself is the acorn framework over
 LiteLLM (forced structured `__finish__` termination); what makes it feel
-far better is the machinery around it, tuned by benchmarking 1–2B local
-models: a recovery ladder (salvage plain-text answers before retrying —
+far better is the machinery around it, tuned by benchmarking small local
+models (a class this spec does not recommend running — §4 — but whose
+failure modes make good belt-and-braces): a recovery ladder (salvage plain-text answers before retrying —
 measured 6→3 LLM calls — blank-answer detection, one hinted retry,
 length-truncation diagnosis, double-encoded JSON unwrap), staged writes
 with diff previews and supersede semantics, a review-only staging
 policy, tool auto-enable heuristics, TTFT/tokens-per-second/LLM-call
 stats, reasoning capture, stop/cancel, an integrity canary, per-model
-sampling profiles, and an A/B compare harness. Those layers are ported
+sampling profiles, and an A/B compare harness (the compare harness itself
+is not ported — Matt, 2026-12-21: "we won't need the compare feature").
+The other layers are ported
 below (§3–§9); acorn and LiteLLM themselves are explicitly not adopted
 (§3.2). Provenance: `model-bench-reuse.md` (2026-12-21).
 
@@ -192,8 +197,8 @@ JSON manifest. **Decision D1 (§11).**
 ### 3.2 Framework decision: hand-written loop, no acorn/LiteLLM
 
 Recorded to pre-empt re-litigation (ADR fodder, Phase 0). acorn (MIT,
-async, Pydantic I/O) demonstrably runs 1–2B models through tool loops,
-but: its forced structured `__finish__` termination makes plain-text
+async, Pydantic I/O) demonstrably runs small models through tool loops,
+but small models are below this spec's capability floor (§4) anyway, and: its forced structured `__finish__` termination makes plain-text
 answers a failure mode requiring salvage apparatus, whereas this spec
 terminates on "no tool calls" and treats streamed prose as success; it
 owns the loop where we need hooks it doesn't expose (per-tool
@@ -213,6 +218,18 @@ One client speaking `POST {base_url}/chat/completions` with `tools`,
 `tool_choice: auto`, streaming. That covers OpenRouter, DeepSeek, MiMo, GLM,
 OpenAI, and Ollama (`http://localhost:11434/v1`, key optional) — Ollama's
 OpenAI-compatible endpoint supports tool calling for capable models.
+
+**Model floor (Matt, 2026-12-21).** Small models should not be used: a
+model that needs salvage machinery to answer is the wrong model for a
+distributor's assistant. Recommended: **DeepSeek V4.1 Flash** or **Muse
+Ember 1.1** via OpenCode/OpenRouter — cheap, fast, reliable at tool
+calling. Setup docs cover OpenRouter and OpenCode first (D6). Local
+Ollama only with a model in the same capability class; 1–2B-class local
+models are explicitly not recommended and not a design target. The
+recovery ladder (§5) stays as belt-and-braces for occasional
+non-compliance from a capable model, not as life support for a weak one.
+Docs ship a short **documented-models list** (the recommended models,
+with per-model profiles below) rather than promising any model works.
 
 Config follows the house style — env-first, feature off by default:
 
@@ -270,8 +287,8 @@ failure modes):
   when present, for the daily budget and audit (§9); absence is not an
   error. Also record **TTFT, tokens/sec and LLM-call count per turn**
   (ported from model_bench stats), aggregated across retries/steps:
-  `llm_calls > 1` is the visible cost of recovery and the key
-  tested-models signal. Our own client gets these natively (first-chunk
+  `llm_calls > 1` is the visible cost of recovery — a model needing it
+  often is below the floor (§4). Our own client gets these natively (first-chunk
   time, usage in stream) — no callback seam needed.
 - **Blank answers are failures** (ported): a schema-valid but empty
   reply (reasoning ate the token budget) is treated as a failed turn
@@ -285,7 +302,7 @@ failure modes):
   messages. The product does not manage the owner's model server (no
   LM Studio load/unload integration); test-connection below is the
   diagnostic surface.
-- **Per-model sampling/quirks profiles** (ported): the tested-models
+- **Per-model sampling/quirks profiles** (ported): the documented-models
   list carries temperature/top_p/max_tokens/thinking quirks per model
   (e.g. `reasoning_effort: "none"` as the only accepted disable value
   on some servers), applied automatically when the configured model
@@ -300,14 +317,13 @@ failure modes):
 Cost guardrails: per-request iteration cap, max output tokens, per-user rate
 limit (DB-backed or in-process token bucket keyed by user — single-process
 API assumption documented), optional daily token budget using provider
-`usage` in responses, surfaced in admin UI. Cheap-model reality: tool
-calling quality varies; ship a tested-models list in docs (2–3 cheap cloud +
-1–2 local) rather than promising any model works.
+`usage` in responses, surfaced in admin UI. Tool-calling quality varies below the floor; the documented-models list
+above is the supported set, not a promise that any model works.
 
 Data-egress honesty: admin settings screen states plainly where prompts go
 (endpoint host), and the panel shows a small "cloud model" / "local model"
-indicator. Local Ollama = nothing leaves the box; say so, it's a selling
-point.
+indicator. Local Ollama (capable model, per floor) = nothing leaves the
+box; say so, it's a selling point.
 
 ## 5. Built-in tools
 
@@ -400,7 +416,7 @@ salvage what exists, hint once, summarise honestly, error last.
 
 **Tool subsetting by intent** (adapted from model_bench auto-enable):
 offering all permitted tools every turn (~25 + plugins) is prompt
-bloat and wrong-tool risk on small models. Subset by page context and
+bloat and wrong-tool risk even on capable cheap models. Subset by page context and
 message intent, with a **false-negative-safe default** — ambiguous
 messages get all permitted read tools; missing a needed tool is the
 expensive failure. Write tools are offered only on explicit change
@@ -412,9 +428,9 @@ system prompt carries a concrete good/bad example against claiming the
 action was done or the tool was used. Concrete examples over abstract
 prohibitions, throughout prompt design; likewise "never claim to have
 used a tool you did not call", minimal structured-output schemas
-(small models fail complex JSON), and history-before-question ordering
-in prompt assembly (recency bias: small models re-emit previous
-answers when the new message comes first).
+(cheap models fail complex JSON), and history-before-question ordering
+in prompt assembly (recency bias: models re-emit previous answers when
+the new message comes first).
 
 **Write-tool rationale** (adapted): write tools declare a required
 `rationale` argument — the model commits to why — rendered on the
@@ -422,8 +438,7 @@ confirmation card (§6) alongside the server-rendered summary.
 
 **Forgiving code lookup** (adapted): exact-code lookups (SKU, customer,
 supplier codes) resolve case-insensitively and canonicalise in the
-result, extending auto-broaden's forgiveness — small models mangle
-case.
+result, extending auto-broaden's forgiveness — models mangle case.
 
 **Link sanitising** (ported): models invent absolute URLs. Strip domains
 from markdown links in streamed text, keep only relative links to known
@@ -768,23 +783,16 @@ free/open by community norm.
   tests assert a read-only turn mutates nothing — no pending_action,
   no entity change outside the confirmation path; optionally a runtime
   audit check. Turns must never write.
-- **Eval runner as tested-models gate** (adapted from model_bench
-  compare harness, dev-only): scripted prompts with assertions (tool
-  called? draft staged? blank? salvaged? llm_calls? TTFT?) run
-  against OpenRouter/OpenCode/Ollama endpoints, same prompt across
-  models side by side with raw traces. A model joins the tested-models
-  list by passing this, not by anecdote. Lives outside the product;
-  replaces part of the conformance-harness build below.
-- **Conformance test harness**: cheap-model tool calling is messier than
+- **Conformance test harness**: tool calling is messier than
   the happy path (the old code needed URL sanitising, loop dedupe,
   auto-broaden and history tool-context fixes in production). Ship
   recorded-stream fixtures and tests for malformed tool-args JSON,
   no-arg calls, `[DONE]`-less streams, mid-stream drops after partial
   text, 429 with `Retry-After`, duplicate/ABAB tool batches, mixed
   read/write batches, invented links, oversized `limit`/results, and
-  orphaned-history windowing. A model joins the tested-models list (§4)
-  by passing the harness against a live or recorded endpoint, not by
-  anecdote.
+  orphaned-history windowing. (No compare/eval runner and no
+  tested-models admission gate — Matt, 2026-12-21; the documented-models
+  list in §4 is maintained by hand.)
 - **Abuse/cost**: rate limit, iteration cap, timeouts, output caps, daily
   budget, kill switch (`WAREHOUSE2_ASSISTANT_ENABLED=false` or admin
   toggle) that also disables plugin execution.
@@ -801,15 +809,14 @@ tests per house rule (every rule ID gets a test — assistant rules get an
 | Phase | Scope | Size |
 |---|---|---|
 | 0 | ADR on ADR-0002/Sema4 position (D7) + canonical-model rules (`AST-01…`), glossary refresh, old-loop port checklist from Appendix A | 1–2d |
-| 1 MVP | Provider client with resilience (§4: retry, mid-stream, malformed-args self-repair, no-arg, `[DONE]`-less, blank-answer detection, length-truncation diagnosis, per-model profiles, TTFT/tok-s/LLM-call stats) + config + capabilities + test-connection; engine loop with fingerprint dedupe/ABAB, forced summary turn, recovery ladder (§5), link sanitising, heartbeat, threadpool tool execution, stop/cancel registry, step trace; restored read catalogue (§5) with auto-broaden + TTL cache; SSE chat endpoint; panel UI with Stop button, recovery badge, per-page suggestions/validated page context; server-side conversations with pair-aware windowing; audit (no raw args in logs); rate limit; conformance harness (§9). Tool subsetting may defer to Phase 3 | 10–14d (plan upper half: recovery/stats/cancel add ~1–2d but de-risk cheap-model conformance already budgeted) |
+| 1 MVP | Provider client with resilience (§4: retry, mid-stream, malformed-args self-repair, no-arg, `[DONE]`-less, blank-answer detection, length-truncation diagnosis, per-model profiles, TTFT/tok-s/LLM-call stats) + config + capabilities + test-connection; engine loop with fingerprint dedupe/ABAB, forced summary turn, recovery ladder (§5), link sanitising, heartbeat, threadpool tool execution, stop/cancel registry, step trace; restored read catalogue (§5) with auto-broaden + TTL cache; SSE chat endpoint; panel UI with Stop button, recovery badge, per-page suggestions/validated page context; server-side conversations with pair-aware windowing; audit (no raw args in logs); rate limit; conformance harness (§9). Tool subsetting may defer to Phase 3 | 10–14d (plan upper half: recovery/stats/cancel add ~1–2d but de-risk provider conformance already budgeted) |
 | 2 Writes | Pending actions (mixed batches, multiple pendings, enriched + diff-style summaries, supersede semantics, review-only intent gate, write-tool rationale, confirm-resumes-conversation) + confirmation UI; approvals-inbox surface on the same machinery (§6.1); draft PO + draft sales order tools; `run_report_query` tool over query-writer builder | 5–7d (unchanged; additions ride on planned pending machinery) |
 | 3 Plugins | Manifest/loader/host (subprocess JSON protocol + HTTP openapi→tools plugins, never-break-chat discovery guard), install/approve UI, callback API + tokens, secrets, example plugins ×3, migrated RPA parse plugins ×2 (§7.7), approvals-inbox UI, author guide + template, provider UI override (D2) | 12–18d |
-| Dev-only | Eval/compare runner adapted from model_bench (§9): scripted assertions, tested-models admission gate; parallel to Phase 1, replaces part of harness build. Not a product phase | 2–3d |
 | 4 Registry | Index repo + browse/install-by-hash UI, upgrade diffs, signing (optional) | 5–8d |
 | Later | Async plugin jobs via worker, MCP exposure of tools, optional Sema4 Action Server adapter via HTTP plugin route, document Q&A, voice, per-user budgets | — |
 
 Demo-instance note: assistant ships **disabled**; demo can enable with a
-cheap model + tight budget, or local-only messaging. Plugin root and
+a recommended cheap model + tight budget, or local-only messaging. Plugin root and
 provider key must be excluded from demo nightly-reset templates/secrets.
 
 ## 11. Open decisions for Matt
@@ -830,8 +837,10 @@ provider key must be excluded from demo nightly-reset templates/secrets.
   option in phase 4.
 - **D5** Conversation retention default: store full transcripts vs
   metadata-only. Recommend store, admin-configurable, per-user delete.
-- **D6** Default/example model to document and test against (cheap cloud):
-  DeepSeek vs GLM vs MiMo — pick one primary for the tested-models list.
+- **D6** Default/example models to document: **DECIDED 2026-12-21 —
+  DeepSeek V4.1 Flash or Muse Ember 1.1 via OpenCode/OpenRouter**;
+  setup docs for OpenRouter and OpenCode first; small models not
+  recommended (§4 floor).
 - **D7** Supersede ADR-0002 (Sema4.ai) formally, or keep RPA as a separate
   future track? Recommend supersede; plugin host covers the use cases.
 
@@ -900,9 +909,20 @@ local-endpoint errors, TTFT/tok-s/LLM-call stats (§4); tool subsetting
 by intent, honesty guard, write-tool rationale, forgiving code lookup
 (§5); diff-style summaries, supersede semantics, review-only intent
 gate (§6); Stop/cancel, step trace, recovery badge (§3, §8);
-reasoning-content discard policy, read-turn integrity assertion,
-dev-only eval runner as tested-models gate (§9); Phase 1 upper-half
-planning + 2–3d dev-only eval runner (§10). Explicitly not taken, with
+reasoning-content discard policy, read-turn integrity assertion (§9);
+Phase 1 upper-half planning (§10). Explicitly not taken, with
 reasons (§2.2, §3.2): acorn as loop, LiteLLM as provider layer,
 transcript history, global mutable state, regex error classification,
 undeclared deps, ungated writes, LM Studio admin integration.
+
+Third amendment (same date), Matt's decision: **no compare feature, no
+small models.** Removed the dev-only eval/compare runner, the
+tested-models admission gate and its 2–3d phase row (§9, §10).
+Replaced tested-models framing with a documented-models list and a
+minimum capability floor (§4): recommended DeepSeek V4.1 Flash or Muse
+Ember 1.1 via OpenCode/OpenRouter, setup docs for OpenRouter and
+OpenCode first (D6); 1–2B-class local models explicitly not
+recommended; local Ollama only with a model in the recommended
+capability class. Recovery ladder retained as belt-and-braces, not
+life support for weak models; wording implying tuning for tiny models
+adjusted (§2.2, §3.2, §5). D1–D7 otherwise unchanged.
