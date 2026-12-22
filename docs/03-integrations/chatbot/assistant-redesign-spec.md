@@ -1,6 +1,6 @@
 # Warehouse² AI Assistant — Redesign Spec (BYO Expert + Community Plugins)
 
-Status: decisions D1-D7 recorded 2026-12-21; amended 2026-12-21 after comparison against the working assistant in the old repo (`msbuk1/warehouse`), reuse analysis of `msbuk1/model_bench`, Matt's model-floor decision (no compare feature, no small models), and a detail expansion (diagrams, pseudocode, data model, API/SSE/error/config references, enumerated tests, research citations §2.3) — see Appendix A · Date: 2026-12-21 · Grounded in repo `msbuk1/warehouse2` @ `c9479f5` (2026-12-20)
+Status: decisions D1-D7 recorded 2026-12-21; amended 2026-12-22 (v6: core tools collapsed to ~5 around one guarded query tool; local-model floor documented — see Appendix A) and 2026-12-21 after comparison against the working assistant in the old repo (`msbuk1/warehouse`), reuse analysis of `msbuk1/model_bench`, Matt's model-floor decision (no compare feature, no small models), and a detail expansion (diagrams, pseudocode, data model, API/SSE/error/config references, enumerated tests, research citations §2.3) — see Appendix A · Date: 2026-12-22 (v6) · Grounded in repo `msbuk1/warehouse2` @ `c9479f5` (2026-12-20)
 
 ## 1. Purpose and positioning
 
@@ -8,8 +8,9 @@ Status: decisions D1-D7 recorded 2026-12-21; amended 2026-12-21 after comparison
 over the live ledger and drafts actions, powered by a model the **owner**
 chooses and pays for — a capable, cheap OpenAI-compatible model such as
 DeepSeek V4.1 Flash or Muse Ember 1.1 via OpenCode/OpenRouter (§4 model
-floor). Local Ollama is supported only with a model in that capability
-class; small local models are explicitly not recommended. No bundled
+floor). Local models are supported for privacy/offline use at or above the
+documented local floor (§4: Qwen3.5 9B minimum, MoE tier recommended);
+small local models below that floor are explicitly not recommended. No bundled
 frontier-model subscription, no per-seat AI fee, and business data leaves the
 box only if the owner configures a cloud endpoint.
 
@@ -102,8 +103,9 @@ below (§3–§9); acorn and LiteLLM themselves are explicitly not adopted
 - DD-003 draft-only writes, always confirm; pending-confirmation with TTL.
 - DD-004 SSE streaming; DD-008 page-context injection; DD-009 smart
   suggestions; DD-010 conversation export; DD-007 rate limiting.
-- Tool catalogue shape (22 read tools + `create_draft_po`) as the seed list —
-  remapped to current domains (§5).
+- Tool catalogue *knowledge* (what questions users ask — the old 30 read
+  tools + `create_draft_po`) as the requirements list, **not** as the tool
+  shape: v6 collapses enquiry into one guarded query tool (§5).
 - `chat_findings.md` lessons: no request-context globals in tools, validate
   tool args, structured tool errors, fingerprint loop detection, explicit
   truncation markers, pending state must not be in-memory only.
@@ -151,7 +153,7 @@ published by their authors.
 | **Context compression causes loops.** DeLoop (Google, Oct 2026, arXiv:2610.19376): Qwen3-8B loop rate 29.0% full history → 57.3% under summarisation at 4k tokens, 64.7% at 2k; looping runs fail far more often (59.5% vs 33.4%). Loop defined as same canonicalised call + byte-identical observation repeated. | Chen & Singh, *DeLoop: Repeated Actions as Self-Supervision for Long-Horizon Agents* | §8 pair-aware windowing, no aggressive summarisation, last-50 retention (D5), explicit truncation markers; fingerprint definition in §5.3 |
 | **Every feedback path needs an explicit bound.** Static analysis of 6,549 agent repos found 68 confirmed infinite agentic loops across 47 projects (91.9% precision); unbounded paths amplify one request into cost exhaustion and repeated side effects. | Hou et al., *When Agents Do Not Stop*, arXiv:2607.01641 (2026) | §5.4 bounds table: iterations, recovery budget, retries, plugin timeout, pending TTL, rate limit — every loop in the system enumerated with its bound |
 | **Bounded, failure-aware recovery beats blind retry.** Self-healing orchestrator (monitor–detect–diagnose–recover–verify): 98.8% success vs 94.5% retry-only, 93.8% full replanning on 100 fault-injected tasks; verifier-guided recovery took silent failures to 0.0%. Largest gap at a single recovery attempt. | Babu & Agrawal, *Self-Healing Agentic Orchestrators* (2026) | §5.2 recovery ladder with per-turn recovery budget + verification step (§5.2.1) |
-| **Tool design discipline.** Few focused tools beat many overlapping; short responses; error messages that say what to do next; tool descriptions are read every request, so load/subset deliberately. | Anthropic, *Writing effective tools for agents* (Sep 2025); harness-engineering literature 2025–26 | §5 tool catalogue discipline, subsetting, actionable structured errors |
+| **Tool design discipline.** Few focused tools beat many overlapping; short responses; error messages that say what to do next; tool descriptions are read every request, so load/subset deliberately. | Anthropic, *Writing effective tools for agents* (Sep 2025); harness-engineering literature 2025–26 | §5 core-tool collapse (~5 tools), subsetting of plugin tools, actionable structured errors |
 | **MCP is the de facto tool-interop standard.** Major providers ship open harnesses; MCP is the common tool protocol. | Harness-engineering surveys (2026) | §7.3 MCP as a plugin transport option alongside subprocess JSON and HTTP/openapi |
 | **Harness, not prompt, is the reliability layer.** Agent = model + harness; permissioning, context management, recovery and observability live in runtime code. | Anthropic/OpenAI harness-engineering posts (2025–26) | Whole spec: hand-written loop (§3.2), permission intersection (§7.4), step trace/audit (§3, §9) |
 
@@ -168,7 +170,7 @@ backend/app/domains/assistant/
   schemas.py       Pydantic request/response + SSE event models
   engine.py        tool-calling loop, loop detection, budgets
   provider.py      OpenAI-compatible streaming client (httpx)
-  tools/           built-in tool registry + handlers (per domain)
+  tools/           core tool registry (~5 tools, §5) + query-view registry
   plugins/         manifest schema, loader, host client, permission checks
   models.py        conversation, message, pending_action, plugin_install,
                    assistant_audit (or reuse platform audit)
@@ -217,7 +219,7 @@ flowchart LR
     subgraph API["FastAPI app (single process)"]
         Routes["assistant/routes.py<br/>chat SSE, conversations,<br/>pending, plugin admin"]
         Engine["engine.py<br/>agent loop, loop detection,<br/>recovery ladder, budgets,<br/>cancellation registry"]
-        Tools["tools/ built-in registry<br/>permission-scoped handlers"]
+        Tools["tools/ core registry (~5)<br/>query/search/get-record/drafts"]
         Provider["provider.py<br/>OpenAI-compatible<br/>streaming httpx client"]
         Host["plugins/host<br/>discovery guard, spawn,<br/>timeout, protocol"]
         Callback["plugin callback API<br/>scoped token auth"]
@@ -242,7 +244,7 @@ flowchart LR
     Host --> Sub
     Host --> HttpP
     Host --> McpP
-    Sub -->|"callback: core read tools"| Callback
+    Sub -->|"callback: core read tools<br/>(query/search/get-record)"| Callback
     Callback --> Tools
     Engine --> DB
     Routes --> DB
@@ -296,17 +298,53 @@ One client speaking `POST {base_url}/chat/completions` with `tools`,
 OpenAI, and Ollama (`http://localhost:11434/v1`, key optional) — Ollama's
 OpenAI-compatible endpoint supports tool calling for capable models.
 
-**Model floor (Matt, 2026-12-21).** Small models should not be used: a
-model that needs salvage machinery to answer is the wrong model for a
-distributor's assistant. Recommended: **DeepSeek V4.1 Flash** or **Muse
-Ember 1.1** via OpenCode/OpenRouter — cheap, fast, reliable at tool
-calling. Setup docs cover OpenRouter and OpenCode first (D6). Local
-Ollama only with a model in the same capability class; 1–2B-class local
-models are explicitly not recommended and not a design target. The
-recovery ladder (§5) stays as belt-and-braces for occasional
+**Model floor (Matt, 2026-12-21; local floor added 2026-12-22).** Small
+models should not be used: a model that needs salvage machinery to answer
+is the wrong model for a distributor's assistant. Recommended: **DeepSeek
+V4.1 Flash** or **Muse Ember 1.1** via OpenCode/OpenRouter — cheap, fast,
+reliable at tool calling. Setup docs cover OpenRouter and OpenCode first
+(D6). The recovery ladder (§5) stays as belt-and-braces for occasional
 non-compliance from a capable model, not as life support for a weak one.
 Docs ship a short **documented-models list** (the recommended models,
 with per-model profiles below) rather than promising any model works.
+
+**Local models (privacy/offline option, not the recommendation).** A cheap
+cloud model remains the recommended route; local is for owners who want
+nothing to leave the box or have no connectivity. The v6 core-tool
+collapse (§5 — one query tool instead of ~25 enquiry tools) is what makes
+a 9B-class local model viable at all: fewer tools to choose between,
+selection accuracy up. Documented local floor, from the 2026-12-22
+review:
+
+| Tier | Model | Why / evidence | Footprint |
+|---|---|---|---|
+| **Minimum** | **Qwen3.5 9B** | Consensus 8–16GB tool-calling pick; BFCLv4 66.1 (close to its 27B sibling's 68.5), tau2-bench 79.1, native tool support in Ollama, Apache 2.0 | ~6.6GB at Q4 |
+| Alternative | Gemma 4 12B | Better instruction following (IFEval ~97 vs ~92), slightly weaker tool benchmarks (BFCLv4 ~62), less thinking-token burn in hands-on tests | ~8GB at Q4 |
+| **Recommended local (MoE)** | **LFM2.5-24B-A2B** | 24B total / ~2.45B active, hybrid conv+attention, trained inside agent harnesses; publisher benchmarks BFCLv4 65.0, ToolSandbox 80.7, IFEval 96.75, AutomationBench 27.7; very low tool-selection latency (~385ms avg in a 67-tool test) because few parameters fire per token | ~16.7GB at 4-bit (24GB card) |
+| Recommended local (MoE) | Qwen 35B-A3B class (Qwen3.6/Qwen4-35B-A3B) | Stronger general reasoning/coding than LFM2.5-24B-A2B (SWE-Bench Verified 66 vs 51, GPQA 84 vs 74 in publisher comparisons); Apache 2.0 | ~19GB at Q4 (24GB card) |
+| Noted | LFM2.5-8B-A1B | MoE speed (8B total / 1B active) at dense-9B footprint; less benchmark evidence than the minimum above | ~6.2GB at 4-bit |
+| **Not recommended** | gpt-oss-20b | Aug 2025, no successor; newer/smaller models benchmark better at tool calling. Do not document | ~14GB |
+| Not a design target | Anything under 9B dense-equivalent | 1–2B-class local models remain explicitly not recommended. Publisher claims for sub-3B agent models (e.g. LFM3-1.7B BFCLv4 71.4, LFM2.5-2.6B ToolSandbox 77.8) are noted as **unverified** — harness-targeted training is real, but general capability and multi-step reliability over a distributor's data are not established; revisit only with independent evidence | — |
+
+MoE vs dense rationale: this workload is latency-sensitive, bursty,
+multi-step tool chains. An MoE (24B-A2B / 35B-A3B) gives near-full-size
+reasoning quality at ~2–3B-active speed, so each loop iteration is fast
+and multi-step tool selection is materially better than a 9B dense; the
+cost is memory — all parameters must be resident (~17–19GB at Q4, a 24GB
+card). Dense 9B wins on footprint and simplicity (runs on almost
+anything, predictable) but every token pays full 9B compute for 9B-quality
+decisions. Hence: dense Qwen3.5 9B is the minimum that works anywhere;
+MoE is the recommended local tier where hardware allows.
+
+Caveats that must ship in the docs: LFM benchmarks are largely Liquid
+AI's own; LFM models carry a **custom licence, not Apache 2.0** — check
+terms before any redistribution (relevant to community members bundling
+models; Warehouse² itself ships no weights). Single-turn tool calls at
+the 9B floor will be solid; multi-step chains are where it wobbles versus
+the recommended cloud models — the recovery ladder and confirmation gate
+cover much of that, and read-only enquiry is low-risk. Per-model profiles
+(below) cover the documented local models too (sampling, thinking-mode
+quirks, context caps).
 
 Config follows the house style — env-first, feature off by default:
 
@@ -354,8 +392,8 @@ failure modes):
   count it against the iteration budget so a model that cannot emit valid
   JSON terminates via the forced summary turn (§5).
 - **No-arg tools**: a tool call with empty/absent `arguments` is valid and
-  must execute (e.g. `get_quick_stats`); schemas may declare
-  `properties: {}`. The old provider dropped these, so no-arg tools could
+  must execute (plugin tools may be no-arg; core tools all take args);
+  schemas may declare `properties: {}`. The old provider dropped these, so no-arg tools could
   never fire.
 - **`[DONE]`-less streams**: some OpenAI-compatible servers end the stream
   without a `[DONE]` sentinel; treat clean EOF as stream end and finalise
@@ -473,10 +511,10 @@ above is the supported set, not a promise that any model works.
 
 Data-egress honesty: admin settings screen states plainly where prompts go
 (endpoint host), and the panel shows a small "cloud model" / "local model"
-indicator. Local Ollama (capable model, per floor) = nothing leaves the
+indicator. Local model at/above the documented floor = nothing leaves the
 box; say so, it's a selling point.
 
-## 5. Built-in tools
+## 5. Core tools — collapsed to ~5 (v6, 2026-12-22)
 
 Tools are Python handlers in-process, each declaring: name, description,
 JSON-schema parameters (generated from a Pydantic model), required
@@ -484,53 +522,117 @@ permission scope(s), read/write class. The engine only offers tools the
 actor's permissions allow, and re-checks at execution (defence in depth;
 also honours `ActorContext.location_scope`).
 
-Seed set remapped from the old DD-002 catalogue onto current domains
-(read-only unless marked):
+**The collapse.** The old working assistant carried **30 read tools + 1
+write**; v5 of this spec remapped that to ~25 built-ins. That is the
+wrong shape. Almost every enquiry question — stock levels, low stock,
+open orders, backorders, slow-moving, transaction history, margin,
+reorder suggestions, quick stats — is a different *query* over data the
+reporting layer already exposes, not a different tool. Every extra tool
+is prompt bloat and another way for a cheap (or 9B local, §4) model to
+pick wrong; tool-design evidence (§2.3) says few focused tools beat many
+overlapping ones. So core is **five tools**; everything else is a plugin
+(§7):
 
-| Tool | Backed by | Permission |
-|---|---|---|
-| `search_products/customers/suppliers` | catalog/partners services | `catalog:product:view` / `partners:*:view` |
-| `get_stock_levels`, `get_low_stock_items` | inventory + warehouse | `inventory:view` |
-| `get_product_info` | catalog + inventory + pricing | `catalog:product:view` |
-| `get_sales_orders`, `get_order_by_number`, `get_customer_orders` | sales/orders | `sales:order:view` |
-| `get_order_fulfilment_status` | sales/fulfilment allocation | `sales:allocation:view` |
-| `get_backorder_summary` | sales + inventory | `sales:view` |
-| `get_purchase_orders`, `get_supplier_performance` | purchasing | `purchasing:view` |
-| `get_customer_purchase_history`, `get_sales_trends` | reporting views | `reports:query:run` (see below) |
-| `get_customer_margin_report`, `get_purchase_spend_by_supplier` | reporting views | finance/reporting scope — **D3** |
-| `get_reorder_suggestions` | planning (feature 18) | planning view scope |
-| `get_quick_stats` | reporting/dashboard | `dashboard:view` |
-| `get_inventory_health` | inventory + warehouse | `inventory:view` |
-| `get_slow_moving_inventory` | inventory + sales history | `inventory:view` |
-| `get_customer_recommended_items` | sales history + catalog | `sales:view` |
-| `get_planned_pos` | planning (feature 18) | planning view scope |
-| `get_transaction_history` | inventory movements | `inventory:view` |
-| `search_all` | catalog/partners/sales search | intersection — only entity types the actor may view |
-| `create_draft_purchase_order` ✎ | planning planned POs / purchasing | `purchasing:order:create` |
-| `create_draft_sales_order` ✎ | sales/orders (status 10 Planned) | `sales:order:create` |
+| # | Tool | Class | Backed by | Permission |
+|---|---|---|---|---|
+| 1 | `run_report_query` | read | Query-writer builder over the 11 approved `reporting_*` views, read-only reporting DB role | `reports:query:run` + per-view/column scopes (below) |
+| 2 | `search_all` | read | catalog/partners/sales search, entity resolution | intersection — only entity types the actor may view |
+| 3 | `get_record` | read | Domain services, one entity by type + id/code | per-entity view scope |
+| 4 | `create_draft_purchase_order` ✎ | write | planning planned POs / purchasing | `purchasing:order:create` |
+| 5 | `create_draft_sales_order` ✎ | write | sales/orders (status 10 Planned) | `sales:order:create` |
 
-✎ = write tool → pending-action confirmation (§6), draft status only.
-The last six read tools are restored from the old working catalogue
-(amendment): they were proven useful in the old assistant and the original
-seed list dropped them. Tool descriptions carry usage guidance, as the old
-ones did ("use `search_products` first if the user gives a name") — cheap
-models need it. Server-side caps clamp any model-supplied `limit`; results
-are size-capped regardless of what the model asks for.
+✎ = write tool → pending-action confirmation (§6), draft status only,
+**never SQL**. The old catalogue survives as a requirements checklist:
+each of its 30 read tools must be expressible as a `run_report_query`
+over some view (or a `search_all`/`get_record` call) before Phase 1
+ships; any that is not is either a missing reporting view (add one,
+through the normal reporting process) or a plugin candidate — not a new
+core tool. Worked mapping (illustrative; view names as built):
 
-**Search behaviour**: `search_*` and `search_all` use **auto-broaden**
-(ported): if an over-specific query matches nothing, progressively drop
-words until something matches, and mark the result as broadened so the
-model can tell the user. **TTL cache**: hot read tools may cache results
-for ~30s (ported), keyed by tool + args fingerprint + actor + location
-scope — never across actors, never for write tools or pending actions, and
-never serving a result the actor's current permissions wouldn't allow.
+| Old enquiry | Now |
+|---|---|
+| `get_stock_levels`, `get_low_stock_items`, `get_inventory_health` | query stock view, filter location / below-reorder flag |
+| `get_sales_orders`, `get_customer_orders`, `get_backorder_summary`, `get_order_fulfilment_status` | query sales-orders view, filter customer/status |
+| `get_purchase_orders`, `get_supplier_performance`, `get_purchase_spend_by_supplier` | query purchasing view, aggregate by supplier |
+| `get_customer_margin_report`, `get_sales_trends`, `get_customer_purchase_history` | query margin/sales view (finance-gated columns) |
+| `get_slow_moving_inventory`, `get_transaction_history`, `get_customer_recommended_items` | query movements/sales-history view |
+| `get_reorder_suggestions`, `get_planned_pos` | query planning view (feature 18 outputs exposed as a view) |
+| `get_quick_stats` | query dashboard view, or aggregate query |
+| `search_products/customers/suppliers` | `search_all` (entity-type filter) |
+| `get_product_info`, `get_order_by_number` | `get_record` |
 
-Analytical questions: rather than raw SQL (DD-002 stands), offer a
-`run_report_query` tool that compiles through the **existing query-writer
-builder** over the 11 approved `reporting_*` views, executed under the
-read-only reporting role with its caps/timeout/audit. The model picks a view
-+ filters from a schema summary; it never writes SQL. This reuses feature
-22's safety story wholesale. Raw-SQL mode is **not** exposed to the model.
+### 5.0 The query tool in detail
+
+`run_report_query` compiles through the **existing query-writer builder**
+(feature 22) over the 11 approved `reporting_*` views, executed under the
+dedicated read-only reporting role (`WAREHOUSE2_REPORTING_DATABASE_URL`)
+with its row caps, statement timeout and audit. The model picks a view,
+columns, filters, ordering and limit from a schema summary; **it never
+writes SQL** (DD-002 stands; raw-SQL mode is not exposed to the model).
+This reuses feature 22's safety story wholesale. Argument shape:
+
+```json
+{
+  "view": "reporting_stock",
+  "columns": ["sku", "description", "location", "qty_on_hand", "reorder_point"],
+  "filters": [{"column": "location", "op": "eq", "value": "UNIT2"},
+              {"column": "qty_on_hand", "op": "lt", "column_ref": "reorder_point"}],
+  "order_by": [{"column": "qty_on_hand", "direction": "asc"}],
+  "limit": 50
+}
+```
+
+Rules:
+
+- **View/column-level permission enforcement** is the hard part the
+  collapse creates, and it is server-side, never prompt-side. Each view
+  and each sensitive column (margin, cost, price — the D3 finance set)
+  carries required scope(s) in a query-view registry alongside the
+  builder. The schema summary offered to the model is generated per
+  actor: views/columns the actor may not see are **absent**, not merely
+  refused. A request naming a hidden view/column (hallucinated or
+  injected) returns a `FAILED` envelope, `PERMISSION_DENIED`, and is
+  audited. Margin/finance columns require the registered assistant
+  finance scope (D3) in addition to `reports:query:run`.
+- **Location scope**: where a view has a location dimension, the server
+  injects the actor's `location_scope` predicate into the compiled query;
+  the model cannot widen it. Views with no location dimension are
+  company-wide and require a correspondingly broader scope in the
+  registry — verify each of the 11 views against this at implementation
+  and record the outcome in the registry, not in prose.
+- **Result shaping**: server-side caps clamp any model-supplied `limit`;
+  results are size-capped with the §5.1 envelope (`truncated: true`,
+  row count, `warnings`) regardless of what the model asks for. The tool
+  description steers the model to aggregate (`group_by`/sum via builder)
+  rather than pull rows and add them up itself — arithmetic over capped
+  rows is a fabrication source.
+- **Schema summary budget**: the per-actor view/column summary is the
+  one schema the model sees (§9 prompt budget); it replaces ~25 tool
+  descriptions, so net prompt size falls. Keep column descriptions
+  terse; business vocabulary lives in the glossary.
+- Every attempt audited (actor, view, columns, filter hash, row count,
+  duration) like the query writer itself; results never stored.
+
+`search_all` is entity resolution, kept separate because "the blue
+widgets from Acme" must resolve names to IDs before a query can filter
+on them: fuzzy match across products/customers/suppliers/orders (only
+types the actor may view), **auto-broaden** (ported: progressively drop
+words until something matches, mark `broadened: true`), forgiving
+exact-code lookup (case-insensitive SKU/customer/supplier codes,
+canonicalised in the result). `get_record` fetches one entity's detail
+by type + id/code through the domain service — the tight, model-friendly
+summary a raw query row is not (line items, status, linked documents);
+per-entity view scope re-checked, location scope honoured. If
+implementation shows `get_record` adds nothing over a filtered query for
+every entity type, drop it and core is four — but order/product detail
+shaping is expected to justify it.
+
+**Search/cache behaviour**: hot read tools (`search_all`, `get_record`,
+and identical `run_report_query` calls) may cache results for ~30s
+(ported), keyed by tool + args fingerprint + actor + location scope —
+never across actors, never for write tools or pending actions, and never
+serving a result the actor's current permissions wouldn't allow (cache
+key includes a permissions fingerprint; permission change invalidates).
 
 Tool results: compact JSON, Decimal-as-string (house rule), hard size cap
 with explicit `truncated: true` marker (chat_findings #8), structured
@@ -566,12 +668,14 @@ malformed-args self-repair (§4) and the forced summary turn above:
 salvage what exists, hint once, summarise honestly, error last.
 
 **Tool subsetting by intent** (adapted from model_bench auto-enable):
-offering all permitted tools every turn (~25 + plugins) is prompt
-bloat and wrong-tool risk even on capable cheap models. Subset by page context and
-message intent, with a **false-negative-safe default** — ambiguous
-messages get all permitted read tools; missing a needed tool is the
-expensive failure. Write tools are offered only on explicit change
-intent (§6 review-only gate). Subsetting may defer to Phase 3 (§10).
+with core collapsed to ~5, subsetting now applies mainly to **plugin**
+tools. The permitted core read tools are always offered (three tools is
+not prompt bloat, and a missing core tool is the expensive failure);
+plugin tools are subset by page context and message intent, with a
+**false-negative-safe default** — ambiguous messages get all permitted
+plugin read tools. Write tools (core or plugin) are offered only on
+explicit change intent (§6 review-only gate). Plugin subsetting may
+defer to Phase 3 (§10).
 
 **Honesty guard** (ported): when a capability is unavailable — plugin
 disabled/unhealthy, permission missing, tools subsetted away — the
@@ -586,10 +690,6 @@ the new message comes first).
 **Write-tool rationale** (adapted): write tools declare a required
 `rationale` argument — the model commits to why — rendered on the
 confirmation card (§6) alongside the server-rendered summary.
-
-**Forgiving code lookup** (adapted): exact-code lookups (SKU, customer,
-supplier codes) resolve case-insensitively and canonicalise in the
-result, extending auto-broaden's forgiveness — models mangle case.
 
 **Link sanitising** (ported): models invent absolute URLs. Strip domains
 from markdown links in streamed text, keep only relative links to known
@@ -607,7 +707,7 @@ failures and (mostly) don't over explicit ones.
 ```json
 {
   "retrieval_status": "OK",
-  "tool": "get_stock_levels",
+  "tool": "run_report_query",
   "data": { "...": "..." },
   "truncated": false,
   "broadened": false,
@@ -1045,8 +1145,12 @@ honest:
   the reason, and chat proceeds without it. A plugin that dies at call
   time returns a structured tool error the model can recover from.
 - Callback API: plugin may call `POST /api/v1/assistant/plugin-api/tools/{name}`
-  (internal, token auth) to invoke **core read tools** it declared scopes
-  for — e.g. resolve SKU → product before checking a portal. Token is
+  (internal, token auth) to invoke the **core read tools**
+  (`search_all`, `run_report_query`, `get_record`) it declared scopes
+  for — e.g. resolve SKU → product before checking a portal. Query-tool
+  callbacks get the same per-view/column enforcement (§5.0) under the
+  intersected scopes; a plugin cannot query a view/column the calling
+  user could not. Token is
   scoped to the install's approved scopes **intersected with the calling
   user's permissions**; a plugin can never see more than the user who
   triggered it. Write tools are not callable via callback in v1; a plugin
@@ -1099,8 +1203,10 @@ free/open by community norm.
    tracking endpoints. Demonstrates pure external read.
 3. **reorder-advisor** — wraps planning suggestions with supplier lead-time
    and minimum-order logic, proposes a draft PO (write tool → confirmation
-   gate). Demonstrates plugin write path. (If core `get_reorder_suggestions`
-   covers it, this becomes the template plugin instead.)
+   gate). Demonstrates plugin write path. (Core covers the raw suggestions
+   via `run_report_query` over the planning view, §5; this plugin earns
+   its place only through the lead-time/minimum-order logic — otherwise
+   it becomes the template plugin instead.)
 4. **RPA parse plugins (migrated from the old Sema4 actions)** —
    `create_sales_order_from_po_text` and `create_stock_adjust_from_text`
    are working code in the old repo, not greenfield: they parse free text
@@ -1253,7 +1359,7 @@ review item, §9).
 ### 7.11 Example plugin walkthrough (supplier-price-check)
 
 1. Author writes `main.py`: reads one JSON line, calls callback
-   `search_products` to resolve the SKU (scoped token), logs into the
+   `search_all` to resolve the SKU (scoped token), logs into the
    supplier portal with `SUPPLIER_PORTAL_PASSWORD` from env, scrapes
    price/availability, prints one JSON result line.
 2. Admin uploads zip → approval screen shows scopes, network host,
@@ -1358,7 +1464,9 @@ write.
   approving. Document/customer text fields (notes, names) treated the same.
 - **Permission scoping**: tools offered ∩ actor permissions ∩ (plugin
   approved scopes); re-checked at execution and at confirmation; location
-  scope honoured by core tools.
+  scope honoured by core tools and injected into compiled queries (§5.0).
+  For the query tool, enforcement is per-view/per-column server-side, and
+  the offered schema summary omits what the actor may not see.
 - **Secrets**: provider key + plugin secrets FieldCipher-encrypted at rest,
   never in prompts/logs/API responses; plugin env scrubbed; token hashed;
   key rotation = re-enter in admin UI.
@@ -1374,8 +1482,9 @@ write.
   tool results is a large prompt every turn, and cheap models have smaller
   windows. Measure and budget system-prompt size; do not inject a full
   auto-generated DB schema summary (the old engine did — it bloats every
-  turn and invites SQL-ish reasoning; tools already describe the data, and
-  `run_report_query` gets its own bounded view-schema summary, §5). Keep
+  turn and invites SQL-ish reasoning; the query tool's bounded,
+  per-actor view-schema summary (§5.0) is the one schema the model sees,
+  and the ~5 core tool descriptions replace the old ~25). Keep
   the business-rules section of the old schema summary. When the budget is
   exceeded, degrade by the pair-aware windowing/truncation markers of §8,
   never by silently dropping tool definitions or the confirmation rules.
@@ -1576,6 +1685,16 @@ tool + permission-denied tool → envelopes, no execution; F-06 oversized
 links sanitised; F-08 prompt-injection text in tool result does not
 create pending action without confirmation.
 
+**Query tool (Q)**: Q-01 every old-catalogue enquiry expressible as
+query/search/get-record (checklist test, §5); Q-02 hidden view/column
+absent from offered schema summary; Q-03 request naming hidden
+margin column → `FAILED`/`PERMISSION_DENIED`, audited, no data; Q-04
+location-scope predicate injected, model filter cannot widen it; Q-05
+oversized `limit` clamped, `truncated: true`, row count present; Q-06
+raw-SQL-shaped arguments rejected by builder validation; Q-07 plugin
+callback query under intersected scopes cannot exceed calling user;
+Q-08 aggregate query preferred-path returns totals, not capped rows.
+
 **Confirmation (C)**: C-01 mixed batch reads run, writes pend; C-02
 multiple pendings independent; C-03 confirm executes draft only,
 idempotent double-confirm; C-04 reject/expiry fed back, model narrates;
@@ -1611,8 +1730,8 @@ tests per house rule (every rule ID gets a test — assistant rules get an
 | Phase | Scope | Size |
 |---|---|---|
 | 0 | ADR on ADR-0002/Sema4 position (D7) + canonical-model rules (`AST-01…`), glossary refresh, old-loop port checklist from Appendix A | 1–2d |
-| 1 MVP | Provider client with resilience (§4: retry, mid-stream, malformed-args self-repair, no-arg, `[DONE]`-less, blank-answer detection, length-truncation diagnosis, per-model profiles, TTFT/tok-s/LLM-call stats) + config + capabilities + test-connection; engine loop with fingerprint dedupe/ABAB, forced summary turn, recovery ladder (§5), link sanitising, heartbeat, threadpool tool execution, stop/cancel registry, step trace; restored read catalogue (§5) with auto-broaden + TTL cache; SSE chat endpoint; panel UI with Stop button, recovery badge, per-page suggestions/validated page context; server-side conversations with pair-aware windowing; audit (no raw args in logs); rate limit; conformance harness (§9). Tool subsetting may defer to Phase 3 | 10–14d (plan upper half: recovery/stats/cancel add ~1–2d but de-risk provider conformance already budgeted) |
-| 2 Writes | Pending actions (mixed batches, multiple pendings, enriched + diff-style summaries, supersede semantics, review-only intent gate, write-tool rationale, confirm-resumes-conversation) + confirmation UI; approvals-inbox surface on the same machinery (§6.1); draft PO + draft sales order tools; `run_report_query` tool over query-writer builder | 5–7d (unchanged; additions ride on planned pending machinery) |
+| 1 MVP | Provider client with resilience (§4: retry, mid-stream, malformed-args self-repair, no-arg, `[DONE]`-less, blank-answer detection, length-truncation diagnosis, per-model profiles, TTFT/tok-s/LLM-call stats) + config + capabilities + test-connection; engine loop with fingerprint dedupe/ABAB, forced summary turn, recovery ladder (§5), link sanitising, heartbeat, threadpool tool execution, stop/cancel registry, step trace; core read tools (§5: `run_report_query` with per-view/column permission registry + per-actor schema summary, `search_all` with auto-broaden, `get_record`) + TTL cache; SSE chat endpoint; panel UI with Stop button, recovery badge, per-page suggestions/validated page context; server-side conversations with pair-aware windowing; audit (no raw args in logs); rate limit; conformance harness (§9). Plugin-tool subsetting may defer to Phase 3 | 10–14d (unchanged by the v6 tool collapse, explicitly: ~20 fewer handlers to build/test is offset by the query-view permission registry, per-actor schema summary and location-predicate injection, and by `run_report_query` moving from Phase 2 into Phase 1 as the main read path; recovery/stats/cancel still add ~1–2d but de-risk provider conformance already budgeted) |
+| 2 Writes | Pending actions (mixed batches, multiple pendings, enriched + diff-style summaries, supersede semantics, review-only intent gate, write-tool rationale, confirm-resumes-conversation) + confirmation UI; approvals-inbox surface on the same machinery (§6.1); draft PO + draft sales order tools | 5–7d (unchanged; additions ride on planned pending machinery) |
 | 3 Plugins | Manifest/loader/host (subprocess JSON protocol + HTTP openapi→tools plugins, never-break-chat discovery guard), install/approve UI, callback API + tokens, secrets, example plugins ×3, migrated RPA parse plugins ×2 (§7.7), approvals-inbox UI, author guide + template, provider UI override (D2) | 12–18d |
 | 4 Registry | Index repo + browse/install-by-hash UI, upgrade diffs, signing (optional) | 5–8d |
 | Later | Async plugin jobs via worker, MCP exposure of tools, optional Sema4 Action Server adapter via HTTP plugin route, document Q&A, voice, per-user budgets | — |
@@ -1632,7 +1751,9 @@ provider key must be excluded from demo nightly-reset templates/secrets.
   the `permission` table; roles are user-created bundles. Plugins register
   namespaced permissions (`plugin:<name>:<action>`) at install, admin
   assigns them to roles like any other scope. Assistant margin/finance
-  tools get their own registered scope(s) the same way.
+  access gets its own registered scope(s) the same way — under v6 these
+  gate margin/cost columns and finance views in the query tool (§5.0)
+  rather than standalone margin tools.
 - **D4** Plugin isolation level: subprocess-as-service-user (MVP, honest
   warning) vs container-per-plugin (stronger; conflicts with no-Docker dev
   rule, fine in deployment pack). Recommend subprocess MVP, container
@@ -1642,7 +1763,10 @@ provider key must be excluded from demo nightly-reset templates/secrets.
 - **D6** Default/example models to document: **DECIDED 2026-12-21 —
   DeepSeek V4.1 Flash or Muse Ember 1.1 via OpenCode/OpenRouter**;
   setup docs for OpenRouter and OpenCode first; small models not
-  recommended (§4 floor).
+  recommended (§4 floor). Local floor documented 2026-12-22 (§4):
+  Qwen3.5 9B minimum, Gemma 4 12B alternative, LFM2.5-24B-A2B / Qwen
+  35B-A3B MoE tier recommended where hardware allows; cloud remains the
+  recommendation.
 - **D7** Supersede ADR-0002 (Sema4.ai) formally, or keep RPA as a separate
   future track? Recommend supersede; plugin host covers the use cases.
 
@@ -1672,7 +1796,7 @@ approvals-card flow becomes the §6.1 inbox, and the openapi→tools +
 never-break-chat patterns are kept in the plugin host (§7.3) whether or
 not an Action Server is ever run again.
 
-## Appendix A — Amendment log (2026-12-21)
+## Appendix A — Amendment log (2026-12-21, v6 added 2026-12-22)
 
 Amended after `agent-loop-comparison.md` (2026-12-21), a comparison of the
 working assistant in the old repo (`msbuk1/warehouse`: `app/chat/engine.py`,
@@ -1745,3 +1869,31 @@ permission-intersection diagrams, invocation protocol, MCP transport,
 annotated manifest, example walkthrough (§7.8–7.11); SSE event
 catalogue (§8.1); data model, API endpoints, error taxonomy and
 enumerated testing strategy (§9.1–9.4).
+
+Fifth amendment (2026-12-22, **v6**), Matt's decision: **collapse core
+tools to ~5; document the local-model floor.** Core built-ins go from
+~25 (v5; old repo had 30 read + 1 write) to five: `run_report_query`
+(one guarded query tool over the 11 reporting views via the existing
+query-writer builder — model picks view/columns/filters, never writes
+SQL), `search_all` (entity resolution), `get_record` (single-entity
+detail), and the two draft-only write tools behind the confirmation
+gate. Everything else is a plugin. New obligations the collapse creates
+are specified in §5.0: per-view/per-column permission enforcement
+server-side (margin/cost columns under the D3 finance scope), per-actor
+schema summary that omits hidden views/columns, location-scope predicate
+injection, result shaping/aggregation steering, and an old-catalogue
+expressibility checklist as a Phase 1 gate (Q-01). Tool subsetting now
+applies mainly to plugin tools; core reads are always offered. Callback
+API exposes the three core read tools with identical enforcement.
+`run_report_query` moves from Phase 2 to Phase 1 (it is now the main
+read path); **phase estimates are unchanged** — fewer handlers offset by
+the permission registry/schema-summary work, stated explicitly in §10.
+Local-model floor (§4): Qwen3.5 9B documented minimum (BFCLv4 66.1,
+~6.6GB Q4, Apache 2.0), Gemma 4 12B alternative, MoE tier recommended
+where hardware allows (LFM2.5-24B-A2B — publisher benchmarks, custom
+licence caveat — and/or Qwen 35B-A3B class), LFM2.5-8B-A1B noted,
+gpt-oss-20b explicitly not recommended (Aug 2025, superseded), sub-9B
+still not a design target (LFM3-1.7B publisher claims unverified).
+Cloud cheap model (DeepSeek V4.1 Flash / Muse Ember 1.1) remains the
+recommendation; local is the privacy/offline option. D1–D7 unchanged in
+substance; D3/D6 wording updated to match.
