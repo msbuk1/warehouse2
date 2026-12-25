@@ -44,9 +44,11 @@ before building):**
 ## Requirements
 
 - **Reference data.** Currency table seeded from ISO 4217 (code, name,
-  symbol, minor units), activated per company. Exchange-rate table
-  (currency, date, rate, source, entered_by). Company base currency
-  setting, default GBP, immutable once transactions exist.
+  symbol, minor units), activated per company. The ISO code is the
+  primary key (CHAR(3)) — no UUID/surrogate for reference data with a
+  standard natural key. Exchange-rate table keyed (currency_code,
+  date) with rate, source, entered_by. Company base currency setting,
+  default GBP, immutable once transactions exist.
 - **Rate feed.** Scheduled job + first-login-of-day background trigger,
   idempotent per (currency, date); BoE spot rates; failure degrades to
   manual with a visible staleness indicator. Manual rates override feed
