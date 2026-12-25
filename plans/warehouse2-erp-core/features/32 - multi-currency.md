@@ -101,7 +101,8 @@ before building):**
 
 ## Build order (hand-out-able slices)
 
-1. Reference data + rate table + feed + manual entry UI.
+1. Reference data + rate table + feed + manual entry UI — design:
+   [32A — currency reference and rate feed](32A - currency reference and rate feed.md).
 2. Document currency plumbing (sales, then purchasing/GRNI).
 3. Pricing list currency + tax-inclusive flag + reprice tool.
 4. AR/AP allocation realised FX.
