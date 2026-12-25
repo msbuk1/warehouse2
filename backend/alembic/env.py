@@ -13,6 +13,7 @@ from app.domains.charges import models as charges_models
 from app.domains.documents import models as documents_models
 from app.domains.finance.banking import models as banking_models
 from app.domains.finance.creditcontrol import models as creditcontrol_models
+from app.domains.finance.currency import models as currency_models
 from app.domains.finance.dimensions import models as dimension_models
 from app.domains.finance.ledger import models as ledger_models
 from app.domains.finance.paymentruns import models as payment_run_models
@@ -47,6 +48,7 @@ _ = partners_models
 _ = planning_models
 _ = attachment_models
 _ = ledger_models
+_ = currency_models
 _ = charges_models
 _ = dimension_models
 _ = stock_models

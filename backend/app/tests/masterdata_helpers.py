@@ -10,6 +10,9 @@ from sqlalchemy import Engine, text
 from sqlalchemy.orm import Session
 
 MASTER_DATA_TABLES = (
+    "exchange_rate",
+    "company_currency_setting",
+    "currency",
     "query_run",
     "saved_query",
     "payment_run_line_allocation",

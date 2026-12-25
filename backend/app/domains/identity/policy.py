@@ -624,6 +624,19 @@ PERMISSION_CATALOGUE: tuple[PermissionDefinition, ...] = (
         "Manage VAT codes",
         "Create and update VAT codes and effective-dated rates.",
     ),
+    # Currency reference data and exchange rates (feature 32, slice 1).
+    PermissionDefinition(
+        "accounting:currency:view",
+        "accounting",
+        "View currencies",
+        "Read currencies and exchange rates.",
+    ),
+    PermissionDefinition(
+        "accounting:currency:edit",
+        "accounting",
+        "Edit currencies",
+        "Activate currencies and enter exchange rates.",
+    ),
     # GL account determination scopes (feature 06A, GLD-01..GLD-12).
     PermissionDefinition(
         "accounting:determination:view",
@@ -1147,6 +1160,8 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "accounting:fiscalyear:close",
             "accounting:vat:view",
             "accounting:vat:edit",
+            "accounting:currency:view",
+            "accounting:currency:edit",
             "accounting:determination:view",
             "accounting:determination:edit",
             "accounting:determination:simulate",
@@ -1384,6 +1399,7 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "accounting:period:close",
             "accounting:period:reopen",
             "accounting:vat:view",
+            "accounting:currency:view",
             "accounting:determination:view",
             "accounting:determination:simulate",
             "accounting:template:view",
@@ -1436,6 +1452,7 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "accounting:journal:view",
             "accounting:settings:view",
             "accounting:vat:view",
+            "accounting:currency:view",
             "accounting:determination:view",
             "accounting:bank:view",
             "accounting:reconciliation:view",
@@ -1517,7 +1534,7 @@ ROLE_DEFINITIONS: tuple[dict[str, object], ...] = (
 
 ROLE_PERMISSION_BUNDLES: dict[str, frozenset[str]] = _ROLE_PERMISSIONS
 
-PERMISSION_CATALOGUE_VERSION = "2026-12-13.15"
+PERMISSION_CATALOGUE_VERSION = "2026-12-13.16"
 
 assert {definition.code for definition in PERMISSION_CATALOGUE} >= BREAK_GLASS_WITHHELD_PERMISSIONS
 

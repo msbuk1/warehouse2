@@ -43,7 +43,7 @@ ALL_SIX = {
 
 
 def test_creditcontrol_permission_catalogue_13_grants() -> None:
-    assert PERMISSION_CATALOGUE_VERSION == "2026-12-13.15"
+    assert PERMISSION_CATALOGUE_VERSION == "2026-12-13.16"
     assert ROLE_PERMISSION_BUNDLES[FINANCE_CODE] >= ALL_SIX
     operations = ROLE_PERMISSION_BUNDLES[OPERATIONS_CODE]
     assert {
