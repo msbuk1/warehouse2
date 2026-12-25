@@ -46,8 +46,11 @@ menu (2026-12-25).
    plugin host (assistant spec) generalises to integration plugins.
 9. **Carrier integration** — label generation, tracking numbers,
    proof of delivery (DPD/Parcelforce/Royal Mail APIs). Plugin-shaped.
-10. **Document OCR / purchase invoice capture** — email-in PDF,
-    extract, draft AP invoice. AI assistant plugin territory.
+10. **Document OCR / purchase invoice capture** — decided 2026-12-25:
+    LLM vision extraction via BYO model connection, not traditional
+    OCR/templates; draft-only with validation and bank-detail fraud
+    guard. Spec: docs/03-integrations/chatbot/invoice-capture-plugin-spec.md.
+    Tesseract only as attachment search indexing sidecar.
 11. **Multi-company** — still out; revisit only with demand. Note
     VAT groups complicate MTD.
 12. **Payroll** — stay out. Journal import from payroll provider is
