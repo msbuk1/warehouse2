@@ -42,6 +42,10 @@ from app.domains.finance.creditcontrol.runs import (
     apply_build_snapshot,
 )
 from app.domains.finance.creditcontrol.statements import build as build_statement
+from app.domains.finance.currency.feed import (
+    EXCHANGE_RATES_FETCH_JOB_TYPE,
+    ExchangeRateFeedService,
+)
 from app.domains.finance.ledger.recurring import (
     RECURRING_JOURNALS_JOB_TYPE,
     RecurringJournalService,
@@ -387,6 +391,41 @@ def _record_tick_failure(
         if job is None:
             return
         JobService(session).fail(job, str(exc))
+
+
+def _record_exchange_rate_fetch_failure(
+    factory: sessionmaker[Session],
+    claim: JobClaim,
+    exc: Exception,
+) -> None:
+    """Record a crashed rate-fetch job while this claim is current."""
+
+    with factory() as session, session.begin():
+        job = _lock_claimed_job(session, claim)
+        if job is None:
+            return
+        JobService(session).fail(job, str(exc))
+
+
+def _process_exchange_rate_fetch_job(
+    factory: sessionmaker[Session],
+    claim: JobClaim,
+) -> None:
+    """Run one claimed Bank of England rate fetch in its own transaction."""
+
+    try:
+        with factory() as session:
+            job = _lock_claimed_job(session, claim)
+            if job is None:
+                session.rollback()
+                logger.info("exchange_rates_fetch_claim_lost id=%s", claim.job_id)
+                return
+            result = ExchangeRateFeedService(session).fetch_daily()
+            JobService(session).succeed(job, result=result.as_dict())
+            session.commit()
+    except Exception as exc:
+        logger.exception("exchange_rates_fetch_job_failed id=%s", claim.job_id)
+        _record_exchange_rate_fetch_failure(factory, claim, exc)
 
 
 def _process_recurring_journals_job(
@@ -1131,9 +1170,17 @@ def process_once(
                 lease_minutes=resolved.worker_lease_minutes,
             )
             if tick_claim is None:
-                # Idle pass: sweep expired export blobs (bounded batch).
-                _sweep_expired_report_exports(factory, settings=resolved)
-                return WorkerRun(jobs_processed=0, outbox_dispatched=outbox_dispatched)
+                rate_claim = _claim_job(
+                    factory,
+                    job_type=EXCHANGE_RATES_FETCH_JOB_TYPE,
+                    lease_minutes=resolved.worker_lease_minutes,
+                )
+                if rate_claim is None:
+                    # Idle pass: sweep expired export blobs (bounded batch).
+                    _sweep_expired_report_exports(factory, settings=resolved)
+                    return WorkerRun(jobs_processed=0, outbox_dispatched=outbox_dispatched)
+                _process_exchange_rate_fetch_job(factory, rate_claim)
+                return WorkerRun(jobs_processed=1, outbox_dispatched=outbox_dispatched)
             _process_recurring_journals_job(factory, tick_claim)
             return WorkerRun(jobs_processed=1, outbox_dispatched=outbox_dispatched)
         _process_cleanup_job(factory, cleanup_claim, settings=resolved)

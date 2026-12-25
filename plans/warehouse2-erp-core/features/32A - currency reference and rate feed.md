@@ -19,8 +19,9 @@ setting, and the API around them.
    foreign currency per £1 at full `Decimal` precision, `source` (`FEED` /
    `MANUAL`), `entered_by`, `entered_at`. A manual rate wins over the feed for
    the same date.
-3. Bank of England daily spot-rate fetch job: idempotent, stores rates for
-   activated currencies, records the source, degrades gracefully when offline.
+3. Bank of England daily spot-rate fetch job: idempotent, captures every
+   mapped series regardless of activation (activation gates use, not capture),
+   records the source, degrades gracefully when offline.
 4. Company base-currency setting, default GBP, immutable once transactions
    exist (guard only — no transaction reads it yet).
 5. API: list/get currencies, activate/deactivate, list rates by currency and
@@ -146,13 +147,16 @@ entered_at` (`rate` serialised as a JSON string, exact Decimal).
   User-Agent, timeout 10 s. URL:
   `https://www.bankofengland.co.uk/boeapps/database/_iadb-fromshowcolumns.asp`
   with `csv.x=yes`, `Datefrom`, `Dateto` (`DD/Mon/YYYY`),
-  `SeriesCodes` = the mapped series for **activated** currencies only,
+  `SeriesCodes` = all 27 mapped series (appendix A),
   `CSVF=TN`, `UsingCodes=Y`, `VPD=Y`, `VFD=N`. The underscore path is
   required; the plain path returns an HTML page.
 - **Window:** `Datefrom = target_date - 7 days`, `Dateto = target_date`
-  (covers weekends/bank holidays); `target_date` defaults to today. Only
-  active currencies with a BoE series are requested (27 series → currency, see
-  appendix A); active currencies without a series are reported as skipped.
+  (covers weekends/bank holidays); `target_date` defaults to today.
+  **Activation gates use, not capture:** every run requests and stores all 27
+  series whether or not the currency is activated — otherwise a currency
+  activated later has no rate history and period-end revaluation breaks.
+  Skipped-series reporting therefore covers only activated currencies that
+  have no BoE series (base currency excluded).
 - **Parse:** CSV header `DATE,XUDLUSS,…`, row date `%d %b %Y`, values
   `Decimal`; blank/non-numeric cells skipped.
 - **Store:** `INSERT … ON CONFLICT (currency_code, rate_date) DO NOTHING`
@@ -225,7 +229,10 @@ refused. Later slices widen the helper, not the call site.
 - `test_FX_03_manual_rate_wins_over_feed_for_same_date` — feed row then manual
   → `MANUAL` value survives a later feed run.
 - `test_FX_03_feed_fetch_is_idempotent` — stub the HTTP fetcher; two runs: 1st
-  `rows_stored = n`, 2nd `rows_stored = 0`; only activated currencies.
+  `rows_stored = n`, 2nd `rows_stored = 0`.
+- `test_FX_03_feed_captures_inactive_currencies` — a feed run with only GBP
+  active still stores the inactive USD/EUR/JPY series; skipped-series
+  reporting covers only activated currencies without a series.
 - `test_FX_03_feed_degrades_gracefully_offline` — fetcher raises `URLError` →
   job SUCCEEDED, result `DEGRADED`, no rows inserted, no exception.
 - `test_currency_activate_deactivate_audited` — activation changes

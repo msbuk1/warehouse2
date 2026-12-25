@@ -24,6 +24,11 @@ from app.domains.finance.creditcontrol.history import router as creditcontrol_hi
 from app.domains.finance.creditcontrol.promises import router as creditcontrol_promises_router
 from app.domains.finance.creditcontrol.reminders import router as creditcontrol_reminders_router
 from app.domains.finance.creditcontrol.routes import router as creditcontrol_statements_router
+from app.domains.finance.currency.routes import (
+    currencies_router,
+    currency_settings_router,
+    exchange_rates_router,
+)
 from app.domains.finance.dimensions.routes import (
     dimension_defaults_router,
     dimensions_router,
@@ -134,6 +139,9 @@ router.include_router(fiscal_years_router)
 router.include_router(periods_router)
 router.include_router(accounting_settings_router)
 router.include_router(vat_codes_router)
+router.include_router(currencies_router)
+router.include_router(exchange_rates_router)
+router.include_router(currency_settings_router)
 router.include_router(account_determination_router)
 router.include_router(templates_router)
 router.include_router(recurring_router)
