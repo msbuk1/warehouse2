@@ -1,62 +1,147 @@
-# Feature 23 — Bulk Master Data Import
+# Feature 23 — Data Load Tool
 
-**Depends on:** 01, 04, 05, 06C, 14
-**Goal:** Load master data from spreadsheets through one validated, audited import path so setup and migration are not typed by hand.
+**Depends on:** 01, 04, 05, 06C, 14; transactional loaders depend on
+their owning features (00, 06, 07, 09, 15, 20, 36).
+**Goal:** One validated, audited data-load engine for initial load,
+mass master-data change and transactional load, so migration and bulk
+maintenance never need hand-typing or direct table writes.
 
-**Rules:** X-29, X-30; X-20, X-21
-**Gates:** none. ADR-0016 records the policy.
+Rewritten 2026-12-25 (product owner direction): feature 23 was
+master-data import only; it is now the general data-load tool.
+Existing engine requirements (feature 01 CSV reader, ImportBatch,
+dry run, checksum idempotency) are retained and extended. Cleansing
+patterns adopted from msbuk1/M3DataCleanser (Issue model, src_row,
+recipes, code aliases, cross-file checks, cleanliness score).
+
+**Rules:** X-29, X-30; X-20, X-21. New candidate rules DL-01..DL-06
+(provisional IDs — confirm against canonical model).
+**Gates:** none. ADR-0016 records the policy; amend ADR-0016 to cover
+transactional scope.
+
+## Three modes, one engine
+
+- **Initial load.** Create-only master data plus opening balances via
+  feature 00. Cutover tie-outs (TB, stock value, aged balances,
+  fixed-asset register per feature 36) must agree before commit.
+- **Mass change.** Update existing master data by immutable code:
+  price lists, reorder points, credit/commitment limits, product
+  attributes, partner terms. Field-level before/after diff preview;
+  only changed rows written; audit per field with batch ID; batch
+  reversible by replaying before-values.
+- **Transactional load.** Opening journals, journal import (payroll
+  boundary), stock adjustments/counts, sales/purchase order import
+  (ecommerce/EDI files), fixed-asset register. Posts through the same
+  services as the UI; idempotency key per row; reversal by
+  compensating postings, never deletion.
 
 ## Requirements
 
-- **One engine, shared.** Use the CSV reader, `ImportBatch` model, validation contract, dry run, atomic commit and checksum idempotency from feature 01. Do not add a second parser. Features 00 and 06 already consume the same engine.
-- **Importable entities.** Units of measure; product categories; products; `product_barcodes`; warehouses and locations; payment terms; `payment_methods`; customer groups; suppliers; `item_supplier`; customers; price lists and price lines; customer prices; charge definitions.
-- **New columns.** Import definitions also carry the amendment columns: sales UoM, VAT defaults, postal addresses, `expiry_tracked`, `location_type`, `allow_negative_stock` and `default_location`.
-- **Templates.** One downloadable template per entity, generated from the same definition that validates it, with a sample row and the allowed values for enumerated columns. The file and the rules cannot drift. Legacy `tax_exempt=true` maps to partner default VAT EXEMPT (R2R-85) in templates.
-- **Dependency order.** Imports are applied in the order listed above. A row that references a code that does not exist fails at validation, naming the missing code and the column. A batch cannot be committed out of order.
-- **Create and update.** Create is the default and fails a row whose immutable code already exists. Update matches on the immutable code, only changes fields the entity's update command allows, and reports the before and after value for every change. Import never deletes; `active` deactivates.
-- **Whole-file validation.** Every row is validated before anything is written. One invalid row blocks the batch. Errors carry row number, column and message, and download as CSV. Nothing is dropped silently.
-- **Dry run.** Validate without writing; the result is the same as a commit except that nothing is stored.
-- **Atomic commit.** A valid batch commits in one transaction through the entity's normal create/update commands, so domain rules, audit and permissions apply. The importer never writes tables directly.
-- **Idempotency.** A batch is identified by entity, mode and file checksum; replaying the same file returns the original batch.
-- **Size.** Up to 20,000 rows runs synchronously; larger files return `202` and a job. Files are streamed, not loaded whole into memory.
-- **Scope.** Master data only. Bank details, chart of accounts, VAT codes and rates, opening balances and documents are excluded; they use their permissioned screens or the cutover path.
-- **Permissions.** `imports:run` and `imports:view`, plus the entity's create or edit permission. A dry run needs `imports:run`; viewing batches and errors needs `imports:view`.
-- **UI:** an import centre listing the entities with template download, mode, upload, dry run, the validation result and an error table; commit only when validation passes; batch history with row counts, actor, checksum and outcome. Use the master-data and transactional-document patterns in `DESIGN.md`.
-- **Out of scope:** native XLSX parsing, scheduled imports, importing documents or balances, deleting records, and matching updates on anything other than the immutable code.
+- **One engine, shared.** CSV reader, `ImportBatch` model, validation
+  contract, dry run, atomic commit (master) / per-row commit with
+  partial-failure report (transactional), checksum idempotency from
+  feature 01. No second parser. Features 00 and 06 consume the same
+  engine.
+- **Importable entities.** Master: units of measure; product
+  categories; products; `product_barcodes`; warehouses and locations;
+  payment terms; `payment_methods`; customer groups; suppliers;
+  `item_supplier`; customers; price lists and price lines; customer
+  prices; charge definitions; fixed assets (36); currencies and
+  exchange rates (32, ISO code natural key). Transactional: opening
+  balances (00), journals (06), stock adjustments and counts (07/20),
+  sales orders (15), purchase orders (09).
+- **Templates.** One downloadable template per entity, generated from
+  the same definition that validates it, sample row, allowed values.
+  Column-mapping profiles saved per source system (Sage/Xero/B1
+  exports differ) and reusable across loads.
+- **Dependency order.** Master imports apply in listed order; unknown
+  reference fails validation naming code and column; batches cannot
+  commit out of order.
+- **Create, update, upsert.** Create fails existing immutable code.
+  Update matches on immutable code, changes only fields the entity's
+  update command allows, reports before/after per change. Upsert
+  selectable per load. Import never deletes; `active` deactivates.
+  Posted documents are immutable: mass change touches master data and
+  drafts only.
+- **Whole-file validation.** Every row validated before writing.
+  Master batches: one invalid row blocks the batch. Transactional:
+  valid rows commit, invalid rows reported (configurable all-or-
+  nothing).
+- **One Issue model.** Every finding from every stage is one record:
+  kind, severity, stage, source row, field, before, after, message,
+  target entity. Severity assigned per kind in one place, never
+  inferred by consumers; tests assert on kind, not prose. Changes
+  (recipe edits, mass-change diffs) are issues too, severity note.
+  Issues download as CSV.
+- **Source row identity.** `src_row` assigned at file load, survives
+  dedupe/transforms/mapping, never exported; every issue points at
+  the row in the file the user has.
+- **Recipes (cleansing transforms).** Trim, case, find/replace,
+  number normalisation (European decimals, bracket negatives,
+  currency symbols), date normalisation, dedupe, code-alias
+  translation. Each op returns data + issues, one `changed` note per
+  cell with before/after. Recipes saved in the mapping profile, so a
+  migration is repeatable.
+- **Code aliases.** Canonical value → known spellings per domain
+  (country, currency, UoM, payment terms): USA→US, NET 60→NET60.
+  Validation messages name the meaning ("FRANCE means FR; FR not in
+  code table"). Placeholder vocabulary (N/A, -, TBD) treated as
+  missing.
+- **Cross-file checks.** Load definitions declare
+  {parent, parent_keys, child_keys}; a migration set (multiple files
+  loaded together) runs orphan checks file-against-file before commit;
+  missing parent is a `skipped` warning, never silence.
+- **Profiling and cleanliness score.** Pre-mapping column profile
+  (missing %, uniques, whitespace issues, samples) and 0–100 score
+  with breakdown (missing/placeholder, inconsistent spellings grouped
+  by meaning, invalid cells); change notes never lower the score.
+- **Session discipline.** Any change to data, recipe or mapping
+  invalidates the dry run; commit requires a currently validated
+  batch. No stale-validated commits.
+- **Dry run.** Validate without writing; same result as commit.
+- **Commit through commands.** Domain rules, audit and permissions
+  apply identically to UI entry. The loader never writes tables
+  directly. Approval gate for transactional loads above a configured
+  value threshold.
+- **Idempotency.** Batch identified by entity, mode, file checksum;
+  replay returns original batch. Transactional rows carry per-row
+  idempotency keys.
+- **Size.** Up to 20,000 rows synchronous; larger return `202` + job.
+  Files streamed.
+- **Exclusions.** Bank details (fraud surface; permissioned screen
+  only), chart of accounts, VAT codes/rates. Opening balances and
+  documents load only through their transactional definitions above.
+- **Permissions.** `imports:run`, `imports:view`, plus entity
+  create/edit or posting permission.
+- **Assistant tie-in.** Plugin host may invoke the loader to produce a
+  validated mass-change draft (e.g. supplier price file) through the
+  pending-action gate. AI mapping/recipe suggestions send headers and
+  truncated samples only, never full files, via the BYO provider.
+- **UI:** load centre — entities by mode, template download, mapping
+  profile, upload, dry run, diff/error preview, commit, batch
+  history with reversal where supported.
 
-## Technical Implementation Steps
+## Out of scope
 
-1. Extend feature 01's import engine with an `ImportDefinition` registry. Each definition declares the entity, import order, columns, required fields, lookups, enumerated values, row validator and the create/update callables. Definitions live with their owning domain module; the registry lives in the platform package.
-2. Add or extend models: `ImportBatch` (entity, mode, file name, checksum, status, row counts, `error_count`, errors JSON, actor, timestamps). Feature 01 creates the table; this feature adds the entity and mode columns if they are not already there. Keep the migration reversible.
-3. Implement `ImportBatchService`: parse and validate the whole file, persist errors, run the dry run, commit atomically, replay by checksum and enforce the dependency order. It calls the entity commands; it never writes tables.
-4. Implement per-entity definitions for the eleven entities, reusing the existing validators from features 04, 05, 06C and 14. Do not duplicate validation logic.
-5. Add endpoints under `/api/v1/imports`: `GET /definitions`, `GET /definitions/{entity}/template`, `POST /{entity}/batches`, `GET /batches`, `GET /batches/{id}`, `POST /batches/{id}/validate`, `POST /batches/{id}/commit`, `GET /batches/{id}/errors.csv`. Use `Idempotency-Key` on upload and commit.
-6. Add the import centre, batch detail and error table screens; download the template and the error CSV through the generated client. Show the mode and the dependency order on the upload form.
-7. Add tests:
-   - `test_X_29_import_validates_whole_file_before_writing`
-   - `test_X_29_import_dry_run_writes_nothing`
-   - `test_X_29_import_is_idempotent_by_checksum`
-   - `test_X_29_import_returns_row_and_field_errors`
-   - `test_X_29_import_batch_is_audited`
-   - `test_X_29_import_large_file_returns_job`
-   - `test_X_30_import_runs_in_dependency_order`
-   - `test_X_30_import_create_rejects_existing_code`
-   - `test_X_30_import_update_matches_on_immutable_code`
-   - `test_X_30_import_update_reports_changed_fields`
-   - `test_X_30_import_never_deletes`
-   - `test_X_30_import_unknown_reference_fails_validation`
-   - one happy-path test per entity, plus an update-mode test per entity.
-8. Add property tests for error counts and checksum stability, and a browser check of the import centre, template download and error report.
+Native XLSX parsing, scheduled imports, deleting records, matching
+updates on anything other than the immutable code, direct table
+writes under any mode.
 
 ## Acceptance Criteria
 
-- [ ] Every importable entity has a template generated from its validator, with a sample row and allowed values.
-- [ ] A single invalid row blocks the batch and nothing is written.
-- [ ] Errors report row number, column and message, and download as CSV.
-- [ ] Replaying the same file returns the original batch and imports nothing twice.
-- [ ] Create mode rejects an existing immutable code; update mode matches on it and reports every changed field.
-- [ ] Imports run in dependency order; an unknown reference fails at validation.
-- [ ] A valid batch commits atomically through the entity commands and is audited.
-- [ ] Import never deletes a record; `active` deactivates.
-- [ ] Bank details, chart of accounts, VAT setup, opening balances and documents are not importable through this path.
-- [ ] UI matches `DESIGN.md`; backend and frontend quality gates pass, including the migration round trip.
+- [ ] Every loadable entity has a template generated from its
+      validator; mapping profiles reusable.
+- [ ] Master: single invalid row blocks batch, nothing written.
+- [ ] Mass change previews field-level diffs; batch reversible.
+- [ ] Transactional load posts through services, per-row idempotent,
+      partial failure reported, reversal by compensation.
+- [ ] Replay of same file returns original batch, imports nothing twice.
+- [ ] Dependency order enforced; unknown reference fails validation.
+- [ ] Bank details, CoA, VAT setup not loadable through this path.
+- [ ] Issues use the one record model; src_row stable through
+      recipes/dedupe; recipe changes audited per cell.
+- [ ] Cross-file orphan checks run across a migration set; missing
+      parent warns as skipped.
+- [ ] Profile and cleanliness score shown before mapping; editing
+      data/recipe/mapping invalidates validation.
+- [ ] UI matches `DESIGN.md`; quality gates pass incl. migration
+      round trip.
