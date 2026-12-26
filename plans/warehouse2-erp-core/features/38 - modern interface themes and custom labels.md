@@ -1,7 +1,7 @@
 # Feature 38 — Modern Interface, Themes and Custom Labels
 
-**Status:** PROPOSED. Drafted 2026-12-26 for the product owner's agreement; no
-code in this pull request. Stage 1 has been built as a working example on
+**Status:** ACCEPTED IN PRINCIPLE by the maintainer, 2026-12-26; not built on
+`main`. No code in this pull request. Stage 1 has been built as a working example on
 [`feature/modern-ui-and-labels`](https://github.com/peakej/warehouse2/tree/feature/modern-ui-and-labels).
 [Before and after](../../../docs/02-reviews/images/feature-38-before-after.png).
 
@@ -12,7 +12,16 @@ Touches the wording and styling of nearly every built screen.
 user can set up for themselves, and let a company reword or translate every
 on-screen label without a code change.
 
-**Decision record:** ADR-0050 (Proposed).
+**Decision record:** ADR-0050 (Accepted).
+
+**Maintainer decisions (2026-12-26, pull request 6):**
+
+1. The modern interface replaces the terminal look. COBALT and PETROL retire
+   once the new themes land.
+2. New users start on light and comfy. Existing users keep their setting.
+3. One user menu is acceptable in v1.
+4. Stage 1 arrives in reviewable slices, not as one pull request.
+5. This work keeps feature number 38.
 
 **Why:** The interface looks dated beside current business software: capitals,
 square brackets and one monospaced font throughout. Light, dark and
@@ -37,7 +46,8 @@ COBALT chart colours stay.
 
 **Candidate rules (provisional IDs — confirm against canonical model):**
 - **UI-01:** Theme and spacing belong to the user, are saved to their account
-  and never affect anyone else. New users start on light and comfy.
+  and never affect anyone else. New users start on light and comfy; existing
+  users keep what they have, so anyone who never chose a theme stays on dark.
 - **UI-02:** Status is never shown by colour alone. Text contrast is at least
   4.5:1 in every theme.
 - **UI-03:** A layout change saves, then reloads the page. It asks first if the
@@ -100,7 +110,7 @@ COBALT chart colours stay.
 **Stage 1 (built on the fork, not merged)**
 
 1. Add the nullable `density` column to `app_user` and move COBALT and PETROL to
-   `standard` in migration `20261226_0053`; extend
+   `standard` in a migration; extend
    `PATCH /api/v1/auth/preferences`.
 2. Rebuild the tokens and component styles in `frontend/src/styles/globals.css`;
    apply the cookies before first paint in `index.html`.
@@ -138,7 +148,8 @@ COBALT chart colours stay.
 - [ ] A layout change reloads the page and asks first on a page with edits.
 - [ ] No screen shows labels in brackets or capitals
   (`plain-wording.mjs --check`).
-- [ ] The migration upgrades and downgrades cleanly.
+- [ ] The migration upgrades and downgrades cleanly, and existing users keep
+  light or dark as they had it.
 - [ ] Someone who is colour blind has tried the colour-blind themes.
 - [ ] The product owner approves the look, the new-user default and ADR-0050.
 
@@ -168,11 +179,17 @@ COBALT chart colours stay.
 
 Stage 1 changes about 300 files, because labels were typed in capitals and
 brackets in nearly every screen. It cannot meet the 500-line guide as one pull
-request, so it is offered in slices, in this order: saved preferences and
-migration; design rules, tokens and styles; user menu and User profile page; then
-wording, one area of the application at a time. Between slices some screens show
-the old wording in the new style. One large pull request avoids that, if the
-maintainer prefers it.
+request, so it arrives in slices. Each one works on its own:
+
+1. **Saved preferences:** the spacing setting and the new theme names in the
+   database and API, beside COBALT and PETROL. Nothing changes on screen.
+2. **Look:** design rules, tokens, styles and the four themes. Saved COBALT and
+   PETROL choices move to `standard`, and the old themes retire.
+3. **Personal settings:** the user menu and the User profile page.
+4. **Wording:** one area of the application at a time, with its browser tests.
+
+Between slices some screens show the old wording in the new style. The style
+sheet and the larger areas will still exceed 500 lines.
 
 ## Out of scope
 

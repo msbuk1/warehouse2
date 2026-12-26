@@ -1,6 +1,7 @@
 # ADR 0050: Modern Look, Ready-Made Themes and Spacing
 
-- **Status:** Proposed (2026-12-26, awaiting the product owner's agreement)
+- **Status:** Accepted (2026-12-26, in principle, by the maintainer on pull
+  request 6)
 - **Date:** 2026-12-26
 - **Deciders:** Product owner
 - **Related:** `DESIGN.md`, features 02, 03 and 38, global constraint 13 in
@@ -16,8 +17,8 @@ spacing, and themes that work with colour blindness. No user research has been
 done.
 
 Global constraint 13 names COBALT and PETROL and says not to introduce a new
-visual language, so this decision changes an agreed rule and needs the product
-owner's agreement before any code is merged.
+visual language, so this decision changes an agreed rule. The maintainer accepted
+that change on 2026-12-26.
 
 ## Decision
 
@@ -30,7 +31,8 @@ owner's agreement before any code is merged.
 - **Two spacings:** comfy and compact, in a new nullable `density` column on
   `app_user`.
 - **New users get light and comfy.** A choice is saved to the user and mirrored
-  in cookies, so the sign-in page follows it.
+  in cookies, so the sign-in page follows it. Existing users keep light or dark
+  as they have it now.
 - **Personal settings live with the user:** a profile icon in the top bar opens
   a menu with the layout choice and a User profile page that holds the themes.
   A layout change reloads the page.
@@ -41,8 +43,9 @@ owner's agreement before any code is merged.
 
 ## Consequences
 
-- Migration `20261226_0053` moves every saved COBALT or PETROL choice to
-  `standard` and keeps light or dark. Going back sets every saved theme to
+- A migration moves every saved COBALT or PETROL choice to `standard` and keeps
+  light or dark. An existing user who never chose is set to dark, today's
+  default. Going back sets every saved theme to
   `cobalt`, so an earlier PETROL choice is not restored.
 - `PATCH /api/v1/auth/preferences` accepts `density`, and the theme names
   change. Any other client that sends `cobalt` or `petrol` is refused.
