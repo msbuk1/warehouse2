@@ -39,6 +39,7 @@ from app.tests.documents.test_documents import (
     default_template,
     find_blocks,
 )
+from app.tests.finance.test_banking import _make_gl_account
 from app.tests.identity.conftest import create_user, sign_in
 from app.tests.masterdata_helpers import (
     create_customer,
@@ -263,40 +264,92 @@ def test_sales_invoice_vat_by_rate_summary_multi_rate(
 # ---------------------------------------------------------------------------
 
 
-def test_sales_invoice_bank_details_present_and_decrypted(
+def _bank_account(session: Session, app: Any, name: str, gl_code: str, number: str) -> BankAccount:
+    gl = session.execute(select(Account).where(Account.code == gl_code)).scalar_one()
+    account = BankAccountService(session, FieldCipher.from_settings(app.state.settings)).create(
+        actor="admin", name=name, gl_account_id=gl.id, account_number=number, sort_code="123456"
+    )
+    session.commit()
+    return account
+
+
+def _patch_profile(client: TestClient, **fields: Any) -> Any:
+    url = "/api/v1/documents/company-profile"
+    etag = client.get(url).headers["etag"]
+    return client.patch(url, json=fields, headers={**idempotency_headers(), "If-Match": etag})
+
+
+def test_DOC_40_only_the_chosen_bank_account_prints_on_invoices(
     admin_client: TestClient, doc_session: Session, app: Any
 ) -> None:
     _w, _order, invoice, _charge = _single_invoice(admin_client, doc_session)
-    bank_gl = doc_session.execute(select(Account).where(Account.code == "1100")).scalar_one()
-    assert doc_session.execute(select(BankAccount)).scalars().all() == []
-    BankAccountService(doc_session, FieldCipher.from_settings(app.state.settings)).create(
-        actor="admin",
-        name="Invoice Bank",
-        gl_account_id=bank_gl.id,
-        account_number="12345678",
-        sort_code="12-34-56",
+    _make_gl_account(doc_session, "1015", "Second bank")
+    chosen = _bank_account(doc_session, app, "Internal name", "1100", "12345678")
+    _bank_account(doc_session, app, "Savings", "1015", "87654321")
+    url = f"/api/v1/documents/sales-invoices/{invoice['id']}"
+
+    def bank_details(invoice_id: str = invoice["id"]) -> str:
+        response = admin_client.get(f"/api/v1/documents/sales-invoices/{invoice_id}/document-data")
+        assert response.status_code == 200, response.text
+        assert "87654321" not in response.text
+        value: str = next(
+            block["value"]
+            for block in response.json()["sections"]["document_footer"]
+            if block.get("field") == "bank_details"
+        )
+        return value
+
+    # Nothing prints until an account is chosen.
+    assert bank_details() == ""
+    response = _patch_profile(
+        admin_client, company_name="Example Trading Ltd", invoice_bank_account_id=str(chosen.id)
     )
-    doc_session.commit()
-
-    stored_bank = doc_session.execute(select(BankAccount)).scalar_one()
-    assert stored_bank.account_number is not None
-    assert stored_bank.account_number.startswith("enc:v1:")
-    assert stored_bank.sort_code is not None
-    assert stored_bank.sort_code.startswith("enc:v1:")
-
-    service = _service(app, doc_session)
-    data, _loaded = service.invoice_data(uuid.UUID(invoice["id"]))
-    expected = "Invoice Bank\nSort code: 12-34-56\nAccount: 12345678"
-    assert data["fields"]["bank_details"] == expected
-
-    response = admin_client.get(f"/api/v1/documents/sales-invoices/{invoice['id']}/document-data")
     assert response.status_code == 200, response.text
-    footer_fields = {
-        block["field"]: block["value"]
-        for block in response.json()["sections"]["document_footer"]
-        if block.get("kind") == "field"
-    }
-    assert footer_fields["bank_details"] == expected
+    # The company is the account holder; our own name for the account stays private.
+    assert bank_details() == "Example Trading Ltd\nSort code: 12-34-56\nAccount: 12345678"
+    event = doc_session.execute(
+        select(AuditEvent)
+        .where(AuditEvent.action == "document.profile_updated")
+        .order_by(AuditEvent.id.desc())
+        .limit(1)
+    ).scalar_one()
+    after: Any = event.after_values
+    assert after["invoice_bank_account_id"] == str(chosen.id)
+
+    # A credit note asks for no payment.
+    note = issue_credit_note(admin_client, invoice["id"], [credit_line(invoice, "1")])
+    assert note.status_code == 201, note.text
+    assert bank_details(note.json()["id"]) == ""
+
+    # A closed account must not go out on an invoice.
+    chosen.is_active = False
+    doc_session.commit()
+    refused = admin_client.post(f"{url}/document.pdf", json={})
+    assert refused.status_code == 409, refused.text
+    assert "bank_account_inactive" in refused.text
+    assert _patch_profile(admin_client, invoice_bank_account_id=None).status_code == 200
+    assert admin_client.post(f"{url}/document.pdf", json={}).status_code == 200
+    for unusable in (str(chosen.id), str(uuid.uuid4())):
+        response = _patch_profile(admin_client, invoice_bank_account_id=unusable)
+        assert response.status_code == 422, response.text
+
+
+def test_DOC_41_choosing_the_bank_account_needs_the_reveal_permission(
+    admin_client: TestClient, doc_session: Session, platform_engine: Engine, app: Any
+) -> None:
+    account = _bank_account(doc_session, app, "Invoice Bank", "1100", "12345678")
+    create_user(
+        doc_session,
+        login="designer41",
+        password=PASSWORD,
+        permission_codes=["documents:design:edit", "accounting:bank:view"],
+    )
+    sign_in(admin_client, platform_engine, "designer41", PASSWORD)
+    refused = _patch_profile(admin_client, invoice_bank_account_id=str(account.id))
+    assert refused.status_code == 403, refused.text
+    # The rest of the profile still saves, with the setting left as it was.
+    saved = _patch_profile(admin_client, city="Exampleton", invoice_bank_account_id=None)
+    assert saved.status_code == 200, saved.text
 
 
 def test_sales_invoice_no_bank_accounts_empty_details_still_renders(

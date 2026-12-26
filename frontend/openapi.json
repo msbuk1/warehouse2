@@ -28978,6 +28978,126 @@
           }
         }
       }
+    },
+    "/api/v1/documents/sales-invoices/{invoice_id}/document-data": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Resolved sales invoice document data",
+        "operationId": "get_sales_invoice_document_data_api_v1_documents_sales_invoices__invoice_id__document_data_get",
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Invoice Id"
+            }
+          },
+          {
+            "name": "template_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Template Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Sales Invoice Document Data Api V1 Documents Sales Invoices  Invoice Id  Document Data Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/sales-invoices/{invoice_id}/document.pdf": {
+      "post": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Generate a sales invoice PDF",
+        "operationId": "generate_sales_invoice_pdf_api_v1_documents_sales_invoices__invoice_id__document_pdf_post",
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/GeneratePdfRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -34320,6 +34440,18 @@
             "type": "string",
             "title": "Email"
           },
+          "invoice_bank_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invoice Bank Account Id"
+          },
           "logo_id": {
             "anyOf": [
               {
@@ -34382,6 +34514,7 @@
           "vat_registration_number",
           "phone",
           "email",
+          "invoice_bank_account_id",
           "logo_id",
           "has_logo",
           "logo",
@@ -34514,6 +34647,18 @@
               }
             ],
             "title": "Email"
+          },
+          "invoice_bank_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invoice Bank Account Id"
           }
         },
         "additionalProperties": false,

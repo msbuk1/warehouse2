@@ -13,6 +13,8 @@ import { Input } from "@/components/ui/input";
 import { Panel, PanelBody, PanelHead } from "@/components/ui/panel";
 import { StatusPill } from "@/components/ui/status-pill";
 import { useToast } from "@/components/ui/toast";
+import { AttachmentsPanel } from "@/features/attachments/attachments-panel";
+import { downloadPdfBlob, generateSalesInvoicePdf } from "@/features/documents/api";
 import { shipmentQueryOptions } from "@/features/fulfilment/queries";
 import { formatQuantity, formatTimestamp } from "@/features/inventory/format";
 import { allAccountsQueryOptions, journalQueryOptions } from "@/features/ledger/queries";
@@ -49,6 +51,8 @@ import {
 export interface InvoiceDetailPageProps {
   salesInvoiceId: string;
   canVoid: boolean;
+  /** sales:invoice:edit — gates adding attachments. */
+  canEdit?: boolean;
   canCredit: boolean;
   canWriteoff: boolean;
   /** sales:creditcontrol:manage — gates open/close dispute actions. */
@@ -67,6 +71,7 @@ export interface InvoiceDetailPageProps {
 export function InvoiceDetailPage({
   salesInvoiceId,
   canVoid,
+  canEdit = false,
   canCredit,
   canWriteoff,
   canManageCreditControl = false,
@@ -194,6 +199,26 @@ export function InvoiceDetailPage({
 
   const writeOffsQuery = useQuery(writeOffsQueryOptions(salesInvoiceId, Boolean(invoice)));
   const writeOffs = writeOffsQuery.data ?? [];
+
+  // Invoice PDF ---------------------------------------------------------------
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const [pdfError, setPdfError] = useState<string | null>(null);
+
+  const handleInvoicePdf = async () => {
+    if (!invoice || pdfBusy) return;
+    setPdfBusy(true);
+    setPdfError(null);
+    try {
+      const blob = await generateSalesInvoicePdf(invoice.id);
+      downloadPdfBlob(blob, `${invoice.document_number}.pdf`);
+      showToast("PDF SAVED TO ATTACHMENTS.");
+      void queryClient.invalidateQueries({ queryKey: ["attachments"] });
+    } catch (error) {
+      setPdfError(apiErrorMessage(error, "THE PDF COULD NOT BE GENERATED."));
+    } finally {
+      setPdfBusy(false);
+    }
+  };
 
   // Void dialog -------------------------------------------------------------
   const [voidOpen, setVoidOpen] = useState(false);
@@ -517,6 +542,19 @@ export function InvoiceDetailPage({
                 [ WRITE OFF ]
               </Button>
             ) : null}
+            {!isVoid ? (
+              <Button
+                type="button"
+                disabled={pdfBusy}
+                onClick={() => void handleInvoicePdf()}
+              >
+                {pdfBusy
+                  ? "[ GENERATING ... ]"
+                  : isCreditNote
+                    ? "[ CREDIT NOTE PDF ]"
+                    : "[ INVOICE PDF ]"}
+              </Button>
+            ) : null}
             {canVoidNow ? (
               <Button
                 type="button"
@@ -532,6 +570,12 @@ export function InvoiceDetailPage({
           </>
         }
       />
+
+      {pdfError ? (
+        <div className="error-state" role="alert">
+          [!] {pdfError}
+        </div>
+      ) : null}
 
       {isVoid ? (
         <div className="error-state" role="alert" data-testid="invoice-void-notice">
@@ -930,6 +974,12 @@ export function InvoiceDetailPage({
             salesInvoiceId={salesInvoiceId}
             canView={canViewCreditControl || canManageCreditControl}
             canManage={canManageCreditControl}
+          />
+
+          <AttachmentsPanel
+            recordType="sales_invoice"
+            recordId={invoice.id}
+            canUpload={canEdit}
           />
         </div>
 

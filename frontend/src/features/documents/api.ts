@@ -336,6 +336,11 @@ export function generatePackageLabelPdf(
   );
 }
 
+/** Stored on the invoice; the server picks the customer's template. */
+export function generateSalesInvoicePdf(salesInvoiceId: string): Promise<Blob> {
+  return postPdfBlob(`${BASE}/sales-invoices/${salesInvoiceId}/document.pdf`);
+}
+
 /** Downloads a blob to the user's disk (same helper shape as attachments). */
 export function downloadPdfBlob(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);

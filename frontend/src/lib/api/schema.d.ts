@@ -5893,6 +5893,40 @@ export interface paths {
         patch: operations["patch_template_route_api_v1_creditcontrol_message_templates__template_id__patch"];
         trace?: never;
     };
+    "/api/v1/documents/sales-invoices/{invoice_id}/document-data": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Resolved sales invoice document data */
+        get: operations["get_sales_invoice_document_data_api_v1_documents_sales_invoices__invoice_id__document_data_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents/sales-invoices/{invoice_id}/document.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Generate a sales invoice PDF */
+        post: operations["generate_sales_invoice_pdf_api_v1_documents_sales_invoices__invoice_id__document_pdf_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -7733,6 +7767,8 @@ export interface components {
             phone: string;
             /** Email */
             email: string;
+            /** Invoice Bank Account Id */
+            invoice_bank_account_id: string | null;
             /** Logo Id */
             logo_id: string | null;
             /** Has Logo */
@@ -7780,6 +7816,8 @@ export interface components {
             phone?: string | null;
             /** Email */
             email?: string | null;
+            /** Invoice Bank Account Id */
+            invoice_bank_account_id?: string | null;
         };
         /**
          * CreditNoteCreateRequest
@@ -35957,6 +35995,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MessageTemplateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_sales_invoice_document_data_api_v1_documents_sales_invoices__invoice_id__document_data_get: {
+        parameters: {
+            query?: {
+                template_id?: string | null;
+            };
+            header?: never;
+            path: {
+                invoice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    generate_sales_invoice_pdf_api_v1_documents_sales_invoices__invoice_id__document_pdf_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["GeneratePdfRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */
