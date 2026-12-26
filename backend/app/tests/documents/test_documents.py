@@ -595,6 +595,160 @@ def test_DOC_10_so_ack_and_package_sample_preview_only(admin_client: TestClient)
 
 
 # ---------------------------------------------------------------------------
+# Draft resolve preview (designer WYSIWYG slice 1)
+# ---------------------------------------------------------------------------
+
+
+def test_resolve_preview_draft_layout_renders_unsaved_changes(
+    admin_client: TestClient,
+) -> None:
+    template = default_template(admin_client, "purchase_order")
+    draft = copy.deepcopy(template["layout"])
+    draft["sections"]["document_header"][0] = {
+        "type": "text",
+        "text": "UNSAVED DRAFT HEADING",
+        "bold": True,
+        "size_pt": 16,
+    }
+    override = {"width_mm": "200", "height_mm": "280", "margin_mm": "12"}
+    response = admin_client.post(
+        f"/api/v1/documents/templates/{template['id']}/resolve-preview",
+        json={"layout": draft, "page": override},
+    )
+    assert response.status_code == 200, response.text
+    resolved = response.json()
+    assert resolved["sample"] is True
+    assert resolved["document_type"] == "purchase_order"
+    assert resolved["template_id"] == template["id"]
+    assert resolved["template_version"] == template["version"]
+    assert "UNSAVED DRAFT HEADING" in [
+        block.get("text") for block in find_blocks(resolved, "document_header", "text")
+    ]
+    assert resolved["page"] == override
+
+    # Omitting page keeps the template's saved page setup.
+    saved_preview = admin_client.get(f"/api/v1/documents/templates/{template['id']}/preview-data")
+    assert saved_preview.status_code == 200, saved_preview.text
+    layout_only = admin_client.post(
+        f"/api/v1/documents/templates/{template['id']}/resolve-preview",
+        json={"layout": draft},
+    )
+    assert layout_only.status_code == 200, layout_only.text
+    assert layout_only.json()["page"] == saved_preview.json()["page"]
+    assert layout_only.json()["sample"] is True
+
+    # Resolving a draft never mutates the saved template row.
+    after = admin_client.get(f"/api/v1/documents/templates/{template['id']}")
+    assert after.status_code == 200, after.text
+    assert after.json()["layout"] == template["layout"]
+    assert after.json()["version"] == template["version"]
+
+
+def test_resolve_preview_invalid_layout_rejected_422(admin_client: TestClient) -> None:
+    template = default_template(admin_client, "purchase_order")
+    url = f"/api/v1/documents/templates/{template['id']}/resolve-preview"
+
+    table_in_header = copy.deepcopy(template["layout"])
+    table_in_header["sections"]["page_header"].append(
+        {
+            "type": "table",
+            "source": "lines",
+            "columns": [{"field": "product_sku", "width_pct": 100}],
+        }
+    )
+    response = admin_client.post(url, json={"layout": table_in_header})
+    assert response.status_code == 422, response.text
+    errors = response.json()["error"]["details"]["errors"]
+    assert any(entry["path"].startswith("sections.page_header") for entry in errors), errors
+
+    unknown_field = copy.deepcopy(template["layout"])
+    unknown_field["sections"]["pre_grid"].append({"type": "field", "field": "nope_field"})
+    response2 = admin_client.post(url, json={"layout": unknown_field})
+    assert response2.status_code == 422, response2.text
+    errors2 = response2.json()["error"]["details"]["errors"]
+    assert any(
+        entry["path"].startswith("sections.pre_grid") and "nope_field" in entry["message"]
+        for entry in errors2
+    ), errors2
+
+
+def test_resolve_preview_unknown_template_404(admin_client: TestClient) -> None:
+    layout = seeded_layout(admin_client, "purchase_order")
+    response = admin_client.post(
+        f"/api/v1/documents/templates/{uuid.uuid4()}/resolve-preview",
+        json={"layout": layout},
+    )
+    assert response.status_code == 404, response.text
+    assert "Document template not found" in response.text
+
+
+def test_resolve_preview_requires_design_permission(
+    admin_client: TestClient, doc_session: Session, platform_engine: Engine
+) -> None:
+    template = default_template(admin_client, "purchase_order")
+    layout = seeded_layout(admin_client, "purchase_order")
+    create_user(
+        doc_session,
+        login="buyer12",
+        password=PASSWORD,
+        permission_codes=["purchasing:order:view"],
+    )
+    sign_in(admin_client, platform_engine, "buyer12", PASSWORD)
+    response = admin_client.post(
+        f"/api/v1/documents/templates/{template['id']}/resolve-preview",
+        json={"layout": layout},
+    )
+    assert response.status_code == 403, response.text
+
+
+def test_resolve_preview_strict_body_and_page_constraints(admin_client: TestClient) -> None:
+    template = default_template(admin_client, "purchase_order")
+    layout = copy.deepcopy(template["layout"])
+    url = f"/api/v1/documents/templates/{template['id']}/resolve-preview"
+
+    unknown_key = admin_client.post(url, json={"layout": layout, "record_id": str(uuid.uuid4())})
+    assert unknown_key.status_code == 422, unknown_key.text
+    assert unknown_key.json()["error"]["code"] == "validation_error"
+
+    missing_layout = admin_client.post(url, json={})
+    assert missing_layout.status_code == 422, missing_layout.text
+
+    bad_margin = admin_client.post(
+        url,
+        json={
+            "layout": layout,
+            "page": {"width_mm": "210", "height_mm": "297", "margin_mm": "201"},
+        },
+    )
+    assert bad_margin.status_code == 422, bad_margin.text
+
+    unknown_page_key = admin_client.post(
+        url,
+        json={
+            "layout": layout,
+            "page": {
+                "width_mm": "210",
+                "height_mm": "297",
+                "margin_mm": "10",
+                "extra": "1",
+            },
+        },
+    )
+    assert unknown_page_key.status_code == 422, unknown_page_key.text
+
+    # Semantic page check mirrors save time: margins must leave room for content.
+    bad_page_fit = admin_client.post(
+        url,
+        json={
+            "layout": layout,
+            "page": {"width_mm": "20", "height_mm": "20", "margin_mm": "10"},
+        },
+    )
+    assert bad_page_fit.status_code == 422, bad_page_fit.text
+    assert bad_page_fit.json()["error"]["code"] == "unprocessable"
+
+
+# ---------------------------------------------------------------------------
 # DOC-11 permissions
 # ---------------------------------------------------------------------------
 

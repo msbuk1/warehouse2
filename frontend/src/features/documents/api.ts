@@ -12,6 +12,7 @@ import type {
   FieldCatalogueOut,
   ResolvedDocument,
   TemplateCreateInput,
+  TemplateLayout,
   TemplateOut,
   TemplateUpdateInput,
 } from "./schemas";
@@ -247,6 +248,32 @@ export function getTemplatePreviewData(
   return apiRequest<ResolvedDocument>(
     `${BASE}/templates/${templateId}/preview-data${query}`,
     { signal },
+  );
+}
+
+export interface ResolveDraftPageOverride {
+  width_mm: string;
+  height_mm: string;
+  margin_mm: string;
+}
+
+/**
+ * Slice 1 WYSIWYG canvas: resolves an unsaved draft layout (and optional
+ * page override) with sample data. Read-only resolve; no Idempotency-Key.
+ */
+export function resolveDraftPreview(
+  templateId: string,
+  layout: TemplateLayout,
+  page?: ResolveDraftPageOverride,
+  signal?: AbortSignal,
+): Promise<ResolvedDocument> {
+  return apiRequest<ResolvedDocument>(
+    `${BASE}/templates/${templateId}/resolve-preview`,
+    {
+      method: "POST",
+      body: page ? { layout, page } : { layout },
+      signal,
+    },
   );
 }
 

@@ -755,6 +755,7 @@ interface MockState {
   pdfRequests: Array<{ kind: string; id: string; body: JsonRecord }>;
   documentDataRequests: Array<{ poId: string; templateId: string | null }>;
   previewRequests: Array<{ templateId: string; recordId: string | null }>;
+  resolveRequests: Array<{ templateId: string; body: JsonRecord }>;
   profilePatchBodies: JsonRecord[];
   logoUploads: number;
 }
@@ -864,6 +865,7 @@ function newState(): MockState {
     pdfRequests: [],
     documentDataRequests: [],
     previewRequests: [],
+    resolveRequests: [],
     profilePatchBodies: [],
     logoUploads: 0,
   };
@@ -1049,6 +1051,33 @@ async function mockApi(page: Page, permissions: string[]): Promise<MockState> {
         const recordId = url.searchParams.get("record_id");
         state.previewRequests.push({ templateId, recordId });
         return fulfillJson(resolveTemplate(found, recordId ? "real" : "sample"));
+      } else if (rest === "resolve-preview" && method === "POST") {
+        const found = state.templates.find((r) => r.id === templateId);
+        if (!found) {
+          return fulfillJson(
+            { error: { code: "not_found", message: "Template not found.", details: null, request_id: null } },
+            404,
+          );
+        }
+        const body = (request.postDataJSON() ?? {}) as JsonRecord;
+        state.resolveRequests.push({ templateId, body });
+        const requestedLayout = (body.layout as JsonRecord | undefined) ?? {};
+        const requestedSections =
+          (requestedLayout.sections as Record<string, JsonRecord[]> | undefined) ??
+          ((found.layout as JsonRecord).sections as Record<string, JsonRecord[]>);
+        const resolved = resolveTemplate(
+          { ...found, layout: { sections: requestedSections } },
+          "sample",
+        );
+        const pageOverride = body.page as JsonRecord | undefined;
+        if (pageOverride) {
+          resolved.page = {
+            width_mm: String(pageOverride.width_mm ?? found.page_width_mm),
+            height_mm: String(pageOverride.height_mm ?? found.page_height_mm),
+            margin_mm: String(pageOverride.margin_mm ?? found.margin_mm),
+          };
+        }
+        return fulfillJson(resolved);
       } else if (
         (rest === "activate" || rest === "deactivate" || rest === "set-default") &&
         method === "POST"
@@ -1368,7 +1397,22 @@ async function gotoDesigner(page: Page) {
   await expect(
     page.getByRole("heading", { name: "DOCUMENT DESIGNER" }),
   ).toBeVisible({ timeout: 20000 });
+  await expect(page.getByTestId("designer-canvas")).toBeVisible({
+    timeout: 20000,
+  });
+  await page.getByTestId("designer-view-structure").click();
   await expect(page.getByTestId("designer-zone-grid")).toBeVisible({
+    timeout: 20000,
+  });
+}
+
+/** Default DOCUMENT view for the WYSIWYG canvas tests (no structure switch). */
+async function gotoDesignerDocument(page: Page, templateId = T_PO_DEFAULT) {
+  await page.goto(`/system/document-designer/${templateId}`);
+  await expect(
+    page.getByRole("heading", { name: "DOCUMENT DESIGNER" }),
+  ).toBeVisible({ timeout: 20000 });
+  await expect(page.getByTestId("designer-canvas")).toBeVisible({
     timeout: 20000,
   });
 }
@@ -1381,6 +1425,7 @@ async function openPreviewTab(page: Page) {
 
 async function openCanvasTab(page: Page) {
   await page.getByRole("tab", { name: /CANVAS/ }).click();
+  await page.getByTestId("designer-view-structure").click();
   await expect(page.getByTestId("designer-zone-grid")).toBeVisible();
 }
 
@@ -2753,4 +2798,199 @@ test("beside drop onto an isolated (position=right) target un-isolates both bloc
     position: "left",
     width_pct: 50,
   });
+});
+
+// -- WYSIWYG canvas (slice 1) ------------------------------------------------
+
+const MM_TO_PX = 96 / 25.4;
+
+async function elementSize(
+  locator: ReturnType<Page["getByTestId"]>,
+): Promise<{ width: number; height: number; x: number; y: number }> {
+  return locator.evaluate((el) => {
+    const rect = el.getBoundingClientRect();
+    return { width: rect.width, height: rect.height, x: rect.x, y: rect.y };
+  });
+}
+
+test("canvas defaults to DOCUMENT view at true A4 size (zoom 100)", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  await gotoDesignerDocument(page);
+
+  await expect(page.getByTestId("designer-view-document")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.getByTestId("designer-view-structure")).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
+  await expect(page.getByTestId("designer-zone-grid")).toHaveCount(0);
+  await expect(page.getByTestId("designer-zoom").locator("select")).toHaveValue(
+    "100",
+  );
+  await expect(page.getByTestId("designer-sample-badge")).toHaveText(
+    "SAMPLE DATA",
+  );
+
+  const pageSize = await elementSize(page.getByTestId("designer-page"));
+  expect(Math.abs(pageSize.width - 210 * MM_TO_PX)).toBeLessThanOrEqual(1);
+  expect(Math.abs(pageSize.height - 297 * MM_TO_PX)).toBeLessThanOrEqual(1);
+
+  const canvas = page.getByTestId("designer-canvas");
+  await expect(canvas.getByTestId("document-renderer")).toContainText(
+    "Purchase Order",
+  );
+  await expect(canvas.getByTestId("document-renderer")).toContainText(
+    "PO-20261211-042",
+  );
+
+  // The draft resolve was called with the current page setup as the override.
+  await expect.poll(() => state.resolveRequests.length).toBeGreaterThan(0);
+  expect(state.resolveRequests[0]).toMatchObject({
+    templateId: T_PO_DEFAULT,
+    body: { page: { width_mm: "210", height_mm: "297", margin_mm: "10" } },
+  });
+
+  // STRUCTURE toggle still reaches the existing block-card zones.
+  await page.getByTestId("designer-view-structure").click();
+  await expect(page.getByTestId("designer-zone-grid")).toBeVisible();
+  await page.getByTestId("designer-view-document").click();
+  await expect(page.getByTestId("designer-canvas")).toBeVisible();
+});
+
+test("canvas renders a putaway label at true label size (50 x 30 mm)", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  await gotoDesignerDocument(page, T_PUTAWAY_DEFAULT);
+
+  const pageSize = await elementSize(page.getByTestId("designer-page"));
+  expect(Math.abs(pageSize.width - 50 * MM_TO_PX)).toBeLessThanOrEqual(1);
+  expect(Math.abs(pageSize.height - 30 * MM_TO_PX)).toBeLessThanOrEqual(1);
+  await expect.poll(() =>
+    state.resolveRequests.some((r) => r.templateId === T_PUTAWAY_DEFAULT),
+  ).toBe(true);
+  const canvas = page.getByTestId("designer-canvas");
+  await expect(canvas.getByTestId("document-renderer")).toContainText(
+    "Main Warehouse",
+  );
+});
+
+test("canvas zoom presets rescale the page proportionally", async ({ page }) => {
+  await setup(page);
+  await gotoDesignerDocument(page);
+
+  const pageEl = page.getByTestId("designer-page");
+  const zoomSelect = page.getByTestId("designer-zoom").locator("select");
+  const at100 = await elementSize(pageEl);
+
+  await zoomSelect.selectOption("150");
+  await expect
+    .poll(async () => (await elementSize(pageEl)).width)
+    .toBeCloseTo(at100.width * 1.5, 0);
+  const at150 = await elementSize(pageEl);
+  expect(Math.abs(at150.width - at100.width * 1.5)).toBeLessThanOrEqual(1);
+  expect(Math.abs(at150.height - at100.height * 1.5)).toBeLessThanOrEqual(1);
+
+  await zoomSelect.selectOption("fit");
+  await expect
+    .poll(async () => (await elementSize(pageEl)).width)
+    .toBeLessThan(at100.width);
+  const fitted = await elementSize(pageEl);
+  expect(fitted.width).toBeLessThanOrEqual(at100.width + 1);
+  expect(fitted.height).toBeLessThanOrEqual(at100.height + 1);
+});
+
+test("canvas rulers show millimetres and the margin guide matches the margin", async ({
+  page,
+}) => {
+  await setup(page);
+  await gotoDesignerDocument(page);
+
+  await expect(page.getByTestId("designer-ruler-corner")).toHaveText("MM");
+  const rulerH = page.getByTestId("designer-ruler-h");
+  const rulerV = page.getByTestId("designer-ruler-v");
+  await expect(rulerH).toBeVisible();
+  await expect(rulerV).toBeVisible();
+  await expect(rulerH).toContainText("10");
+  await expect(rulerH).toContainText("100");
+  await expect(rulerV).toContainText("10");
+
+  const pageSize = await elementSize(page.getByTestId("designer-page"));
+  const hSize = await elementSize(rulerH);
+  const vSize = await elementSize(rulerV);
+  expect(Math.abs(hSize.width - pageSize.width)).toBeLessThanOrEqual(1);
+  expect(Math.abs(vSize.height - pageSize.height)).toBeLessThanOrEqual(1);
+
+  // At zoom 100, 1 mm ticks would be < 4 px apart, so minor ticks are dropped.
+  await expect(rulerH.locator('[data-tick-kind="minor"]')).toHaveCount(0);
+
+  const marginPx = 10 * MM_TO_PX;
+  const guide = page.getByTestId("designer-margin-guide");
+  const guideBox = await elementSize(guide);
+  const pageBox = await elementSize(page.getByTestId("designer-page"));
+  expect(Math.abs(guideBox.x - pageBox.x - marginPx)).toBeLessThanOrEqual(1);
+  expect(Math.abs(guideBox.y - pageBox.y - marginPx)).toBeLessThanOrEqual(1);
+  expect(
+    Math.abs(guideBox.width - (pageSize.width - marginPx * 2)),
+  ).toBeLessThanOrEqual(1);
+  expect(
+    Math.abs(guideBox.height - (pageSize.height - marginPx * 2)),
+  ).toBeLessThanOrEqual(1);
+});
+
+test("draft edit triggers resolve-preview and the DOCUMENT view updates", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  await gotoDesigner(page);
+
+  // Structure view still edits the draft: change the document_header text.
+  const docHeader = page.getByTestId("designer-zone-document_header");
+  await selectBlock(docHeader, "Purchase Order");
+  await page.getByLabel("Block text").fill("DRAFT HEADING");
+
+  await expect
+    .poll(
+      () =>
+        state.resolveRequests.some((request) => {
+          const layout = request.body.layout as JsonRecord | undefined;
+          const sections =
+            (layout?.sections as Record<string, JsonRecord[]> | undefined) ??
+            {};
+          return (sections.document_header ?? []).some(
+            (block) => block.type === "text" && block.text === "DRAFT HEADING",
+          );
+        }),
+      { timeout: 5000 },
+    )
+    .toBe(true);
+
+  await page.getByTestId("designer-view-document").click();
+  const canvas = page.getByTestId("designer-canvas");
+  await expect(canvas).toBeVisible();
+  await expect(canvas.getByTestId("document-renderer")).toContainText(
+    "DRAFT HEADING",
+  );
+});
+
+test("canvas text uses the embedded Liberation Sans font", async ({ page }) => {
+  await setup(page);
+  await gotoDesignerDocument(page);
+
+  const family = await page
+    .getByTestId("designer-canvas")
+    .locator('[data-testid="document-renderer"] > div')
+    .evaluate((el) => getComputedStyle(el).fontFamily);
+  expect(family).toContain("Liberation Sans");
+
+  const fieldFamily = await page
+    .getByTestId("designer-canvas")
+    .locator('[data-block-kind="field"]')
+    .first()
+    .evaluate((el) => getComputedStyle(el).fontFamily);
+  expect(fieldFamily).toContain("Liberation Sans");
 });

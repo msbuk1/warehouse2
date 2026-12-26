@@ -8,9 +8,11 @@ import {
   getTemplatePreviewData,
   listActiveTemplates,
   listTemplates,
+  resolveDraftPreview,
+  type ResolveDraftPageOverride,
   type TemplateListParams,
 } from "./api";
-import type { DocumentType } from "./schemas";
+import type { DocumentType, TemplateLayout } from "./schemas";
 
 export const documentKeys = {
   companyProfile: ["documents", "company-profile"] as const,
@@ -24,9 +26,16 @@ export const documentKeys = {
     ["documents", "field-catalogue", documentType ?? "all"] as const,
   previewData: (templateId: string, recordId?: string) =>
     ["documents", "preview", templateId, recordId ?? "sample"] as const,
+  canvasResolve: (templateId: string) =>
+    ["documents", "canvas-resolve", templateId] as const,
   poDocumentData: (purchaseOrderId: string, templateId?: string) =>
     ["documents", "po-document-data", purchaseOrderId, templateId ?? "default"] as const,
 };
+
+export interface CanvasResolvePayload {
+  layout: TemplateLayout;
+  page?: ResolveDraftPageOverride;
+}
 
 export function companyProfileQueryOptions() {
   return queryOptions({
@@ -71,6 +80,32 @@ export function previewDataQueryOptions(templateId: string, recordId?: string) {
     queryKey: documentKeys.previewData(templateId, recordId),
     queryFn: ({ signal }) => getTemplatePreviewData(templateId, recordId, signal),
     enabled: Boolean(templateId),
+  });
+}
+
+/**
+ * Slice 1 draft canvas resolve, cached under the stable
+ * ["documents", "canvas-resolve", templateId] key. The stable key means the
+ * query keeps its last successful ResolvedDocument while a newer draft is
+ * pending or fails (TanStack retains `data` across refetch errors), so the
+ * canvas keeps its last valid render instead of flashing. The designer
+ * triggers fetches imperatively (debounced) with `queryClient.fetchQuery`.
+ */
+export function canvasResolveQueryOptions(
+  templateId: string,
+  payload: CanvasResolvePayload | null,
+) {
+  return queryOptions({
+    queryKey: documentKeys.canvasResolve(templateId),
+    queryFn: ({ signal }) => {
+      if (!payload) {
+        return Promise.reject(new Error("No draft layout to resolve."));
+      }
+      return resolveDraftPreview(templateId, payload.layout, payload.page, signal);
+    },
+    enabled: false,
+    retry: false,
+    staleTime: 0,
   });
 }
 

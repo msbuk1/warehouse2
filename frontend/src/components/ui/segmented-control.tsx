@@ -3,6 +3,8 @@ import { cn } from "@/lib/utils";
 export interface SegmentedOption {
   value: string;
   label: string;
+  /** Optional stable test id on the option button (e.g. view toggles). */
+  testId?: string;
 }
 
 export interface SegmentedControlProps {
@@ -26,6 +28,7 @@ export function SegmentedControl({
         <button
           key={option.value}
           type="button"
+          data-testid={option.testId}
           aria-pressed={option.value === value}
           onClick={() => onChange(option.value)}
         >
