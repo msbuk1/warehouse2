@@ -1,7 +1,7 @@
 """Feature 39 slice 2: link a sales order to its saved delivery address (CDA-04).
 
-Revision ID: 20261226_0063
-Revises: 20261226_0062
+Revision ID: 20261226_0056
+Revises: 20261226_0055
 Create Date: 2026-12-26
 
 Adds the nullable ``sales_order.delivery_address_id``. Existing orders keep
@@ -15,8 +15,8 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
-revision: str = "20261226_0063"
-down_revision: str | None = "20261226_0062"
+revision: str = "20261226_0056"
+down_revision: str | None = "20261226_0055"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
