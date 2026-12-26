@@ -1,6 +1,6 @@
 # Feature 39 — Customer Billing and Delivery Addresses
 
-**Status:** PROPOSED. Drafted 2026-12-26; awaiting product owner review.
+**Status:** ACCEPTED by the maintainer 2026-12-26 (PR 9). Not started.
 
 **Depends on:** 05 (customer master), 15 (sales orders), 16 (shipping).
 All built.
@@ -30,6 +30,9 @@ saved for the next order.
 - **CDA-05:** The order stores the address values as well as the address
   chosen. Later changes to the customer never alter an existing order or
   shipment (X-06, X-33).
+- **CDA-06:** An invoice uses the billing address saved on the order when it
+  was created. If the customer has moved, a user can update the order to the
+  current billing address before invoicing. Issued invoices never change.
 
 ## Requirements
 
@@ -58,6 +61,11 @@ saved for the next order.
   The order then shows "One-off address", and nothing is saved to the customer.
 - **Editing.** The delivery address can change while the order is editable
   (O2C-23). Shipments already created keep the address they were created with.
+- **Update billing address.** An order action that copies the customer's current
+  billing address onto the order. It is needed because an order's billing
+  address cannot be edited today. It works until the order is fully invoiced,
+  including at `60 Shipped`, which O2C-23 otherwise locks; it changes nothing
+  else on the order and is audited.
 - **Copied orders.** A copied order keeps the source order's address values. If
   the saved address is no longer active, the copy treats it as a one-off.
 - **Lifecycle.** Deactivate, never hard-delete, once referenced (X-20). An
@@ -88,7 +96,9 @@ saved for the next order.
    creates `MAIN` in the same transaction.
 6. Add endpoints: `GET/POST /api/v1/customers/{id}/delivery-addresses` and
    `PATCH /api/v1/customers/{id}/delivery-addresses/{address_id}`, with `ETag`
-   and `Idempotency-Key`.
+   and `Idempotency-Key`. Add
+   `POST /api/v1/sales-orders/{id}/update-billing-address` under
+   `sales:order:edit`, and record the exception in O2C-23.
 7. Change `_snapshot_delivery` in `backend/app/domains/sales/orders/services.py`
    to use the chosen or default address. Refuse an address that is inactive or
    belongs to another customer. Typed values without an address ID remain a
@@ -101,14 +111,21 @@ saved for the next order.
    `test_CDA_04_order_uses_default_delivery_address`,
    `test_CDA_04_other_customers_address_is_refused`,
    `test_CDA_04_one_off_address_is_not_saved_to_customer`,
-   `test_CDA_05_order_address_survives_master_data_edit`, and the migration
-   round trip.
+   `test_CDA_05_order_address_survives_master_data_edit`,
+   `test_CDA_06_invoice_uses_billing_address_saved_on_order`,
+   `test_CDA_06_billing_address_can_be_updated_before_invoicing`, and the
+   migration round trip.
 
 ## Build order
 
-1. Rules, model, migration and customer endpoints.
-2. Customer form.
-3. Sales-order service, picker and one-off address.
+1. Rules, model, migration and customer endpoints. No screen changes.
+2. Sales-order service: default, chosen and one-off addresses, and Update
+   billing address. No screen changes.
+3. Customer form.
+4. Sales-order form: address picker and Update billing address.
+
+Slices 3 and 4 wait until feature 38 stage 1 has finished with the customer and
+sales-order screens, so the same screens are never changed by both at once.
 
 ## Acceptance Criteria
 
@@ -123,6 +140,8 @@ saved for the next order.
 - [ ] Invoices, credit notes and statements show the billing address whichever
   delivery address is used.
 - [ ] Editing or deactivating an address changes no existing order or shipment.
+- [ ] An order's billing address can be updated until it is fully invoiced, and
+  issued invoices do not change.
 - [ ] After the migration, new orders for existing customers default to the same
   address as before.
 - [ ] Address changes are permission-checked and audited.
@@ -135,9 +154,3 @@ Several delivery addresses on one order, more than one billing address, supplier
 addresses, contacts and delivery instructions per address, address lookup or
 validation services, carriage or VAT rules based on the delivery address, and
 loading addresses from a file (feature 23 can add this as a new entity).
-
-## Open questions
-
-- An invoice uses the billing address saved on the order when it was created, so
-  a customer who moves before being invoiced gets the old address. Should the
-  invoice take the current billing address instead? This draft leaves it as is.
