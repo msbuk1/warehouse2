@@ -60,7 +60,7 @@
 - Use the project's pytest suite for the backend and Playwright for critical frontend flows
 - Every rule ID gets a test named for it, e.g. `test_O2C_18_credit_limit_blocks_confirmation`
 - Never assume your changes simply work, always test!
-- Run suites in chunks, never one giant run: backend `pytest` by directory (one area at a time, sequentially — the test database is shared), Playwright by spec file or small batches. Each chunk must finish well inside the shell timeout. Track which chunks have already passed in this session (including sub-agent verified runs on unchanged code) and only run the gaps — never repeat passed chunks just to get one green full-suite line.
+- Affected-area tests locally, full suite in CI: run `backend/scripts/test_affected.py` (or the mapped test dirs) for the areas your change touches, plus invariant tests; never retest unaffected areas. Full backend suite runs parallel via pytest-xdist per-worker databases (`backend/scripts/run_backend_tests.sh`); never run two pytest processes against the same database. Playwright by spec file or small batches. Track which areas have already passed in this session and only run the gaps.
 - Long-running processes (dev servers, workers) need a long shell timeout; a short timeout silently kills them. Never start a server with the default short timeout.
 - If the project does not have any testing tools, scripts, MCP tools, skills, etc. available for testing, ask the user whether testing should be skipped.
 
