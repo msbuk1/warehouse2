@@ -39,6 +39,7 @@ from app.domains.identity.sensitive import (
 from app.domains.partners.models import (
     Customer,
     CustomerBankDetails,
+    CustomerDeliveryAddress,
     CustomerGroup,
     PaymentMethod,
     PaymentTerm,
@@ -104,6 +105,27 @@ _CUSTOMER_FILTER_FIELDS = frozenset(
         "email",
     }
 )
+
+_DELIVERY_ADDRESS_SORT_COLUMNS: dict[str, Any] = {
+    "code": CustomerDeliveryAddress.code,
+    "name": CustomerDeliveryAddress.name,
+    "created_at": CustomerDeliveryAddress.created_at,
+}
+_DELIVERY_ADDRESS_FILTER_FIELDS = frozenset({"code", "is_active"})
+
+# Structured address block fields and their lengths (X-33).
+ADDRESS_FIELDS: dict[str, int] = {
+    "address_line1": 200,
+    "address_line2": 200,
+    "city": 100,
+    "county": 100,
+    "postcode": 20,
+    "country_code": 2,
+}
+
+# The delivery address every customer starts with (CDA-02).
+MAIN_ADDRESS_CODE = "MAIN"
+MAIN_ADDRESS_NAME = "Main address"
 
 
 def _normalise_code(value: str, *, field: str, max_length: int = 30) -> str:
@@ -1247,7 +1269,9 @@ class CustomerService:
             after=self._snapshot(customer),
             request_id=request_id,
         )
-        self._session.flush()
+        CustomerDeliveryAddressService(self._session).create_main(
+            actor=actor, customer=customer, request_id=request_id
+        )
         return customer
 
     def update(
@@ -1475,6 +1499,304 @@ class CustomerService:
             "default_bank_account_id": customer.default_bank_account_id,
             "is_active": customer.is_active,
             "version": customer.version,
+        }
+
+
+class CustomerDeliveryAddressService:
+    """A customer's saved delivery addresses (CDA-02, CDA-03).
+
+    Writes lock the customer row, so two users changing the default at the
+    same time are applied one after the other.
+    """
+
+    def __init__(self, session: Session) -> None:
+        self._session = session
+        self._audit = AuditService(session)
+
+    @staticmethod
+    def address_values(address: CustomerDeliveryAddress, customer: Customer) -> dict[str, Any]:
+        """Return the effective address: the billing one when so marked (CDA-03)."""
+
+        source = customer if address.same_as_billing else address
+        return {field: getattr(source, field) for field in ADDRESS_FIELDS}
+
+    def get(self, customer_id: uuid.UUID, address_id: uuid.UUID) -> CustomerDeliveryAddress:
+        address = self._session.get(CustomerDeliveryAddress, address_id)
+        if address is None or address.customer_id != customer_id:
+            raise NotFoundError("Delivery address not found.")
+        return address
+
+    def get_default(self, customer_id: uuid.UUID) -> CustomerDeliveryAddress | None:
+        return self._session.execute(
+            select(CustomerDeliveryAddress).where(
+                CustomerDeliveryAddress.customer_id == customer_id,
+                CustomerDeliveryAddress.is_default.is_(True),
+            )
+        ).scalar_one_or_none()
+
+    def list(
+        self,
+        customer_id: uuid.UUID,
+        *,
+        offset: int = 0,
+        limit: int = 50,
+        is_active: bool | None = None,
+        sort: str | None = None,
+        filter: str | None = None,
+    ) -> tuple[list[CustomerDeliveryAddress], int]:
+        """List one customer's addresses, the default first."""
+
+        filters: list[Any] = [CustomerDeliveryAddress.customer_id == customer_id]
+        if is_active is not None:
+            filters.append(CustomerDeliveryAddress.is_active.is_(is_active))
+        for field, value in parse_filter_terms(filter, _DELIVERY_ADDRESS_FILTER_FIELDS):
+            if field == "code":
+                filters.append(CustomerDeliveryAddress.code == _normalise_code(value, field="code"))
+            else:
+                filters.append(
+                    CustomerDeliveryAddress.is_active.is_(parse_bool(value, field="is_active"))
+                )
+        total = self._session.execute(
+            select(func.count()).select_from(CustomerDeliveryAddress).where(*filters)
+        ).scalar_one()
+        ordering = parse_sort(
+            sort,
+            _DELIVERY_ADDRESS_SORT_COLUMNS,
+            default=[CustomerDeliveryAddress.is_default.desc(), CustomerDeliveryAddress.name.asc()],
+        )
+        rows = (
+            self._session.execute(
+                select(CustomerDeliveryAddress)
+                .where(*filters)
+                .order_by(*ordering, CustomerDeliveryAddress.id)
+                .offset(offset)
+                .limit(limit)
+            )
+            .scalars()
+            .all()
+        )
+        return [*rows], int(total)
+
+    def create_main(
+        self, *, actor: str, customer: Customer, request_id: str | None = None
+    ) -> CustomerDeliveryAddress:
+        """Give a new customer its default address, the same as billing (CDA-02)."""
+
+        return self._add(
+            actor=actor,
+            customer=customer,
+            address=CustomerDeliveryAddress(
+                customer_id=customer.id,
+                code=MAIN_ADDRESS_CODE,
+                name=MAIN_ADDRESS_NAME,
+                same_as_billing=True,
+                is_default=True,
+            ),
+            request_id=request_id,
+        )
+
+    def create(
+        self,
+        *,
+        actor: str,
+        customer_id: uuid.UUID,
+        code: str,
+        name: str,
+        same_as_billing: bool = False,
+        is_default: bool = False,
+        address: dict[str, str | None] | None = None,
+        request_id: str | None = None,
+    ) -> CustomerDeliveryAddress:
+        customer = self._lock_customer(customer_id)
+        row = CustomerDeliveryAddress(
+            customer_id=customer.id,
+            code=_normalise_code(code, field="code"),
+            name=_text(name, field="name", max_length=200),
+            same_as_billing=same_as_billing,
+            is_default=is_default,
+        )
+        self._set_address(row, customer, address or {}, was_same_as_billing=False)
+        duplicate = self._session.execute(
+            select(CustomerDeliveryAddress.id).where(
+                CustomerDeliveryAddress.customer_id == customer.id,
+                CustomerDeliveryAddress.code == row.code,
+            )
+        ).scalar_one_or_none()
+        if duplicate is not None:
+            raise ConflictError(
+                f"Delivery address code {row.code!r} already exists for this customer.",
+                details={"field": "code"},
+            )
+        if is_default:
+            self._clear_default(actor=actor, customer=customer, request_id=request_id)
+        return self._add(actor=actor, customer=customer, address=row, request_id=request_id)
+
+    def update(
+        self,
+        *,
+        actor: str,
+        customer_id: uuid.UUID,
+        address_id: uuid.UUID,
+        expected_version: int | None = None,
+        code: str | None = None,
+        name: str | None = None,
+        same_as_billing: bool | None = None,
+        is_default: bool | None = None,
+        is_active: bool | None = None,
+        address: dict[str, str | None] | None = None,
+        request_id: str | None = None,
+    ) -> CustomerDeliveryAddress:
+        """Change an address; ``address`` holds only the supplied fields."""
+
+        customer = self._lock_customer(customer_id)
+        row = self.get(customer_id, address_id)
+        self._session.refresh(row)
+        if expected_version is not None and expected_version != row.version:
+            raise ConflictError(
+                f"If-Match does not match the current version ({row.version}).",
+                details={"field": "If-Match", "reason": "stale_version"},
+            )
+        _check_code_immutable(row.code, code, label="Delivery address")
+        if is_default is False and row.is_default:
+            raise ConflictError(
+                "A customer needs a default delivery address. Make another address the default.",
+                details={"field": "is_default", "reason": "default_required"},
+            )
+        if is_active is False and (row.is_default or is_default):
+            raise ConflictError(
+                "The default delivery address cannot be deactivated. "
+                "Make another address the default first.",
+                details={"field": "is_active", "reason": "default_must_be_active"},
+            )
+        if is_default and not (row.is_active if is_active is None else is_active):
+            raise ConflictError(
+                "An inactive delivery address cannot be the default.",
+                details={"field": "is_default", "reason": "default_must_be_active"},
+            )
+        clean_name = _text(name, field="name", max_length=200) if name is not None else row.name
+        before = self._snapshot(row, customer)
+        if is_default and not row.is_default:
+            self._clear_default(actor=actor, customer=customer, request_id=request_id)
+            row.is_default = True
+        row.name = clean_name
+        was_same_as_billing = row.same_as_billing
+        if same_as_billing is not None:
+            row.same_as_billing = same_as_billing
+        self._set_address(row, customer, address or {}, was_same_as_billing=was_same_as_billing)
+        if is_active is not None:
+            row.is_active = is_active
+        row.version += 1
+        row.updated_by = actor
+        self._session.flush()
+        self._audit.record(
+            actor=actor,
+            action="partners.customer_delivery_address_updated",
+            entity_type="customer_delivery_address",
+            entity_id=str(row.id),
+            before=before,
+            after=self._snapshot(row, customer),
+            request_id=request_id,
+        )
+        self._session.flush()
+        return row
+
+    def _lock_customer(self, customer_id: uuid.UUID) -> Customer:
+        customer = self._session.execute(
+            select(Customer)
+            .where(Customer.id == customer_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        ).scalar_one_or_none()
+        if customer is None:
+            raise NotFoundError("Customer not found.")
+        return customer
+
+    @staticmethod
+    def _set_address(
+        row: CustomerDeliveryAddress,
+        customer: Customer,
+        supplied: dict[str, str | None],
+        *,
+        was_same_as_billing: bool,
+    ) -> None:
+        """Apply supplied address fields, or drop them all when same as billing."""
+
+        if row.same_as_billing:
+            if any(value is not None and value.strip() for value in supplied.values()):
+                raise UnprocessableError(
+                    "An address that is the same as billing cannot have its own address fields.",
+                    details={"field": "same_as_billing", "reason": "address_not_allowed"},
+                )
+            for field in ADDRESS_FIELDS:
+                setattr(row, field, None)
+            return
+        for field, max_length in ADDRESS_FIELDS.items():
+            if field in supplied:
+                value = _optional_text(supplied[field], field=field, max_length=max_length)
+                if value is not None and field == "country_code":
+                    value = _country_code(value)
+                setattr(row, field, value)
+            elif was_same_as_billing:
+                setattr(row, field, getattr(customer, field))
+        if row.address_line1 is None:
+            raise UnprocessableError(
+                "Address line 1 is required unless the address is the same as billing.",
+                details={"field": "address_line1", "reason": "address_required"},
+            )
+
+    def _clear_default(self, *, actor: str, customer: Customer, request_id: str | None) -> None:
+        current = self.get_default(customer.id)
+        if current is None:
+            return
+        before = self._snapshot(current, customer)
+        current.is_default = False
+        current.version += 1
+        current.updated_by = actor
+        # Flushed before the new default is written: only one may exist.
+        self._session.flush()
+        self._audit.record(
+            actor=actor,
+            action="partners.customer_delivery_address_updated",
+            entity_type="customer_delivery_address",
+            entity_id=str(current.id),
+            before=before,
+            after=self._snapshot(current, customer),
+            request_id=request_id,
+        )
+
+    def _add(
+        self,
+        *,
+        actor: str,
+        customer: Customer,
+        address: CustomerDeliveryAddress,
+        request_id: str | None,
+    ) -> CustomerDeliveryAddress:
+        address.created_by = actor
+        address.updated_by = actor
+        self._session.add(address)
+        self._session.flush()
+        self._audit.record(
+            actor=actor,
+            action="partners.customer_delivery_address_created",
+            entity_type="customer_delivery_address",
+            entity_id=str(address.id),
+            after=self._snapshot(address, customer),
+            request_id=request_id,
+        )
+        self._session.flush()
+        return address
+
+    def _snapshot(self, address: CustomerDeliveryAddress, customer: Customer) -> dict[str, object]:
+        return {
+            "customer_id": address.customer_id,
+            "code": address.code,
+            "name": address.name,
+            "same_as_billing": address.same_as_billing,
+            "is_default": address.is_default,
+            **self.address_values(address, customer),
+            "is_active": address.is_active,
+            "version": address.version,
         }
 
 

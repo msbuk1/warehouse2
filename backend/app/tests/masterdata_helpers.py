@@ -97,6 +97,7 @@ MASTER_DATA_TABLES = (
     "account",
     "supplier_bank_details",
     "customer_bank_details",
+    "customer_delivery_address",
     "customer",
     "supplier",
     "customer_group",

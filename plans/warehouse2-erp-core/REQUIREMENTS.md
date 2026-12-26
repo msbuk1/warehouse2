@@ -252,6 +252,7 @@ Also required when the OpenAPI contract changes: regenerate the client, typechec
 | 27 | Attachments and document files | 01, 02, 03 | — | Done | Content-addressed store, allowlisted links, shared panel, supersede, cleanup, metadata search |
 | 28 | Document designer | 01, 02, 03, 04, 05, 06C, 09, 27 | — | Done | Company profile/logo, structured block templates (sections, drag canvas), browser print + ReportLab PDF, party-scoped defaults; real SO/package data plugs in at 15/16 |
 | 30 | Bulk sales-chain actions | 03, 15, 16, 17 | — | Done | Multi-select bulk acknowledge/allocate/create-shipments on sales orders and dispatch/create-invoices on shipments; per-document savepoint isolation and X-36 results, shared dialog inputs, idempotency; no migration |
+| 39 | Customer billing and delivery addresses | 05, 15, 16 | — | In progress | Slice 1 of 4: saved delivery addresses with one default, same as billing, migration and endpoints |
 
 Feature 02 is the UI prerequisite for every feature that ships screens. Backend work can start before the shell is finished, but a feature is not done until its screens use the shell and the generated client.
 
@@ -294,7 +295,7 @@ Safe parallel groups once stage 3a is complete: P2P (09–13) and O2C pricing/or
 | X-29 | 01, 06, 23 |
 | X-30 | 23 |
 | X-31…X-32 | 27 |
-| X-33 | 04, 05, 09, 15, 16, 25 |
+| X-33 | 04, 05, 09, 15, 16, 25, 39 |
 | X-34 | 03, 06B |
 | X-35 | 06, 06A, 15, 24 |
 | X-36 | 30 |
@@ -332,6 +333,7 @@ Safe parallel groups once stage 3a is complete: P2P (09–13) and O2C pricing/or
 | O2C-33…O2C-36 | 17 |
 | O2C-37 | 06C, 15, 17 |
 | O2C-38 | 04, 14, 15, 16, 17, 06C |
+| CDA-01…CDA-03 | 39 |
 | P2P-01 | 05 |
 | P2P-02…P2P-08 | 09 |
 | P2P-09…P2P-16 | 10 |
