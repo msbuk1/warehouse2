@@ -50,6 +50,7 @@ items in parallel, features 33/34/35 after.
 
 - Backend pytest ~19 min vs 20-min CI timeout: split/parallelise
   (pytest-xdist), mark slow tests, target < 8 min wall clock.
+  Design, evidence and slice plan: `plans/warehouse2-erp-core/TEST-SUITE-SPEED-DESIGN.md`.
 - Frontend e2e flake hunt: load-sensitive timeouts quarantined with
   issues, not retries-forever.
 - Coverage floor on finance domains; no floor elsewhere (vanity).
