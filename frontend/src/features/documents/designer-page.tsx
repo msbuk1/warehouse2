@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { ApiError } from "@/lib/api/client";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -38,13 +39,16 @@ import {
   SECTION_ORDER,
   WIDTH_PRESETS,
 } from "./constants";
+import { DesignerCanvas } from "./designer-canvas";
 import { DocumentRenderer } from "./document-renderer";
 import {
+  canvasResolveQueryOptions,
   fieldCatalogueQueryOptions,
   invalidateDocumentQueries,
   previewDataQueryOptions,
   templateQueryOptions,
   documentKeys,
+  type CanvasResolvePayload,
 } from "./queries";
 import {
   blockSummary,
@@ -717,6 +721,7 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
   const [snappedGuideX, setSnappedGuideX] = useState<number | null>(null);
   const [pageSetupOpen, setPageSetupOpen] = useState(false);
   const [canvasTab, setCanvasTab] = useState<"canvas" | "preview">("canvas");
+  const [viewMode, setViewMode] = useState<"document" | "structure">("document");
   const canvasTabRef = useRef<HTMLButtonElement | null>(null);
   const previewTabRef = useRef<HTMLButtonElement | null>(null);
 
@@ -778,6 +783,58 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
     savedJson !== null &&
     JSON.stringify(strippedLayout) !== savedJson;
 
+  // Draft canvas resolve (slice 1): debounce draft changes, only call the
+  // endpoint when the client-side validation is clean, and keep the last
+  // successful render while pending, invalid or on error (a stable query key
+  // retains the previous ResolvedDocument in the TanStack cache).
+  const canvasPageOverride = useMemo(() => {
+    const width = Number(pageWidth);
+    const height = Number(pageHeight);
+    const marginNum = Number(margin);
+    if (
+      pageWidth.trim() === "" ||
+      pageHeight.trim() === "" ||
+      margin.trim() === "" ||
+      !Number.isFinite(width) ||
+      !Number.isFinite(height) ||
+      !Number.isFinite(marginNum)
+    ) {
+      return undefined;
+    }
+    return { width_mm: pageWidth, height_mm: pageHeight, margin_mm: margin };
+  }, [margin, pageHeight, pageWidth]);
+
+  const canvasRequest = useMemo<CanvasResolvePayload | null>(() => {
+    if (!strippedLayout || validationErrors.length > 0) {
+      return null;
+    }
+    return canvasPageOverride
+      ? { layout: strippedLayout, page: canvasPageOverride }
+      : { layout: strippedLayout };
+  }, [canvasPageOverride, strippedLayout, validationErrors.length]);
+
+  const canvasResolvedOnceRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!canvasRequest) {
+      return;
+    }
+    const run = () => {
+      void queryClient
+        .fetchQuery(canvasResolveQueryOptions(templateId, canvasRequest))
+        .catch(() => {
+          // The cache holds the error state; the canvas keeps its last render.
+        });
+    };
+    if (canvasResolvedOnceRef.current !== templateId) {
+      canvasResolvedOnceRef.current = templateId;
+      run();
+      return;
+    }
+    const timer = window.setTimeout(run, 300);
+    return () => window.clearTimeout(timer);
+  }, [canvasRequest, queryClient, templateId]);
+
   const selected = (() => {
     if (!sections || !selectedLocator) {
       return null;
@@ -833,6 +890,19 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
       previewMode === "real" && recordId ? recordId : undefined,
     ),
   );
+
+  const canvasResolveQuery = useQuery(
+    canvasResolveQueryOptions(templateId, null),
+  );
+  const lastResolved = canvasResolveQuery.data ?? null;
+
+  const canvasStale =
+    validationErrors.length > 0 || canvasResolveQuery.isError;
+  const canvasResolveError =
+    canvasResolveQuery.error instanceof ApiError &&
+    canvasResolveQuery.error.status === 422
+      ? canvasResolveQuery.error.message
+      : null;
 
   // Canvas/preview tabs: automatic activation, arrow-key navigation wraps.
   const handleTabKeyDown = (event: {
@@ -1855,6 +1925,11 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
           [!] {saveError}
         </div>
       ) : null}
+      {canvasResolveError ? (
+        <div className="error-state" role="alert" data-testid="designer-resolve-error">
+          [!] {canvasResolveError}
+        </div>
+      ) : null}
       {catalogueQuery.isError ? (
         <div className="error-state" role="alert">
           [!] {apiErrorMessage(catalogueQuery.error, "THE FIELD CATALOGUE COULD NOT BE LOADED.")}
@@ -2101,6 +2176,35 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
               hidden={canvasTab !== "canvas"}
             >
             <PanelBody>
+              {canvasTab === "canvas" ? (
+                <>
+              <div className="designer-view-bar">
+                <SegmentedControl
+                  label="Canvas view"
+                  options={[
+                    { value: "document", label: "DOCUMENT", testId: "designer-view-document" },
+                    { value: "structure", label: "STRUCTURE", testId: "designer-view-structure" },
+                  ]}
+                  value={viewMode}
+                  onChange={(value) =>
+                    setViewMode(value === "structure" ? "structure" : "document")
+                  }
+                />
+              </div>
+              {viewMode === "document" ? (
+                lastResolved ? (
+                  <DesignerCanvas data={lastResolved} showingLastValid={canvasStale} />
+                ) : canvasStale ? (
+                  <div className="designer-canvas">
+                    <span className="designer-canvas-badge is-stale" role="status">
+                      SHOWING LAST VALID LAYOUT
+                    </span>
+                    <p className="cell-sub">NO VALID DRAFT LAYOUT TO RENDER YET.</p>
+                  </div>
+                ) : (
+                  <p className="cell-sub">LOADING DOCUMENT ...</p>
+                )
+              ) : (
               <div
                 className="designer-sheet"
                 style={{
@@ -2432,6 +2536,9 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                   );
                 })}
               </div>
+              )}
+                </>
+              ) : null}
             </PanelBody>
             </div>
 
@@ -2444,14 +2551,16 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
               data-testid="designer-preview-pane"
             >
             <PanelBody>
-              {previewQuery.isPending ? (
-                <p className="cell-sub">LOADING PREVIEW ...</p>
-              ) : previewQuery.isError ? (
-                <div className="error-state" role="alert">
-                  [!] {apiErrorMessage(previewQuery.error, "THE PREVIEW COULD NOT BE LOADED.")}
-                </div>
-              ) : previewQuery.data ? (
-                <DocumentRenderer data={previewQuery.data} mode="preview" scaleToFit />
+              {canvasTab === "preview" ? (
+                previewQuery.isPending ? (
+                  <p className="cell-sub">LOADING PREVIEW ...</p>
+                ) : previewQuery.isError ? (
+                  <div className="error-state" role="alert">
+                    [!] {apiErrorMessage(previewQuery.error, "THE PREVIEW COULD NOT BE LOADED.")}
+                  </div>
+                ) : previewQuery.data ? (
+                  <DocumentRenderer data={previewQuery.data} mode="preview" scaleToFit />
+                ) : null
               ) : null}
             </PanelBody>
             </div>

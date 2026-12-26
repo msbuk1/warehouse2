@@ -3,6 +3,95 @@
 @import "@fontsource/geist-mono/600.css";
 @import "@fontsource/geist-mono/700.css";
 
+/* Embedded document fonts: Liberation Sans/Serif/Mono (SIL OFL 1.1, see
+   public/fonts/liberation/OFL.txt). Metric-compatible with ReportLab's
+   Helvetica/Times/Courier; no system fonts are used by the document
+   renderer so canvas, browser print and PDF agree. */
+@font-face {
+  font-family: "Liberation Sans";
+  src: url("/fonts/liberation/LiberationSans-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Liberation Sans";
+  src: url("/fonts/liberation/LiberationSans-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Liberation Sans";
+  src: url("/fonts/liberation/LiberationSans-Italic.ttf") format("truetype");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Liberation Sans";
+  src: url("/fonts/liberation/LiberationSans-BoldItalic.ttf") format("truetype");
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Liberation Serif";
+  src: url("/fonts/liberation/LiberationSerif-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Liberation Serif";
+  src: url("/fonts/liberation/LiberationSerif-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Liberation Serif";
+  src: url("/fonts/liberation/LiberationSerif-Italic.ttf") format("truetype");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Liberation Serif";
+  src: url("/fonts/liberation/LiberationSerif-BoldItalic.ttf") format("truetype");
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Liberation Mono";
+  src: url("/fonts/liberation/LiberationMono-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Liberation Mono";
+  src: url("/fonts/liberation/LiberationMono-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Liberation Mono";
+  src: url("/fonts/liberation/LiberationMono-Italic.ttf") format("truetype");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Liberation Mono";
+  src: url("/fonts/liberation/LiberationMono-BoldItalic.ttf") format("truetype");
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+}
+
 @custom-variant dark (&:is(.dark *));
 
 /* =========================================================================
@@ -6341,6 +6430,160 @@ dialog.picker.price-list-add-dialog {
   flex-direction: column;
   gap: 2px;
   margin-bottom: 8px;
+}
+
+/* Canvas / structure view toggle sits at the top of the CANVAS tab panel. */
+.designer-view-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  min-width: 0;
+}
+
+/* WYSIWYG canvas (slice 1): true-mm page, mm rulers, margin guide and zoom.
+   The viewport scrolls internally so the page never causes page-level
+   horizontal overflow (mobile 390 safe). */
+.designer-canvas {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.designer-canvas-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  min-width: 0;
+}
+
+.designer-canvas-meta {
+  color: var(--ink-dim);
+  font-family: var(--font-geist-mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.designer-canvas-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px;
+  border: 1px solid var(--line-strong);
+  background: var(--screen-soft);
+  color: var(--ink);
+  font-family: var(--font-geist-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.designer-canvas-badge.is-stale {
+  border-color: var(--warning);
+  color: var(--warning);
+}
+
+.designer-canvas-zoom {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  min-width: 0;
+}
+
+.designer-canvas-zoom .select {
+  min-width: 74px;
+}
+
+.designer-canvas-viewport {
+  overflow: auto;
+  max-width: 100%;
+  max-height: min(78vh, 900px);
+  padding: 10px;
+  border: 1px solid var(--line-strong);
+  background: var(--screen-deep);
+  box-sizing: border-box;
+}
+
+.designer-canvas-grid {
+  display: grid;
+  grid-template-columns: auto auto;
+  grid-template-rows: auto auto;
+  width: max-content;
+  align-items: start;
+  justify-items: start;
+}
+
+.designer-ruler-corner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: var(--screen);
+  color: var(--ink-dim);
+  font-family: var(--font-geist-mono);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.designer-ruler {
+  position: relative;
+  overflow: hidden;
+  box-sizing: border-box;
+  background: var(--screen);
+}
+
+.designer-ruler-h {
+  border-bottom: 1px solid var(--line);
+}
+
+.designer-ruler-v {
+  border-right: 1px solid var(--line);
+}
+
+.designer-ruler svg {
+  display: block;
+}
+
+.designer-ruler-tick {
+  stroke: var(--ink-dim);
+  stroke-width: 1;
+}
+
+.designer-ruler-label {
+  fill: var(--ink-dim);
+  font-family: var(--font-geist-mono);
+  font-size: 8px;
+  font-weight: 600;
+}
+
+.designer-canvas-page {
+  position: relative;
+  overflow: hidden;
+  outline: 1px solid var(--line-strong);
+}
+
+.designer-canvas-page-scaler {
+  position: relative;
+}
+
+.designer-margin-guide {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px dashed var(--line-strong);
+  opacity: 0.85;
+  pointer-events: none;
 }
 
 /* Keep canvas targets clear of the sticky bar when scrolled into view.

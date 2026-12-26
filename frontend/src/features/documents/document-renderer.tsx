@@ -22,9 +22,9 @@ const MM_TO_PX = 96 / 25.4;
 const PT_TO_PX = 96 / 72;
 
 const FONT_STACKS: Record<FontFamily, string> = {
-  sans: "Arial, Helvetica, sans-serif",
-  serif: "'Times New Roman', Times, serif",
-  mono: "'Courier New', monospace",
+  sans: "'Liberation Sans'",
+  serif: "'Liberation Serif'",
+  mono: "'Liberation Mono'",
 };
 
 function fontStyle(block: ResolvedFontBlock): CSSProperties {
