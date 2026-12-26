@@ -29,8 +29,12 @@ class _StrictModel(BaseModel):
 
 
 class _DeliveryFields(_StrictModel):
-    """Optional delivery-address overrides (default: customer postal, X-33)."""
+    """Pick a saved delivery address, or type a one-off one (CDA-04).
 
+    Without either, a new order takes the customer's default address.
+    """
+
+    delivery_address_id: uuid.UUID | None = None
     delivery_address_line1: str | None = _ADDRESS_200
     delivery_address_line2: str | None = _ADDRESS_200
     delivery_city: str | None = _CITY_100
@@ -209,6 +213,9 @@ class SalesOrderOut(BaseModel):
     customer_county: str | None
     customer_postcode: str | None
     customer_country_code: str | None
+    # The saved address used; null means a one-off address (CDA-04).
+    delivery_address_id: uuid.UUID | None = None
+    delivery_address_name: str | None = None
     delivery_address_line1: str | None
     delivery_address_line2: str | None
     delivery_city: str | None

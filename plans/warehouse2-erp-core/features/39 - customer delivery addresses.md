@@ -1,6 +1,7 @@
 # Feature 39 — Customer Billing and Delivery Addresses
 
-**Status:** ACCEPTED by the maintainer 2026-12-26 (PR 9). Not started.
+**Status:** ACCEPTED by the maintainer 2026-12-26 (PR 9). Slices 1 and 2 (server)
+built; the screens (slices 3 and 4) are not started.
 
 **Depends on:** 05 (customer master), 15 (sales orders), 16 (shipping).
 All built.
@@ -15,7 +16,7 @@ saved for the next order.
 
 **Rules:** X-33 (amended by this feature); X-06, X-12, X-20, O2C-23, O2C-27
 
-**Candidate rules (provisional IDs — confirm against canonical model):**
+**Rules CDA-01 to CDA-06 (now in the canonical model):**
 - **CDA-01:** A customer has one billing address. It is the existing postal
   address, renamed on screen. Invoices, credit notes and statements use it,
   never a delivery address.
@@ -126,6 +127,11 @@ saved for the next order.
 
 Slices 3 and 4 wait until feature 38 stage 1 has finished with the customer and
 sales-order screens, so the same screens are never changed by both at once.
+Release slices 3 and 4 together: today's sales-order form fills in the billing
+address itself, so it would ignore a different default.
+
+The generated client (`frontend/openapi.json`) is refreshed with slice 3, the
+first to use it.
 
 ## Acceptance Criteria
 
