@@ -40,7 +40,7 @@ import {
   SECTION_ORDER,
   WIDTH_PRESETS,
 } from "./constants";
-import { DesignerCanvas } from "./designer-canvas";
+import { DesignerCanvas, type CanvasDropTarget } from "./designer-canvas";
 import { DocumentRenderer } from "./document-renderer";
 import {
   canvasResolveQueryOptions,
@@ -171,8 +171,49 @@ function findBlockLocator(
   return null;
 }
 
+function blockAtLocator(
+  sections: DraftSections,
+  locator: BlockLocator,
+): DraftBlock | null {
+  if (locator.columnBid) {
+    const column = sections[locator.section].find(
+      (block) => block.type === "column" && block._bid === locator.columnBid,
+    );
+    if (!column) {
+      return null;
+    }
+    return (
+      (innerBlocksOf(column).find((inner) => inner._bid === locator.bid) as
+        | DraftBlock
+        | undefined) ?? null
+    );
+  }
+  return (
+    (sections[locator.section].find((block) => block._bid === locator.bid) as
+      | DraftBlock
+      | undefined) ?? null
+  );
+}
+
+function indexOfLocator(sections: DraftSections, locator: BlockLocator): number {
+  if (locator.columnBid) {
+    const column = sections[locator.section].find(
+      (block) => block.type === "column" && block._bid === locator.columnBid,
+    );
+    if (!column) {
+      return -1;
+    }
+    return innerBlocksOf(column).findIndex((inner) => inner._bid === locator.bid);
+  }
+  return sections[locator.section].findIndex((block) => block._bid === locator.bid);
+}
+
 function cloneSections(sections: DraftSections): DraftSections {
   return JSON.parse(JSON.stringify(sections)) as DraftSections;
+}
+
+function nowMs(): number {
+  return Date.now();
 }
 
 /**
@@ -787,6 +828,107 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
   const [viewMode, setViewMode] = useState<"document" | "structure">("document");
   const canvasTabRef = useRef<HTMLButtonElement | null>(null);
   const previewTabRef = useRef<HTMLButtonElement | null>(null);
+  // Slice 3: one undo/redo history over the whole draft (canvas gestures and
+  // inspector edits). Refs mirror the state stacks so event handlers always
+  // see the latest stack synchronously; state drives the toolbar buttons.
+  const [undoStack, setUndoStack] = useState<DraftSections[]>([]);
+  const [redoStack, setRedoStack] = useState<DraftSections[]>([]);
+  const sectionsRef = useRef<DraftSections | null>(null);
+  const undosRef = useRef<DraftSections[]>([]);
+  const redosRef = useRef<DraftSections[]>([]);
+  const lastHistoryPushRef = useRef<{ source: string; time: number } | null>(
+    null,
+  );
+  const historySourceSeqRef = useRef(0);
+
+  const assignSections = (next: DraftSections | null) => {
+    sectionsRef.current = next;
+    setSections(next);
+  };
+
+  const uniqueHistorySource = (kind: string) => {
+    historySourceSeqRef.current += 1;
+    return `${kind}:${historySourceSeqRef.current}`;
+  };
+
+  const pushHistory = (previous: DraftSections, source: string) => {
+    const now = nowMs();
+    const last = lastHistoryPushRef.current;
+    if (last && last.source === source && now - last.time < 600) {
+      // Same source within the coalescing window: keep the oldest "before"
+      // state already on the stack so typing / held arrows do not flood it.
+      last.time = now;
+    } else {
+      const past = [...undosRef.current, previous];
+      if (past.length > 100) {
+        past.splice(0, past.length - 100);
+      }
+      undosRef.current = past;
+      lastHistoryPushRef.current = { source, time: now };
+      setUndoStack(past);
+    }
+    if (redosRef.current.length > 0) {
+      redosRef.current = [];
+      setRedoStack([]);
+    }
+  };
+
+  const commitSections = (next: DraftSections, source: string) => {
+    const current = sectionsRef.current;
+    if (!current || next === current) {
+      return;
+    }
+    pushHistory(current, source);
+    assignSections(next);
+  };
+
+  const applyHistoryStep = (direction: "undo" | "redo") => {
+    const current = sectionsRef.current;
+    if (!current) {
+      return;
+    }
+    if (direction === "undo") {
+      const past = undosRef.current;
+      if (past.length === 0) {
+        return;
+      }
+      const previous = past[past.length - 1] as DraftSections;
+      const nextPast = past.slice(0, -1);
+      const nextFuture = [...redosRef.current, current];
+      if (nextFuture.length > 100) {
+        nextFuture.splice(0, nextFuture.length - 100);
+      }
+      undosRef.current = nextPast;
+      redosRef.current = nextFuture;
+      lastHistoryPushRef.current = null;
+      assignSections(previous);
+      setUndoStack(nextPast);
+      setRedoStack(nextFuture);
+      setSelectedLocator((locator) =>
+        locator ? findBlockLocator(previous, locator.bid) : null,
+      );
+      return;
+    }
+    const future = redosRef.current;
+    if (future.length === 0) {
+      return;
+    }
+    const next = future[future.length - 1] as DraftSections;
+    const nextFuture = future.slice(0, -1);
+    const nextPast = [...undosRef.current, current];
+    if (nextPast.length > 100) {
+      nextPast.splice(0, nextPast.length - 100);
+    }
+    redosRef.current = nextFuture;
+    undosRef.current = nextPast;
+    lastHistoryPushRef.current = null;
+    assignSections(next);
+    setUndoStack(nextPast);
+    setRedoStack(nextFuture);
+    setSelectedLocator((locator) =>
+      locator ? findBlockLocator(next, locator.bid) : null,
+    );
+  };
 
   const initializedRef = useRef<string | null>(null);
   // Slice 2: pairs each resolved document with the exact draft snapshot
@@ -804,7 +946,13 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
     initializedRef.current = templateId;
     const loaded = templateQuery.data.data;
     const draft = withBids(normaliseLayout(loaded.layout));
+    sectionsRef.current = draft;
     setSections(draft);
+    undosRef.current = [];
+    redosRef.current = [];
+    lastHistoryPushRef.current = null;
+    setUndoStack([]);
+    setRedoStack([]);
     setEtag(templateQuery.data.etag ?? `"${loaded.version}"`);
     setName(loaded.name);
     setPageWidth(decimalString(loaded.page_width_mm));
@@ -1118,33 +1266,36 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
   };
 
   const patchBlock = (locator: BlockLocator, patch: Partial<DraftBlock>) => {
-    setSections((current) => (current ? patchLocatedBlock(current, locator, patch) : current));
+    const current = sectionsRef.current;
+    if (!current) {
+      return;
+    }
+    const key = Object.keys(patch).sort().join(",") || "block";
+    const next = patchLocatedBlock(current, locator, patch);
+    commitSections(
+      next,
+      `inspector:${locator.section}:${locator.columnBid ?? "root"}:${locator.bid}:${key}`,
+    );
   };
 
   const patchBlockFont = (locator: BlockLocator, patch: Partial<FontFields>) => {
-    setSections((current) =>
-      current ? patchLocatedBlock(current, locator, patch as Partial<DraftBlock>) : current,
+    const current = sectionsRef.current;
+    if (!current) {
+      return;
+    }
+    const key = Object.keys(patch).sort().join(",") || "font";
+    const next = patchLocatedBlock(current, locator, patch as Partial<DraftBlock>);
+    commitSections(
+      next,
+      `inspector:${locator.section}:${locator.columnBid ?? "root"}:${locator.bid}:${key}`,
     );
   };
 
   const removeBlock = (locator: BlockLocator) => {
-    if (!sections || !documentType) return;
-    const locatedBlock = (() => {
-      if (locator.columnBid) {
-        const columnBlock = sections[locator.section].find(
-          (b) => b._bid === locator.columnBid && b.type === "column",
-        );
-        if (!columnBlock) return null;
-        return (
-          (innerBlocksOf(columnBlock).find((b) => b._bid === locator.bid) as DraftBlock | undefined) ??
-          null
-        );
-      }
-      return (
-        (sections[locator.section].find((b) => b._bid === locator.bid) as DraftBlock | undefined) ??
-        null
-      );
-    })();
+    if (!documentType) return;
+    const current = sectionsRef.current;
+    if (!current) return;
+    const locatedBlock = blockAtLocator(current, locator);
     if (
       !locatedBlock ||
       (!locator.columnBid &&
@@ -1152,74 +1303,80 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
     ) {
       return;
     }
-    setSections((current) => {
-      if (!current) return current;
-      const next = { ...current };
-      if (locator.columnBid) {
-        next[locator.section] = current[locator.section].map((block) =>
-          block.type === "column" && block._bid === locator.columnBid
-            ? ({
-                ...block,
-                blocks: innerBlocksOf(block).filter((inner) => inner._bid !== locator.bid),
-              } as DraftBlock)
-            : block,
-        );
-      } else {
-        next[locator.section] = current[locator.section].filter(
-          (b) => b._bid !== locator.bid,
-        );
-      }
-      return next;
-    });
+    const next = { ...current };
+    if (locator.columnBid) {
+      next[locator.section] = current[locator.section].map((block) =>
+        block.type === "column" && block._bid === locator.columnBid
+          ? ({
+              ...block,
+              blocks: innerBlocksOf(block).filter((inner) => inner._bid !== locator.bid),
+            } as DraftBlock)
+          : block,
+      );
+    } else {
+      next[locator.section] = current[locator.section].filter(
+        (b) => b._bid !== locator.bid,
+      );
+    }
+    commitSections(next, uniqueHistorySource("remove"));
     if (locatorsEqual(selectedLocator, locator)) {
       setSelectedLocator(null);
     }
   };
 
-  const moveBlock = (section: LayoutSection, index: number, direction: -1 | 1) => {
-    setSections((current) => {
-      if (!current) return current;
-      const list = [...current[section]];
-      const target = index + direction;
-      if (target < 0 || target >= list.length) {
-        return current;
-      }
-      const [moved] = list.splice(index, 1);
-      list.splice(target, 0, moved as DraftBlock);
-      return { ...current, [section]: list };
-    });
+  const moveBlock = (
+    section: LayoutSection,
+    index: number,
+    direction: -1 | 1,
+    source = "move",
+  ) => {
+    const current = sectionsRef.current;
+    if (!current) return;
+    const list = [...current[section]];
+    const target = index + direction;
+    if (target < 0 || target >= list.length) {
+      return;
+    }
+    const [moved] = list.splice(index, 1);
+    list.splice(target, 0, moved as DraftBlock);
+    commitSections({ ...current, [section]: list }, source);
   };
 
-  const moveInnerBlock = (columnBid: string, innerIndex: number, direction: -1 | 1) => {
-    setSections((current) => {
-      if (!current) return current;
-      const next = cloneSections(current);
-      for (const section of SECTION_ORDER) {
-        const columnBlock = next[section].find((b) => b._bid === columnBid);
-        if (columnBlock?.type !== "column") continue;
-        const blocks = [...innerBlocksOf(columnBlock)];
-        const target = innerIndex + direction;
-        if (target < 0 || target >= blocks.length) return current;
-        const [moved] = blocks.splice(innerIndex, 1);
-        blocks.splice(target, 0, moved as DraftInnerBlock);
-        columnBlock.blocks = blocks as InnerBlock[];
-        return next;
-      }
-      return current;
-    });
+  const moveInnerBlock = (
+    columnBid: string,
+    innerIndex: number,
+    direction: -1 | 1,
+    source = "move",
+  ) => {
+    const current = sectionsRef.current;
+    if (!current) return;
+    const next = cloneSections(current);
+    for (const section of SECTION_ORDER) {
+      const columnBlock = next[section].find((b) => b._bid === columnBid);
+      if (columnBlock?.type !== "column") continue;
+      const blocks = [...innerBlocksOf(columnBlock)];
+      const target = innerIndex + direction;
+      if (target < 0 || target >= blocks.length) return;
+      const [moved] = blocks.splice(innerIndex, 1);
+      blocks.splice(target, 0, moved as DraftInnerBlock);
+      columnBlock.blocks = blocks as InnerBlock[];
+      commitSections(next, source);
+      return;
+    }
   };
 
   /** Move a top-level block into the first column after it in its section. */
   const moveBlockIntoFollowingColumn = (section: LayoutSection, index: number) => {
-    if (!sections) return;
-    const blocks = sections[section];
+    const current = sectionsRef.current;
+    if (!current) return;
+    const blocks = current[section];
     const columnIndex = blocks.findIndex(
       (b, i) => i > index && b.type === "column",
     );
     if (columnIndex < 0) return;
     const columnBlock = blocks[columnIndex] as DraftBlock;
     if (columnBlock.type !== "column" || !columnBlock._bid) return;
-    const next = cloneSections(sections);
+    const next = cloneSections(current);
     const [moved] = next[section].splice(index, 1);
     if (!moved) return;
     // width_pct travels with the block unchanged (it is relative to its
@@ -1227,7 +1384,7 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
     const targetColumn = next[section].find((b) => b._bid === columnBlock._bid);
     if (targetColumn?.type !== "column") return;
     targetColumn.blocks = [moved as unknown as InnerBlock, ...(targetColumn.blocks ?? [])];
-    setSections(next);
+    commitSections(next, uniqueHistorySource("move-column"));
     if (moved._bid) {
       setSelectedLocator({ section, columnBid: columnBlock._bid, bid: moved._bid });
     }
@@ -1235,8 +1392,9 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
 
   /** Move an inner block back to its section, immediately after its column. */
   const moveInnerBlockOut = (columnBid: string, innerIndex: number) => {
-    if (!sections) return;
-    const next = cloneSections(sections);
+    const current = sectionsRef.current;
+    if (!current) return;
+    const next = cloneSections(current);
     for (const section of SECTION_ORDER) {
       const columnIndex = next[section].findIndex((b) => b._bid === columnBid);
       if (columnIndex < 0) continue;
@@ -1247,7 +1405,7 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
       if (!moved) return;
       columnBlock.blocks = blocks as InnerBlock[];
       next[section].splice(columnIndex + 1, 0, moved as DraftBlock);
-      setSections(next);
+      commitSections(next, uniqueHistorySource("move-column-out"));
       if (moved._bid) {
         setSelectedLocator({ section, bid: moved._bid });
       }
@@ -1256,23 +1414,34 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
   };
 
   const addColumnToSection = (section: LayoutSection) => {
-    if (!sections) return;
+    const current = sectionsRef.current;
+    if (!current) return;
     const column = { ...newColumnBlock(), _bid: nextBid() } as DraftBlock;
-    setSections({ ...sections, [section]: [...sections[section], column] });
+    const next = { ...current, [section]: [...current[section], column] };
+    commitSections(next, uniqueHistorySource("add-column"));
     if (column._bid) {
       setSelectedLocator({ section, bid: column._bid });
     }
   };
 
   const moveColumn = (locator: BlockLocator, columnIndex: number, direction: -1 | 1) => {
-    if (!selected || selected.block.type !== "table") return;
-    const table = selected.block as TableBlock;
+    const current = sectionsRef.current;
+    if (!current) return;
+    const block = blockAtLocator(current, locator);
+    if (!block || block.type !== "table") return;
+    const table = block as TableBlock;
     const columns = [...table.columns];
     const target = columnIndex + direction;
     if (target < 0 || target >= columns.length) return;
     const [moved] = columns.splice(columnIndex, 1);
     columns.splice(target, 0, moved as TableColumn);
-    patchBlock(locator, { columns } as Partial<DraftBlock>);
+    const next = patchLocatedBlock(current, locator, {
+      columns,
+    } as Partial<DraftBlock>);
+    commitSections(
+      next,
+      `inspector:${locator.section}:${locator.columnBid ?? "root"}:${locator.bid}:columns`,
+    );
   };
 
   const clearDragGuides = () => {
@@ -1353,7 +1522,8 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
   };
 
   const dropBlockAt = (target: InsertTarget) => {
-    if (!dragBid || !sections) return;
+    const current = sectionsRef.current;
+    if (!dragBid || !current) return;
     const cleanup = () => {
       setDragBid(null);
       setInsertTarget(null);
@@ -1362,12 +1532,12 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
     let source: InsertTarget | null = null;
     let movedType: BlockType | null = null;
     for (const section of SECTION_ORDER) {
-      const index = sections[section].findIndex((b) => b._bid === dragBid);
+      const index = current[section].findIndex((b) => b._bid === dragBid);
       if (index >= 0) {
         source = { kind: "section", section, index };
-        movedType = (sections[section][index] as DraftBlock).type;
+        movedType = (current[section][index] as DraftBlock).type;
       }
-      for (const block of sections[section]) {
+      for (const block of current[section]) {
         if (block.type !== "column") continue;
         const innerIndex = innerBlocksOf(block).findIndex((b) => b._bid === dragBid);
         if (innerIndex >= 0 && block._bid) {
@@ -1387,7 +1557,7 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
       cleanup();
       return;
     }
-    const next = cloneSections(sections);
+    const next = cloneSections(current);
     let moved: DraftBlock | DraftInnerBlock | undefined;
     if (source.kind === "section") {
       [moved] = next[source.section].splice(source.index, 1);
@@ -1473,7 +1643,7 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
         }
       }
     }
-    setSections(next);
+    commitSections(next, uniqueHistorySource("structure-drop"));
     // Drag source was found by bid above — safe with UUID bids — but the
     // resulting selection stores the exact post-drop locator.
     const droppedLocator = findBlockLocator(next, dragBid);
@@ -1482,6 +1652,265 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
     }
     cleanup();
   };
+
+  // Slice 3 canvas gestures --------------------------------------------------
+  const resolveCanvasBlockBid = (path: string) =>
+    canvasSnapshot ? bidAtCanvasPath(canvasSnapshot, path) : null;
+
+  const duplicateBlock = (locator: BlockLocator) => {
+    if (!documentType) return;
+    const current = sectionsRef.current;
+    if (!current) return;
+    const block = blockAtLocator(current, locator);
+    if (!block) return;
+    if (
+      !locator.columnBid &&
+      isRequiredGridTable(locator.section, block, documentType)
+    ) {
+      return;
+    }
+    const copy = JSON.parse(JSON.stringify(block)) as DraftBlock;
+    const newBid = nextBid();
+    copy._bid = newBid;
+    if (copy.type === "column") {
+      copy.blocks = (copy.blocks ?? []).map((inner) => ({
+        ...inner,
+        _bid: nextBid(),
+      })) as InnerBlock[];
+    }
+    const next = cloneSections(current);
+    if (locator.columnBid) {
+      const columnBlock = next[locator.section].find(
+        (candidate) =>
+          candidate.type === "column" && candidate._bid === locator.columnBid,
+      );
+      if (!columnBlock || columnBlock.type !== "column") return;
+      const blocks = [...innerBlocksOf(columnBlock)];
+      const index = blocks.findIndex((inner) => inner._bid === locator.bid);
+      if (index < 0) return;
+      blocks.splice(index + 1, 0, copy as unknown as DraftInnerBlock);
+      columnBlock.blocks = blocks as InnerBlock[];
+    } else {
+      const index = next[locator.section].findIndex(
+        (candidate) => candidate._bid === locator.bid,
+      );
+      if (index < 0) return;
+      next[locator.section].splice(index + 1, 0, copy);
+    }
+    commitSections(next, uniqueHistorySource("duplicate"));
+    setSelectedLocator({
+      section: locator.section,
+      columnBid: locator.columnBid,
+      bid: newBid,
+    });
+  };
+
+  const duplicateSelectedBlock = () => {
+    if (selectedLocator) {
+      duplicateBlock(selectedLocator);
+    }
+  };
+
+  const handleCanvasBlockMove = (
+    sourceBid: string,
+    target: CanvasDropTarget,
+  ) => {
+    const current = sectionsRef.current;
+    if (!current) return;
+    const source = findBlockLocator(current, sourceBid);
+    if (!source) return;
+    const sourceBlock = blockAtLocator(current, source);
+    if (!sourceBlock) return;
+    const sourceIndex = indexOfLocator(current, source);
+    if (sourceIndex < 0) return;
+    const sourceType = sourceBlock.type;
+    let destSection: LayoutSection;
+    let destColumnBid: string | undefined;
+    let rawInsertIndex: number;
+    if (target.kind === "section") {
+      destSection = target.section;
+      destColumnBid = undefined;
+      rawInsertIndex = current[destSection].length;
+    } else {
+      const targetLocator = findBlockLocator(current, target.targetBid);
+      if (!targetLocator) return;
+      const targetBlock = blockAtLocator(current, targetLocator);
+      if (!targetBlock) return;
+      if (target.kind === "column") {
+        if (targetLocator.columnBid) return;
+        if (targetBlock.type !== "column") return;
+        if (target.targetBid === sourceBid) return;
+        if (sourceType === "column" || sourceType === "page_break") return;
+        destSection = targetLocator.section;
+        destColumnBid = targetLocator.bid;
+        rawInsertIndex = innerBlocksOf(targetBlock).length;
+      } else {
+        if (target.targetBid === sourceBid) return;
+        if (targetLocator.columnBid) {
+          if (sourceType === "column" || sourceType === "page_break") return;
+          if (targetLocator.columnBid === sourceBid) return;
+          destSection = targetLocator.section;
+          destColumnBid = targetLocator.columnBid;
+        } else {
+          destSection = targetLocator.section;
+          destColumnBid = undefined;
+        }
+        const targetIndex = indexOfLocator(current, targetLocator);
+        if (targetIndex < 0) return;
+        rawInsertIndex = target.kind === "before" ? targetIndex : targetIndex + 1;
+      }
+    }
+    const sameContainer =
+      source.section === destSection && source.columnBid === destColumnBid;
+    let insertAt = rawInsertIndex;
+    if (sameContainer && sourceIndex < insertAt) {
+      insertAt -= 1;
+    }
+    if (sameContainer && insertAt === sourceIndex) {
+      return;
+    }
+    const next = cloneSections(current);
+    let moved: DraftBlock | DraftInnerBlock | undefined;
+    if (source.columnBid) {
+      const columnBlock = next[source.section].find(
+        (block) => block.type === "column" && block._bid === source.columnBid,
+      );
+      if (!columnBlock || columnBlock.type !== "column") return;
+      const blocks = [...innerBlocksOf(columnBlock)];
+      [moved] = blocks.splice(sourceIndex, 1);
+      columnBlock.blocks = blocks as InnerBlock[];
+    } else {
+      [moved] = next[source.section].splice(sourceIndex, 1);
+    }
+    if (!moved) return;
+    if (destColumnBid) {
+      const destColumn = next[destSection].find(
+        (block) => block.type === "column" && block._bid === destColumnBid,
+      );
+      if (!destColumn || destColumn.type !== "column") return;
+      const blocks = [...innerBlocksOf(destColumn)];
+      insertAt = Math.max(0, Math.min(insertAt, blocks.length));
+      blocks.splice(insertAt, 0, moved as DraftInnerBlock);
+      destColumn.blocks = blocks as InnerBlock[];
+    } else {
+      insertAt = Math.max(0, Math.min(insertAt, next[destSection].length));
+      next[destSection].splice(insertAt, 0, moved as DraftBlock);
+    }
+    commitSections(next, uniqueHistorySource("canvas-move"));
+    const movedLocator = findBlockLocator(next, sourceBid);
+    if (movedLocator) {
+      setSelectedLocator(movedLocator);
+    }
+  };
+
+  const handleCanvasBlockResize = (path: string, widthPct: number) => {
+    const current = sectionsRef.current;
+    if (!current || !canvasSnapshot) return;
+    const bid = bidAtCanvasPath(canvasSnapshot, path);
+    if (!bid) return;
+    const locator = findBlockLocator(current, bid);
+    if (!locator) return;
+    const block = blockAtLocator(current, locator);
+    if (!block || !("width_pct" in block)) return;
+    if (block.width_pct === widthPct) return;
+    const next = patchLocatedBlock(current, locator, {
+      width_pct: widthPct,
+    } as Partial<DraftBlock>);
+    commitSections(next, uniqueHistorySource("canvas-resize"));
+  };
+
+  // Slice 3 keyboard shortcuts: nudge, undo/redo and duplicate. Re-bound on
+  // every render so the handler always sees the latest draft and selection.
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (pickerSection !== null) {
+        return;
+      }
+      const target = event.target as HTMLElement | null;
+      const isEditable = (includeSelect: boolean) => {
+        if (!target || !(target instanceof HTMLElement)) {
+          return false;
+        }
+        const tag = target.tagName;
+        if (tag === "INPUT" || tag === "TEXTAREA") {
+          return true;
+        }
+        if (includeSelect && tag === "SELECT") {
+          return true;
+        }
+        if (target.isContentEditable) {
+          return true;
+        }
+        return Boolean(
+          target.closest('[contenteditable="true"], [contenteditable=""]'),
+        );
+      };
+      const modifier = event.ctrlKey || event.metaKey;
+      if (modifier && !event.altKey) {
+        const key = event.key.toLowerCase();
+        if (key === "z") {
+          if (isEditable(false)) return;
+          event.preventDefault();
+          applyHistoryStep(event.shiftKey ? "redo" : "undo");
+          return;
+        }
+        if (key === "y") {
+          if (isEditable(false)) return;
+          event.preventDefault();
+          applyHistoryStep("redo");
+          return;
+        }
+        if (key === "d") {
+          if (isEditable(true)) return;
+          event.preventDefault();
+          duplicateSelectedBlock();
+          return;
+        }
+        return;
+      }
+      if (
+        !modifier &&
+        !event.altKey &&
+        (event.key === "ArrowLeft" ||
+          event.key === "ArrowRight" ||
+          event.key === "ArrowUp" ||
+          event.key === "ArrowDown")
+      ) {
+        if (canvasTab !== "canvas" || viewMode !== "document") return;
+        if (isEditable(true)) return;
+        if (!selectedLocator) return;
+        const current = sectionsRef.current;
+        if (!current) return;
+        const locator = selectedLocator;
+        let index: number;
+        if (locator.columnBid) {
+          const columnBlock = current[locator.section].find(
+            (block) =>
+              block.type === "column" && block._bid === locator.columnBid,
+          );
+          if (!columnBlock || columnBlock.type !== "column") return;
+          index = innerBlocksOf(columnBlock).findIndex(
+            (inner) => inner._bid === locator.bid,
+          );
+        } else {
+          index = current[locator.section].findIndex(
+            (block) => block._bid === locator.bid,
+          );
+        }
+        if (index < 0) return;
+        event.preventDefault();
+        const direction: -1 | 1 =
+          event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 1;
+        if (locator.columnBid) {
+          moveInnerBlock(locator.columnBid, index, direction, `nudge:${locator.bid}`);
+        } else {
+          moveBlock(locator.section, index, direction, `nudge:${locator.bid}`);
+        }
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  });
 
   // Commands ----------------------------------------------------------------------
   const save = useMutation({
@@ -1619,10 +2048,16 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
     documentType === "sales_order_acknowledgement" || documentType === "package_label";
 
   const addBlock = (type: BlockType) => {
-    if (!pickerSection || !sections) return;
+    if (!pickerSection) return;
+    const current = sectionsRef.current;
+    if (!current) return;
     const block = defaultBlockFor(type, catalogue, documentType, pickerSection);
     const withId = { ...block, _bid: nextBid() } as DraftBlock;
-    setSections({ ...sections, [pickerSection]: [...sections[pickerSection], withId] });
+    const next = {
+      ...current,
+      [pickerSection]: [...current[pickerSection], withId],
+    };
+    commitSections(next, uniqueHistorySource("add-block"));
     if (withId._bid) {
       setSelectedLocator({ section: pickerSection, bid: withId._bid });
     }
@@ -1640,14 +2075,15 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
    * out-of-range path, leaves the selection unchanged.
    */
   const handleCanvasBlockClick = (path: string) => {
-    if (!sections || !canvasSnapshot) {
+    const current = sectionsRef.current;
+    if (!current || !canvasSnapshot) {
       return;
     }
     const bid = bidAtCanvasPath(canvasSnapshot, path);
     if (!bid) {
       return;
     }
-    const locator = findBlockLocator(sections, bid);
+    const locator = findBlockLocator(current, bid);
     if (!locator) {
       return;
     }
@@ -1697,9 +2133,9 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
           disabled={index === 0}
           onClick={() => {
             if (selected.columnBid) {
-              moveInnerBlock(selected.columnBid, index, -1);
+              moveInnerBlock(selected.columnBid, index, -1, `move:${locator.bid}`);
             } else {
-              moveBlock(section, index, -1);
+              moveBlock(section, index, -1, `move:${locator.bid}`);
             }
           }}
         >
@@ -1711,9 +2147,9 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
           disabled={index === containerLength - 1}
           onClick={() => {
             if (selected.columnBid) {
-              moveInnerBlock(selected.columnBid, index, 1);
+              moveInnerBlock(selected.columnBid, index, 1, `move:${locator.bid}`);
             } else {
-              moveBlock(section, index, 1);
+              moveBlock(section, index, 1, `move:${locator.bid}`);
             }
           }}
         >
@@ -1775,6 +2211,13 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
             onChange={(next) => patch({ width_pct: next } as Partial<DraftBlock>)}
           />
           <div className="form-actions">
+            <Button
+              size="sm"
+              data-testid="designer-duplicate-block"
+              onClick={() => duplicateBlock(locator)}
+            >
+              [ DUPLICATE ]
+            </Button>
             <Button variant="danger" size="sm" onClick={() => removeBlock(locator)}>
               [ REMOVE BLOCK ]
             </Button>
@@ -2010,6 +2453,15 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
 
         <div className="form-actions">
           <Button
+            size="sm"
+            data-testid="designer-duplicate-block"
+            disabled={required}
+            title={required ? "THE GRID LINES TABLE IS REQUIRED" : undefined}
+            onClick={() => duplicateBlock(locator)}
+          >
+            [ DUPLICATE ]
+          </Button>
+          <Button
             variant="danger"
             size="sm"
             disabled={required}
@@ -2019,7 +2471,9 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
             [ REMOVE BLOCK ]
           </Button>
           {required ? (
-            <span className="cell-sub">REQUIRED GRID TABLE — REMOVAL DISABLED.</span>
+            <span className="cell-sub">
+              REQUIRED GRID TABLE — REMOVAL AND DUPLICATION DISABLED.
+            </span>
           ) : null}
         </div>
       </div>
@@ -2372,6 +2826,13 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                     selectedPath={selectedCanvasPath}
                     onBlockClick={handleCanvasBlockClick}
                     onBackgroundClick={handleCanvasBackgroundClick}
+                    canUndo={undoStack.length > 0}
+                    canRedo={redoStack.length > 0}
+                    onUndo={() => applyHistoryStep("undo")}
+                    onRedo={() => applyHistoryStep("redo")}
+                    resolveBlockBid={resolveCanvasBlockBid}
+                    onBlockMove={handleCanvasBlockMove}
+                    onBlockResize={handleCanvasBlockResize}
                   />
                 ) : canvasStale ? (
                   <div className="designer-canvas">

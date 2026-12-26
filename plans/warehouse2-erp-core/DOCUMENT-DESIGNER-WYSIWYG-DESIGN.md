@@ -1,9 +1,10 @@
 # Document Designer WYSIWYG — design
 
 **Status:** slice 1 merged to main (PR #3, merge commit e1b8ab7, 2026-12-26,
-approved by Wizbit under Matt's authority). Slice 2 addendum dated 2026-12-26
-below; slices 3–6 designed at build-order level only; each gets a dated
-addendum when its slice starts.
+approved by Wizbit under Matt's authority). Slice 2 merged to main (PR #4, merge
+commit 61c66df, 2026-12-26, approved by Wizbit under Matt's authority). Slice 3
+addendum dated 2026-12-26 below; slices 4–6 designed at build-order level only;
+each gets a dated addendum when its slice starts.
 **Source brief:** `warehouse2-document-designer-wysiwyg.md` (2026-12-23, held by
 Wizbit — not in repo; the agreed build order below is transcribed from the
 slice-1 task brief of 2026-12-26). **Builds on:** feature 28 (block templates),
@@ -332,3 +333,204 @@ slice-2 PR disclosure rather than silently invented or silently dropped.
 - Sales-acknowledgement assembler gap stays flagged.
 - No API change at all, so `frontend/openapi.json` is untouched by
   construction (not a precedent exception this time).
+
+
+## Slice 3 — design (2026-12-26)
+
+Drag / resize / keyboard nudge, snap-to-grid 1 mm, alignment guides,
+undo/redo and duplicate on the DOCUMENT canvas. Frontend only: no backend
+endpoint, schema, migration or model change in this slice — the wire layout
+shape is untouched, so `resolve-preview` and save take exactly what they take
+today.
+
+### Goals
+
+- **Move** a block on the canvas by dragging it, **resize** it by dragging an
+  edge handle, **nudge** it with the arrow keys — all persisted through the
+  existing draft → debounced `resolve-preview` flow, so the canvas re-renders
+  live after each committed gesture.
+- **Snap-to-grid 1 mm**: the drop indicator and the dragged resize edge snap
+  to whole-millimetre page coordinates.
+- **Alignment guides**: while moving/resizing, guides appear (and the gesture
+  snaps) when an edge aligns with the page margins, the page centre, or a
+  sibling block's edge, within 1 mm.
+- **Undo/redo** over the whole draft (one history shared by canvas gestures
+  and inspector edits), toolbar buttons plus keyboard.
+- **Duplicate** the selected block in place (new `_bid`, selected copy).
+
+### Spec/code mismatch on millimetre precision (disclosed, decided 2026-12-26)
+
+The build-order line asks for "drag/resize/keyboard nudge (1 mm, Shift 0.1 mm)
+within blocks, snap-to-grid 1 mm". The layout model cannot store that, and
+slice 3 does not change it (no backend model change without design approval):
+
+- A block carries `width_pct: int (5..100)` and `position: left|center|right`
+  (`backend/app/domains/documents/schemas.py`); there is **no x/y offset**
+  anywhere, and flow row-packing + columns do all placement.
+- 1 mm of an A4 content width (190 mm) is ≈ 0.53 %, and 0.1 mm is ≈ 0.05 % —
+  neither is representable as an integer percentage, and there is no vertical
+  degree of freedom at all.
+
+So, following the slice-2 precedent (wire what exists, disclose the rest —
+never invent the missing model):
+
+- **Move** = reorder / relocate the block *within its container* (row order,
+  section, column), not a continuous millimetre translation. This is the only
+  horizontal/vertical displacement the model can express.
+- **Nudge** = one container position per arrow press (reusing the structure
+  view's `moveBlock` / `moveInnerBlock` semantics). **Shift+Arrow performs the
+  same step** — a 0.1 mm sub-step does not exist in the model.
+- **Resize** = `width_pct` in whole percent. The dragged edge *snaps on screen*
+  to the 1 mm page grid; the stored value is the nearest integer percent,
+  clamped 5–100.
+- The **1 mm snap and guides are therefore honest screen geometry** (mm
+  coordinates on the page), while the persisted result is quantised to the
+  model's precision.
+
+A true millimetre placement model (optional `x_mm` / `y_mm` Decimal-string
+fields per block, honoured by both renderers) is **proposed here for Wizbit's
+ruling** and deliberately not built in this slice.
+
+### Non-goals (slice 3)
+
+- No palette / add / remove element from the canvas (slice 4), no
+  conditional-visibility rules (slice 4).
+- No colour field, no `visible` flag, no mm placement model, no backend
+  changes of any kind.
+- No pagination, live-record toggle or overflow warnings (slice 5).
+- No export/import or golden-file fidelity tests (slice 6).
+
+### 1. Move (pointer drag)
+
+- Gestures are **pointer events** (`pointerdown` / `pointermove` / `pointerup`
+  with `setPointerCapture`), not HTML5 drag-and-drop: the page sits inside a
+  CSS `transform: scale(zoom)` wrapper, where native DnD coordinates and drag
+  images are unreliable. The STRUCTURE view's native DnD is untouched.
+- A drag starts after the pointer moves **> 4 px** from `pointerdown`; below
+  that the gesture is a click and selection behaves exactly as in slice 2.
+- Hit-testing uses `document.elementFromPoint` (client coordinates, immune to
+  the zoom scale) against the rendered wrappers: `[data-block-path]` for the
+  block under the pointer, `[data-doc-section]` for its section. The dragged
+  block is identified through the slice-2 path → snapshot `bid` → live-draft
+  locator mapping, so a stale render can never move the wrong block.
+- **Drop semantics** (deliberately simpler than the structure view's
+  beside-fitting): pointer over a sibling wrapper → insert **before** it (left
+  quarter) or **after** it (right quarter); over a column's middle → append
+  inside the column; over section background → append to that section. Block
+  `width_pct` and `position` **travel with the block unchanged** (same rule as
+  `moveBlockIntoFollowingColumn`); canvas drops never split or rescale widths —
+  beside-fitting stays a STRUCTURE-view feature.
+- During the gesture the canvas draws a **ghost outline** of the dragged
+  block and a **drop indicator line** snapped to the 1 mm page grid; the draft
+  is patched **once on `pointerup`**, so one gesture = one history entry and
+  one debounced resolve.
+
+### 2. Resize
+
+- The selected block renders a **right-edge handle** (canvas-only overlay —
+  `DocumentRenderer` markup outside the canvas is unchanged, so print and
+  PREVIEW stay byte-for-byte as today).
+- Dragging computes the new width in millimetres from the pointer position,
+  snaps the right edge to the nearest 1 mm page grid line, converts to a
+  percent of the block's **container** width (page content width, or the column
+  width for inner blocks) and stores the nearest integer in 5–100.
+- Committed on `pointerup` (one history entry, one resolve). Width also stays
+  editable through the existing inspector `WidthControls`.
+
+### 3. Keyboard nudge
+
+- With a block selected on the canvas: **ArrowLeft / ArrowRight** move it one
+  position earlier/later in its container list (section list, or column inner
+  list — visual left/right within a row, next/previous row at the ends);
+  **ArrowUp / ArrowDown** do the same. All four reuse `moveBlock` /
+  `moveInnerBlock`, the same functions the structure view's move controls use.
+- **Shift** adds no finer step (see mismatch note). Keys are ignored while
+  focus is in an input/textarea/select or contenteditable, and when the canvas
+  view is not the active one.
+
+### 4. Snap-to-grid and alignment guides
+
+- One millimetre on the page = `MM_TO_PX` × zoom screen px; snap points are
+  integer page-millimetre coordinates.
+- Alignment targets while moving/resizing: page left/right **margin** lines,
+  page **centre**, and every other rendered block's left/right edge in the same
+  document. Within 1 mm the gesture snaps to the target and draws a guide.
+- Guides render inside the scaled wrapper with `pointer-events: none`, test id
+  `designer-canvas-guide` (`.is-snapped` for the emphasised variant, matching
+  the structure view's guide treatment).
+
+### 5. Undo / redo
+
+- One history for the designer draft: `past: DraftSections[]` /
+  `future: DraftSections[]`, capped (100 entries). Every mutating path pushes
+  the previous draft first — canvas gestures (move, resize, nudge, duplicate)
+  **and** inspector edits — so Ctrl+Z works across both.
+- **Coalescing:** consecutive pushes from the same source within 600 ms keep
+  the oldest "before" state (typing in the inspector or holding an arrow key
+  does not flood the stack).
+- Controls: toolbar buttons in the canvas toolbar (`designer-undo`,
+  `designer-redo`, disabled when the stack is empty) plus **Ctrl/Cmd+Z** and
+  **Ctrl/Cmd+Shift+Z** (Ctrl+Y as an alias). Keys are ignored when focus is in
+  a text field (the browser's own undo owns that context).
+- After undo/redo the selection is kept if its `bid` still exists, otherwise
+  cleared; the debounced resolve re-renders as for any other draft change.
+
+### 6. Duplicate
+
+- Duplicates the selected block: deep clone (columns included) with fresh
+  `_bid`s, inserted **immediately after** the original in the same container,
+  selection moves to the copy, one history entry.
+- Controls: **DUPLICATE** button in the inspector's block actions area
+  (`designer-duplicate-block`) and **Ctrl/Cmd+D** (ignored while typing).
+- Guard: a required grid table (`isRequiredGridTable`) is **not** duplicable —
+  the model allows exactly one lines/charges table per grid document, so the
+  action is disabled/ignored for it, mirroring the delete guard.
+
+### 7. Renderer and interaction layer
+
+- `DocumentRenderer` gains **no new responsibilities**: slice 3's affordances
+  (ghost, drop indicator, guides, resize handle, hover affordance) live in
+  `DesignerCanvas` as overlays inside the scaled wrapper, positioned from the
+  rendered wrappers' geometry. The slice-2 `interaction` prop is unchanged, so
+  **absent-interaction DOM stays byte-for-byte identical** to today (print,
+  PREVIEW, PO print path).
+- `DesignerCanvas` gains the gesture callbacks it cannot compute itself (draft
+  mutations live in `DesignerPage`); `DesignerPage` reuses its existing
+  helpers (`patchLocatedBlock`, `moveBlock`, `moveInnerBlock`,
+  `findBlockLocator`, `bidAtCanvasPath`).
+
+### 8. Testing (affected-area policy)
+
+- **Backend:** not touched — backend gates recorded as N/A with this reason in
+  the PR checklist.
+- **Frontend gates (local):** `eslint`, `tsc --noEmit`, `vite build`, then the
+  designer Playwright spec (`e2e/document-designer.spec.ts`) plus the print
+  coverage inside it (print page must still emit zero `data-block-path`
+  attributes and no slice-3 overlays).
+- **New Playwright cases (named for what they prove):**
+  1. drag a block after its sibling on the canvas → draft reordered,
+     `resolve-preview` fired, canvas re-renders;
+  2. resize via the handle → `width_pct` snapped to the 1 mm grid and persisted
+     in the saved layout;
+  3. arrow-key nudge moves the block one position (and Shift does the same);
+  4. alignment guide appears when a dragged edge lines up with the margin
+     (test id `designer-canvas-guide`);
+  5. undo restores the pre-drag draft and redo reapplies it (buttons + keys);
+  6. duplicate inserts a fresh-bid copy after the original and selects it;
+     the required lines table cannot be duplicated;
+  7. inspector edits are covered by the same undo history;
+  8. PREVIEW tab / print page emit no handles, guides or `data-block-path`
+     (interaction layer absent outside the canvas).
+- **Screenshots** from a local Playwright run against the mocked API, under
+  `docs/02-reviews/designer-wysiwyg-slice3/` (canvas mid-drag with guides,
+  selected block with resize handle, undo toolbar state).
+
+### 9. Out of scope / flagged (slice 3)
+
+- **Millimetre placement model** (`x_mm`/`y_mm` + both renderers) — proposed
+  above, needs Wizbit's design approval before any slice builds it. Until then
+  nudge/resize precision is bounded by `width_pct` as disclosed.
+- Colour and block-level visibility gaps from slice 2 remain open (slice 4+ at
+  the earliest, with design approval).
+- Sales-acknowledgement assembler gap stays flagged.
+- No API change, so `frontend/openapi.json` is untouched by construction.
