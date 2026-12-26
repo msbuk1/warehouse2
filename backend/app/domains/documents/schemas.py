@@ -24,12 +24,17 @@ Align = Literal["left", "center", "right"]
 # isolated in its own row by both renderers (see ``render_pdf``).
 Position = Literal["left", "center", "right"]
 DocumentType = Literal[
-    "purchase_order", "sales_order_acknowledgement", "putaway_label", "package_label"
+    "purchase_order",
+    "sales_order_acknowledgement",
+    "sales_invoice",
+    "putaway_label",
+    "package_label",
 ]
 
 assert set(DOCUMENT_TYPES) == {
     "purchase_order",
     "sales_order_acknowledgement",
+    "sales_invoice",
     "putaway_label",
     "package_label",
 }

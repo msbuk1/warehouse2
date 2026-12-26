@@ -1,0 +1,653 @@
+"""Sales invoice PDF tests (feature 17 slice: invoice PDF via the document designer).
+
+Covers the seeded ``sales_invoice`` template and catalogue, real invoice data
+assembly (totals, mixed-rate VAT summary, decrypted bank details, missing
+data), the generation endpoint (stored attachment + audit), template
+rejection, permissions, sample data and the 20261226_0053 migration round
+trip.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import os
+import re
+import uuid
+from decimal import Decimal
+from pathlib import Path
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import Engine, create_engine, select, text
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.core.config import get_settings
+from app.core.field_crypto import FieldCipher
+from app.domains.documents.fields import SEED_TEMPLATES
+from app.domains.documents.services import DocumentDesignService
+from app.domains.finance.banking.models import BankAccount
+from app.domains.finance.banking.services import BankAccountService
+from app.domains.finance.ledger.models import Account, VatCode
+from app.domains.platform.attachments.models import Attachment
+from app.domains.platform.attachments.storage import AttachmentStorage
+from app.domains.platform.models import AuditEvent
+from app.domains.sales.invoices.models import SalesInvoice
+from app.tests.documents.test_documents import (
+    create_template_ok,
+    default_template,
+    find_blocks,
+)
+from app.tests.identity.conftest import create_user, sign_in
+from app.tests.masterdata_helpers import (
+    create_customer,
+    idempotency_headers,
+)
+from app.tests.sales.test_fulfilment import (
+    acknowledge_ok,
+    create_shipment_ok,
+    dispatch_ok,
+    stock_in,
+)
+from app.tests.sales.test_sales_invoices import (
+    credit_line,
+    inv_line,
+    issue_credit_note,
+    issue_invoice_ok,
+    sales_world,
+)
+from app.tests.sales.test_sales_orders import (
+    PASSWORD,
+    line_payload,
+    make_charge_definition,
+    make_product,
+    make_vat,
+    standard_so,
+)
+
+_BACKEND_DIR = Path(__file__).resolve().parents[3]
+_VAT_ROW = re.compile(r"^(\d+(?:\.\d+)?)%: net ([0-9,]+\.\d{2}), VAT ([0-9,]+\.\d{2})$")
+
+
+def _alembic_config() -> Any:
+    from alembic.config import Config
+
+    config = Config(str(_BACKEND_DIR / "alembic.ini"))
+    config.set_main_option("script_location", str(_BACKEND_DIR / "alembic"))
+    return config
+
+
+def _service(app: Any, session: Session) -> DocumentDesignService:
+    settings = app.state.settings
+    return DocumentDesignService(
+        session,
+        AttachmentStorage(settings.attachment_root),
+        max_bytes=settings.attachment_max_bytes,
+        max_per_record=settings.attachment_max_per_record,
+        cipher=FieldCipher.from_settings(settings),
+    )
+
+
+def _single_invoice(
+    client: TestClient,
+    session: Session,
+    *,
+    with_charge: bool = False,
+) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any], dict[str, Any] | None]:
+    """World plus one dispatched, fully invoiced stock order (5 x £10 + VAT)."""
+    w = sales_world(client, session)
+    stock_in(client, w, quantity="10")
+    charge_def: dict[str, Any] | None = None
+    order_overrides: dict[str, Any] = {}
+    if with_charge:
+        charge_def = make_charge_definition(
+            client,
+            code="SI-FRT-001",
+            basis="FLAT",
+            rate="5.0000",
+            vat_code_id=w["vat"]["id"],
+        )
+        order_overrides["charges"] = [{"charge_definition_id": charge_def["id"]}]
+    order = standard_so(client, w, **order_overrides)
+    acknowledge_ok(client, order["id"])
+    shipment = create_shipment_ok(client, order["id"])[0]
+    dispatched = dispatch_ok(client, shipment["id"], {"carrier": "DPD"})
+    invoice = issue_invoice_ok(
+        client,
+        order,
+        [inv_line(order, dispatched["lines"][0]["id"], "5")],
+    )
+    return w, order, invoice, charge_def
+
+
+def _multi_rate_invoice(
+    client: TestClient, session: Session
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Invoice with 20% and 5% lines plus a 5% fixed charge."""
+    w = sales_world(client, session)
+    vat5 = make_vat(client, code="SAL05", rate="5.0000")
+    vat_output = session.execute(select(Account).where(Account.code == "2200")).scalar_one()
+    vat5_row = session.get(VatCode, uuid.UUID(vat5["id"]))
+    assert vat5_row is not None
+    vat5_row.output_account_id = vat_output.id
+    session.commit()
+    reduced = make_product(
+        client,
+        sku="SKU-REDUCED-5",
+        vat_code_id=vat5["id"],
+        retail_price="40.0000",
+        gross_weight_kg="1.000",
+        unit_volume_m3="0.100",
+    )
+    link = client.post(
+        "/api/v1/product-warehouses",
+        json={"product_id": reduced["id"], "warehouse_id": w["warehouse"]["id"]},
+        headers=idempotency_headers(),
+    )
+    assert link.status_code == 201, link.text
+    stock_in(client, w, quantity="10")
+    stock_in(client, w, quantity="10", product_id=reduced["id"])
+    charge_def = make_charge_definition(
+        client,
+        code="SI-DEL-5",
+        basis="FLAT",
+        rate="100.0000",
+        vat_code_id=vat5["id"],
+    )
+    order = standard_so(
+        client,
+        w,
+        lines=[
+            line_payload(w["product"]["id"], quantity="5"),
+            line_payload(reduced["id"], quantity="2"),
+        ],
+        charges=[{"charge_definition_id": charge_def["id"]}],
+    )
+    acknowledge_ok(client, order["id"])
+    shipment = create_shipment_ok(client, order["id"])[0]
+    dispatched = dispatch_ok(client, shipment["id"], {"carrier": "DPD"})
+    invoice_lines: list[dict[str, Any]] = []
+    for index, (order_line, quantity) in enumerate(zip(order["lines"], ("5", "2"), strict=True)):
+        shipment_line = next(
+            line for line in dispatched["lines"] if line["sales_order_line_id"] == order_line["id"]
+        )
+        invoice_lines.append(inv_line(order, shipment_line["id"], quantity, line_index=index))
+    invoice = issue_invoice_ok(client, order, invoice_lines)
+    return w, invoice
+
+
+def _parse_vat_rows(rows: list[str]) -> dict[Decimal, tuple[Decimal, Decimal]]:
+    parsed: dict[Decimal, tuple[Decimal, Decimal]] = {}
+    for row in rows:
+        match = _VAT_ROW.fullmatch(row)
+        assert match is not None, row
+        parsed[Decimal(match.group(1))] = (
+            Decimal(match.group(2).replace(",", "")),
+            Decimal(match.group(3).replace(",", "")),
+        )
+    return parsed
+
+
+# ---------------------------------------------------------------------------
+# Totals and real-data assembly
+# ---------------------------------------------------------------------------
+
+
+def test_sales_invoice_data_totals_match_stored_invoice(
+    admin_client: TestClient, doc_session: Session, app: Any
+) -> None:
+    w, order, invoice, charge_def = _single_invoice(admin_client, doc_session, with_charge=True)
+    assert charge_def is not None
+    service = _service(app, doc_session)
+    data, loaded = service.invoice_data(uuid.UUID(invoice["id"]))
+    assert loaded.id == uuid.UUID(invoice["id"])
+    assert data["fields"]["document_number"] == invoice["document_number"]
+    assert data["fields"]["invoice_type_label"] == "Invoice"
+    assert data["fields"]["sales_order_number"] == order["document_number"]
+    assert data["fields"]["warehouse_name"] == w["warehouse"]["name"]
+
+    stored = doc_session.get(SalesInvoice, uuid.UUID(invoice["id"]))
+    assert stored is not None
+    doc_session.refresh(stored)
+    for key in (
+        "line_net_total",
+        "line_vat_total",
+        "charge_net_total",
+        "charge_vat_total",
+        "grand_total",
+    ):
+        assert Decimal(str(data["totals"][key])) == Decimal(str(getattr(stored, key)))
+    assert Decimal(str(data["totals"]["line_net_total"])) == Decimal("50.00")
+    assert Decimal(str(data["totals"]["line_vat_total"])) == Decimal("10.00")
+    assert Decimal(str(data["totals"]["charge_net_total"])) == Decimal("5.00")
+    assert Decimal(str(data["totals"]["charge_vat_total"])) == Decimal("1.00")
+    assert Decimal(str(data["totals"]["grand_total"])) == Decimal("66.00")
+
+    response = admin_client.get(f"/api/v1/documents/sales-invoices/{invoice['id']}/document-data")
+    assert response.status_code == 200, response.text
+    resolved = response.json()
+    totals_blocks = find_blocks(resolved, "post_grid", "totals")
+    assert totals_blocks
+    totals = {row["key"]: row["value"] for row in totals_blocks[0]["rows"]}
+    assert totals["line_net_total"] == "£50.00"
+    assert totals["grand_total"] == "£66.00"
+
+
+def test_sales_invoice_vat_by_rate_summary_multi_rate(
+    admin_client: TestClient, doc_session: Session, app: Any
+) -> None:
+    _w, invoice = _multi_rate_invoice(admin_client, doc_session)
+    service = _service(app, doc_session)
+    data, _loaded = service.invoice_data(uuid.UUID(invoice["id"]))
+    summary = data["fields"]["vat_by_rate_summary"]
+    rows = summary.split("\n")
+    assert rows == [
+        "20%: net 50.00, VAT 10.00",
+        "5%: net 180.00, VAT 9.00",
+    ]
+    parsed = _parse_vat_rows(rows)
+    assert parsed[Decimal("20")] == (Decimal("50.00"), Decimal("10.00"))
+    assert parsed[Decimal("5")] == (Decimal("180.00"), Decimal("9.00"))
+
+    stored = doc_session.get(SalesInvoice, uuid.UUID(invoice["id"]))
+    assert stored is not None
+    doc_session.refresh(stored)
+    stored_vat = Decimal(str(stored.line_vat_total)) + Decimal(str(stored.charge_vat_total))
+    assert sum(vat for _net, vat in parsed.values()) == stored_vat
+    assert stored_vat == Decimal("19.00")
+
+
+# ---------------------------------------------------------------------------
+# Bank details
+# ---------------------------------------------------------------------------
+
+
+def test_sales_invoice_bank_details_present_and_decrypted(
+    admin_client: TestClient, doc_session: Session, app: Any
+) -> None:
+    _w, _order, invoice, _charge = _single_invoice(admin_client, doc_session)
+    bank_gl = doc_session.execute(select(Account).where(Account.code == "1100")).scalar_one()
+    assert doc_session.execute(select(BankAccount)).scalars().all() == []
+    BankAccountService(doc_session, FieldCipher.from_settings(app.state.settings)).create(
+        actor="admin",
+        name="Invoice Bank",
+        gl_account_id=bank_gl.id,
+        account_number="12345678",
+        sort_code="12-34-56",
+    )
+    doc_session.commit()
+
+    stored_bank = doc_session.execute(select(BankAccount)).scalar_one()
+    assert stored_bank.account_number is not None
+    assert stored_bank.account_number.startswith("enc:v1:")
+    assert stored_bank.sort_code is not None
+    assert stored_bank.sort_code.startswith("enc:v1:")
+
+    service = _service(app, doc_session)
+    data, _loaded = service.invoice_data(uuid.UUID(invoice["id"]))
+    expected = "Invoice Bank\nSort code: 12-34-56\nAccount: 12345678"
+    assert data["fields"]["bank_details"] == expected
+
+    response = admin_client.get(f"/api/v1/documents/sales-invoices/{invoice['id']}/document-data")
+    assert response.status_code == 200, response.text
+    footer_fields = {
+        block["field"]: block["value"]
+        for block in response.json()["sections"]["document_footer"]
+        if block.get("kind") == "field"
+    }
+    assert footer_fields["bank_details"] == expected
+
+
+def test_sales_invoice_no_bank_accounts_empty_details_still_renders(
+    admin_client: TestClient, doc_session: Session, app: Any
+) -> None:
+    _w, _order, invoice, _charge = _single_invoice(admin_client, doc_session)
+    assert doc_session.execute(select(BankAccount)).scalars().all() == []
+    service = _service(app, doc_session)
+    data, _loaded = service.invoice_data(uuid.UUID(invoice["id"]))
+    assert data["fields"]["bank_details"] == ""
+    response = admin_client.post(
+        f"/api/v1/documents/sales-invoices/{invoice['id']}/document.pdf", json={}
+    )
+    assert response.status_code == 200, response.text
+    assert response.content.startswith(b"%PDF")
+
+
+# ---------------------------------------------------------------------------
+# Missing data
+# ---------------------------------------------------------------------------
+
+
+def test_sales_invoice_missing_customer_address_and_no_charges_still_renders(
+    admin_client: TestClient, doc_session: Session, app: Any
+) -> None:
+    w = sales_world(admin_client, doc_session)
+    stock_in(admin_client, w, quantity="10")
+    bare = create_customer(
+        admin_client,
+        code="CUS-BARE",
+        name="Bare Address Customer",
+        credit_limit="100000.0000",
+        payment_term_id=w["term"]["id"],
+        vat_code_id=w["vat"]["id"],
+    )
+    order = standard_so(admin_client, w, customer_id=bare["id"])
+    acknowledge_ok(admin_client, order["id"])
+    shipment = create_shipment_ok(admin_client, order["id"])[0]
+    dispatched = dispatch_ok(admin_client, shipment["id"], {"carrier": "DPD"})
+    invoice = issue_invoice_ok(
+        admin_client, order, [inv_line(order, dispatched["lines"][0]["id"], "5")]
+    )
+
+    stored = doc_session.get(SalesInvoice, uuid.UUID(invoice["id"]))
+    assert stored is not None
+    doc_session.refresh(stored)
+    assert stored.customer_address_line1 is None
+    assert stored.customer_address_line2 is None
+    assert stored.customer_city is None
+    assert stored.customer_county is None
+    assert stored.customer_postcode is None
+    assert stored.customer_country_code is None
+    assert stored.charges == []
+
+    service = _service(app, doc_session)
+    data, _loaded = service.invoice_data(uuid.UUID(invoice["id"]))
+    assert data["fields"]["customer_address_line1"] is None
+    assert data["fields"]["bank_details"] == ""
+    assert data["fields"]["vat_by_rate_summary"] == "20%: net 50.00, VAT 10.00"
+
+    response = admin_client.post(
+        f"/api/v1/documents/sales-invoices/{invoice['id']}/document.pdf", json={}
+    )
+    assert response.status_code == 200, response.text
+    assert response.content.startswith(b"%PDF")
+
+
+# ---------------------------------------------------------------------------
+# Endpoint behaviour
+# ---------------------------------------------------------------------------
+
+
+def test_sales_invoice_pdf_endpoint_generates_and_stores(
+    admin_client: TestClient, doc_session: Session, app: Any
+) -> None:
+    _w, _order, invoice, _charge = _single_invoice(admin_client, doc_session)
+    default = default_template(admin_client, "sales_invoice")
+
+    response = admin_client.post(
+        f"/api/v1/documents/sales-invoices/{invoice['id']}/document.pdf", json={}
+    )
+    assert response.status_code == 200, response.text
+    assert response.content.startswith(b"%PDF")
+    assert response.headers["content-type"] == "application/pdf"
+    assert response.headers["content-disposition"] == (
+        f'attachment; filename="{invoice["document_number"]}.pdf"'
+    )
+
+    doc_session.expire_all()
+    attachments = list(
+        doc_session.execute(
+            select(Attachment).where(
+                Attachment.record_type == "sales_invoice",
+                Attachment.record_id == uuid.UUID(invoice["id"]),
+            )
+        )
+        .scalars()
+        .all()
+    )
+    assert len(attachments) == 1
+    attachment = attachments[0]
+    assert attachment.original_filename == f"{invoice['document_number']}.pdf"
+    assert attachment.mime_type == "application/pdf"
+    storage = AttachmentStorage(app.state.settings.attachment_root)
+    stored_bytes = storage.read(attachment.sha256)
+    assert hashlib.sha256(stored_bytes).hexdigest() == attachment.sha256
+    assert stored_bytes.startswith(b"%PDF")
+
+    audit = (
+        doc_session.execute(
+            select(AuditEvent).where(
+                AuditEvent.action == "document.pdf_generated",
+                AuditEvent.entity_type == "SALES_INVOICE",
+                AuditEvent.entity_id == invoice["id"],
+            )
+        )
+        .scalars()
+        .all()
+    )
+    assert len(audit) == 1
+    after = audit[0].after_values or {}
+    assert after["template_id"] == default["id"]
+    assert after["template_version"] == default["version"]
+    assert after["sha256"] == attachment.sha256
+    assert after["filename"] == f"{invoice['document_number']}.pdf"
+
+    listed = admin_client.get(f"/api/v1/records/sales_invoice/{invoice['id']}/attachments")
+    assert listed.status_code == 200, listed.text
+    filenames = [row["original_filename"] for row in listed.json()["data"]]
+    assert f"{invoice['document_number']}.pdf" in filenames
+
+    data_response = admin_client.get(
+        f"/api/v1/documents/sales-invoices/{invoice['id']}/document-data"
+    )
+    assert data_response.status_code == 200, data_response.text
+    resolved = data_response.json()
+    assert resolved["sample"] is False
+    assert resolved["document_type"] == "sales_invoice"
+    assert resolved["template_id"] == default["id"]
+
+
+def test_sales_credit_note_pdf_uses_credit_note_label(
+    admin_client: TestClient, doc_session: Session
+) -> None:
+    _w, _order, invoice, _charge = _single_invoice(admin_client, doc_session)
+    credit_response = issue_credit_note(admin_client, invoice["id"], [credit_line(invoice, "2")])
+    assert credit_response.status_code == 201, credit_response.text
+    credit = credit_response.json()
+
+    data_response = admin_client.get(
+        f"/api/v1/documents/sales-invoices/{credit['id']}/document-data"
+    )
+    assert data_response.status_code == 200, data_response.text
+    resolved = data_response.json()
+    title_blocks = [
+        block
+        for block in resolved["sections"]["document_header"]
+        if block.get("field") == "invoice_type_label"
+    ]
+    assert title_blocks and title_blocks[0]["value"] == "Credit note"
+
+    pdf = admin_client.post(
+        f"/api/v1/documents/sales-invoices/{credit['id']}/document.pdf", json={}
+    )
+    assert pdf.status_code == 200, pdf.text
+    assert pdf.content.startswith(b"%PDF")
+    assert credit["document_number"] in pdf.headers["content-disposition"]
+
+
+def test_sales_invoice_pdf_requires_sales_invoice_view(
+    admin_client: TestClient, doc_session: Session, platform_engine: Engine
+) -> None:
+    _w, _order, invoice, _charge = _single_invoice(admin_client, doc_session)
+    create_user(
+        doc_session,
+        login="noinvoiceview",
+        password=PASSWORD,
+        permission_codes=["dashboard:view"],
+    )
+    sign_in(admin_client, platform_engine, "noinvoiceview", PASSWORD)
+    denied_pdf = admin_client.post(
+        f"/api/v1/documents/sales-invoices/{invoice['id']}/document.pdf", json={}
+    )
+    assert denied_pdf.status_code == 403, denied_pdf.text
+    denied_data = admin_client.get(
+        f"/api/v1/documents/sales-invoices/{invoice['id']}/document-data"
+    )
+    assert denied_data.status_code == 403, denied_data.text
+
+
+def test_sales_invoice_pdf_rejects_wrong_type_and_inactive_template(
+    admin_client: TestClient, doc_session: Session
+) -> None:
+    _w, _order, invoice, _charge = _single_invoice(admin_client, doc_session)
+    putaway_default = default_template(admin_client, "putaway_label")
+    inactive = create_template_ok(
+        admin_client, "sales_invoice", "Inactive Invoice", is_active=False
+    )
+    assert inactive["is_active"] is False
+
+    wrong = admin_client.post(
+        f"/api/v1/documents/sales-invoices/{invoice['id']}/document.pdf",
+        json={"template_id": putaway_default["id"]},
+    )
+    assert wrong.status_code == 422, wrong.text
+    inactive_response = admin_client.post(
+        f"/api/v1/documents/sales-invoices/{invoice['id']}/document.pdf",
+        json={"template_id": inactive["id"]},
+    )
+    assert inactive_response.status_code == 422, inactive_response.text
+    data_wrong = admin_client.get(
+        f"/api/v1/documents/sales-invoices/{invoice['id']}/document-data",
+        params={"template_id": putaway_default["id"]},
+    )
+    assert data_wrong.status_code == 422, data_wrong.text
+
+
+# ---------------------------------------------------------------------------
+# Designer canvas / sample data
+# ---------------------------------------------------------------------------
+
+
+def test_sales_invoice_sample_data_resolves_through_seed_template(
+    admin_client: TestClient, doc_session: Session
+) -> None:
+    template = default_template(admin_client, "sales_invoice")
+    response = admin_client.get(f"/api/v1/documents/templates/{template['id']}/preview-data")
+    assert response.status_code == 200, response.text
+    resolved = response.json()
+    assert resolved["sample"] is True
+    assert resolved["document_type"] == "sales_invoice"
+    grid_tables = find_blocks(resolved, "grid", "table")
+    assert grid_tables and len(grid_tables[0]["rows"]) == 2
+    post_fields = {
+        block["field"]: block["value"]
+        for block in resolved["sections"]["post_grid"]
+        if block.get("kind") == "field"
+    }
+    assert "\n" in post_fields["vat_by_rate_summary"]
+    footer_fields = {
+        block["field"]: block["value"]
+        for block in resolved["sections"]["document_footer"]
+        if block.get("kind") == "field"
+    }
+    assert footer_fields["bank_details"].startswith("Example Bank")
+    assert footer_fields["bank_details"].count("\n") >= 2
+
+
+def test_sales_invoice_preview_data_with_real_record(
+    admin_client: TestClient, doc_session: Session
+) -> None:
+    _w, _order, invoice, _charge = _single_invoice(admin_client, doc_session)
+    template = default_template(admin_client, "sales_invoice")
+    response = admin_client.get(
+        f"/api/v1/documents/templates/{template['id']}/preview-data",
+        params={"record_id": invoice["id"]},
+    )
+    assert response.status_code == 200, response.text
+    resolved = response.json()
+    assert resolved["sample"] is False
+    header = {
+        block.get("field"): block.get("value")
+        for block in resolved["sections"]["document_header"]
+        if block.get("kind") == "field"
+    }
+    assert header["document_number"] == invoice["document_number"]
+    assert header["invoice_type_label"] == "Invoice"
+    footer_fields = {
+        block.get("field"): block.get("value")
+        for block in resolved["sections"]["document_footer"]
+        if block.get("kind") == "field"
+    }
+    assert footer_fields["bank_details"] == ""
+
+
+# ---------------------------------------------------------------------------
+# Migration 20261226_0053
+# ---------------------------------------------------------------------------
+
+
+def test_migration_0053_sales_invoice_template_round_trip(
+    test_database_url: str, platform_engine: Engine
+) -> None:
+    from alembic import command
+
+    _ = platform_engine
+    config = _alembic_config()
+    dummy_url = os.environ["WAREHOUSE2_DATABASE_URL"]
+    os.environ["WAREHOUSE2_DATABASE_URL"] = test_database_url
+    get_settings.cache_clear()
+    engine = create_engine(test_database_url)
+    seed = next(s for s in SEED_TEMPLATES if s.document_type == "sales_invoice")
+    try:
+        command.downgrade(config, "20261225_0052")
+        with engine.connect() as connection:
+            remaining = connection.execute(
+                text("SELECT COUNT(*) FROM document_template WHERE document_type = 'sales_invoice'")
+            ).scalar_one()
+        assert remaining == 0
+        with pytest.raises(IntegrityError), engine.begin() as connection:
+            connection.execute(
+                text(
+                    "INSERT INTO document_template "
+                    "(id, document_type, name, is_default, is_active, "
+                    "page_width_mm, page_height_mm, margin_mm, layout, "
+                    "created_by, updated_by) "
+                    "VALUES (gen_random_uuid(), 'sales_invoice', 'Blocked', "
+                    "false, true, 210, 297, 10, '{}'::jsonb, 'test', 'test')"
+                )
+            )
+
+        command.upgrade(config, "head")
+        with engine.connect() as connection:
+            stored = connection.execute(
+                text(
+                    "SELECT name, is_default, is_active, page_width_mm, "
+                    "page_height_mm, margin_mm, layout "
+                    "FROM document_template WHERE id = :id"
+                ),
+                {"id": seed.id},
+            ).one()
+        assert stored[0] == seed.name
+        assert stored[1] is True
+        assert stored[2] is True
+        assert Decimal(str(stored[3])) == seed.page_width_mm
+        assert Decimal(str(stored[4])) == seed.page_height_mm
+        assert Decimal(str(stored[5])) == seed.margin_mm
+        assert stored[6] == seed.layout
+
+        command.downgrade(config, "20261225_0052")
+        with engine.connect() as connection:
+            after_down = connection.execute(
+                text("SELECT COUNT(*) FROM document_template WHERE document_type = 'sales_invoice'")
+            ).scalar_one()
+        assert after_down == 0
+
+        command.upgrade(config, "head")
+        with engine.connect() as connection:
+            after_up = connection.execute(
+                text(
+                    "SELECT COUNT(*) FROM document_template "
+                    "WHERE id = :id AND document_type = 'sales_invoice'"
+                ),
+                {"id": seed.id},
+            ).scalar_one()
+        assert after_up == 1
+    finally:
+        try:
+            command.downgrade(config, "base")
+            command.upgrade(config, "head")
+        finally:
+            engine.dispose()
+            os.environ["WAREHOUSE2_DATABASE_URL"] = dummy_url
+            get_settings.cache_clear()
