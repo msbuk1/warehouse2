@@ -4,7 +4,8 @@
 number is provisional.
 
 **Mock-up:** [the four main screens](../../../docs/02-reviews/images/feature-40-mock-up.png),
-in the feature 38 look, with sample data.
+in the feature 38 look, with sample data. There is also a
+[clickable version](https://claude.ai/artifact/DiKzV21NZFbnnfPvCvScLk).
 
 **Depends on:** 03 (identity, permissions and audit), 21 (reporting views),
 22 (query report writer), and 38 stage 1 (saved preferences, new look and User
