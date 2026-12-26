@@ -19,6 +19,7 @@ import {
   activateTemplate,
   apiErrorMessage,
   deactivateTemplate,
+  resolveDraftPreview,
   setDefaultTemplate,
   updateTemplate,
 } from "./api";
@@ -69,6 +70,7 @@ import {
   type FontFields,
   type InnerBlock,
   type LayoutSection,
+  type ResolvedDocument,
   type TableBlock,
   type TableColumn,
 } from "./schemas";
@@ -171,6 +173,67 @@ function findBlockLocator(
 
 function cloneSections(sections: DraftSections): DraftSections {
   return JSON.parse(JSON.stringify(sections)) as DraftSections;
+}
+
+/**
+ * Slice 2 canvas path <-> locator mapping. The renderer identity path is
+ * `section:index` or `section:index:innerIndex` for a block inside a column.
+ * The backend resolve keeps block order 1:1, so the path indexes into the
+ * snapshot of the draft that produced the currently rendered document.
+ */
+function bidAtCanvasPath(snapshot: DraftSections, path: string): string | null {
+  const parts = path.split(":");
+  if (parts.length !== 2 && parts.length !== 3) {
+    return null;
+  }
+  const [sectionPart, indexPart, innerPart] = parts;
+  if (!sectionPart || !indexPart) {
+    return null;
+  }
+  const section = SECTION_ORDER.find((candidate) => candidate === sectionPart);
+  if (!section || !/^\d+$/.test(indexPart)) {
+    return null;
+  }
+  const blocks = snapshot[section];
+  const index = Number(indexPart);
+  const block = blocks[index];
+  if (!block) {
+    return null;
+  }
+  if (parts.length === 2) {
+    return block._bid ?? null;
+  }
+  if (!innerPart || !/^\d+$/.test(innerPart) || block.type !== "column") {
+    return null;
+  }
+  const inner = innerBlocksOf(block)[Number(innerPart)];
+  return inner?._bid ?? null;
+}
+
+function canvasPathForLocator(
+  snapshot: DraftSections,
+  locator: BlockLocator,
+): string | null {
+  const blocks = snapshot[locator.section];
+  for (let index = 0; index < blocks.length; index += 1) {
+    const block = blocks[index];
+    if (!block) {
+      continue;
+    }
+    if (locator.columnBid) {
+      if (block.type === "column" && block._bid === locator.columnBid) {
+        const innerIndex = innerBlocksOf(block).findIndex(
+          (inner) => inner._bid === locator.bid,
+        );
+        return innerIndex >= 0 ? `${locator.section}:${index}:${innerIndex}` : null;
+      }
+      continue;
+    }
+    if (block._bid === locator.bid) {
+      return `${locator.section}:${index}`;
+    }
+  }
+  return null;
 }
 
 function innerBlocksOf(block: DraftBlock): DraftInnerBlock[] {
@@ -726,6 +789,13 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
   const previewTabRef = useRef<HTMLButtonElement | null>(null);
 
   const initializedRef = useRef<string | null>(null);
+  // Slice 2: pairs each resolved document with the exact draft snapshot
+  // (bids included) that produced it, so canvas path clicks map through the
+  // displayed render rather than a possibly newer draft.
+  const [canvasResolvedSnapshot, setCanvasResolvedSnapshot] = useState<{
+    resolved: ResolvedDocument;
+    snapshot: DraftSections;
+  } | null>(null);
 
   useEffect(() => {
     if (!templateQuery.data || initializedRef.current === templateId) {
@@ -804,26 +874,90 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
     return { width_mm: pageWidth, height_mm: pageHeight, margin_mm: margin };
   }, [margin, pageHeight, pageWidth]);
 
-  const canvasRequest = useMemo<CanvasResolvePayload | null>(() => {
-    if (!strippedLayout || validationErrors.length > 0) {
+  const canvasResolveInput = useMemo(() => {
+    if (!sections || !strippedLayout || validationErrors.length > 0) {
       return null;
     }
-    return canvasPageOverride
+    const request: CanvasResolvePayload = canvasPageOverride
       ? { layout: strippedLayout, page: canvasPageOverride }
       : { layout: strippedLayout };
-  }, [canvasPageOverride, strippedLayout, validationErrors.length]);
+    return { request, snapshot: sections };
+  }, [canvasPageOverride, sections, strippedLayout, validationErrors.length]);
 
   const canvasResolvedOnceRef = useRef<string | null>(null);
+  const lastCanvasResolveInputRef = useRef<{
+    request: CanvasResolvePayload;
+    snapshot: DraftSections;
+  } | null>(null);
+  // Serialises the imperative resolves. TanStack's fetchQuery reuses an
+  // already in-flight fetch for the stable key and skips the new queryFn, so
+  // without this a second draft edit during a slow resolve would never reach
+  // the server (canvas stuck on the older render, no stale badge), and a
+  // remount racing the previous instance's fetch would leave this instance
+  // without a snapshot pair (dead canvas clicks). Inputs queue on this chain
+  // (each runs only if no newer input superseded it), and after awaiting a
+  // reused foreign fetch the run fetches once more if its own queryFn did not
+  // execute — so every accepted input's queryFn runs before the next starts.
+  const canvasResolveChainRef = useRef<Promise<void>>(Promise.resolve());
 
   useEffect(() => {
-    if (!canvasRequest) {
+    if (!canvasResolveInput) {
       return;
     }
+    // Skip the StrictMode double-effect rerun for the same draft input.
+    if (lastCanvasResolveInputRef.current === canvasResolveInput) {
+      return;
+    }
+    const { request, snapshot } = canvasResolveInput;
     const run = () => {
-      void queryClient
-        .fetchQuery(canvasResolveQueryOptions(templateId, canvasRequest))
+      lastCanvasResolveInputRef.current = canvasResolveInput;
+      const baseOptions = canvasResolveQueryOptions(templateId, request);
+      canvasResolveChainRef.current = canvasResolveChainRef.current
+        .then(async () => {
+          // Superseded while queued: a newer input owns the canvas now.
+          if (lastCanvasResolveInputRef.current !== canvasResolveInput) {
+            return;
+          }
+          // TanStack v5 Query.fetch reuses an in-flight fetch for the stable
+          // key and ignores the new queryFn, so a quick remount can inherit
+          // the previous instance's fetch (leaving this instance without a
+          // snapshot pair). Track whether OUR queryFn ran; if it did not,
+          // fetch once more now that the key has settled.
+          let ran = false;
+          const fetchOwn = () =>
+            queryClient.fetchQuery({
+              ...baseOptions,
+              // The queryFn override binds this request's draft snapshot to
+              // the resolved document it returns.
+              queryFn: async ({ signal }) => {
+                ran = true;
+                const resolved = await resolveDraftPreview(
+                  templateId,
+                  request.layout,
+                  request.page,
+                  signal,
+                );
+                setCanvasResolvedSnapshot({ resolved, snapshot });
+                return resolved;
+              },
+            });
+          for (let attempt = 0; attempt < 2 && !ran; attempt += 1) {
+            try {
+              await fetchOwn();
+            } catch (error) {
+              // Our own failure (e.g. 422): the cache holds the error state
+              // and the canvas keeps its last render.
+              if (ran || attempt === 1) {
+                throw error;
+              }
+              // A reused foreign fetch rejected before our queryFn ran —
+              // retry now that the key has settled.
+            }
+          }
+        })
         .catch(() => {
-          // The cache holds the error state; the canvas keeps its last render.
+          // Errors are recorded on the query by fetchQuery; keep the chain
+          // resolving so later inputs still run.
         });
     };
     if (canvasResolvedOnceRef.current !== templateId) {
@@ -833,7 +967,7 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
     }
     const timer = window.setTimeout(run, 300);
     return () => window.clearTimeout(timer);
-  }, [canvasRequest, queryClient, templateId]);
+  }, [canvasResolveInput, queryClient, templateId]);
 
   const selected = (() => {
     if (!sections || !selectedLocator) {
@@ -895,6 +1029,20 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
     canvasResolveQueryOptions(templateId, null),
   );
   const lastResolved = canvasResolveQuery.data ?? null;
+  // Only trust the snapshot paired with this exact rendered document object;
+  // while the first resolve is pending (or on a cache hit after remount)
+  // there is no snapshot yet, so clicks are safely ignored.
+  const canvasSnapshot =
+    lastResolved && canvasResolvedSnapshot?.resolved === lastResolved
+      ? canvasResolvedSnapshot.snapshot
+      : null;
+  const selectedCanvasPath = useMemo(
+    () =>
+      selectedLocator && canvasSnapshot
+        ? canvasPathForLocator(canvasSnapshot, selectedLocator)
+        : null,
+    [canvasSnapshot, selectedLocator],
+  );
 
   const canvasStale =
     validationErrors.length > 0 || canvasResolveQuery.isError;
@@ -1484,6 +1632,31 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
   const gridHasLinesTable = sections.grid.some(
     (block) => block.type === "table" && block.source === "lines",
   );
+
+  /**
+   * Canvas click -> locator. Path resolves against the snapshot of the
+   * rendered document (never the live draft's indices), then the bid is
+   * looked up in the live draft. A block deleted since the snapshot, or an
+   * out-of-range path, leaves the selection unchanged.
+   */
+  const handleCanvasBlockClick = (path: string) => {
+    if (!sections || !canvasSnapshot) {
+      return;
+    }
+    const bid = bidAtCanvasPath(canvasSnapshot, path);
+    if (!bid) {
+      return;
+    }
+    const locator = findBlockLocator(sections, bid);
+    if (!locator) {
+      return;
+    }
+    setSelectedLocator(locator);
+  };
+
+  const handleCanvasBackgroundClick = () => {
+    setSelectedLocator(null);
+  };
 
   const renderProperties = () => {
     if (!selected) {
@@ -2193,7 +2366,13 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
               </div>
               {viewMode === "document" ? (
                 lastResolved ? (
-                  <DesignerCanvas data={lastResolved} showingLastValid={canvasStale} />
+                  <DesignerCanvas
+                    data={lastResolved}
+                    showingLastValid={canvasStale}
+                    selectedPath={selectedCanvasPath}
+                    onBlockClick={handleCanvasBlockClick}
+                    onBackgroundClick={handleCanvasBackgroundClick}
+                  />
                 ) : canvasStale ? (
                   <div className="designer-canvas">
                     <span className="designer-canvas-badge is-stale" role="status">

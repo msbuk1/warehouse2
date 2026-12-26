@@ -106,6 +106,10 @@ export function canvasResolveQueryOptions(
     enabled: false,
     retry: false,
     staleTime: 0,
+    // Slice 2 pairs each resolved document with its draft snapshot by object
+    // identity; structural sharing would replace the returned object with a
+    // copy and break that pairing after the first resolve.
+    structuralSharing: false,
   });
 }
 

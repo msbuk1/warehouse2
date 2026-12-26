@@ -8,7 +8,8 @@ import type { ResolvedDocument } from "./schemas";
  * Slice 1 WYSIWYG canvas. Renders the resolved draft document through the one
  * browser renderer (`DocumentRenderer`, preview mode) at true millimetre
  * proportions, scaled by the zoom, with mm rulers and a margin guide.
- * Read-only: no selection, drag or edit handlers live here (slices 2-4).
+ * Slice 2 adds the optional interaction layer (block click -> path, selected
+ * highlight, background click clears) without a second renderer.
  */
 
 const MM_TO_PX = 96 / 25.4;
@@ -146,11 +147,20 @@ export interface DesignerCanvasProps {
   data: ResolvedDocument;
   /** Draft invalid or resolve failed: the canvas keeps its last good render. */
   showingLastValid?: boolean;
+  /** Slice 2: path of the selected block in the rendered snapshot. */
+  selectedPath?: string | null;
+  /** Slice 2: block wrapper click (renderer path identity). */
+  onBlockClick?: (path: string) => void;
+  /** Slice 2: page background / viewport padding click clears selection. */
+  onBackgroundClick?: () => void;
 }
 
 export function DesignerCanvas({
   data,
   showingLastValid = false,
+  selectedPath = null,
+  onBlockClick,
+  onBackgroundClick,
 }: DesignerCanvasProps) {
   const [zoomChoice, setZoomChoice] = useState<string>("100");
   const viewportRef = useRef<HTMLDivElement | null>(null);
@@ -158,6 +168,9 @@ export function DesignerCanvas({
     width: number;
     height: number;
   } | null>(null);
+  const interaction = onBlockClick
+    ? { selectedPath, onBlockClick }
+    : undefined;
 
   useEffect(() => {
     const element = viewportRef.current;
@@ -246,7 +259,22 @@ export function DesignerCanvas({
         </label>
       </div>
 
-      <div className="designer-canvas-viewport" ref={viewportRef}>
+      <div
+        className="designer-canvas-viewport"
+        ref={viewportRef}
+        onClick={(event) => {
+          // Spec (addendum sec. 1): only page background / viewport padding
+          // clears selection — ruler and corner clicks keep it.
+          const target = event.target as Element;
+          if (
+            target.closest(".designer-ruler") ||
+            target.closest(".designer-ruler-corner")
+          ) {
+            return;
+          }
+          onBackgroundClick?.();
+        }}
+      >
         <div className="designer-canvas-grid">
           <div
             className="designer-ruler-corner"
@@ -274,7 +302,11 @@ export function DesignerCanvas({
                 transformOrigin: "top left",
               }}
             >
-              <DocumentRenderer data={data} mode="preview" />
+              <DocumentRenderer
+                data={data}
+                mode="preview"
+                interaction={interaction}
+              />
               <div
                 data-testid="designer-margin-guide"
                 className="designer-margin-guide"
