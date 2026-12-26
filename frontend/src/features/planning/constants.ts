@@ -2,6 +2,7 @@ import type { StatusPillTone } from "@/components/ui/status-pill";
 import {
   addDecimalStrings,
   compareDecimalStrings,
+  normalizeDecimalText,
   normalizeMoney2dp,
 } from "@/features/ledger/format";
 import { multiplyDecimalStrings } from "@/features/purchasing/schemas";
@@ -205,7 +206,7 @@ export function periodStartError(
 
 /** Parse a decimal string to scaled hundredths of a percent (BigInt). */
 function accuracyPercentTenths(value: string): bigint | null {
-  const trimmed = value.trim();
+  const trimmed = normalizeDecimalText(value);
   const match = /^(-?)(\d*)(?:\.(\d*))?$/.exec(trimmed);
   if (!match) {
     return null;
