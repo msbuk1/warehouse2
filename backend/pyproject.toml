@@ -26,6 +26,7 @@ dev = [
     "httpx2>=2.18,<3",
     "pytest>=8.3,<9",
     "pytest-cov>=6.0,<8",
+    "pytest-xdist>=3.6,<4",
     "ruff>=0.8,<1",
     "mypy>=1.13,<2",
 ]
@@ -62,6 +63,9 @@ ignore_missing_imports = true
 [tool.pytest.ini_options]
 testpaths = ["app/tests"]
 addopts = "-q --strict-markers"
+markers = [
+    "serial: runs alone on the base database before the parallel pass; marking without a written reason is forbidden (see CONTRIBUTING.md)",
+]
 
 [tool.coverage.run]
 source = ["app"]

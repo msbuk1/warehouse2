@@ -37,6 +37,29 @@ welcome.
 - Reference data with a standard natural key uses the natural key
   (ISO currency code), not a UUID.
 
+## Testing
+
+- Before pushing, run what your change can affect:
+  `python scripts/test_affected.py` from `backend/` (or pass explicit
+  paths). It maps changed paths to test directories and always adds the
+  shared set (identity, platform, top-level tests, migration test modules)
+  and the invariant set (trial-balance and control-account reconciliation
+  tests). Any unmapped backend path falls back to the full suite; the
+  mapping table is the script's (`scripts/test_affected.py`,
+  `--show-mapping` prints it), with rationale in
+  `plans/warehouse2-erp-core/TEST-SUITE-SPEED-DESIGN.md`.
+- The full suite is the CI gate: CI runs it on every PR. Run it locally
+  with `scripts/run_backend_tests.sh` when you want to — one full run at a
+  time.
+- The runner is parallel (pytest-xdist): every worker creates and uses its
+  own database (`warehouse2_test_gw0..N`), so fixture isolation holds.
+  Tests marked `@pytest.mark.serial(reason="…")` run alone first, on the
+  base database — never add the marker without a written reason in the
+  source, and never buy speed with skips.
+- Plain `pytest` runs the whole suite serially on `warehouse2_test`
+  (debugging fallback). Two plain runs at once share that database and
+  corrupt each other's fixtures — never run them side by side.
+
 ## AI agents and skills
 
 This project is built with AI coding agents and expects contributors
@@ -59,7 +82,7 @@ may use them. Rules:
 ## Pull requests
 
 - Branch from `main`: `feature/<nn>-<slug>`, `fix/<slug>`,
-  `docs/<slug>`.
+  `docs/<slug>`, `chore/<slug>`.
 - PR title: conventional style — `feat(23): data load dry run`,
   `fix(stock): reservation race`, `docs: contributor guide`.
 - Fill in the PR template: what, why, spec/rule IDs covered, tests
