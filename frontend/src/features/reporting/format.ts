@@ -1,3 +1,5 @@
+import { normalizeDecimalText } from "@/features/ledger/format";
+
 /**
  * Display helpers for reporting screens. Money and quantities stay decimal
  * strings end to end (ledger/inventory format helpers); the only numeric
@@ -29,7 +31,9 @@ export function formatRatePercent(
   if (value === null || value === undefined || value.trim() === "") {
     return "—";
   }
-  const trimmed = value.trim();
+  // Expand exponent Decimals from the API ("0E+4" is a zero rate) before
+  // shifting digits, or the label renders the raw exponent text.
+  const trimmed = normalizeDecimalText(value);
   const negative = trimmed.startsWith("-");
   const unsigned = negative ? trimmed.slice(1) : trimmed;
   const [integerRaw = "0", fractionRaw = ""] = unsigned.split(".");

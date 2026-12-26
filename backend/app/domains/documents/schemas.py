@@ -39,6 +39,23 @@ class _StrictModel(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+COLOUR_PATTERN = r"^#[0-9a-fA-F]{6}$"
+DEFAULT_COLOUR = "#000000"
+
+
+class VisibleWhen(_StrictModel):
+    """Declarative conditional-visibility rule (DOC-25, slice 4).
+
+    Pick-list only: a catalogue field (header/page scope, checked semantically
+    in ``fields.validate_layout``), one of four fixed operators and an optional
+    comparison value. No expression language exists anywhere in the model.
+    """
+
+    field: str = Field(max_length=100)
+    op: Literal["is_set", "is_not_set", "equals", "not_equals"] = "is_set"
+    value: str | None = Field(default=None, max_length=200)
+
+
 class _BlockBase(_StrictModel):
     width_pct: int = Field(default=100, ge=5, le=100)
 
@@ -47,6 +64,9 @@ class _PositionedBlock(_BlockBase):
     """Blocks that carry a row ``position`` (all types except spacer/page_break)."""
 
     position: Position = "left"
+    # Optional so stored layouts without the key stay valid; evaluated once in
+    # resolve() and emitted on the resolved block only when the rule fails.
+    visible_when: VisibleWhen | None = None
 
 
 class _FontFields(_StrictModel):
@@ -55,6 +75,10 @@ class _FontFields(_StrictModel):
     bold: bool = False
     italic: bool = False
     align: Align = "left"
+    # Element colour (Matt's 2026-12-26 amendment): default black; resolve()
+    # omits the key when it is the default so unchanged templates resolve
+    # byte-for-byte as before.
+    colour: str = Field(default=DEFAULT_COLOUR, pattern=COLOUR_PATTERN)
 
 
 class LogoBlock(_PositionedBlock):
@@ -99,9 +123,28 @@ class BarcodeBlock(_PositionedBlock, _FontFields):
     human_readable: bool = True
 
 
+class QrBlock(_PositionedBlock):
+    """QR code of a barcode-capable text field (slice 4).
+
+    The module matrix is computed once in ``resolve()`` so both renderers draw
+    identical codes; QR modules stay black regardless of element colour.
+    """
+
+    type: Literal["qr"] = "qr"
+    field: str = Field(max_length=100)
+
+
+class RuleBlock(_PositionedBlock):
+    """Horizontal rule (divider line); fixed 0.5 mm, colour configurable."""
+
+    type: Literal["rule"] = "rule"
+    colour: str = Field(default=DEFAULT_COLOUR, pattern=COLOUR_PATTERN)
+
+
 class SpacerBlock(_BlockBase):
     type: Literal["spacer"] = "spacer"
     height_mm: Decimal = Field(default=Decimal("5"), gt=0, le=500)
+    visible_when: VisibleWhen | None = None
 
 
 class PageBreakBlock(_StrictModel):
@@ -111,7 +154,15 @@ class PageBreakBlock(_StrictModel):
 # Blocks allowed inside a column: no nested column and no page_break (both are
 # rejected structurally because the inner union excludes them).
 InnerBlock = Annotated[
-    LogoBlock | TextBlock | FieldBlock | TableBlock | TotalsBlock | BarcodeBlock | SpacerBlock,
+    LogoBlock
+    | TextBlock
+    | FieldBlock
+    | TableBlock
+    | TotalsBlock
+    | BarcodeBlock
+    | QrBlock
+    | RuleBlock
+    | SpacerBlock,
     Field(discriminator="type"),
 ]
 
@@ -134,6 +185,8 @@ Block = Annotated[
     | TableBlock
     | TotalsBlock
     | BarcodeBlock
+    | QrBlock
+    | RuleBlock
     | SpacerBlock
     | PageBreakBlock
     | ColumnBlock,
@@ -357,8 +410,10 @@ __all__ = [
     "LogoMetaOut",
     "PageBreakBlock",
     "Position",
+    "QrBlock",
     "ResolvePreviewPage",
     "ResolvePreviewRequest",
+    "RuleBlock",
     "SpacerBlock",
     "TableBlock",
     "TableColumn",
@@ -369,4 +424,5 @@ __all__ = [
     "TextBlock",
     "TotalsBlock",
     "TotalsEntryOut",
+    "VisibleWhen",
 ]

@@ -44,6 +44,8 @@ export type BlockType =
   | "table"
   | "totals"
   | "barcode"
+  | "qr"
+  | "rule"
   | "spacer"
   | "page_break"
   | "column";
@@ -56,6 +58,15 @@ export interface FontFields {
   bold: boolean;
   italic: boolean;
   align: Align;
+  /** Element colour (#RRGGBB); absent/omitted means default black. */
+  colour?: string;
+}
+
+/** DOC-25 declarative conditional-visibility rule (pick-list, no expressions). */
+export interface VisibleWhen {
+  field: string;
+  op: "is_set" | "is_not_set" | "equals" | "not_equals";
+  value?: string | null;
 }
 
 export interface LogoBlock {
@@ -63,6 +74,7 @@ export interface LogoBlock {
   width_pct: number;
   align: Align;
   position: Position;
+  visible_when?: VisibleWhen | null;
 }
 
 export interface TextBlock extends FontFields {
@@ -70,6 +82,7 @@ export interface TextBlock extends FontFields {
   text: string;
   width_pct: number;
   position: Position;
+  visible_when?: VisibleWhen | null;
 }
 
 export interface FieldBlock extends FontFields {
@@ -80,6 +93,7 @@ export interface FieldBlock extends FontFields {
   format: string | null;
   width_pct: number;
   position: Position;
+  visible_when?: VisibleWhen | null;
 }
 
 export interface TableColumn extends FontFields {
@@ -95,6 +109,7 @@ export interface TableBlock {
   width_pct: number;
   position: Position;
   columns: TableColumn[];
+  visible_when?: VisibleWhen | null;
 }
 
 export interface TotalsBlock extends FontFields {
@@ -102,6 +117,7 @@ export interface TotalsBlock extends FontFields {
   rows: string[];
   width_pct: number;
   position: Position;
+  visible_when?: VisibleWhen | null;
 }
 
 export interface BarcodeBlock extends FontFields {
@@ -110,19 +126,37 @@ export interface BarcodeBlock extends FontFields {
   human_readable: boolean;
   width_pct: number;
   position: Position;
+  visible_when?: VisibleWhen | null;
 }
 
 export interface SpacerBlock {
   type: "spacer";
   height_mm: string | number;
   width_pct: number;
+  visible_when?: VisibleWhen | null;
+}
+
+export interface QrBlock {
+  type: "qr";
+  field: string;
+  width_pct: number;
+  position: Position;
+  visible_when?: VisibleWhen | null;
+}
+
+export interface RuleBlock {
+  type: "rule";
+  width_pct: number;
+  position: Position;
+  colour?: string;
+  visible_when?: VisibleWhen | null;
 }
 
 export interface PageBreakBlock {
   type: "page_break";
 }
 
-/** Blocks allowed inside a column: no nested column, no page break. */
+/** Blocks allowed inside a column: no nested column and no page break. */
 export type InnerBlock =
   | LogoBlock
   | TextBlock
@@ -130,6 +164,8 @@ export type InnerBlock =
   | TableBlock
   | TotalsBlock
   | BarcodeBlock
+  | QrBlock
+  | RuleBlock
   | SpacerBlock;
 
 export interface ColumnBlock {
@@ -137,6 +173,7 @@ export interface ColumnBlock {
   width_pct: number;
   position: Position;
   blocks: InnerBlock[];
+  visible_when?: VisibleWhen | null;
 }
 
 export type Block = InnerBlock | PageBreakBlock | ColumnBlock;
@@ -283,6 +320,8 @@ export interface ResolvedFontBlock extends FontFields {
 
 export interface ResolvedLogoBlock {
   kind: "logo";
+  /** DOC-25: present (false) only when the block's rule failed. */
+  visible?: boolean;
   width_pct: number;
   align: Align;
   position: Position;
@@ -292,12 +331,14 @@ export interface ResolvedLogoBlock {
 
 export interface ResolvedTextBlock extends ResolvedFontBlock {
   kind: "text";
+  visible?: boolean;
   text: string;
   position: Position;
 }
 
 export interface ResolvedFieldBlock extends ResolvedFontBlock {
   kind: "field";
+  visible?: boolean;
   field: string;
   label: string | null;
   value: string;
@@ -313,6 +354,7 @@ export interface ResolvedTableColumn extends ResolvedFontBlock {
 
 export interface ResolvedTableBlock {
   kind: "table";
+  visible?: boolean;
   source: TableSource;
   width_pct: number;
   position: Position;
@@ -328,12 +370,14 @@ export interface ResolvedTotalsRow {
 
 export interface ResolvedTotalsBlock extends ResolvedFontBlock {
   kind: "totals";
+  visible?: boolean;
   position: Position;
   rows: ResolvedTotalsRow[];
 }
 
 export interface ResolvedBarcodeBlock extends ResolvedFontBlock {
   kind: "barcode";
+  visible?: boolean;
   field: string;
   value: string;
   human_readable: boolean;
@@ -342,6 +386,7 @@ export interface ResolvedBarcodeBlock extends ResolvedFontBlock {
 
 export interface ResolvedSpacerBlock {
   kind: "spacer";
+  visible?: boolean;
   height_mm: string | number;
   width_pct: number;
 }
@@ -357,6 +402,8 @@ export type ResolvedInnerBlock =
   | ResolvedTableBlock
   | ResolvedTotalsBlock
   | ResolvedBarcodeBlock
+  | ResolvedQrBlock
+  | ResolvedRuleBlock
   | ResolvedSpacerBlock;
 
 export interface ResolvedColumnBlock {
@@ -364,6 +411,26 @@ export interface ResolvedColumnBlock {
   width_pct: number;
   position: Position;
   blocks: ResolvedInnerBlock[];
+  visible?: boolean;
+}
+
+/** QR modules come pre-encoded from resolve() — both renderers draw the same matrix. */
+export interface ResolvedQrBlock {
+  kind: "qr";
+  field: string;
+  value: string;
+  matrix: string[];
+  position: Position;
+  width_pct: number;
+  visible?: boolean;
+}
+
+export interface ResolvedRuleBlock {
+  kind: "rule";
+  width_pct: number;
+  position: Position;
+  colour?: string;
+  visible?: boolean;
 }
 
 export type ResolvedBlock = ResolvedInnerBlock | ResolvedPageBreakBlock | ResolvedColumnBlock;
@@ -385,6 +452,12 @@ const fontFamilySchema = z.enum(["sans", "serif", "mono"]);
 const alignSchema = z.enum(["left", "center", "right"]);
 const positionSchema = z.enum(["left", "center", "right"]);
 const widthSchema = z.number().int().min(5).max(100);
+const colourSchema = z.string().regex(/^#[0-9a-fA-F]{6}$/);
+const visibleWhenSchema = z.object({
+  field: z.string().min(1).max(100),
+  op: z.enum(["is_set", "is_not_set", "equals", "not_equals"]),
+  value: z.string().max(200).nullish(),
+});
 const fontFieldsSchema = {
   font_family: fontFamilySchema,
   size_pt: z.number().int().min(6).max(36),
@@ -392,7 +465,9 @@ const fontFieldsSchema = {
   italic: z.boolean(),
   align: alignSchema,
   width_pct: widthSchema,
+  colour: colourSchema.optional(),
 };
+const visibleWhenField = { visible_when: visibleWhenSchema.nullish() };
 
 export const tableColumnSchema = z.object({
   field: z.string().min(1).max(100),
@@ -406,12 +481,14 @@ const logoBlockSchema = z.object({
   width_pct: widthSchema,
   align: alignSchema,
   position: positionSchema,
+  ...visibleWhenField,
 });
 const textBlockSchema = z.object({
   type: z.literal("text"),
   text: z.string().max(2000),
   position: positionSchema,
   ...fontFieldsSchema,
+  ...visibleWhenField,
 });
 const fieldBlockSchema = z.object({
   type: z.literal("field"),
@@ -421,6 +498,7 @@ const fieldBlockSchema = z.object({
   format: z.string().max(30).nullable(),
   position: positionSchema,
   ...fontFieldsSchema,
+  ...visibleWhenField,
 });
 // Strict: no position (or any other extra key) on spacer/page_break,
 // mirroring the backend extra=forbid schemas.
@@ -430,12 +508,14 @@ const tableBlockSchema = z.object({
   width_pct: widthSchema,
   position: positionSchema,
   columns: z.array(tableColumnSchema).min(1).max(30),
+  ...visibleWhenField,
 });
 const totalsBlockSchema = z.object({
   type: z.literal("totals"),
   rows: z.array(z.string()).min(1).max(30),
   position: positionSchema,
   ...fontFieldsSchema,
+  ...visibleWhenField,
 });
 const barcodeBlockSchema = z.object({
   type: z.literal("barcode"),
@@ -443,11 +523,27 @@ const barcodeBlockSchema = z.object({
   human_readable: z.boolean(),
   position: positionSchema,
   ...fontFieldsSchema,
+  ...visibleWhenField,
+});
+const qrBlockSchema = z.object({
+  type: z.literal("qr"),
+  field: z.string().min(1).max(100),
+  width_pct: widthSchema,
+  position: positionSchema,
+  ...visibleWhenField,
+});
+const ruleBlockSchema = z.object({
+  type: z.literal("rule"),
+  width_pct: widthSchema,
+  position: positionSchema,
+  colour: colourSchema.optional(),
+  ...visibleWhenField,
 });
 const spacerBlockSchema = z.strictObject({
   type: z.literal("spacer"),
   height_mm: z.union([z.string(), z.number()]),
   width_pct: widthSchema,
+  ...visibleWhenField,
 });
 const pageBreakBlockSchema = z.strictObject({ type: z.literal("page_break") });
 
@@ -459,6 +555,8 @@ export const innerBlockSchema = z.discriminatedUnion("type", [
   tableBlockSchema,
   totalsBlockSchema,
   barcodeBlockSchema,
+  qrBlockSchema,
+  ruleBlockSchema,
   spacerBlockSchema,
 ]);
 
@@ -467,6 +565,7 @@ const columnBlockSchema = z.object({
   width_pct: widthSchema,
   position: positionSchema,
   blocks: z.array(innerBlockSchema),
+  ...visibleWhenField,
 });
 
 export const blockSchema = z.discriminatedUnion("type", [
@@ -476,6 +575,8 @@ export const blockSchema = z.discriminatedUnion("type", [
   tableBlockSchema,
   totalsBlockSchema,
   barcodeBlockSchema,
+  qrBlockSchema,
+  ruleBlockSchema,
   spacerBlockSchema,
   pageBreakBlockSchema,
   columnBlockSchema,
@@ -537,6 +638,16 @@ export function validateLayout(
     if ("width_pct" in block && (block.width_pct < 5 || block.width_pct > 100)) {
       errors.push(`${where}: WIDTH MUST BE BETWEEN 5 AND 100.`);
     }
+    if ("visible_when" in block && block.visible_when) {
+      const rule = block.visible_when;
+      const entry = headerCapable(rule.field);
+      if (!entry) {
+        errors.push(`${where}: VISIBILITY FIELD ${rule.field} IS UNKNOWN OR NOT A HEADER/PAGE FIELD.`);
+      }
+      if ((rule.op === "equals" || rule.op === "not_equals") && !rule.value) {
+        errors.push(`${where}: VISIBILITY VALUE IS REQUIRED FOR OP ${rule.op.toUpperCase()}.`);
+      }
+    }
     if (block.type === "column") {
       block.blocks.forEach((inner, innerIndex) => {
         checkBlock(inner, `${where}.BLOCKS[${innerIndex + 1}]`, section, true);
@@ -550,10 +661,11 @@ export function validateLayout(
         } else {
           checkFormat(`${where}.FORMAT`, entry, block.format);
         }
-      } else if (block.type === "barcode") {
+      } else if (block.type === "barcode" || block.type === "qr") {
         const entry = catalogue.fields.find((candidate) => candidate.key === block.field);
+        const what = block.type === "barcode" ? "A BARCODE" : "A QR CODE";
         if (!entry || entry.kind !== "text" || !entry.barcode_capable) {
-          errors.push(`${where}: FIELD ${block.field} CANNOT BE USED AS A BARCODE.`);
+          errors.push(`${where}: FIELD ${block.field} CANNOT BE USED AS ${what}.`);
         }
       } else if (block.type === "table") {
         if (!catalogue.allowed_table_sources.includes(block.source)) {
@@ -845,6 +957,17 @@ export function defaultBlockFor(
         bold: true,
         align: "right",
       };
+    case "qr": {
+      const capable = catalogue?.fields.find((f) => f.barcode_capable);
+      return {
+        type: "qr",
+        field: capable?.key ?? pickField("location_code", "tracking_number"),
+        width_pct: 40,
+        position: "left",
+      };
+    }
+    case "rule":
+      return { type: "rule", width_pct: 100, position: "left" };
     case "spacer":
       return { type: "spacer", height_mm: "5", width_pct: 100 };
     case "page_break":
@@ -863,6 +986,7 @@ export function normaliseBlock(raw: Block): Block {
         align: raw.align ?? "left",
         position: raw.position ?? "left",
         type: "logo",
+        ...(raw.visible_when ? { visible_when: raw.visible_when } : {}),
       };
     case "text":
       return { ...FONT_DEFAULTS, ...raw, position: raw.position ?? "left", width_pct: raw.width_pct ?? 100 };
@@ -905,8 +1029,29 @@ export function normaliseBlock(raw: Block): Block {
         human_readable: raw.human_readable ?? true,
         width_pct: raw.width_pct ?? 100,
       };
+    case "qr":
+      return {
+        type: "qr",
+        field: raw.field,
+        width_pct: raw.width_pct ?? 100,
+        position: raw.position ?? "left",
+        ...(raw.visible_when ? { visible_when: raw.visible_when } : {}),
+      };
+    case "rule":
+      return {
+        type: "rule",
+        width_pct: raw.width_pct ?? 100,
+        position: raw.position ?? "left",
+        ...(raw.colour ? { colour: raw.colour } : {}),
+        ...(raw.visible_when ? { visible_when: raw.visible_when } : {}),
+      };
     case "spacer":
-      return { type: "spacer", height_mm: raw.height_mm ?? "5", width_pct: raw.width_pct ?? 100 };
+      return {
+        type: "spacer",
+        height_mm: raw.height_mm ?? "5",
+        width_pct: raw.width_pct ?? 100,
+        ...(raw.visible_when ? { visible_when: raw.visible_when } : {}),
+      };
     case "page_break":
       return { type: "page_break" };
     case "column":
@@ -915,6 +1060,7 @@ export function normaliseBlock(raw: Block): Block {
         width_pct: raw.width_pct ?? 50,
         position: raw.position ?? "left",
         blocks: (raw.blocks ?? []).map((inner) => normaliseBlock(inner) as InnerBlock),
+        ...(raw.visible_when ? { visible_when: raw.visible_when } : {}),
       };
   }
 }
@@ -980,6 +1126,10 @@ export function blockSummary(block: Block): string {
       return `${block.rows.length} ROWS`;
     case "barcode":
       return block.field;
+    case "qr":
+      return `QR ${block.field}`;
+    case "rule":
+      return "RULE";
     case "spacer":
       return `${decimalString(block.height_mm)} MM`;
     case "page_break":

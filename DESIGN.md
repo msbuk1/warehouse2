@@ -12,6 +12,7 @@ A measured business terminal interface with two palettes. COBALT uses neutral gr
 4. **Borders define structure; shadows never do.** `glow` is `none` and `scanline` is `transparent` in both modes. Both themes are flat.
 5. **Mono type for all UI text**, with uppercase + tracking on chrome labels.
 6. **Motion is limited to the cursor blink and a 140ms toast fade.**
+7. **No screen renders an unbounded list.** Every list pages on the server, shows the total count, and runs search and filters on the server. Anything that can grow past 50 rows pages or virtualises — list screens, document lines, price list rows, worklists, pickers. Pickers search the server as you type and never stop silently at a fixed number of records. Deep scroll is a defect, not a layout choice. (Audit: `docs/02-reviews/2026-12-26-list-pagination-audit.md`. Feature 38 rewrites this file for the new look and must carry this rule over unchanged in substance.)
 
 ---
 
@@ -458,6 +459,18 @@ Same skeleton as master data, plus:
 - Status column uses the status pill (see Components).
 - A two-line cell is allowed for supplier/document reference; every other cell stays single-line.
 - Row density is identical to master data; do not enlarge rows for documents.
+
+### Lists and pagination
+
+Plain-English rule, written to survive the feature 38 rewrite of this file:
+
+- List screens page on the server. Default page size 20, never more than 100 rows rendered at once. The table foot always shows the range and the total ("Showing 1–20 of 342").
+- Search, filters and sorting run on the server, not on the rows already loaded. Changing a filter returns to page 1.
+- The same applies inside documents and editors: order lines, invoice lines, price list products, count lines and journal lines page or virtualise once they can pass 50 rows. Editing state, selection and totals must survive moving between pages; totals always cover the whole document, never just the visible page.
+- Worklists (allocation, approvals, suggestions) are lists and follow the same rule. A worklist must never hide work beyond a silent cap.
+- Pickers and dropdowns search the server as you type. Fetching "the first 100" and stopping is forbidden: if a result is capped, the screen says so and tells the user to search to narrow it.
+- Reports page like lists. Exporting everything is a separate, explicit action, never the default render.
+- Small fixed sets that cannot grow (statuses, VAT codes, themes) may render in full. If a set can grow with trading, it pages.
 
 ### Transactional document
 
