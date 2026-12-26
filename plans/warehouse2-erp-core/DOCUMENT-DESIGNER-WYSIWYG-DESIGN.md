@@ -3,7 +3,9 @@
 **Status:** slice 1 merged to main (PR #3, merge commit e1b8ab7, 2026-12-26,
 approved by Wizbit under Matt's authority). Slice 2 merged to main (PR #4, merge
 commit 61c66df, 2026-12-26, approved by Wizbit under Matt's authority). Slice 3
-addendum dated 2026-12-26 below; slices 4–6 designed at build-order level only;
+merged to main (PR #5, merge commit 248f875, 2026-12-26, approved by Wizbit
+under Matt's authority). Slice 4 addendum dated 2026-12-26 below (palette,
+conditional visibility, colour); slices 5–6 designed at build-order level only;
 each gets a dated addendum when its slice starts.
 **Source brief:** `warehouse2-document-designer-wysiwyg.md` (2026-12-23, held by
 Wizbit — not in repo; the agreed build order below is transcribed from the
@@ -534,3 +536,230 @@ ruling** and deliberately not built in this slice.
   the earliest, with design approval).
 - Sales-acknowledgement assembler gap stays flagged.
 - No API change, so `frontend/openapi.json` is untouched by construction.
+
+
+## Slice 4 — design (2026-12-26)
+
+Palette add-element, conditional-visibility pick-list rules, and Matt's
+2026-12-26 colour amendment. This slice touches the layout model for the first
+time since the column work (DOC-22..24): colour, two new block types and the
+visibility rule are backend schema + both renderers changes. The layout is
+stored as JSONB, so **no Alembic migration is needed** — optional fields with
+defaults validate old layouts unchanged.
+
+### Authorised model changes (and what is not)
+
+- **Colour** — authorised by Matt's 2026-12-26 amendment: layout-model colour
+  field + both renderers (browser print, ReportLab) + inspector colour picker +
+  golden tests. Minimal and backwards-compatible: existing templates render
+  unchanged, default black.
+- **Palette element types** — the agreed build order (task brief, WYSIWYG spec)
+  names `fields catalogue, text, image, table, totals, barcode, QR, rule` for
+  slice 4. `field/text/table/totals/barcode` exist; **`image` maps to the
+  existing single company-logo block** (feature 28 explicitly defers multiple
+  images per template — no new image-upload machinery); **`qr` and `rule` are
+  new block types** built here (see §1). Feature 28's "Deferred" list says
+  "QR codes -> deferred (barcodes are Code128 only in v1)"; the later WYSIWYG
+  build order schedules QR for slice 4, which lifts that deferral — recorded
+  here and in the PR for Wizbit to confirm the supersession.
+- **Conditional visibility** — the agreed build order lists it for slice 4;
+  it is a new layout-model field plus a server-side business rule (DOC-25
+  below). Declarative pick-list only, no expression language.
+- **NOT authorised: `x_mm`/`y_mm`** — still escalated to Matt from slice 3;
+  this slice does not design against it.
+
+### Non-goals (slice 4)
+
+- No `x_mm`/`y_mm` placement model (escalated), no pagination/live-data/
+  overflow warnings (slice 5), no export/import, gallery or golden-file
+  fidelity suite (slice 6), no SMTP.
+- No expression-based conditions, no client-side rule engine, no rule editing
+  on the STRUCTURE cards beyond what the inspector already shares.
+- No image upload/asset library (palette IMAGE = the company logo block).
+- No colour on QR modules or barcode bars (scan/print reliability — both stay
+  black; colour applies to text and to rule lines).
+
+### 1. New block types: `qr` and `rule`
+
+```
+QrBlock(_PositionedBlock):   type="qr", field (barcode-capable text, same
+                             rule as barcode/DOC-03), no font fields.
+RuleBlock(_PositionedBlock): type="rule", colour (see §4), no font fields;
+                             fixed 0.5 mm line (no thickness field in this
+                             slice — deliberate minimal scope).
+```
+
+- Both join the top-level `Block` union and the `InnerBlock` union (columns may
+  hold them; page header/footer accept them — they are "simple blocks", so the
+  existing table/totals/page_break bans are untouched). `grid` for order
+  documents still offers only `table`.
+- **QR is encoded once, at resolve time**, keeping "one layout model, two
+  renderers": `resolve()` runs reportlab's bundled `qrencoder` (QRCode, EC
+  level L) over the field value and emits the module matrix as a list of
+  `"0"/"1"` strings (`"matrix"`) alongside the raw `value`. The browser draws
+  the matrix as SVG rects (quiet zone 4 modules, `shape-rendering:
+  crispEdges`); ReportLab draws the same matrix as filled rects on a square
+  flowable sized to the block's `width_pct` share. No second encoder anywhere,
+  so canvas and PDF cannot disagree. Empty value -> resolved matrix `[]`;
+  preview shows `[ NO QR VALUE ]`, print draws nothing (barcode precedent).
+- **Rule** resolves to `{kind: "rule", colour, width_pct, position}`; browser
+  draws a `border-top: 0.5mm solid <colour>` divider, ReportLab a 0.5 mm
+  stroked line of the same colour at the block's row width.
+
+### 2. Palette (canvas add-element)
+
+- A palette strip in the DOCUMENT view bar (test id `designer-palette`) with
+  one button per build-order element: `FIELD, TEXT, IMAGE, TABLE, TOTALS,
+  BARCODE, QR, RULE` (test ids `designer-palette-<type>`; IMAGE targets the
+  `logo` block). `SPACER`, `PAGE BREAK` and `COLUMN` keep their existing
+  STRUCTURE-view paths — the palette carries exactly the brief's list.
+- Clicking a palette button opens the existing add-block `Dialog` in a
+  single-type mode: a **SECTION select** (default = the selected block's
+  section when the type is allowed there, else the first allowed section in
+  SECTION_ORDER) plus `[ ADD ELEMENT ]` / `[ CANCEL ]`. Insert appends to the
+  end of the chosen section through the existing `addBlock` path — one history
+  entry, one debounced resolve, selection moves to the new block.
+- The dialog keeps the existing guards: a second lines table in `grid` stays
+  disabled with its reason; `allowedBlockTypesFor` gains `qr` and `rule` and
+  stays the single source of section legality (mirrors the backend rules).
+- STRUCTURE view is untouched: its zone add buttons keep today's type-list
+  dialog, now listing `qr`/`rule` too.
+
+### 3. Conditional-visibility pick-list rules (DOC-25)
+
+Model (backend + mirrored zod, `extra=forbid` on both sides):
+
+```
+VisibleWhen:  field: str        — catalogue key, header/page scope only
+              op: "is_set" | "is_not_set" | "equals" | "not_equals"
+              value: str|null   — required for equals/not_equals, ignored
+                                  (null) for the set ops
+visible_when: VisibleWhen|null  — optional on _BlockBase, so every block
+                                  EXCEPT page_break (column included; hiding
+                                  a column hides its subtree)
+```
+
+- **Validation** (save-time, dotted path like every other semantic check):
+  unknown field -> 422 `sections.<s>[i].visible_when.field`; a lines/charges
+  field -> 422 (scope must be header/page, same rule as a field block);
+  `equals`/`not_equals` without a non-empty `value` -> 422
+  `sections.<s>[i].visible_when.value`. No expression strings exist anywhere in
+  the model — the four operators are the whole language.
+- **Evaluation is server-side, in `resolve()`** (single implementation, both
+  renderers consume the result): against the assembled flat fields — raw,
+  unformatted value stringified for `equals`/`not_equals`, `None`/`""` count as
+  unset. A failing rule sets `"visible": false` on the **resolved** block; the
+  key is omitted when visible, so legacy resolved documents are byte-identical.
+  Evaluation runs for sample and real data alike, at every resolve entry point
+  (preview-data, resolve-preview, PDF generation).
+- **Renderers**: both renderers and the row-grouping helpers skip blocks with
+  `visible === false` entirely — not rendered, not counted for row widths — so
+  canvas, browser print and ReportLab agree exactly (WYSIWYG preserved for the
+  visible layout).
+- **Canvas affordance**: the STRUCTURE view already shows every draft block
+  (it renders the draft, not the resolved document), so hidden blocks remain
+  fully editable there. On the DOCUMENT canvas only (`interaction` prop
+  present), each section renders its hidden blocks as compact dashed chips
+  absolutely positioned at the section's top-right (zero flow impact), test id
+  `designer-hidden-chip`, click-to-select through the existing path -> bid
+  mapping (paths stay index-stable because resolve never filters the array).
+  Absent the interaction prop no chip exists -> print/PREVIEW DOM unchanged.
+
+### 4. Colour (Matt's amendment)
+
+- Model: optional `colour: str = "#000000"` (`pattern ^#[0-9a-fA-F]{6}$`) on
+  `_FontFields` (text, field, totals, barcode human-readable, table columns)
+  and on `RuleBlock`. Key name `colour` (UK spelling, matches the amendment and
+  UI copy). QR modules and barcode bars stay black (disclosed above).
+- **Wire discipline**: `resolve()` emits `colour` only when it differs from
+  `#000000`, and `visible` only when `false` — an unmodified template resolves
+  to byte-for-byte the same JSON as today, which is what keeps every existing
+  renderer assertion honest.
+- **Browser renderer**: `fontStyle()` adds `color: block.colour` when present;
+  the rule block draws its border in `block.colour`.
+- **ReportLab**: `_style()` passes `textColor=HexColor(colour)` (default
+  black when absent); the rule line strokes the same hex. One hex string in,
+  two renderers out — the hex IS the cross-renderer contract.
+- **Inspector**: a native colour input in `FontControls` (label `COLOUR`,
+  id `<prefix>-colour`, default shown `#000000`) covering text/field/totals/
+  barcode; a colour input per column row in the table editor; a colour input
+  in the rule-block properties. Patches flow through the existing draft ->
+  debounced resolve path, so the canvas recolours live and undo/redo covers it.
+- **Golden tests for colour** (amendment wording, scoped honestly): a backend
+  test renders a coloured layout and asserts the decompressed PDF content
+  stream carries the exact RGB fill operators for the picked hex (and none for
+  a default-black layout); a Playwright test asserts the canvas/print computed
+  `color` equals the same hex end to end (picker -> resolve request -> render).
+  The full canvas-vs-print-vs-PDF positional golden suite stays slice 6.
+
+### 5. Renderer and interaction layer
+
+- `DocumentRenderer` changes are additive and gated: hidden-block skipping and
+  chips depend only on the `visible` key / `interaction` prop; QR and rule are
+  new `kind` branches. Templates without the new keys produce unchanged DOM,
+  so print, PREVIEW and the PO print path keep their byte-for-byte guarantee
+  (existing tests assert this and must keep passing).
+- `DocumentRenderer` still owns no designer state: palette, colour and
+  visibility edits are draft patches in `DesignerPage` through the existing
+  `patchBlock` / history / resolve flow.
+
+### 6. Testing (affected-area policy)
+
+- **Backend (local gates: `ruff check`, `ruff format --check`, `mypy app`,
+  documents chunk via `scripts/test_affected.py`):**
+  - **DOC-25 rule-ID tests** (new business rule, server-side evaluation):
+    `test_DOC_25_visible_when_ops_evaluate_against_sample_data` (all four ops,
+    unset handling), `test_DOC_25_visible_when_validation_rejects_unknown_field
+    _bad_scope_and_missing_value` (422 dotted paths), `test_DOC_25_visible_when_
+    hidden_block_omitted_from_resolved_and_pdf` (resolved `visible:false`,
+    PDF content stream lacks the hidden text, visible sibling present),
+    `test_DOC_25_visible_when_column_hides_subtree`.
+  - Colour: schema default/pattern + legacy layout without the key, resolved
+    colour emitted only when non-default, PDF content-stream RGB golden test,
+    rule line colour in PDF.
+  - QR/rule: schema acceptance + page-section/column placement, resolve emits
+    matrix/colour shape, QR matrix round-trips to the PDF (rect ops present),
+    rule draws a line, empty QR value behaves like empty barcode.
+  - No permission/catalogue-version change (same `documents:design:edit`), no
+    migration (JSONB) — recorded as N/A in the checklist.
+- **Frontend gates (local):** `eslint`, `tsc --noEmit`, `vite build`, then the
+  designer Playwright spec. New cases (named for what they prove):
+  1. palette adds a field element into the chosen section (draft patched,
+     resolve-preview fired, canvas re-renders, block selected);
+  2. palette IMAGE inserts a logo block; QR and RULE palette entries insert and
+     render on the canvas (QR from the resolved matrix, rule divider);
+  3. colour picker on a selected text block patches `colour` into the
+     resolve-preview request and the canvas recomputes the colour (golden
+     colour test);
+  4. visibility rule pick-lists (field/op/value) patch `visible_when`; with a
+     failing sample-data rule the block leaves the canvas flow, the hidden chip
+     appears (`designer-hidden-chip`) and clicking it reselects the block;
+  5. a passing rule renders the block normally;
+  6. PREVIEW/print emit no chips and no `data-block-path` (interaction layer
+     absent outside the canvas) — regression guard for the byte-for-byte rule;
+  7. structure view still lists and edits a block hidden on the canvas.
+- **Screenshots** from a local Playwright run against the mocked API, under
+  `docs/02-reviews/designer-wysiwyg-slice4/` (palette open with element list,
+  coloured element on canvas, visibility rule in inspector + hidden chip).
+- The e2e mock's `resolveBlock` mirror gains the same `colour`/`visible`/
+  `matrix` shapes (deterministic stand-in matrix — the mock is not a QR
+  encoder; QR correctness is proven by the backend tests).
+
+### 7. Out of scope / flagged (slice 4)
+
+- **`x_mm`/`y_mm` placement model** — still with Matt for a ruling; not built,
+  not designed against.
+- **Feature 28 "Deferred" vs build order on QR** — build order schedules QR in
+  slice 4; the spec's deferral line is superseded in practice. Flagged for
+  Wizbit's confirmation; the feature-28 spec acceptance criteria gain a slice-4
+  line either way.
+- **Colour is presentation only** — no rule ID (same call as slices 1-3);
+  DOC-25 covers conditional visibility only. DOC-01's block-type list in the
+  feature spec gains `qr`/`rule` via the acceptance-criteria line (precedent:
+  DOC-18..24 lived in acceptance criteria + test sections, not in the
+  canonical DOC-01..07 table).
+- `frontend/openapi.json`: backend Pydantic schemas change (new block types,
+  optional fields), so the generated client is stale after this PR — following
+  PR-1 precedent it is **not** regenerated silently; raised in the PR body.
+- Sales-acknowledgement assembler gap stays flagged.
+- Slices 5-6 (live data, export/gallery, golden-file fidelity) untouched.
