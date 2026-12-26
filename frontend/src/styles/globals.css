@@ -6612,6 +6612,73 @@ dialog.picker.price-list-add-dialog {
   outline-offset: -2px;
 }
 
+/* Slice 3 canvas gestures: overlays live inside the scaled wrapper so they
+   share the page's millimetre coordinate system. They never take pointer
+   events; the resize handle is the only interactive canvas overlay. */
+.designer-canvas.is-dragging [data-block-path] {
+  cursor: grabbing;
+}
+
+.designer-canvas-overlays {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.designer-canvas-ghost {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px dashed var(--ink-bright);
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+.designer-canvas-drop-indicator {
+  position: absolute;
+  background: var(--ink-bright);
+  pointer-events: none;
+}
+
+.designer-canvas-drop-indicator.is-vertical {
+  width: 2px;
+}
+
+.designer-canvas-drop-indicator.is-horizontal {
+  height: 2px;
+}
+
+/* Alignment guides reuse the structure view's guide treatment. */
+.designer-canvas-guide {
+  position: absolute;
+  width: 1px;
+  border-left: 1px dashed var(--primary);
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.designer-canvas-guide.is-snapped {
+  width: 2px;
+  border-left: 2px solid var(--primary);
+  opacity: 1;
+}
+
+.designer-resize-handle {
+  position: absolute;
+  box-sizing: border-box;
+  background: var(--designer-selection);
+  outline: 1px solid var(--screen-soft);
+  cursor: ew-resize;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.designer-canvas-history {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
 /* Keep canvas targets clear of the sticky bar when scrolled into view.
    The bar grew by the tab row, hence 260px (was 220px). */
 .designer-zone,

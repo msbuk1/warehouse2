@@ -3381,3 +3381,530 @@ test("second draft edit during a held resolve still reaches the canvas", async (
   await canvas.locator('[data-block-path="document_header:0"]').click();
   await expect(canvas.locator("[data-block-path].is-selected")).toHaveCount(1);
 });
+
+// -- WYSIWYG canvas (slice 3): drag / resize / nudge / undo / duplicate ----
+
+async function fitCanvas(page: Page) {
+  await page.getByTestId("designer-zoom").locator("select").selectOption("fit");
+  await expect
+    .poll(async () => (await elementSize(page.getByTestId("designer-page"))).width)
+    .toBeLessThan(210 * MM_TO_PX - 1);
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+      }),
+  );
+}
+
+async function boxOf(locator: ReturnType<Page["locator"]>) {
+  const box = await locator.boundingBox();
+  if (!box) throw new Error("element has no bounding box");
+  return box;
+}
+
+function lastResolveSections(state: MockState): Record<string, JsonRecord[]> {
+  const request = state.resolveRequests[state.resolveRequests.length - 1];
+  if (!request) throw new Error("no resolve-preview request captured");
+  const layout = request.body.layout as JsonRecord | undefined;
+  return (layout?.sections as Record<string, JsonRecord[]> | undefined) ?? {};
+}
+
+async function waitForResolve(
+  state: MockState,
+  previousCount: number,
+  predicate: (sections: Record<string, JsonRecord[]>) => boolean,
+) {
+  await expect
+    .poll(
+      () =>
+        state.resolveRequests.length > previousCount &&
+        predicate(lastResolveSections(state)),
+      { timeout: 10000 },
+    )
+    .toBe(true);
+}
+
+function fieldOrder(
+  sections: Record<string, JsonRecord[]>,
+  section: string,
+): string[] {
+  return (sections[section] ?? []).map((block) =>
+    String(block.field ?? block.type ?? ""),
+  );
+}
+
+async function mouseDrag(
+  page: Page,
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+) {
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  // Cross the 4 px drag threshold horizontally inside the source block.
+  await page.mouse.move(from.x + 6, from.y, { steps: 2 });
+  await page.mouse.move(to.x, to.y, { steps: 10 });
+  await page.mouse.up();
+}
+
+const PRE_GRID_INITIAL = "supplier_name,warehouse_name,reference";
+const PRE_GRID_REORDERED = "warehouse_name,supplier_name,reference";
+
+test("drag a canvas block after its sibling reorders the draft, resolves and re-renders", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  await gotoDesignerDocument(page);
+  await fitCanvas(page);
+
+  const canvas = page.getByTestId("designer-canvas");
+  const supplier = canvas.locator('[data-block-path="pre_grid:0"]');
+  const warehouse = canvas.locator('[data-block-path="pre_grid:1"]');
+  await expect(supplier).toContainText("Example Supplier With A Long Name");
+  await expect(warehouse).toContainText("Main Warehouse");
+
+  const beforeCount = state.resolveRequests.length;
+  const sourceBox = await boxOf(supplier);
+  const targetBox = await boxOf(warehouse);
+  await mouseDrag(
+    page,
+    {
+      x: sourceBox.x + sourceBox.width / 2,
+      y: sourceBox.y + sourceBox.height / 2,
+    },
+    {
+      x: targetBox.x + targetBox.width * 0.8,
+      y: targetBox.y + targetBox.height / 2,
+    },
+  );
+
+  await waitForResolve(
+    state,
+    beforeCount,
+    (sections) =>
+      fieldOrder(sections, "pre_grid").join(",") === PRE_GRID_REORDERED,
+  );
+  await expect(canvas.locator('[data-block-path="pre_grid:0"]')).toContainText(
+    "Main Warehouse",
+  );
+  await expect(canvas.locator('[data-block-path="pre_grid:1"]')).toContainText(
+    "Example Supplier With A Long Name",
+  );
+  await expect(canvas.locator('[data-block-path="pre_grid:1"]')).toHaveClass(
+    /is-selected/,
+  );
+});
+
+test("resize via the right-edge handle snaps width_pct to the 1 mm grid and saves it", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  await gotoDesignerDocument(page);
+  await fitCanvas(page);
+
+  const canvas = page.getByTestId("designer-canvas");
+  const supplier = canvas.locator('[data-block-path="pre_grid:0"]');
+  await supplier.click();
+  await expect(supplier).toHaveClass(/is-selected/);
+
+  const handle = canvas.getByTestId("designer-resize-handle");
+  await expect(handle).toBeVisible();
+  await expect(handle).toHaveAttribute("title", "Drag to resize");
+
+  const beforeCount = state.resolveRequests.length;
+  const handleBox = await boxOf(handle);
+  const scalerBox = await boxOf(page.locator(".designer-canvas-page-scaler"));
+  const pageBox = await boxOf(page.getByTestId("designer-page"));
+  const zoom = pageBox.width / (210 * MM_TO_PX);
+
+  // Right edge at 120.4 mm: the screen edge snaps to the whole-mm grid
+  // (120 mm) and 110/190 mm quantises to width_pct 58.
+  const from = {
+    x: handleBox.x + handleBox.width / 2,
+    y: handleBox.y + handleBox.height / 2,
+  };
+  const targetX = scalerBox.x + 120.4 * MM_TO_PX * zoom;
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(from.x - 6, from.y, { steps: 2 });
+  await page.mouse.move(targetX, from.y, { steps: 12 });
+  await expect(
+    canvas.getByTestId("designer-canvas-resize-preview"),
+  ).toBeVisible();
+  await page.mouse.up();
+
+  await waitForResolve(
+    state,
+    beforeCount,
+    (sections) => sections.pre_grid?.[0]?.width_pct === 58,
+  );
+
+  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await expect.poll(() => state.patchBodies.length).toBeGreaterThan(0);
+  const saved = layoutOf(lastPatch(state)).pre_grid?.[0];
+  expect(saved).toMatchObject({
+    type: "field",
+    field: "supplier_name",
+    width_pct: 58,
+  });
+});
+
+test("arrow-key nudge moves the selected canvas block one position and Shift does the same step", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  await gotoDesignerDocument(page);
+  await fitCanvas(page);
+
+  const canvas = page.getByTestId("designer-canvas");
+  const supplier = canvas.locator('[data-block-path="pre_grid:0"]');
+  await supplier.click();
+  await expect(supplier).toHaveClass(/is-selected/);
+  await expect(page.locator(".designer-props")).toContainText(
+    "FIELD · PRE_GRID [1]",
+  );
+
+  let count = state.resolveRequests.length;
+  await page.keyboard.press("ArrowRight");
+  await waitForResolve(
+    state,
+    count,
+    (sections) =>
+      fieldOrder(sections, "pre_grid").join(",") === PRE_GRID_REORDERED,
+  );
+  await expect(canvas.locator('[data-block-path="pre_grid:1"]')).toContainText(
+    "Example Supplier With A Long Name",
+  );
+  await expect(canvas.locator('[data-block-path="pre_grid:1"]')).toHaveClass(
+    /is-selected/,
+  );
+
+  count = state.resolveRequests.length;
+  await page.keyboard.press("Shift+ArrowRight");
+  await waitForResolve(
+    state,
+    count,
+    (sections) =>
+      fieldOrder(sections, "pre_grid").join(",") ===
+      "warehouse_name,reference,supplier_name",
+  );
+  await expect(canvas.locator('[data-block-path="pre_grid:2"]')).toContainText(
+    "Example Supplier With A Long Name",
+  );
+  await expect(canvas.locator('[data-block-path="pre_grid:2"]')).toHaveClass(
+    /is-selected/,
+  );
+  await expect(page.locator(".designer-props")).toContainText(
+    "FIELD · PRE_GRID [3]",
+  );
+});
+
+test("alignment guide appears while a dragged edge lines up with the page margin", async ({
+  page,
+}) => {
+  await setup(page);
+  await gotoDesignerDocument(page);
+  await fitCanvas(page);
+
+  const canvas = page.getByTestId("designer-canvas");
+  const totals = canvas.locator('[data-block-path="post_grid:0"]');
+  await expect(totals).toContainText("Grand total");
+
+  const totalsBox = await boxOf(totals);
+  const scalerBox = await boxOf(page.locator(".designer-canvas-page-scaler"));
+  const pageBox = await boxOf(page.getByTestId("designer-page"));
+  const zoom = pageBox.width / (210 * MM_TO_PX);
+  const start = {
+    x: totalsBox.x + totalsBox.width / 2,
+    y: totalsBox.y + totalsBox.height / 2,
+  };
+  // After activation, move the left edge to 10.7 mm: within 1 mm of the
+  // 10 mm page margin, so the drag snaps and draws the guide.
+  const targetX =
+    scalerBox.x + 10.7 * MM_TO_PX * zoom + totalsBox.width / 2;
+
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await page.mouse.move(start.x, start.y + 6, { steps: 3 });
+  await page.mouse.move(targetX, start.y + 6, { steps: 10 });
+
+  const guides = page.getByTestId("designer-canvas-guide");
+  await expect(guides.first()).toBeVisible();
+  const snapped = page.locator('[data-testid="designer-canvas-guide"].is-snapped');
+  await expect(snapped).toHaveCount(1);
+  await expect(snapped).toHaveAttribute("data-snapped", "true");
+  const guideLeft = await snapped.evaluate((el) =>
+    parseFloat((el as HTMLElement).style.left),
+  );
+  expect(Math.abs(guideLeft - 10 * MM_TO_PX)).toBeLessThanOrEqual(1);
+  await expect(page.getByTestId("designer-canvas-ghost")).toBeVisible();
+
+  await page.mouse.up();
+  await expect(guides).toHaveCount(0);
+});
+
+test("undo restores the pre-drag draft and redo reapplies it via toolbar buttons and keys", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  await gotoDesignerDocument(page);
+  await fitCanvas(page);
+
+  const canvas = page.getByTestId("designer-canvas");
+  const undo = page.getByTestId("designer-undo");
+  const redo = page.getByTestId("designer-redo");
+  await expect(undo).toBeDisabled();
+  await expect(redo).toBeDisabled();
+
+  const sourceBox = await boxOf(canvas.locator('[data-block-path="pre_grid:0"]'));
+  const targetBox = await boxOf(canvas.locator('[data-block-path="pre_grid:1"]'));
+  let count = state.resolveRequests.length;
+  await mouseDrag(
+    page,
+    {
+      x: sourceBox.x + sourceBox.width / 2,
+      y: sourceBox.y + sourceBox.height / 2,
+    },
+    {
+      x: targetBox.x + targetBox.width * 0.8,
+      y: targetBox.y + targetBox.height / 2,
+    },
+  );
+  await waitForResolve(
+    state,
+    count,
+    (sections) =>
+      fieldOrder(sections, "pre_grid").join(",") === PRE_GRID_REORDERED,
+  );
+  await expect(undo).toBeEnabled();
+  await expect(redo).toBeDisabled();
+
+  count = state.resolveRequests.length;
+  await undo.click();
+  await waitForResolve(
+    state,
+    count,
+    (sections) =>
+      fieldOrder(sections, "pre_grid").join(",") === PRE_GRID_INITIAL,
+  );
+  await expect(canvas.locator('[data-block-path="pre_grid:0"]')).toContainText(
+    "Example Supplier With A Long Name",
+  );
+  await expect(undo).toBeDisabled();
+  await expect(redo).toBeEnabled();
+
+  count = state.resolveRequests.length;
+  await redo.click();
+  await waitForResolve(
+    state,
+    count,
+    (sections) =>
+      fieldOrder(sections, "pre_grid").join(",") === PRE_GRID_REORDERED,
+  );
+  await expect(canvas.locator('[data-block-path="pre_grid:0"]')).toContainText(
+    "Main Warehouse",
+  );
+  await expect(undo).toBeEnabled();
+  await expect(redo).toBeDisabled();
+
+  count = state.resolveRequests.length;
+  await page.keyboard.press("Control+z");
+  await waitForResolve(
+    state,
+    count,
+    (sections) =>
+      fieldOrder(sections, "pre_grid").join(",") === PRE_GRID_INITIAL,
+  );
+  await expect(canvas.locator('[data-block-path="pre_grid:0"]')).toContainText(
+    "Example Supplier With A Long Name",
+  );
+  await expect(redo).toBeEnabled();
+
+  count = state.resolveRequests.length;
+  await page.keyboard.press("Control+Shift+z");
+  await waitForResolve(
+    state,
+    count,
+    (sections) =>
+      fieldOrder(sections, "pre_grid").join(",") === PRE_GRID_REORDERED,
+  );
+  await expect(canvas.locator('[data-block-path="pre_grid:0"]')).toContainText(
+    "Main Warehouse",
+  );
+  await expect(undo).toBeEnabled();
+  await expect(redo).toBeDisabled();
+});
+
+test("duplicate inserts a fresh-bid copy after the original and selects it; the required grid table cannot be duplicated", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  await gotoDesignerDocument(page);
+  await fitCanvas(page);
+
+  const canvas = page.getByTestId("designer-canvas");
+  const supplier = canvas.locator('[data-block-path="pre_grid:0"]');
+  await supplier.click();
+  await expect(page.locator(".designer-props")).toContainText(
+    "FIELD · PRE_GRID [1]",
+  );
+
+  const beforeCount = state.resolveRequests.length;
+  await page.getByTestId("designer-duplicate-block").click();
+  await waitForResolve(
+    state,
+    beforeCount,
+    (sections) =>
+      fieldOrder(sections, "pre_grid").join(",") ===
+      "supplier_name,supplier_name,warehouse_name,reference",
+  );
+  await expect(canvas.locator('[data-block-path^="pre_grid:"]')).toHaveCount(4);
+  await expect(canvas.locator('[data-block-path="pre_grid:1"]')).toHaveClass(
+    /is-selected/,
+  );
+  await expect(page.locator(".designer-props")).toContainText(
+    "FIELD · PRE_GRID [2]",
+  );
+
+  // Fresh bid: editing the selected copy never touches the original.
+  const editCount = state.resolveRequests.length;
+  await page.getByLabel("Size (pt)").fill("14");
+  await waitForResolve(state, editCount, (sections) => {
+    const blocks = sections.pre_grid ?? [];
+    return blocks[0]?.size_pt === 10 && blocks[1]?.size_pt === 14;
+  });
+
+  // Required grid lines table: disabled button and ignored shortcut.
+  await canvas.locator('[data-block-path="grid:0"]').click();
+  await expect(page.locator(".designer-props")).toContainText(
+    "REQUIRED GRID TABLE — REMOVAL AND DUPLICATION DISABLED.",
+  );
+  await expect(page.getByTestId("designer-duplicate-block")).toBeDisabled();
+  const guardCount = state.resolveRequests.length;
+  await page.keyboard.press("Control+d");
+  await page.waitForTimeout(500);
+  expect(state.resolveRequests.length).toBe(guardCount);
+  await expect(canvas.locator('[data-block-path^="grid:"]')).toHaveCount(1);
+});
+
+test("inspector edits share the undo history with canvas drags", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  await gotoDesignerDocument(page);
+  await fitCanvas(page);
+
+  const canvas = page.getByTestId("designer-canvas");
+  const sourceBox = await boxOf(canvas.locator('[data-block-path="pre_grid:0"]'));
+  const targetBox = await boxOf(canvas.locator('[data-block-path="pre_grid:1"]'));
+  let count = state.resolveRequests.length;
+  await mouseDrag(
+    page,
+    {
+      x: sourceBox.x + sourceBox.width / 2,
+      y: sourceBox.y + sourceBox.height / 2,
+    },
+    {
+      x: targetBox.x + targetBox.width * 0.8,
+      y: targetBox.y + targetBox.height / 2,
+    },
+  );
+  await waitForResolve(
+    state,
+    count,
+    (sections) =>
+      fieldOrder(sections, "pre_grid").join(",") === PRE_GRID_REORDERED,
+  );
+  await expect(page.locator(".designer-props")).toContainText(
+    "FIELD · PRE_GRID [2]",
+  );
+
+  const editCount = state.resolveRequests.length;
+  await page.getByLabel("Size (pt)").fill("14");
+  await waitForResolve(state, editCount, (sections) => {
+    const blocks = sections.pre_grid ?? [];
+    return (
+      fieldOrder(sections, "pre_grid").join(",") === PRE_GRID_REORDERED &&
+      blocks[1]?.size_pt === 14
+    );
+  });
+  await expect(page.getByLabel("Size (pt)")).toHaveValue("14");
+
+  // Undo once: the inspector edit reverts, the drag order stays.
+  count = state.resolveRequests.length;
+  await page.getByTestId("designer-undo").click();
+  await waitForResolve(state, count, (sections) => {
+    const blocks = sections.pre_grid ?? [];
+    return (
+      fieldOrder(sections, "pre_grid").join(",") === PRE_GRID_REORDERED &&
+      blocks[1]?.size_pt === 10
+    );
+  });
+  await expect(page.getByLabel("Size (pt)")).toHaveValue("10");
+
+  // Undo again: the drag itself reverts from the same history stack.
+  count = state.resolveRequests.length;
+  await page.getByTestId("designer-undo").click();
+  await waitForResolve(
+    state,
+    count,
+    (sections) =>
+      fieldOrder(sections, "pre_grid").join(",") === PRE_GRID_INITIAL,
+  );
+  await expect(page.getByLabel("Size (pt)")).toHaveValue("10");
+  await expect(page.locator(".designer-props")).toContainText(
+    "FIELD · PRE_GRID [1]",
+  );
+
+  count = state.resolveRequests.length;
+  await page.getByTestId("designer-redo").click();
+  await waitForResolve(
+    state,
+    count,
+    (sections) =>
+      fieldOrder(sections, "pre_grid").join(",") === PRE_GRID_REORDERED,
+  );
+  await expect(page.locator(".designer-props")).toContainText(
+    "FIELD · PRE_GRID [2]",
+  );
+});
+
+test("PREVIEW tab and print page emit no handles, guides or data-block-path", async ({
+  page,
+}) => {
+  await setup(page);
+  await gotoDesignerDocument(page);
+
+  const canvas = page.getByTestId("designer-canvas");
+  await canvas.locator('[data-block-path="pre_grid:0"]').click();
+  await expect(canvas.getByTestId("designer-resize-handle")).toBeVisible();
+
+  const overlaySelector = [
+    '[data-testid="designer-resize-handle"]',
+    '[data-testid="designer-canvas-guide"]',
+    '[data-testid="designer-canvas-ghost"]',
+    '[data-testid="designer-canvas-drop-indicator"]',
+    '[data-testid="designer-canvas-resize-preview"]',
+    '[data-testid="designer-canvas"]',
+  ].join(", ");
+
+  await openPreviewTab(page);
+  const previewPane = page.getByTestId("designer-preview-pane");
+  const previewRenderer = previewPane.getByTestId("document-renderer");
+  await expect(previewRenderer).toContainText("PO-20261211-042");
+  await expect(previewRenderer.locator("[data-block-kind]").first()).toBeVisible();
+  await expect(previewRenderer.locator("[data-block-path]")).toHaveCount(0);
+  await expect(previewPane.locator(overlaySelector)).toHaveCount(0);
+  await expect(page.locator(overlaySelector)).toHaveCount(0);
+
+  await page.goto(
+    `/purchasing/purchase-orders/${PO_ONE_ID}/print?template_id=${T_PO_DEFAULT}`,
+  );
+  const printRenderer = page.getByTestId("document-renderer");
+  await expect(printRenderer).toContainText("PO-20261205-001", {
+    timeout: 15000,
+  });
+  await expect(printRenderer.locator("[data-block-kind]").first()).toBeVisible();
+  await expect(printRenderer.locator("[data-block-path]")).toHaveCount(0);
+  await expect(page.locator(overlaySelector)).toHaveCount(0);
+});
