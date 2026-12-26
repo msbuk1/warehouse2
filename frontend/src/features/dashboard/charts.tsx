@@ -1,4 +1,4 @@
-import { formatMoneyGBP } from "@/features/ledger/format";
+import { formatMoneyGBP, normalizeDecimalText } from "@/features/ledger/format";
 import { formatQuantity } from "@/features/inventory/format";
 
 /**
@@ -13,7 +13,7 @@ interface ScaledDecimal {
 }
 
 function parseScaled(value: string): ScaledDecimal | null {
-  const trimmed = value.trim();
+  const trimmed = normalizeDecimalText(value);
   const match = /^(-?)(\d*)(?:\.(\d*))?$/.exec(trimmed);
   if (!match) return null;
   const [, sign, integerRaw, fractionRaw = ""] = match;

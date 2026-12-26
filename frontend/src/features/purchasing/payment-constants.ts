@@ -3,6 +3,7 @@ import {
   addDecimalStrings,
   compareDecimalStrings,
   isPositiveDecimal,
+  normalizeDecimalText,
 } from "@/features/ledger/format";
 
 /**
@@ -121,11 +122,14 @@ export function allocatedByInvoice(
 export function formatRatePercent(rate: string | null | undefined): string {
   if (rate === null || rate === undefined || rate.trim() === "") return "—";
   // rate * 100 with string math, 1dp half-up, trailing .0 trimmed.
-  const text = rate.trim();
+  // Normalise first: the API can send exponent Decimals ("0E+4" for a zero
+  // rate), and BigInt("0E+4") throws, taking the whole screen down.
+  const text = normalizeDecimalText(rate);
   const negative = text.startsWith("-");
   const unsigned = negative ? text.slice(1) : text;
   const [integerRaw = "0", fractionRaw = ""] = unsigned.split(".");
   const digits = `${integerRaw}${fractionRaw}`.replace(/^0+(?=\d)/, "");
+  if (!/^\d*$/.test(digits)) return "—";
   // value = digits / 10^fraction.length; percent = value*100 with 1dp
   // => percent*10 = digits * 1000 / 10^fraction.length, rounded half-up.
   const numerator = (digits === "" ? 0n : BigInt(digits)) * 1000n;
