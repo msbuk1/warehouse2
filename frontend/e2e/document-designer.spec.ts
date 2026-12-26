@@ -388,7 +388,31 @@ const TOTAL_VALUES: Record<string, string> = {
   vat_total: "£9.64",
 };
 
+/** DOC-25 mirror: evaluate a pick-list visibility rule against flat values. */
+function blockVisible(block: JsonRecord, values: Record<string, string>): boolean {
+  const rule = block.visible_when as JsonRecord | null | undefined;
+  if (!rule) return true;
+  const raw = values[String(rule.field)];
+  const op = String(rule.op ?? "is_set");
+  const value = rule.value == null ? "" : String(rule.value);
+  if (op === "is_set") return raw !== undefined && raw !== "";
+  if (op === "is_not_set") return raw === undefined || raw === "";
+  const text = raw ?? "";
+  if (op === "equals") return text === value;
+  return text !== value;
+}
+
 function resolveBlock(block: JsonRecord, values: Record<string, string>): JsonRecord {
+  const resolved = resolveBlockInner(block, values);
+  // Mirrors resolve(): the array is never filtered (path -> index stays
+  // stable); a failing rule only adds visible: false.
+  if (!blockVisible(block, values)) {
+    resolved.visible = false;
+  }
+  return resolved;
+}
+
+function resolveBlockInner(block: JsonRecord, values: Record<string, string>): JsonRecord {
   const width = Number(block.width_pct ?? 100);
   const position = block.position ?? "left";
   const font = (extra: JsonRecord = {}) => ({
@@ -398,6 +422,7 @@ function resolveBlock(block: JsonRecord, values: Record<string, string>): JsonRe
     italic: block.italic ?? false,
     align: block.align ?? "left",
     width_pct: width,
+    ...(block.colour && block.colour !== "#000000" ? { colour: block.colour } : {}),
     ...extra,
   });
   switch (block.type) {
@@ -457,6 +482,7 @@ function resolveBlock(block: JsonRecord, values: Record<string, string>): JsonRe
         italic: column.italic ?? false,
         align: column.align ?? "left",
         width_pct: column.width_pct ?? 20,
+        ...(column.colour && column.colour !== "#000000" ? { colour: column.colour } : {}),
       }));
       const rows = [
         columns.map((column) => CELL_VALUES[String(column.field)] ?? ""),
@@ -483,6 +509,28 @@ function resolveBlock(block: JsonRecord, values: Record<string, string>): JsonRe
         position,
         ...font(),
       };
+    case "qr": {
+      const value = values[String(block.field)] ?? "";
+      // Deterministic stand-in matrix: the mock is not a QR encoder, it only
+      // mirrors the resolved SHAPE (real QR correctness lives in the backend
+      // tests that decode the reportlab matrix).
+      const matrix = value
+        ? Array.from({ length: 21 }, (_, row) =>
+            Array.from(
+              { length: 21 },
+              (_, col) => ((row * 7 + col * 5 + value.length) % 3 === 0 ? "1" : "0"),
+            ).join(""),
+          )
+        : [];
+      return { kind: "qr", field: block.field, value, matrix, position, width_pct: width };
+    }
+    case "rule": {
+      const rule: JsonRecord = { kind: "rule", width_pct: width, position };
+      if (block.colour && block.colour !== "#000000") {
+        rule.colour = block.colour;
+      }
+      return rule;
+    }
     case "spacer":
       return { kind: "spacer", height_mm: String(block.height_mm ?? "5"), width_pct: width };
     case "page_break":
@@ -3610,6 +3658,10 @@ test("alignment guide appears while a dragged edge lines up with the page margin
   const totals = canvas.locator('[data-block-path="post_grid:0"]');
   await expect(totals).toContainText("Grand total");
 
+  // Slice 4's palette strip sits above the sheet, so on a short viewport the
+  // totals block can fall below the fold — raw mouse coordinates must be
+  // inside the viewport for the drag to land.
+  await totals.scrollIntoViewIfNeeded();
   const totalsBox = await boxOf(totals);
   const scalerBox = await boxOf(page.locator(".designer-canvas-page-scaler"));
   const pageBox = await boxOf(page.getByTestId("designer-page"));
@@ -3908,3 +3960,162 @@ test("PREVIEW tab and print page emit no handles, guides or data-block-path", as
   await expect(printRenderer.locator("[data-block-path]")).toHaveCount(0);
   await expect(page.locator(overlaySelector)).toHaveCount(0);
 });
+
+
+// ---------------------------------------------------------------------------
+// Slice 4: palette add-element, element colour, DOC-25 conditional visibility
+// ---------------------------------------------------------------------------
+
+test("palette adds a field element into the chosen section", async ({ page }) => {
+  const state = await setup(page);
+  await gotoDesignerDocument(page);
+  const before = state.resolveRequests.length;
+
+  await page.getByTestId("designer-palette-field").click();
+  await expect(page.getByTestId("add-element-section")).toBeVisible();
+  await page.getByTestId("add-element-section").selectOption("document_header");
+  await page.getByTestId("add-element-confirm").click();
+
+  await waitForResolve(state, before, (sections) =>
+    (sections.document_header ?? []).some((block) => block.type === "field"),
+  );
+  // The canvas re-renders with the new block and the inspector edits it.
+  await expect(page.locator('[data-block-kind="field"]').last()).toBeVisible();
+  await expect(page.locator("#block-field")).toBeVisible();
+});
+
+test("palette IMAGE/QR/RULE insert blocks that render on the canvas", async ({ page }) => {
+  const state = await setup(page);
+  await gotoDesignerDocument(page, T_PUTAWAY_DEFAULT);
+
+  // IMAGE targets the existing company-logo block.
+  let before = state.resolveRequests.length;
+  await page.getByTestId("designer-palette-logo").click();
+  await page.getByTestId("add-element-section").selectOption("document_header");
+  await page.getByTestId("add-element-confirm").click();
+  await waitForResolve(state, before, (sections) =>
+    (sections.document_header ?? []).some((block) => block.type === "logo"),
+  );
+  await expect(page.locator('[data-block-kind="logo"]').last()).toBeVisible();
+
+  // QR renders from the resolved matrix (svg rects), not a second encoder.
+  before = state.resolveRequests.length;
+  await page.getByTestId("designer-palette-qr").click();
+  await page.getByTestId("add-element-section").selectOption("document_header");
+  await page.getByTestId("add-element-confirm").click();
+  await waitForResolve(state, before, (sections) =>
+    (sections.document_header ?? []).some((block) => block.type === "qr"),
+  );
+  await page.locator("#block-qr-field").selectOption("location_code");
+  const qrSvg = page.locator('svg[aria-label^="QR "]');
+  await expect(qrSvg).toBeVisible();
+  expect(await qrSvg.locator("rect").count()).toBeGreaterThan(1);
+  // qr has no font fields in the model (extra=forbid): the inspector must not
+  // offer the font/colour panel, only the QR field select.
+  await expect(page.locator("#block-qr-field")).toBeVisible();
+  await expect(page.locator("#block-colour")).toHaveCount(0);
+  await expect(page.getByTestId("designer-visibility")).toBeVisible();
+
+  // RULE renders as a divider line.
+  before = state.resolveRequests.length;
+  await page.getByTestId("designer-palette-rule").click();
+  await page.getByTestId("add-element-section").selectOption("document_header");
+  await page.getByTestId("add-element-confirm").click();
+  await waitForResolve(state, before, (sections) =>
+    (sections.document_header ?? []).some((block) => block.type === "rule"),
+  );
+  const ruleBox = page.locator('[data-block-kind="rule"]').last();
+  await expect(ruleBox).toBeVisible();
+  const borderTop = await ruleBox
+    .locator("div")
+    .first()
+    .evaluate((element) => getComputedStyle(element).borderTopStyle);
+  expect(borderTop).toBe("solid");
+  // rule likewise has no font fields: only its own colour input, no panel.
+  await expect(page.locator("#block-rule-colour")).toBeVisible();
+  await expect(page.locator("#block-colour")).toHaveCount(0);
+  await expect(page.getByTestId("designer-visibility")).toBeVisible();
+});
+
+test("colour picker patches colour into resolve and the canvas recomputes it", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  await gotoDesignerDocument(page);
+
+  const textBlock = page.locator('[data-block-kind="text"]').first();
+  await textBlock.click();
+  await expect(page.locator("#block-colour")).toBeVisible();
+
+  const before = state.resolveRequests.length;
+  await page.locator("#block-colour").fill("#ff0000");
+  await waitForResolve(state, before, (sections) =>
+    (sections.document_header ?? []).some(
+      (block) => block.type === "text" && block.colour === "#ff0000",
+    ),
+  );
+  await expect
+    .poll(async () =>
+      textBlock.locator("div").first().evaluate((element) => getComputedStyle(element).color),
+    )
+    .toBe("rgb(255, 0, 0)");
+});
+
+test("visibility rule pick-list hides the block, chip reselects, preview shows no chips", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  await gotoDesignerDocument(page);
+
+  await page.locator('[data-block-kind="text"]').first().click();
+  await expect(page.getByTestId("designer-visibility")).toBeVisible();
+
+  const before = state.resolveRequests.length;
+  await page.locator("#block-visible-when-field").selectOption("document_number");
+  await page.locator("#block-visible-when-op").selectOption("equals");
+  await page.locator("#block-visible-when-value").fill("NOPE");
+  await waitForResolve(state, before, (sections) =>
+    (sections.document_header ?? []).some(
+      (block) => block.type === "text" && (block.visible_when as JsonRecord | undefined)?.op === "equals",
+    ),
+  );
+
+  // The failing rule takes the block out of the flow; a canvas-only chip
+  // keeps it selectable without touching the printed layout.
+  await expect(page.getByTestId("designer-hidden-chip").first()).toBeVisible();
+  await page.getByTestId("designer-hidden-chip").first().click();
+  await expect(page.locator("#block-text")).toBeVisible();
+
+  // A passing rule brings the block back into the flow.
+  await page.locator("#block-visible-when-value").fill("PO-20261211-042");
+  await expect(page.getByTestId("designer-hidden-chip")).toHaveCount(0, { timeout: 10000 });
+  await expect(page.locator('[data-block-kind="text"]').first()).toBeVisible();
+
+  // Interaction layer absent outside the canvas: PREVIEW emits no chips.
+  await openPreviewTab(page);
+  await expect(page.getByTestId("designer-hidden-chip")).toHaveCount(0);
+});
+
+test("structure view still lists a block hidden on the canvas", async ({ page }) => {
+  const state = await setup(page);
+  await gotoDesignerDocument(page);
+
+  await page.locator('[data-block-kind="text"]').first().click();
+  const before = state.resolveRequests.length;
+  await page.locator("#block-visible-when-field").selectOption("document_number");
+  await page.locator("#block-visible-when-op").selectOption("equals");
+  await page.locator("#block-visible-when-value").fill("NOPE");
+  await waitForResolve(state, before, (sections) =>
+    (sections.document_header ?? []).some(
+      (block) => block.type === "text" && (block.visible_when as JsonRecord | undefined)?.op === "equals",
+    ),
+  );
+  await expect(page.getByTestId("designer-hidden-chip").first()).toBeVisible();
+
+  await page.getByTestId("designer-view-structure").click();
+  const zone = page.getByTestId("designer-zone-document_header");
+  await expect(
+    zone.getByTestId("designer-block").filter({ hasText: "Purchase Order" }),
+  ).toBeVisible();
+});
+

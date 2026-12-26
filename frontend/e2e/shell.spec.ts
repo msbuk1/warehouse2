@@ -1084,6 +1084,38 @@ test("sign-in null theme preferences fall back to cobalt dark", async ({ page })
   expect(errors).toEqual([]);
 });
 
+for (const theme of ["standard", "colour-blind"]) {
+  test(`UI-01 a saved ${theme} theme displays as cobalt until its styles exist`, async ({
+    page,
+  }) => {
+    const errors = watchConsole(page);
+    const signedIn = authenticated(NULL_PREFERENCE_USER);
+    let session: unknown = { status: "anonymous" };
+    await page.route("**/api/v1/auth/session", (route) => route.fulfill({ json: session }));
+    await page.route("**/api/v1/auth/sign-in", (route) => {
+      session = {
+        ...signedIn,
+        user: { ...signedIn.user, theme, theme_mode: "light", density: "compact" },
+      };
+      return route.fulfill({ json: session });
+    });
+    await page
+      .context()
+      .addCookies([{ name: "theme", value: "petrol", url: "http://127.0.0.1:5173" }]);
+
+    await page.goto("/login");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "petrol");
+    await page.getByLabel("LOGIN").fill("NULLPREF");
+    await page.getByLabel("PASSWORD").fill("demo");
+    await page.getByRole("button", { name: "[ SIGN IN ]" }).click();
+
+    await expect(page.getByRole("heading", { name: "DASHBOARD" })).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "cobalt");
+    await expect(page.locator("html")).not.toHaveClass(/dark/);
+    expect(errors).toEqual([]);
+  });
+}
+
 test("sign-in with MFA reaches the dashboard", async ({ page }) => {
   const errors = watchConsole(page);
   const challenge = {

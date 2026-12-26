@@ -343,14 +343,14 @@
         "tags": [
           "auth"
         ],
-        "summary": "Persist the current user's theme preference",
-        "description": "Write the theme and theme mode to the user record.",
+        "summary": "Persist the current user's display preferences",
+        "description": "Write the theme, theme mode and density to the user record.",
         "operationId": "update_preferences_api_v1_auth_preferences_patch",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ThemePreferenceRequest"
+                "$ref": "#/components/schemas/DisplayPreferenceRequest"
               }
             }
           },
@@ -31459,7 +31459,9 @@
                 "type": "string",
                 "enum": [
                   "cobalt",
-                  "petrol"
+                  "petrol",
+                  "standard",
+                  "colour-blind"
                 ]
               },
               {
@@ -31482,6 +31484,21 @@
               }
             ],
             "title": "Theme Mode"
+          },
+          "density": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "comfy",
+                  "compact"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Density"
           },
           "break_glass": {
             "items": {
@@ -31515,6 +31532,7 @@
           "location_scope",
           "theme",
           "theme_mode",
+          "density",
           "break_glass",
           "reauthenticated_until"
         ],
@@ -66955,7 +66973,7 @@
         ],
         "title": "TextBlock"
       },
-      "ThemePreferenceRequest": {
+      "DisplayPreferenceRequest": {
         "properties": {
           "theme": {
             "anyOf": [
@@ -66963,7 +66981,9 @@
                 "type": "string",
                 "enum": [
                   "cobalt",
-                  "petrol"
+                  "petrol",
+                  "standard",
+                  "colour-blind"
                 ]
               },
               {
@@ -66986,10 +67006,25 @@
               }
             ],
             "title": "Theme Mode"
+          },
+          "density": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "comfy",
+                  "compact"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Density"
           }
         },
         "type": "object",
-        "title": "ThemePreferenceRequest"
+        "title": "DisplayPreferenceRequest"
       },
       "TotalsBlock": {
         "properties": {
@@ -68051,7 +68086,9 @@
                 "type": "string",
                 "enum": [
                   "cobalt",
-                  "petrol"
+                  "petrol",
+                  "standard",
+                  "colour-blind"
                 ]
               },
               {
@@ -68074,6 +68111,21 @@
               }
             ],
             "title": "Theme Mode"
+          },
+          "density": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "comfy",
+                  "compact"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Density"
           },
           "roles": {
             "items": {
@@ -68138,6 +68190,7 @@
           "location_scope",
           "theme",
           "theme_mode",
+          "density",
           "roles",
           "permissions",
           "explicit_permissions",

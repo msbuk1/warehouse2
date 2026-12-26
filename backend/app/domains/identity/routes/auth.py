@@ -28,6 +28,7 @@ from app.domains.identity.schemas import (
     AnonymousSessionOut,
     AuthenticatedSessionOut,
     ChangePasswordRequest,
+    DisplayPreferenceRequest,
     ExpiredSessionOut,
     MfaCodeRequest,
     MfaEnrolmentOut,
@@ -37,7 +38,6 @@ from app.domains.identity.schemas import (
     ReauthenticateRequest,
     SessionOut,
     SignInRequest,
-    ThemePreferenceRequest,
 )
 from app.domains.identity.service import MfaService, SessionService, UserService
 from app.domains.platform.audit import AuditService
@@ -452,24 +452,25 @@ def reauthenticate(
 @router.patch(
     "/preferences",
     response_model=AuthenticatedSessionOut,
-    summary="Persist the current user's theme preference",
+    summary="Persist the current user's display preferences",
 )
 def update_preferences(
-    payload: ThemePreferenceRequest,
+    payload: DisplayPreferenceRequest,
     request: Request,
     session: Annotated[Session, Depends(get_db)],
     actor: Annotated[ActorContext, Depends(require_authenticated)],
     _permission: Annotated[PermissionScope, Depends(require_permission("identity:self"))],
 ) -> AuthenticatedSessionOut:
-    """Write the theme and theme mode to the user record."""
+    """Write the theme, theme mode and density to the user record."""
 
     settings = _settings(request)
     user = UserService(session, settings).get_user(actor.user_id)
-    UserService(session, settings).set_theme(
+    UserService(session, settings).set_display_preferences(
         actor=actor,
         user=user,
         theme=payload.theme,
         theme_mode=payload.theme_mode,
+        density=payload.density,
         request_id=_request_id(request),
     )
     row = session.get(UserSession, actor.session_id)

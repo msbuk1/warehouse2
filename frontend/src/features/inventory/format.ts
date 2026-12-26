@@ -6,6 +6,7 @@
 import {
   addDecimalStrings,
   compareDecimalStrings,
+  normalizeDecimalText,
 } from "@/features/ledger/format";
 import type { StatusPillTone } from "@/components/ui/status-pill";
 import type { LotRecord, LotStatus } from "./api";
@@ -19,7 +20,8 @@ export function formatQuantity(value: string | null | undefined): string {
   if (value === null || value === undefined || value.trim() === "") {
     return "—";
   }
-  const trimmed = value.trim();
+  // Expand exponent Decimals from the API ("0E+4") before trimming zeros.
+  const trimmed = normalizeDecimalText(value);
   const negative = trimmed.startsWith("-");
   const unsigned = negative ? trimmed.slice(1) : trimmed;
   const [integerRaw, fractionRaw = ""] = unsigned.split(".");

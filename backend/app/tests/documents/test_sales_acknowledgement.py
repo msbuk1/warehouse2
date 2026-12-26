@@ -1,6 +1,6 @@
 """Sales order acknowledgement documents (feature 28: DOC-03, DOC-04, DOC-06).
 
-Tests DOC-25..DOC-29: real order data, stored PDF snapshots, the
+Tests DOC-26..DOC-29 and DOC-36: real order data, stored PDF snapshots, the
 acknowledged-only rule, customer templates and permissions.
 """
 
@@ -62,7 +62,7 @@ def attachment_count(session: Session) -> int:
     return session.execute(select(func.count()).select_from(Attachment)).scalar_one()
 
 
-def test_DOC_25_acknowledgement_resolves_real_order_data(admin_client: TestClient) -> None:
+def test_DOC_36_acknowledgement_resolves_real_order_data(admin_client: TestClient) -> None:
     w = world(admin_client)
     definition = make_charge_definition(admin_client, code="ACK-DEL", vat_code_id=w["vat"]["id"])
     order = acknowledged_so(

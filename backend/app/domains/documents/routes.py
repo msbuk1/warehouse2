@@ -40,7 +40,12 @@ from app.api.deps import (
 )
 from app.core.db import get_db
 from app.core.errors import UnprocessableError
-from app.domains.documents.models import CompanyDocumentProfile, DocumentTemplate
+from app.core.field_crypto import FieldCipher
+from app.domains.documents.models import (
+    DOCUMENT_TYPES,
+    CompanyDocumentProfile,
+    DocumentTemplate,
+)
 from app.domains.documents.schemas import (
     CompanyProfileOut,
     CompanyProfileUpdateRequest,
@@ -65,6 +70,7 @@ router = APIRouter(prefix="/documents", tags=["documents"])
 
 _DESIGN = "documents:design:edit"
 _PO_VIEW = "purchasing:order:view"
+_SALES_INVOICE_VIEW = "sales:invoice:view"
 _SO_VIEW = "sales:order:view"
 _LOCATION_VIEW = "warehouse:location:view"
 _SHIPMENT_VIEW = "sales:shipment:view"
@@ -83,6 +89,7 @@ def _service(request: Request, session: Session) -> DocumentDesignService:
         AttachmentStorage(settings.attachment_root),
         max_bytes=settings.attachment_max_bytes,
         max_per_record=settings.attachment_max_per_record,
+        cipher=FieldCipher.from_settings(settings),
     )
 
 
@@ -555,12 +562,7 @@ def get_field_catalogue(
 ) -> dict[str, Any]:
     from app.core.errors import UnprocessableError as _UE
 
-    if document_type is not None and document_type not in {
-        "purchase_order",
-        "sales_order_acknowledgement",
-        "putaway_label",
-        "package_label",
-    }:
+    if document_type is not None and document_type not in DOCUMENT_TYPES:
         raise _UE(
             f"Unknown document_type {document_type!r}.",
             details={"document_type": document_type},
@@ -651,7 +653,7 @@ def generate_po_pdf(
     )
 
 
-# -- sales orders ----------------------------------------------------------------------
+# -- sales orders (feature 28) --------------------------------------------------------
 
 
 @router.post(
@@ -677,6 +679,46 @@ def generate_sales_order_acknowledgement_pdf(
         content=pdf_bytes,
         media_type="application/pdf",
         headers={"Content-Disposition": f'attachment; filename="{order.document_number}.pdf"'},
+    )
+
+
+# -- sales invoices (feature 17) ------------------------------------------------------
+
+
+@router.get(
+    "/sales-invoices/{invoice_id}/document-data",
+    summary="Resolved sales invoice document data",
+)
+def get_sales_invoice_document_data(
+    invoice_id: uuid.UUID,
+    request: Request,
+    session: Annotated[Session, Depends(get_db)],
+    _permission: Annotated[PermissionScope, Depends(require_permission(_SALES_INVOICE_VIEW))],
+    template_id: Annotated[uuid.UUID | None, Query()] = None,
+) -> dict[str, Any]:
+    result = _service(request, session).invoice_document_data(invoice_id, template_id=template_id)
+    session.commit()
+    return result
+
+
+@router.post("/sales-invoices/{invoice_id}/document.pdf", summary="Generate a sales invoice PDF")
+def generate_sales_invoice_pdf(
+    invoice_id: uuid.UUID,
+    request: Request,
+    session: Annotated[Session, Depends(get_db)],
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
+    _permission: Annotated[PermissionScope, Depends(require_permission(_SALES_INVOICE_VIEW))],
+    payload: Annotated[GeneratePdfRequest | None, Body()] = None,
+) -> Response:
+    template_id = payload.template_id if payload is not None else None
+    pdf_bytes, invoice, _template = _service(request, session).generate_sales_invoice_pdf(
+        actor, invoice_id, template_id=template_id, request_id=request_id(request)
+    )
+    session.commit()
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{invoice.document_number}.pdf"'},
     )
 
 

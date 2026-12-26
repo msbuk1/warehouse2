@@ -1707,6 +1707,35 @@ test("supplier performance panel renders derived metrics and null rates as dashe
   await expect(page.getByTestId("performance-credit")).toContainText("£50.00");
 });
 
+test("supplier edit renders when performance rates arrive as exponent Decimals", async ({
+  page,
+}) => {
+  await setup(page);
+  // Regression (2026-12-26): a zero rate computed server-side can serialise
+  // as "0E+4"; BigInt("0E+4") threw and the whole edit screen failed.
+  await page.route(
+    `**/api/v1/suppliers/${SUPPLIER_ID}/performance`,
+    async (route) =>
+      json(route, {
+        ...PERFORMANCE,
+        fill_rate: "0E+4",
+        on_time_rate: "0E+4",
+        return_rate: "1E-2",
+        ordered_quantity: "1E+2",
+        received_quantity: "0E+4",
+        price_variance_amount: "0E+4",
+        credit_on_account: "0E+4",
+      }),
+  );
+  await page.goto(`/master-data/suppliers/${SUPPLIER_ID}`);
+  await expect(page.getByTestId("performance-fill-rate")).toHaveText("0%");
+  await expect(page.getByTestId("performance-return-rate")).toHaveText("1%");
+  await expect(page.getByTestId("performance-quantities")).toContainText(
+    "0 / 100",
+  );
+  await expect(page.getByTestId("performance-credit")).toContainText("£0.00");
+});
+
 test("performance panel is hidden without purchasing:performance:view", async ({ page }) => {
   const permissions = FULL_PERMISSIONS.filter(
     (perm) => perm !== "purchasing:performance:view",

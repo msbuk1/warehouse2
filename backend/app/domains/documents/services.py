@@ -16,10 +16,13 @@ from datetime import date
 from decimal import Decimal
 from typing import Any, BinaryIO
 
+from reportlab.graphics.barcode.qr import qrencoder
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.core.errors import ConflictError, NotFoundError, UnprocessableError
+from app.core.field_crypto import FieldCipher
 from app.domains.charges.models import DocumentChargeMixin
 from app.domains.documents import fields as fields_mod
 from app.domains.documents.models import (
@@ -28,7 +31,8 @@ from app.domains.documents.models import (
     DocumentTemplate,
 )
 from app.domains.documents.render_pdf import render_pdf
-from app.domains.documents.schemas import TemplateLayout
+from app.domains.documents.schemas import DEFAULT_COLOUR, TemplateLayout
+from app.domains.finance.banking.models import BankAccount
 from app.domains.identity.context import ActorContext
 from app.domains.partners.models import Customer, PaymentTerm, Supplier
 from app.domains.platform.attachments.service import AttachmentService
@@ -41,10 +45,16 @@ from app.domains.platform.audit import AuditService
 from app.domains.platform.money import ZERO, line_vat, round_line_money
 from app.domains.purchasing.orders.models import STATUS_LABELS, PurchaseOrder
 from app.domains.sales.fulfilment.models import Shipment, ShipmentPackage
+from app.domains.sales.invoices.models import (
+    STATUS_LABELS as SALES_INVOICE_STATUS_LABELS,
+)
+from app.domains.sales.invoices.models import SalesInvoice
 from app.domains.sales.orders.models import SalesOrder
 from app.domains.warehouse.models import Location, Warehouse
 
 UNSET: Any = object()
+
+_INVOICE_TYPE_LABELS = {"INVOICE": "Invoice", "CREDIT_NOTE": "Credit note"}
 
 _PROFILE_FIELDS = (
     "company_name",
@@ -77,7 +87,7 @@ def _mm(value: Decimal) -> str:
 
 
 def _font_dict(block: Any) -> dict[str, Any]:
-    return {
+    resolved = {
         "font_family": block.font_family,
         "size_pt": block.size_pt,
         "bold": block.bold,
@@ -85,6 +95,47 @@ def _font_dict(block: Any) -> dict[str, Any]:
         "align": block.align,
         "width_pct": block.width_pct,
     }
+    colour = str(getattr(block, "colour", DEFAULT_COLOUR))
+    if colour.lower() != DEFAULT_COLOUR:
+        # Slice 4 (colour amendment): emitted only when non-default so an
+        # unchanged template resolves byte-for-byte as before.
+        resolved["colour"] = colour
+    return resolved
+
+
+def _qr_matrix(value: str) -> list[str]:
+    """Encode ``value`` as a QR module matrix ("0"/"1" rows, EC level L).
+
+    Computed once at resolve time so the browser and ReportLab draw the
+    identical matrix — there is no second encoder anywhere. Empty or
+    unencodable payloads yield an empty matrix (renderers show/draw nothing).
+    """
+    if not value:
+        return []
+    try:
+        qr_code = qrencoder.QRCode(None, qrencoder.QRErrorCorrectLevel.L)
+        qr_code.addData(value)
+        qr_code.make()
+        return ["".join("1" if cell else "0" for cell in row) for row in qr_code.modules]
+    except Exception:
+        return []
+
+
+def _block_visible(block: Any, flat: dict[str, Any]) -> bool:
+    """DOC-25: evaluate a block's pick-list visibility rule against flat data."""
+    rule = getattr(block, "visible_when", None)
+    if rule is None:
+        return True
+    raw = flat.get(rule.field)
+    if rule.op == "is_set":
+        return raw is not None and raw != ""
+    if rule.op == "is_not_set":
+        return raw is None or raw == ""
+    text = "" if raw is None else str(raw)
+    value = "" if rule.value is None else rule.value
+    if rule.op == "equals":
+        return text == value
+    return text != value
 
 
 def _position_of(block: Any) -> str:
@@ -102,11 +153,13 @@ class DocumentDesignService:
         *,
         max_bytes: int,
         max_per_record: int,
+        cipher: FieldCipher | None = None,
     ) -> None:
         self._session = session
         self._storage = storage
         self._max_bytes = max_bytes
         self._max_per_record = max_per_record
+        self._cipher = cipher
 
     # -- profile and logo ------------------------------------------------------
 
@@ -258,6 +311,59 @@ class DocumentDesignService:
             "company_email": profile.email,
         }
 
+    @staticmethod
+    def _vat_by_rate_summary(invoice: SalesInvoice) -> str:
+        """VAT-by-rate summary across lines and charges (mixed-rate invoice)."""
+        buckets: dict[Decimal, tuple[Decimal, Decimal]] = {}
+
+        def add(rate: Decimal, net: Decimal, vat: Decimal) -> None:
+            current_net, current_vat = buckets.get(rate, (ZERO, ZERO))
+            buckets[rate] = (current_net + net, current_vat + vat)
+
+        for line in invoice.lines:
+            add(line.vat_rate_pct, line.net_amount, line.vat_amount)
+        for charge in invoice.charges:
+            if charge.vat_rate_pct is None:
+                add(ZERO, charge.effective_amount, ZERO)
+            else:
+                add(
+                    charge.vat_rate_pct,
+                    charge.effective_amount,
+                    line_vat(charge.effective_amount, charge.vat_rate_pct),
+                )
+        rows: list[str] = []
+        for rate in sorted(buckets, reverse=True):
+            net, vat = buckets[rate]
+            rate_text = fields_mod.format_value("quantity", "trimmed", rate)
+            net_text = fields_mod.format_value("money", "plain_2dp", net)
+            vat_text = fields_mod.format_value("money", "plain_2dp", vat)
+            rows.append(f"{rate_text}%: net {net_text}, VAT {vat_text}")
+        return "\n".join(rows)
+
+    def _bank_details_text(self) -> str:
+        """Active company bank accounts as multi-line text (decrypted)."""
+        accounts = (
+            self._session.execute(
+                select(BankAccount)
+                .where(BankAccount.is_active.is_(True))
+                .order_by(BankAccount.name, BankAccount.id)
+            )
+            .scalars()
+            .all()
+        )
+        if not accounts:
+            return ""
+        cipher = self._cipher or FieldCipher.from_settings(get_settings())
+        blocks: list[str] = []
+        for account in accounts:
+            lines = [account.name]
+            if account.sort_code:
+                lines.append(f"Sort code: {cipher.decrypt(account.sort_code)}")
+            if account.account_number:
+                lines.append(f"Account: {cipher.decrypt(account.account_number)}")
+            blocks.append("\n".join(lines))
+        return "\n\n".join(blocks)
+
     # -- template validation helpers --------------------------------------------
 
     @staticmethod
@@ -279,6 +385,11 @@ class DocumentDesignService:
         if document_type == "sales_order_acknowledgement" and supplier_id is not None:
             raise UnprocessableError(
                 "Sales order acknowledgement templates cannot be supplier-scoped.",
+                details={"supplier_id": str(supplier_id)},
+            )
+        if document_type == "sales_invoice" and supplier_id is not None:
+            raise UnprocessableError(
+                "Sales invoice templates cannot be supplier-scoped.",
                 details={"supplier_id": str(supplier_id)},
             )
         if document_type in ("putaway_label", "package_label") and (
@@ -831,6 +942,25 @@ class DocumentDesignService:
         flat: dict[str, Any],
         header_map: dict[str, Any],
     ) -> dict[str, Any]:
+        """Resolve one block, then attach DOC-25 visibility (only when hidden).
+
+        The array position is never changed (resolve keeps the 1:1 path ->
+        index identity the canvas selection mapping relies on); a failing rule
+        only adds ``visible: false`` for the renderers to act on.
+        """
+        resolved = self._resolve_block_inner(document_type, block, data, flat, header_map)
+        if not _block_visible(block, flat):
+            resolved["visible"] = False
+        return resolved
+
+    def _resolve_block_inner(
+        self,
+        document_type: str,
+        block: Any,
+        data: dict[str, Any],
+        flat: dict[str, Any],
+        header_map: dict[str, Any],
+    ) -> dict[str, Any]:
         kind = block.type
         if kind == "column":
             return {
@@ -953,6 +1083,7 @@ class DocumentDesignService:
                 "bold": block.bold,
                 "italic": block.italic,
                 "align": block.align,
+                **({"colour": block.colour} if str(block.colour).lower() != DEFAULT_COLOUR else {}),
                 "rows": rows_out_totals,
             }
         if kind == "barcode":
@@ -965,6 +1096,26 @@ class DocumentDesignService:
                 "position": _position_of(block),
                 **_font_dict(block),
             }
+        if kind == "qr":
+            raw = flat.get(block.field)
+            value = "" if raw is None else str(raw)
+            return {
+                "kind": "qr",
+                "field": block.field,
+                "value": value,
+                "matrix": _qr_matrix(value),
+                "position": _position_of(block),
+                "width_pct": block.width_pct,
+            }
+        if kind == "rule":
+            resolved_rule: dict[str, Any] = {
+                "kind": "rule",
+                "width_pct": block.width_pct,
+                "position": _position_of(block),
+            }
+            if str(block.colour).lower() != DEFAULT_COLOUR:
+                resolved_rule["colour"] = block.colour
+            return resolved_rule
         if kind == "spacer":
             return {
                 "kind": "spacer",
@@ -1131,6 +1282,96 @@ class DocumentDesignService:
             )
         return rows
 
+    def invoice_data(self, invoice_id: uuid.UUID) -> tuple[dict[str, Any], SalesInvoice]:
+        invoice = self._session.get(SalesInvoice, invoice_id)
+        if invoice is None:
+            raise NotFoundError("Sales invoice not found.")
+        profile = self.get_profile()
+        term_code: str | None = None
+        if invoice.payment_term_id is not None:
+            term = self._session.get(PaymentTerm, invoice.payment_term_id)
+            term_code = term.code if term is not None else None
+        warehouse = (
+            self._session.get(Warehouse, invoice.warehouse_id)
+            if invoice.warehouse_id is not None
+            else None
+        )
+        sales_order = (
+            self._session.get(SalesOrder, invoice.sales_order_id)
+            if invoice.sales_order_id is not None
+            else None
+        )
+        flat: dict[str, Any] = {
+            **self._company_fields(profile),
+            "document_number": invoice.document_number,
+            "document_date": invoice.document_date,
+            "due_date": invoice.due_date,
+            "accounting_date": invoice.accounting_date,
+            "currency_code": invoice.currency_code,
+            "payment_term_code": term_code,
+            "status_label": SALES_INVOICE_STATUS_LABELS.get(invoice.status, str(invoice.status)),
+            "invoice_type_label": _INVOICE_TYPE_LABELS.get(
+                invoice.invoice_type, invoice.invoice_type.title()
+            ),
+            "customer_code": invoice.customer_code,
+            "customer_name": invoice.customer_name,
+            "customer_address_line1": invoice.customer_address_line1,
+            "customer_address_line2": invoice.customer_address_line2,
+            "customer_city": invoice.customer_city,
+            "customer_county": invoice.customer_county,
+            "customer_postcode": invoice.customer_postcode,
+            "customer_country_code": invoice.customer_country_code,
+            "sales_order_number": sales_order.document_number if sales_order is not None else None,
+            "warehouse_code": warehouse.code if warehouse is not None else None,
+            "warehouse_name": warehouse.name if warehouse is not None else None,
+            "vat_by_rate_summary": self._vat_by_rate_summary(invoice),
+            "bank_details": self._bank_details_text(),
+        }
+        lines = [
+            {
+                "line_number": Decimal(line.line_number),
+                "product_sku": line.product_sku,
+                "product_description": line.product_description,
+                "quantity": line.quantity,
+                "uom_code": line.uom_code,
+                "unit_price": line.unit_price,
+                "discount_percent": line.discount_percent,
+                "net_amount": line.net_amount,
+                "vat_rate_pct": line.vat_rate_pct,
+                "vat_amount": line.vat_amount,
+                "gross_amount": line.gross_amount,
+            }
+            for line in invoice.lines
+        ]
+        charges = []
+        for charge in invoice.charges:
+            vat_amount = (
+                line_vat(charge.effective_amount, charge.vat_rate_pct)
+                if charge.vat_rate_pct is not None
+                else ZERO
+            )
+            charges.append(
+                {
+                    "definition_code": charge.definition_code,
+                    "definition_name": charge.definition_name,
+                    "basis_quantity": charge.basis_quantity,
+                    "rate": charge.rate,
+                    "amount": charge.amount,
+                    "effective_amount": charge.effective_amount,
+                    "vat_rate_pct": charge.vat_rate_pct,
+                    "vat_amount": vat_amount,
+                    "gross_amount": round_line_money(charge.effective_amount + vat_amount),
+                }
+            )
+        totals = {
+            "line_net_total": invoice.line_net_total,
+            "line_vat_total": invoice.line_vat_total,
+            "charge_net_total": invoice.charge_net_total,
+            "charge_vat_total": invoice.charge_vat_total,
+            "grand_total": invoice.grand_total,
+        }
+        return {"fields": flat, "lines": lines, "charges": charges, "totals": totals}, invoice
+
     def putaway_data(self, location_id: uuid.UUID) -> tuple[dict[str, Any], Location, Warehouse]:
         location = self._session.get(Location, location_id)
         if location is None:
@@ -1267,6 +1508,83 @@ class DocumentDesignService:
                 "grand_total": Decimal("1485184.72"),
             }
             return {"fields": flat, "lines": lines, "charges": charges, "totals": totals}
+        if document_type == "sales_invoice":
+            flat = {
+                **company,
+                "document_number": "SI-20261211-042",
+                "document_date": sample_date,
+                "due_date": date(2027, 1, 10),
+                "accounting_date": sample_date,
+                "currency_code": "GBP",
+                "payment_term_code": "30 DAYS FROM INVOICE",
+                "status_label": "Issued",
+                "invoice_type_label": "Invoice",
+                "customer_code": "CUS-EXAMPLE-001",
+                "customer_name": "Example Customer With A Particularly Long Trading Name Limited",
+                "customer_address_line1": "1 Example Street",
+                "customer_address_line2": "Example District",
+                "customer_city": "Exampleton",
+                "customer_county": "Exampleshire",
+                "customer_postcode": "EX1 2AM",
+                "customer_country_code": "GB",
+                "sales_order_number": "SO-20261211-042",
+                "warehouse_code": "MAIN-WAREHOUSE-01",
+                "warehouse_name": "Main Warehouse (Example) Limited",
+                "vat_by_rate_summary": (
+                    "20%: net 989,135.20, VAT 197,827.04\n5%: net 1,000.00, VAT 50.00"
+                ),
+                "bank_details": "Example Bank\nSort code: 12-34-56\nAccount: 12345678",
+            }
+            lines = [
+                {
+                    "line_number": Decimal(1),
+                    "product_sku": "EXAMPLE-SKU-WITH-A-VERY-LONG-CODE-001",
+                    "product_description": "Example product with a deliberately long description "
+                    "for layout testing purposes",
+                    "quantity": Decimal("987.250"),
+                    "uom_code": "EA",
+                    "unit_price": Decimal("999.9900"),
+                    "discount_percent": Decimal("7.5"),
+                    "net_amount": Decimal("987654.32"),
+                    "vat_rate_pct": Decimal("20"),
+                    "vat_amount": Decimal("197530.86"),
+                    "gross_amount": Decimal("1185185.18"),
+                },
+                {
+                    "line_number": Decimal(2),
+                    "product_sku": "EXAMPLE-REDUCED-RATE-002",
+                    "product_description": "Example reduced-rate product line",
+                    "quantity": Decimal("40.000"),
+                    "uom_code": "EA",
+                    "unit_price": Decimal("25.0000"),
+                    "discount_percent": Decimal("0"),
+                    "net_amount": Decimal("1000.00"),
+                    "vat_rate_pct": Decimal("5"),
+                    "vat_amount": Decimal("50.00"),
+                    "gross_amount": Decimal("1050.00"),
+                },
+            ]
+            charges = [
+                {
+                    "definition_code": "DEL-EX",
+                    "definition_name": "Example delivery charge with a long name",
+                    "basis_quantity": Decimal("987.250"),
+                    "rate": Decimal("1.5000"),
+                    "amount": Decimal("1480.88"),
+                    "effective_amount": Decimal("1480.88"),
+                    "vat_rate_pct": Decimal("20"),
+                    "vat_amount": Decimal("296.18"),
+                    "gross_amount": Decimal("1777.06"),
+                }
+            ]
+            totals = {
+                "line_net_total": Decimal("988654.32"),
+                "line_vat_total": Decimal("197580.86"),
+                "charge_net_total": Decimal("1480.88"),
+                "charge_vat_total": Decimal("296.18"),
+                "grand_total": Decimal("1188012.24"),
+            }
+            return {"fields": flat, "lines": lines, "charges": charges, "totals": totals}
         if document_type == "sales_order_acknowledgement":
             flat = {
                 **company,
@@ -1385,6 +1703,12 @@ class DocumentDesignService:
             data, _package, _shipment = self.package_data(record_id)
             resolved_template = self.resolve_template("package_label", template_id=template.id)
             return self.resolve(resolved_template, data, sample=False)
+        if template.document_type == "sales_invoice":
+            data, invoice = self.invoice_data(record_id)
+            resolved_template = self.resolve_template(
+                "sales_invoice", template_id=template.id, customer_id=invoice.customer_id
+            )
+            return self.resolve(resolved_template, data, sample=False)
         if template.document_type == "purchase_order":
             data, order = self.po_data(record_id)
             resolved_template = self.resolve_template(
@@ -1393,9 +1717,14 @@ class DocumentDesignService:
                 supplier_id=order.supplier_id,
             )
             return self.resolve(resolved_template, data, sample=False)
-        data, _location, _warehouse = self.putaway_data(record_id)
-        resolved_template = self.resolve_template("putaway_label", template_id=template.id)
-        return self.resolve(resolved_template, data, sample=False)
+        if template.document_type == "putaway_label":
+            data, _location, _warehouse = self.putaway_data(record_id)
+            resolved_template = self.resolve_template("putaway_label", template_id=template.id)
+            return self.resolve(resolved_template, data, sample=False)
+        raise UnprocessableError(
+            f"Unsupported document type {template.document_type!r} for real-record preview.",
+            details={"document_type": template.document_type},
+        )
 
     def po_document_data(
         self, po_id: uuid.UUID, *, template_id: uuid.UUID | None = None
@@ -1403,6 +1732,15 @@ class DocumentDesignService:
         data, order = self.po_data(po_id)
         template = self.resolve_template(
             "purchase_order", template_id=template_id, supplier_id=order.supplier_id
+        )
+        return self.resolve(template, data, sample=False)
+
+    def invoice_document_data(
+        self, invoice_id: uuid.UUID, *, template_id: uuid.UUID | None = None
+    ) -> dict[str, Any]:
+        data, invoice = self.invoice_data(invoice_id)
+        template = self.resolve_template(
+            "sales_invoice", template_id=template_id, customer_id=invoice.customer_id
         )
         return self.resolve(template, data, sample=False)
 
@@ -1518,6 +1856,59 @@ class DocumentDesignService:
             request_id=request_id,
         )
         return pdf_bytes, order, template
+
+    def generate_sales_invoice_pdf(
+        self,
+        actor: ActorContext,
+        invoice_id: uuid.UUID,
+        *,
+        template_id: uuid.UUID | None = None,
+        request_id: str | None = None,
+    ) -> tuple[bytes, SalesInvoice, DocumentTemplate]:
+        """Generate, store as a sales invoice attachment, audit, return bytes (DOC-06)."""
+        data, invoice = self.invoice_data(invoice_id)
+        template = self.resolve_template(
+            "sales_invoice", template_id=template_id, customer_id=invoice.customer_id
+        )
+        resolved = self.resolve(template, data, sample=False)
+        profile = self.get_profile()
+        pdf_bytes = render_pdf(resolved, self._logo_bytes(profile))
+        attachments = AttachmentService(
+            self._session,
+            self._storage,
+            max_bytes=self._max_bytes,
+            max_per_record=self._max_per_record,
+        )
+        import io as _io
+
+        result = attachments.upload(
+            actor=actor,
+            record_type="sales_invoice",
+            record_id=invoice.id,
+            filename=f"{invoice.document_number}.pdf",
+            content_type="application/pdf",
+            stream=_io.BytesIO(pdf_bytes),
+            request_id=request_id,
+            generated=True,
+        )
+        AuditService(self._session).record(
+            actor=actor.login,
+            action="document.pdf_generated",
+            entity_type="SALES_INVOICE",
+            entity_id=str(invoice.id),
+            source_document_type="SALES_INVOICE",
+            source_document_id=str(invoice.id),
+            after={
+                "template_id": str(template.id),
+                "template_version": template.version,
+                "template_name": template.name,
+                "sha256": result.attachment.sha256,
+                "attachment_id": str(result.attachment.id),
+                "filename": result.attachment.original_filename,
+            },
+            request_id=request_id,
+        )
+        return pdf_bytes, invoice, template
 
     def generate_putaway_pdf(
         self, location_id: uuid.UUID, *, template_id: uuid.UUID | None = None
