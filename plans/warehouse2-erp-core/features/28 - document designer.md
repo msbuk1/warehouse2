@@ -3,13 +3,13 @@
 **Depends on:** 01, 02, 03, 04, 05, 06C, 09, 27
 **Goal:** Let a permitted designer maintain the company document profile and
 structured print templates, resolve them against real or sample data, and
-generate stored PDF snapshots for purchase orders (plus download-only putaway
-labels).
+generate stored PDF snapshots for purchase orders and sales order
+acknowledgements (plus download-only putaway and package labels).
 
 **Rules:** DOC-01…DOC-07 (canonical model, "Document designer")
-**Gates:** none. Cross-cutting infrastructure; buildable now against purchase
-orders and locations. Real sales-order and package data arrive with features
-15/16.
+**Gates:** none. Cross-cutting infrastructure; built against purchase orders
+and locations first. Real package data arrived with feature 16 and real
+sales-order data with the acknowledgement PDF follow-up.
 
 ## Requirements
 
@@ -100,17 +100,25 @@ orders and locations. Real sales-order and package data arrive with features
   rows, raw barcode values and style data. The browser designer renders that
   structure; the ReportLab PDF renderer consumes the same structure, using
   the same single formatter (`format_value`) for every value.
-- **Real data.** Purchase orders assemble from the snapshotted PO header,
-  lines and charges; putaway labels from the real location/warehouse. Sales
-  order acknowledgements and package labels resolve against sample data
-  (worst-case long strings) until features 15/16 land, when their real
-  assemblers plug in behind the same catalogue keys. Asking for real
-  sales-order/package data returns 422 naming the feature that supplies it.
+- **Real data.** Purchase orders and sales order acknowledgements assemble
+  from the order's own snapshotted header, lines and charges; putaway labels
+  from the real location/warehouse; package labels from the shipment and
+  package. Acknowledgement lines show the ordered quantity in the sales UoM,
+  not what has since shipped or been closed short. Designer previews without
+  a record use sample data (worst-case long strings); an unknown record
+  returns 404.
+- **Sales order acknowledgement PDF.** `POST
+  /documents/sales-orders/{order_id}/acknowledgement.pdf` renders the
+  explicit template, else the customer's default, else the global default. It
+  is allowed only once the order has been acknowledged and not after it is
+  cancelled (409 `not_acknowledged`). An acknowledged order can still change,
+  so each call stores a new copy and earlier copies stay as they were.
 - **PDF generation.** ReportLab Platypus with built-in fonts only. Page
   header/footer repeat on every page; body blocks flow in order, consecutive
   blocks whose `width_pct` sums to at most 100 share a row. A generated
-  purchase-order PDF is stored through the attachments aggregate (filename
-  `<PO-number>.pdf`, so it appears in the PO attachments panel) and audited
+  purchase-order or acknowledgement PDF is stored through the attachments
+  aggregate (filename `<document-number>.pdf`, so it appears in the order's
+  attachments panel) and audited
   (`document.pdf_generated` with template id/version and SHA-256). Stored
   PDFs are snapshots: later template or document edits never change them.
   Generation is not blocked by the 20-attachment manual cap (internal bypass
@@ -121,8 +129,8 @@ orders and locations. Real sales-order and package data arrive with features
   `GET /documents/templates/active` (any of `documents:design:edit`,
   `purchasing:order:view`, `warehouse:warehouse:view`,
   `warehouse:location:view`). Purchase-order document data/PDF need
-  `purchasing:order:view`; putaway-label PDFs need
-  `warehouse:location:view`. Machine formats (BACS payment files, VAT CSV)
+  `purchasing:order:view`; acknowledgement PDFs need `sales:order:view`;
+  putaway-label PDFs need `warehouse:location:view`. Machine formats (BACS payment files, VAT CSV)
   are not designer-controlled and are unaffected.
 - **Seeded defaults.** The migration seeds one active default template per
   document type (deterministic UUIDs): A4 purchase order (logo + company name
@@ -136,8 +144,6 @@ orders and locations. Real sales-order and package data arrive with features
 
 - Emailing documents → feature 25 (statements/remittances plug their own
   templates in at features 24/25).
-- Real sales-order render data → feature 15; real package render data →
-  feature 16.
 - QR codes → deferred (barcodes are Code128 only in v1).
 - Template version history UI → deferred (the version counter and audit
   trail exist; there is no history screen).
@@ -196,8 +202,13 @@ orders and locations. Real sales-order and package data arrive with features
 - [x] Inactive or wrong-type templates are rejected for render/PDF calls.
 - [x] A putaway-label PDF renders the real location (barcode value equals
       the location code) and stores nothing.
-- [x] Sales-order acknowledgement and package previews resolve sample data;
-      requesting real records returns 422 naming features 15/16.
+- [x] Sales-order acknowledgement and package previews resolve sample data
+      without a record and real data with one; an unknown record returns 404.
+- [x] A sales order acknowledgement PDF carries the order's own lines,
+      charges, totals and delivery address, is stored and audited like a
+      purchase-order PDF, uses the customer's template when there is one, is
+      refused before acknowledgement and after cancellation, and needs
+      `sales:order:view` (tests DOC-25…DOC-29).
 - [x] Design actions require `documents:design:edit`; a purchase-order
       viewer can read document data and generate PDFs but cannot design;
       without `purchasing:order:view` the PO PDF endpoints return 403.

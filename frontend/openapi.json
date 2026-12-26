@@ -3669,6 +3669,64 @@
         }
       }
     },
+    "/api/v1/documents/sales-orders/{order_id}/acknowledgement.pdf": {
+      "post": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Generate a sales order acknowledgement PDF",
+        "operationId": "generate_sales_order_acknowledgement_pdf_api_v1_documents_sales_orders__order_id__acknowledgement_pdf_post",
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/GeneratePdfRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/documents/putaway-labels/{location_id}/document.pdf": {
       "post": {
         "tags": [

@@ -9,7 +9,9 @@ default.
 
 from __future__ import annotations
 
+import io
 import uuid
+from collections.abc import Sequence
 from datetime import date
 from decimal import Decimal
 from typing import Any, BinaryIO
@@ -18,6 +20,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, NotFoundError, UnprocessableError
+from app.domains.charges.models import DocumentChargeMixin
 from app.domains.documents import fields as fields_mod
 from app.domains.documents.models import (
     CompanyDocumentProfile,
@@ -38,6 +41,7 @@ from app.domains.platform.audit import AuditService
 from app.domains.platform.money import ZERO, line_vat, round_line_money
 from app.domains.purchasing.orders.models import STATUS_LABELS, PurchaseOrder
 from app.domains.sales.fulfilment.models import Shipment, ShipmentPackage
+from app.domains.sales.orders.models import SalesOrder
 from app.domains.warehouse.models import Location, Warehouse
 
 UNSET: Any = object()
@@ -1020,14 +1024,99 @@ class DocumentDesignService:
             }
             for line in order.lines
         ]
-        charges = []
-        for charge in order.charges:
+        charges = self._charge_rows(order.charges)
+        totals = {
+            "line_net_total": order.line_net_total,
+            "line_vat_total": order.line_vat_total,
+            "charge_net_total": order.charge_net_total,
+            "charge_vat_total": order.charge_vat_total,
+            "grand_total": order.grand_total,
+        }
+        return {"fields": flat, "lines": lines, "charges": charges, "totals": totals}, order
+
+    def sales_order_data(self, order_id: uuid.UUID) -> tuple[dict[str, Any], SalesOrder]:
+        """Real acknowledgement data from one sales order's own snapshots.
+
+        Mirrors ``po_data``. Lines show the ordered (sales UoM) quantity, not
+        what has since been shipped or closed short.
+        """
+        order = self._session.get(SalesOrder, order_id)
+        if order is None:
+            raise NotFoundError("Sales order not found.")
+        profile = self.get_profile()
+        term_code: str | None = None
+        if order.payment_term_id is not None:
+            term = self._session.get(PaymentTerm, order.payment_term_id)
+            term_code = term.code if term is not None else None
+        flat: dict[str, Any] = {
+            **self._company_fields(profile),
+            "document_number": order.document_number,
+            "order_date": order.order_date,
+            "required_date": order.required_date,
+            "reference": order.reference,
+            "status_label": order.status_label,
+            "payment_term_code": term_code,
+            "acknowledged_by": order.acknowledged_by,
+            "acknowledged_at": order.acknowledged_at,
+            "customer_code": order.customer_code,
+            "customer_name": order.customer_name,
+            "customer_address_line1": order.customer_address_line1,
+            "customer_address_line2": order.customer_address_line2,
+            "customer_city": order.customer_city,
+            "customer_county": order.customer_county,
+            "customer_postcode": order.customer_postcode,
+            "customer_country_code": order.customer_country_code,
+            "delivery_address_line1": order.delivery_address_line1,
+            "delivery_address_line2": order.delivery_address_line2,
+            "delivery_city": order.delivery_city,
+            "delivery_county": order.delivery_county,
+            "delivery_postcode": order.delivery_postcode,
+            "delivery_country_code": order.delivery_country_code,
+            "warehouse_code": order.warehouse_code,
+            "warehouse_name": order.warehouse_name,
+        }
+        lines = [
+            {
+                "line_number": Decimal(line.line_number),
+                "product_sku": line.product_sku,
+                "product_description": line.product_description,
+                "quantity": line.quantity,
+                "uom_code": line.uom_code,
+                "unit_price": line.unit_price,
+                "discount_percent": line.discount_percent,
+                "vat_rate_pct": line.vat_rate_pct,
+                "net_amount": line.net_amount,
+                "vat_amount": line.vat_amount,
+                "gross_amount": line.gross_amount,
+            }
+            for line in order.lines
+        ]
+        totals = {
+            "net_total": order.line_net_total,
+            "vat_total": order.line_vat_total,
+            "charge_net_total": order.charge_net_total,
+            "charge_vat_total": order.charge_vat_total,
+            "grand_total": order.grand_total,
+        }
+        data = {
+            "fields": flat,
+            "lines": lines,
+            "charges": self._charge_rows(order.charges),
+            "totals": totals,
+        }
+        return data, order
+
+    @staticmethod
+    def _charge_rows(charges: Sequence[DocumentChargeMixin]) -> list[dict[str, Any]]:
+        """Charge table rows shared by purchase and sales order documents."""
+        rows: list[dict[str, Any]] = []
+        for charge in charges:
             vat_amount = (
                 line_vat(charge.effective_amount, charge.vat_rate_pct)
                 if charge.vat_rate_pct is not None
                 else ZERO
             )
-            charges.append(
+            rows.append(
                 {
                     "definition_code": charge.definition_code,
                     "definition_name": charge.definition_name,
@@ -1040,14 +1129,7 @@ class DocumentDesignService:
                     "gross_amount": round_line_money(charge.effective_amount + vat_amount),
                 }
             )
-        totals = {
-            "line_net_total": order.line_net_total,
-            "line_vat_total": order.line_vat_total,
-            "charge_net_total": order.charge_net_total,
-            "charge_vat_total": order.charge_vat_total,
-            "grand_total": order.grand_total,
-        }
-        return {"fields": flat, "lines": lines, "charges": charges, "totals": totals}, order
+        return rows
 
     def putaway_data(self, location_id: uuid.UUID) -> tuple[dict[str, Any], Location, Warehouse]:
         location = self._session.get(Location, location_id)
@@ -1121,7 +1203,7 @@ class DocumentDesignService:
         return {"fields": flat, "lines": [], "charges": [], "totals": {}}, package, shipment
 
     def sample_data(self, document_type: str) -> dict[str, Any]:
-        """Worst-case sample assembly per type (real data for PO/putaway elsewhere)."""
+        """Worst-case sample assembly per type (real data is assembled elsewhere)."""
         profile = self.get_profile()
         company = self._company_fields(profile)
         sample_date = date(2026, 12, 11)
@@ -1191,6 +1273,7 @@ class DocumentDesignService:
                 "document_number": "SO-20261211-042",
                 "order_date": sample_date,
                 "required_date": sample_date,
+                "reference": "REF-EXAMPLE-LONG-REFERENCE-001",
                 "status_label": "Acknowledged",
                 "payment_term_code": "30 DAYS FROM INVOICE",
                 "acknowledged_by": "example.seller-with-a-long-login-name",
@@ -1287,14 +1370,17 @@ class DocumentDesignService:
     def preview_data(
         self, template: DocumentTemplate, *, record_id: uuid.UUID | None
     ) -> dict[str, Any]:
-        """Designer preview: real record when given (PO/putaway), else sample."""
+        """Designer preview: the real record when one is given, else sample data."""
         if record_id is None:
             return self.resolve(template, self.sample_data(template.document_type), sample=True)
         if template.document_type == "sales_order_acknowledgement":
-            raise UnprocessableError(
-                "Real sales order data is available when feature 15 lands.",
-                details={"document_type": template.document_type, "deferred_to": "feature 15"},
+            data, sales_order = self.sales_order_data(record_id)
+            resolved_template = self.resolve_template(
+                "sales_order_acknowledgement",
+                template_id=template.id,
+                customer_id=sales_order.customer_id,
             )
+            return self.resolve(resolved_template, data, sample=False)
         if template.document_type == "package_label":
             data, _package, _shipment = self.package_data(record_id)
             resolved_template = self.resolve_template("package_label", template_id=template.id)
@@ -1333,6 +1419,31 @@ class DocumentDesignService:
         template = self.resolve_template(
             "purchase_order", template_id=template_id, supplier_id=order.supplier_id
         )
+        pdf_bytes = self._render_and_store(
+            actor,
+            template,
+            data,
+            record_type="purchase_order",
+            entity_type="PURCHASE_ORDER",
+            record_id=order.id,
+            document_number=order.document_number,
+            request_id=request_id,
+        )
+        return pdf_bytes, order, template
+
+    def _render_and_store(
+        self,
+        actor: ActorContext,
+        template: DocumentTemplate,
+        data: dict[str, Any],
+        *,
+        record_type: str,
+        entity_type: str,
+        record_id: uuid.UUID,
+        document_number: str,
+        request_id: str | None,
+    ) -> bytes:
+        """Render an order PDF, store it as an attachment and audit it (DOC-06)."""
         resolved = self.resolve(template, data, sample=False)
         profile = self.get_profile()
         pdf_bytes = render_pdf(resolved, self._logo_bytes(profile))
@@ -1342,25 +1453,23 @@ class DocumentDesignService:
             max_bytes=self._max_bytes,
             max_per_record=self._max_per_record,
         )
-        import io as _io
-
         result = attachments.upload(
             actor=actor,
-            record_type="purchase_order",
-            record_id=order.id,
-            filename=f"{order.document_number}.pdf",
+            record_type=record_type,
+            record_id=record_id,
+            filename=f"{document_number}.pdf",
             content_type="application/pdf",
-            stream=_io.BytesIO(pdf_bytes),
+            stream=io.BytesIO(pdf_bytes),
             request_id=request_id,
             generated=True,
         )
         AuditService(self._session).record(
             actor=actor.login,
             action="document.pdf_generated",
-            entity_type="PURCHASE_ORDER",
-            entity_id=str(order.id),
-            source_document_type="PURCHASE_ORDER",
-            source_document_id=str(order.id),
+            entity_type=entity_type,
+            entity_id=str(record_id),
+            source_document_type=entity_type,
+            source_document_id=str(record_id),
             after={
                 "template_id": str(template.id),
                 "template_version": template.version,
@@ -1369,6 +1478,43 @@ class DocumentDesignService:
                 "attachment_id": str(result.attachment.id),
                 "filename": result.attachment.original_filename,
             },
+            request_id=request_id,
+        )
+        return pdf_bytes
+
+    def generate_sales_order_acknowledgement_pdf(
+        self,
+        actor: ActorContext,
+        order_id: uuid.UUID,
+        *,
+        template_id: uuid.UUID | None = None,
+        request_id: str | None = None,
+    ) -> tuple[bytes, SalesOrder, DocumentTemplate]:
+        """Generate, store on the sales order, audit, then return bytes (DOC-06).
+
+        An acknowledgement confirms an accepted order, so an order that was
+        never acknowledged, or has been cancelled, is refused.
+        """
+        data, order = self.sales_order_data(order_id)
+        if order.acknowledged_at is None or order.status == 99:
+            raise ConflictError(
+                "An acknowledgement can only be produced for an acknowledged sales order "
+                f"that is not cancelled; this order is {order.status} ({order.status_label}).",
+                details={"field": "status", "reason": "not_acknowledged"},
+            )
+        template = self.resolve_template(
+            "sales_order_acknowledgement",
+            template_id=template_id,
+            customer_id=order.customer_id,
+        )
+        pdf_bytes = self._render_and_store(
+            actor,
+            template,
+            data,
+            record_type="sales_order",
+            entity_type="SALES_ORDER",
+            record_id=order.id,
+            document_number=order.document_number,
             request_id=request_id,
         )
         return pdf_bytes, order, template
