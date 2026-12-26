@@ -315,6 +315,15 @@ export function generatePurchaseOrderPdf(
   );
 }
 
+/** Stored on the sales order; the server picks the customer's template. */
+export function generateSalesOrderAcknowledgementPdf(
+  salesOrderId: string,
+): Promise<Blob> {
+  return postPdfBlob(
+    `${BASE}/sales-orders/${salesOrderId}/acknowledgement.pdf`,
+  );
+}
+
 export function generatePutawayLabelPdf(
   locationId: string,
   templateId?: string,

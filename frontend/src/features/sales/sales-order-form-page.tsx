@@ -17,6 +17,10 @@ import { StatusPill } from "@/components/ui/status-pill";
 import { useToast } from "@/components/ui/toast";
 import { WorkflowStrip, type WorkflowStep } from "@/components/ui/workflow-strip";
 import { AttachmentsPanel } from "@/features/attachments/attachments-panel";
+import {
+  downloadPdfBlob,
+  generateSalesOrderAcknowledgementPdf,
+} from "@/features/documents/api";
 import { AllocationSection } from "@/features/fulfilment/allocation-section";
 import { SharedChargesPanel } from "@/features/charges/charges-panel";
 import { trimDecimalZeros } from "@/features/charges/constants";
@@ -729,6 +733,10 @@ export function SalesOrderFormPage({
   const showPlan = !isNew && status === 20 && editable;
   const showAcknowledge =
     !isNew && status === 20 && canAcknowledge && !readOnly;
+  // Acknowledged at some point and not cancelled; the server enforces it too.
+  const showAcknowledgementPdf = Boolean(
+    detail?.acknowledged_at && status !== 99,
+  );
   const showCancelAction =
     !isNew &&
     status !== null &&
@@ -941,6 +949,23 @@ export function SalesOrderFormPage({
       });
     } catch (error) {
       surfaceError(error, "THE SALES ORDER COULD NOT BE COPIED.");
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleAcknowledgementPdf = async () => {
+    if (!detail || busyAction) return;
+    setFormError(null);
+    setSaveAttempted(false);
+    setBusyAction("ACK_PDF");
+    try {
+      const blob = await generateSalesOrderAcknowledgementPdf(detail.id);
+      downloadPdfBlob(blob, `${detail.document_number}.pdf`);
+      showToast("ACKNOWLEDGEMENT PDF SAVED TO ATTACHMENTS.");
+      void queryClient.invalidateQueries({ queryKey: ["attachments"] });
+    } catch (error) {
+      surfaceError(error, "THE ACKNOWLEDGEMENT PDF COULD NOT BE GENERATED.");
     } finally {
       setBusyAction(null);
     }
@@ -1446,6 +1471,17 @@ export function SalesOrderFormPage({
                 onClick={() => void handleCopy()}
               >
                 {busyAction === "COPY" ? "[ COPYING ... ]" : "[ COPY ]"}
+              </Button>
+            ) : null}
+            {showAcknowledgementPdf ? (
+              <Button
+                type="button"
+                disabled={busyAction !== null}
+                onClick={() => void handleAcknowledgementPdf()}
+              >
+                {busyAction === "ACK_PDF"
+                  ? "[ GENERATING ... ]"
+                  : "[ ACKNOWLEDGEMENT PDF ]"}
               </Button>
             ) : null}
             {showCloseAction ? (
