@@ -63,3 +63,7 @@ labels COBALT and PETROL. COBALT is the default theme and dark is the default
 mode. Migration `20261220_0051` maps existing non-null theme preferences to
 `cobalt` and restricts `ck_app_user_theme_allowed` to NULL, `cobalt` or
 `petrol`. The API schema `Theme` literals are `cobalt` and `petrol`.
+
+Migration `20261226_0053` (feature 38, slice 1) also allows `standard` and
+`colour-blind`, and adds `app_user.density` (NULL, `comfy` or `compact`). The
+screens do not offer these yet.

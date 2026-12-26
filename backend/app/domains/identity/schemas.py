@@ -9,8 +9,9 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-Theme = Literal["cobalt", "petrol"]
+Theme = Literal["cobalt", "petrol", "standard", "colour-blind"]
 ThemeMode = Literal["light", "dark"]
+Density = Literal["comfy", "compact"]
 ApprovalStatus = Literal["PENDING", "APPROVED", "REJECTED"]
 
 # Mirrors the frontend email pattern (frontend/src/features/partners/schemas.ts).
@@ -71,6 +72,7 @@ class AuthUserOut(BaseModel):
     location_scope: list[str] | None
     theme: Theme | None
     theme_mode: ThemeMode | None
+    density: Density | None
     break_glass: list[ActiveBreakGlassOut]
     reauthenticated_until: datetime | None
 
@@ -130,9 +132,10 @@ class MfaEnrolmentOut(BaseModel):
     otpauth_uri: str
 
 
-class ThemePreferenceRequest(BaseModel):
+class DisplayPreferenceRequest(BaseModel):
     theme: Theme | None = None
     theme_mode: ThemeMode | None = None
+    density: Density | None = None
 
 
 class ChangePasswordRequest(BaseModel):
@@ -153,6 +156,7 @@ class UserOut(BaseModel):
     location_scope: list[str] | None
     theme: Theme | None
     theme_mode: ThemeMode | None
+    density: Density | None
     roles: list[RoleSummaryOut]
     permissions: list[str]
     explicit_permissions: list[str]

@@ -9,7 +9,7 @@ import {
   type AuthUserRecord,
   type SessionRecord,
 } from "@/lib/api/identity";
-import type { Theme, ThemeMode } from "@/lib/theme";
+import { isTheme, type Theme, type ThemeMode } from "@/lib/theme";
 
 import {
   AuthError,
@@ -30,7 +30,8 @@ function toUser(record: AuthUserRecord): AuthUser {
     permissions: record.permissions,
     explicitPermissions: record.explicit_permissions,
     locationScope: record.location_scope,
-    theme: record.theme,
+    // The API also accepts the feature 38 names, which have no styles yet.
+    theme: isTheme(record.theme) ? record.theme : null,
     themeMode: record.theme_mode,
     breakGlass: record.break_glass.map((grant) => ({
       assignmentId: grant.assignment_id,

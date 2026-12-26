@@ -198,8 +198,8 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Persist the current user's theme preference
-         * @description Write the theme and theme mode to the user record.
+         * Persist the current user's display preferences
+         * @description Write the theme, theme mode and density to the user record.
          */
         patch: operations["update_preferences_api_v1_auth_preferences_patch"];
         trace?: never;
@@ -6743,9 +6743,11 @@ export interface components {
             /** Location Scope */
             location_scope: string[] | null;
             /** Theme */
-            theme: ("cobalt" | "petrol") | null;
+            theme: ("cobalt" | "petrol" | "standard" | "colour-blind") | null;
             /** Theme Mode */
             theme_mode: ("light" | "dark") | null;
+            /** Density */
+            density: ("comfy" | "compact") | null;
             /** Break Glass */
             break_glass: components["schemas"]["ActiveBreakGlassOut"][];
             /** Reauthenticated Until */
@@ -19028,12 +19030,14 @@ export interface components {
             /** Text */
             text: string;
         };
-        /** ThemePreferenceRequest */
-        ThemePreferenceRequest: {
+        /** DisplayPreferenceRequest */
+        DisplayPreferenceRequest: {
             /** Theme */
-            theme?: ("cobalt" | "petrol") | null;
+            theme?: ("cobalt" | "petrol" | "standard" | "colour-blind") | null;
             /** Theme Mode */
             theme_mode?: ("light" | "dark") | null;
+            /** Density */
+            density?: ("comfy" | "compact") | null;
         };
         /** TotalsBlock */
         TotalsBlock: {
@@ -19417,9 +19421,11 @@ export interface components {
             /** Location Scope */
             location_scope: string[] | null;
             /** Theme */
-            theme: ("cobalt" | "petrol") | null;
+            theme: ("cobalt" | "petrol" | "standard" | "colour-blind") | null;
             /** Theme Mode */
             theme_mode: ("light" | "dark") | null;
+            /** Density */
+            density: ("comfy" | "compact") | null;
             /** Roles */
             roles: components["schemas"]["RoleSummaryOut"][];
             /** Permissions */
@@ -20255,7 +20261,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ThemePreferenceRequest"];
+                "application/json": components["schemas"]["DisplayPreferenceRequest"];
             };
         };
         responses: {

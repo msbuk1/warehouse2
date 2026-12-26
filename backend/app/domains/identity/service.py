@@ -34,6 +34,7 @@ from app.core.security import (
 )
 from app.domains.identity.context import ActorContext, BreakGlassGrant
 from app.domains.identity.models import (
+    DENSITIES,
     THEMES,
     AppUser,
     MfaCredential,
@@ -542,16 +543,21 @@ class UserService:
         self._session.commit()
         return user
 
-    def set_theme(
+    def set_display_preferences(
         self,
         *,
         actor: ActorContext,
         user: AppUser,
         theme: str | None,
         theme_mode: str | None,
+        density: str | None = None,
         request_id: str | None = None,
     ) -> AppUser:
-        before = {"theme": user.theme, "theme_mode": user.theme_mode}
+        before = {
+            "theme": user.theme,
+            "theme_mode": user.theme_mode,
+            "density": user.density,
+        }
         if theme is not None:
             if theme not in THEMES:
                 raise UnprocessableError("Unknown theme.")
@@ -560,13 +566,21 @@ class UserService:
             if theme_mode not in {"light", "dark"}:
                 raise UnprocessableError("theme_mode must be 'light' or 'dark'.")
             user.theme_mode = theme_mode
+        if density is not None:
+            if density not in DENSITIES:
+                raise UnprocessableError("density must be 'comfy' or 'compact'.")
+            user.density = density
         self._audit.record(
             actor=actor.login,
-            action="identity.theme_changed",
+            action="identity.display_preferences_changed",
             entity_type="app_user",
             entity_id=str(user.id),
             before=before,
-            after={"theme": user.theme, "theme_mode": user.theme_mode},
+            after={
+                "theme": user.theme,
+                "theme_mode": user.theme_mode,
+                "density": user.density,
+            },
             request_id=request_id,
         )
         self._session.commit()

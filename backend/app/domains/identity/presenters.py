@@ -71,6 +71,7 @@ def auth_user(
         location_scope=list(user.location_scope) if user.location_scope is not None else None,
         theme=user.theme,
         theme_mode=user.theme_mode,
+        density=user.density,
         break_glass=[active_break_glass_out(grant) for grant in access.break_glass_grants],
         reauthenticated_until=reauthenticated_until,
     )
@@ -91,6 +92,7 @@ def user_out(session: Session, settings: Settings, user: AppUser) -> UserOut:
         location_scope=user.location_scope,
         theme=user.theme,
         theme_mode=user.theme_mode,
+        density=user.density,
         roles=[role_summary(role) for role in roles],
         permissions=sorted(access.permissions),
         explicit_permissions=sorted(access.explicit_permissions),
