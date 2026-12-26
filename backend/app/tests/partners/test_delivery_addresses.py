@@ -209,7 +209,7 @@ def test_20261226_0062_gives_existing_customers_a_main_address(
     get_settings.cache_clear()
     engine = create_engine(test_database_url)
     try:
-        command.downgrade(config, "20261226_0053")
+        command.downgrade(config, "20261226_0054")
         with engine.begin() as connection:
             connection.execute(
                 text(

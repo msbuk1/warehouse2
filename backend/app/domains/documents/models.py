@@ -39,6 +39,7 @@ from app.models.base import Base, MasterDataMixin, TimestampMixin, master_data_t
 DOCUMENT_TYPES = (
     "purchase_order",
     "sales_order_acknowledgement",
+    "sales_invoice",
     "putaway_label",
     "package_label",
 )
