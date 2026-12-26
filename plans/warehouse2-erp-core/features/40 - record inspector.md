@@ -1,7 +1,15 @@
-# Feature 40 — Record Inspector
+# Feature 40 — Record Inspector and Field Catalogue
 
-**Status:** PROPOSED to the maintainer, 2026-12-26. Not started; no code. The
-number is provisional.
+**Status:** REWORKED 2026-12-26 after the maintainer's review (PR 16). Not
+started; no code. Number 40 confirmed.
+
+**Maintainer decisions (2026-12-26, pull request 16):**
+
+1. Queries keep reading reporting views, never the tables.
+2. Contact details stay out of the bulk reporting views.
+3. The page-edge tab is accepted: opt-in, and only for reporting users.
+4. Each record type declares its fields once. The reporting view and the
+   inspector are both built from that declaration.
 
 **Mock-up:** [the four main screens](../../../docs/02-reviews/images/feature-40-mock-up.png),
 in the feature 38 look, with sample data. There is also a
@@ -11,17 +19,21 @@ in the feature 38 look, with sample data. There is also a
 22 (query report writer), and 38 stage 1 (saved preferences, new look and User
 profile page).
 
-**Goal:** Let a reporting user open a small panel on any record, see every
-stored field and related record, and query or export that data without leaving
-the page.
+**Goal:** Describe each record type's fields in one place, and build two things
+from it: the reporting view used for queries and exports, and a small panel that
+shows a reporting user every permitted field of the record on the page.
 
 **Why:** Screens show the fields needed for the task, not everything stored.
 Checking a hidden value or writing a query today means leaving the record,
 opening Query Writer and finding the record's ID by hand. The idea comes from
 the Salesforce Inspector Reloaded browser extension.
 
-**Decision record:** none needed. ADR-0009 stands unchanged: user SQL still
-reads approved reporting views only, through the read-only database role.
+The views have a second problem: they are written by hand, so a field added to a
+screen can be missing from its view without anyone noticing.
+
+**Decision record:** an ADR for the field catalogue is written with slice 1 and
+takes the next free number. ADR-0009 stands unchanged: user SQL still reads
+approved reporting views only, through the read-only database role.
 
 **Rules:** QRY-01…QRY-09; X-13, X-14, X-16, X-19, X-23; UI-01 (feature 38)
 
@@ -34,14 +46,58 @@ reads approved reporting views only, through the read-only database role.
 - **INS-03:** The panel shows a record only if the user may open that record's
   own page. The Reporting role alone does not open any record.
 - **INS-04:** The panel is read-only. It cannot change a record.
-- **INS-05:** Bank details, sign-in data, secrets, sessions and audit records
-  are never shown. A record type appears only after it is added to an approved
-  list, and a new column on it stays hidden until someone has classified it.
+- **INS-05:** Every field of a declared record type has one sensitivity: Open,
+  Restricted or Hidden. A new column that nobody has declared fails the tests and
+  is never shown.
 - **INS-06:** Queries and exports from the panel use the Query Writer's
   validation, read-only role, limits, history and audit. There is no second way
   to run SQL.
+- **INS-07:** A generated reporting view holds the Open fields of its record type
+  and nothing else. It is created only by a reviewed migration; the running
+  application never changes a view.
 
 ## Requirements
+
+### Field catalogue
+
+- **One declaration per record type**, in code beside its model: the record's own
+  view permission and, for each field, its key, label, type, sensitivity,
+  permission and linked record type.
+- **Sensitivity** decides where a field appears:
+
+  | Sensitivity | Reporting view and export | Inspector |
+  |---|---|---|
+  | Open | Yes | Yes |
+  | Restricted | No | Only with the permission named on the field |
+  | Hidden | No | Named as "Hidden", with no value |
+
+- **Customers and suppliers:** email, phone and street address lines are
+  Restricted. Code, name, town, county, postcode, country, terms, credit and VAT
+  fields are Open.
+- **Bank details** are held in separate tables, which are not declared in v1. If
+  they ever are, they use `partners:banking:view` and the existing masked,
+  audited gate (X-16).
+- **Labels** are the built-in English text. Once feature 38 stage 2 lands, the
+  declaration holds the label key instead, so a renamed label changes in both
+  places (UI-04). View column names never change with a label (UI-06).
+- The catalogue describes fields. It does not draw or replace any data entry
+  screen.
+
+### Generated reporting views
+
+- A developer command builds the view from the declaration and writes it as an
+  Alembic migration, with the SQL written out in full. The migration is reviewed
+  and shipped like any other.
+- A linked record brings its code and name beside its ID (QRY-09).
+- **Drift check:** the tests fail when a model has an undeclared column, when a
+  record's API returns a field that is not declared, or when a view in the
+  database does not match its declaration.
+- **Saved queries are protected:** new columns are added at the end. Renaming or
+  removing one needs a migration written by hand.
+- **First three:** `reporting_customers`, `reporting_suppliers` and
+  `reporting_products`, one row per record.
+- **The 11 existing views stay hand-written.** They join several tables and hold
+  calculations at line level. The inspector links to them as they are.
 
 ### Turning it on
 
@@ -74,7 +130,7 @@ reads approved reporting views only, through the read-only database role.
 
 ### All data
 
-- Every permitted stored field of the record: field name, type and value,
+- Every permitted stored field of the record: label, field name, type and value,
   including empty fields and those not on the screen, such as IDs, source
   document and created and updated details.
 - A filter that searches field names and values, a choice to hide empty fields,
@@ -84,7 +140,8 @@ reads approved reporting views only, through the read-only database role.
 - **Related records:** each related type with its count, such as lines,
   shipments, invoices and returns for a sales order. Types the user may not view
   are left out, not shown as zero. Opening one lists its records in pages.
-- Fields left out for safety are named as "Hidden", without their values.
+- Fields the user may not see are named as "Hidden" or "No permission", without
+  their values.
 
 ### Query and export
 
@@ -109,33 +166,31 @@ reads approved reporting views only, through the read-only database role.
   now. If the reporting database login is not set up, the tab says so and All
   data still works.
 
-### Extra reporting views
+### Link from invoices to orders
 
-The 11 approved views cover transactions only. Add:
-
-- `reporting_customers`, `reporting_suppliers` and `reporting_products`, one row
-  per record, with codes and names beside each ID (QRY-09) and no bank details.
-- `sales_order_id`, `sales_order_number` and `shipment_id` on
-  `reporting_sales_invoice_lines`, so an invoice can be linked to its order.
+Add `sales_order_id`, `sales_order_number` and `shipment_id` to the hand-written
+`reporting_sales_invoice_lines`, so an invoice can be linked to its order.
 
 ## Technical Implementation Steps
 
-1. Add the confirmed INS rules to `docs/00-domain/ERP_DOMAIN_MODEL.md` and
-   feature 40 to `REQUIREMENTS.md`.
-2. Add a non-null `inspector_enabled` column to `app_user`, default false, in
+1. Add the confirmed INS rules to `docs/00-domain/ERP_DOMAIN_MODEL.md`, feature 40
+   to `REQUIREMENTS.md`, and the field catalogue ADR.
+2. Add the declaration types under `backend/app/domains/reporting/`, following
+   the `FieldDef` pattern in `backend/app/domains/documents/fields.py`. Declare
+   customers, suppliers and products.
+3. Add the view builder command, and the first generated migration. Take the
+   approved view list from the catalogue plus the 11 existing names, and update
+   `docs/reporting-views.md` and `docs/reporting-role.sql`. Existing
+   installations must run the role script again.
+4. Add a non-null `inspector_enabled` column to `app_user`, default false, in
    one reversible Alembic revision. Extend `PATCH /api/v1/auth/preferences` and
    the session response. Refuse to turn it on without `reports:query:view`.
    Audit the change with the other display preferences.
-3. Add a read-only inspector module under `backend/app/domains/reporting/` with
-   an explicit list of record types. Each entry holds the model, the record's
-   own view permission, its shown and hidden columns, its related types and its
-   matching reporting views.
-4. Add `GET /api/v1/inspector/{record_type}/{record_id}` and a paged
-   `GET /api/v1/inspector/{record_type}/{record_id}/related/{relation}`. Both
-   need `reports:query:view` and the record's own view permission, and apply
-   the same access checks as the record's own page.
-5. Add a test that fails when a listed model gains a column that is neither
-   shown nor hidden on the list.
+5. Add `GET /api/v1/inspector/{record_type}/{record_id}` and a paged
+   `GET /api/v1/inspector/{record_type}/{record_id}/related/{relation}`, both
+   read from the catalogue. Both need `reports:query:view` and the record's own
+   view permission, and apply the same access checks as the record's own page.
+   Restricted values are removed on the server, never in the browser.
 6. Add the switch to `frontend/src/features/profile/`. Add
    `frontend/src/features/inspector/` with the icon and panel, mounted once in
    `app-shell.tsx`. Find the current record from the route, so record screens
@@ -143,10 +198,8 @@ The 11 approved views cover transactions only. Add:
 7. Move the editor, results grid and export status out of
    `query-writer-page.tsx` so both places share them. Reuse the existing
    `/api/v1/reports/query` endpoints unchanged.
-8. Add the views in one reversible Alembic revision, append columns with
-   `CREATE OR REPLACE VIEW` to keep existing grants, and update
-   `APPROVED_VIEWS`, `docs/reporting-views.md` and `docs/reporting-role.sql`.
-   Existing installations must run the role script again.
+8. Append the invoice link columns with `CREATE OR REPLACE VIEW`, which keeps
+   existing grants, in one reversible Alembic revision.
 9. Add the edge tab, side panel and larger dialog to `DESIGN.md`.
 10. Add tests:
     - `test_INS_01_inspector_requires_reporting_permission`
@@ -157,22 +210,28 @@ The 11 approved views cover transactions only. Add:
     - `test_INS_03_record_view_permission_is_also_required`
     - `test_INS_03_related_types_without_permission_are_omitted`
     - `test_INS_04_inspector_has_no_write_endpoints`
+    - `test_INS_05_every_column_is_declared`
+    - `test_INS_05_every_api_field_is_declared`
+    - `test_INS_05_restricted_value_needs_the_named_permission`
     - `test_INS_05_hidden_fields_never_return_values`
-    - `test_INS_05_every_column_is_classified`
     - `test_INS_06_panel_query_is_validated_and_audited`
+    - `test_INS_07_generated_view_holds_only_open_fields`
+    - `test_INS_07_database_view_matches_declaration`
     - browser tests for the switch, the absent icon, the panel, the keyboard and
       unsaved edits, and the migration round trips.
 
 ## Build order
 
-1. The saved setting. No screen changes. After feature 38 slice 1 merges.
-2. The inspector endpoints, starting with sales orders, purchase orders, sales
-   invoices, customers, suppliers and products. No screen changes.
-3. The profile switch, icon, panel and All data tab. After feature 38 slice 3,
+1. The field catalogue, ADR and drift check for customers, suppliers and
+   products. No screen or database changes.
+2. The view builder and the three generated views, which Query Writer can use
+   straight away. No screen changes.
+3. The saved setting and the inspector endpoints. No screen changes.
+4. The profile switch, icon, panel and All data tab. After feature 38 slice 3,
    which brings the User profile page.
-4. The Query tab and export.
-5. The extra reporting views. No screen changes, so this can move earlier.
-6. The remaining record types, a few at a time.
+5. The Query tab and export.
+6. Sales orders, purchase orders and sales invoices, with the invoice link
+   columns; then the remaining record types, a few at a time.
 
 ## Acceptance Criteria
 
@@ -182,6 +241,12 @@ The 11 approved views cover transactions only. Add:
   without signing in again.
 - [ ] Turning it off removes the icon from every page.
 - [ ] Removing the Reporting role removes the switch and icon.
+- [ ] Adding a column to a declared model without declaring it fails the tests.
+- [ ] Each generated view holds exactly the Open fields of its record type, and
+  contact details appear in no generated view, query or export.
+- [ ] Contact details show in the panel only to users with the permission named
+  on the field.
+- [ ] The running application has no way to create or change a view.
 - [ ] On each supported record, All data shows every permitted field, including
   those not on the screen, and names the hidden ones.
 - [ ] A reporting user who cannot open a record's page cannot inspect it.
@@ -195,14 +260,20 @@ The 11 approved views cover transactions only. Add:
 
 ## Questions for the maintainer
 
-1. Is feature number 40 free?
-2. May the customer and supplier views include contact names, email addresses and
-   phone numbers? They are personal data, and every reporting user could export
-   them in bulk. This draft suggests leaving them out.
-3. Is a small tab on the page edge acceptable under the new design rules?
+1. Which permission should show contact details in the panel? The customer and
+   supplier pages already show them to anyone with `partners:customer:view` or
+   `partners:supplier:view`, so this draft uses those. A tighter one would hide
+   in the panel what the page shows.
+2. Location scope is not applied by the reporting views or Query Writer today:
+   `location_scope` is used only in identity and stock counts. A reporting user
+   limited to one location can query every location. Should that be fixed as its
+   own change? The three generated views hold no location data, so this feature
+   does not depend on it.
 
 ## Out of scope
 
-Editing from the panel, SQL against raw tables, data import, inspecting users,
-roles, sessions or company bank accounts, Excel or JSON export, scheduled
-queries, and a separate browser extension.
+Editing from the panel, drawing data entry screens from the catalogue, changing
+views from inside the application, rewriting the 11 existing views, SQL against
+raw tables, data import, inspecting users, roles, sessions or company bank
+accounts, Excel or JSON export, scheduled queries, and a separate browser
+extension.
