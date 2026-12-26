@@ -172,6 +172,7 @@ _SO_FIELDS: tuple[FieldDef, ...] = (
     _f("document_number", "Sales order number"),
     _f("order_date", "Order date", "date"),
     _f("required_date", "Required date", "date"),
+    _f("reference", "Reference"),
     _f("status_label", "Status"),
     _f("payment_term_code", "Payment term"),
     _f("acknowledged_by", "Acknowledged by"),
