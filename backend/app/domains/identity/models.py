@@ -31,8 +31,10 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, TimestampMixin
 
-THEMES = ("cobalt", "petrol")
+# COBALT and PETROL retire when the feature 38 themes reach the screens.
+THEMES = ("cobalt", "petrol", "standard", "colour-blind")
 THEME_MODES = ("light", "dark")
+DENSITIES = ("comfy", "compact")
 SESSION_STATES = ("PENDING_MFA", "ACTIVE", "REVOKED")
 APPROVAL_STATUSES = ("PENDING", "APPROVED", "REJECTED")
 APPROVAL_DOCUMENT_TYPES = (
@@ -44,6 +46,7 @@ APPROVAL_DOCUMENT_TYPES = (
 
 _THEME_SQL = ", ".join(f"'{value}'" for value in THEMES)
 _THEME_MODE_SQL = ", ".join(f"'{value}'" for value in THEME_MODES)
+_DENSITY_SQL = ", ".join(f"'{value}'" for value in DENSITIES)
 _SESSION_STATE_SQL = ", ".join(f"'{value}'" for value in SESSION_STATES)
 _APPROVAL_STATUS_SQL = ", ".join(f"'{value}'" for value in APPROVAL_STATUSES)
 _APPROVAL_DOCUMENT_TYPE_SQL = ", ".join(f"'{value}'" for value in APPROVAL_DOCUMENT_TYPES)
@@ -70,6 +73,7 @@ class AppUser(Base, TimestampMixin):
     location_scope: Mapped[list[str] | None] = mapped_column(JSONB, nullable=True)
     theme: Mapped[str | None] = mapped_column(String(20), nullable=True)
     theme_mode: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    density: Mapped[str | None] = mapped_column(String(10), nullable=True)
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     failed_password_attempts: Mapped[int] = mapped_column(
         Integer, nullable=False, default=0, server_default=text("0")
@@ -107,6 +111,10 @@ class AppUser(Base, TimestampMixin):
         CheckConstraint(
             f"theme_mode IS NULL OR theme_mode IN ({_THEME_MODE_SQL})",
             name="theme_mode_allowed",
+        ),
+        CheckConstraint(
+            f"density IS NULL OR density IN ({_DENSITY_SQL})",
+            name="density_allowed",
         ),
         Index("uq_app_user_login_lower", text("lower(login)"), unique=True),
         Index(

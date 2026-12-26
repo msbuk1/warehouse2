@@ -1,7 +1,8 @@
 # Feature 38 — Modern Interface, Themes and Custom Labels
 
-**Status:** ACCEPTED IN PRINCIPLE by the maintainer, 2026-12-26; not built on
-`main`. No code in this pull request. Stage 1 has been built as a working example on
+**Status:** ACCEPTED IN PRINCIPLE by the maintainer, 2026-12-26. Stage 1 is
+arriving in slices (see Delivery); slice 1, saved preferences, is built. All of
+stage 1 has been built as a working example on
 [`feature/modern-ui-and-labels`](https://github.com/peakej/warehouse2/tree/feature/modern-ui-and-labels).
 [Before and after](../../../docs/02-reviews/images/feature-38-before-after.png).
 
@@ -40,7 +41,7 @@ COBALT chart colours stay.
 
 | Stage | Delivers | State |
 |---|---|---|
-| 1. New look and personal settings | Themes, spacing, plain wording, user menu, User profile page | Working example on the fork |
+| 1. New look and personal settings | Themes, spacing, plain wording, user menu, User profile page | Slice 1 built; the rest is a working example on the fork |
 | 2. Custom labels | Label store, Labels screen, user language, every screen switched to labels | Not started |
 | 3. Translation files | XLIFF export and checked import | Not started |
 
@@ -107,11 +108,12 @@ COBALT chart colours stay.
 
 ## Technical Implementation Steps
 
-**Stage 1 (built on the fork, not merged)**
+**Stage 1**
 
-1. Add the nullable `density` column to `app_user` and move COBALT and PETROL to
-   `standard` in a migration; extend
-   `PATCH /api/v1/auth/preferences`.
+1. Slice 1: migration `20261226_0053` adds the nullable `density` column to
+   `app_user` and allows `standard` and `colour-blind` beside `cobalt` and
+   `petrol`; `PATCH /api/v1/auth/preferences` accepts them. Slice 2: a second
+   migration moves COBALT and PETROL to `standard`.
 2. Rebuild the tokens and component styles in `frontend/src/styles/globals.css`;
    apply the cookies before first paint in `index.html`.
 3. Convert the wording with `frontend/scripts/plain-wording.mjs`; show codes
