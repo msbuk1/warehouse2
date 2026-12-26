@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from logging.config import fileConfig
 
+import psycopg
 from alembic import context
-from sqlalchemy import create_engine, pool
+from sqlalchemy import create_engine, make_url, pool
 
 from app.core.config import get_settings
 from app.domains.catalog import models as catalog_models
@@ -94,13 +97,64 @@ def run_migrations_offline() -> None:
         context.run_migrations()
 
 
+# Advisory-lock key "W2MG" (0x57324D47), taken in the maintenance database
+# to serialise schema DDL across processes that share one PostgreSQL server.
+_MIGRATION_LOCK_KEY = 0x57324D47
+
+
+@contextmanager
+def _schema_migration_lock(dialect_url: str) -> Iterator[None]:
+    """Serialise one full-schema migration cycle cluster-wide.
+
+    PostgreSQL's default lock table (``max_locks_per_transaction`` = 64,
+    ~6.4k lock slots cluster-wide at default ``max_connections``) cannot
+    hold several concurrent ``downgrade base`` round trips: four
+    pytest-xdist workers cycling at session start failed with
+    ``psycopg.errors.OutOfMemory: out of shared memory`` while dropping
+    indexes (observed on the second local full run, 2026-12-26 — the
+    first run's two concurrent cycles survived, four did not). CI never
+    shows this because every runner gets a fresh server with empty
+    worker databases.
+
+    Every alembic entry point — the test ``platform_engine`` fixture,
+    the migration tests and the CLI — runs through this module, so
+    taking the lock here guarantees exactly one schema cycle at a time;
+    other processes wait instead of exhausting the lock table. The lock
+    lives in the maintenance database (``postgres``) on a dedicated
+    connection: advisory locks are scoped to the database that holds
+    them, so this never interacts with application advisory locks in the
+    target database, and a killed process releases it with its session.
+    The connection is closed in ``finally``, which releases the lock
+    even when the migration itself failed.
+    """
+    url = make_url(dialect_url)
+    connection = psycopg.connect(
+        host=url.host,
+        port=url.port,
+        user=url.username,
+        password=url.password,
+        dbname="postgres",
+        autocommit=True,
+    )
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT pg_advisory_lock(%s)", (_MIGRATION_LOCK_KEY,))
+        yield
+    finally:
+        try:
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT pg_advisory_unlock(%s)", (_MIGRATION_LOCK_KEY,))
+        finally:
+            connection.close()
+
+
 def run_migrations_online() -> None:
     """Run migrations against a live PostgreSQL connection."""
 
     settings = get_settings()
     connectable = create_engine(settings.database_dsn, poolclass=pool.NullPool)
 
-    with connectable.connect() as connection:
+    with _schema_migration_lock(settings.database_dsn), connectable.connect() as connection:
         context.configure(
             connection=connection,
             target_metadata=target_metadata,

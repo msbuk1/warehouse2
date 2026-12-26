@@ -1,9 +1,10 @@
 # Test suite speed and selection — design
 
-Status: design for review, 2026-12-25.
-Branch: `chore/test-suite-speed`. Task brief: agreed with Matt 2026-12-25
-(`~/warehouse2-task-test-suite.md`). Related: `PRE-V2-TEST-PLAN.md` §4
-(suite health, exit criterion "backend suite < 8 min").
+Status: approved by Matt 2026-12-25; implemented in this PR (evidence
+in the PR body). Branch: `chore/test-suite-speed`. Task brief: agreed
+with Matt 2026-12-25 (`~/warehouse2-task-test-suite.md`). Related:
+`PRE-V2-TEST-PLAN.md` §4 (suite health, exit criterion "backend suite
+< 8 min").
 
 ## 1. Problem
 
@@ -144,6 +145,28 @@ three consecutive green full parallel runs; timings per run.
 *plain* pytest runs still share `warehouse2_test`. Per-run unique
 database names are out of scope; the policy is "one full run at a time
 locally".
+
+**Schema-migration lock (implementation addendum, 2026-12-26).** The
+first evidence runs exposed a parallel hazard the design's scan missed:
+on the *second* consecutive local full run, all four workers open their
+worker databases with a full-schema `downgrade base` + `upgrade head`
+cycle, and four concurrent cycles exhaust PostgreSQL's cluster-wide
+lock table — `psycopg.errors.OutOfMemory: out of shared memory`
+(`HINT: You might need to increase "max_locks_per_transaction"`) while
+dropping indexes; 1,115 of 1,237 tests errored at fixture setup. The
+first run survived only because two of its four databases were
+still empty (upgrade-only). CI never shows this: every runner gets a
+fresh server where the worker databases are created empty once. Fix
+(root cause, no skips): `alembic/env.py` takes a PostgreSQL advisory
+lock (`0x57324D47`, "W2MG") on a dedicated connection to the
+maintenance database around every online migration cycle. Every alembic
+entry point — `platform_engine`, the migration tests and the CLI —
+runs through `env.py`, so exactly one schema cycle runs cluster-wide at
+a time; others wait instead of multiplying lock demand. Advisory locks
+are scoped to the database holding them, so the lock never interacts
+with application advisory locks in the target database, and a killed
+process releases it with its session. Cost: worker migrations
+serialise at session start (impact visible in the PR's run timings).
 
 ### 4.2 Affected-area selection
 
