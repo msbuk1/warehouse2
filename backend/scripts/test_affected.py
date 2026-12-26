@@ -173,6 +173,9 @@ def _collect_pytest_args(areas: set[str]) -> list[str]:
     if SHARED in areas:
         dir_args += [f"app/tests/{name}" for name in SHARED_DIRS]
         file_args += _glob(f"app/tests/**/{MIGRATION_GLOB}")
+        # The shared set always includes the top-level modules (design §4.2),
+        # not only when a changed path happens to map to TOPLEVEL.
+        file_args += _glob(f"app/tests/{TOPLEVEL_GLOB}")
     if INVARIANT in areas:
         file_args += INVARIANT_FILES
     # Deduplicate; a selected directory already collects the files inside it.
