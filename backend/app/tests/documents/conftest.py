@@ -1,7 +1,7 @@
 """Fixtures for the document-designer tests (feature 28).
 
 Mirrors the purchasing fixtures, plus a truncate/reseed step for the
-document-designer tables: the migration seeds (singleton profile + four
+document-designer tables: the migration seeds (singleton profile + five
 default templates) are re-inserted from ``fields.SEED_TEMPLATES`` after
 every truncate so each test starts from the migrated state.
 """
