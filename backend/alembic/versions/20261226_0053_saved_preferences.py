@@ -1,6 +1,6 @@
 """Save spacing and accept the feature 38 theme names (UI-01).
 
-Revision ID: 20261226_0060
+Revision ID: 20261226_0053
 Revises: 20261225_0052
 Create Date: 2026-12-26
 
@@ -17,7 +17,7 @@ import sqlalchemy as sa
 from alembic import op
 
 # revision identifiers, used by Alembic.
-revision: str = "20261226_0060"
+revision: str = "20261226_0053"
 down_revision: str | None = "20261225_0052"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None

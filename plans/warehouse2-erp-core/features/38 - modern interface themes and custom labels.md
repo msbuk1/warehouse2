@@ -110,7 +110,7 @@ COBALT chart colours stay.
 
 **Stage 1**
 
-1. Slice 1: migration `20261226_0060` adds the nullable `density` column to
+1. Slice 1: migration `20261226_0053` adds the nullable `density` column to
    `app_user` and allows `standard` and `colour-blind` beside `cobalt` and
    `petrol`; `PATCH /api/v1/auth/preferences` accepts them. Slice 2: a second
    migration moves COBALT and PETROL to `standard`.

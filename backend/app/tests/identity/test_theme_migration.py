@@ -1,4 +1,4 @@
-"""Theme migrations 0049-0051 and the saved preferences migration 0060."""
+"""Theme migrations 0049-0051 and the saved preferences migration 0053."""
 
 from __future__ import annotations
 
@@ -301,7 +301,7 @@ def test_20261220_0051_business_themes_migration_and_downgrade(
             get_settings.cache_clear()
 
 
-def test_UI_01_20261226_0060_saved_preferences_migration_and_downgrade(
+def test_UI_01_20261226_0053_saved_preferences_migration_and_downgrade(
     test_database_url: str, platform_engine: Engine
 ) -> None:
     from alembic import command
@@ -336,7 +336,7 @@ def test_UI_01_20261226_0060_saved_preferences_migration_and_downgrade(
             for login, (theme, mode) in existing.items():
                 connection.execute(insert_user, {"login": login, "theme": theme, "mode": mode})
 
-        command.upgrade(config, "20261226_0060")
+        command.upgrade(config, "20261226_0053")
         assert saved() == existing
         with engine.begin() as connection:
             assert set(connection.scalars(text("SELECT density FROM app_user"))) == {None}
