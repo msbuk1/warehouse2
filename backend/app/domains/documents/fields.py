@@ -371,6 +371,31 @@ def validate_layout(document_type: str, layout: dict[str, Any]) -> list[dict[str
                 f"{field_def.key!r} (allowed: {allowed})",
             )
 
+    def check_visible_when(base: str, block: dict[str, Any]) -> None:
+        """DOC-25: the pick-list rule must name a header/page catalogue field.
+
+        Structural shape (op literal, value length) is Pydantic's job; only the
+        catalogue scope and the op/value pairing are semantic, so they are
+        reported with the dotted layout path like every other check here.
+        """
+        rule = block.get("visible_when")
+        if not isinstance(rule, dict):
+            return
+        key = rule.get("field")
+        field_def = catalogue.get(str(key))
+        if field_def is None:
+            err(f"{base}.visible_when.field", f"unknown field {key!r} for {document_type}")
+        elif field_def.scope not in ("header", "page"):
+            err(
+                f"{base}.visible_when.field",
+                f"field {key!r} is a {field_def.scope} field and cannot drive visibility "
+                "(header/page fields only)",
+            )
+        op = rule.get("op")
+        value = rule.get("value")
+        if op in ("equals", "not_equals") and (value is None or value == ""):
+            err(f"{base}.visible_when.value", f"value is required for op {op!r}")
+
     def check_block(section: str, block: dict[str, Any], base: str, *, inside_column: bool) -> None:
         block_type = block.get("type")
         if inside_column and block_type in ("column", "page_break"):
@@ -378,6 +403,7 @@ def validate_layout(document_type: str, layout: dict[str, Any]) -> list[dict[str
             return
         if section in PAGE_SECTIONS and block_type in ("table", "totals", "page_break"):
             err(base, f"{block_type} blocks are not allowed in {section} (simple blocks only)")
+        check_visible_when(base, block)
         if block_type == "column":
             for inner_index, inner in enumerate(block.get("blocks", []) or []):
                 if isinstance(inner, dict):
@@ -396,16 +422,16 @@ def validate_layout(document_type: str, layout: dict[str, Any]) -> list[dict[str
                 )
             else:
                 check_format(f"{base}.format", field_def, block.get("format"))
-        elif block_type == "barcode":
+        elif block_type in ("barcode", "qr"):
             key = block.get("field")
             field_def = catalogue.get(str(key))
+            what = "barcode" if block_type == "barcode" else "QR code"
             if field_def is None:
                 err(f"{base}.field", f"unknown field {key!r} for {document_type}")
             elif field_def.kind != "text" or not field_def.barcode_capable:
                 err(
                     f"{base}.field",
-                    f"field {key!r} cannot be used as a barcode "
-                    "(text, barcode-capable fields only)",
+                    f"field {key!r} cannot be used as a {what} (text, barcode-capable fields only)",
                 )
         elif block_type == "table":
             source = block.get("source")

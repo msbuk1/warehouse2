@@ -1336,3 +1336,335 @@ def test_DOC_24_column_layout_pdf_renders(admin_client: TestClient) -> None:
     )
     assert response.status_code == 200, response.text
     assert response.content.startswith(b"%PDF")
+
+
+# ---------------------------------------------------------------------------
+# DOC-25 conditional visibility (slice 4 pick-list rules)
+# ---------------------------------------------------------------------------
+
+
+def _text_with_rule(text: str, rule: dict[str, Any]) -> dict[str, Any]:
+    return {"type": "text", "text": text, "width_pct": 100, "visible_when": rule}
+
+
+def _resolved_texts(resolved: dict[str, Any], section: str) -> dict[str, dict[str, Any]]:
+    return {
+        block["text"]: block
+        for block in resolved["sections"][section]
+        if block.get("kind") == "text"
+    }
+
+
+def test_DOC_25_visible_when_ops_evaluate_against_sample_data(
+    admin_client: TestClient,
+) -> None:
+    template = default_template(admin_client, "purchase_order")
+    layout = copy.deepcopy(template["layout"])
+    layout["sections"]["document_header"].extend(
+        [
+            _text_with_rule("A-is-set", {"field": "supplier_name", "op": "is_set"}),
+            _text_with_rule("B-is-set-empty", {"field": "company_name", "op": "is_set"}),
+            _text_with_rule("C-not-set-empty", {"field": "company_name", "op": "is_not_set"}),
+            _text_with_rule(
+                "D-equals-ok",
+                {"field": "document_number", "op": "equals", "value": "PO-20261211-042"},
+            ),
+            _text_with_rule(
+                "E-equals-bad",
+                {"field": "document_number", "op": "equals", "value": "PO-WRONG"},
+            ),
+            _text_with_rule(
+                "F-not-equals", {"field": "reference", "op": "not_equals", "value": "NOPE"}
+            ),
+        ]
+    )
+    response = admin_client.post(
+        f"/api/v1/documents/templates/{template['id']}/resolve-preview",
+        json={"layout": layout},
+    )
+    assert response.status_code == 200, response.text
+    texts = _resolved_texts(response.json(), "document_header")
+
+    # Visible blocks carry no key at all (wire stays byte-identical by default).
+    assert "visible" not in texts["A-is-set"]
+    assert texts["B-is-set-empty"].get("visible") is False
+    assert "visible" not in texts["C-not-set-empty"]
+    assert "visible" not in texts["D-equals-ok"]
+    assert texts["E-equals-bad"].get("visible") is False
+    assert "visible" not in texts["F-not-equals"]
+
+
+def test_DOC_25_visible_when_validation_rejects_field_scope_and_missing_value(
+    admin_client: TestClient,
+) -> None:
+    template = default_template(admin_client, "purchase_order")
+    url = f"/api/v1/documents/templates/{template['id']}/resolve-preview"
+
+    unknown = copy.deepcopy(template["layout"])
+    unknown["sections"]["document_header"].append(
+        _text_with_rule("x", {"field": "nope_field", "op": "is_set"})
+    )
+    response = admin_client.post(url, json={"layout": unknown})
+    assert response.status_code == 422, response.text
+    errors = response.json()["error"]["details"]["errors"]
+    assert any(
+        "visible_when.field" in entry["path"] and "nope_field" in entry["message"]
+        for entry in errors
+    ), errors
+
+    # field_map holds header/page/totals scopes: a totals key is known but
+    # out of scope for a visibility rule (lines/charges keys report unknown,
+    # same as field blocks do today).
+    wrong_scope = copy.deepcopy(template["layout"])
+    wrong_scope["sections"]["document_header"].append(
+        _text_with_rule("y", {"field": "grand_total", "op": "is_set"})
+    )
+    response2 = admin_client.post(url, json={"layout": wrong_scope})
+    assert response2.status_code == 422, response2.text
+    errors2 = response2.json()["error"]["details"]["errors"]
+    assert any(
+        "visible_when.field" in entry["path"] and "cannot drive visibility" in entry["message"]
+        for entry in errors2
+    ), errors2
+
+    missing_value = copy.deepcopy(template["layout"])
+    missing_value["sections"]["document_header"].append(
+        _text_with_rule("z", {"field": "supplier_name", "op": "equals", "value": ""})
+    )
+    response3 = admin_client.post(url, json={"layout": missing_value})
+    assert response3.status_code == 422, response3.text
+    errors3 = response3.json()["error"]["details"]["errors"]
+    assert any(
+        "visible_when.value" in entry["path"] and "value is required" in entry["message"]
+        for entry in errors3
+    ), errors3
+
+
+def test_DOC_25_visible_when_hidden_block_omitted_from_resolved_and_pdf(
+    admin_client: TestClient,
+) -> None:
+    w = world(admin_client)
+    po = standard_po(admin_client, w)
+    layout = seeded_layout(admin_client, "purchase_order")
+    layout["sections"]["document_header"].extend(
+        [
+            _text_with_rule(
+                "HIDDEN MARKER",
+                {"field": "document_number", "op": "equals", "value": "PO-WRONG"},
+            ),
+            {"type": "text", "text": "VISIBLE MARKER", "width_pct": 100},
+        ]
+    )
+    custom = create_template_ok(admin_client, "purchase_order", "Visibility PO", layout=layout)
+
+    data_response = admin_client.get(
+        f"/api/v1/documents/purchase-orders/{po['id']}/document-data",
+        params={"template_id": custom["id"]},
+    )
+    assert data_response.status_code == 200, data_response.text
+    resolved = data_response.json()
+    texts = _resolved_texts(resolved, "document_header")
+    assert texts["HIDDEN MARKER"].get("visible") is False
+    assert "visible" not in texts["VISIBLE MARKER"]
+
+    pdf_response = admin_client.post(
+        f"/api/v1/documents/purchase-orders/{po['id']}/document.pdf",
+        json={"template_id": custom["id"]},
+    )
+    assert pdf_response.status_code == 200, pdf_response.text
+    content = _pdf_content_stream(pdf_response.content)
+    assert b"HIDDEN MARKER" not in content
+    assert b"VISIBLE MARKER" in content
+
+
+def test_DOC_25_visible_when_column_hides_subtree(admin_client: TestClient) -> None:
+    template = default_template(admin_client, "purchase_order")
+    layout = copy.deepcopy(template["layout"])
+    layout["sections"]["pre_grid"] = [
+        {
+            "type": "column",
+            "width_pct": 50,
+            "visible_when": {"field": "company_name", "op": "is_set"},
+            "blocks": [
+                {"type": "text", "text": "COLUMN CHILD", "width_pct": 100},
+            ],
+        },
+        {"type": "text", "text": "STANDALONE", "width_pct": 50},
+    ]
+    response = admin_client.post(
+        f"/api/v1/documents/templates/{template['id']}/resolve-preview",
+        json={"layout": layout},
+    )
+    assert response.status_code == 200, response.text
+    resolved = response.json()
+    column = next(b for b in resolved["sections"]["pre_grid"] if b.get("kind") == "column")
+    assert column.get("visible") is False
+    # The child resolves normally; the whole subtree is dropped by the renderers.
+    assert column["blocks"][0]["text"] == "COLUMN CHILD"
+    assert "visible" not in column["blocks"][0]
+    standalone = next(b for b in resolved["sections"]["pre_grid"] if b.get("kind") == "text")
+    assert standalone["text"] == "STANDALONE"
+
+
+# ---------------------------------------------------------------------------
+# Colour (Matt's 2026-12-26 amendment) + slice 4 block types (QR, rule)
+# ---------------------------------------------------------------------------
+
+
+def _pdf_content_stream(pdf: bytes) -> bytes:
+    """Decode every PDF content stream (ASCII85+Flate) to raw operators."""
+    import base64
+    import re
+    import zlib
+
+    blob = b""
+    for match in re.findall(rb"stream\r?\n(.*?)endstream", pdf, re.S):
+        payload = match.strip(b"\r\n")
+        try:
+            blob += zlib.decompress(base64.a85decode(payload, adobe=True))
+        except Exception:
+            try:
+                blob += zlib.decompress(payload)
+            except Exception:
+                blob += payload
+    return blob
+
+
+def test_colour_schema_pattern_default_and_legacy_layouts(admin_client: TestClient) -> None:
+    layout = seeded_layout(admin_client, "purchase_order")
+    coloured = layout["sections"]["document_header"][0]
+    coloured["colour"] = "#FF0000"
+    ok = create_template(admin_client, "purchase_order", "Colour OK", layout=layout)
+    assert ok.status_code == 201, ok.text
+
+    bad = seeded_layout(admin_client, "purchase_order")
+    bad["sections"]["document_header"][0]["colour"] = "red"
+    rejected = create_template(admin_client, "purchase_order", "Colour Bad", layout=bad)
+    assert rejected.status_code == 422, rejected.text
+    assert "colour" in rejected.text
+
+    # Legacy layouts (no colour / visible_when keys anywhere) still validate.
+    legacy = create_template(
+        admin_client,
+        "purchase_order",
+        "Legacy No Colour",
+        layout=seeded_layout(admin_client, "purchase_order"),
+    )
+    assert legacy.status_code == 201, legacy.text
+
+
+def test_colour_emitted_only_when_non_default(admin_client: TestClient) -> None:
+    template = default_template(admin_client, "purchase_order")
+    layout = copy.deepcopy(template["layout"])
+    layout["sections"]["document_header"].extend(
+        [
+            {"type": "text", "text": "RED", "width_pct": 50, "colour": "#ff0000"},
+            {"type": "text", "text": "BLACK", "width_pct": 50, "colour": "#000000"},
+            {"type": "text", "text": "LEGACY", "width_pct": 100},
+        ]
+    )
+    response = admin_client.post(
+        f"/api/v1/documents/templates/{template['id']}/resolve-preview",
+        json={"layout": layout},
+    )
+    assert response.status_code == 200, response.text
+    texts = _resolved_texts(response.json(), "document_header")
+    assert texts["RED"]["colour"] == "#ff0000"
+    assert "colour" not in texts["BLACK"]
+    assert "colour" not in texts["LEGACY"]
+
+    # Unmodified seeded templates resolve with no slice-4 keys at all.
+    for document_type in DOC_TYPES:
+        seeded = seeded_layout(admin_client, document_type)
+        plain = admin_client.post(
+            f"/api/v1/documents/templates/{default_template(admin_client, document_type)['id']}"
+            "/resolve-preview",
+            json={"layout": seeded},
+        )
+        assert plain.status_code == 200, plain.text
+        dump = plain.text
+        assert '"colour"' not in dump, document_type
+        assert '"visible"' not in dump, document_type
+
+
+def test_colour_pdf_content_stream_golden(admin_client: TestClient) -> None:
+    w = world(admin_client)
+    po = standard_po(admin_client, w)
+    layout = seeded_layout(admin_client, "purchase_order")
+    layout["sections"]["document_header"].append(
+        {"type": "text", "text": "GOLDEN RED", "width_pct": 100, "colour": "#ff0000"}
+    )
+    red_template = create_template_ok(
+        admin_client, "purchase_order", "Golden Red PO", layout=layout
+    )
+    red_pdf = admin_client.post(
+        f"/api/v1/documents/purchase-orders/{po['id']}/document.pdf",
+        json={"template_id": red_template["id"]},
+    )
+    assert red_pdf.status_code == 200, red_pdf.text
+    red_content = _pdf_content_stream(red_pdf.content)
+    assert b"GOLDEN RED" in red_content
+    # #ff0000 -> 1 0 0 rg fill operator, the exact cross-renderer contract.
+    assert b"1 0 0 rg" in red_content
+
+    black_template = create_template_ok(
+        admin_client,
+        "purchase_order",
+        "Golden Black PO",
+        layout=seeded_layout(admin_client, "purchase_order"),
+    )
+    black_pdf = admin_client.post(
+        f"/api/v1/documents/purchase-orders/{po['id']}/document.pdf",
+        json={"template_id": black_template["id"]},
+    )
+    assert black_pdf.status_code == 200, black_pdf.text
+    black_content = _pdf_content_stream(black_pdf.content)
+    assert b"1 0 0 rg" not in black_content
+
+
+def test_qr_and_rule_blocks_validate_resolve_and_render(admin_client: TestClient) -> None:
+    from app.domains.documents.render_pdf import render_pdf
+    from app.domains.documents.services import _qr_matrix
+
+    # QR needs a barcode-capable text field; location_code exists on labels.
+    layout = seeded_layout(admin_client, "putaway_label")
+    layout["sections"]["document_header"] = [
+        {"type": "qr", "field": "location_code", "width_pct": 40},
+        {"type": "rule", "width_pct": 100, "colour": "#0000ff"},
+    ]
+    created = create_template(admin_client, "putaway_label", "QR Rule Label", layout=layout)
+    assert created.status_code == 201, created.text
+
+    template = default_template(admin_client, "putaway_label")
+    response = admin_client.post(
+        f"/api/v1/documents/templates/{template['id']}/resolve-preview",
+        json={"layout": layout},
+    )
+    assert response.status_code == 200, response.text
+    resolved = response.json()
+    qr_block = next(b for b in resolved["sections"]["document_header"] if b.get("kind") == "qr")
+    assert qr_block["value"]
+    assert qr_block["matrix"] and all(
+        set(row) <= {"0", "1"} and len(row) == len(qr_block["matrix"][0])
+        for row in qr_block["matrix"]
+    )
+    rule_block = next(b for b in resolved["sections"]["document_header"] if b.get("kind") == "rule")
+    assert rule_block["colour"] == "#0000ff"
+    assert rule_block["width_pct"] == 100
+
+    # Both renderers draw from the same matrix: PDF emits QR module rects and
+    # the blue rule stroke.
+    content = _pdf_content_stream(render_pdf(resolved, None))
+    assert b" re" in content  # QR modules are filled rectangles
+    assert b"0 0 1 RG" in content  # rule stroke colour
+
+    # Empty payloads encode to an empty matrix (renderers draw nothing).
+    assert _qr_matrix("") == []
+    assert len(_qr_matrix("LOC-001")) == len(_qr_matrix("LOC-001")[0])
+
+    # A QR on a non-barcode-capable field (a date) is rejected at save time.
+    bad = seeded_layout(admin_client, "purchase_order")
+    bad["sections"]["document_header"] = [{"type": "qr", "field": "order_date", "width_pct": 40}]
+    rejected = create_template(admin_client, "purchase_order", "QR Bad Field", layout=bad)
+    assert rejected.status_code == 422, rejected.text
+    assert "cannot be used as a QR code" in rejected.text

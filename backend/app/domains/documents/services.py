@@ -14,6 +14,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Any, BinaryIO
 
+from reportlab.graphics.barcode.qr import qrencoder
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
@@ -25,7 +26,7 @@ from app.domains.documents.models import (
     DocumentTemplate,
 )
 from app.domains.documents.render_pdf import render_pdf
-from app.domains.documents.schemas import TemplateLayout
+from app.domains.documents.schemas import DEFAULT_COLOUR, TemplateLayout
 from app.domains.identity.context import ActorContext
 from app.domains.partners.models import Customer, PaymentTerm, Supplier
 from app.domains.platform.attachments.service import AttachmentService
@@ -73,7 +74,7 @@ def _mm(value: Decimal) -> str:
 
 
 def _font_dict(block: Any) -> dict[str, Any]:
-    return {
+    resolved = {
         "font_family": block.font_family,
         "size_pt": block.size_pt,
         "bold": block.bold,
@@ -81,6 +82,47 @@ def _font_dict(block: Any) -> dict[str, Any]:
         "align": block.align,
         "width_pct": block.width_pct,
     }
+    colour = str(getattr(block, "colour", DEFAULT_COLOUR))
+    if colour.lower() != DEFAULT_COLOUR:
+        # Slice 4 (colour amendment): emitted only when non-default so an
+        # unchanged template resolves byte-for-byte as before.
+        resolved["colour"] = colour
+    return resolved
+
+
+def _qr_matrix(value: str) -> list[str]:
+    """Encode ``value`` as a QR module matrix ("0"/"1" rows, EC level L).
+
+    Computed once at resolve time so the browser and ReportLab draw the
+    identical matrix — there is no second encoder anywhere. Empty or
+    unencodable payloads yield an empty matrix (renderers show/draw nothing).
+    """
+    if not value:
+        return []
+    try:
+        qr_code = qrencoder.QRCode(None, qrencoder.QRErrorCorrectLevel.L)
+        qr_code.addData(value)
+        qr_code.make()
+        return ["".join("1" if cell else "0" for cell in row) for row in qr_code.modules]
+    except Exception:
+        return []
+
+
+def _block_visible(block: Any, flat: dict[str, Any]) -> bool:
+    """DOC-25: evaluate a block's pick-list visibility rule against flat data."""
+    rule = getattr(block, "visible_when", None)
+    if rule is None:
+        return True
+    raw = flat.get(rule.field)
+    if rule.op == "is_set":
+        return raw is not None and raw != ""
+    if rule.op == "is_not_set":
+        return raw is None or raw == ""
+    text = "" if raw is None else str(raw)
+    value = "" if rule.value is None else rule.value
+    if rule.op == "equals":
+        return text == value
+    return text != value
 
 
 def _position_of(block: Any) -> str:
@@ -827,6 +869,25 @@ class DocumentDesignService:
         flat: dict[str, Any],
         header_map: dict[str, Any],
     ) -> dict[str, Any]:
+        """Resolve one block, then attach DOC-25 visibility (only when hidden).
+
+        The array position is never changed (resolve keeps the 1:1 path ->
+        index identity the canvas selection mapping relies on); a failing rule
+        only adds ``visible: false`` for the renderers to act on.
+        """
+        resolved = self._resolve_block_inner(document_type, block, data, flat, header_map)
+        if not _block_visible(block, flat):
+            resolved["visible"] = False
+        return resolved
+
+    def _resolve_block_inner(
+        self,
+        document_type: str,
+        block: Any,
+        data: dict[str, Any],
+        flat: dict[str, Any],
+        header_map: dict[str, Any],
+    ) -> dict[str, Any]:
         kind = block.type
         if kind == "column":
             return {
@@ -949,6 +1010,7 @@ class DocumentDesignService:
                 "bold": block.bold,
                 "italic": block.italic,
                 "align": block.align,
+                **({"colour": block.colour} if str(block.colour).lower() != DEFAULT_COLOUR else {}),
                 "rows": rows_out_totals,
             }
         if kind == "barcode":
@@ -961,6 +1023,26 @@ class DocumentDesignService:
                 "position": _position_of(block),
                 **_font_dict(block),
             }
+        if kind == "qr":
+            raw = flat.get(block.field)
+            value = "" if raw is None else str(raw)
+            return {
+                "kind": "qr",
+                "field": block.field,
+                "value": value,
+                "matrix": _qr_matrix(value),
+                "position": _position_of(block),
+                "width_pct": block.width_pct,
+            }
+        if kind == "rule":
+            resolved_rule: dict[str, Any] = {
+                "kind": "rule",
+                "width_pct": block.width_pct,
+                "position": _position_of(block),
+            }
+            if str(block.colour).lower() != DEFAULT_COLOUR:
+                resolved_rule["colour"] = block.colour
+            return resolved_rule
         if kind == "spacer":
             return {
                 "kind": "spacer",
