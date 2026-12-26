@@ -192,7 +192,7 @@ def test_X_13_delivery_address_changes_need_customer_edit(
     assert denied.status_code == 403
 
 
-def test_20261226_0062_gives_existing_customers_a_main_address(
+def test_20261226_0055_gives_existing_customers_a_main_address(
     test_database_url: str, platform_engine: Engine
 ) -> None:
     from alembic import command

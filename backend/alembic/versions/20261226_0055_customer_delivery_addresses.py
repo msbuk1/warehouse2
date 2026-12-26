@@ -1,6 +1,6 @@
 """Feature 39 slice 1: saved customer delivery addresses (X-33, CDA-02, CDA-03).
 
-Revision ID: 20261226_0062
+Revision ID: 20261226_0055
 Revises: 20261226_0054
 Create Date: 2026-12-26
 
@@ -17,7 +17,7 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
-revision: str = "20261226_0062"
+revision: str = "20261226_0055"
 down_revision: str | None = "20261226_0054"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
