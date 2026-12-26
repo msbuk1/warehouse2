@@ -65,6 +65,7 @@ router = APIRouter(prefix="/documents", tags=["documents"])
 
 _DESIGN = "documents:design:edit"
 _PO_VIEW = "purchasing:order:view"
+_SO_VIEW = "sales:order:view"
 _LOCATION_VIEW = "warehouse:location:view"
 _SHIPMENT_VIEW = "sales:shipment:view"
 _ACTIVE_PICKER_SCOPES = (
@@ -641,6 +642,35 @@ def generate_po_pdf(
     template_id = payload.template_id if payload is not None else None
     pdf_bytes, order, _template = _service(request, session).generate_po_pdf(
         actor, po_id, template_id=template_id, request_id=request_id(request)
+    )
+    session.commit()
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{order.document_number}.pdf"'},
+    )
+
+
+# -- sales orders ----------------------------------------------------------------------
+
+
+@router.post(
+    "/sales-orders/{order_id}/acknowledgement.pdf",
+    summary="Generate a sales order acknowledgement PDF",
+)
+def generate_sales_order_acknowledgement_pdf(
+    order_id: uuid.UUID,
+    request: Request,
+    session: Annotated[Session, Depends(get_db)],
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
+    _permission: Annotated[PermissionScope, Depends(require_permission(_SO_VIEW))],
+    payload: Annotated[GeneratePdfRequest | None, Body()] = None,
+) -> Response:
+    template_id = payload.template_id if payload is not None else None
+    pdf_bytes, order, _template = _service(
+        request, session
+    ).generate_sales_order_acknowledgement_pdf(
+        actor, order_id, template_id=template_id, request_id=request_id(request)
     )
     session.commit()
     return Response(

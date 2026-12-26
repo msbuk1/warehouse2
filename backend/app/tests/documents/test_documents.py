@@ -2,7 +2,7 @@
 
 Covers the singleton profile and logo, template defaults/validation, seeded
 defaults, single-formatter render data, stored purchase-order PDFs,
-inactive/wrong-type rejection, download-only putaway PDFs, sample-only
+inactive/wrong-type rejection, download-only putaway PDFs, sample
 previews, permissions, no-DELETE, and the party-override connection model
 (explicit → party default → global default).
 """
@@ -559,23 +559,25 @@ def test_DOC_09_putaway_label_pdf_download_not_stored(
 
 
 # ---------------------------------------------------------------------------
-# DOC-10 sample-only previews
+# DOC-10 sample previews
 # ---------------------------------------------------------------------------
 
 
-def test_DOC_10_so_ack_and_package_sample_preview_only(admin_client: TestClient) -> None:
+def test_DOC_10_so_ack_and_package_sample_previews(admin_client: TestClient) -> None:
     so_default = default_template(admin_client, "sales_order_acknowledgement")
     sample = admin_client.get(f"/api/v1/documents/templates/{so_default['id']}/preview-data")
     assert sample.status_code == 200, sample.text
     assert sample.json()["sample"] is True
     assert find_blocks(sample.json(), "grid", "table")[0]["rows"]
 
+    # The real assemblers are wired, so an unknown record id is a plain 404
+    # (sample previews above still work with no record).
     real_so = admin_client.get(
         f"/api/v1/documents/templates/{so_default['id']}/preview-data",
         params={"record_id": str(uuid.uuid4())},
     )
-    assert real_so.status_code == 422, real_so.text
-    assert "feature 15" in real_so.text
+    assert real_so.status_code == 404, real_so.text
+    assert "Sales order not found" in real_so.text
 
     package_default = default_template(admin_client, "package_label")
     package_sample = admin_client.get(
@@ -584,8 +586,6 @@ def test_DOC_10_so_ack_and_package_sample_preview_only(admin_client: TestClient)
     assert package_sample.status_code == 200, package_sample.text
     assert package_sample.json()["sample"] is True
 
-    # Feature 16 wired the real package assembler: an unknown package id is
-    # now a plain 404 (sample preview above still works with no record).
     real_package = admin_client.get(
         f"/api/v1/documents/templates/{package_default['id']}/preview-data",
         params={"record_id": str(uuid.uuid4())},
