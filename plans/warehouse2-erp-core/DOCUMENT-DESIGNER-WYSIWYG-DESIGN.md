@@ -317,7 +317,10 @@ slice-2 PR disclosure rather than silently invented or silently dropped.
   6. PREVIEW tab / print page emit no `data-block-path` (interaction layer
      absent outside the canvas);
   7. stale-snapshot guard: with `resolve-preview` delayed, a draft edit
-     followed by a click on the old position does not select a wrong block.
+     followed by a click on the old position does not select a wrong block;
+  8. a second draft edit issued while the first resolve is still in flight
+     is fetched after it settles and the canvas lands on the latest draft
+     (regression guard for the stable-key `fetchQuery` in-flight reuse).
 - **Screenshots** from a local Playwright run against the mocked API, under
   `docs/02-reviews/designer-wysiwyg-slice2/` (canvas with a selected element +
   inspector populated, structure↔document sync).

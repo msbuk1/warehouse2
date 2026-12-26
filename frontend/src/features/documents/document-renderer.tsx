@@ -4,6 +4,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type MouseEvent,
 } from "react";
 import JsBarcode from "jsbarcode";
 
@@ -67,24 +68,36 @@ function soloMarginLeft(block: ResolvedBlock): string | undefined {
   return undefined;
 }
 
+interface IndexedResolvedBlock {
+  block: ResolvedBlock;
+  /** Position in the section/column array (renderer identity path segment). */
+  index: number;
+}
+
 /**
  * Group consecutive blocks while cumulative width stays at or under 100%.
  * A block with position center/right is isolated in its own row (break
  * before and after); position places the block in its row, while `align`
- * aligns content inside it.
+ * aligns content inside it. Each entry keeps its original array index so the
+ * interaction layer can map a rendered block back to its layout path.
  */
-function groupBlocks(blocks: ResolvedBlock[]): ResolvedBlock[][] {
-  const rows: ResolvedBlock[][] = [];
-  let current: ResolvedBlock[] = [];
+function groupBlocks(blocks: ResolvedBlock[]): IndexedResolvedBlock[][] {
+  const rows: IndexedResolvedBlock[][] = [];
+  let current: IndexedResolvedBlock[] = [];
   let used = 0;
-  for (const block of blocks) {
+  for (let index = 0; index < blocks.length; index += 1) {
+    const block = blocks[index];
+    if (!block) {
+      continue;
+    }
+    const entry = { block, index };
     if (block.kind === "page_break") {
       if (current.length > 0) {
         rows.push(current);
         current = [];
         used = 0;
       }
-      rows.push([block]);
+      rows.push([entry]);
       continue;
     }
     if (isIsolatedPosition(block)) {
@@ -93,7 +106,7 @@ function groupBlocks(blocks: ResolvedBlock[]): ResolvedBlock[][] {
         current = [];
         used = 0;
       }
-      rows.push([block]);
+      rows.push([entry]);
       continue;
     }
     const width = blockWidth(block);
@@ -102,13 +115,46 @@ function groupBlocks(blocks: ResolvedBlock[]): ResolvedBlock[][] {
       current = [];
       used = 0;
     }
-    current.push(block);
+    current.push(entry);
     used += width;
   }
   if (current.length > 0) {
     rows.push(current);
   }
   return rows;
+}
+
+/**
+ * Slice 2 interaction layer (DOCUMENT canvas only). Absent -> wrapper divs
+ * render byte-for-byte identical markup to slice 1 (no data-block-path, no
+ * handlers, no extra class), so print and PREVIEW stay untouched.
+ */
+export interface DocumentInteraction {
+  selectedPath?: string | null;
+  onBlockClick: (path: string) => void;
+}
+
+interface InteractionAttributes {
+  "data-block-path"?: string;
+  className?: string;
+  onClick?: (event: MouseEvent<HTMLDivElement>) => void;
+}
+
+function interactionAttributes(
+  interaction: DocumentInteraction | undefined,
+  path: string | undefined,
+): InteractionAttributes {
+  if (!interaction || !path) {
+    return {};
+  }
+  return {
+    "data-block-path": path,
+    className: interaction.selectedPath === path ? "is-selected" : undefined,
+    onClick: (event) => {
+      event.stopPropagation();
+      interaction.onBlockClick(path);
+    },
+  };
 }
 
 function BarcodeBlockView({ block }: { block: Extract<ResolvedBlock, { kind: "barcode" }> }) {
@@ -150,9 +196,13 @@ function BarcodeBlockView({ block }: { block: Extract<ResolvedBlock, { kind: "ba
 function BlockView({
   block,
   mode,
+  interaction,
+  blockPath,
 }: {
   block: ResolvedBlock;
   mode: "print" | "preview";
+  interaction?: DocumentInteraction;
+  blockPath?: string;
 }) {
   switch (block.kind) {
     case "column":
@@ -176,20 +226,25 @@ function BlockView({
                 width: "100%",
               }}
             >
-              {row.map((inner, innerIndex) => (
-                <div
-                  key={innerIndex}
-                  data-position={blockPosition(inner)}
-                  data-block-kind={inner.kind}
-                  style={{
-                    width: `${blockWidth(inner)}%`,
-                    flexShrink: 0,
-                    marginLeft: row.length === 1 ? soloMarginLeft(inner) : undefined,
-                  }}
-                >
-                  <BlockView block={inner} mode={mode} />
-                </div>
-              ))}
+              {row.map(({ block: inner, index: innerIndex }) => {
+                const innerPath =
+                  blockPath === undefined ? undefined : `${blockPath}:${innerIndex}`;
+                return (
+                  <div
+                    key={innerIndex}
+                    data-position={blockPosition(inner)}
+                    data-block-kind={inner.kind}
+                    style={{
+                      width: `${blockWidth(inner)}%`,
+                      flexShrink: 0,
+                      marginLeft: row.length === 1 ? soloMarginLeft(inner) : undefined,
+                    }}
+                    {...interactionAttributes(interaction, innerPath)}
+                  >
+                    <BlockView block={inner} mode={mode} />
+                  </div>
+                );
+              })}
             </div>
           ))}
         </div>
@@ -367,10 +422,12 @@ function SectionFlow({
   section,
   blocks,
   mode,
+  interaction,
 }: {
   section: LayoutSection;
   blocks: ResolvedBlock[];
   mode: "print" | "preview";
+  interaction?: DocumentInteraction;
 }) {
   if (blocks.length === 0) {
     return null;
@@ -387,20 +444,29 @@ function SectionFlow({
             width: "100%",
           }}
         >
-          {row.map((block, blockIndex) => (
-            <div
-              key={blockIndex}
-              data-position={blockPosition(block)}
-              data-block-kind={block.kind}
-              style={{
-                width: `${blockWidth(block)}%`,
-                flexShrink: 0,
-                marginLeft: row.length === 1 ? soloMarginLeft(block) : undefined,
-              }}
-            >
-              <BlockView block={block} mode={mode} />
-            </div>
-          ))}
+          {row.map(({ block, index }) => {
+            const blockPath = `${section}:${index}`;
+            return (
+              <div
+                key={index}
+                data-position={blockPosition(block)}
+                data-block-kind={block.kind}
+                style={{
+                  width: `${blockWidth(block)}%`,
+                  flexShrink: 0,
+                  marginLeft: row.length === 1 ? soloMarginLeft(block) : undefined,
+                }}
+                {...interactionAttributes(interaction, blockPath)}
+              >
+                <BlockView
+                  block={block}
+                  mode={mode}
+                  interaction={interaction}
+                  blockPath={blockPath}
+                />
+              </div>
+            );
+          })}
         </div>
       ))}
     </div>
@@ -412,9 +478,16 @@ export interface DocumentRendererProps {
   mode: "print" | "preview";
   /** Scale the sheet down to the available width (designer preview). */
   scaleToFit?: boolean;
+  /** Slice 2: canvas-only click/selection layer. Absent -> unchanged DOM. */
+  interaction?: DocumentInteraction;
 }
 
-export function DocumentRenderer({ data, mode, scaleToFit = false }: DocumentRendererProps) {
+export function DocumentRenderer({
+  data,
+  mode,
+  scaleToFit = false,
+  interaction,
+}: DocumentRendererProps) {
   const widthPx = Number(data.page.width_mm) * MM_TO_PX;
   const heightPx = Number(data.page.height_mm) * MM_TO_PX;
   const marginPx = Number(data.page.margin_mm) * MM_TO_PX;
@@ -463,6 +536,7 @@ export function DocumentRenderer({ data, mode, scaleToFit = false }: DocumentRen
           section={section}
           blocks={data.sections[section] ?? []}
           mode={mode}
+          interaction={interaction}
         />
       ))}
     </div>
@@ -473,11 +547,21 @@ export function DocumentRenderer({ data, mode, scaleToFit = false }: DocumentRen
       {mode === "print" ? (
         <>
           <div className="doc-repeat-header">
-            <SectionFlow section="page_header" blocks={data.sections.page_header ?? []} mode={mode} />
+            <SectionFlow
+              section="page_header"
+              blocks={data.sections.page_header ?? []}
+              mode={mode}
+              interaction={interaction}
+            />
           </div>
           {sheet}
           <div className="doc-repeat-footer">
-            <SectionFlow section="page_footer" blocks={data.sections.page_footer ?? []} mode={mode} />
+            <SectionFlow
+              section="page_footer"
+              blocks={data.sections.page_footer ?? []}
+              mode={mode}
+              interaction={interaction}
+            />
           </div>
         </>
       ) : scaleToFit ? (

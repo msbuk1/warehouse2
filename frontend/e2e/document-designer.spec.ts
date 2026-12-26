@@ -756,6 +756,9 @@ interface MockState {
   documentDataRequests: Array<{ poId: string; templateId: string | null }>;
   previewRequests: Array<{ templateId: string; recordId: string | null }>;
   resolveRequests: Array<{ templateId: string; body: JsonRecord }>;
+  holdResolveRequests: boolean;
+  pendingResolveReleases: Array<() => void>;
+  activeResolveRequests: number;
   profilePatchBodies: JsonRecord[];
   logoUploads: number;
 }
@@ -866,6 +869,9 @@ function newState(): MockState {
     documentDataRequests: [],
     previewRequests: [],
     resolveRequests: [],
+    holdResolveRequests: false,
+    pendingResolveReleases: [],
+    activeResolveRequests: 0,
     profilePatchBodies: [],
     logoUploads: 0,
   };
@@ -1061,23 +1067,33 @@ async function mockApi(page: Page, permissions: string[]): Promise<MockState> {
         }
         const body = (request.postDataJSON() ?? {}) as JsonRecord;
         state.resolveRequests.push({ templateId, body });
-        const requestedLayout = (body.layout as JsonRecord | undefined) ?? {};
-        const requestedSections =
-          (requestedLayout.sections as Record<string, JsonRecord[]> | undefined) ??
-          ((found.layout as JsonRecord).sections as Record<string, JsonRecord[]>);
-        const resolved = resolveTemplate(
-          { ...found, layout: { sections: requestedSections } },
-          "sample",
-        );
-        const pageOverride = body.page as JsonRecord | undefined;
-        if (pageOverride) {
-          resolved.page = {
-            width_mm: String(pageOverride.width_mm ?? found.page_width_mm),
-            height_mm: String(pageOverride.height_mm ?? found.page_height_mm),
-            margin_mm: String(pageOverride.margin_mm ?? found.margin_mm),
-          };
+        state.activeResolveRequests += 1;
+        try {
+          if (state.holdResolveRequests) {
+            await new Promise<void>((resolve) => {
+              state.pendingResolveReleases.push(resolve);
+            });
+          }
+          const requestedLayout = (body.layout as JsonRecord | undefined) ?? {};
+          const requestedSections =
+            (requestedLayout.sections as Record<string, JsonRecord[]> | undefined) ??
+            ((found.layout as JsonRecord).sections as Record<string, JsonRecord[]>);
+          const resolved = resolveTemplate(
+            { ...found, layout: { sections: requestedSections } },
+            "sample",
+          );
+          const pageOverride = body.page as JsonRecord | undefined;
+          if (pageOverride) {
+            resolved.page = {
+              width_mm: String(pageOverride.width_mm ?? found.page_width_mm),
+              height_mm: String(pageOverride.height_mm ?? found.page_height_mm),
+              margin_mm: String(pageOverride.margin_mm ?? found.margin_mm),
+            };
+          }
+          return fulfillJson(resolved);
+        } finally {
+          state.activeResolveRequests -= 1;
         }
-        return fulfillJson(resolved);
       } else if (
         (rest === "activate" || rest === "deactivate" || rest === "set-default") &&
         method === "POST"
@@ -2993,4 +3009,375 @@ test("canvas text uses the embedded Liberation Sans font", async ({ page }) => {
     .first()
     .evaluate((el) => getComputedStyle(el).fontFamily);
   expect(fieldFamily).toContain("Liberation Sans");
+});
+
+// -- WYSIWYG canvas (slice 2): selection + inspector wiring ------------------
+
+test("canvas click selects a block and the BLOCK PROPERTIES inspector shows its controls", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  await gotoDesignerDocument(page);
+
+  const canvas = page.getByTestId("designer-canvas");
+  const supplier = canvas.locator('[data-block-path="pre_grid:0"]');
+  await expect(supplier).toContainText("Example Supplier With A Long Name");
+
+  await supplier.click();
+  await expect(supplier).toHaveClass(/is-selected/);
+  await expect(canvas.locator("[data-block-path].is-selected")).toHaveCount(1);
+
+  const props = page.locator(".designer-props");
+  await expect(props).toContainText("FIELD · PRE_GRID [1]");
+  await expect(page.getByLabel("Field", { exact: true })).toHaveValue("supplier_name");
+  await expect(page.getByLabel("Font family")).toHaveValue("sans");
+  await expect(page.getByLabel("Size (pt)")).toHaveValue("10");
+  await expect(page.getByLabel("Align")).toHaveValue("left");
+  await expect(page.getByRole("button", { name: "[ BOLD ]" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.locator("#block-show-label")).toBeChecked();
+  await expect(page.getByLabel("Field label")).toBeVisible();
+
+  // Wire copy stays stripped of client-only draft ids.
+  const request = state.resolveRequests[0];
+  expect(request).toBeDefined();
+  expect(JSON.stringify(request?.body)).not.toContain("_bid");
+});
+
+test("inspector edit on a canvas-selected block patches the draft and the canvas re-renders", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  await gotoDesignerDocument(page);
+
+  const canvas = page.getByTestId("designer-canvas");
+  const supplier = canvas.locator('[data-block-path="pre_grid:0"]');
+  await expect(supplier).toContainText("Example Supplier With A Long Name");
+  await supplier.click();
+
+  await page.getByLabel("Size (pt)").fill("14");
+  await page.getByLabel("Align").selectOption("right");
+  await page.getByRole("button", { name: "[ BOLD ]" }).click();
+
+  await expect
+    .poll(() =>
+      state.resolveRequests.some((request) => {
+        const layout = request.body.layout as JsonRecord | undefined;
+        const sections =
+          (layout?.sections as Record<string, JsonRecord[]> | undefined) ?? {};
+        const block = sections.pre_grid?.[0];
+        return (
+          block?.size_pt === 14 && block?.align === "right" && block?.bold === false
+        );
+      }),
+    )
+    .toBe(true);
+
+  await expect
+    .poll(async () =>
+      supplier.evaluate((el) => {
+        const content = el.firstElementChild as HTMLElement | null;
+        if (!content) return "";
+        const style = getComputedStyle(content);
+        return `${style.fontWeight}|${style.textAlign}|${parseFloat(style.fontSize).toFixed(2)}`;
+      }),
+    )
+    .toBe(`400|right|${(14 * (96 / 72)).toFixed(2)}`);
+  await expect(supplier).toContainText("Supplier name");
+
+  // Visibility control (show_label): the field-label toggle reaches the canvas.
+  await page.locator("#block-show-label").uncheck();
+  await expect
+    .poll(() =>
+      state.resolveRequests.some((request) => {
+        const layout = request.body.layout as JsonRecord | undefined;
+        const sections =
+          (layout?.sections as Record<string, JsonRecord[]> | undefined) ?? {};
+        return sections.pre_grid?.[0]?.show_label === false;
+      }),
+    )
+    .toBe(true);
+  await expect(supplier).not.toContainText("Supplier name");
+  await expect(supplier).toContainText("Example Supplier With A Long Name");
+  await expect(supplier).toHaveClass(/is-selected/);
+});
+
+test("selection sync: structure selection highlights the canvas and canvas selection highlights the card", async ({
+  page,
+}) => {
+  await setup(page);
+  await gotoDesigner(page);
+
+  const preGrid = page.getByTestId("designer-zone-pre_grid");
+  await selectBlock(preGrid, "supplier_name");
+  const supplierCard = preGrid
+    .getByTestId("designer-block")
+    .filter({ hasText: "supplier_name" });
+  await expect(supplierCard).toHaveClass(/is-selected/);
+
+  await page.getByTestId("designer-view-document").click();
+  const canvas = page.getByTestId("designer-canvas");
+  const supplier = canvas.locator('[data-block-path="pre_grid:0"]');
+  await expect(supplier).toBeVisible();
+  await expect(supplier).toHaveClass(/is-selected/);
+  await expect(canvas.locator("[data-block-path].is-selected")).toHaveCount(1);
+  await expect(page.locator(".designer-props")).toContainText("FIELD · PRE_GRID [1]");
+
+  const heading = canvas.locator('[data-block-path="document_header:0"]');
+  await expect(heading).toContainText("Purchase Order");
+  await heading.click();
+  await expect(heading).toHaveClass(/is-selected/);
+  await expect(supplier).not.toHaveClass(/is-selected/);
+
+  await page.getByTestId("designer-view-structure").click();
+  const docHeader = page.getByTestId("designer-zone-document_header");
+  const headingCard = docHeader
+    .getByTestId("designer-block")
+    .filter({ hasText: "Purchase Order" });
+  await expect(headingCard).toHaveClass(/is-selected/);
+  await expect(page.locator(".designer-sheet .is-selected")).toHaveCount(1);
+  await expect(page.locator(".designer-props")).toContainText(
+    "TEXT · DOCUMENT_HEADER [1]",
+  );
+});
+
+test("inner column block selects with columnBid and its edit leaves sibling blocks untouched", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  await gotoDesigner(page);
+  await buildInnerAddressLine1InDocumentHeader(page);
+
+  await page.getByTestId("designer-view-document").click();
+  const canvas = page.getByTestId("designer-canvas");
+  const innerCanvas = canvas.locator('[data-block-path="document_header:3:0"]');
+  await expect(innerCanvas).toBeVisible();
+  await expect(innerCanvas).toContainText("Company address line 1");
+
+  await innerCanvas.click();
+  await expect(innerCanvas).toHaveClass(/is-selected/);
+  await expect(canvas.locator("[data-block-path].is-selected")).toHaveCount(1);
+  await expect(page.locator(".designer-props")).toContainText(
+    "FIELD · DOCUMENT_HEADER [1]",
+  );
+  await expect(
+    page.getByRole("button", { name: /Move company_address_line1 out of column/ }),
+  ).toBeVisible();
+  await expect(page.getByText("Width % of column")).toBeVisible();
+
+  await page.getByLabel("Size (pt)").fill("14");
+  await page.getByLabel("Align").selectOption("center");
+  await expect
+    .poll(() =>
+      state.resolveRequests.some((request) => {
+        const layout = request.body.layout as JsonRecord | undefined;
+        const sections =
+          (layout?.sections as Record<string, JsonRecord[]> | undefined) ?? {};
+        const column = sections.document_header?.[3];
+        const inner = (column?.blocks as JsonRecord[] | undefined)?.[0];
+        const headerSibling = sections.page_header?.[2];
+        const docHeading = sections.document_header?.[0];
+        return (
+          column?.type === "column" &&
+          inner?.field === "company_address_line1" &&
+          inner?.size_pt === 14 &&
+          inner?.align === "center" &&
+          headerSibling?.size_pt === 10 &&
+          headerSibling?.align === "left" &&
+          docHeading?.size_pt === 16 &&
+          docHeading?.align === "left"
+        );
+      }),
+    )
+    .toBe(true);
+});
+
+test("background click clears selection and the inspector returns to its empty state", async ({
+  page,
+}) => {
+  await setup(page);
+  await gotoDesignerDocument(page);
+
+  const canvas = page.getByTestId("designer-canvas");
+  const supplier = canvas.locator('[data-block-path="pre_grid:0"]');
+  await expect(supplier).toContainText("Example Supplier With A Long Name");
+
+  await supplier.click();
+  await expect(canvas.locator("[data-block-path].is-selected")).toHaveCount(1);
+  await expect(page.locator(".designer-props")).toContainText("FIELD · PRE_GRID [1]");
+
+  // Sheet background in the left margin beside the block (not a block
+  // wrapper). Same vertical band as the visible block so the sticky bar
+  // cannot cover the click point on narrow viewports.
+  const pageEl = page.getByTestId("designer-page");
+  const viewportEl = canvas.locator(".designer-canvas-viewport");
+  const supplierBox = await supplier.boundingBox();
+  const pageBox = await pageEl.boundingBox();
+  const viewportBox = await viewportEl.boundingBox();
+  expect(supplierBox).not.toBeNull();
+  expect(pageBox).not.toBeNull();
+  expect(viewportBox).not.toBeNull();
+  await pageEl.click({
+    position: {
+      x: 8,
+      y: (supplierBox?.y ?? 0) - (pageBox?.y ?? 0) + (supplierBox?.height ?? 0) / 2,
+    },
+  });
+  await expect(canvas.locator("[data-block-path].is-selected")).toHaveCount(0);
+  await expect(page.getByText("NO BLOCK SELECTED")).toBeVisible();
+
+  // Viewport padding outside the page sheet also clears (dispatch directly on
+  // the viewport so internal scroll position cannot put a block under the
+  // point on narrow viewports).
+  await supplier.click();
+  await expect(canvas.locator("[data-block-path].is-selected")).toHaveCount(1);
+  await viewportEl.dispatchEvent("click");
+  await expect(canvas.locator("[data-block-path].is-selected")).toHaveCount(0);
+  await expect(page.getByText("NO BLOCK SELECTED")).toBeVisible();
+});
+
+test("PREVIEW tab and print page emit no data-block-path interaction layer", async ({
+  page,
+}) => {
+  await setup(page);
+  await gotoDesignerDocument(page);
+
+  const canvas = page.getByTestId("designer-canvas");
+  await expect(canvas.locator("[data-block-path]").first()).toBeVisible();
+
+  await openPreviewTab(page);
+  const previewRenderer = page
+    .getByTestId("designer-preview-pane")
+    .getByTestId("document-renderer");
+  await expect(previewRenderer).toContainText("PO-20261211-042");
+  await expect(previewRenderer.locator("[data-block-kind]").first()).toBeVisible();
+  await expect(previewRenderer.locator("[data-block-path]")).toHaveCount(0);
+
+  await page.goto(
+    `/purchasing/purchase-orders/${PO_ONE_ID}/print?template_id=${T_PO_DEFAULT}`,
+  );
+  const printRenderer = page.getByTestId("document-renderer");
+  await expect(printRenderer).toContainText("PO-20261205-001", { timeout: 15000 });
+  await expect(printRenderer.locator("[data-block-kind]").first()).toBeVisible();
+  await expect(printRenderer.locator("[data-block-path]")).toHaveCount(0);
+});
+
+test("stale-snapshot guard: old-position click while resolve-preview is delayed never selects a wrong block", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  await gotoDesignerDocument(page);
+
+  const canvas = page.getByTestId("designer-canvas");
+  const oldSupplier = canvas.locator('[data-block-path="pre_grid:0"]');
+  await expect(oldSupplier).toContainText("Example Supplier With A Long Name");
+  await expect.poll(() => state.activeResolveRequests).toBe(0);
+  const initialResolves = state.resolveRequests.length;
+
+  state.holdResolveRequests = true;
+
+  // Delete supplier_name in STRUCTURE; the DOCUMENT canvas keeps the old render.
+  await page.getByTestId("designer-view-structure").click();
+  const preGrid = page.getByTestId("designer-zone-pre_grid");
+  await selectBlock(preGrid, "supplier_name");
+  await page.getByRole("button", { name: "[ REMOVE BLOCK ]" }).click();
+  await expect(preGrid.getByTestId("designer-block")).toHaveCount(2);
+
+  await page.getByTestId("designer-view-document").click();
+  await expect(canvas).toBeVisible();
+  await expect
+    .poll(() => state.resolveRequests.length, { timeout: 5000 })
+    .toBeGreaterThan(initialResolves);
+  await expect.poll(() => state.pendingResolveReleases.length).toBeGreaterThan(0);
+
+  // Still the pre-edit render (resolve is held).
+  await expect(canvas.locator('[data-block-path="pre_grid:0"]')).toContainText(
+    "Example Supplier With A Long Name",
+  );
+
+  // Old position 0 held the deleted block: its snapshot bid is gone from the
+  // live draft, so the click is ignored (never selects the block that slid in).
+  await canvas.locator('[data-block-path="pre_grid:0"]').click();
+  await expect(canvas.locator("[data-block-path].is-selected")).toHaveCount(0);
+  await expect(page.getByText("NO BLOCK SELECTED")).toBeVisible();
+
+  // Old position 1 held warehouse_name, now at live index 0: bid mapping
+  // selects warehouse_name and highlights where it is still rendered.
+  await canvas.locator('[data-block-path="pre_grid:1"]').click();
+  await expect(page.getByLabel("Field", { exact: true })).toHaveValue(
+    "warehouse_name",
+  );
+  await expect(canvas.locator("[data-block-path].is-selected")).toHaveCount(1);
+  await expect(canvas.locator('[data-block-path="pre_grid:1"]')).toHaveClass(
+    /is-selected/,
+  );
+
+  state.holdResolveRequests = false;
+  for (const release of state.pendingResolveReleases.splice(0)) {
+    release();
+  }
+  await expect.poll(() => state.activeResolveRequests).toBe(0);
+  await expect(canvas.locator('[data-block-path="pre_grid:0"]')).toContainText(
+    "Main Warehouse",
+  );
+  await expect(canvas.locator('[data-block-path="pre_grid:0"]')).toHaveClass(
+    /is-selected/,
+  );
+});
+
+test("second draft edit during a held resolve still reaches the canvas", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  await gotoDesignerDocument(page);
+
+  const canvas = page.getByTestId("designer-canvas");
+  await expect(
+    canvas.locator('[data-block-path="document_header:0"]'),
+  ).toContainText("Purchase Order");
+  await expect.poll(() => state.activeResolveRequests).toBe(0);
+  const initialResolves = state.resolveRequests.length;
+
+  state.holdResolveRequests = true;
+
+  // Edit 1: retitle the text block; its resolve goes out and is held.
+  await page.getByTestId("designer-view-structure").click();
+  const docHeader = page.getByTestId("designer-zone-document_header");
+  await selectBlock(docHeader, "Purchase Order");
+  await page.getByLabel("Block text").fill("Purchase Order ALPHA");
+  await expect
+    .poll(() => state.resolveRequests.length, { timeout: 5000 })
+    .toBe(initialResolves + 1);
+  await expect.poll(() => state.pendingResolveReleases.length).toBe(1);
+
+  // Edit 2 lands while edit 1 is still in flight: queued behind it (the
+  // stable-key fetchQuery would otherwise reuse edit 1's promise and drop
+  // this input's queryFn/snapshot entirely).
+  await page.getByLabel("Block text").fill("Purchase Order BRAVO");
+  await page.waitForTimeout(600); // past the 300 ms debounce
+  expect(state.resolveRequests.length).toBe(initialResolves + 1);
+
+  // Release: edit 1 resolves, edit 2 must then fetch with its own layout.
+  state.holdResolveRequests = false;
+  for (const release of state.pendingResolveReleases.splice(0)) {
+    release();
+  }
+  await expect
+    .poll(() => state.resolveRequests.length, { timeout: 15000 })
+    .toBe(initialResolves + 2);
+  await page.getByTestId("designer-view-document").click();
+  await expect(
+    canvas.locator('[data-block-path="document_header:0"]'),
+  ).toContainText("Purchase Order BRAVO", { timeout: 15000 });
+  const lastRequest = state.resolveRequests[state.resolveRequests.length - 1];
+  expect(JSON.stringify(lastRequest.body.layout)).toContain(
+    "Purchase Order BRAVO",
+  );
+  await expect.poll(() => state.activeResolveRequests).toBe(0);
+
+  // The snapshot pairing survived the double-edit: canvas clicks still select.
+  await canvas.locator('[data-block-path="document_header:0"]').click();
+  await expect(canvas.locator("[data-block-path].is-selected")).toHaveCount(1);
 });
