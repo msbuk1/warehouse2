@@ -48,6 +48,7 @@ PNG_2 = PNG_1 + b"second-version"
 _PAGE_SIZES = {
     "purchase_order": ("210", "297", "10"),
     "sales_order_acknowledgement": ("210", "297", "10"),
+    "sales_invoice": ("210", "297", "10"),
     "putaway_label": ("50", "30", "3"),
     "package_label": ("102", "152", "10"),
 }
@@ -323,7 +324,7 @@ def test_DOC_05_seeded_default_templates_exist_for_all_types(
     admin_client: TestClient, doc_session: Session
 ) -> None:
     rows = doc_session.execute(select(DocumentTemplate)).scalars().all()
-    assert len(rows) == 4
+    assert len(rows) == len(DOC_TYPES)
     seeded_types = {row.document_type for row in rows}
     assert seeded_types == set(DOC_TYPES)
     for row in rows:
