@@ -10,22 +10,49 @@ interface DecimalParts {
   fraction: string;
 }
 
-const DECIMAL_TEXT = /^(-?)(\d*)(?:\.(\d*))?$/;
+const DECIMAL_TEXT = /^(-?)(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/;
 
+/**
+ * Split a decimal string into sign/integer/fraction. Exponent notation is
+ * expanded by shifting the decimal point in the text (never via a float):
+ * the API serialises Python Decimals, and a zero rate such as
+ * Decimal(0) / Decimal("0.0001") arrives as "0E+4", which BigInt() rejects
+ * outright ("Cannot convert 0E+4 to a BigInt") and plain parsers silently
+ * read as zero. Exponents beyond +/-50 are refused so a hostile or corrupt
+ * value cannot expand into an unbounded string.
+ */
 function splitDecimal(value: string): DecimalParts | null {
   const match = DECIMAL_TEXT.exec(value.trim());
   if (!match) {
     return null;
   }
-  const [, sign, integerRaw, fractionRaw] = match;
+  const [, sign, integerRaw, fractionRaw, exponentRaw] = match;
   const fraction = fractionRaw ?? "";
   if (integerRaw === "" && fraction === "") {
     return null;
   }
+  const exponent = exponentRaw === undefined ? 0 : Number(exponentRaw);
+  if (!Number.isSafeInteger(exponent) || Math.abs(exponent) > 50) {
+    return null;
+  }
+  const digits = integerRaw + fraction;
+  const point = integerRaw.length + exponent;
+  let integer: string;
+  let expandedFraction: string;
+  if (point <= 0) {
+    integer = "0";
+    expandedFraction = `${"0".repeat(-point)}${digits}`;
+  } else if (point >= digits.length) {
+    integer = `${digits}${"0".repeat(point - digits.length)}`;
+    expandedFraction = "";
+  } else {
+    integer = digits.slice(0, point);
+    expandedFraction = digits.slice(point);
+  }
   return {
     negative: sign === "-",
-    integer: integerRaw === "" ? "0" : integerRaw,
-    fraction,
+    integer: integer === "" ? "0" : integer,
+    fraction: expandedFraction,
   };
 }
 

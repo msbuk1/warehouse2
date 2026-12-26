@@ -99,7 +99,7 @@ export function isValidDateText(value: string): boolean {
 // ---------------------------------------------------------------------------
 
 function parseScaled(value: string): { scaled: bigint; scale: number } | null {
-  const match = /^(-?)(\d*)(?:\.(\d*))?$/.exec(value.trim());
+  const match = /^(-?)(\d*)(?:\.(\d*))?$/.exec(normalizeDecimalText(value));
   if (!match) {
     return null;
   }
