@@ -81,11 +81,15 @@ jobs:
       # WAREHOUSE2_TEST_DATABASE_URL set (and no backend/.env in CI), the
       # app tests use a dummy URL and platform_engine migrates the test
       # database itself.
+      # run_backend_tests.sh runs the serial pass first, then the parallel
+      # pass; each xdist worker creates and migrates its own database
+      # (warehouse2_test_gw0..N) on the service — the service user is
+      # superuser, so CREATEDB is available. timeout-minutes stays 20.
       - name: pytest
         working-directory: backend
         env:
           WAREHOUSE2_TEST_DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/warehouse2_test
-        run: python -m pytest
+        run: bash scripts/run_backend_tests.sh
 
   frontend:
     runs-on: ubuntu-latest
