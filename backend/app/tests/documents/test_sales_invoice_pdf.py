@@ -3,7 +3,7 @@
 Covers the seeded ``sales_invoice`` template and catalogue, real invoice data
 assembly (totals, mixed-rate VAT summary, decrypted bank details, missing
 data), the generation endpoint (stored attachment + audit), template
-rejection, permissions, sample data and the 20261226_0053 migration round
+rejection, permissions, sample data and the 20261226_0054 migration round
 trip.
 """
 
@@ -573,11 +573,11 @@ def test_sales_invoice_preview_data_with_real_record(
 
 
 # ---------------------------------------------------------------------------
-# Migration 20261226_0053
+# Migration 20261226_0054
 # ---------------------------------------------------------------------------
 
 
-def test_migration_0053_sales_invoice_template_round_trip(
+def test_migration_0054_sales_invoice_template_round_trip(
     test_database_url: str, platform_engine: Engine
 ) -> None:
     from alembic import command
@@ -590,7 +590,7 @@ def test_migration_0053_sales_invoice_template_round_trip(
     engine = create_engine(test_database_url)
     seed = next(s for s in SEED_TEMPLATES if s.document_type == "sales_invoice")
     try:
-        command.downgrade(config, "20261225_0052")
+        command.downgrade(config, "20261226_0053")
         with engine.connect() as connection:
             remaining = connection.execute(
                 text("SELECT COUNT(*) FROM document_template WHERE document_type = 'sales_invoice'")
@@ -626,7 +626,7 @@ def test_migration_0053_sales_invoice_template_round_trip(
         assert Decimal(str(stored[5])) == seed.margin_mm
         assert stored[6] == seed.layout
 
-        command.downgrade(config, "20261225_0052")
+        command.downgrade(config, "20261226_0053")
         with engine.connect() as connection:
             after_down = connection.execute(
                 text("SELECT COUNT(*) FROM document_template WHERE document_type = 'sales_invoice'")

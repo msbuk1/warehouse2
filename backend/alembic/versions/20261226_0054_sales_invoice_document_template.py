@@ -1,7 +1,7 @@
 """Sales invoice document type and seeded default template.
 
-Revision ID: 20261226_0053
-Revises: 20261225_0052
+Revision ID: 20261226_0054
+Revises: 20261226_0053
 Create Date: 2026-12-26
 
 Adds ``sales_invoice`` to the ``document_template.document_type`` check
@@ -21,8 +21,8 @@ from sqlalchemy.dialects import postgresql
 from app.domains.documents.fields import SEED_TEMPLATES, SeedTemplate
 
 # revision identifiers, used by Alembic.
-revision: str = "20261226_0053"
-down_revision: str | None = "20261225_0052"
+revision: str = "20261226_0054"
+down_revision: str | None = "20261226_0053"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
