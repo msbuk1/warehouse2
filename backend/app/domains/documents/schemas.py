@@ -290,6 +290,25 @@ class GeneratePdfRequest(_StrictModel):
     template_id: uuid.UUID | None = None
 
 
+class ResolvePreviewPage(_StrictModel):
+    """Draft page setup override for the resolve-preview endpoint.
+
+    Same constraints as template create; all three fields are required inside
+    the override so a partial page cannot silently reset the saved margin.
+    """
+
+    width_mm: Decimal = Field(gt=0, le=1000)
+    height_mm: Decimal = Field(gt=0, le=1000)
+    margin_mm: Decimal = Field(ge=0, le=200)
+
+
+class ResolvePreviewRequest(_StrictModel):
+    """Body for ``POST /templates/{id}/resolve-preview``: draft layout + page."""
+
+    layout: TemplateLayout
+    page: ResolvePreviewPage | None = None
+
+
 # -- field catalogue ----------------------------------------------------------
 
 
@@ -338,6 +357,8 @@ __all__ = [
     "LogoMetaOut",
     "PageBreakBlock",
     "Position",
+    "ResolvePreviewPage",
+    "ResolvePreviewRequest",
     "SpacerBlock",
     "TableBlock",
     "TableColumn",

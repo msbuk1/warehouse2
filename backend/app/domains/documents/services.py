@@ -742,11 +742,32 @@ class DocumentDesignService:
         )
 
     def resolve(
-        self, template: DocumentTemplate, data: dict[str, Any], *, sample: bool
+        self,
+        template: DocumentTemplate,
+        data: dict[str, Any],
+        *,
+        sample: bool,
+        layout_override: dict[str, Any] | None = None,
+        page_override: dict[str, Decimal] | None = None,
     ) -> dict[str, Any]:
-        """Resolve one template against one data assembly (DOC-01)."""
+        """Resolve one template against one data assembly (DOC-01).
+
+        Optional overrides let the designer resolve an unsaved draft without
+        mutating the template row: ``layout_override`` replaces the stored
+        layout and ``page_override`` (width_mm/height_mm/margin_mm) replaces
+        the stored page setup.
+        """
         profile = self.get_profile()
-        layout = TemplateLayout.model_validate(template.layout)
+        layout = TemplateLayout.model_validate(
+            template.layout if layout_override is None else layout_override
+        )
+        page_width_mm = template.page_width_mm
+        page_height_mm = template.page_height_mm
+        margin_mm = template.margin_mm
+        if page_override is not None:
+            page_width_mm = page_override["width_mm"]
+            page_height_mm = page_override["height_mm"]
+            margin_mm = page_override["margin_mm"]
         flat: dict[str, Any] = data.get("fields", {})
         header_map = fields_mod.field_map(template.document_type)
         resolved_sections: dict[str, list[dict[str, Any]]] = {}
@@ -762,14 +783,41 @@ class DocumentDesignService:
             "template_version": template.version,
             "template_name": template.name,
             "page": {
-                "width_mm": _mm(template.page_width_mm),
-                "height_mm": _mm(template.page_height_mm),
-                "margin_mm": _mm(template.margin_mm),
+                "width_mm": _mm(page_width_mm),
+                "height_mm": _mm(page_height_mm),
+                "margin_mm": _mm(margin_mm),
             },
             "sample": sample,
             "company": self._company_meta(profile),
             "sections": resolved_sections,
         }
+
+    def resolve_draft_preview(
+        self,
+        template: DocumentTemplate,
+        layout: TemplateLayout,
+        *,
+        page_override: dict[str, Decimal] | None = None,
+    ) -> dict[str, Any]:
+        """Resolve an unsaved draft layout for the designer canvas (slice 1).
+
+        Read-only: sample data only, validated exactly like save, and the
+        template row is never mutated.
+        """
+        self._validate_layout_or_raise(template.document_type, layout)
+        if page_override is not None:
+            self._validate_page(
+                page_override["width_mm"],
+                page_override["height_mm"],
+                page_override["margin_mm"],
+            )
+        return self.resolve(
+            template,
+            self.sample_data(template.document_type),
+            sample=True,
+            layout_override=layout.model_dump(mode="json"),
+            page_override=page_override,
+        )
 
     def _resolve_block(
         self,

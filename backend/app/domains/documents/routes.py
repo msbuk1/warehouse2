@@ -47,6 +47,7 @@ from app.domains.documents.schemas import (
     FieldCatalogueOut,
     GeneratePdfRequest,
     LogoMetaOut,
+    ResolvePreviewRequest,
     TemplateCreateRequest,
     TemplateOut,
     TemplateUpdateRequest,
@@ -582,6 +583,31 @@ def get_template_preview_data(
     result = service.preview_data(template, record_id=record_id)
     session.commit()
     return result
+
+
+@router.post(
+    "/templates/{template_id}/resolve-preview",
+    summary="Resolve a draft layout for the designer canvas",
+)
+def resolve_template_preview(
+    template_id: uuid.UUID,
+    payload: ResolvePreviewRequest,
+    request: Request,
+    session: Annotated[Session, Depends(get_db)],
+    _permission: Annotated[PermissionScope, Depends(require_permission(_DESIGN))],
+) -> dict[str, Any]:
+    service = _service(request, session)
+    template = service.get_template(template_id)
+    page_override = (
+        {
+            "width_mm": payload.page.width_mm,
+            "height_mm": payload.page.height_mm,
+            "margin_mm": payload.page.margin_mm,
+        }
+        if payload.page is not None
+        else None
+    )
+    return service.resolve_draft_preview(template, payload.layout, page_override=page_override)
 
 
 # -- purchase orders -------------------------------------------------------------------
