@@ -357,8 +357,8 @@ function addDaysToISODate(dateISO: string, days: number): string {
  * The credit panel collects an optional override reason, submits the
  * acknowledgment, then presents the server's exposure/limit/warning
  * outcome and allocation counts exactly as returned (feature 16 has
- * not landed, so the stub counts are labelled honestly). No PDF
- * button: the backend generates no acknowledgement PDF yet.
+ * not landed, so the stub counts are labelled honestly).
+ * Acknowledged orders offer the acknowledgement PDF (feature 28).
  */
 export function SalesOrderFormPage({
   salesOrderId,
@@ -2496,8 +2496,7 @@ export function SalesOrderFormPage({
                   </p>
                 )}
                 <p className="cell-sub">
-                  ACKNOWLEDGMENT PDF IS NOT GENERATED YET — THE CONFIRMATION
-                  IS RECORDED WITH ACTOR AND TIME.
+                  THE CONFIRMATION IS RECORDED WITH ACTOR AND TIME.
                 </p>
               </PanelBody>
             </Panel>
