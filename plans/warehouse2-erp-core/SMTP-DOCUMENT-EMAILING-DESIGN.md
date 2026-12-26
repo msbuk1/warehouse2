@@ -1,9 +1,10 @@
 # SMTP document emailing — design
 
-**Status:** design for review (2026-12-26). Design-first PR: this PR contains
-the design only and no code. Implementation starts on this same branch only
-after Wizbit approves, under Matt's authority. One open question (below) blocks
-implementation: two of the three named documents have no PDF generation today.
+**Status:** approved with amendments (Wizbit review, Matt agreed,
+2026-12-26 21:30). Design-first PR: this PR contains
+the design only and no code. Implementation starts on this same branch after
+this PR merges. Wizbit's two amendments and four rulings are folded in below
+and marked where they change the text.
 
 **Source brief:** `warehouse2-task-smtp-emailing.md` (2026-12-26, held by
 Wizbit — not in the repo; the summary in that brief governs).
@@ -44,37 +45,34 @@ Feature 25's implementation note (2026-12-15) records why: "delivery is
 download/print only in v1 — SMTP email is deferred to v2 (no mail
 infrastructure exists yet) … there is no send endpoint". This slice is that v2.
 
-**Recommendation (open question 1):** build the send pipeline in this slice
-behind a `PdfProvider` interface with the statement provider implemented and
-tested end to end, and raise sales-invoice and acknowledgement PDF generation
-as a short prerequisite slice (`generate_sales_invoice_pdf`,
-`generate_acknowledgement_pdf`, mirroring `generate_po_pdf`) before the
-corresponding send actions are enabled. Enabling a document type without its
-provider must be impossible: `enqueue()` rejects an unsupported
-`document_type` with 422, so nothing is ever half-wired. Wizbit to choose:
-(a) prerequisite slice first, then this slice enables all three; or (b) this
-slice ships statement-only and the two providers follow. No other scope in
-this design depends on the answer.
+**Ruling (open question 1):** option (a) — the PDF prerequisite slices come
+first and this slice then enables all three documents: sales invoice PDF
+(next slice), sales acknowledgement PDF (peakej's issue #7), then the send
+pipeline here covers invoice + statement + acknowledgement together.
+"Statement-only is half a feature." Each provider follows the designer's
+approved default template family (shared header/footer/totals, VAT-by-rate
+summary, bank details on the invoice), so all three PDFs match. The seam is
+built now regardless: `enqueue()` rejects an unsupported `document_type`
+with 422, so nothing is ever half-wired.
 
-Other disclosed points:
+Other disclosed points, each now ruled on (see the rulings list at the end):
 
-- **Permission naming** (open question 2): `documents:emailing:view|manage|send`
-  is proposed. Feature 25's spec listed `sales:statements:send`, which was
-  never built; statement sending would then sit under two domains. Confirm the
-  domain prefix before implementation.
-- **Template editing** (open question 3): templates are seeded rows in the
-  existing `message_template` table, editable through the existing
+- **Permission naming** (ruling): `documents:emailing:view|manage|send`
+  is confirmed. Feature 25's spec listed `sales:statements:send`, which was
+  never built; statement sending sits under the `documents:` prefix.
+- **Template editing** (ruling): templates stay on the existing
   `GET/POST/PATCH /api/v1/creditcontrol/message-templates` endpoints, which
-  require `sales:creditcontrol:manage`. Confirm that scope is acceptable for
-  editing invoice/acknowledgement email text, or that a dedicated
-  `documents:emailing:manage` template endpoint is wanted later.
+  require `sales:creditcontrol:manage`. Reusing the credit-control scope is
+  acceptable for now; a dedicated `documents:emailing:manage` template
+  endpoint can be a later slice if wanted.
 - **Feature number / spec**: there is no `features/NN - …` spec for emailing
   (features run to 37; 38 and 39 are taken by open or merged docs PRs). The
   specs defer to "the SMTP slice" or to feature 25. This design document is
   therefore the contract for the slice, exactly as
   `DOCUMENT-DESIGNER-WYSIWYG-DESIGN.md` is for feature 28. Rule-ID tests are
-  not possible without rule IDs; tests are named descriptively (§8). If
-  Wizbit wants a feature spec with `EML-nn` rules, that is a separate docs PR.
+  not possible without rule IDs; tests are named descriptively (§8) — ruled
+  acceptable for this slice. If Wizbit later wants a feature spec with
+  `EML-nn` rules, that is a separate docs PR.
 
 ## Goals
 
@@ -132,7 +130,7 @@ name="singleton_row")`), mirroring `company_accounting_setting`:
 | `partner_id` | uuid NOT NULL | the `customer` the document belongs to |
 | `to_address` | String(255) NOT NULL | snapshot of `Customer.email` at queue time |
 | `subject`, `body` | String(200) / Text NOT NULL | rendered at queue time, so a later template edit cannot rewrite queued mail |
-| `attachment_sha256`, `attachment_filename`, `attachment_byte_size` | | filled when the worker renders the attachment |
+| `attachment_sha256`, `attachment_filename`, `attachment_byte_size` | | filled at **queue time** — the PDF is rendered and stored when the row is created (amendment 1, §4), so the worker only ever attaches an already-rendered blob |
 | `status` | String(10) NOT NULL | `QUEUED \| SENT \| FAILED` (check constraint) |
 | `attempts` | int NOT NULL DEFAULT 0 | |
 | `next_attempt_at` | timestamptz NOT NULL | set to now on queue |
@@ -216,23 +214,31 @@ the chain).
 with the outbox row (`status: QUEUED`). The handler **never opens a socket**:
 
 1. Load the document through its provider (§5); 404 if missing.
-2. Reject unsupported `document_type` with 422 (guards the open question 1
-   seam).
+2. Reject unsupported `document_type` with 422 (guards the provider
+   seam of §5).
 3. Recipient: `to` if given (validated), else `Customer.email`; blank/missing
    → 422 `no_recipient_email` with the customer id, so master data is fixed
    rather than mail silently dropped. The address is snapshotted onto the row.
 4. Render subject/body from the template (§3).
-5. Create the `Job(job_type="email.dispatch", requested_by=actor)` and link it
+5. **Render the PDF now (amendment 1: queue time, not send time)** through the
+   provider, store it content-addressed via `AttachmentStorage` (ADR-0023) and
+   record `attachment_sha256`, `attachment_filename`, `attachment_byte_size`
+   on the row. An edited document after queueing therefore cannot change what
+   was queued, and retries always attach the identical bytes.
+6. Create the `Job(job_type="email.dispatch", requested_by=actor)` and link it
    (`job_id`), insert the outbox row `QUEUED`, `next_attempt_at = now`.
-6. Audit `email.queued` (actor, document type/id, recipient, template code).
-7. Commit; 201. The worker does the sending.
+7. Audit `email.queued` (actor, document type/id, recipient, template code).
+8. Commit; 201. The worker does the sending.
 
 `GET /api/v1/email-outbox` (view scope) lists rows newest-first with
 `status`/`document_type` filters and the existing `Page[...]` metadata;
 `GET /api/v1/email-outbox/{id}` returns one row (never the attachment bytes);
 `POST /api/v1/email-outbox/{id}/retry` (send scope) moves `FAILED → QUEUED`
-with `next_attempt_at = now`, keeps `attempts`, and audits
-`email.retried`. A `SENT` row cannot be requeued — resending is a new enqueue.
+with `next_attempt_at = now`, **resets `attempts` to 0 (amendment 2)** — a
+manual retry starts a fresh backoff ladder instead of failing immediately on
+the already-exhausted count — and audits `email.retried`. The linked job is
+requeued the same way. A `SENT` row cannot be requeued — resending is a new
+enqueue.
 
 ## 5. Attachment providers
 
@@ -253,10 +259,14 @@ substitution values (§3) and the resolved document. Implementations:
   `RENDERED` statement; 409-equivalent row failure `statement_not_rendered`
   otherwise. No re-render: the statement PDF is versioned and stored, and the
   brief says "existing PDF generation".
-- `SalesInvoicePdfProvider`, `AcknowledgementPdfProvider` — **prerequisite
-  work (open question 1)**, mirroring `DocumentDesignService.generate_po_pdf`
-  (resolve template → `render_pdf()` → bytes). Not implemented until Wizbit
-  rules.
+- `SalesInvoicePdfProvider` — **the prerequisite slice immediately after this
+  PR merges** (ruling on open question 1), mirroring
+  `DocumentDesignService.generate_po_pdf` (resolve template → `render_pdf()`
+  → bytes) against the designer default template family. The `PdfProvider`
+  seam and the 422-on-unsupported-type guard land here first so that slice is
+  purely an implementation of the protocol.
+- `AcknowledgementPdfProvider` — peakej's claim (issue #7, sales
+  acknowledgement PDF). Not built here; the seam is left open for his work.
 
 Registration is a module-level tuple; `enqueue()` and the worker both resolve
 through it, so adding a document type is one class plus one enum value.
@@ -272,15 +282,19 @@ claimed in `app/worker.py::process_once()` through the existing
 - Claim one job; lock the outbox row with `FOR UPDATE`; skip unless
   `status == QUEUED` and `next_attempt_at <= now` (a stale-lease reclaim after
   a worker crash therefore does not send early).
-- Load the PDF through the provider, build the message with
+- Attach the PDF rendered at queue time: read the content-addressed blob by
+  `attachment_sha256` (sha/size integrity check, same as the statement
+  download route); a missing/corrupt blob is a row failure
+  `attachment_missing` and never a re-render — the bytes are frozen at queue
+  time (amendment 1). Build the message with
   `email.message.EmailMessage` (text/plain body, one PDF attachment,
   `From: "{from_name}" <{from_address}>`), decrypt the password with
   `FieldCipher.decrypt` in memory only, connect with `smtplib.SMTP` /
   `SMTP_SSL` per `tls_mode`, `timeout=10`, `starttls()` when configured,
   `login()` when a username is set, `send_message()`, `quit()`. `debuglevel`
   stays 0.
-- Success (one transaction): `status = SENT`, `sent_at`, `attachment_*`
-  recorded, `JobService.succeed`, audit `email.sent` (recipient, document,
+- Success (one transaction): `status = SENT`, `sent_at` (the `attachment_*`
+  columns were already filled at queue time, §4), `JobService.succeed`, audit `email.sent` (recipient, document,
   sha256, attempts).
 - Transient failure: `attempts += 1`, `last_error = _bounded_error_text(exc)`,
   `next_attempt_at = now + min(600, 30 * 2 ** (attempts - 1))` seconds
@@ -337,7 +351,8 @@ through `python scripts/test_affected.py` — with one new prefix in its
 `MAPPING` tuple, `("app/domains/emailing/", ("emailing",))`, so the affected
 run picks the suite up instead of falling back to the full suite (identity,
 platform, creditcontrol, sales and the shared/invariant sets are pulled in by
-the existing entries). No rule IDs exist for this slice (see open question 4), so tests are named for what they prove:
+the existing entries). No rule IDs exist for this slice (ruling 4: descriptive
+names are fine), so tests are named for what they prove:
 
 - **Encryption round trip** — `test_email_settings_password_is_encrypted_at_rest_and_never_returned`:
   PATCH stores `enc:v1:…`, GET returns `password_set: true` and no password
@@ -349,11 +364,16 @@ the existing entries). No rule IDs exist for this slice (see open question 4), s
 - **Queue** — `test_enqueue_never_opens_a_connection` (transport stub counts
   connects: zero during the request), `test_enqueue_rejects_document_without_recipient`,
   `test_enqueue_rejects_unsupported_document_type`, `test_enqueue_is_idempotent`,
-  `test_enqueue_rejects_duplicate_queued_document`.
+  `test_enqueue_rejects_duplicate_queued_document`, plus
+  `test_pdf_is_rendered_at_queue_time_not_send_time` (the attachment bytes and
+  sha exist on the 201 row before any worker runs, and a document edit after
+  queueing does not change them — amendment 1).
 - **Retry / failure** — `test_worker_sends_queued_mail_and_marks_sent`,
   `test_worker_backoff_schedule_and_failure_after_five_attempts`,
   `test_worker_skips_rows_before_next_attempt_at`,
-  `test_worker_recovers_after_stale_job_lease`, `test_failed_row_can_be_retried`.
+  `test_worker_recovers_after_stale_job_lease`, `test_failed_row_can_be_retried`,
+  `test_manual_retry_resets_attempt_count` (amendment 2: after retry,
+  `attempts == 0` and the backoff ladder restarts).
 - **Permissions** — `test_email_settings_view_denied_without_scope`,
   `test_email_settings_patch_denied_without_scope`,
   `test_email_outbox_enqueue_denied_without_scope`, plus the catalogue/bundle
@@ -391,15 +411,20 @@ and the OpenAPI contract are regenerated from the app — the stale
 - The designer remainder (feature 28 slices 4b/5/6) — paused per Matt's
   2026-12-26 20:22 instruction until PR #6 merges; untouched by this PR.
 
-## Open questions for Wizbit
+## Rulings from Wizbit (2026-12-26 21:30, Matt agreed) — no open questions
 
-1. **Sales invoice and acknowledgement PDFs do not exist** (table above).
-   Choose (a) prerequisite PDF slice first, then this slice enables all three
-   document types, or (b) this slice ships statement-only with the two
-   providers following. Implementation is blocked on this.
-2. Permission domain prefix: `documents:emailing:*` (proposed) or
-   `sales:statements:send`-style per-document scopes?
-3. Email template editing reuses `sales:creditcontrol:manage` through the
-   existing message-template endpoints — acceptable?
-4. Does emailing get a feature spec with `EML-nn` rule IDs (separate docs PR),
-   or are descriptive test names acceptable for this slice?
+1. **Sales invoice and acknowledgement PDFs do not exist** → option (a):
+   PDF prerequisite slices first (sales invoice PDF next; sales
+   acknowledgement is peakej's issue #7), then this slice enables all three
+   document types together. Statement-only would be half a feature.
+2. Permission domain prefix: `documents:emailing:view|manage|send` —
+   **confirmed**.
+3. Email template editing reusing `sales:creditcontrol:manage` through the
+   existing message-template endpoints — **acceptable for now**.
+4. Descriptive test names (no `EML-nn` rule IDs) — **fine** for this slice.
+
+## Amendments (folded into the text above)
+
+- **Amendment 1:** render the PDF at **queue time**, not send time — an
+  edited document must not change what was queued (§1, §4 step 5, §6).
+- **Amendment 2:** manual retry **resets the attempt count** (§4 retry).
