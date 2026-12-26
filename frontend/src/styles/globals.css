@@ -6742,3 +6742,72 @@ dialog.picker.price-list-add-dialog {
     break-inside: avoid;
   }
 }
+
+
+/* Slice 4: palette, DOC-25 hidden chips, element colour. */
+
+.designer-palette {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  min-width: 0;
+}
+
+.designer-palette .btn {
+  font-family: var(--font-geist-mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+}
+
+/* Canvas-only chips for blocks whose visibility rule failed: absolutely
+   positioned so they never affect the document flow (print == canvas). */
+.designer-hidden-chips {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+  max-width: 60%;
+  z-index: 3;
+}
+
+.designer-hidden-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border: 1px dashed var(--line-strong);
+  background: var(--screen-soft);
+  color: var(--ink-dim);
+  font-family: var(--font-geist-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.designer-hidden-chip.is-selected {
+  border-color: var(--warning);
+  color: var(--warning);
+}
+
+/* Barcode human-readable text follows the element colour (bars stay black;
+   the group fill attribute keeps them there, this only targets the text). */
+svg[aria-label^="Barcode"] text {
+  fill: currentColor;
+}
+
+/* Native colour inputs in the inspector. */
+.designer-props input[type="color"],
+.designer-column-row input[type="color"] {
+  width: 46px;
+  height: 26px;
+  padding: 1px;
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  cursor: pointer;
+}

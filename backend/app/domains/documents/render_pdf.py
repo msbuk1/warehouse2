@@ -19,6 +19,7 @@ from typing import Any
 from xml.sax.saxutils import escape
 
 from reportlab.graphics.barcode.code128 import Code128
+from reportlab.lib.colors import HexColor
 from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.utils import ImageReader
@@ -73,6 +74,7 @@ def _style(
         fontSize=size,
         leading=size * 1.25,
         alignment=_ALIGNS.get(str(block.get("align", "left")), TA_LEFT),
+        textColor=HexColor(str(block.get("colour", "#000000"))),
         spaceBefore=0,
         spaceAfter=0,
     )
@@ -125,6 +127,76 @@ def _barcode_flowable(block: dict[str, Any], width: float) -> Flowable:
     if len(parts) == 1:
         return parts[0]
     return KeepTogether(parts)
+
+
+class _QrFlowable(Flowable):  # type: ignore[misc]
+    """Draws the resolved QR module matrix (slice 4).
+
+    The matrix comes from ``resolve()`` — the same rows the browser renders —
+    with a 4-module quiet zone, black modules, square to the block width.
+    """
+
+    def __init__(self, matrix: list[str], width: float) -> None:
+        super().__init__()
+        self.matrix = matrix
+        self.width = width
+        self.height = width
+
+    def wrap(self, aW: float, aH: float) -> tuple[float, float]:
+        _ = aW, aH
+        return self.width, self.height
+
+    def draw(self) -> None:
+        count = len(self.matrix)
+        if count == 0:
+            return
+        border = 4
+        unit = self.width / (count + border * 2)
+        self.canv.setFillColor(HexColor("#000000"))
+        for row_index, row in enumerate(self.matrix):
+            col = 0
+            while col < count:
+                if row[col] != "1":
+                    col += 1
+                    continue
+                run = 1
+                while col + run < count and row[col + run] == "1":
+                    run += 1
+                x = (col + border) * unit
+                y = self.height - (row_index + border + 1) * unit
+                self.canv.rect(x, y, run * unit, unit, stroke=0, fill=1)
+                col += run
+
+
+class _RuleFlowable(Flowable):  # type: ignore[misc]
+    """A 0.5 mm divider line in the block's colour (slice 4)."""
+
+    def __init__(self, width: float, colour: str) -> None:
+        super().__init__()
+        self.width = width
+        self.height = 0.5 * _MM
+        self.colour = colour
+
+    def wrap(self, aW: float, aH: float) -> tuple[float, float]:
+        _ = aW, aH
+        return self.width, self.height
+
+    def draw(self) -> None:
+        self.canv.setStrokeColor(HexColor(self.colour))
+        self.canv.setLineWidth(self.height)
+        y = self.height / 2
+        self.canv.line(0, y, self.width, y)
+
+
+def _qr_flowable(block: dict[str, Any], width: float) -> Flowable:
+    matrix = [row for row in block.get("matrix", []) if isinstance(row, str)]
+    if not matrix:
+        return Spacer(1, 1)
+    return _QrFlowable(matrix, width)
+
+
+def _rule_flowable(block: dict[str, Any], width: float) -> Flowable:
+    return _RuleFlowable(width, str(block.get("colour", "#000000")))
 
 
 def _table_flowable(block: dict[str, Any], width: float) -> Flowable:
@@ -242,6 +314,10 @@ def _block_flowable(block: dict[str, Any], width: float, logo_bytes: bytes | Non
         return _totals_flowable(block, width)
     if kind == "barcode":
         return _barcode_flowable(block, width)
+    if kind == "qr":
+        return _qr_flowable(block, width)
+    if kind == "rule":
+        return _rule_flowable(block, width)
     if kind == "spacer":
         return Spacer(width, float(block.get("height_mm", 0)) * _MM)
     if kind == "page_break":
@@ -295,7 +371,9 @@ def _group_rows(blocks: list[dict[str, Any]]) -> list[list[dict[str, Any]]]:
     rows: list[list[dict[str, Any]]] = []
     current: list[dict[str, Any]] = []
     running = 0
-    for block in blocks:
+    # DOC-25: a block whose rule failed is omitted from the flow entirely
+    # (browser print does the same), so visible layout reflows identically.
+    for block in (b for b in blocks if b.get("visible", True) is not False):
         if block.get("kind") == "page_break":
             if current:
                 rows.append(current)
@@ -458,10 +536,10 @@ def render_pdf(resolved: dict[str, Any], logo_bytes: bytes | None) -> bytes:
     footer_blocks = [b for b in sections.get("page_footer", [])]
     page_number_specs: list[dict[str, Any]] = []
     for block in header_blocks:
-        if _is_page_number_field(block):
+        if _is_page_number_field(block) and block.get("visible", True) is not False:
             page_number_specs.append({**block, "position": "header"})
     for block in footer_blocks:
-        if _is_page_number_field(block):
+        if _is_page_number_field(block) and block.get("visible", True) is not False:
             page_number_specs.append({**block, "position": "footer"})
     header_flowables = _row_flowables(
         [b for b in header_blocks if not _is_page_number_field(b)], frame_w, logo_bytes

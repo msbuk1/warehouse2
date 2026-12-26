@@ -138,7 +138,10 @@ orders and locations. Real sales-order and package data arrive with features
   templates in at features 24/25).
 - Real sales-order render data → feature 15; real package render data →
   feature 16.
-- QR codes → deferred (barcodes are Code128 only in v1).
+- QR codes → deferred (barcodes are Code128 only in v1). **Superseded for
+  the designer canvas 2026-12-26:** the WYSIWYG build order schedules a `qr`
+  block in designer slice 4 (one QR matrix computed at resolve time, drawn by
+  both renderers); flagged for Wizbit's confirmation of the supersession.
 - Template version history UI → deferred (the version counter and audit
   trail exist; there is no history screen).
 - Multiple images per template → deferred (one company logo only).
@@ -221,6 +224,18 @@ orders and locations. Real sales-order and package data arrive with features
       can add/move blocks in and out of columns (drag or →COL/←OUT), and
       migration 0030 reseeds PO/SO templates with columns reversibly
       (tests DOC-22…DOC-24).
+- [x] Designer slice 4 (palette + colour + conditional visibility): the
+      DOCUMENT-canvas palette adds elements (field, text, image = the single
+      company-logo block, table, totals, barcode, QR, rule) into a chosen
+      section; the two new block types `qr` and `rule` validate, resolve and
+      render in both renderers from one resolve-time QR matrix; element
+      `colour` (default black, emitted only when non-default) is honoured by
+      browser print and ReportLab with PDF content-stream golden tests; and
+      conditional-visibility pick-list rules (DOC-25 — four fixed operators,
+      no expressions) evaluate server-side in `resolve()`, so a failing rule
+      removes the block from both renderers' flow while the canvas keeps a
+      click-to-select hidden chip and STRUCTURE keeps editing it (tests
+      DOC-25, colour, QR/rule).
 - [x] Beside drops in the designer canvas fit the dragged block's
       `width_pct` to the destination row's remaining space (100 minus the
       row's widths after removal; only when at least 5 remains, integer

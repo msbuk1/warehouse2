@@ -99,9 +99,34 @@ export const BLOCK_TYPE_LABELS: Record<BlockType, string> = {
   table: "TABLE",
   totals: "TOTALS",
   barcode: "BARCODE",
+  qr: "QR",
+  rule: "RULE",
   spacer: "SPACER",
   page_break: "PAGE BREAK",
   column: "COLUMN",
+};
+
+/** Slice 4 palette: exactly the build-order element list (IMAGE = logo). */
+export const PALETTE_TYPES: readonly BlockType[] = [
+  "field",
+  "text",
+  "logo",
+  "table",
+  "totals",
+  "barcode",
+  "qr",
+  "rule",
+];
+
+export const PALETTE_LABELS: Partial<Record<BlockType, string>> = {
+  field: "FIELD",
+  text: "TEXT",
+  logo: "IMAGE",
+  table: "TABLE",
+  totals: "TOTALS",
+  barcode: "BARCODE",
+  qr: "QR",
+  rule: "RULE",
 };
 
 /** Block types the picker may offer per section (backend layout rules). */
@@ -110,14 +135,23 @@ export function allowedBlockTypesFor(
   documentType: DocumentType,
 ): BlockType[] {
   if (PAGE_SECTIONS.includes(section)) {
-    return ["logo", "text", "field", "barcode", "spacer"];
+    return ["logo", "text", "field", "barcode", "qr", "rule", "spacer"];
   }
   const isLabel = LABEL_DOCUMENT_TYPES.includes(documentType);
   const isOrder = ORDER_DOCUMENT_TYPES.includes(documentType);
   if (section === "grid" && isOrder) {
     return ["table"];
   }
-  const base: BlockType[] = ["logo", "text", "field", "barcode", "spacer", "page_break"];
+  const base: BlockType[] = [
+    "logo",
+    "text",
+    "field",
+    "barcode",
+    "qr",
+    "rule",
+    "spacer",
+    "page_break",
+  ];
   if (isOrder) {
     return [...base, "table", "totals"];
   }

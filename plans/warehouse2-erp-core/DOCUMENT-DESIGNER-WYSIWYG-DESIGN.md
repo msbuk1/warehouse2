@@ -634,9 +634,11 @@ VisibleWhen:  field: str        — catalogue key, header/page scope only
               op: "is_set" | "is_not_set" | "equals" | "not_equals"
               value: str|null   — required for equals/not_equals, ignored
                                   (null) for the set ops
-visible_when: VisibleWhen|null  — optional on _BlockBase, so every block
-                                  EXCEPT page_break (column included; hiding
-                                  a column hides its subtree)
+visible_when: VisibleWhen|null  — optional on every positioned block plus
+                                  spacer (page_break excluded: it has no
+                                  layout presence; table columns are not
+                                  standalone blocks); hiding a column hides
+                                  its subtree
 ```
 
 - **Validation** (save-time, dotted path like every other semantic check):
@@ -709,8 +711,9 @@ visible_when: VisibleWhen|null  — optional on _BlockBase, so every block
   documents chunk via `scripts/test_affected.py`):**
   - **DOC-25 rule-ID tests** (new business rule, server-side evaluation):
     `test_DOC_25_visible_when_ops_evaluate_against_sample_data` (all four ops,
-    unset handling), `test_DOC_25_visible_when_validation_rejects_unknown_field
-    _bad_scope_and_missing_value` (422 dotted paths), `test_DOC_25_visible_when_
+    unset handling), `test_DOC_25_visible_when_validation_rejects_field_scope_
+    and_missing_value` (422 dotted paths: unknown field, out-of-scope field,
+    missing `value`), `test_DOC_25_visible_when_
     hidden_block_omitted_from_resolved_and_pdf` (resolved `visible:false`,
     PDF content stream lacks the hidden text, visible sibling present),
     `test_DOC_25_visible_when_column_hides_subtree`.
