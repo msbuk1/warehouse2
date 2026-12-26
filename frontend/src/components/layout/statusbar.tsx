@@ -27,7 +27,9 @@ export function Statusbar({ user }: StatusbarProps) {
           {user ? `${user.login} (${user.role})` : "NO SESSION"}
         </span>
         <span aria-hidden="true">·</span>
-        <span className="status-tag">FE 0.1.0</span>
+        <span className="status-tag">
+          Build {__BUILD_SHA__} · {__BUILD_DATE__}
+        </span>
       </div>
     </footer>
   );
