@@ -224,6 +224,12 @@ sales-order data with the acknowledgement PDF follow-up.
       than the page start at the left (DOC-49).
 - [x] Printed documents leave out a charges table that has no rows; the
       designer preview still shows it (DOC-31).
+- [x] An acknowledgement template can print an address as one block, without
+      empty lines, breaks inside a postcode or the domestic country code
+      (DOC-30), next steps with a contact when the company has one (DOC-33),
+      and a net and VAT summary by rate when the rates are mixed (DOC-37).
+      Totals of charges print only when there are charges (DOC-34). The
+      next-steps wording is held in `printed_text.json`, not in a template.
 - [x] Design actions require `documents:design:edit`; a purchase-order
       viewer can read document data and generate PDFs but cannot design;
       without `purchasing:order:view` the PO PDF endpoints return 403.

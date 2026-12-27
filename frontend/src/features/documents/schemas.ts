@@ -51,7 +51,7 @@ export type BlockType =
   | "page_break"
   | "column";
 
-export type TableSource = "lines" | "charges";
+export type TableSource = "lines" | "charges" | "vat_summary";
 
 export interface FontFields {
   font_family: FontFamily;
@@ -507,7 +507,7 @@ const fieldBlockSchema = z.object({
 // mirroring the backend extra=forbid schemas.
 const tableBlockSchema = z.object({
   type: z.literal("table"),
-  source: z.enum(["lines", "charges"]),
+  source: z.enum(["lines", "charges", "vat_summary"]),
   width_pct: widthSchema,
   position: positionSchema,
   columns: z.array(tableColumnSchema).min(1).max(30),

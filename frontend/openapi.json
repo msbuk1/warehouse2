@@ -40338,7 +40338,7 @@
           "entered_at"
         ],
         "title": "ExchangeRateOut",
-        "description": "An exchange rate: units of foreign currency per \u00a31 (FX-02)."
+        "description": "An exchange rate: units of foreign currency per £1 (FX-02)."
       },
       "ExcludeRequest": {
         "properties": {
@@ -69040,7 +69040,8 @@
             "type": "string",
             "enum": [
               "lines",
-              "charges"
+              "charges",
+              "vat_summary"
             ],
             "title": "Source"
           },

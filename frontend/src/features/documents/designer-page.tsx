@@ -3599,10 +3599,10 @@ function TableEditor({
             onPatch({ source: event.target.value } as Partial<DraftBlock>)
           }
         >
-          {(allowedSources.length > 0 ? allowedSources : ["lines", "charges"]).map(
+          {(allowedSources.length > 0 ? allowedSources : ["lines", "charges", "vat_summary"]).map(
             (source) => (
               <option key={source} value={source}>
-                {source.toUpperCase()}
+                {source.replace("_", " ").toUpperCase()}
               </option>
             ),
           )}

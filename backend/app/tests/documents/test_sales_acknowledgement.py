@@ -1,7 +1,8 @@
 """Sales order acknowledgement documents (feature 28: DOC-03, DOC-04, DOC-06).
 
-Tests DOC-26..DOC-29 and DOC-36: real order data, stored PDF snapshots, the
-acknowledged-only rule, customer templates and permissions.
+Tests DOC-26..DOC-37: real order data, stored PDF snapshots, the
+acknowledged-only rule, customer templates, permissions and the fields that
+print an address, the VAT by rate, the totals and the closing wording.
 """
 
 from __future__ import annotations
@@ -26,12 +27,14 @@ from app.tests.documents.test_documents import (
     seeded_layout,
 )
 from app.tests.identity.conftest import create_user, sign_in
+from app.tests.masterdata_helpers import idempotency_headers
 from app.tests.sales.test_sales_orders import (
     command,
     get_so,
     line_payload,
     make_charge_definition,
     make_customer,
+    make_vat,
     patch_ok,
     standard_so,
     world,
@@ -244,3 +247,141 @@ def test_DOC_29_acknowledgement_pdf_permissions(
     sign_in(admin_client, platform_engine, "buyer29", PASSWORD)
     denied = admin_client.post(pdf_url(order["id"]), json={})
     assert denied.status_code == 403, denied.text
+
+
+def set_profile(client: TestClient, **values: str) -> None:
+    url = "/api/v1/documents/company-profile"
+    etag = client.get(url).headers["etag"]
+    response = client.patch(url, json=values, headers=idempotency_headers() | {"If-Match": etag})
+    assert response.status_code == 200, response.text
+
+
+def template_with(client: TestClient, section: str, *blocks: dict[str, Any]) -> str:
+    """A template whose section holds exactly these blocks."""
+    layout = seeded_layout(client, DOCUMENT_TYPE)
+    layout["sections"][section] = list(blocks)
+    template = create_template_ok(client, DOCUMENT_TYPE, f"Only {section}", layout=layout)
+    return str(template["id"])
+
+
+def field(key: str, **extra: Any) -> dict[str, Any]:
+    return {"type": "field", "field": key, "width_pct": 100, **extra}
+
+
+def printed_fields(client: TestClient, template_id: str, order_id: str) -> dict[str, str]:
+    response = preview(client, template_id, order_id)
+    assert response.status_code == 200, response.text
+    blocks = find_blocks(response.json(), "pre_grid", "field")
+    return {block["field"]: block["value"] for block in blocks}
+
+
+def test_DOC_30_an_address_prints_as_one_block(admin_client: TestClient) -> None:
+    w = world(admin_client)
+    fields = [field("customer_address"), field("delivery_address"), field("company_address")]
+    template = template_with(admin_client, "pre_grid", *fields)
+    set_profile(admin_client, address_line1="2 Trading Road", postcode="EX2 2EX")
+
+    def printed(**address: str) -> dict[str, str]:
+        order = acknowledged_so(
+            admin_client, w, **{f"delivery_{key}": value for key, value in address.items()}
+        )
+        return printed_fields(admin_client, template, order["id"])
+
+    # Empty lines and the domestic country (GB by default) are left out.
+    home = printed(
+        address_line1="Unit 4 Dock Road",
+        address_line2="",
+        city="Portville",
+        county="Portshire",
+        postcode="PV1 1AA",
+        country_code="GB",
+    )
+    assert home["delivery_address"] == "Unit 4 Dock Road\nPortville\nPortshire\nPV1\u00a01AA"
+    assert home["company_address"] == "2 Trading Road\nEX2\u00a02EX"
+    assert "\n" in home["customer_address"]
+    abroad = printed(
+        address_line1="Rue 1",
+        address_line2="",
+        city="Lyon",
+        county="",
+        postcode="69001",
+        country_code="FR",
+    )
+    assert abroad["delivery_address"] == "Rue 1\nLyon\n69001\nFR"
+
+
+def test_DOC_33_next_steps_name_a_contact_only_when_there_is_one(
+    admin_client: TestClient,
+) -> None:
+    w = world(admin_client)
+    order_id = acknowledged_so(admin_client, w)["id"]
+    keys = ("next_steps_heading", "next_steps", "contact_line", "currency_code")
+    template = template_with(admin_client, "pre_grid", *(field(key) for key in keys))
+
+    printed = printed_fields(admin_client, template, order_id)
+    assert printed["next_steps_heading"] == "What happens next"
+    assert printed["next_steps"].startswith("Please review this acknowledgement")
+    assert printed["currency_code"] == "GBP"
+    assert printed["contact_line"] == ""
+
+    set_profile(admin_client, phone="01632 960000", email="sales@example.com")
+    printed = printed_fields(admin_client, template, order_id)
+    assert "01632 960000 or sales@example.com" in printed["contact_line"]
+
+
+def test_DOC_34_charge_totals_print_only_when_there_are_charges(
+    admin_client: TestClient,
+) -> None:
+    w = world(admin_client)
+    definition = make_charge_definition(admin_client, code="ACK-DEL", vat_code_id=w["vat"]["id"])
+    rows = ["net_total", "charge_net_total", "total_net", "total_vat", "grand_total"]
+    template = template_with(admin_client, "post_grid", {"type": "totals", "rows": rows})
+
+    def totals(**overrides: Any) -> list[tuple[str, str]]:
+        order = acknowledged_so(admin_client, w, **overrides)
+        resolved = preview(admin_client, template, order["id"]).json()
+        printed = find_blocks(resolved, "post_grid", "totals")[0]["rows"]
+        return [(row["label"], row["value"]) for row in printed]
+
+    assert totals() == [
+        ("Net total", "£50.00"),
+        ("VAT", "£10.00"),
+        ("Grand total (GBP)", "£60.00"),
+    ]
+    assert totals(charges=[{"charge_definition_id": definition["id"]}]) == [
+        ("Goods net", "£50.00"),
+        ("Carriage and charges net", "£5.00"),
+        ("Total net", "£55.00"),
+        ("Total VAT", "£11.00"),
+        ("Grand total (GBP)", "£66.00"),
+    ]
+
+
+def test_DOC_37_mixed_vat_rates_print_a_summary_that_agrees_with_the_totals(
+    admin_client: TestClient,
+) -> None:
+    w = world(admin_client)
+    zero = make_vat(admin_client, code="SAL0", rate="0.0000")
+    definition = make_charge_definition(admin_client, code="ACK-ZERO", vat_code_id=zero["id"])
+    columns = ("vat_rate_label", "net_amount", "vat_amount")
+    table = {
+        "type": "table",
+        "source": "vat_summary",
+        "columns": [{"field": key, "width_pct": 33} for key in columns],
+    }
+    template = template_with(admin_client, "post_grid", table)
+
+    def summary(**overrides: Any) -> list[list[str]]:
+        order = acknowledged_so(admin_client, w, **overrides)
+        resolved = preview(admin_client, template, order["id"]).json()
+        rows: list[list[str]] = find_blocks(resolved, "post_grid", "table")[0]["rows"]
+        return rows
+
+    # One rate needs no summary, so nothing prints.
+    lines = [line_payload(w["product"]["id"], quantity="5")]
+    assert summary(lines=lines) == []
+    charges = [{"charge_definition_id": definition["id"]}]
+    assert summary(lines=lines, charges=charges) == [
+        ["20%", "£50.00", "£10.00"],
+        ["0%", "£5.00", "£0.00"],
+    ]

@@ -350,7 +350,7 @@ def _block_flowable(block: dict[str, Any], width: float, logo_bytes: bytes | Non
 
 
 def _is_empty_optional_table(block: dict[str, Any]) -> bool:
-    """A document without charges prints no charges table, not bare headings."""
+    """A document without charges, or with one VAT rate, prints no such table."""
     return (
         block.get("kind") == "table"
         and block.get("source") in OPTIONAL_TABLES
