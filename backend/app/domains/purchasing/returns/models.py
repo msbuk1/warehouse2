@@ -133,11 +133,14 @@ class PurchaseReturn(Base, DocumentRateMixin, TimestampMixin):
     # Base-currency twin totals (32B D-B6/D-B7): net, VAT and grand total
     # follow rule A at the return's header rate; inventory and PPV are
     # stock-valued and keep the receipt rate (rule B, never restated).
-    net_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False)
-    vat_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False)
-    grand_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False)
-    inventory_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False)
-    ppv_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False)
+    # ``default=ZERO`` matches the other headers: the service writes the real
+    # twin right after the first flush, and it lets a header be constructed
+    # directly (fixtures) without tripping the NOT NULL columns.
+    net_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False, default=ZERO)
+    vat_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False, default=ZERO)
+    grand_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False, default=ZERO)
+    inventory_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False, default=ZERO)
+    ppv_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False, default=ZERO)
     stock_document_id: Mapped[uuid.UUID | None] = mapped_column(
         PgUUID(as_uuid=True),
         ForeignKey("stock_document.id", ondelete="RESTRICT"),
@@ -401,11 +404,14 @@ class DebitNote(Base, DocumentRateMixin, TimestampMixin):
     # Base-currency twin totals (32B D-B6/D-B7): net, VAT and grand total
     # follow rule A at the return's header rate; inventory and PPV are
     # stock-valued and keep the receipt rate (rule B, never restated).
-    net_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False)
-    vat_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False)
-    grand_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False)
-    inventory_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False)
-    ppv_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False)
+    # ``default=ZERO`` matches the other headers: the service writes the real
+    # twin right after the first flush, and it lets a header be constructed
+    # directly (fixtures) without tripping the NOT NULL columns.
+    net_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False, default=ZERO)
+    vat_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False, default=ZERO)
+    grand_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False, default=ZERO)
+    inventory_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False, default=ZERO)
+    ppv_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False, default=ZERO)
     journal_entry_id: Mapped[uuid.UUID | None] = mapped_column(
         PgUUID(as_uuid=True),
         ForeignKey("journal_entry.id", ondelete="RESTRICT"),
