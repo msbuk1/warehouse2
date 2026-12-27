@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 MASTER_DATA_TABLES = (
     "exchange_rate",
     "company_currency_setting",
+    "company_email_setting",
     "currency",
     "query_run",
     "saved_query",
@@ -62,6 +63,7 @@ MASTER_DATA_TABLES = (
     "purchase_order_charge",
     "purchase_order_line",
     "purchase_order",
+    "email_outbox",
     "outbox_message",
     "discount",
     "price_list_break",

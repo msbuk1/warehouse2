@@ -56,6 +56,27 @@ class JobService:
         job.finished_at = datetime.now(UTC)
         self._session.flush()
 
+    def requeue(self, job: Job) -> None:
+        """Return a running or failed job to ``QUEUED`` for another attempt.
+
+        The one backward transition: the worker uses it after a transient
+        delivery failure (the row waits for its backoff before the job is
+        claimed again) and a manual retry uses it on an exhausted job. The
+        claim token is cleared so a stale worker holding the old token can no
+        longer finalise the job.
+        """
+
+        if job.status not in {"RUNNING", "FAILED"}:
+            raise JobError("Only a running or failed job can be requeued.")
+        job.status = "QUEUED"
+        job.progress = 0
+        job.error = None
+        job.result = None
+        job.claim_token = None
+        job.started_at = None
+        job.finished_at = None
+        self._session.flush()
+
     def fail(
         self,
         job: Job,

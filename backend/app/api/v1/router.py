@@ -13,6 +13,10 @@ from app.domains.catalog.routes import (
 )
 from app.domains.charges.routes import router as charge_definitions_router
 from app.domains.documents.routes import router as documents_design_router
+from app.domains.emailing.routes import (
+    email_outbox_router,
+    email_settings_router,
+)
 from app.domains.finance.banking.reconciliation_routes import (
     bank_transactions_router,
     reconciliations_router,
@@ -116,6 +120,8 @@ router.include_router(documents.router)
 router.include_router(imports.router)
 router.include_router(attachments_router)
 router.include_router(documents_design_router)
+router.include_router(email_settings_router)
+router.include_router(email_outbox_router)
 router.include_router(uoms_router)
 router.include_router(product_categories_router)
 router.include_router(product_types_router)
