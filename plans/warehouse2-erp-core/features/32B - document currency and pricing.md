@@ -337,7 +337,14 @@ Money serialises as an exact Decimal string throughout (32A convention).
 - `test_FX_02_base_twin_totals_equal_fc_times_rate`
 - `test_FX_11_jpy_line_rounds_to_zero_minor_units`
 - `test_gbp_documents_unchanged_by_slice_two` — a GBP document's totals and
-  journals are byte-identical to the pre-slice values
+  journals are byte-identical to the pre-slice values; runs at the default
+  feature-flag state (§15) and is the flag-off pin for GBP behaviour
+- `test_multi_currency_flag_off_rejects_non_base_currency_and_pricing` — the
+  §15 gate itself: flag off **and every seeded currency activated**, so
+  activation cannot be mistaken for the gate — a document create with
+  `currency_code: "EUR"` → 422 `multi_currency_disabled`, a price list saved
+  with a non-base currency or `prices_include_tax: true` → 422, reprice →
+  422, and no `exchange_rate` row is read or written
 
 `backend/app/tests/pricing/test_currency_pricing.py` (new):
 
@@ -412,3 +419,74 @@ set); full suite in CI.
    on the receipt FC amount (§6.2), rather than PPV at the receipt rate. Both
    balance; they differ in how much reaches PPV. Which matches ADR-0043's
    intent?
+
+## 15. Feature flag (off by default)
+
+The brief requires slices 2+3 to ship behind a feature flag that is off by
+default and flips only after slice 6 revaluation passes; this design did not
+mention one. This section is that gap. It is a design statement only — no
+code is on this branch, and implementation waits on the answers to §14.
+
+**What it gates.** One switch, `multi_currency_enabled`, covers both slices:
+
+| path | flag off (the default) |
+|---|---|
+| document create / `PATCH` on the eight headers (§5) | a non-base `currency_code` → 422 `multi_currency_disabled`; base currency only, rate 1, `rate_source` NULL, no `exchange_rate` row read |
+| rate resolution, override, tolerance warning (§5) | never reached — the service refuses before resolving |
+| price-list save (§4.3) | non-base `currency_code` or `prices_include_tax = true` → 422 `multi_currency_disabled` |
+| reprice-from-base (§8) | 422 `multi_currency_disabled` |
+| migration (§11) and posting (§6) | unaffected: the schema lands and the `_base` twins backfill at rate 1, and nothing converts because no document is non-base |
+
+Flag-off therefore means: no non-GBP document, no non-GBP or tax-inclusive
+price list, no reprice — GBP documents, prices and journals stay identical
+to today's, which is the feature 32 build-order promise ("GBP-only behaviour
+identical") read as a gate rather than as a hope.
+
+**Where it lives.** House style — env-first, feature off by default, the
+pattern already used for the query writer and the assistant spec:
+`multi_currency_enabled: bool = False` on `Settings`
+(`backend/app/core/config.py`), read through `get_settings()` as
+`WAREHOUSE2_MULTI_CURRENCY_ENABLED`. One new error class,
+`MultiCurrencyDisabledError` (422, code `multi_currency_disabled`,
+`backend/app/core/errors.py`), raised at two choke points —
+`DocumentCurrencyService` for documents, the price-list save and reprice
+paths for pricing — both reading the same setting, so there is one switch
+even though there are two call sites. Rejected: a boolean on
+`company_currency_setting` — that needs a migration, an admin screen and an
+audit action for a gate that flips once in the product's life, and it cannot
+be set per environment the way env config can.
+
+**Currency activation is not the gate — reconciled to one switch.**
+`currency.is_active` (32A D-C) is deliberately *not* a second switch here.
+While `multi_currency_enabled` is off it changes nothing in this feature:
+activating every seeded currency still yields 422 on a non-base document
+currency, on a non-base price list and on reprice. With the flag on,
+activation does exactly its 32A job — an active non-base currency may be
+used, an inactive one is refused — and activation defaults to GBP only, so
+flipping the flag alone moves no value until someone deliberately activates
+a currency. Capture is untouched either way: the feed stores all 27 series
+regardless of activation (32A, "activation gates use, not capture"). Net
+result: one switch can hold the feature off (the flag), one permission
+chooses which currencies are in play once it is on (activation), and no
+combination of the two can be half-on.
+
+**Flipping it.** Default `false`. It flips only after slice 6 (revaluation
+run and close guard, FX-08) has landed and its tests pass — an env change
+plus a deploy, recorded against the slice 6 work — and not before the §14
+answers are recorded here.
+
+**Which test pins flag-off behaviour.**
+
+- `test_multi_currency_flag_off_rejects_non_base_currency_and_pricing`
+  (§12) pins the gate itself: flag off **and every seeded currency
+  activated**, so activation cannot be mistaken for the gate — 422 on a
+  non-base document currency, on a non-base or tax-inclusive price list and
+  on reprice, with no rate row read or written.
+- `test_gbp_documents_unchanged_by_slice_two` (§12) runs at the default
+  flag-off state and pins the GBP-unchanged half: totals and journals
+  byte-identical to the pre-slice values.
+- The flag-on halves of the §12 FX and FX-10 tests run with
+  `WAREHOUSE2_MULTI_CURRENCY_ENABLED=true` (tests override the cached
+  `get_settings()` result rather than mutating the process environment), so
+  CI exercises both states and nothing depends on the ambient default.
+
