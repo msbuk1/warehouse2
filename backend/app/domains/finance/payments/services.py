@@ -52,8 +52,14 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
-from app.core.errors import ConflictError, NotFoundError, UnprocessableError
+from app.core.errors import (
+    AllocationCurrencyMismatchError,
+    ConflictError,
+    NotFoundError,
+    UnprocessableError,
+)
 from app.domains.finance.banking.models import BankAccount
+from app.domains.finance.currency.conversion import DocumentCurrencyService
 from app.domains.finance.dimensions.models import common_dimension_map, dimension_map_key
 from app.domains.finance.dimensions.services import DimensionValidationService
 from app.domains.finance.ledger.determination import (
@@ -91,6 +97,7 @@ from app.domains.sales.invoices.balances import (
 )
 from app.domains.sales.invoices.balances import (
     refresh_sales_invoice_status,
+    released_base,
 )
 from app.domains.sales.invoices.models import SalesInvoice
 from app.domains.sales.orders.models import SalesOrderLine
@@ -221,6 +228,97 @@ def _money(value: Decimal, *, field: str) -> Decimal:
         return round_line_money(value)
     except MoneyError as exc:
         raise UnprocessableError(f"{field}: {exc}", details={"field": field}) from exc
+
+
+def _requested_payment_currency(
+    currency_service: DocumentCurrencyService,
+    currency_code: str | None,
+    *,
+    explicit_rate: bool,
+) -> str:
+    """Normalise the requested payment currency and gate it (32C section 11).
+
+    Choke point one for ``post``/``post_receipt``: the flag is read before
+    any rate row is, so a flag-off request for a non-base payment — or for
+    any explicit rate — is a 422 ``multi_currency_disabled`` and nothing
+    else in the method runs.
+    """
+    code = (currency_code or "GBP").strip().upper()
+    if len(code) != 3 or not code.isalpha():
+        raise UnprocessableError(
+            "currency_code must be a three-letter ISO 4217 code.",
+            details={"field": "currency_code"},
+        )
+    currency_service.require_enabled(currency_code=code, explicit_rate=explicit_rate)
+    return code
+
+
+def _allocation_invoice(item: Any) -> Any:
+    """The invoice one prepared allocation settles, purchase or sales side."""
+    invoice = getattr(item, "purchase_invoice", None)
+    return invoice if invoice is not None else item.sales_invoice
+
+
+def _is_cash_allocation(item: Any) -> bool:
+    """Funded by this payment's cash, not by held credit or a debit note."""
+    return item.party_credit is None and getattr(item, "debit_note", None) is None
+
+
+def _require_allocation_currency(*, source_currency: str, invoice: Any) -> None:
+    """Refuse an allocation that would settle an invoice in another currency.
+
+    32C D-C9: every rate is units of FC per GBP (ADR-0048), so paying an
+    invoice in a different currency would need the triangulation feature
+    32 rules out. Raised at the allocation-preparation choke point, before
+    any base is computed.
+    """
+    if source_currency == invoice.currency_code:
+        return
+    raise AllocationCurrencyMismatchError(
+        details={
+            "field": "currency_code",
+            "currency_code": source_currency,
+            "invoice_currency_code": invoice.currency_code,
+            "invoice_id": str(getattr(invoice, "id", "")),
+        }
+    )
+
+
+def _fx_realised_line(
+    determination: AccountDeterminationService,
+    *,
+    on_date: date,
+    description: str,
+    fx: Decimal,
+    debit_positive: bool = False,
+) -> dict[str, Any]:
+    """The ``FX_REALISED`` (5180) line for a non-zero realised difference.
+
+    ``fx`` is the control side's base minus the bank side's base: positive
+    means the control released more base than the cash was worth. A
+    supplier payment credits that difference (a gain) and a customer
+    receipt debits it (a loss), so ``debit_positive`` marks the AR mirror.
+    The line carries no dimensions — FX_REALISED accepts none — and is
+    only ever built when the difference is non-zero (32C D-C5/D-C6).
+    """
+    resolved = determination.resolve(
+        ResolutionContext(
+            transaction_type=_TRANSACTION_TYPE,
+            role="FX_REALISED",
+            on_date=on_date,
+        )
+    )
+    account = resolved.account
+    assert account is not None
+    amount = abs(fx)
+    is_debit = (fx > ZERO) if debit_positive else (fx < ZERO)
+    return {
+        "account_id": account.id,
+        "debit": amount if is_debit else ZERO,
+        "credit": ZERO if is_debit else amount,
+        "description": description,
+        "dimensions": None,
+    }
 
 
 def _dimension_weighted_shares(
@@ -596,6 +694,118 @@ class PaymentService:
         """Debit-note total less live DEBIT_NOTE allocations (feature 24)."""
         return round_line_money(note.grand_total - self.active_debit_note_amount(note.id))
 
+    def active_allocated_base(self, purchase_invoice_id: uuid.UUID) -> Decimal:
+        """Booked base already released from one purchase invoice (32C D-C3).
+
+        The base twin of :meth:`active_allocated_amount`: purchase invoices
+        have no credit-note or write-off reductions, so live allocation
+        base is the whole of what has been released.
+        """
+        total = self._session.execute(
+            select(func.coalesce(func.sum(PaymentAllocation.amount_base), ZERO)).where(
+                PaymentAllocation.purchase_invoice_id == purchase_invoice_id,
+                PaymentAllocation.status == "ACTIVE",
+            )
+        ).scalar_one()
+        return round_line_money(Decimal(str(total)))
+
+    def _released_bases(
+        self,
+        prepared: Sequence[Any],
+        *,
+        sales: bool,
+    ) -> builtins.list[Decimal]:
+        """Booked base each prepared allocation releases from its invoice.
+
+        Every row converts at the invoice's own header rate (rule A,
+        FX-02) except the one that settles the invoice: that row takes the
+        exact remainder, ``grand_total_base`` less everything already
+        released, so a fully settled invoice's rows sum to its header
+        twin to the penny and no base leaks into the control account (32C
+        D-C3, section 8 invariant 1). Computed before any row of the batch
+        is written, so the queries see pre-batch state.
+        """
+        if not prepared:
+            return []
+        currency_service = DocumentCurrencyService(self._session)
+        remaining: dict[uuid.UUID, Decimal] = {}
+        prior_base: dict[uuid.UUID, Decimal] = {}
+        header_base: dict[uuid.UUID, Decimal | None] = {}
+        batch_base: dict[uuid.UUID, Decimal] = {}
+        for item in prepared:
+            invoice = _allocation_invoice(item)
+            if invoice.id in remaining:
+                continue
+            remaining[invoice.id] = (
+                sales_open_balance(self._session, invoice) if sales else self.open_balance(invoice)
+            )
+            prior_base[invoice.id] = (
+                released_base(self._session, invoice)
+                if sales
+                else self.active_allocated_base(invoice.id)
+            )
+            header_base[invoice.id] = invoice.grand_total_base
+            batch_base[invoice.id] = ZERO
+        released: builtins.list[Decimal] = []
+        for item in prepared:
+            invoice = _allocation_invoice(item)
+            remaining[invoice.id] = round_line_money(remaining[invoice.id] - item.amount)
+            header = header_base[invoice.id]
+            if remaining[invoice.id] <= ZERO and header is not None:
+                value = round_line_money(header - prior_base[invoice.id] - batch_base[invoice.id])
+            else:
+                value = currency_service.base_amount(item.amount, invoice.exchange_rate)
+            batch_base[invoice.id] += value
+            released.append(value)
+        return released
+
+    def _cash_funding_bases(
+        self,
+        prepared: Sequence[Any],
+        currency_service: DocumentCurrencyService,
+        *,
+        payment_rate: Decimal | None,
+        payment_amount_base: Decimal,
+        unallocated: Decimal,
+    ) -> tuple[dict[int, Decimal], Decimal]:
+        """Base the payment's cash funds, plus the credit's own base (D-C4).
+
+        Each cash row converts at the payment's rate; the residual of the
+        source lands on its last row — the party credit when something is
+        unallocated, otherwise the final allocation — so
+        ``Σ funding_base + credit base == payment.amount_base`` exactly
+        for any rate (32C D-C4).
+        """
+        credit_base = (
+            currency_service.base_amount(unallocated, payment_rate) if unallocated > ZERO else ZERO
+        )
+        cash_indexes = [index for index, item in enumerate(prepared) if _is_cash_allocation(item)]
+        bases: dict[int, Decimal] = {}
+        running = ZERO
+        for position, index in enumerate(cash_indexes):
+            if position == len(cash_indexes) - 1:
+                value = round_line_money(payment_amount_base - credit_base - running)
+            else:
+                value = currency_service.base_amount(prepared[index].amount, payment_rate)
+            running += value
+            bases[index] = value
+        return bases, credit_base
+
+    def _standalone_allocation_bases(
+        self, amount: Decimal, invoice: Any
+    ) -> tuple[Decimal, Decimal]:
+        """Both base sides of a no-cash allocation (32C D-C2, slice 4a).
+
+        Slice 4a converts both sides at the invoice's own header rate — the
+        released base — because the column must be populated on every write
+        path. Slice 4b gives the funding side the source's frozen base
+        (D-C7), applies the remainder rule (D-C3) and posts the FX entry
+        (D-C6); at rate 1 — every flag-off row — this is the document
+        amount, exactly as the backfill.
+        """
+        base = DocumentCurrencyService(self._session).base_amount(amount, invoice.exchange_rate)
+        return base, base
+
     def refresh_invoice_status(self, invoice: PurchaseInvoice, *, login: str) -> None:
         """Derive and store the invoice payment status from allocations.
 
@@ -638,6 +848,10 @@ class PaymentService:
         source_type: str = "MANUAL_ENTRY",
         source_document_type: str = "SUPPLIER",
         source_document_id: str | uuid.UUID | None = None,
+        currency_code: str = "GBP",
+        exchange_rate: Decimal | int | str | None = None,
+        rate_source: str | None = None,
+        forward_contract_ref: str | None = None,
     ) -> Payment:
         """Post one supplier payment atomically (Dr AP / Cr Bank).
 
@@ -646,9 +860,20 @@ class PaymentService:
         the manual-entry lineage (``MANUAL_ENTRY``/``SUPPLIER``/<supplier
         id>) so existing callers are unchanged, while a payment run stamps
         ``PAYMENT_RUN`` with the run as its source document.
+
+        Slice 4 (32C D-C1): the payment carries a currency whose rate is
+        resolved at the date ``_resolve_cash_date`` posts to, and the
+        journal is built from the base twins — identical to today's entry
+        while every rate is 1.
         """
 
         login, _user_id = _actor_parts(self._session, actor)
+        currency_service = DocumentCurrencyService(self._session)
+        requested_currency = _requested_payment_currency(
+            currency_service,
+            currency_code,
+            explicit_rate=exchange_rate is not None or rate_source is not None,
+        )
         clean_source_type = source_type.strip().upper()
         if clean_source_type not in PAYMENT_SOURCE_TYPES:
             raise UnprocessableError(
@@ -700,7 +925,10 @@ class PaymentService:
             )
 
         prepared = self._prepare_allocations(
-            allocations or [], supplier_id=supplier_id, login=login
+            allocations or [],
+            supplier_id=supplier_id,
+            login=login,
+            currency_code=requested_currency,
         )
         cash_allocated = sum(
             (
@@ -753,7 +981,7 @@ class PaymentService:
             document_number=number,
             status="POSTED",
             version=1,
-            currency_code="GBP",
+            currency_code=requested_currency,
             payment_type="PAYMENT",
             party_type="SUPPLIER",
             source_type=clean_source_type,
@@ -778,9 +1006,40 @@ class PaymentService:
         )
         self._session.add(payment)
         self._session.flush()
+        # 32C section 5: the one write path for the four currency fields —
+        # the rate resolves at the date _resolve_cash_date posts to (D-C1),
+        # never at today and never at the document date when the close
+        # moved the posting. No separate audit action: payment.posted
+        # carries the rate fields (section 10), so audit stays None.
+        currency_service.apply(
+            actor=actor,
+            document=payment,
+            currency_code=requested_currency,
+            document_date=resolved_date.accounting_date,
+            exchange_rate=exchange_rate,
+            rate_source=rate_source,
+            forward_contract_ref=forward_contract_ref,
+            request_id=request_id,
+            audit=None,
+        )
+        # D-C1: the base twin of the cash amount, frozen at posting.
+        payment.amount_base = currency_service.base_amount(cash_amount, payment.exchange_rate)
+        self._session.flush()
+
+        # D-C3/D-C4: both base sides of every allocation, computed before
+        # any row is written so the state the queries see is pre-batch.
+        released_bases = self._released_bases(prepared, sales=False)
+        funding_bases, credit_base = self._cash_funding_bases(
+            prepared,
+            currency_service,
+            payment_rate=payment.exchange_rate,
+            payment_amount_base=payment.amount_base,
+            unallocated=unallocated,
+        )
 
         touched: dict[uuid.UUID, PurchaseInvoice] = {}
-        for item in prepared:
+        for index, item in enumerate(prepared):
+            funding = funding_bases.get(index, released_bases[index])
             self._session.add(
                 PaymentAllocation(
                     payment_id=payment.id,
@@ -793,6 +1052,12 @@ class PaymentService:
                         else ("PARTY_CREDIT" if item.party_credit else "CASH")
                     ),
                     amount=item.amount,
+                    # 32C D-C2. Cash rows carry the payment's own funding
+                    # base; credit- and debit-note rows carry the released
+                    # base on both sides until slice 4b gives them the
+                    # source's frozen funding base and the FX entry (D-C6).
+                    amount_base=released_bases[index],
+                    funding_base=funding,
                     status="ACTIVE",
                     created_by=login,
                     updated_by=login,
@@ -804,11 +1069,13 @@ class PaymentService:
         self._session.flush()
 
         description = f"Supplier payment {number}"
-        # DIM-05: AP debits carry each allocation's invoice-line dimension
-        # shares (PARTY_CREDIT-sourced portions post no journal, as before);
-        # the unallocated remainder carries no map. Bank credits mirror the
-        # AP debits amount-for-amount; each side keeps only dimensions
-        # applicable to its account type (DIM-03).
+        # DIM-05: AP debits carry each cash allocation's invoice-line
+        # dimension shares (PARTY_CREDIT-sourced portions post no journal,
+        # as before); the unallocated remainder carries no map. Bank credits
+        # mirror those shares amount-for-amount while every rate is 1, and
+        # carry the payment's own base instead once rates differ (32C D-C5);
+        # each side keeps only dimensions applicable to its account type
+        # (DIM-03).
         dimension_validation = DimensionValidationService(self._session)
         ap_account_type = ap.account.account_type
         bank_account_type = bank_gl.account_type
@@ -817,30 +1084,53 @@ class PaymentService:
         ap_dimensions_by_key: dict[tuple[tuple[str, str], ...], dict[str, str]] = {}
         bank_dimensions_by_key: dict[tuple[tuple[str, str], ...], dict[str, str]] = {}
 
-        def add_cash(dimensions: dict[str, str], amount: Decimal) -> None:
+        def add_control(dimensions: dict[str, str], amount: Decimal) -> None:
             if amount == 0:
                 return
             ap_dimensions = dimension_validation.filter_applicable_map(
                 dimensions, account_type=ap_account_type
             )
-            bank_dimensions = dimension_validation.filter_applicable_map(
-                dimensions, account_type=bank_account_type
-            )
             ap_key = dimension_map_key(ap_dimensions)
             ap_dimensions_by_key.setdefault(ap_key, ap_dimensions)
             ap_by_key[ap_key] = ap_by_key.get(ap_key, ZERO) + amount
+
+        def add_bank(dimensions: dict[str, str], amount: Decimal) -> None:
+            if amount == 0:
+                return
+            bank_dimensions = dimension_validation.filter_applicable_map(
+                dimensions, account_type=bank_account_type
+            )
             bank_key = dimension_map_key(bank_dimensions)
             bank_dimensions_by_key.setdefault(bank_key, bank_dimensions)
             bank_by_key[bank_key] = bank_by_key.get(bank_key, ZERO) + amount
 
-        for item in prepared:
-            if item.party_credit is None and item.debit_note is None:
+        # 32C D-C5: the control side releases booked base, the bank side
+        # spends the payment's own base, and the difference between them is
+        # the realised exchange difference on 5180. At rate 1 the two sides
+        # are the document amounts and no FX line exists.
+        for index, item in enumerate(prepared):
+            if not _is_cash_allocation(item):
+                continue
+            released = released_bases[index]
+            funding = funding_bases[index]
+            if funding == released:
                 for share_dimensions, share_amount in purchase_invoice_dimension_shares(
-                    self._session, item.purchase_invoice, item.amount
+                    self._session, item.purchase_invoice, released
                 ):
-                    add_cash(share_dimensions, share_amount)
+                    add_control(share_dimensions, share_amount)
+                    add_bank(share_dimensions, share_amount)
+            else:
+                for share_dimensions, share_amount in purchase_invoice_dimension_shares(
+                    self._session, item.purchase_invoice, released
+                ):
+                    add_control(share_dimensions, share_amount)
+                for share_dimensions, share_amount in purchase_invoice_dimension_shares(
+                    self._session, item.purchase_invoice, funding
+                ):
+                    add_bank(share_dimensions, share_amount)
         if unallocated > 0:
-            add_cash({}, unallocated)
+            add_control({}, credit_base)
+            add_bank({}, credit_base)
         payment_journal_lines: builtins.list[dict[str, Any]] = []
         for key in sorted(ap_by_key):
             line_dimensions = ap_dimensions_by_key[key]
@@ -864,6 +1154,19 @@ class PaymentService:
                     "dimensions": dict(line_dimensions) if line_dimensions else None,
                 }
             )
+        # 32C D-C5 supplier mirror: control debits exceed the bank's base
+        # spend when the booked payable cost less sterling to settle — a
+        # gain credited to FX_REALISED (and a debit when it cost more).
+        fx = round_line_money(sum(ap_by_key.values(), ZERO) - sum(bank_by_key.values(), ZERO))
+        if fx != ZERO:
+            payment_journal_lines.append(
+                _fx_realised_line(
+                    determination,
+                    on_date=effective_document_date,
+                    description=description,
+                    fx=fx,
+                )
+            )
         journal = JournalPostingService(self._session).post(
             actor,
             payment_journal_lines,
@@ -886,6 +1189,12 @@ class PaymentService:
                 status="OPEN",
                 version=1,
                 amount=unallocated,
+                # 32C D-C7: the credit is born base-valued at the origin
+                # payment's frozen rate; the residual base of the cash
+                # lands here (D-C4).
+                currency_code=payment.currency_code,
+                exchange_rate=payment.exchange_rate,
+                amount_base=credit_base,
                 applied_amount=ZERO,
                 source_payment_id=payment.id,
                 reference=clean_reference,
@@ -908,6 +1217,13 @@ class PaymentService:
                 "supplier_id": str(supplier_id),
                 "payment_method_id": str(payment_method_id),
                 "amount": str(cash_amount),
+                "amount_base": str(payment.amount_base),
+                "currency_code": payment.currency_code,
+                "exchange_rate": (
+                    str(payment.exchange_rate) if payment.exchange_rate is not None else None
+                ),
+                "rate_source": payment.rate_source,
+                "forward_contract_ref": payment.forward_contract_ref,
                 "allocated_amount": str(cash_allocated),
                 "unallocated_amount": str(unallocated),
                 "is_prepayment": is_prepayment,
@@ -965,6 +1281,10 @@ class PaymentService:
         is_prepayment: bool = False,
         request_id: str | None = None,
         today: date | None = None,
+        currency_code: str = "GBP",
+        exchange_rate: Decimal | int | str | None = None,
+        rate_source: str | None = None,
+        forward_contract_ref: str | None = None,
     ) -> Payment:
         """Post one customer receipt atomically (Dr Bank / Cr AR).
 
@@ -976,9 +1296,18 @@ class PaymentService:
         is held as ``PartyCredit`` (explicit prepayment semantics mirrored
         from the AP side). Credit-sourced portions post no journal — the
         credit already credited AR at its origin.
-        """
 
+        Slice 4 (32C D-C5): the bank spends the receipt's own base, the
+        control releases booked base, and the difference posts to
+        ``FX_REALISED`` — a no-op while every rate is 1.
+        """
         login, _user_id = _actor_parts(self._session, actor)
+        currency_service = DocumentCurrencyService(self._session)
+        requested_currency = _requested_payment_currency(
+            currency_service,
+            currency_code,
+            explicit_rate=exchange_rate is not None or rate_source is not None,
+        )
         resolved_today = today or date.today()
         effective_document_date = document_date or resolved_today
         clean_reference = _clean_ref(reference)
@@ -1009,7 +1338,9 @@ class PaymentService:
                 details={"field": "payment_method_id", "reason": "inactive_payment_method"},
             )
 
-        prepared = self._prepare_sales_allocations(allocations or [], customer_id=customer_id)
+        prepared = self._prepare_sales_allocations(
+            allocations or [], customer_id=customer_id, currency_code=requested_currency
+        )
         cash_allocated = sum((item.amount for item in prepared if item.party_credit is None), ZERO)
         if cash_allocated > cash_amount:
             raise UnprocessableError(
@@ -1056,7 +1387,7 @@ class PaymentService:
             document_number=number,
             status="POSTED",
             version=1,
-            currency_code="GBP",
+            currency_code=requested_currency,
             payment_type="RECEIPT",
             party_type="CUSTOMER",
             source_type="MANUAL_ENTRY",
@@ -1081,9 +1412,38 @@ class PaymentService:
         )
         self._session.add(payment)
         self._session.flush()
+        # 32C section 5: the one write path for the four currency fields,
+        # resolved at the date the receipt posts to (D-C1); the
+        # payment.receipt_posted payload carries the rate fields, so audit
+        # stays None here.
+        currency_service.apply(
+            actor=actor,
+            document=payment,
+            currency_code=requested_currency,
+            document_date=resolved_date.accounting_date,
+            exchange_rate=exchange_rate,
+            rate_source=rate_source,
+            forward_contract_ref=forward_contract_ref,
+            request_id=request_id,
+            audit=None,
+        )
+        # D-C1: the base twin of the cash amount, frozen at posting.
+        payment.amount_base = currency_service.base_amount(cash_amount, payment.exchange_rate)
+        self._session.flush()
+
+        # D-C3/D-C4: both base sides of every allocation, computed before
+        # any row is written so the state the queries see is pre-batch.
+        released_bases = self._released_bases(prepared, sales=True)
+        funding_bases, credit_base = self._cash_funding_bases(
+            prepared,
+            currency_service,
+            payment_rate=payment.exchange_rate,
+            payment_amount_base=payment.amount_base,
+            unallocated=unallocated,
+        )
 
         touched: dict[uuid.UUID, SalesInvoice] = {}
-        for item in prepared:
+        for index, item in enumerate(prepared):
             self._session.add(
                 PaymentAllocation(
                     payment_id=payment.id,
@@ -1092,6 +1452,11 @@ class PaymentService:
                     sales_invoice_id=item.sales_invoice.id,
                     source_type="PARTY_CREDIT" if item.party_credit else "CASH",
                     amount=item.amount,
+                    # 32C D-C2: cash rows carry the receipt's own funding
+                    # base; credit-sourced rows carry the released base on
+                    # both sides until slice 4b (D-C6/D-C7).
+                    amount_base=released_bases[index],
+                    funding_base=funding_bases.get(index, released_bases[index]),
                     status="ACTIVE",
                     created_by=login,
                     updated_by=login,
@@ -1106,7 +1471,9 @@ class PaymentService:
         # Cr AR grouped per snapshotted control account AND dimension map
         # (DIM-05: each allocation carries its invoice lines' SO-line map
         # shares); the unallocated remainder credits the customer's resolved
-        # control with no map. Bank debits mirror the credits map-for-map.
+        # control with no map. Bank debits mirror those shares map-for-map
+        # while every rate is 1, and carry the receipt's own base once the
+        # rates differ (32C D-C5).
         credits_by_key: dict[tuple[uuid.UUID, tuple[tuple[str, str], ...]], Decimal] = {}
         bank_by_key: dict[tuple[tuple[str, str], ...], Decimal] = {}
         credit_dimensions_by_key: dict[tuple[tuple[str, str], ...], dict[str, str]] = {}
@@ -1115,9 +1482,7 @@ class PaymentService:
         bank_account_type = bank_gl.account_type
         ar_account_type_cache: dict[uuid.UUID, str] = {}
 
-        def add_receipt_cash(
-            account_id: uuid.UUID, dimensions: dict[str, str], amount: Decimal
-        ) -> None:
+        def add_control(account_id: uuid.UUID, dimensions: dict[str, str], amount: Decimal) -> None:
             if amount == 0:
                 return
             # DIM-03: each side keeps only dimensions applicable to its
@@ -1135,6 +1500,10 @@ class PaymentService:
             credits_by_key[(account_id, credit_key)] = (
                 credits_by_key.get((account_id, credit_key), ZERO) + amount
             )
+
+        def add_bank(dimensions: dict[str, str], amount: Decimal) -> None:
+            if amount == 0:
+                return
             bank_dimensions = dimension_validation.filter_applicable_map(
                 dimensions, account_type=bank_account_type
             )
@@ -1142,18 +1511,36 @@ class PaymentService:
             bank_dimensions_by_key.setdefault(bank_key, bank_dimensions)
             bank_by_key[bank_key] = bank_by_key.get(bank_key, ZERO) + amount
 
-        for item in prepared:
-            if item.party_credit is None:
+        # 32C D-C5: the control side releases booked base, the bank side
+        # receives the receipt's own base, and the difference is the
+        # realised exchange difference on 5180.
+        for index, item in enumerate(prepared):
+            if item.party_credit is not None:
+                continue
+            released = released_bases[index]
+            funding = funding_bases[index]
+            if funding == released:
                 for share_dimensions, share_amount in sales_invoice_dimension_shares(
-                    self._session, item.sales_invoice, item.amount
+                    self._session, item.sales_invoice, released
                 ):
-                    add_receipt_cash(
-                        item.sales_invoice.ar_control_account_id,
-                        share_dimensions,
-                        share_amount,
+                    add_control(
+                        item.sales_invoice.ar_control_account_id, share_dimensions, share_amount
                     )
+                    add_bank(share_dimensions, share_amount)
+            else:
+                for share_dimensions, share_amount in sales_invoice_dimension_shares(
+                    self._session, item.sales_invoice, released
+                ):
+                    add_control(
+                        item.sales_invoice.ar_control_account_id, share_dimensions, share_amount
+                    )
+                for share_dimensions, share_amount in sales_invoice_dimension_shares(
+                    self._session, item.sales_invoice, funding
+                ):
+                    add_bank(share_dimensions, share_amount)
         if unallocated > 0:
-            add_receipt_cash(ar.account.id, {}, unallocated)
+            add_control(ar.account.id, {}, credit_base)
+            add_bank({}, credit_base)
         journal_lines: builtins.list[dict[str, Any]] = []
         for key in sorted(bank_by_key):
             line_dimensions = bank_dimensions_by_key[key]
@@ -1177,6 +1564,20 @@ class PaymentService:
                     "dimensions": dict(line_dimensions) if line_dimensions else None,
                 }
             )
+        # 32C D-C5: the control's booked base exceeds the cash received in
+        # base when the euro fell between invoice and receipt — a loss
+        # debited to FX_REALISED (and a credit when it rose).
+        fx = round_line_money(sum(credits_by_key.values(), ZERO) - sum(bank_by_key.values(), ZERO))
+        if fx != ZERO:
+            journal_lines.append(
+                _fx_realised_line(
+                    determination,
+                    on_date=effective_document_date,
+                    description=description,
+                    fx=fx,
+                    debit_positive=True,
+                )
+            )
         journal = JournalPostingService(self._session).post(
             actor,
             journal_lines,
@@ -1199,6 +1600,10 @@ class PaymentService:
                 status="OPEN",
                 version=1,
                 amount=unallocated,
+                # 32C D-C7: born base-valued at the receipt's frozen rate.
+                currency_code=payment.currency_code,
+                exchange_rate=payment.exchange_rate,
+                amount_base=credit_base,
                 applied_amount=ZERO,
                 source_payment_id=payment.id,
                 reference=clean_reference,
@@ -1221,6 +1626,13 @@ class PaymentService:
                 "customer_id": str(customer_id),
                 "payment_method_id": str(payment_method_id),
                 "amount": str(cash_amount),
+                "amount_base": str(payment.amount_base),
+                "currency_code": payment.currency_code,
+                "exchange_rate": (
+                    str(payment.exchange_rate) if payment.exchange_rate is not None else None
+                ),
+                "rate_source": payment.rate_source,
+                "forward_contract_ref": payment.forward_contract_ref,
                 "allocated_amount": str(cash_allocated),
                 "unallocated_amount": str(unallocated),
                 "is_prepayment": is_prepayment,
@@ -1473,6 +1885,11 @@ class PaymentService:
             )
         invoices = self._lock_invoices({purchase_invoice_id}, supplier_id=credit.supplier_id)
         invoice = invoices[purchase_invoice_id]
+        # 32C section 11 choke point two, and D-C9: a credit only settles
+        # an invoice denominated in its own currency.
+        currency_service = DocumentCurrencyService(self._session)
+        currency_service.require_documents_base(invoice, credit)
+        _require_allocation_currency(source_currency=credit.currency_code, invoice=invoice)
         if apply_amount > credit.remaining_amount:
             raise UnprocessableError(
                 f"Amount {apply_amount} exceeds the credit remaining ({credit.remaining_amount}).",
@@ -1503,8 +1920,11 @@ class PaymentService:
             )
             .with_for_update()
         ).scalar_one_or_none()
+        amount_base, funding_base = self._standalone_allocation_bases(apply_amount, invoice)
         if existing is not None:
             existing.amount = round_line_money(existing.amount + apply_amount)
+            existing.amount_base = round_line_money(existing.amount_base + amount_base)
+            existing.funding_base = round_line_money(existing.funding_base + funding_base)
             existing.updated_by = login
             allocation = existing
         else:
@@ -1514,6 +1934,8 @@ class PaymentService:
                 purchase_invoice_id=invoice.id,
                 source_type="PARTY_CREDIT",
                 amount=apply_amount,
+                amount_base=amount_base,
+                funding_base=funding_base,
                 status="ACTIVE",
                 created_by=login,
                 updated_by=login,
@@ -1610,6 +2032,10 @@ class PaymentService:
                 "The debit note is linked to a different purchase invoice.",
                 details={"field": "debit_note_id", "reason": "debit_note_invoice_mismatch"},
             )
+        # 32C section 11 choke point two, and D-C9.
+        currency_service = DocumentCurrencyService(self._session)
+        currency_service.require_documents_base(invoice, note)
+        _require_allocation_currency(source_currency=note.currency_code, invoice=invoice)
         remaining = self.debit_note_remaining(note)
         if apply_amount > remaining:
             raise UnprocessableError(
@@ -1642,8 +2068,11 @@ class PaymentService:
             )
             .with_for_update()
         ).scalar_one_or_none()
+        amount_base, funding_base = self._standalone_allocation_bases(apply_amount, invoice)
         if existing is not None:
             existing.amount = round_line_money(existing.amount + apply_amount)
+            existing.amount_base = round_line_money(existing.amount_base + amount_base)
+            existing.funding_base = round_line_money(existing.funding_base + funding_base)
             existing.updated_by = login
             allocation = existing
         else:
@@ -1654,6 +2083,8 @@ class PaymentService:
                 purchase_invoice_id=invoice.id,
                 source_type="DEBIT_NOTE",
                 amount=apply_amount,
+                amount_base=amount_base,
+                funding_base=funding_base,
                 status="ACTIVE",
                 created_by=login,
                 updated_by=login,
@@ -1848,6 +2279,10 @@ class PaymentService:
             )
         invoices = self._lock_sales_invoices({sales_invoice_id}, customer_id=credit.customer_id)
         invoice = invoices[sales_invoice_id]
+        # 32C section 11 choke point two, and D-C9 (AR mirror).
+        currency_service = DocumentCurrencyService(self._session)
+        currency_service.require_documents_base(invoice, credit)
+        _require_allocation_currency(source_currency=credit.currency_code, invoice=invoice)
         if apply_amount > credit.remaining_amount:
             raise UnprocessableError(
                 f"Amount {apply_amount} exceeds the credit remaining ({credit.remaining_amount}).",
@@ -1878,8 +2313,11 @@ class PaymentService:
             )
             .with_for_update()
         ).scalar_one_or_none()
+        amount_base, funding_base = self._standalone_allocation_bases(apply_amount, invoice)
         if existing is not None:
             existing.amount = round_line_money(existing.amount + apply_amount)
+            existing.amount_base = round_line_money(existing.amount_base + amount_base)
+            existing.funding_base = round_line_money(existing.funding_base + funding_base)
             existing.updated_by = login
             allocation = existing
         else:
@@ -1890,6 +2328,8 @@ class PaymentService:
                 sales_invoice_id=invoice.id,
                 source_type="PARTY_CREDIT",
                 amount=apply_amount,
+                amount_base=amount_base,
+                funding_base=funding_base,
                 status="ACTIVE",
                 created_by=login,
                 updated_by=login,
@@ -2068,9 +2508,11 @@ class PaymentService:
         *,
         supplier_id: uuid.UUID,
         login: str,
+        currency_code: str,
     ) -> builtins.list[_PreparedAllocation]:
         if not allocations:
             return []
+        currency_service = DocumentCurrencyService(self._session)
         invoice_ids = {item.purchase_invoice_id for item in allocations}
         invoices = self._lock_invoices(invoice_ids, supplier_id=supplier_id)
         credit_ids = {
@@ -2175,6 +2617,17 @@ class PaymentService:
             invoice = invoices[invoice_id]
             credit = credits.get(source_credit_id) if source_credit_id is not None else None
             note = debit_notes.get(source_debit_note_id) if source_debit_note_id else None
+            # 32C section 11 choke point two (flag off: no non-base document
+            # in an allocation input) and D-C9 (flag on: no allocation may
+            # cross currencies).
+            currency_service.require_documents_base(invoice, credit, note)
+            if credit is not None:
+                source_currency = credit.currency_code
+            elif note is not None:
+                source_currency = note.currency_code
+            else:
+                source_currency = currency_code
+            _require_allocation_currency(source_currency=source_currency, invoice=invoice)
             if note is not None and note.purchase_invoice_id != invoice_id:
                 raise UnprocessableError(
                     "The debit note is linked to a different purchase invoice.",
@@ -2284,10 +2737,12 @@ class PaymentService:
         allocations: builtins.list[ReceiptAllocationInput],
         *,
         customer_id: uuid.UUID,
+        currency_code: str,
     ) -> builtins.list[_PreparedSalesAllocation]:
         """Merge and bound receipt allocations against open AR (R2R-31)."""
         if not allocations:
             return []
+        currency_service = DocumentCurrencyService(self._session)
         invoice_ids = {item.sales_invoice_id for item in allocations}
         invoices = self._lock_sales_invoices(invoice_ids, customer_id=customer_id)
         credit_ids = {
@@ -2342,6 +2797,13 @@ class PaymentService:
         for invoice_id, source_credit_id in order:
             amount = merged[(invoice_id, source_credit_id)]
             credit = credits.get(source_credit_id) if source_credit_id is not None else None
+            invoice = invoices[invoice_id]
+            # 32C section 11 choke point two and D-C9, AR side.
+            currency_service.require_documents_base(invoice, credit)
+            _require_allocation_currency(
+                source_currency=credit.currency_code if credit is not None else currency_code,
+                invoice=invoice,
+            )
             per_invoice[invoice_id] = per_invoice.get(invoice_id, ZERO) + amount
             if credit is not None:
                 per_credit[credit.id] = per_credit.get(credit.id, ZERO) + amount

@@ -870,6 +870,13 @@ class SalesInvoiceService:
             audit=self._audit,
         )
         self._apply_base_twins(invoice, prepared, [], currency_service)
+        # 32C D-C8: the note's own twins split exactly between applied and
+        # unapplied — the applied portion releases the original invoice's
+        # booked base, and the unapplied remainder keeps the base value it
+        # was born with.
+        unapplied_base = currency_service.base_amount(unapplied, invoice.exchange_rate)
+        invoice.unapplied_amount_base = unapplied_base
+        invoice.applied_amount_base = round_line_money(invoice.grand_total_base - unapplied_base)
         self._insert_lines(invoice, prepared)
 
         party_credit: PartyCredit | None = None
@@ -883,6 +890,11 @@ class SalesInvoiceService:
                 status="OPEN",
                 version=1,
                 amount=unapplied,
+                # 32C D-C8: born base-valued at the note's frozen rate, so
+                # the note's twins split exactly (applied + unapplied).
+                currency_code=invoice.currency_code,
+                exchange_rate=invoice.exchange_rate,
+                amount_base=unapplied_base,
                 applied_amount=ZERO,
                 source_payment_id=None,
                 reference=number,
