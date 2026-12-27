@@ -257,6 +257,9 @@ export interface CompanyProfileOut {
   county: string;
   postcode: string;
   country_code: string;
+  company_registration_number: string;
+  registered_in: string;
+  registered_office: string;
   vat_registration_number: string;
   phone: string;
   email: string;
@@ -279,6 +282,9 @@ export interface CompanyProfileUpdateInput {
   county?: string;
   postcode?: string;
   country_code?: string;
+  company_registration_number?: string;
+  registered_in?: string;
+  registered_office?: string;
   vat_registration_number?: string;
   phone?: string;
   email?: string;

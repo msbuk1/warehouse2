@@ -228,6 +228,9 @@ class CompanyProfileUpdateRequest(_StrictModel):
     county: str | None = Field(default=None, max_length=100)
     postcode: str | None = Field(default=None, max_length=20)
     country_code: str | None = Field(default=None, max_length=2)
+    company_registration_number: str | None = Field(default=None, max_length=20)
+    registered_in: str | None = Field(default=None, max_length=50)
+    registered_office: str | None = Field(default=None, max_length=300)
     vat_registration_number: str | None = Field(default=None, max_length=20)
     phone: str | None = Field(default=None, max_length=30)
     email: str | None = Field(default=None, max_length=255)
@@ -275,6 +278,9 @@ class CompanyProfileOut(BaseModel):
     county: str
     postcode: str
     country_code: str
+    company_registration_number: str
+    registered_in: str
+    registered_office: str
     vat_registration_number: str
     phone: str
     email: str

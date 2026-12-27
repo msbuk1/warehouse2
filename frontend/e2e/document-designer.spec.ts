@@ -822,6 +822,9 @@ function newState(): MockState {
     county: "Exampleshire",
     postcode: "EX1 2AM",
     country_code: "GB",
+    company_registration_number: "",
+    registered_in: "",
+    registered_office: "",
     vat_registration_number: "GB999888777",
     phone: "0113 496 0100",
     email: "docs@example.co.uk",
@@ -1766,10 +1769,12 @@ test("company profile saves and shows the logo preview", async ({ page }) => {
     page.getByRole("heading", { name: "COMPANY DOCUMENT PROFILE" }),
   ).toBeVisible();
   await page.locator("#company-profile-name").fill("Acme Widgets Ltd");
+  await page.getByLabel("COMPANY REGISTRATION NUMBER").fill("01234567");
   await page.getByRole("button", { name: "[ SAVE ]", exact: true }).click();
   await expect.poll(() => state.profilePatchBodies.length).toBeGreaterThan(0);
   expect(state.profilePatchBodies[0]).toMatchObject({
     company_name: "Acme Widgets Ltd",
+    company_registration_number: "01234567",
     country_code: "GB",
   });
   const logo = page.getByTestId("company-logo-preview");

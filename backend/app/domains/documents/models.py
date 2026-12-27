@@ -113,6 +113,15 @@ class CompanyDocumentProfile(Base, TimestampMixin):
     country_code: Mapped[str] = mapped_column(
         String(2), nullable=False, default="", server_default=text("''")
     )
+    company_registration_number: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="", server_default=text("''")
+    )
+    registered_in: Mapped[str] = mapped_column(
+        String(50), nullable=False, default="", server_default=text("''")
+    )
+    registered_office: Mapped[str] = mapped_column(
+        String(300), nullable=False, default="", server_default=text("''")
+    )
     vat_registration_number: Mapped[str] = mapped_column(
         String(20), nullable=False, default="", server_default=text("''")
     )

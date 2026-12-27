@@ -67,6 +67,9 @@ _PROFILE_FIELDS = (
     "county",
     "postcode",
     "country_code",
+    "company_registration_number",
+    "registered_in",
+    "registered_office",
     "vat_registration_number",
     "phone",
     "email",
@@ -211,6 +214,39 @@ def _address_text(*parts: str | None) -> str:
     """
     address = "\n".join(part.strip() for part in parts if part and part.strip())
     return _POSTCODE_SPACE.sub("\\1\u00a0\\2", address)
+
+
+def _registration_line(profile: CompanyDocumentProfile) -> str:
+    """Name, registration and VAT number as one line, from what is filled in."""
+    registered = []
+    if profile.registered_in:
+        registered.append(f"Registered in {profile.registered_in}")
+    if profile.company_registration_number:
+        registered.append(f"company number {profile.company_registration_number}")
+    sentence = ", ".join(registered)
+    parts = (
+        profile.company_name,
+        sentence[:1].upper() + sentence[1:],
+        f"VAT number {profile.vat_registration_number}" if profile.vat_registration_number else "",
+    )
+    return " ".join(f"{part}." for part in parts if part)
+
+
+def _office_line(profile: CompanyDocumentProfile) -> str:
+    """The registered office, or the postal address when none is recorded."""
+    if profile.registered_office:
+        return f"Registered office: {profile.registered_office}"
+    return ", ".join(
+        part
+        for part in (
+            profile.address_line1,
+            profile.address_line2,
+            profile.city,
+            profile.county,
+            profile.postcode,
+        )
+        if part
+    )
 
 
 class DocumentDesignService:
@@ -416,6 +452,10 @@ class DocumentDesignService:
                 profile.county,
                 profile.postcode,
             ),
+            "company_registration_number": profile.company_registration_number,
+            "company_registered_office": profile.registered_office,
+            "company_registration_line": _registration_line(profile),
+            "company_office_line": _office_line(profile),
         }
 
     @staticmethod

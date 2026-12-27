@@ -35606,6 +35606,18 @@
             "type": "string",
             "title": "Country Code"
           },
+          "company_registration_number": {
+            "type": "string",
+            "title": "Company Registration Number"
+          },
+          "registered_in": {
+            "type": "string",
+            "title": "Registered In"
+          },
+          "registered_office": {
+            "type": "string",
+            "title": "Registered Office"
+          },
           "vat_registration_number": {
             "type": "string",
             "title": "Vat Registration Number"
@@ -35689,6 +35701,9 @@
           "county",
           "postcode",
           "country_code",
+          "company_registration_number",
+          "registered_in",
+          "registered_office",
           "vat_registration_number",
           "phone",
           "email",
@@ -35789,6 +35804,42 @@
               }
             ],
             "title": "Country Code"
+          },
+          "company_registration_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company Registration Number"
+          },
+          "registered_in": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registered In"
+          },
+          "registered_office": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registered Office"
           },
           "vat_registration_number": {
             "anyOf": [
