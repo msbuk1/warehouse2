@@ -52,7 +52,8 @@ from app.domains.finance.ledger.models import CompanyAccountingSetting, VatCode
 from app.domains.finance.ledger.service import VatRateService
 from app.domains.identity.context import ActorContext
 from app.domains.identity.models import AppUser
-from app.domains.partners.models import Customer, PaymentTerm
+from app.domains.partners.models import Customer, CustomerDeliveryAddress, PaymentTerm
+from app.domains.partners.service import ADDRESS_FIELDS, CustomerDeliveryAddressService
 from app.domains.platform.audit import AuditService
 from app.domains.platform.documents import DocumentNumberService, register_document_prefix
 from app.domains.platform.listing import parse_filter_terms, parse_sort, parse_uuid
@@ -102,6 +103,8 @@ _PLANNED_HINT = (
 _EDITABLE_STATUSES = (10, 20, 30, 40)
 _OPEN_STATUSES = (20, 30, 40, 50, 60)
 _CLOSABLE_STATUSES = (30, 40)
+# Billing address may follow the customer until the order is invoiced (CDA-06).
+_BILLING_ADDRESS_STATUSES = (10, 20, 30, 40, 50, 60)
 _DEFAULT_SALES_LEADTIME_DAYS = 5
 
 _SORT_COLUMNS: dict[str, Any] = {
@@ -125,12 +128,12 @@ _DELIVERY_FIELDS = (
     "delivery_country_code",
 )
 _CUSTOMER_ADDRESS_FIELDS = (
-    "address_line1",
-    "address_line2",
-    "city",
-    "county",
-    "postcode",
-    "country_code",
+    "customer_address_line1",
+    "customer_address_line2",
+    "customer_city",
+    "customer_county",
+    "customer_postcode",
+    "customer_country_code",
 )
 
 
@@ -405,6 +408,7 @@ class SalesOrderService:
         payment_term_id: uuid.UUID | _Unset | None = UNSET,
         price_list_id: uuid.UUID | _Unset | None = UNSET,
         reference: str | None = None,
+        delivery_address_id: uuid.UUID | _Unset | None = UNSET,
         delivery_address: dict[str, Any] | None = None,
         initial_status: int = 20,
         lines: builtins.list[LineInput] | None = None,
@@ -494,7 +498,13 @@ class SalesOrderService:
             created_by_user_id=user_id,
         )
         self._snapshot_customer(order, customer)
-        self._snapshot_delivery(order, customer, delivery_address or {})
+        self._set_delivery(
+            order,
+            customer,
+            address_id=delivery_address_id,
+            supplied=delivery_address or {},
+            customer_changed=True,
+        )
         self._snapshot_warehouse(order, warehouse)
         self._session.add(order)
         self._session.flush()
@@ -587,6 +597,7 @@ class SalesOrderService:
             customer_county=source.customer_county,
             customer_postcode=source.customer_postcode,
             customer_country_code=source.customer_country_code,
+            delivery_address_id=self._active_delivery_address_id(source),
             delivery_address_line1=source.delivery_address_line1,
             delivery_address_line2=source.delivery_address_line2,
             delivery_city=source.delivery_city,
@@ -733,6 +744,7 @@ class SalesOrderService:
         payment_term_id: uuid.UUID | _Unset | None = UNSET,
         price_list_id: uuid.UUID | _Unset | None = UNSET,
         reference: str | _Unset | None = UNSET,
+        delivery_address_id: uuid.UUID | _Unset | None = UNSET,
         delivery_address: dict[str, Any] | _Unset | None = UNSET,
         lines: builtins.list[LineInput] | _Unset | None = UNSET,
         charges: builtins.list[ChargeInput] | _Unset | None = UNSET,
@@ -892,10 +904,17 @@ class SalesOrderService:
         order.reference = effective_reference
         if effective_customer_id != old_customer_id:
             self._snapshot_customer(order, customer)
-            if isinstance(delivery_address, _Unset):
-                self._snapshot_delivery(order, customer, {})
-        if not isinstance(delivery_address, _Unset) and delivery_address is not None:
-            self._apply_delivery(order, delivery_address)
+        self._set_delivery(
+            order,
+            customer,
+            address_id=delivery_address_id,
+            supplied=(
+                {}
+                if isinstance(delivery_address, _Unset) or delivery_address is None
+                else delivery_address
+            ),
+            customer_changed=effective_customer_id != old_customer_id,
+        )
         if effective_warehouse_id != old_warehouse_id:
             self._snapshot_warehouse(order, warehouse)
             if not replacing_lines:
@@ -1251,6 +1270,68 @@ class SalesOrderService:
             credit_override_used=check.override_used,
             allocation=allocation,
         )
+
+    # -- billing address (CDA-06) -------------------------------------------------------
+
+    def update_billing_address(
+        self,
+        actor: str | ActorContext,
+        sales_order_id: uuid.UUID,
+        *,
+        request_id: str | None = None,
+    ) -> SalesOrder:
+        """Copy the customer's current billing address onto the order (CDA-06).
+
+        The one edit allowed at 60 Shipped (O2C-23), because an invoice uses
+        the address saved on the order. It changes nothing else, and invoices
+        already issued keep their own copy.
+        """
+
+        login, _user_id, _permissions = _actor_parts(self._session, actor)
+        order, lines, _charges = self._lock(sales_order_id)
+        fully_invoiced = bool(lines) and all(
+            line.quantity_invoiced + line.quantity_closed >= line.quantity for line in lines
+        )
+        if order.status not in _BILLING_ADDRESS_STATUSES or fully_invoiced:
+            raise ConflictError(
+                "The billing address can only be updated until the order is fully invoiced.",
+                details={"field": "status", "reason": "billing_address_locked"},
+            )
+        customer = (
+            self._session.get(Customer, order.customer_id)
+            if order.customer_id is not None
+            else None
+        )
+        if customer is None:
+            raise UnprocessableError(
+                "The sales order has no customer.", details={"field": "customer_id"}
+            )
+        before = {field: getattr(order, field) for field in _CUSTOMER_ADDRESS_FIELDS}
+        after = {
+            order_field: getattr(customer, field)
+            for order_field, field in zip(_CUSTOMER_ADDRESS_FIELDS, ADDRESS_FIELDS, strict=True)
+        }
+        if before == after:
+            raise ConflictError(
+                "The order already has the customer's current billing address.",
+                details={"field": "customer_id", "reason": "billing_address_unchanged"},
+            )
+        for name, value in after.items():
+            setattr(order, name, value)
+        order.version += 1
+        order.updated_by = login
+        self._session.flush()
+        self._audit.record(
+            actor=login,
+            action="sales_order.billing_address_updated",
+            entity_type="sales_order",
+            entity_id=str(order.id),
+            before=before,
+            after=after,
+            request_id=request_id,
+        )
+        self._session.flush()
+        return self._load(order.id)
 
     # -- cancel ---------------------------------------------------------------------
 
@@ -2171,28 +2252,87 @@ class SalesOrderService:
         order.customer_postcode = customer.postcode if customer is not None else None
         order.customer_country_code = customer.country_code if customer is not None else None
 
-    @staticmethod
-    def _snapshot_delivery(
-        order: SalesOrder, customer: Customer | None, supplied: dict[str, Any]
+    def _set_delivery(
+        self,
+        order: SalesOrder,
+        customer: Customer | None,
+        *,
+        address_id: uuid.UUID | _Unset | None,
+        supplied: dict[str, Any],
+        customer_changed: bool,
     ) -> None:
-        """Delivery address defaults from the customer postal address (X-33)."""
-        for delivery_field, customer_field in zip(
-            _DELIVERY_FIELDS, _CUSTOMER_ADDRESS_FIELDS, strict=True
-        ):
-            if delivery_field in supplied:
-                value = supplied[delivery_field]
-            elif customer is not None:
-                value = getattr(customer, customer_field)
-            else:
-                value = None
-            setattr(order, delivery_field, value if value is None else str(value))
+        """Snapshot the chosen, default or one-off delivery address (CDA-04, CDA-05).
+
+        Sending back the address an order already uses changes nothing, so an
+        unrelated edit never refreshes the frozen values.
+        """
+
+        if not isinstance(address_id, _Unset) and address_id is not None:
+            if supplied:
+                raise UnprocessableError(
+                    "Choose a saved delivery address or type a one-off address, not both.",
+                    details={"field": "delivery_address_id", "reason": "address_chosen_and_typed"},
+                )
+            if customer_changed or address_id != order.delivery_address_id:
+                self._use_saved_address(
+                    order, customer, self._load_delivery_address(address_id, customer)
+                )
+            return
+        if customer_changed:
+            default = (
+                CustomerDeliveryAddressService(self._session).get_default(customer.id)
+                if customer is not None
+                else None
+            )
+            self._use_saved_address(order, customer, default)
+        if address_id is None:
+            order.delivery_address_id = None
+        typed = {
+            field: None if supplied[field] is None else str(supplied[field])
+            for field in _DELIVERY_FIELDS
+            if field in supplied
+        }
+        if any(getattr(order, field) != value for field, value in typed.items()):
+            order.delivery_address_id = None
+            for name, value in typed.items():
+                setattr(order, name, value)
 
     @staticmethod
-    def _apply_delivery(order: SalesOrder, supplied: dict[str, Any]) -> None:
-        for delivery_field in _DELIVERY_FIELDS:
-            if delivery_field in supplied:
-                value = supplied[delivery_field]
-                setattr(order, delivery_field, None if value is None else str(value))
+    def _use_saved_address(
+        order: SalesOrder, customer: Customer | None, address: CustomerDeliveryAddress | None
+    ) -> None:
+        values: dict[str, Any] = (
+            CustomerDeliveryAddressService.address_values(address, customer)
+            if address is not None and customer is not None
+            else {}
+        )
+        order.delivery_address_id = address.id if address is not None else None
+        for delivery_field, address_field in zip(_DELIVERY_FIELDS, ADDRESS_FIELDS, strict=True):
+            setattr(order, delivery_field, values.get(address_field))
+
+    def _load_delivery_address(
+        self, address_id: uuid.UUID, customer: Customer | None
+    ) -> CustomerDeliveryAddress:
+        address = self._session.get(CustomerDeliveryAddress, address_id)
+        if address is None or customer is None or address.customer_id != customer.id:
+            raise UnprocessableError(
+                "The delivery address does not belong to this customer.",
+                details={"field": "delivery_address_id", "reason": "address_not_found"},
+            )
+        if not address.is_active:
+            raise UnprocessableError(
+                "The delivery address is inactive.",
+                details={"field": "delivery_address_id", "reason": "address_inactive"},
+            )
+        return address
+
+    def _active_delivery_address_id(self, order: SalesOrder) -> uuid.UUID | None:
+        """The order's saved address if still active; a copy treats others as one-off."""
+
+        if order.delivery_address_id is None:
+            return None
+        address = self._session.get(CustomerDeliveryAddress, order.delivery_address_id)
+        return address.id if address is not None and address.is_active else None
 
     @staticmethod
     def _snapshot_warehouse(order: SalesOrder, warehouse: Warehouse | None) -> None:
@@ -3065,6 +3205,10 @@ class SalesOrderService:
             "payment_term_id": str(order.payment_term_id) if order.payment_term_id else None,
             "price_list_id": str(order.price_list_id) if order.price_list_id else None,
             "reference": order.reference,
+            "delivery_address_id": (
+                str(order.delivery_address_id) if order.delivery_address_id else None
+            ),
+            **{field: getattr(order, field) for field in _DELIVERY_FIELDS},
             "line_net_total": str(order.line_net_total),
             "line_vat_total": str(order.line_vat_total),
             "charge_net_total": str(order.charge_net_total),

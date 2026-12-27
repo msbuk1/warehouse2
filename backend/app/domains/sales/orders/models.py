@@ -131,8 +131,15 @@ class SalesOrder(Base, DocumentMixin, TimestampMixin):
     customer_county: Mapped[str | None] = mapped_column(String(100), nullable=True)
     customer_postcode: Mapped[str | None] = mapped_column(String(20), nullable=True)
     customer_country_code: Mapped[str | None] = mapped_column(String(2), nullable=True)
-    # Delivery-address snapshot (X-33): defaults from the customer postal
-    # address at entry and never changes retroactively.
+    # The saved delivery address the snapshot came from (CDA-04). Null means a
+    # one-off address, or an order from before feature 39.
+    delivery_address_id: Mapped[uuid.UUID | None] = mapped_column(
+        PgUUID(as_uuid=True),
+        ForeignKey("customer_delivery_address.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
+    # Delivery-address snapshot (X-33, CDA-05): copied from the saved address
+    # at entry and never changes retroactively.
     delivery_address_line1: Mapped[str | None] = mapped_column(String(200), nullable=True)
     delivery_address_line2: Mapped[str | None] = mapped_column(String(200), nullable=True)
     delivery_city: Mapped[str | None] = mapped_column(String(100), nullable=True)
@@ -265,6 +272,7 @@ class SalesOrder(Base, DocumentMixin, TimestampMixin):
             name="closed_consistent",
         ),
         Index("ix_sales_order_customer_id", "customer_id"),
+        Index("ix_sales_order_delivery_address_id", "delivery_address_id"),
         Index("ix_sales_order_warehouse_id", "warehouse_id"),
         Index("ix_sales_order_status", "status"),
         Index("ix_sales_order_order_date", "order_date"),
