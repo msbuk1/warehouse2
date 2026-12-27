@@ -1,26 +1,63 @@
 name: CI
 
+# CI-SPEED-DESIGN.md (plans/warehouse2-erp-core/):
+#  - Pull requests: affected backend tests only; frontend checks + all Playwright
+#    specs on ONE viewport project sharded four ways; docs-only PRs run no tests
+#    but must still report the required checks `backend` and `frontend` (the
+#    summary jobs at the bottom; keep those job names — branch protection
+#    requires them).
+#  - push to main (non-docs), nightly schedule and workflow_dispatch: full
+#    backend suite, frontend checks, all three Playwright viewport projects,
+#    sharded four ways.
+
 on:
   push:
     branches: [main]
     paths-ignore:
       - "docs/**"
+      - "plans/**"
       - "**/*.md"
   pull_request:
     branches: [main]
-    paths-ignore:
-      - "docs/**"
-      - "**/*.md"
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  backend:
+  changes:
+    name: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      backend: ${{ steps.areas.outputs.backend }}
+      frontend: ${{ steps.areas.outputs.frontend }}
+    steps:
+      - uses: actions/checkout@v4
+        if: github.event_name == 'pull_request'
+        with:
+          fetch-depth: 0
+
+      - name: Select areas
+        id: areas
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            python3 scripts/ci_changed_areas.py --base "${{ github.event.pull_request.base.sha }}" >> "$GITHUB_OUTPUT"
+          else
+            # push to main, nightly schedule and manual dispatch are full runs.
+            printf 'backend=true\nfrontend=true\n' >> "$GITHUB_OUTPUT"
+          fi
+
+  backend-tests:
+    name: backend-tests
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
@@ -39,6 +76,9 @@ jobs:
           --health-retries 5
     steps:
       - uses: actions/checkout@v4
+        with:
+          # test_affected.py needs the PR base commit to diff against.
+          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -84,14 +124,25 @@ jobs:
       # run_backend_tests.sh runs the serial pass first, then the parallel
       # pass; each xdist worker creates and migrates its own database
       # (warehouse2_test_gw0..N) on the service — the service user is
-      # superuser, so CREATEDB is available. timeout-minutes stays 20.
-      - name: pytest
+      # superuser, so CREATEDB is available.
+      - name: pytest (affected areas — pull requests)
+        if: github.event_name == 'pull_request'
+        working-directory: backend
+        env:
+          WAREHOUSE2_TEST_DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/warehouse2_test
+        run: python scripts/test_affected.py --base "${{ github.event.pull_request.base.sha }}"
+
+      - name: pytest (full suite — main, nightly, dispatch)
+        if: github.event_name != 'pull_request'
         working-directory: backend
         env:
           WAREHOUSE2_TEST_DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/warehouse2_test
         run: bash scripts/run_backend_tests.sh
 
-  frontend:
+  frontend-checks:
+    name: frontend-checks
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -120,12 +171,119 @@ jobs:
         working-directory: frontend
         run: npm run build
 
+  frontend-e2e:
+    name: frontend-e2e (${{ matrix.shard }}/4)
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend
+        working-directory: frontend
+        run: npm ci
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('frontend/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-playwright-
+
       - name: Install Playwright Chromium
         working-directory: frontend
         run: npx playwright install --with-deps chromium
 
-      # playwright.config.ts auto-starts `npm run dev` on 127.0.0.1:5173;
-      # the e2e tests mock the API, so no backend is needed.
-      - name: Playwright e2e tests
+      # PRs run every spec on ONE viewport project (desktop-1440x900), sharded
+      # four ways; main, nightly and dispatch run all three projects.
+      # playwright.config.ts auto-starts `npm run dev` on 127.0.0.1:5173; the
+      # e2e tests mock the API, so no backend is needed.
+      - name: "Playwright e2e tests (PR one viewport; main/nightly all projects)"
         working-directory: frontend
-        run: npx playwright test
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            npx playwright test --project=desktop-1440x900 --shard=${{ matrix.shard }}/4
+          else
+            npx playwright test --shard=${{ matrix.shard }}/4
+          fi
+
+  # Summary jobs: these are the required status checks on main (`backend`,
+  # `frontend`). They always run, so a docs-only PR still reports both green
+  # with no tests run, and a backend-only PR still reports `frontend` green
+  # with the frontend jobs skipped. A failed/cancelled upstream job, or a
+  # selected area whose job did not succeed, fails the summary.
+  backend:
+    name: backend
+    needs: [changes, backend-tests]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check backend results
+        env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          BACKEND_SELECTED: ${{ needs.changes.outputs.backend }}
+          TESTS_RESULT: ${{ needs.backend-tests.result }}
+        run: |
+          echo "changes=${CHANGES_RESULT} backend=${BACKEND_SELECTED} backend-tests=${TESTS_RESULT}"
+          if [ "${CHANGES_RESULT}" != "success" ]; then
+            echo "::error::change detection did not succeed (${CHANGES_RESULT})"
+            exit 1
+          fi
+          if [ "${TESTS_RESULT}" = "failure" ] || [ "${TESTS_RESULT}" = "cancelled" ]; then
+            echo "::error::backend-tests ${TESTS_RESULT}"
+            exit 1
+          fi
+          if [ "${BACKEND_SELECTED}" = "true" ] && [ "${TESTS_RESULT}" != "success" ]; then
+            echo "::error::backend was selected but backend-tests did not succeed (${TESTS_RESULT})"
+            exit 1
+          fi
+          echo "backend gate passed"
+
+  frontend:
+    name: frontend
+    needs: [changes, frontend-checks, frontend-e2e]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check frontend results
+        env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          FRONTEND_SELECTED: ${{ needs.changes.outputs.frontend }}
+          CHECKS_RESULT: ${{ needs.frontend-checks.result }}
+          E2E_RESULT: ${{ needs.frontend-e2e.result }}
+        run: |
+          echo "changes=${CHANGES_RESULT} frontend=${FRONTEND_SELECTED} frontend-checks=${CHECKS_RESULT} frontend-e2e=${E2E_RESULT}"
+          if [ "${CHANGES_RESULT}" != "success" ]; then
+            echo "::error::change detection did not succeed (${CHANGES_RESULT})"
+            exit 1
+          fi
+          if [ "${CHECKS_RESULT}" = "failure" ] || [ "${CHECKS_RESULT}" = "cancelled" ]; then
+            echo "::error::frontend-checks ${CHECKS_RESULT}"
+            exit 1
+          fi
+          if [ "${E2E_RESULT}" = "failure" ] || [ "${E2E_RESULT}" = "cancelled" ]; then
+            echo "::error::frontend-e2e ${E2E_RESULT}"
+            exit 1
+          fi
+          if [ "${FRONTEND_SELECTED}" = "true" ]; then
+            if [ "${CHECKS_RESULT}" != "success" ] || [ "${E2E_RESULT}" != "success" ]; then
+              echo "::error::frontend was selected but frontend-checks/frontend-e2e did not both succeed"
+              exit 1
+            fi
+          fi
+          echo "frontend gate passed"
