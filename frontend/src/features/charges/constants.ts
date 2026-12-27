@@ -12,14 +12,14 @@ export type ChargeAppliesPer = "ORDER" | "SHIPMENT" | "RECEIPT";
 export type ChargeAccountRole = "PURCHASE_EXPENSE" | "FREIGHT_IN" | "SALES_REVENUE";
 
 export const CHARGE_SIDES: { value: ChargeSide; label: string }[] = [
-  { value: "SALES", label: "SALES" },
-  { value: "PURCHASE", label: "PURCHASE" },
+  { value: "SALES", label: "Sales" },
+  { value: "PURCHASE", label: "Purchase" },
 ];
 
 export const CHARGE_BASES: { value: ChargeBasis; label: string }[] = [
-  { value: "FLAT", label: "FLAT" },
-  { value: "WEIGHT", label: "WEIGHT" },
-  { value: "VOLUME", label: "VOLUME" },
+  { value: "FLAT", label: "Flat" },
+  { value: "WEIGHT", label: "Weight" },
+  { value: "VOLUME", label: "Volume" },
 ];
 
 export const APPLIES_PER_BY_SIDE: Record<ChargeSide, ChargeAppliesPer[]> = {
@@ -45,7 +45,7 @@ export const TRANSACTION_TYPE_BY_SIDE: Record<ChargeSide, string> = {
 /** Display phrase for a charge effective-account source (GLD-03 shape). */
 export function chargeSourceLabel(source: string | null | undefined): string {
   if (source === "RULE_CHARGE_DEFINITION") {
-    return "SET HERE";
+    return "Set here";
   }
   return sourceLabel(source);
 }

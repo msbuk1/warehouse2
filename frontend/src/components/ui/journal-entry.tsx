@@ -53,25 +53,25 @@ export function JournalEntry({
       (line.creditMinor > 0 && line.debitMinor === 0),
   );
   const checks: JournalCheck[] = [
-    { label: "PERIOD OPEN", value: periodOpen ? "OPEN" : "CLOSED", ok: periodOpen },
+    { label: "Period open", value: periodOpen ? "Open" : "Closed", ok: periodOpen },
     {
-      label: "BALANCED",
-      value: isBalanced ? "BALANCED" : `DIFF ${formatMinorGBP(Math.abs(difference))}`,
+      label: "Balanced",
+      value: isBalanced ? "Balanced" : `Diff ${formatMinorGBP(Math.abs(difference))}`,
       ok: isBalanced,
     },
     {
-      label: "TWO OR MORE LINES",
+      label: "Two or more lines",
       value: String(lines.length).padStart(2, "0"),
       ok: lines.length >= 2,
     },
     {
-      label: "ONE-SIDED LINES",
-      value: everyLineOneSided ? "YES" : "NO",
+      label: "One-sided lines",
+      value: everyLineOneSided ? "Yes" : "No",
       ok: everyLineOneSided,
     },
     {
-      label: "ACCOUNTS POSTABLE",
-      value: accountsPostable ? "YES" : "NO",
+      label: "Accounts postable",
+      value: accountsPostable ? "Yes" : "No",
       ok: accountsPostable,
     },
   ];
@@ -81,26 +81,26 @@ export function JournalEntry({
     <div className={cn("document-layout", className)}>
       <div className="stack">
         <Panel aria-labelledby="journal-meta-title">
-          <PanelHead title="JOURNAL" id="journal-meta-title" meta={period} />
+          <PanelHead title="Journal" id="journal-meta-title" meta={period} />
           <div className="doc-meta-grid">
             <div className="doc-meta-cell">
-              <span className="doc-meta-label">JOURNAL</span>
+              <span className="doc-meta-label">Journal</span>
               <span className="doc-meta-value">{number}</span>
             </div>
             <div className="doc-meta-cell">
-              <span className="doc-meta-label">DATE</span>
+              <span className="doc-meta-label">Date</span>
               <span className="doc-meta-value">{date}</span>
             </div>
             <div className="doc-meta-cell">
-              <span className="doc-meta-label">PERIOD</span>
+              <span className="doc-meta-label">Period</span>
               <span className="doc-meta-value">{period}</span>
             </div>
             <div className="doc-meta-cell">
-              <span className="doc-meta-label">REFERENCE</span>
+              <span className="doc-meta-label">Reference</span>
               <span className="doc-meta-value">{reference}</span>
             </div>
             <div className="doc-meta-cell">
-              <span className="doc-meta-label">DESCRIPTION</span>
+              <span className="doc-meta-label">Description</span>
               <span className="doc-meta-value is-dim">{description}</span>
             </div>
           </div>
@@ -108,9 +108,9 @@ export function JournalEntry({
 
         <Panel aria-labelledby="journal-lines-title">
           <PanelHead
-            title="LINES"
+            title="Lines"
             id="journal-lines-title"
-            meta={`${String(lines.length).padStart(2, "0")} LINES`}
+            meta={`${String(lines.length).padStart(2, "0")} lines`}
           />
           <div className="table-scroll">
             <table className="data-table doc-table">
@@ -119,10 +119,10 @@ export function JournalEntry({
               </caption>
               <thead>
                 <tr>
-                  <th scope="col" className="col-account">ACCOUNT</th>
-                  <th scope="col">DESCRIPTION</th>
-                  <th scope="col" className="num col-debit">DEBIT</th>
-                  <th scope="col" className="num col-credit">CREDIT</th>
+                  <th scope="col" className="col-account">Account</th>
+                  <th scope="col">Description</th>
+                  <th scope="col" className="num col-debit">Debit</th>
+                  <th scope="col" className="num col-credit">Credit</th>
                 </tr>
               </thead>
               <tbody>
@@ -140,26 +140,26 @@ export function JournalEntry({
           <div className="doc-summary">
             <div className="doc-summary-left">
               <p className="doc-summary-note">
-                <strong>{String(lines.length).padStart(2, "0")}</strong> LINES ·
-                POSTED ON ENTRY · CORRECTIONS BY REVERSING JOURNAL
+                <strong>{String(lines.length).padStart(2, "0")}</strong> lines ·
+                posted on entry · Corrections by reversing journal
               </p>
             </div>
             <div className="doc-totals">
               <dl className="totals-list">
                 <div className="totals-row">
-                  <dt>TOTAL DEBIT</dt>
+                  <dt>Total debit</dt>
                   <dd>{formatMinorGBP(totalDebit)}</dd>
                 </div>
                 <div className="totals-row">
-                  <dt>TOTAL CREDIT</dt>
+                  <dt>Total credit</dt>
                   <dd>{formatMinorGBP(totalCredit)}</dd>
                 </div>
                 <div className="totals-row is-total">
-                  <dt>DIFFERENCE</dt>
+                  <dt>Difference</dt>
                   <dd className={isBalanced ? "journal-balanced" : "journal-unbalanced"}>
                     {isBalanced
-                      ? "[ BALANCED ]"
-                      : `OUT OF BALANCE [ ${formatMinorGBP(Math.abs(difference))} ]`}
+                      ? "Balanced"
+                      : `Out of balance ${formatMinorGBP(Math.abs(difference))}`}
                   </dd>
                 </div>
               </dl>
@@ -170,7 +170,7 @@ export function JournalEntry({
 
       <aside className="rail" aria-label="Journal checks">
         <Panel aria-labelledby="journal-checks-title">
-          <PanelHead title="CHECKS" id="journal-checks-title" meta="BEFORE POSTING" />
+          <PanelHead title="Checks" id="journal-checks-title" meta="Before posting" />
           <PanelBody>
             <ul className="checks-list">
               {checks.map((check) => (
@@ -182,12 +182,12 @@ export function JournalEntry({
               ))}
             </ul>
             <p className="checks-note">
-              A JOURNAL POSTS ON ENTRY. THERE IS NO DRAFT STATE.
+              A journal posts on entry. There is no draft state.
             </p>
           </PanelBody>
           <PanelFoot>
             <Button variant="primary" className="btn-block" disabled={!canPost} onClick={onPost}>
-              [ POST ]
+              Post
             </Button>
           </PanelFoot>
         </Panel>

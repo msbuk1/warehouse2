@@ -56,7 +56,7 @@ export function PageHeader({
         <div>
           <h1 className="page-title">
             {title}
-            {unsaved ? <span className="unsaved-marker">[ UNSAVED ]</span> : null}
+            {unsaved ? <span className="unsaved-marker">Unsaved</span> : null}
           </h1>
           {subtitle ? <p className="page-sub">{subtitle}</p> : null}
         </div>

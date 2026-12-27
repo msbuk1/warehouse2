@@ -53,13 +53,13 @@ export function CustomerListPage({ canEdit }: CustomerListPageProps) {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["partners", "customers"] });
       void queryClient.invalidateQueries({ queryKey: ["partners", "customer"] });
-      showToast("CUSTOMER DEACTIVATED. HISTORY REMAINS.");
+      showToast("Customer deactivated. History remains.");
       setPendingDeactivate(null);
       setDeactivateError(null);
     },
     onError: (error) => {
       setDeactivateError(
-        apiErrorMessage(error, "THE CUSTOMER COULD NOT BE DEACTIVATED."),
+        apiErrorMessage(error, "The customer could not be deactivated."),
       );
     },
   });
@@ -67,12 +67,12 @@ export function CustomerListPage({ canEdit }: CustomerListPageProps) {
   const columns: DataTableColumn<CustomerOut>[] = [
     {
       key: "code",
-      header: "CODE",
+      header: "Code",
       render: (row) => <span className="sku">{row.code}</span>,
     },
     {
       key: "name",
-      header: "NAME",
+      header: "Name",
       render: (row) => (
         <Link
           className="row-link"
@@ -85,37 +85,37 @@ export function CustomerListPage({ canEdit }: CustomerListPageProps) {
     },
     {
       key: "creditLimit",
-      header: "CREDIT LIMIT",
+      header: "Credit limit",
       numeric: true,
       render: (row) => formatMoneyGBP(row.credit_limit),
     },
     {
       key: "creditHold",
-      header: "CREDIT HOLD",
+      header: "Credit hold",
       render: (row) =>
         row.credit_hold ? (
-          <StatusPill tone="muted">[ ON HOLD ]</StatusPill>
+          <StatusPill tone="muted">On hold</StatusPill>
         ) : (
           "—"
         ),
     },
     {
       key: "currency",
-      header: "CURRENCY",
+      header: "Currency",
       render: (row) => row.currency,
     },
     {
       key: "active",
-      header: "STATUS",
+      header: "Status",
       render: (row) => (
         <StatusPill tone={row.is_active ? "default" : "muted"}>
-          {row.is_active ? "ACTIVE" : "INACTIVE"}
+          {row.is_active ? "Active" : "Inactive"}
         </StatusPill>
       ),
     },
     {
       key: "actions",
-      header: "ACTION",
+      header: "Action",
       render: (row) => (
         <span className="row-actions">
           <Link
@@ -123,7 +123,7 @@ export function CustomerListPage({ canEdit }: CustomerListPageProps) {
             to="/master-data/customers/$customerId"
             params={{ customerId: row.id }}
           >
-            {canEdit ? "[ EDIT ]" : "[ VIEW ]"}
+            {canEdit ? "Edit" : "View"}
           </Link>
           {canEdit && row.is_active ? (
             <button
@@ -134,7 +134,7 @@ export function CustomerListPage({ canEdit }: CustomerListPageProps) {
                 setPendingDeactivate(row);
               }}
             >
-              [ DEACTIVATE ]
+              Deactivate
             </button>
           ) : null}
         </span>
@@ -147,26 +147,26 @@ export function CustomerListPage({ canEdit }: CustomerListPageProps) {
   return (
     <>
       <PageHeader
-        title="CUSTOMERS"
-        subtitle="CUSTOMER MASTER · CREDIT LIMITS AND HOLDS"
-        breadcrumbs={[{ label: "MASTER DATA" }, { label: "CUSTOMERS" }]}
+        title="Customers"
+        subtitle="Customer master · Credit limits and holds"
+        breadcrumbs={[{ label: "Master data" }, { label: "Customers" }]}
         actions={
           canEdit ? (
             <Link className="btn btn-primary" to="/master-data/customers/new">
-              [ NEW CUSTOMER ]
+              New customer
             </Link>
           ) : (
             <span className="cell-sub" data-testid="customer-list-read-only">
-              READ ONLY · partners:customer:edit REQUIRED
+              Read only · partners:customer:edit required
             </span>
           )
         }
       />
       <Panel aria-labelledby="customers-title">
         <PanelHead
-          title="CUSTOMER MASTER"
+          title="Customer master"
           id="customers-title"
-          meta={query.data ? `${query.data.pagination.total} RECORDS` : "LOADING"}
+          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
         />
         <form
           className="filter-bar"
@@ -186,17 +186,17 @@ export function CustomerListPage({ canEdit }: CustomerListPageProps) {
           }}
         >
           <div className="filter-field filter-search">
-            <label htmlFor="customer-search">SEARCH</label>
+            <label htmlFor="customer-search">Search</label>
             <Input
               id="customer-search"
               type="search"
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
-              placeholder="SEARCH CODE OR NAME"
+              placeholder="Search code or name"
             />
           </div>
           <div className="filter-field">
-            <label htmlFor="customer-status">STATUS</label>
+            <label htmlFor="customer-status">Status</label>
             <Select
               id="customer-status"
               value={statusInput}
@@ -206,13 +206,13 @@ export function CustomerListPage({ canEdit }: CustomerListPageProps) {
                 )
               }
             >
-              <option value="all">ALL</option>
-              <option value="active">ACTIVE</option>
-              <option value="inactive">INACTIVE</option>
+              <option value="all">All</option>
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
             </Select>
           </div>
           <div className="filter-actions">
-            <Button type="submit">[ APPLY ]</Button>
+            <Button type="submit">Apply</Button>
             <Button
               onClick={() => {
                 setSearchInput("");
@@ -221,26 +221,26 @@ export function CustomerListPage({ canEdit }: CustomerListPageProps) {
                 setPage(1);
               }}
             >
-              [ RESET ]
+              Reset
             </Button>
           </div>
         </form>
         {query.isPending ? (
           <div className="empty-state">
-            <strong>LOADING CUSTOMERS</strong>
-            READING THE CUSTOMER MASTER.
+            <strong>Loading customers</strong>
+            Reading the customer master.
           </div>
         ) : query.isError ? (
           <div className="panel-body">
             <div className="error-state" role="alert">
-              [!]{" "}
-              {apiErrorMessage(query.error, "THE CUSTOMER LIST COULD NOT BE LOADED.")}
+              {" "}
+              {apiErrorMessage(query.error, "The customer list could not be loaded.")}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>[ RETRY ]</Button>
+              <Button onClick={() => void query.refetch()}>Retry</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  [ SIGN IN ]
+                  Sign in
                 </Link>
               ) : null}
             </div>
@@ -251,11 +251,11 @@ export function CustomerListPage({ canEdit }: CustomerListPageProps) {
             rows={query.data.data}
             getRowKey={(row) => row.id}
             caption="Customers with code, name, credit limit, credit hold, currency and active status."
-            emptyTitle={filterActive ? "NO MATCHING CUSTOMERS" : "NO CUSTOMERS"}
+            emptyTitle={filterActive ? "No matching customers" : "No customers"}
             emptyMessage={
               filterActive
-                ? "NO MATCHES FOR THE CURRENT FILTERS."
-                : "NO CUSTOMERS HAVE BEEN CREATED YET."
+                ? "No matches for the current filters."
+                : "No customers have been created yet."
             }
           />
         )}
@@ -266,20 +266,20 @@ export function CustomerListPage({ canEdit }: CustomerListPageProps) {
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="CUSTOMERS"
+              unit="Customers"
             />
           </PanelFoot>
         ) : null}
       </Panel>
       <ConfirmDialog
         open={pendingDeactivate !== null}
-        title="DEACTIVATE CUSTOMER"
+        title="Deactivate customer"
         description={
           pendingDeactivate
-            ? `${pendingDeactivate.code} · ${pendingDeactivate.name}. HISTORY REMAINS.`
+            ? `${pendingDeactivate.code} · ${pendingDeactivate.name}. History remains.`
             : undefined
         }
-        confirmLabel="[ DEACTIVATE ]"
+        confirmLabel="Deactivate"
         busy={deactivate.isPending}
         error={deactivateError}
         onConfirm={() => {
