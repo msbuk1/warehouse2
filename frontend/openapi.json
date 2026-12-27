@@ -9087,6 +9087,23 @@
             }
           },
           {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Search"
+            }
+          },
+          {
             "name": "is_active",
             "in": "query",
             "required": false,
@@ -18085,7 +18102,7 @@
               "schema": {
                 "anyOf": [
                   {
-                    "$ref": "#/components/schemas/PurchaseOrderCommandRequest"
+                    "$ref": "#/components/schemas/PurchaseOrderCopyRequest"
                   },
                   {
                     "type": "null"
@@ -22703,6 +22720,56 @@
         }
       }
     },
+    "/api/v1/price-lists/{price_list_id}/reprice": {
+      "post": {
+        "tags": [
+          "pricing"
+        ],
+        "summary": "Reprice a list from its base-currency counterpart",
+        "description": "Reprice from the base-currency list of the same scope (32B section 8).\n\nNeeds an Idempotency-Key and If-Match on the list's version. A dry run\nconsumes both and writes nothing.",
+        "operationId": "reprice_price_list_api_v1_price_lists__price_list_id__reprice_post",
+        "parameters": [
+          {
+            "name": "price_list_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Price List Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RepriceRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepriceOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Price list not found."
+          },
+          "422": {
+            "description": "No base price list for the scope, no rate on the date, a ladder on a trade list, or the multi-currency flag is off."
+          }
+        }
+      }
+    },
     "/api/v1/discounts": {
       "get": {
         "tags": [
@@ -23560,6 +23627,69 @@
         },
         "responses": {
           "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesOrderOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Sales order not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sales-orders/{sales_order_id}/update-billing-address": {
+      "post": {
+        "tags": [
+          "sales"
+        ],
+        "summary": "Copy the customer's current billing address onto a sales order",
+        "operationId": "update_sales_order_billing_address_api_v1_sales_orders__sales_order_id__update_billing_address_post",
+        "parameters": [
+          {
+            "name": "sales_order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Sales Order Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/SalesOrderCommandRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
@@ -35870,6 +36000,61 @@
             "type": "array",
             "minItems": 1,
             "title": "Lines"
+          },
+          "currency_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 3,
+                "minLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency Code"
+          },
+          "exchange_rate": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchange Rate"
+          },
+          "rate_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "MANUAL",
+                  "FORWARD"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Source"
+          },
+          "forward_contract_ref": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forward Contract Ref"
           }
         },
         "additionalProperties": false,
@@ -37679,6 +37864,10 @@
             "type": "integer",
             "title": "Version"
           },
+          "currency_code": {
+            "type": "string",
+            "title": "Currency Code"
+          },
           "purchase_return_id": {
             "type": "string",
             "format": "uuid",
@@ -37727,6 +37916,74 @@
           "ppv_total": {
             "type": "string",
             "title": "Ppv Total"
+          },
+          "exchange_rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchange Rate"
+          },
+          "rate_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Source"
+          },
+          "forward_contract_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forward Contract Ref"
+          },
+          "rate_feed_variance_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Feed Variance Pct"
+          },
+          "net_total_base": {
+            "type": "string",
+            "title": "Net Total Base"
+          },
+          "vat_total_base": {
+            "type": "string",
+            "title": "Vat Total Base"
+          },
+          "grand_total_base": {
+            "type": "string",
+            "title": "Grand Total Base"
+          },
+          "inventory_total_base": {
+            "type": "string",
+            "title": "Inventory Total Base"
+          },
+          "ppv_total_base": {
+            "type": "string",
+            "title": "Ppv Total Base"
+          },
+          "base_currency_code": {
+            "type": "string",
+            "title": "Base Currency Code"
           },
           "journal_entry_id": {
             "anyOf": [
@@ -37778,6 +38035,7 @@
           "status",
           "status_label",
           "version",
+          "currency_code",
           "purchase_return_id",
           "purchase_invoice_id",
           "supplier_id",
@@ -37789,6 +38047,12 @@
           "grand_total",
           "inventory_total",
           "ppv_total",
+          "net_total_base",
+          "vat_total_base",
+          "grand_total_base",
+          "inventory_total_base",
+          "ppv_total_base",
+          "base_currency_code",
           "journal_entry_id",
           "reversal_journal_entry_id",
           "created_at",
@@ -37837,7 +38101,9 @@
               "INTEREST",
               "WRITE_OFF",
               "FREIGHT_IN",
-              "FREIGHT_OUT"
+              "FREIGHT_OUT",
+              "FX_REALISED",
+              "FX_UNREALISED"
             ],
             "title": "Role"
           },
@@ -38267,7 +38533,9 @@
                   "INTEREST",
                   "WRITE_OFF",
                   "FREIGHT_IN",
-                  "FREIGHT_OUT"
+                  "FREIGHT_OUT",
+                  "FX_REALISED",
+                  "FX_UNREALISED"
                 ]
               },
               {
@@ -40338,7 +40606,7 @@
           "entered_at"
         ],
         "title": "ExchangeRateOut",
-        "description": "An exchange rate: units of foreign currency per \u00a31 (FX-02)."
+        "description": "An exchange rate: units of foreign currency per £1 (FX-02)."
       },
       "ExcludeRequest": {
         "properties": {
@@ -41237,6 +41505,61 @@
             "type": "array",
             "minItems": 1,
             "title": "Lines"
+          },
+          "currency_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 3,
+                "minLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency Code"
+          },
+          "exchange_rate": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchange Rate"
+          },
+          "rate_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "MANUAL",
+                  "FORWARD"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Source"
+          },
+          "forward_contract_ref": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forward Contract Ref"
           }
         },
         "additionalProperties": false,
@@ -41858,6 +42181,58 @@
             "type": "string",
             "title": "Receipt Net Total"
           },
+          "exchange_rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchange Rate"
+          },
+          "rate_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Source"
+          },
+          "forward_contract_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forward Contract Ref"
+          },
+          "rate_feed_variance_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Feed Variance Pct"
+          },
+          "receipt_net_total_base": {
+            "type": "string",
+            "title": "Receipt Net Total Base"
+          },
+          "base_currency_code": {
+            "type": "string",
+            "title": "Base Currency Code"
+          },
           "created_by": {
             "type": "string",
             "title": "Created By"
@@ -41916,6 +42291,8 @@
           "reversed_at",
           "total_quantity",
           "receipt_net_total",
+          "receipt_net_total_base",
+          "base_currency_code",
           "created_by",
           "created_at",
           "updated_at"
@@ -49717,6 +50094,18 @@
             "title": "Is Active",
             "default": true
           },
+          "currency_code": {
+            "type": "string",
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "Currency Code",
+            "default": "GBP"
+          },
+          "prices_include_tax": {
+            "type": "boolean",
+            "title": "Prices Include Tax",
+            "default": false
+          },
           "ranges": {
             "items": {
               "$ref": "#/components/schemas/PriceListRangeInput"
@@ -49779,6 +50168,14 @@
             "type": "boolean",
             "title": "Is Active"
           },
+          "currency_code": {
+            "type": "string",
+            "title": "Currency Code"
+          },
+          "prices_include_tax": {
+            "type": "boolean",
+            "title": "Prices Include Tax"
+          },
           "ranges": {
             "items": {
               "$ref": "#/components/schemas/PriceListRangeOut"
@@ -49817,6 +50214,8 @@
           "customer_code",
           "customer_name",
           "is_active",
+          "currency_code",
+          "prices_include_tax",
           "ranges",
           "version",
           "created_by",
@@ -50046,6 +50445,30 @@
             ],
             "title": "Is Active"
           },
+          "currency_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 3,
+                "minLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency Code"
+          },
+          "prices_include_tax": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prices Include Tax"
+          },
           "ranges": {
             "anyOf": [
               {
@@ -50124,6 +50547,22 @@
               }
             ],
             "title": "Price List Name"
+          },
+          "price_list_currency_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price List Currency Code"
+          },
+          "prices_include_tax": {
+            "type": "boolean",
+            "title": "Prices Include Tax",
+            "default": false
           }
         },
         "type": "object",
@@ -52874,6 +53313,61 @@
             },
             "type": "array",
             "title": "Charge Overrides"
+          },
+          "currency_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 3,
+                "minLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency Code"
+          },
+          "exchange_rate": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchange Rate"
+          },
+          "rate_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "MANUAL",
+                  "FORWARD"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Source"
+          },
+          "forward_contract_ref": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forward Contract Ref"
           }
         },
         "additionalProperties": false,
@@ -53489,6 +53983,74 @@
             "type": "string",
             "title": "Grand Total"
           },
+          "exchange_rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchange Rate"
+          },
+          "rate_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Source"
+          },
+          "forward_contract_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forward Contract Ref"
+          },
+          "rate_feed_variance_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Feed Variance Pct"
+          },
+          "line_net_total_base": {
+            "type": "string",
+            "title": "Line Net Total Base"
+          },
+          "line_vat_total_base": {
+            "type": "string",
+            "title": "Line Vat Total Base"
+          },
+          "charge_net_total_base": {
+            "type": "string",
+            "title": "Charge Net Total Base"
+          },
+          "charge_vat_total_base": {
+            "type": "string",
+            "title": "Charge Vat Total Base"
+          },
+          "grand_total_base": {
+            "type": "string",
+            "title": "Grand Total Base"
+          },
+          "base_currency_code": {
+            "type": "string",
+            "title": "Base Currency Code"
+          },
           "journal_entry_id": {
             "anyOf": [
               {
@@ -53601,6 +54163,12 @@
           "charge_net_total",
           "charge_vat_total",
           "grand_total",
+          "line_net_total_base",
+          "line_vat_total_base",
+          "charge_net_total_base",
+          "charge_vat_total_base",
+          "grand_total_base",
+          "base_currency_code",
           "journal_entry_id",
           "reversal_journal_entry_id",
           "voided_by",
@@ -53920,6 +54488,69 @@
         "title": "PurchaseOrderCommandRequest",
         "description": "Empty body for enter/confirm commands."
       },
+      "PurchaseOrderCopyRequest": {
+        "properties": {
+          "currency_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 3,
+                "minLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency Code"
+          },
+          "exchange_rate": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchange Rate"
+          },
+          "rate_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "MANUAL",
+                  "FORWARD"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Source"
+          },
+          "forward_contract_ref": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forward Contract Ref"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "PurchaseOrderCopyRequest",
+        "description": "Copy body: a copy is a new document and may choose its own currency."
+      },
       "PurchaseOrderCreateRequest": {
         "properties": {
           "initial_status": {
@@ -54004,6 +54635,61 @@
             },
             "type": "array",
             "title": "Charges"
+          },
+          "currency_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 3,
+                "minLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency Code"
+          },
+          "exchange_rate": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchange Rate"
+          },
+          "rate_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "MANUAL",
+                  "FORWARD"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Source"
+          },
+          "forward_contract_ref": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forward Contract Ref"
           }
         },
         "additionalProperties": false,
@@ -54606,6 +55292,10 @@
             ],
             "title": "Reference"
           },
+          "currency_code": {
+            "type": "string",
+            "title": "Currency Code"
+          },
           "line_net_total": {
             "type": "string",
             "title": "Line Net Total"
@@ -54625,6 +55315,63 @@
           "grand_total": {
             "type": "string",
             "title": "Grand Total"
+          },
+          "exchange_rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchange Rate"
+          },
+          "rate_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Source"
+          },
+          "forward_contract_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forward Contract Ref"
+          },
+          "line_net_total_base": {
+            "type": "string",
+            "title": "Line Net Total Base"
+          },
+          "line_vat_total_base": {
+            "type": "string",
+            "title": "Line Vat Total Base"
+          },
+          "charge_net_total_base": {
+            "type": "string",
+            "title": "Charge Net Total Base"
+          },
+          "charge_vat_total_base": {
+            "type": "string",
+            "title": "Charge Vat Total Base"
+          },
+          "grand_total_base": {
+            "type": "string",
+            "title": "Grand Total Base"
+          },
+          "base_currency_code": {
+            "type": "string",
+            "title": "Base Currency Code"
           },
           "received_pct": {
             "type": "string",
@@ -54670,11 +55417,18 @@
           "order_date",
           "payment_term_id",
           "reference",
+          "currency_code",
           "line_net_total",
           "line_vat_total",
           "charge_net_total",
           "charge_vat_total",
           "grand_total",
+          "line_net_total_base",
+          "line_vat_total_base",
+          "charge_net_total_base",
+          "charge_vat_total_base",
+          "grand_total_base",
+          "base_currency_code",
           "created_at",
           "updated_at"
         ],
@@ -54905,6 +55659,74 @@
             "type": "string",
             "title": "Grand Total"
           },
+          "exchange_rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchange Rate"
+          },
+          "rate_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Source"
+          },
+          "forward_contract_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forward Contract Ref"
+          },
+          "rate_feed_variance_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Feed Variance Pct"
+          },
+          "line_net_total_base": {
+            "type": "string",
+            "title": "Line Net Total Base"
+          },
+          "line_vat_total_base": {
+            "type": "string",
+            "title": "Line Vat Total Base"
+          },
+          "charge_net_total_base": {
+            "type": "string",
+            "title": "Charge Net Total Base"
+          },
+          "charge_vat_total_base": {
+            "type": "string",
+            "title": "Charge Vat Total Base"
+          },
+          "grand_total_base": {
+            "type": "string",
+            "title": "Grand Total Base"
+          },
+          "base_currency_code": {
+            "type": "string",
+            "title": "Base Currency Code"
+          },
           "received_pct": {
             "type": "string",
             "title": "Received Pct",
@@ -55060,6 +55882,12 @@
           "charge_net_total",
           "charge_vat_total",
           "grand_total",
+          "line_net_total_base",
+          "line_vat_total_base",
+          "charge_net_total_base",
+          "charge_vat_total_base",
+          "grand_total_base",
+          "base_currency_code",
           "confirmed_by",
           "confirmed_at",
           "cancelled_by",
@@ -55447,6 +56275,61 @@
               }
             ],
             "title": "Charges"
+          },
+          "currency_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 3,
+                "minLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency Code"
+          },
+          "exchange_rate": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchange Rate"
+          },
+          "rate_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "MANUAL",
+                  "FORWARD"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Source"
+          },
+          "forward_contract_ref": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forward Contract Ref"
           }
         },
         "additionalProperties": false,
@@ -55487,6 +56370,61 @@
               }
             ],
             "title": "Reference"
+          },
+          "currency_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 3,
+                "minLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency Code"
+          },
+          "exchange_rate": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchange Rate"
+          },
+          "rate_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "MANUAL",
+                  "FORWARD"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Source"
+          },
+          "forward_contract_ref": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forward Contract Ref"
           }
         },
         "additionalProperties": false,
@@ -55974,6 +56912,74 @@
             "type": "string",
             "title": "Ppv Total"
           },
+          "exchange_rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchange Rate"
+          },
+          "rate_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Source"
+          },
+          "forward_contract_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forward Contract Ref"
+          },
+          "rate_feed_variance_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Feed Variance Pct"
+          },
+          "net_total_base": {
+            "type": "string",
+            "title": "Net Total Base"
+          },
+          "vat_total_base": {
+            "type": "string",
+            "title": "Vat Total Base"
+          },
+          "grand_total_base": {
+            "type": "string",
+            "title": "Grand Total Base"
+          },
+          "inventory_total_base": {
+            "type": "string",
+            "title": "Inventory Total Base"
+          },
+          "ppv_total_base": {
+            "type": "string",
+            "title": "Ppv Total Base"
+          },
+          "base_currency_code": {
+            "type": "string",
+            "title": "Base Currency Code"
+          },
           "stock_document_id": {
             "anyOf": [
               {
@@ -56111,6 +57117,12 @@
           "grand_total",
           "inventory_total",
           "ppv_total",
+          "net_total_base",
+          "vat_total_base",
+          "grand_total_base",
+          "inventory_total_base",
+          "ppv_total_base",
+          "base_currency_code",
           "stock_document_id",
           "journal_entry_id",
           "reversal_stock_document_id",
@@ -58811,6 +59823,121 @@
         "title": "ReportExportOut",
         "description": "Reporting-owned export status (export fields + job state)."
       },
+      "RepriceOut": {
+        "properties": {
+          "updated": {
+            "type": "integer",
+            "title": "Updated"
+          },
+          "skipped": {
+            "items": {
+              "$ref": "#/components/schemas/RepriceSkippedOut"
+            },
+            "type": "array",
+            "title": "Skipped"
+          },
+          "rate": {
+            "type": "string",
+            "title": "Rate"
+          },
+          "rate_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Source"
+          },
+          "dry_run": {
+            "type": "boolean",
+            "title": "Dry Run"
+          }
+        },
+        "type": "object",
+        "required": [
+          "updated",
+          "skipped",
+          "rate",
+          "rate_source",
+          "dry_run"
+        ],
+        "title": "RepriceOut",
+        "description": "What a reprice did — or would do, when ``dry_run`` is set."
+      },
+      "RepriceRequest": {
+        "properties": {
+          "rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate"
+          },
+          "rate_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Date"
+          },
+          "dry_run": {
+            "type": "boolean",
+            "title": "Dry Run",
+            "default": false
+          },
+          "price_point_rounding": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 10
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Point Rounding"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "RepriceRequest",
+        "description": "Reprice one list from the base-currency list of the same scope (32B §8).\n\n``rate`` omitted resolves from the feed against ``rate_date`` (default\ntoday) and 422s with ``missing_exchange_rate`` when no rate exists in\nthe seven-day look-back. ``dry_run`` reports the same numbers and\nwrites nothing. ``price_point_rounding`` is the optional retail ladder\nfrom feature 32 answer 1 — a major-unit tail such as ``0.99`` snapped to\nthe nearest price point — and is accepted only on a tax-inclusive (RRP)\nprice list; trade lists round to the currency's minor units."
+      },
+      "RepriceSkippedOut": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "reason"
+        ],
+        "title": "RepriceSkippedOut",
+        "description": "One product left untouched because the base list has no matching row."
+      },
       "ResolvePreviewPage": {
         "properties": {
           "width_mm": {
@@ -59718,6 +60845,61 @@
             "type": "array",
             "minItems": 1,
             "title": "Lines"
+          },
+          "currency_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 3,
+                "minLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency Code"
+          },
+          "exchange_rate": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchange Rate"
+          },
+          "rate_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "MANUAL",
+                  "FORWARD"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Source"
+          },
+          "forward_contract_ref": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forward Contract Ref"
           }
         },
         "additionalProperties": false,
@@ -60284,6 +61466,74 @@
             "type": "string",
             "title": "Grand Total"
           },
+          "exchange_rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchange Rate"
+          },
+          "rate_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Source"
+          },
+          "forward_contract_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forward Contract Ref"
+          },
+          "rate_feed_variance_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Feed Variance Pct"
+          },
+          "line_net_total_base": {
+            "type": "string",
+            "title": "Line Net Total Base"
+          },
+          "line_vat_total_base": {
+            "type": "string",
+            "title": "Line Vat Total Base"
+          },
+          "charge_net_total_base": {
+            "type": "string",
+            "title": "Charge Net Total Base"
+          },
+          "charge_vat_total_base": {
+            "type": "string",
+            "title": "Charge Vat Total Base"
+          },
+          "grand_total_base": {
+            "type": "string",
+            "title": "Grand Total Base"
+          },
+          "base_currency_code": {
+            "type": "string",
+            "title": "Base Currency Code"
+          },
           "open_balance": {
             "type": "string",
             "title": "Open Balance"
@@ -60393,6 +61643,13 @@
             },
             "type": "array",
             "title": "Charges"
+          },
+          "receipt_allocations": {
+            "items": {
+              "$ref": "#/components/schemas/SalesInvoiceReceiptAllocationOut"
+            },
+            "type": "array",
+            "title": "Receipt Allocations"
           }
         },
         "type": "object",
@@ -60422,6 +61679,12 @@
           "charge_net_total",
           "charge_vat_total",
           "grand_total",
+          "line_net_total_base",
+          "line_vat_total_base",
+          "charge_net_total_base",
+          "charge_vat_total_base",
+          "grand_total_base",
+          "base_currency_code",
           "open_balance",
           "applied_amount",
           "unapplied_amount",
@@ -60458,6 +61721,98 @@
         ],
         "title": "SalesInvoicePageOut",
         "description": "List envelope for sales invoices."
+      },
+      "SalesInvoiceReceiptAllocationOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "source_payment_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Payment Id"
+          },
+          "source_document_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Document Number"
+          },
+          "party_credit_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Party Credit Id"
+          },
+          "source_type": {
+            "type": "string",
+            "title": "Source Type"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "receipt_amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Receipt Amount"
+          },
+          "receipt_unallocated_amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Receipt Unallocated Amount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "source_payment_id",
+          "source_document_number",
+          "party_credit_id",
+          "source_type",
+          "amount",
+          "status",
+          "receipt_amount",
+          "receipt_unallocated_amount"
+        ],
+        "title": "SalesInvoiceReceiptAllocationOut",
+        "description": "A receipt-funded allocation against one sales invoice.\n\n``source_payment_id`` is the receipt that funded the allocation: the\npayment itself for a CASH allocation, or the receipt that created the\ncustomer credit for a PARTY_CREDIT allocation (null when that credit\ncame from a credit note). ``receipt_unallocated_amount`` is the\nfunding receipt's current unallocated balance after later credit\napplications."
       },
       "SalesInvoiceVoidRequest": {
         "properties": {
@@ -60609,6 +61964,29 @@
               }
             ],
             "title": "Customer Country Code"
+          },
+          "delivery_address_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Address Id"
+          },
+          "delivery_address_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Address Name"
           },
           "delivery_address_line1": {
             "anyOf": [
@@ -60804,6 +62182,90 @@
           "grand_total": {
             "type": "string",
             "title": "Grand Total"
+          },
+          "exchange_rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchange Rate"
+          },
+          "rate_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Source"
+          },
+          "forward_contract_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forward Contract Ref"
+          },
+          "rate_feed_variance_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Feed Variance Pct"
+          },
+          "line_net_total_base": {
+            "type": "string",
+            "title": "Line Net Total Base"
+          },
+          "line_vat_total_base": {
+            "type": "string",
+            "title": "Line Vat Total Base"
+          },
+          "charge_net_total_base": {
+            "type": "string",
+            "title": "Charge Net Total Base"
+          },
+          "charge_vat_total_base": {
+            "type": "string",
+            "title": "Charge Vat Total Base"
+          },
+          "grand_total_base": {
+            "type": "string",
+            "title": "Grand Total Base"
+          },
+          "base_currency_code": {
+            "type": "string",
+            "title": "Base Currency Code"
+          },
+          "currency_mismatch": {
+            "type": "boolean",
+            "title": "Currency Mismatch",
+            "default": false
+          },
+          "price_list_currency_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price List Currency Code"
           },
           "acknowledged_by": {
             "anyOf": [
@@ -61044,6 +62506,12 @@
           "charge_net_total",
           "charge_vat_total",
           "grand_total",
+          "line_net_total_base",
+          "line_vat_total_base",
+          "charge_net_total_base",
+          "charge_vat_total_base",
+          "grand_total_base",
+          "base_currency_code",
           "acknowledged_by",
           "acknowledged_at",
           "credit_exposure_at_acknowledgement",
@@ -61379,6 +62847,18 @@
       },
       "SalesOrderCreateRequest": {
         "properties": {
+          "delivery_address_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Address Id"
+          },
           "delivery_address_line1": {
             "anyOf": [
               {
@@ -61557,6 +63037,61 @@
             },
             "type": "array",
             "title": "Charges"
+          },
+          "currency_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 3,
+                "minLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency Code"
+          },
+          "exchange_rate": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchange Rate"
+          },
+          "rate_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "MANUAL",
+                  "FORWARD"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Source"
+          },
+          "forward_contract_ref": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forward Contract Ref"
           }
         },
         "additionalProperties": false,
@@ -62532,6 +64067,29 @@
             ],
             "title": "Customer Country Code"
           },
+          "delivery_address_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Address Id"
+          },
+          "delivery_address_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Address Name"
+          },
           "delivery_address_line1": {
             "anyOf": [
               {
@@ -62726,6 +64284,90 @@
           "grand_total": {
             "type": "string",
             "title": "Grand Total"
+          },
+          "exchange_rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchange Rate"
+          },
+          "rate_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Source"
+          },
+          "forward_contract_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forward Contract Ref"
+          },
+          "rate_feed_variance_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Feed Variance Pct"
+          },
+          "line_net_total_base": {
+            "type": "string",
+            "title": "Line Net Total Base"
+          },
+          "line_vat_total_base": {
+            "type": "string",
+            "title": "Line Vat Total Base"
+          },
+          "charge_net_total_base": {
+            "type": "string",
+            "title": "Charge Net Total Base"
+          },
+          "charge_vat_total_base": {
+            "type": "string",
+            "title": "Charge Vat Total Base"
+          },
+          "grand_total_base": {
+            "type": "string",
+            "title": "Grand Total Base"
+          },
+          "base_currency_code": {
+            "type": "string",
+            "title": "Base Currency Code"
+          },
+          "currency_mismatch": {
+            "type": "boolean",
+            "title": "Currency Mismatch",
+            "default": false
+          },
+          "price_list_currency_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price List Currency Code"
           },
           "acknowledged_by": {
             "anyOf": [
@@ -62931,6 +64573,12 @@
           "charge_net_total",
           "charge_vat_total",
           "grand_total",
+          "line_net_total_base",
+          "line_vat_total_base",
+          "charge_net_total_base",
+          "charge_vat_total_base",
+          "grand_total_base",
+          "base_currency_code",
           "acknowledged_by",
           "acknowledged_at",
           "credit_exposure_at_acknowledgement",
@@ -63022,6 +64670,18 @@
       },
       "SalesOrderUpdateRequest": {
         "properties": {
+          "delivery_address_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Address Id"
+          },
           "delivery_address_line1": {
             "anyOf": [
               {
@@ -63205,6 +64865,61 @@
               }
             ],
             "title": "Charges"
+          },
+          "currency_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 3,
+                "minLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency Code"
+          },
+          "exchange_rate": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchange Rate"
+          },
+          "rate_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "MANUAL",
+                  "FORWARD"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Source"
+          },
+          "forward_contract_ref": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forward Contract Ref"
           }
         },
         "additionalProperties": false,
@@ -63630,6 +65345,10 @@
             "type": "integer",
             "title": "Version"
           },
+          "currency_code": {
+            "type": "string",
+            "title": "Currency Code"
+          },
           "sales_order_id": {
             "type": "string",
             "format": "uuid",
@@ -63787,6 +65506,43 @@
             "format": "date-time",
             "title": "Updated At"
           },
+          "exchange_rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchange Rate"
+          },
+          "rate_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Source"
+          },
+          "forward_contract_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forward Contract Ref"
+          },
+          "base_currency_code": {
+            "type": "string",
+            "title": "Base Currency Code"
+          },
           "lines": {
             "items": {
               "$ref": "#/components/schemas/SalesReturnLineOut"
@@ -63803,6 +65559,7 @@
           "status",
           "status_label",
           "version",
+          "currency_code",
           "sales_order_id",
           "sales_invoice_id",
           "customer_id",
@@ -63821,7 +65578,8 @@
           "credited_at",
           "created_by",
           "created_at",
-          "updated_at"
+          "updated_at",
+          "base_currency_code"
         ],
         "title": "SalesReturnOut",
         "description": "An RMA with lines, stock-document and credit-note links."
@@ -65214,7 +66972,9 @@
               "INTEREST",
               "WRITE_OFF",
               "FREIGHT_IN",
-              "FREIGHT_OUT"
+              "FREIGHT_OUT",
+              "FX_REALISED",
+              "FX_UNREALISED"
             ],
             "title": "Role"
           },

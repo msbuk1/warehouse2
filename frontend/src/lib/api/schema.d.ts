@@ -4539,6 +4539,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/price-lists/{price_list_id}/reprice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reprice a list from its base-currency counterpart
+         * @description Reprice from the base-currency list of the same scope (32B section 8).
+         *
+         *     Needs an Idempotency-Key and If-Match on the list's version. A dry run
+         *     consumes both and writes nothing.
+         */
+        post: operations["reprice_price_list_api_v1_price_lists__price_list_id__reprice_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/discounts": {
         parameters: {
             query?: never;
@@ -4710,6 +4733,23 @@ export interface paths {
         put?: never;
         /** Copy a sales order into a new Planned order */
         post: operations["copy_sales_order_api_v1_sales_orders__sales_order_id__copy_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-orders/{sales_order_id}/update-billing-address": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Copy the customer's current billing address onto a sales order */
+        post: operations["update_sales_order_billing_address_api_v1_sales_orders__sales_order_id__update_billing_address_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8121,6 +8161,14 @@ export interface components {
             document_date?: string | null;
             /** Lines */
             lines: components["schemas"]["CreditNoteLineRequest"][];
+            /** Currency Code */
+            currency_code?: string | null;
+            /** Exchange Rate */
+            exchange_rate?: number | string | null;
+            /** Rate Source */
+            rate_source?: ("MANUAL" | "FORWARD") | null;
+            /** Forward Contract Ref */
+            forward_contract_ref?: string | null;
         };
         /**
          * CreditNoteLineRequest
@@ -8738,6 +8786,8 @@ export interface components {
             status_label: string;
             /** Version */
             version: number;
+            /** Currency Code */
+            currency_code: string;
             /**
              * Purchase Return Id
              * Format: uuid
@@ -8775,6 +8825,26 @@ export interface components {
             inventory_total: string;
             /** Ppv Total */
             ppv_total: string;
+            /** Exchange Rate */
+            exchange_rate?: string | null;
+            /** Rate Source */
+            rate_source?: string | null;
+            /** Forward Contract Ref */
+            forward_contract_ref?: string | null;
+            /** Rate Feed Variance Pct */
+            rate_feed_variance_pct?: string | null;
+            /** Net Total Base */
+            net_total_base: string;
+            /** Vat Total Base */
+            vat_total_base: string;
+            /** Grand Total Base */
+            grand_total_base: string;
+            /** Inventory Total Base */
+            inventory_total_base: string;
+            /** Ppv Total Base */
+            ppv_total_base: string;
+            /** Base Currency Code */
+            base_currency_code: string;
             /** Journal Entry Id */
             journal_entry_id: string | null;
             /** Reversal Journal Entry Id */
@@ -8806,7 +8876,7 @@ export interface components {
              * Role
              * @enum {string}
              */
-            role: "INVENTORY" | "COGS" | "SALES_REVENUE" | "SALES_RETURNS" | "PURCHASE_EXPENSE" | "PURCHASE_RETURNS" | "GRNI" | "PURCHASE_PRICE_VARIANCE" | "STOCK_ADJUSTMENT_EXPENSE" | "AR_CONTROL" | "AP_CONTROL" | "VAT_OUTPUT" | "VAT_INPUT" | "VAT_CLEARING" | "YEAR_END_CLEARING" | "BANK_CHARGES" | "BANK" | "BANK_INTEREST_INCOME" | "INTEREST" | "WRITE_OFF" | "FREIGHT_IN" | "FREIGHT_OUT";
+            role: "INVENTORY" | "COGS" | "SALES_REVENUE" | "SALES_RETURNS" | "PURCHASE_EXPENSE" | "PURCHASE_RETURNS" | "GRNI" | "PURCHASE_PRICE_VARIANCE" | "STOCK_ADJUSTMENT_EXPENSE" | "AR_CONTROL" | "AP_CONTROL" | "VAT_OUTPUT" | "VAT_INPUT" | "VAT_CLEARING" | "YEAR_END_CLEARING" | "BANK_CHARGES" | "BANK" | "BANK_INTEREST_INCOME" | "INTEREST" | "WRITE_OFF" | "FREIGHT_IN" | "FREIGHT_OUT" | "FX_REALISED" | "FX_UNREALISED";
             /**
              * Account Id
              * Format: uuid
@@ -8919,7 +8989,7 @@ export interface components {
             /** Transaction Type */
             transaction_type?: ("GENERIC" | "GOODS_RECEIPT" | "SHIPMENT" | "STOCK_ADJUSTMENT" | "PURCHASE_INVOICE" | "SALES_INVOICE" | "PAYMENT" | "MANUAL_JOURNAL") | null;
             /** Role */
-            role?: ("INVENTORY" | "COGS" | "SALES_REVENUE" | "SALES_RETURNS" | "PURCHASE_EXPENSE" | "PURCHASE_RETURNS" | "GRNI" | "PURCHASE_PRICE_VARIANCE" | "STOCK_ADJUSTMENT_EXPENSE" | "AR_CONTROL" | "AP_CONTROL" | "VAT_OUTPUT" | "VAT_INPUT" | "VAT_CLEARING" | "YEAR_END_CLEARING" | "BANK_CHARGES" | "BANK" | "BANK_INTEREST_INCOME" | "INTEREST" | "WRITE_OFF" | "FREIGHT_IN" | "FREIGHT_OUT") | null;
+            role?: ("INVENTORY" | "COGS" | "SALES_REVENUE" | "SALES_RETURNS" | "PURCHASE_EXPENSE" | "PURCHASE_RETURNS" | "GRNI" | "PURCHASE_PRICE_VARIANCE" | "STOCK_ADJUSTMENT_EXPENSE" | "AR_CONTROL" | "AP_CONTROL" | "VAT_OUTPUT" | "VAT_INPUT" | "VAT_CLEARING" | "YEAR_END_CLEARING" | "BANK_CHARGES" | "BANK" | "BANK_INTEREST_INCOME" | "INTEREST" | "WRITE_OFF" | "FREIGHT_IN" | "FREIGHT_OUT" | "FX_REALISED" | "FX_UNREALISED") | null;
             /** Account Id */
             account_id?: string | null;
             /** Warehouse Id */
@@ -10035,6 +10105,14 @@ export interface components {
             reference?: string | null;
             /** Lines */
             lines: components["schemas"]["GoodsReceiptLineRequest"][];
+            /** Currency Code */
+            currency_code?: string | null;
+            /** Exchange Rate */
+            exchange_rate?: number | string | null;
+            /** Rate Source */
+            rate_source?: ("MANUAL" | "FORWARD") | null;
+            /** Forward Contract Ref */
+            forward_contract_ref?: string | null;
         };
         /**
          * GoodsReceiptLineOut
@@ -10238,6 +10316,18 @@ export interface components {
             total_quantity: string;
             /** Receipt Net Total */
             receipt_net_total: string;
+            /** Exchange Rate */
+            exchange_rate?: string | null;
+            /** Rate Source */
+            rate_source?: string | null;
+            /** Forward Contract Ref */
+            forward_contract_ref?: string | null;
+            /** Rate Feed Variance Pct */
+            rate_feed_variance_pct?: string | null;
+            /** Receipt Net Total Base */
+            receipt_net_total_base: string;
+            /** Base Currency Code */
+            base_currency_code: string;
             /** Created By */
             created_by: string;
             /**
@@ -13032,6 +13122,16 @@ export interface components {
              * @default true
              */
             is_active: boolean;
+            /**
+             * Currency Code
+             * @default GBP
+             */
+            currency_code: string;
+            /**
+             * Prices Include Tax
+             * @default false
+             */
+            prices_include_tax: boolean;
             /** Ranges */
             ranges?: components["schemas"]["PriceListRangeInput"][];
         };
@@ -13055,6 +13155,10 @@ export interface components {
             customer_name: string | null;
             /** Is Active */
             is_active: boolean;
+            /** Currency Code */
+            currency_code: string;
+            /** Prices Include Tax */
+            prices_include_tax: boolean;
             /** Ranges */
             ranges: components["schemas"]["PriceListRangeOut"][];
             /** Version */
@@ -13157,6 +13261,10 @@ export interface components {
             name?: string | null;
             /** Is Active */
             is_active?: boolean | null;
+            /** Currency Code */
+            currency_code?: string | null;
+            /** Prices Include Tax */
+            prices_include_tax?: boolean | null;
             /** Ranges */
             ranges?: components["schemas"]["PriceListRangeInput"][] | null;
         };
@@ -13182,6 +13290,13 @@ export interface components {
             price_list_id: string | null;
             /** Price List Name */
             price_list_name: string | null;
+            /** Price List Currency Code */
+            price_list_currency_code?: string | null;
+            /**
+             * Prices Include Tax
+             * @default false
+             */
+            prices_include_tax: boolean;
         };
         /**
          * PricingPreviewRequest
@@ -14113,6 +14228,14 @@ export interface components {
             lines: components["schemas"]["PurchaseInvoiceLineRequest"][];
             /** Charge Overrides */
             charge_overrides?: components["schemas"]["PurchaseChargeOverrideRequest"][];
+            /** Currency Code */
+            currency_code?: string | null;
+            /** Exchange Rate */
+            exchange_rate?: number | string | null;
+            /** Rate Source */
+            rate_source?: ("MANUAL" | "FORWARD") | null;
+            /** Forward Contract Ref */
+            forward_contract_ref?: string | null;
         };
         /**
          * PurchaseInvoiceLineOut
@@ -14386,6 +14509,26 @@ export interface components {
             charge_vat_total: string;
             /** Grand Total */
             grand_total: string;
+            /** Exchange Rate */
+            exchange_rate?: string | null;
+            /** Rate Source */
+            rate_source?: string | null;
+            /** Forward Contract Ref */
+            forward_contract_ref?: string | null;
+            /** Rate Feed Variance Pct */
+            rate_feed_variance_pct?: string | null;
+            /** Line Net Total Base */
+            line_net_total_base: string;
+            /** Line Vat Total Base */
+            line_vat_total_base: string;
+            /** Charge Net Total Base */
+            charge_net_total_base: string;
+            /** Charge Vat Total Base */
+            charge_vat_total_base: string;
+            /** Grand Total Base */
+            grand_total_base: string;
+            /** Base Currency Code */
+            base_currency_code: string;
             /** Journal Entry Id */
             journal_entry_id: string | null;
             /** Reversal Journal Entry Id */
@@ -14510,6 +14653,20 @@ export interface components {
          */
         PurchaseOrderCommandRequest: Record<string, never>;
         /**
+         * PurchaseOrderCopyRequest
+         * @description Copy body: a copy is a new document and may choose its own currency.
+         */
+        PurchaseOrderCopyRequest: {
+            /** Currency Code */
+            currency_code?: string | null;
+            /** Exchange Rate */
+            exchange_rate?: number | string | null;
+            /** Rate Source */
+            rate_source?: ("MANUAL" | "FORWARD") | null;
+            /** Forward Contract Ref */
+            forward_contract_ref?: string | null;
+        };
+        /**
          * PurchaseOrderCreateRequest
          * @description Create a purchase order at 20 Entered (default) or 10 Planned.
          */
@@ -14534,6 +14691,14 @@ export interface components {
             lines?: components["schemas"]["PurchaseOrderLineRequest"][];
             /** Charges */
             charges?: components["schemas"]["PurchaseOrderChargeRequest"][];
+            /** Currency Code */
+            currency_code?: string | null;
+            /** Exchange Rate */
+            exchange_rate?: number | string | null;
+            /** Rate Source */
+            rate_source?: ("MANUAL" | "FORWARD") | null;
+            /** Forward Contract Ref */
+            forward_contract_ref?: string | null;
         };
         /**
          * PurchaseOrderExportRequest
@@ -14709,6 +14874,8 @@ export interface components {
             payment_term_id: string | null;
             /** Reference */
             reference: string | null;
+            /** Currency Code */
+            currency_code: string;
             /** Line Net Total */
             line_net_total: string;
             /** Line Vat Total */
@@ -14719,6 +14886,24 @@ export interface components {
             charge_vat_total: string;
             /** Grand Total */
             grand_total: string;
+            /** Exchange Rate */
+            exchange_rate?: string | null;
+            /** Rate Source */
+            rate_source?: string | null;
+            /** Forward Contract Ref */
+            forward_contract_ref?: string | null;
+            /** Line Net Total Base */
+            line_net_total_base: string;
+            /** Line Vat Total Base */
+            line_vat_total_base: string;
+            /** Charge Net Total Base */
+            charge_net_total_base: string;
+            /** Charge Vat Total Base */
+            charge_vat_total_base: string;
+            /** Grand Total Base */
+            grand_total_base: string;
+            /** Base Currency Code */
+            base_currency_code: string;
             /**
              * Received Pct
              * @default 0
@@ -14804,6 +14989,26 @@ export interface components {
             charge_vat_total: string;
             /** Grand Total */
             grand_total: string;
+            /** Exchange Rate */
+            exchange_rate?: string | null;
+            /** Rate Source */
+            rate_source?: string | null;
+            /** Forward Contract Ref */
+            forward_contract_ref?: string | null;
+            /** Rate Feed Variance Pct */
+            rate_feed_variance_pct?: string | null;
+            /** Line Net Total Base */
+            line_net_total_base: string;
+            /** Line Vat Total Base */
+            line_vat_total_base: string;
+            /** Charge Net Total Base */
+            charge_net_total_base: string;
+            /** Charge Vat Total Base */
+            charge_vat_total_base: string;
+            /** Grand Total Base */
+            grand_total_base: string;
+            /** Base Currency Code */
+            base_currency_code: string;
             /**
              * Received Pct
              * @default 0
@@ -14960,6 +15165,14 @@ export interface components {
             lines?: components["schemas"]["PurchaseOrderLineRequest"][] | null;
             /** Charges */
             charges?: components["schemas"]["PurchaseOrderChargeRequest"][] | null;
+            /** Currency Code */
+            currency_code?: string | null;
+            /** Exchange Rate */
+            exchange_rate?: number | string | null;
+            /** Rate Source */
+            rate_source?: ("MANUAL" | "FORWARD") | null;
+            /** Forward Contract Ref */
+            forward_contract_ref?: string | null;
         };
         /**
          * PurchaseReturnCreateRequest
@@ -14972,6 +15185,14 @@ export interface components {
             document_date?: string | null;
             /** Reference */
             reference?: string | null;
+            /** Currency Code */
+            currency_code?: string | null;
+            /** Exchange Rate */
+            exchange_rate?: number | string | null;
+            /** Rate Source */
+            rate_source?: ("MANUAL" | "FORWARD") | null;
+            /** Forward Contract Ref */
+            forward_contract_ref?: string | null;
         };
         /**
          * PurchaseReturnLineOut
@@ -15202,6 +15423,26 @@ export interface components {
             inventory_total: string;
             /** Ppv Total */
             ppv_total: string;
+            /** Exchange Rate */
+            exchange_rate?: string | null;
+            /** Rate Source */
+            rate_source?: string | null;
+            /** Forward Contract Ref */
+            forward_contract_ref?: string | null;
+            /** Rate Feed Variance Pct */
+            rate_feed_variance_pct?: string | null;
+            /** Net Total Base */
+            net_total_base: string;
+            /** Vat Total Base */
+            vat_total_base: string;
+            /** Grand Total Base */
+            grand_total_base: string;
+            /** Inventory Total Base */
+            inventory_total_base: string;
+            /** Ppv Total Base */
+            ppv_total_base: string;
+            /** Base Currency Code */
+            base_currency_code: string;
             /** Stock Document Id */
             stock_document_id: string | null;
             /** Journal Entry Id */
@@ -16333,6 +16574,60 @@ export interface components {
             created_at: string | null;
         };
         /**
+         * RepriceOut
+         * @description What a reprice did — or would do, when ``dry_run`` is set.
+         */
+        RepriceOut: {
+            /** Updated */
+            updated: number;
+            /** Skipped */
+            skipped: components["schemas"]["RepriceSkippedOut"][];
+            /** Rate */
+            rate: string;
+            /** Rate Source */
+            rate_source: string | null;
+            /** Dry Run */
+            dry_run: boolean;
+        };
+        /**
+         * RepriceRequest
+         * @description Reprice one list from the base-currency list of the same scope (32B §8).
+         *
+         *     ``rate`` omitted resolves from the feed against ``rate_date`` (default
+         *     today) and 422s with ``missing_exchange_rate`` when no rate exists in
+         *     the seven-day look-back. ``dry_run`` reports the same numbers and
+         *     writes nothing. ``price_point_rounding`` is the optional retail ladder
+         *     from feature 32 answer 1 — a major-unit tail such as ``0.99`` snapped to
+         *     the nearest price point — and is accepted only on a tax-inclusive (RRP)
+         *     price list; trade lists round to the currency's minor units.
+         */
+        RepriceRequest: {
+            /** Rate */
+            rate?: number | string | null;
+            /** Rate Date */
+            rate_date?: string | null;
+            /**
+             * Dry Run
+             * @default false
+             */
+            dry_run: boolean;
+            /** Price Point Rounding */
+            price_point_rounding?: string | null;
+        };
+        /**
+         * RepriceSkippedOut
+         * @description One product left untouched because the base list has no matching row.
+         */
+        RepriceSkippedOut: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Reason */
+            reason: string;
+        };
+        /**
          * ResolvePreviewPage
          * @description Draft page setup override for the resolve-preview endpoint.
          *
@@ -16627,6 +16922,14 @@ export interface components {
             document_date?: string | null;
             /** Lines */
             lines: components["schemas"]["SalesInvoiceLineRequest"][];
+            /** Currency Code */
+            currency_code?: string | null;
+            /** Exchange Rate */
+            exchange_rate?: number | string | null;
+            /** Rate Source */
+            rate_source?: ("MANUAL" | "FORWARD") | null;
+            /** Forward Contract Ref */
+            forward_contract_ref?: string | null;
         };
         /**
          * SalesInvoiceLineOut
@@ -16875,6 +17178,26 @@ export interface components {
             charge_vat_total: string;
             /** Grand Total */
             grand_total: string;
+            /** Exchange Rate */
+            exchange_rate?: string | null;
+            /** Rate Source */
+            rate_source?: string | null;
+            /** Forward Contract Ref */
+            forward_contract_ref?: string | null;
+            /** Rate Feed Variance Pct */
+            rate_feed_variance_pct?: string | null;
+            /** Line Net Total Base */
+            line_net_total_base: string;
+            /** Line Vat Total Base */
+            line_vat_total_base: string;
+            /** Charge Net Total Base */
+            charge_net_total_base: string;
+            /** Charge Vat Total Base */
+            charge_vat_total_base: string;
+            /** Grand Total Base */
+            grand_total_base: string;
+            /** Base Currency Code */
+            base_currency_code: string;
             /** Open Balance */
             open_balance: string;
             /** Applied Amount */
@@ -16909,6 +17232,8 @@ export interface components {
             lines?: components["schemas"]["SalesInvoiceLineOut"][];
             /** Charges */
             charges?: components["schemas"]["SalesInvoiceChargeOut"][];
+            /** Receipt Allocations */
+            receipt_allocations?: components["schemas"]["SalesInvoiceReceiptAllocationOut"][];
         };
         /**
          * SalesInvoicePageOut
@@ -16918,6 +17243,40 @@ export interface components {
             /** Data */
             data: components["schemas"]["SalesInvoiceListOut"][];
             pagination: components["schemas"]["PageMeta"];
+        };
+        /**
+         * SalesInvoiceReceiptAllocationOut
+         * @description A receipt-funded allocation against one sales invoice.
+         *
+         *     ``source_payment_id`` is the receipt that funded the allocation: the
+         *     payment itself for a CASH allocation, or the receipt that created the
+         *     customer credit for a PARTY_CREDIT allocation (null when that credit
+         *     came from a credit note). ``receipt_unallocated_amount`` is the
+         *     funding receipt's current unallocated balance after later credit
+         *     applications.
+         */
+        SalesInvoiceReceiptAllocationOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Source Payment Id */
+            source_payment_id: string | null;
+            /** Source Document Number */
+            source_document_number: string | null;
+            /** Party Credit Id */
+            party_credit_id: string | null;
+            /** Source Type */
+            source_type: string;
+            /** Amount */
+            amount: string;
+            /** Status */
+            status: string;
+            /** Receipt Amount */
+            receipt_amount: string | null;
+            /** Receipt Unallocated Amount */
+            receipt_unallocated_amount: string | null;
         };
         /**
          * SalesInvoiceVoidRequest
@@ -16967,6 +17326,10 @@ export interface components {
             customer_postcode: string | null;
             /** Customer Country Code */
             customer_country_code: string | null;
+            /** Delivery Address Id */
+            delivery_address_id?: string | null;
+            /** Delivery Address Name */
+            delivery_address_name?: string | null;
             /** Delivery Address Line1 */
             delivery_address_line1: string | null;
             /** Delivery Address Line2 */
@@ -17012,6 +17375,33 @@ export interface components {
             charge_vat_total: string;
             /** Grand Total */
             grand_total: string;
+            /** Exchange Rate */
+            exchange_rate?: string | null;
+            /** Rate Source */
+            rate_source?: string | null;
+            /** Forward Contract Ref */
+            forward_contract_ref?: string | null;
+            /** Rate Feed Variance Pct */
+            rate_feed_variance_pct?: string | null;
+            /** Line Net Total Base */
+            line_net_total_base: string;
+            /** Line Vat Total Base */
+            line_vat_total_base: string;
+            /** Charge Net Total Base */
+            charge_net_total_base: string;
+            /** Charge Vat Total Base */
+            charge_vat_total_base: string;
+            /** Grand Total Base */
+            grand_total_base: string;
+            /** Base Currency Code */
+            base_currency_code: string;
+            /**
+             * Currency Mismatch
+             * @default false
+             */
+            currency_mismatch: boolean;
+            /** Price List Currency Code */
+            price_list_currency_code?: string | null;
             /** Acknowledged By */
             acknowledged_by: string | null;
             /** Acknowledged At */
@@ -17167,6 +17557,8 @@ export interface components {
          * @description Create a sales order at 20 Entered (default) or 10 Planned.
          */
         SalesOrderCreateRequest: {
+            /** Delivery Address Id */
+            delivery_address_id?: string | null;
             /** Delivery Address Line1 */
             delivery_address_line1?: string | null;
             /** Delivery Address Line2 */
@@ -17203,6 +17595,14 @@ export interface components {
             lines?: components["schemas"]["SalesOrderLineRequest"][];
             /** Charges */
             charges?: components["schemas"]["SalesOrderChargeRequest"][];
+            /** Currency Code */
+            currency_code?: string | null;
+            /** Exchange Rate */
+            exchange_rate?: number | string | null;
+            /** Rate Source */
+            rate_source?: ("MANUAL" | "FORWARD") | null;
+            /** Forward Contract Ref */
+            forward_contract_ref?: string | null;
         };
         /** SalesOrderFulfilmentMetaOut */
         SalesOrderFulfilmentMetaOut: {
@@ -17496,6 +17896,10 @@ export interface components {
             customer_postcode: string | null;
             /** Customer Country Code */
             customer_country_code: string | null;
+            /** Delivery Address Id */
+            delivery_address_id?: string | null;
+            /** Delivery Address Name */
+            delivery_address_name?: string | null;
             /** Delivery Address Line1 */
             delivery_address_line1: string | null;
             /** Delivery Address Line2 */
@@ -17541,6 +17945,33 @@ export interface components {
             charge_vat_total: string;
             /** Grand Total */
             grand_total: string;
+            /** Exchange Rate */
+            exchange_rate?: string | null;
+            /** Rate Source */
+            rate_source?: string | null;
+            /** Forward Contract Ref */
+            forward_contract_ref?: string | null;
+            /** Rate Feed Variance Pct */
+            rate_feed_variance_pct?: string | null;
+            /** Line Net Total Base */
+            line_net_total_base: string;
+            /** Line Vat Total Base */
+            line_vat_total_base: string;
+            /** Charge Net Total Base */
+            charge_net_total_base: string;
+            /** Charge Vat Total Base */
+            charge_vat_total_base: string;
+            /** Grand Total Base */
+            grand_total_base: string;
+            /** Base Currency Code */
+            base_currency_code: string;
+            /**
+             * Currency Mismatch
+             * @default false
+             */
+            currency_mismatch: boolean;
+            /** Price List Currency Code */
+            price_list_currency_code?: string | null;
             /** Acknowledged By */
             acknowledged_by: string | null;
             /** Acknowledged At */
@@ -17619,6 +18050,8 @@ export interface components {
          * @description PATCH a sales order; omitted fields are unchanged, lines/charges replace wholesale.
          */
         SalesOrderUpdateRequest: {
+            /** Delivery Address Id */
+            delivery_address_id?: string | null;
             /** Delivery Address Line1 */
             delivery_address_line1?: string | null;
             /** Delivery Address Line2 */
@@ -17649,6 +18082,14 @@ export interface components {
             lines?: components["schemas"]["SalesOrderLineRequest"][] | null;
             /** Charges */
             charges?: components["schemas"]["SalesOrderChargeRequest"][] | null;
+            /** Currency Code */
+            currency_code?: string | null;
+            /** Exchange Rate */
+            exchange_rate?: number | string | null;
+            /** Rate Source */
+            rate_source?: ("MANUAL" | "FORWARD") | null;
+            /** Forward Contract Ref */
+            forward_contract_ref?: string | null;
         };
         /**
          * SalesReturnCreateRequest
@@ -17805,6 +18246,8 @@ export interface components {
             status_label: string;
             /** Version */
             version: number;
+            /** Currency Code */
+            currency_code: string;
             /**
              * Sales Order Id
              * Format: uuid
@@ -17855,6 +18298,14 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /** Exchange Rate */
+            exchange_rate?: string | null;
+            /** Rate Source */
+            rate_source?: string | null;
+            /** Forward Contract Ref */
+            forward_contract_ref?: string | null;
+            /** Base Currency Code */
+            base_currency_code: string;
             /** Lines */
             lines?: components["schemas"]["SalesReturnLineOut"][];
         };
@@ -18314,7 +18765,7 @@ export interface components {
              * Role
              * @enum {string}
              */
-            role: "INVENTORY" | "COGS" | "SALES_REVENUE" | "SALES_RETURNS" | "PURCHASE_EXPENSE" | "PURCHASE_RETURNS" | "GRNI" | "PURCHASE_PRICE_VARIANCE" | "STOCK_ADJUSTMENT_EXPENSE" | "AR_CONTROL" | "AP_CONTROL" | "VAT_OUTPUT" | "VAT_INPUT" | "VAT_CLEARING" | "YEAR_END_CLEARING" | "BANK_CHARGES" | "BANK" | "BANK_INTEREST_INCOME" | "INTEREST" | "WRITE_OFF" | "FREIGHT_IN" | "FREIGHT_OUT";
+            role: "INVENTORY" | "COGS" | "SALES_REVENUE" | "SALES_RETURNS" | "PURCHASE_EXPENSE" | "PURCHASE_RETURNS" | "GRNI" | "PURCHASE_PRICE_VARIANCE" | "STOCK_ADJUSTMENT_EXPENSE" | "AR_CONTROL" | "AP_CONTROL" | "VAT_OUTPUT" | "VAT_INPUT" | "VAT_CLEARING" | "YEAR_END_CLEARING" | "BANK_CHARGES" | "BANK" | "BANK_INTEREST_INCOME" | "INTEREST" | "WRITE_OFF" | "FREIGHT_IN" | "FREIGHT_OUT" | "FX_REALISED" | "FX_UNREALISED";
             /** Warehouse Id */
             warehouse_id?: string | null;
             /** Product Category Id */
@@ -26112,6 +26563,7 @@ export interface operations {
     list_customer_delivery_addresses_api_v1_customers__customer_id__delivery_addresses_get: {
         parameters: {
             query?: {
+                search?: string | null;
                 is_active?: boolean | null;
                 page?: number;
                 page_size?: number;
@@ -31166,7 +31618,7 @@ export interface operations {
         };
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["PurchaseOrderCommandRequest"] | null;
+                "application/json": components["schemas"]["PurchaseOrderCopyRequest"] | null;
             };
         };
         responses: {
@@ -33593,6 +34045,46 @@ export interface operations {
             };
         };
     };
+    reprice_price_list_api_v1_price_lists__price_list_id__reprice_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                price_list_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RepriceRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RepriceOut"];
+                };
+            };
+            /** @description Price list not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No base price list for the scope, no rate on the date, a ladder on a trade list, or the multi-currency flag is off. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     list_discounts_api_v1_discounts_get: {
         parameters: {
             query?: {
@@ -34093,6 +34585,48 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesOrderOut"];
+                };
+            };
+            /** @description Sales order not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_sales_order_billing_address_api_v1_sales_orders__sales_order_id__update_billing_address_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sales_order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SalesOrderCommandRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
