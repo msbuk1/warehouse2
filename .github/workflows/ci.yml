@@ -18,7 +18,7 @@ on:
       - "plans/**"
       - "**/*.md"
   pull_request:
-    branches: [main]
+    branches: [main, ci-probe-base]
   schedule:
     - cron: "0 3 * * *"
   workflow_dispatch:
