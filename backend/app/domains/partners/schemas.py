@@ -365,3 +365,69 @@ class CustomerUpdateRequest(BaseModel):
         default=None, description="Default company bank account"
     )
     is_active: bool | None = None
+
+
+class CustomerDeliveryAddressOut(BaseModel):
+    """A saved delivery address with its effective address values (CDA-02).
+
+    When ``same_as_billing`` is true the address fields are the customer's
+    current billing address (CDA-03).
+    """
+
+    id: uuid.UUID
+    customer_id: uuid.UUID
+    code: str
+    name: str
+    same_as_billing: bool
+    is_default: bool
+    is_active: bool
+    address_line1: str | None
+    address_line2: str | None
+    city: str | None
+    county: str | None
+    postcode: str | None
+    country_code: str | None
+    version: int
+    created_by: str
+    updated_by: str
+    created_at: datetime
+    updated_at: datetime
+
+
+class CustomerDeliveryAddressCreateRequest(BaseModel):
+    """Add a delivery address; ``is_default`` replaces the current default."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    code: str = _CODE
+    name: str = _NAME
+    same_as_billing: bool = False
+    is_default: bool = False
+    address_line1: str | None = _ADDRESS_LINE1
+    address_line2: str | None = _ADDRESS_LINE2
+    city: str | None = _CITY
+    county: str | None = _COUNTY
+    postcode: str | None = _POSTCODE
+    country_code: str | None = _COUNTRY_CODE
+
+
+class CustomerDeliveryAddressUpdateRequest(BaseModel):
+    """Change a delivery address; omitted fields are unchanged.
+
+    A supplied null clears an address field. Clearing ``same_as_billing``
+    starts from the billing values, overlaid with any supplied fields.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    code: str | None = Field(default=None, min_length=1, max_length=30)
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    same_as_billing: bool | None = None
+    is_default: bool | None = None
+    is_active: bool | None = None
+    address_line1: str | None = _ADDRESS_LINE1
+    address_line2: str | None = _ADDRESS_LINE2
+    city: str | None = _CITY
+    county: str | None = _COUNTY
+    postcode: str | None = _POSTCODE
+    country_code: str | None = _COUNTRY_CODE

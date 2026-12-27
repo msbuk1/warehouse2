@@ -14,6 +14,7 @@ from app.core.config import get_settings
 from app.domains.catalog import models as catalog_models
 from app.domains.charges import models as charges_models
 from app.domains.documents import models as documents_models
+from app.domains.emailing import models as emailing_models
 from app.domains.finance.banking import models as banking_models
 from app.domains.finance.creditcontrol import models as creditcontrol_models
 from app.domains.finance.currency import models as currency_models
@@ -64,6 +65,7 @@ _ = sales_fulfilment_models
 _ = receiving_models
 _ = purchase_invoice_models
 _ = documents_models
+_ = emailing_models
 _ = payment_models
 _ = payment_run_models
 _ = banking_models

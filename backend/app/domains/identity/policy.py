@@ -578,6 +578,27 @@ PERMISSION_CATALOGUE: tuple[PermissionDefinition, ...] = (
         "Design documents",
         "Manage the company document profile, logo and print templates.",
     ),
+    # SMTP document emailing scopes (documents:emailing:view|manage|send).
+    # ``manage`` is sensitive (MFA) like accounting:settings:edit; it cannot
+    # reveal the stored SMTP password, which the API never returns.
+    PermissionDefinition(
+        "documents:emailing:view",
+        "documents",
+        "View email settings",
+        "Read the SMTP settings and the document email outbox.",
+    ),
+    PermissionDefinition(
+        "documents:emailing:manage",
+        "documents",
+        "Manage email settings",
+        "Change the SMTP settings and test the connection.",
+    ),
+    PermissionDefinition(
+        "documents:emailing:send",
+        "documents",
+        "Send documents by email",
+        "Queue document emails and retry failed sends.",
+    ),
     # Ledger core scopes (feature 06). accounting:journal:view/create,
     # accounting:journal:post/reverse and accounting:period:close already
     # exist above; the account, settings, fiscal-year and VAT pairs plus
@@ -1051,6 +1072,9 @@ SENSITIVE_PERMISSION_PREFIXES: tuple[str, ...] = (
     "accounting:period:",
     "accounting:settings:edit",
     "accounting:fiscalyear:close",
+    # SMTP settings carry a stored password and change outbound mail; the
+    # scope is MFA-gated like accounting:settings:edit.
+    "documents:emailing:manage",
     "partners:banking:",
     "accounting:bank:reveal",
     # Query-writer scopes are sensitive (feature 22, QRY-01): a session
@@ -1137,6 +1161,9 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "approvals:view",
             "approvals:decide",
             "documents:view",
+            "documents:emailing:view",
+            "documents:emailing:manage",
+            "documents:emailing:send",
             "catalog:uom:view",
             "catalog:product:view",
             "warehouse:warehouse:view",
@@ -1238,6 +1265,8 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "dashboard:view",
             "identity:self",
             "documents:view",
+            "documents:emailing:view",
+            "documents:emailing:send",
             "catalog:uom:view",
             "catalog:uom:edit",
             "catalog:product:view",
@@ -1350,6 +1379,7 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "dashboard:view",
             "identity:self",
             "documents:view",
+            "documents:emailing:view",
             "catalog:uom:view",
             "catalog:product:view",
             "warehouse:warehouse:view",
@@ -1419,6 +1449,7 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "dashboard:view",
             "identity:self",
             "documents:view",
+            "documents:emailing:view",
             "catalog:uom:view",
             "catalog:product:view",
             "warehouse:warehouse:view",
@@ -1534,7 +1565,7 @@ ROLE_DEFINITIONS: tuple[dict[str, object], ...] = (
 
 ROLE_PERMISSION_BUNDLES: dict[str, frozenset[str]] = _ROLE_PERMISSIONS
 
-PERMISSION_CATALOGUE_VERSION = "2026-12-13.16"
+PERMISSION_CATALOGUE_VERSION = "2026-12-26.17"
 
 assert {definition.code for definition in PERMISSION_CATALOGUE} >= BREAK_GLASS_WITHHELD_PERMISSIONS
 

@@ -1,7 +1,7 @@
 """Choose the company bank account printed on sales invoices (DOC-40).
 
-Revision ID: 20261226_0055
-Revises: 20261226_0054
+Revision ID: 20261226_0057
+Revises: 20261226_0056
 Create Date: 2026-12-26
 
 No account is chosen at first, so invoices print no bank details until someone
@@ -15,8 +15,8 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
-revision: str = "20261226_0055"
-down_revision: str | None = "20261226_0054"
+revision: str = "20261226_0057"
+down_revision: str | None = "20261226_0056"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

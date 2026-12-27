@@ -14,6 +14,7 @@ commits it through the same import engine the synchronous path uses.
 from __future__ import annotations
 
 import csv
+import hashlib
 import io
 import logging
 import os
@@ -30,7 +31,16 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import Settings, get_settings
 from app.core.db import get_session_factory
+from app.core.field_crypto import FieldCipher
 from app.core.logging import configure_logging
+from app.domains.emailing import smtp as emailing_smtp
+from app.domains.emailing.models import CompanyEmailSetting, EmailOutbox
+from app.domains.emailing.services import (
+    EMAIL_DISPATCH_JOB_TYPE,
+    EMAIL_OUTBOX_ENTITY,
+    MAX_DELIVERY_ATTEMPTS,
+    backoff_seconds,
+)
 from app.domains.finance.creditcontrol.models import Reminder, Statement, StatementRun
 from app.domains.finance.creditcontrol.reminders import (
     REMINDER_SUGGEST_JOB_TYPE,
@@ -1020,6 +1030,216 @@ def _process_reminder_suggest_job(
         _record_reminder_suggest_failure(factory, claim, exc)
 
 
+_EMAIL_ATTACHMENT_MISSING = "attachment_missing"
+EMAIL_DISPATCH_DRAIN_LIMIT = 20
+
+
+def _record_email_dispatch_failure(
+    factory: sessionmaker[Session],
+    claim: JobClaim,
+    exc: Exception,
+) -> None:
+    """Record a crashed email-dispatch job while this claim is current."""
+
+    with factory() as session, session.begin():
+        job = _lock_claimed_job(session, claim)
+        if job is None:
+            return
+        JobService(session).fail(job, _bounded_error_text(exc))
+
+
+def _email_attachment_bytes(storage: AttachmentStorage, outbox: EmailOutbox) -> bytes | None:
+    """Read the frozen queue-time blob; ``None`` when missing or corrupt."""
+
+    try:
+        data = storage.read(outbox.attachment_sha256)
+    except FileNotFoundError:
+        return None
+    if len(data) != outbox.attachment_byte_size:
+        return None
+    if hashlib.sha256(data).hexdigest() != outbox.attachment_sha256:
+        return None
+    return data
+
+
+def _email_outbox_audit(outbox: EmailOutbox, *, error: str | None = None) -> dict[str, Any]:
+    """Audit snapshot for one outbox row (recipient, document, sha, attempts)."""
+
+    payload: dict[str, Any] = {
+        "outbox_id": str(outbox.id),
+        "document_type": outbox.document_type,
+        "document_id": str(outbox.document_id),
+        "partner_id": str(outbox.partner_id),
+        "to_address": outbox.to_address,
+        "attachment_sha256": outbox.attachment_sha256,
+        "attachment_filename": outbox.attachment_filename,
+        "attempts": outbox.attempts,
+    }
+    if error is not None:
+        payload["error"] = error
+    return payload
+
+
+def _process_email_dispatch_job(
+    factory: sessionmaker[Session],
+    claim: JobClaim,
+    *,
+    settings: Settings,
+) -> bool:
+    """Deliver one claimed email-outbox row; ``False`` when it was not due.
+
+    Mirrors ``_process_statement_run_job``: the job row is locked and its
+    claim token re-checked in the same transaction that commits the outbox
+    change. The outbox row is locked ``FOR UPDATE`` and skipped unless it is
+    QUEUED and ``next_attempt_at <= now`` (a stale-lease reclaim therefore
+    never sends early). The attachment is the blob frozen at queue time:
+    missing or corrupt bytes are a terminal ``attachment_missing`` row
+    failure and never a re-render. Success marks SENT and succeeds the job;
+    a transient failure bumps ``attempts``, stores the bounded error and
+    reschedules with backoff, requeueing the job; the fifth failure marks
+    FAILED and fails the job.
+    """
+
+    try:
+        with factory() as session:
+            job = _lock_claimed_job(session, claim)
+            if job is None:
+                session.rollback()
+                logger.info("email_dispatch_claim_lost id=%s", claim.job_id)
+                return False
+            outbox = session.execute(
+                select(EmailOutbox)
+                .where(EmailOutbox.job_id == claim.job_id)
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            ).scalar_one_or_none()
+            if outbox is None:
+                session.rollback()
+                raise RuntimeError("The queued email outbox row is missing.")
+
+            if outbox.status == "SENT":
+                JobService(session).succeed(
+                    job, result={"outbox_id": str(outbox.id), "status": outbox.status}
+                )
+                session.commit()
+                return False
+            if outbox.status == "FAILED":
+                JobService(session).fail(job, outbox.last_error or "Email delivery failed.")
+                session.commit()
+                return False
+            if outbox.next_attempt_at > datetime.now(UTC):
+                # Not due yet: put the job back in the queue and stop this tick
+                # so the row is claimed again only once the backoff expires.
+                JobService(session).requeue(job)
+                session.commit()
+                return False
+
+            storage = AttachmentStorage(settings.attachment_root)
+            pdf_bytes = _email_attachment_bytes(storage, outbox)
+            if pdf_bytes is None:
+                outbox.attempts += 1
+                outbox.status = "FAILED"
+                outbox.last_error = _EMAIL_ATTACHMENT_MISSING
+                outbox.updated_by = "system"
+                JobService(session).fail(job, _EMAIL_ATTACHMENT_MISSING)
+                AuditService(session).record(
+                    actor="system",
+                    action="email.failed",
+                    entity_type=EMAIL_OUTBOX_ENTITY,
+                    entity_id=str(outbox.id),
+                    after=_email_outbox_audit(outbox, error=_EMAIL_ATTACHMENT_MISSING),
+                )
+                session.commit()
+                return True
+
+            try:
+                cipher = FieldCipher.from_settings(settings)
+                config = emailing_smtp.config_from_row(
+                    session.get(CompanyEmailSetting, 1), cipher=cipher
+                )
+                message = emailing_smtp.build_message(
+                    config=config,
+                    to_address=outbox.to_address,
+                    subject=outbox.subject,
+                    body=outbox.body,
+                    attachment=pdf_bytes,
+                    attachment_filename=outbox.attachment_filename,
+                )
+                emailing_smtp.get_transport().send(config, message)
+            except Exception as exc:
+                outbox.attempts += 1
+                outbox.last_error = _bounded_error_text(exc)
+                outbox.updated_by = "system"
+                if outbox.attempts >= MAX_DELIVERY_ATTEMPTS:
+                    outbox.status = "FAILED"
+                    JobService(session).fail(job, outbox.last_error or "Email delivery failed.")
+                    AuditService(session).record(
+                        actor="system",
+                        action="email.failed",
+                        entity_type=EMAIL_OUTBOX_ENTITY,
+                        entity_id=str(outbox.id),
+                        after=_email_outbox_audit(outbox, error=outbox.last_error),
+                    )
+                else:
+                    outbox.next_attempt_at = datetime.now(UTC) + timedelta(
+                        seconds=backoff_seconds(outbox.attempts)
+                    )
+                    JobService(session).requeue(job)
+                session.commit()
+                return True
+
+            outbox.status = "SENT"
+            outbox.sent_at = datetime.now(UTC)
+            outbox.last_error = None
+            outbox.updated_by = "system"
+            JobService(session).succeed(
+                job,
+                result={
+                    "outbox_id": str(outbox.id),
+                    "document_type": outbox.document_type,
+                    "document_id": str(outbox.document_id),
+                    "to_address": outbox.to_address,
+                    "attachment_sha256": outbox.attachment_sha256,
+                    "attempts": outbox.attempts,
+                },
+            )
+            AuditService(session).record(
+                actor="system",
+                action="email.sent",
+                entity_type=EMAIL_OUTBOX_ENTITY,
+                entity_id=str(outbox.id),
+                after=_email_outbox_audit(outbox),
+            )
+            session.commit()
+            return True
+    except Exception as exc:
+        logger.exception("email_dispatch_job_failed id=%s", claim.job_id)
+        _record_email_dispatch_failure(factory, claim, exc)
+        return True
+
+
+def _process_due_email_dispatch_jobs(
+    factory: sessionmaker[Session],
+    settings: Settings,
+) -> int:
+    """Drain up to 20 due email-dispatch rows in one worker tick."""
+
+    processed = 0
+    for _ in range(EMAIL_DISPATCH_DRAIN_LIMIT):
+        claim = _claim_job(
+            factory,
+            job_type=EMAIL_DISPATCH_JOB_TYPE,
+            lease_minutes=settings.worker_lease_minutes,
+        )
+        if claim is None:
+            break
+        handled = _process_email_dispatch_job(factory, claim, settings=settings)
+        if not handled:
+            break
+        processed += 1
+    return processed
+
+
 def _sweep_expired_report_exports(
     factory: sessionmaker[Session],
     *,
@@ -1158,6 +1378,10 @@ def process_once(
         if suggest_claim is not None:
             _process_reminder_suggest_job(factory, suggest_claim)
             return WorkerRun(jobs_processed=1, outbox_dispatched=outbox_dispatched)
+        # Email dispatch drains due outbox rows, then cleanup runs.
+        email_processed = _process_due_email_dispatch_jobs(factory, resolved)
+        if email_processed:
+            return WorkerRun(jobs_processed=email_processed, outbox_dispatched=outbox_dispatched)
         cleanup_claim = _claim_job(
             factory,
             job_type=ATTACHMENT_CLEANUP_JOB_TYPE,

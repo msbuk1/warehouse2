@@ -48,9 +48,17 @@ welcome.
   mapping table is the script's (`scripts/test_affected.py`,
   `--show-mapping` prints it), with rationale in
   `plans/warehouse2-erp-core/TEST-SUITE-SPEED-DESIGN.md`.
-- The full suite is the CI gate: CI runs it on every PR. Run it locally
-  with `scripts/run_backend_tests.sh` when you want to — one full run at a
-  time.
+- The full suite is the CI gate on `main` and in the nightly run; pull
+  requests run only what the change affects. On a PR, CI runs the affected
+  backend tests (`scripts/test_affected.py` against the PR base), and for
+  frontend changes the lint/typecheck/build checks plus every Playwright spec
+  on one viewport (`desktop-1440x900`), sharded four ways. Merges to `main`
+  run the full `scripts/run_backend_tests.sh` suite and all three Playwright
+  viewports; the nightly workflow does the same. A docs-only PR runs no tests
+  but still reports the required `backend` and `frontend` checks through the
+  summary jobs, so it can merge. Run the full suite locally with
+  `scripts/run_backend_tests.sh` when you want to — one full run at a time.
+  Design: `plans/warehouse2-erp-core/CI-SPEED-DESIGN.md`.
 - The runner is parallel (pytest-xdist): every worker creates and uses its
   own database (`warehouse2_test_gw0..N`), so fixture isolation holds.
   Tests marked `@pytest.mark.serial(reason="…")` run alone first, on the

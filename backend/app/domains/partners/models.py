@@ -389,6 +389,88 @@ class Customer(Base, MasterDataMixin):
     )
 
 
+class CustomerDeliveryAddress(Base, MasterDataMixin):
+    """A saved delivery address of a customer (X-33, CDA-02, CDA-03).
+
+    Every customer has exactly one default, which is always active. A row
+    marked ``same_as_billing`` stores no address of its own: its values are
+    read from the customer's billing address, so the two cannot drift apart.
+    """
+
+    __tablename__ = "customer_delivery_address"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        PgUUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    customer_id: Mapped[uuid.UUID] = mapped_column(
+        PgUUID(as_uuid=True),
+        ForeignKey("customer.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    code: Mapped[str] = mapped_column(String(30), nullable=False)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    same_as_billing: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    is_default: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    address_line1: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    address_line2: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    city: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    county: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    postcode: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    country_code: Mapped[str | None] = mapped_column(String(2), nullable=True)
+
+    customer: Mapped[Customer] = relationship()
+
+    __table_args__ = master_data_table_args(
+        UniqueConstraint("customer_id", "code", name="uq_customer_delivery_address_customer_code"),
+        CheckConstraint("length(btrim(code)) BETWEEN 1 AND 30", name="code_present"),
+        CheckConstraint("code = upper(code)", name="code_uppercase"),
+        CheckConstraint("length(btrim(name)) BETWEEN 1 AND 200", name="name_present"),
+        CheckConstraint("is_active OR NOT is_default", name="default_is_active"),
+        CheckConstraint(
+            "NOT same_as_billing OR (address_line1 IS NULL AND address_line2 IS NULL "
+            "AND city IS NULL AND county IS NULL AND postcode IS NULL "
+            "AND country_code IS NULL)",
+            name="same_as_billing_has_no_address",
+        ),
+        CheckConstraint(
+            "same_as_billing OR address_line1 IS NOT NULL", name="own_address_has_line1"
+        ),
+        CheckConstraint(
+            "address_line1 IS NULL OR length(btrim(address_line1)) BETWEEN 1 AND 200",
+            name="address_line1_present",
+        ),
+        CheckConstraint(
+            "address_line2 IS NULL OR length(btrim(address_line2)) BETWEEN 1 AND 200",
+            name="address_line2_present",
+        ),
+        CheckConstraint(
+            "city IS NULL OR length(btrim(city)) BETWEEN 1 AND 100", name="city_present"
+        ),
+        CheckConstraint(
+            "county IS NULL OR length(btrim(county)) BETWEEN 1 AND 100", name="county_present"
+        ),
+        CheckConstraint(
+            "postcode IS NULL OR length(btrim(postcode)) BETWEEN 1 AND 20",
+            name="postcode_present",
+        ),
+        CheckConstraint(
+            "country_code IS NULL OR (length(country_code) = 2 "
+            "AND country_code = upper(country_code))",
+            name="country_code_format",
+        ),
+        Index(
+            "uq_customer_delivery_address_default",
+            "customer_id",
+            unique=True,
+            postgresql_where=text("is_default"),
+        ),
+    )
+
+
 class CustomerBankDetails(Base, TimestampMixin):
     """Encrypted customer bank details, one row per customer (X-16, R2R-28).
 
@@ -436,6 +518,7 @@ class CustomerBankDetails(Base, TimestampMixin):
 __all__ = [
     "Customer",
     "CustomerBankDetails",
+    "CustomerDeliveryAddress",
     "CustomerGroup",
     "PaymentMethod",
     "PaymentTerm",
