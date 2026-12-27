@@ -18,7 +18,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -1540,13 +1540,36 @@ class CustomerDeliveryAddressService:
         *,
         offset: int = 0,
         limit: int = 50,
+        search: str | None = None,
         is_active: bool | None = None,
         sort: str | None = None,
         filter: str | None = None,
     ) -> tuple[list[CustomerDeliveryAddress], int]:
-        """List one customer's addresses, the default first."""
+        """List one customer's addresses, the default first.
+
+        A search covers the effective town and postcode, so an address that is
+        the same as billing is found by the customer's own values (CDA-03).
+        """
 
         filters: list[Any] = [CustomerDeliveryAddress.customer_id == customer_id]
+        if search:
+            pattern = f"%{search.strip()}%"
+            billing_match = select(Customer.id).where(
+                Customer.id == customer_id,
+                or_(Customer.city.ilike(pattern), Customer.postcode.ilike(pattern)),
+            )
+            filters.append(
+                or_(
+                    CustomerDeliveryAddress.code.ilike(pattern),
+                    CustomerDeliveryAddress.name.ilike(pattern),
+                    CustomerDeliveryAddress.city.ilike(pattern),
+                    CustomerDeliveryAddress.postcode.ilike(pattern),
+                    and_(
+                        CustomerDeliveryAddress.same_as_billing.is_(True),
+                        billing_match.exists(),
+                    ),
+                )
+            )
         if is_active is not None:
             filters.append(CustomerDeliveryAddress.is_active.is_(is_active))
         for field, value in parse_filter_terms(filter, _DELIVERY_ADDRESS_FILTER_FIELDS):
