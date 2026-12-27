@@ -238,7 +238,7 @@ sales-order data with the acknowledgement PDF follow-up.
       document profile now holds. Missing details print nothing (DOC-35).
 - [x] The default package label prints the delivery address as one block, with
       the county, without empty lines (DOC-51).
-- [x] Migration `20261227_0061` updates these two defaults only where nobody has
+- [x] Migration `20261227_0062` updates these two defaults only where nobody has
       edited them (DOC-32).
 - [x] Amounts print in the document's own currency: a pound sign for GBP and the
       currency code for any other, and the grand total names it (DOC-50).

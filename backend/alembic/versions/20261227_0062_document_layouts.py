@@ -1,7 +1,7 @@
 """Company registration details and default document layouts (feature 28).
 
-Revision ID: 20261227_0061
-Revises: 20261227_0060
+Revision ID: 20261227_0062
+Revises: 20261227_0061
 Create Date: 2026-12-27
 
 Adds the company registration number, place of registration and registered
@@ -28,8 +28,8 @@ from alembic import context, op
 from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
-revision: str = "20261227_0061"
-down_revision: str | None = "20261227_0060"
+revision: str = "20261227_0062"
+down_revision: str | None = "20261227_0061"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

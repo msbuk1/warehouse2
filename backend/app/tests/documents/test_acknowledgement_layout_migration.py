@@ -14,7 +14,7 @@ from sqlalchemy import Engine, create_engine, text
 from app.domains.documents.fields import SEED_TEMPLATES
 
 _BACKEND_DIR = Path(__file__).resolve().parents[3]
-_REVISION = "20261227_0061"
+_REVISION = "20261227_0062"
 _LABEL_ID = next(str(s.id) for s in SEED_TEMPLATES if s.document_type == "package_label")
 _SEED = next(s for s in SEED_TEMPLATES if s.document_type == "sales_order_acknowledgement")
 
