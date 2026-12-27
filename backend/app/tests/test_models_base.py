@@ -38,6 +38,7 @@ def test_metadata_contains_the_platform_tables() -> None:
         "currency",
         "customer",
         "customer_bank_details",
+        "customer_delivery_address",
         "customer_group",
         "debit_note",
         "debit_note_line",

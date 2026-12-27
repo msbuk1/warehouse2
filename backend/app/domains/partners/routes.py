@@ -39,12 +39,15 @@ from app.core.db import get_db
 from app.core.field_crypto import FieldCipher
 from app.domains.finance.ledger.determination import UNSET
 from app.domains.identity.sensitive import mask_value
-from app.domains.partners.models import Customer, Supplier
+from app.domains.partners.models import Customer, CustomerDeliveryAddress, Supplier
 from app.domains.partners.schemas import (
     BankDetailsOut,
     BankDetailsUpdateRequest,
     CustomerBankDetailsOut,
     CustomerCreateRequest,
+    CustomerDeliveryAddressCreateRequest,
+    CustomerDeliveryAddressOut,
+    CustomerDeliveryAddressUpdateRequest,
     CustomerGroupCreateRequest,
     CustomerGroupOut,
     CustomerGroupUpdateRequest,
@@ -61,7 +64,9 @@ from app.domains.partners.schemas import (
     SupplierUpdateRequest,
 )
 from app.domains.partners.service import (
+    ADDRESS_FIELDS,
     CustomerBankDetailsService,
+    CustomerDeliveryAddressService,
     CustomerGroupService,
     CustomerService,
     PaymentMethodService,
@@ -121,6 +126,38 @@ def _customer_out(session: Session, customer: Customer, cipher: FieldCipher) -> 
             "account_number_masked": mask_account_number(plaintext),
         }
     )
+
+
+def _delivery_address_out(
+    address: CustomerDeliveryAddress, customer: Customer
+) -> CustomerDeliveryAddressOut:
+    """Build the API view of a delivery address with its effective values."""
+
+    return CustomerDeliveryAddressOut(
+        id=address.id,
+        customer_id=address.customer_id,
+        code=address.code,
+        name=address.name,
+        same_as_billing=address.same_as_billing,
+        is_default=address.is_default,
+        is_active=address.is_active,
+        **CustomerDeliveryAddressService.address_values(address, customer),
+        version=address.version,
+        created_by=address.created_by,
+        updated_by=address.updated_by,
+        created_at=address.created_at,
+        updated_at=address.updated_at,
+    )
+
+
+def _supplied_address(
+    payload: CustomerDeliveryAddressCreateRequest | CustomerDeliveryAddressUpdateRequest,
+) -> dict[str, str | None]:
+    return {
+        field: getattr(payload, field)
+        for field in ADDRESS_FIELDS
+        if field in payload.model_fields_set
+    }
 
 
 def _require_if_match_when_present(request: Request, version: int) -> None:
@@ -563,6 +600,112 @@ def deactivate_customer(
     )
     result = _customer_out(session, customer, FieldCipher.from_settings(_settings(request)))
     headers = etag_headers(customer.version)
+    idempotency.complete(status_code=200, body=result.model_dump(mode="json"), headers=headers)
+    session.commit()
+    response.headers.update(headers)
+    return result
+
+
+# --------------------------------------------------------------------------
+# Customer delivery addresses (X-33, CDA-02, CDA-03)
+# --------------------------------------------------------------------------
+
+
+@customers_router.get(
+    "/{customer_id}/delivery-addresses",
+    response_model=Page[CustomerDeliveryAddressOut],
+    summary="List a customer's delivery addresses",
+    responses={404: {"description": "Customer not found."}},
+)
+def list_customer_delivery_addresses(
+    customer_id: uuid.UUID,
+    session: Annotated[Session, Depends(get_db)],
+    paging: Annotated[PaginationParams, Depends(pagination)],
+    _permission: Annotated[PermissionScope, Depends(require_permission("partners:customer:view"))],
+    is_active: Annotated[bool | None, Query()] = None,
+) -> Page[CustomerDeliveryAddressOut]:
+    customer = CustomerService(session).get(customer_id)
+    addresses, total = CustomerDeliveryAddressService(session).list(
+        customer_id,
+        offset=paging.offset,
+        limit=paging.limit,
+        is_active=is_active,
+        sort=paging.sort,
+        filter=paging.filter,
+    )
+    return _page([_delivery_address_out(row, customer) for row in addresses], paging, total)
+
+
+@customers_router.post(
+    "/{customer_id}/delivery-addresses",
+    response_model=CustomerDeliveryAddressOut,
+    status_code=201,
+    summary="Add a delivery address to a customer",
+    responses={404: {"description": "Customer not found."}},
+)
+def create_customer_delivery_address(
+    customer_id: uuid.UUID,
+    payload: CustomerDeliveryAddressCreateRequest,
+    response: Response,
+    request: Request,
+    session: Annotated[Session, Depends(get_db)],
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
+    _permission: Annotated[PermissionScope, Depends(require_permission("partners:customer:edit"))],
+    idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
+) -> CustomerDeliveryAddressOut:
+    address = CustomerDeliveryAddressService(session).create(
+        actor=actor.login,
+        customer_id=customer_id,
+        code=payload.code,
+        name=payload.name,
+        same_as_billing=payload.same_as_billing,
+        is_default=payload.is_default,
+        address=_supplied_address(payload),
+        request_id=request_id(request),
+    )
+    result = _delivery_address_out(address, address.customer)
+    headers = etag_headers(address.version)
+    idempotency.complete(status_code=201, body=result.model_dump(mode="json"), headers=headers)
+    session.commit()
+    response.headers.update(headers)
+    return result
+
+
+@customers_router.patch(
+    "/{customer_id}/delivery-addresses/{address_id}",
+    response_model=CustomerDeliveryAddressOut,
+    summary="Update, deactivate or make default a customer's delivery address",
+    responses={404: {"description": "Delivery address not found."}},
+)
+def update_customer_delivery_address(
+    customer_id: uuid.UUID,
+    address_id: uuid.UUID,
+    payload: CustomerDeliveryAddressUpdateRequest,
+    response: Response,
+    request: Request,
+    session: Annotated[Session, Depends(get_db)],
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
+    _permission: Annotated[PermissionScope, Depends(require_permission("partners:customer:edit"))],
+    idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
+) -> CustomerDeliveryAddressOut:
+    service = CustomerDeliveryAddressService(session)
+    version = service.get(customer_id, address_id).version
+    require_if_match(request, version)
+    address = service.update(
+        actor=actor.login,
+        customer_id=customer_id,
+        address_id=address_id,
+        expected_version=version,
+        code=payload.code,
+        name=payload.name,
+        same_as_billing=payload.same_as_billing,
+        is_default=payload.is_default,
+        is_active=payload.is_active,
+        address=_supplied_address(payload),
+        request_id=request_id(request),
+    )
+    result = _delivery_address_out(address, address.customer)
+    headers = etag_headers(address.version)
     idempotency.complete(status_code=200, body=result.model_dump(mode="json"), headers=headers)
     session.commit()
     response.headers.update(headers)
