@@ -90,8 +90,10 @@ each) and two spacings (comfy and compact). The default is light and comfy.
 - The inline script in `index.html` reads the `theme`, `theme-mode` and
   `density` cookies before first paint. A missing or invalid value uses the
   default.
-- The top bar controls write the cookies at once and save the choice with
-  `PATCH /api/v1/auth/preferences`. Sign-in applies the saved choice; sign-out
+- Users choose the theme on the User profile page (`/profile`) and the spacing
+  in the user menu. Both write the cookies and save the choice with
+  `PATCH /api/v1/auth/preferences`; a spacing change then reloads the page.
+  Sign-in applies the saved choice; sign-out
   leaves the cookies in place.
 - Colours, sizes and spacing are tokens in `src/styles/globals.css`. Components
   use the tokens, never palette hex values.
