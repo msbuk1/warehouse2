@@ -139,6 +139,10 @@ class DebitNoteOut(BaseModel):
     exchange_rate: Decimal | None = None
     rate_source: str | None = None
     forward_contract_ref: str | None = None
+    # 32B section 5.3 (FX-04): advisory tolerance warning, non-null only when
+    # the stored rate sits beyond FX_RATE_TOLERANCE_PCT from the feed rate for
+    # the document date; null for base currency and inside tolerance.
+    rate_feed_variance_pct: Decimal | None = None
     net_total_base: Decimal
     vat_total_base: Decimal
     grand_total_base: Decimal
@@ -184,6 +188,10 @@ class PurchaseReturnOut(BaseModel):
     exchange_rate: Decimal | None = None
     rate_source: str | None = None
     forward_contract_ref: str | None = None
+    # 32B section 5.3 (FX-04): advisory tolerance warning, non-null only when
+    # the stored rate sits beyond FX_RATE_TOLERANCE_PCT from the feed rate for
+    # the document date; null for base currency and inside tolerance.
+    rate_feed_variance_pct: Decimal | None = None
     net_total_base: Decimal
     vat_total_base: Decimal
     grand_total_base: Decimal

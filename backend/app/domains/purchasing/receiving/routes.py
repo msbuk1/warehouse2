@@ -129,6 +129,11 @@ def _detail_out(receipt: GoodsReceipt, session: Session) -> GoodsReceiptOut:
         exchange_rate=receipt.exchange_rate,
         rate_source=receipt.rate_source,
         forward_contract_ref=receipt.forward_contract_ref,
+        rate_feed_variance_pct=DocumentCurrencyService(session).tolerance_variance_pct(
+            currency_code=receipt.currency_code,
+            document_date=receipt.receipt_date,
+            rate=receipt.exchange_rate,
+        ),
         receipt_net_total_base=receipt.receipt_net_total_base,
         base_currency_code=DocumentCurrencyService(session).base_currency_code(),
         created_by=receipt.created_by,

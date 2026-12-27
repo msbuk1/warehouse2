@@ -363,19 +363,29 @@ class GoodsReceiptService:
         """Post one goods receipt atomically against a 30/40 PO (P2P-10)."""
 
         currency_service = DocumentCurrencyService(self._session)
-        requested_currency = (currency_code or "GBP").strip().upper()
+        login, user_id = _actor_parts(self._session, actor)
+        effective_date = receipt_date or today or date.today()
+        clean_reference = self._clean_reference(reference)
+        orders = PurchaseOrderService(self._session)
+        order, po_lines, po_charges = orders.lock_for_receipt(purchase_order_id)
+        # 32B gap 3: the receipt inherits its purchase order's currency, so an
+        # FC order keeps one currency chain (order → receipt → invoice) instead
+        # of dropping back to GBP at the goods door.
+        requested_currency = (currency_code or order.currency_code or "GBP").strip().upper()
         # Section 15 gate first — refused before any rate row is read — then
         # the document's minor units, so every line rounds the FX-11 way.
         currency_service.require_enabled(
             currency_code=requested_currency,
             explicit_rate=exchange_rate is not None or rate_source is not None,
         )
+        # 32B section 5.2: naming a currency other than the order's is an
+        # override with or without a rate, so it needs the currency-edit
+        # elevation rather than walking around it.
+        explicit_currency = (
+            currency_code is not None
+            and requested_currency != (order.currency_code or "GBP").strip().upper()
+        )
         minor_units = currency_service.minor_units_for(requested_currency)
-        login, user_id = _actor_parts(self._session, actor)
-        effective_date = receipt_date or today or date.today()
-        clean_reference = self._clean_reference(reference)
-        orders = PurchaseOrderService(self._session)
-        order, po_lines, po_charges = orders.lock_for_receipt(purchase_order_id)
         if order.status not in (30, 40):
             raise ConflictError(
                 f"Goods can only be received against a Confirmed (30) or Partially "
@@ -448,14 +458,16 @@ class GoodsReceiptService:
             exchange_rate=exchange_rate,
             rate_source=rate_source,
             forward_contract_ref=forward_contract_ref,
+            explicit_currency=explicit_currency,
             request_id=request_id,
             audit=self._audit,
         )
         # 32B D-B6: base twin frozen on the header; rule B — the receipt
-        # accrues at the receipt-date rate (FX-05).
-        currency_service.apply_base_twins(
-            receipt, currency_service.header_rate(receipt), ("receipt_net_total",)
-        )
+        # accrues at the receipt-date rate (FX-05). The same rate converts the
+        # unit cost below (section 6.3), so the header and the stock engine
+        # read one rate.
+        receipt_rate = currency_service.header_rate(receipt)
+        currency_service.apply_base_twins(receipt, receipt_rate, ("receipt_net_total",))
         line_rows: builtins.list[GoodsReceiptLine] = []
         for index, item in enumerate(prepared, start=1):
             row = GoodsReceiptLine(
@@ -491,7 +503,10 @@ class GoodsReceiptService:
                     product_id=item.po_line.product_id,
                     quantity=item.quantity,
                     location_id=item.location_id,
-                    unit_cost=item.unit_cost,
+                    # 32B section 6.3: WAC is base-only, so the stock engine is
+                    # handed the base-currency unit cost, never the
+                    # document-currency one the goods receipt line carries.
+                    unit_cost=currency_service.base_unit_cost(item.unit_cost, receipt_rate),
                     lot_number=item.lot_number,
                     expiry_date=item.source.expiry_date,
                     serial_number=item.serial_number,

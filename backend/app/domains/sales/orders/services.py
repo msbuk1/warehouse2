@@ -454,6 +454,10 @@ class SalesOrderService:
             currency_code=requested_currency,
             explicit_rate=exchange_rate is not None or rate_source is not None,
         )
+        # 32B section 5.2: naming a currency other than the default is an
+        # override with or without a rate, so it needs the currency-edit
+        # elevation rather than walking around it.
+        explicit_currency = currency_code is not None and requested_currency != "GBP"
         minor_units = currency_service.minor_units_for(requested_currency)
         prepared = [
             self._prepare_line(
@@ -503,6 +507,7 @@ class SalesOrderService:
             exchange_rate=exchange_rate,
             rate_source=rate_source,
             forward_contract_ref=forward_contract_ref,
+            explicit_currency=explicit_currency,
             request_id=request_id,
             audit=self._audit,
         )
@@ -598,6 +603,8 @@ class SalesOrderService:
         self._session.flush()
         # FX-04: a copy is a NEW document — its rate resolves for its own
         # order date rather than inheriting the source's snapshotted rate.
+        # 32B section 5.2: only a copy into a *different* currency is an
+        # override; restating the source's own currency is not.
         DocumentCurrencyService(self._session).apply(
             actor=actor,
             document=order,
@@ -606,6 +613,10 @@ class SalesOrderService:
             exchange_rate=exchange_rate,
             rate_source=rate_source,
             forward_contract_ref=forward_contract_ref,
+            explicit_currency=(
+                currency_code is not None
+                and currency_code.strip().upper() != (source.currency_code or "").strip().upper()
+            ),
             request_id=request_id,
             audit=self._audit,
         )
@@ -793,22 +804,27 @@ class SalesOrderService:
             or not isinstance(rate_source, _Unset)
             or not isinstance(forward_contract_ref, _Unset)
         )
+        effective_currency = (
+            order.currency_code if isinstance(currency_code, _Unset) else (currency_code or "GBP")
+        )
         if rate_supplied:
             # 32B D-B5: the four fields lock once the order is acknowledged.
             currency_service.ensure_mutable(order)
             currency_service.apply(
                 actor=actor,
                 document=order,
-                currency_code=(
-                    order.currency_code
-                    if isinstance(currency_code, _Unset)
-                    else (currency_code or "GBP")
-                ),
+                currency_code=effective_currency,
                 document_date=effective_date,
                 exchange_rate=(None if isinstance(exchange_rate, _Unset) else exchange_rate),
                 rate_source=None if isinstance(rate_source, _Unset) else rate_source,
                 forward_contract_ref=(
                     None if isinstance(forward_contract_ref, _Unset) else forward_contract_ref
+                ),
+                # 32B section 5.2: moving the header onto another currency is
+                # an override with or without a rate travelling with it.
+                explicit_currency=(
+                    not isinstance(currency_code, _Unset)
+                    and effective_currency != order.currency_code
                 ),
                 request_id=request_id,
                 audit=self._audit,

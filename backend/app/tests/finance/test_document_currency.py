@@ -59,7 +59,12 @@ from app.tests.purchasing.test_purchase_orders import (
     standard_po,
     world,
 )
-from app.tests.purchasing.test_receiving import journal_lines, post_receipt_ok, receipt_line
+from app.tests.purchasing.test_receiving import (
+    journal_lines,
+    post_receipt_ok,
+    product_wac,
+    receipt_line,
+)
 
 GBP = "GBP"
 EUR = "EUR"
@@ -918,3 +923,188 @@ def test_multi_currency_flag_off_rejects_non_base_currency_and_pricing(
     unchanged = fx_admin_client.get(f"/api/v1/price-lists/{list_body['id']}")
     assert unchanged.status_code == 200, unchanged.text
     assert unchanged.json()["version"] == list_body["version"]
+
+
+# ---------------------------------------------------------------------------
+# Wizbit's four rulings on the spec gaps (27 December): section 5.2 elevation,
+# section 5.3 response field, goods-receipt currency inheritance, section 6.3
+# base-only WAC.
+# ---------------------------------------------------------------------------
+
+
+def test_FX_04_currency_without_a_rate_still_requires_currency_edit_scope(
+    fx_admin_client: TestClient,
+    fx_session: Session,
+    platform_engine: Engine,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """32B section 5.2: naming a currency with no rate is still an override."""
+
+    _enable_flag(monkeypatch)
+    _activate(fx_session, EUR)
+    _feed_rate(fx_session, EUR, date.today(), "1.300000000000")
+    w = world(fx_admin_client)
+    suffix = uuid.uuid4().hex[:8]
+    buyer = create_user(
+        fx_session,
+        login=f"buyer-{suffix}",
+        password=PASSWORD,
+        permission_codes=[
+            "purchasing:order:view",
+            "purchasing:order:create",
+            "purchasing:order:edit",
+        ],
+    )
+    sign_in(fx_admin_client, platform_engine, buyer.login, PASSWORD)
+
+    # currency_code on its own: no exchange_rate, no rate_source. That used to
+    # walk straight past the elevation an explicit rate demands.
+    denied = fx_admin_client.post(
+        "/api/v1/purchase-orders",
+        json=_po_payload(w, currency_code=EUR),
+        headers=idempotency_headers(),
+    )
+    assert denied.status_code == 403, denied.text
+    assert denied.json()["error"]["code"] == "forbidden"
+    assert denied.json()["error"]["details"]["required_scope"] == "accounting:currency:edit"
+    assert fx_session.execute(select(func.count()).select_from(PurchaseOrder)).scalar_one() == 0
+
+    # With the elevation the same payload resolves the feed rate instead.
+    sign_in(fx_admin_client, platform_engine, ADMIN_LOGIN, ADMIN_PASSWORD)
+    allowed = fx_admin_client.post(
+        "/api/v1/purchase-orders",
+        json=_po_payload(w, currency_code=EUR),
+        headers=idempotency_headers(),
+    )
+    assert allowed.status_code == 201, allowed.text
+    body: dict[str, Any] = allowed.json()
+    assert body["currency_code"] == EUR
+    assert dec(body["exchange_rate"]) == Decimal("1.30")
+    assert body["rate_source"] == "FEED"
+
+
+def test_FX_04_rate_feed_variance_pct_is_carried_on_the_response(
+    fx_admin_client: TestClient,
+    fx_session: Session,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """32B section 5.3: the advisory tolerance warning reaches the client."""
+
+    _enable_flag(monkeypatch)
+    _activate(fx_session, EUR)
+    _feed_rate(fx_session, EUR, date.today(), "1.000000000000")
+    w = world(fx_admin_client)
+
+    beyond = fx_admin_client.post(
+        "/api/v1/purchase-orders",
+        json=_po_payload(
+            w, currency_code=EUR, exchange_rate="1.060000000000", rate_source="MANUAL"
+        ),
+        headers=idempotency_headers(),
+    )
+    assert beyond.status_code == 201, beyond.text
+    beyond_body: dict[str, Any] = beyond.json()
+    assert dec(beyond_body["exchange_rate"]) == Decimal("1.06")
+    assert dec(beyond_body["rate_feed_variance_pct"]) == Decimal("6.00")
+    assert dec(beyond_body["rate_feed_variance_pct"]) > FX_RATE_TOLERANCE_PCT
+
+    # The warning is readable again from the document itself.
+    reread = fx_admin_client.get(f"/api/v1/purchase-orders/{beyond_body['id']}")
+    assert reread.status_code == 200, reread.text
+    assert dec(reread.json()["rate_feed_variance_pct"]) == Decimal("6.00")
+
+    # Inside tolerance there is no warning to carry.
+    within = fx_admin_client.post(
+        "/api/v1/purchase-orders",
+        json=_po_payload(
+            w, currency_code=EUR, exchange_rate="1.040000000000", rate_source="MANUAL"
+        ),
+        headers=idempotency_headers(),
+    )
+    assert within.status_code == 201, within.text
+    assert within.json()["rate_feed_variance_pct"] is None
+
+    # Neither has a base-currency document: no conversion, no variance.
+    base = standard_po(fx_admin_client, w)
+    assert base["exchange_rate"] is None
+    assert base["rate_feed_variance_pct"] is None
+
+
+def test_goods_receipt_inherits_the_purchase_order_currency(
+    fx_admin_client: TestClient,
+    fx_session: Session,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An FC purchase order keeps one currency chain through the goods door."""
+
+    _enable_flag(monkeypatch)
+    _activate(fx_session, EUR)
+    _feed_rate(fx_session, EUR, date.today(), "1.250000000000")
+    w = invoice_world(fx_admin_client, fx_session)
+    order = standard_po(
+        fx_admin_client,
+        w,
+        currency_code=EUR,
+        lines=[line_payload(w["product"]["id"], quantity="5", unit_cost="10.0000")],
+    )
+    confirmed = command(fx_admin_client, order["id"], "confirm")
+    assert confirmed.status_code == 200, confirmed.text
+    po: dict[str, Any] = confirmed.json()
+    assert po["currency_code"] == EUR
+
+    # No currency_code in the payload: the receipt takes the order's currency
+    # and resolves the rate for its own receipt date (FX-04 look-back).
+    grn = post_receipt_ok(
+        fx_admin_client,
+        {
+            "purchase_order_id": po["id"],
+            "lines": [receipt_line(po, quantity="5", location_id=w["location"]["id"])],
+        },
+    )
+    assert grn["currency_code"] == EUR
+    assert dec(grn["exchange_rate"]) == Decimal("1.25")
+    assert grn["rate_source"] == "FEED"
+    assert dec(grn["receipt_net_total"]) == Decimal("50.00")
+    assert dec(grn["receipt_net_total_base"]) == Decimal("40.00")
+    assert grn["base_currency_code"] == GBP
+
+
+def test_FX_05_receipt_blends_wac_from_the_base_currency_unit_cost(
+    fx_admin_client: TestClient,
+    fx_session: Session,
+    platform_engine: Engine,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """32B section 6.3: WAC is base-only, so receiving converts the unit cost."""
+
+    _enable_flag(monkeypatch)
+    _activate(fx_session, EUR)
+    _feed_rate(fx_session, EUR, date.today(), "1.250000000000")
+    w = invoice_world(fx_admin_client, fx_session)
+    order = standard_po(
+        fx_admin_client,
+        w,
+        currency_code=EUR,
+        lines=[line_payload(w["product"]["id"], quantity="5", unit_cost="10.0000")],
+    )
+    confirmed = command(fx_admin_client, order["id"], "confirm")
+    assert confirmed.status_code == 200, confirmed.text
+    po: dict[str, Any] = confirmed.json()
+    grn = post_receipt_ok(
+        fx_admin_client,
+        {
+            "purchase_order_id": po["id"],
+            "lines": [receipt_line(po, quantity="5", location_id=w["location"]["id"])],
+        },
+    )
+    # The document stays in EUR...
+    assert dec(grn["receipt_net_total"]) == Decimal("50.00")
+    assert dec(grn["receipt_net_total_base"]) == Decimal("40.00")
+    # ...but the stock engine blends base currency: 10.00 EUR / 1.25 = 8.00,
+    # never the document-currency 10.00. A NULL rate (GBP) passes through, so
+    # flag-off behaviour is byte-identical.
+    assert product_wac(platform_engine, w["product"]["id"]) == Decimal("8.0000")
+    assert DocumentCurrencyService(fx_session).base_unit_cost("10.0000", None) == Decimal("10.0000")
+    assert DocumentCurrencyService(fx_session).base_unit_cost("10.0000", Decimal("1.25")) == (
+        Decimal("8.0000")
+    )

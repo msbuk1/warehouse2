@@ -184,6 +184,11 @@ def _detail_out(invoice: SalesInvoice, session: Session) -> SalesInvoiceOut:
         exchange_rate=invoice.exchange_rate,
         rate_source=invoice.rate_source,
         forward_contract_ref=invoice.forward_contract_ref,
+        rate_feed_variance_pct=DocumentCurrencyService(session).tolerance_variance_pct(
+            currency_code=invoice.currency_code,
+            document_date=invoice.document_date,
+            rate=invoice.exchange_rate,
+        ),
         line_net_total_base=invoice.line_net_total_base,
         line_vat_total_base=invoice.line_vat_total_base,
         charge_net_total_base=invoice.charge_net_total_base,

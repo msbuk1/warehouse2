@@ -42,6 +42,7 @@ from app.domains.platform.money import (
     ZERO,
     as_decimal,
     round_line_money,
+    to_money,
 )
 
 # FX-04 tolerance: a manual/forward rate beyond this percentage away from the
@@ -212,16 +213,37 @@ class DocumentCurrencyService:
             return Decimal("0")
         return ((chosen - reference) / reference * 100).quantize(Decimal("0.01"))
 
-    def _check_tolerance(
-        self, *, currency_code: str, document_date: date, rate: Decimal
+    def tolerance_variance_pct(
+        self, *, currency_code: str, document_date: date, rate: Decimal | int | str | None
     ) -> Decimal | None:
+        """The FX-04 advisory warning, carried on the HTTP response (32B §5.3).
+
+        Returns the percentage the chosen rate sits away from the feed rate for
+        the document date, and only when that distance is beyond
+        ``FX_RATE_TOLERANCE_PCT`` — inside tolerance (and for the base
+        currency, which has no feed row at all) there is no warning to carry.
+        A NULL header rate is the base currency, so both the check and its
+        lookup are skipped: a GBP document costs no query and the flag-off
+        default is unchanged.
+        """
+        if rate is None or currency_code == self.base_currency_code():
+            return None
         reference = self.feed_rate_on(currency_code=currency_code, document_date=document_date)
         if reference is None:
             return None
-        variance = self._variance_pct(rate, reference)
+        variance = self._variance_pct(as_decimal(rate), reference)
         if abs(variance) > FX_RATE_TOLERANCE_PCT:
             return variance
         return None
+
+    def _require_currency_edit(self, actor: str | ActorContext) -> None:
+        """32B §5.2: an explicit rate or currency is a finance override."""
+        if CURRENCY_EDIT_SCOPE not in _permissions_of(actor):
+            raise PermissionDeniedError(
+                "Setting an explicit exchange rate or currency requires the "
+                "currency edit permission.",
+                details={"required_scope": CURRENCY_EDIT_SCOPE},
+            )
 
     def override(
         self,
@@ -239,11 +261,7 @@ class DocumentCurrencyService:
         ``FORWARD`` needs a contract reference; ``FEED`` is the resolver's
         label and cannot be supplied by a client.
         """
-        if CURRENCY_EDIT_SCOPE not in _permissions_of(actor):
-            raise PermissionDeniedError(
-                "Setting an explicit exchange rate requires the currency edit permission.",
-                details={"required_scope": CURRENCY_EDIT_SCOPE},
-            )
+        self._require_currency_edit(actor)
         if rate_source == "FEED":
             raise UnprocessableError(
                 "rate_source 'FEED' is set by rate resolution and cannot be supplied.",
@@ -271,7 +289,7 @@ class DocumentCurrencyService:
                 details={"field": "exchange_rate"},
             )
         self.ensure_active(currency_code)
-        variance = self._check_tolerance(
+        variance = self.tolerance_variance_pct(
             currency_code=currency_code, document_date=document_date, rate=value
         )
         return DocumentRate(rate=value, source=rate_source, variance_pct=variance)
@@ -287,6 +305,7 @@ class DocumentCurrencyService:
         exchange_rate: Decimal | int | str | None = None,
         rate_source: str | None = None,
         forward_contract_ref: str | None = None,
+        explicit_currency: bool = False,
         request_id: str | None = None,
         audit: Any | None = None,
     ) -> DocumentRate:
@@ -294,6 +313,13 @@ class DocumentCurrencyService:
 
         Base currency stores NULL rate and NULL source (section 4.1); an
         explicit rate is only accepted through :meth:`override`.
+
+        ``explicit_currency`` marks a client naming a currency that changes
+        what the document would otherwise have taken (32B section 5.2): that is
+        an override like any other and needs ``accounting:currency:edit``,
+        rate or no rate. Callers whose currency is inherited from a source
+        document already refuse a differing code outright, so they leave the
+        flag off — there is nothing to elevate.
         """
         code = (currency_code or "").strip().upper()
         if len(code) != 3 or not code.isalpha():
@@ -303,6 +329,11 @@ class DocumentCurrencyService:
             )
         explicit = exchange_rate is not None or rate_source is not None
         self.require_enabled(currency_code=code, explicit_rate=explicit)
+        if explicit_currency:
+            # Section 5.2, after the section 15 gate: a non-base currency is
+            # already a 422 while the flag is off, so flag-off GBP behaviour
+            # is untouched either way.
+            self._require_currency_edit(actor)
 
         if exchange_rate is not None or rate_source is not None:
             if rate_source is None:
@@ -407,6 +438,25 @@ class DocumentCurrencyService:
                 details={"field": "exchange_rate"},
             )
         return round_line_money(as_decimal(value) / divisor, self.base_minor_units())
+
+    def base_unit_cost(self, value: Decimal | int | str, rate: Decimal | None) -> Decimal:
+        """A unit cost converted to base currency for the stock engine (32B §6.3).
+
+        Weighted average cost is base-only: receiving must hand the engine a
+        base-currency unit cost, never the document-currency one, or an FC
+        receipt would blend foreign money into the sterling WAC.
+
+        Unlike :meth:`base_amount` this quantises to the stored money scale
+        (4 dp, ``MONEY_QUANTUM``) rather than to minor units: a unit cost is
+        not a line amount, and rounding it to 2 dp would distort every blend.
+        """
+        divisor = ONE if rate is None else as_decimal(rate)
+        if divisor <= ZERO:
+            raise UnprocessableError(
+                "exchange_rate must be greater than zero.",
+                details={"field": "exchange_rate"},
+            )
+        return to_money(as_decimal(value) / divisor)
 
     def to_document_currency(
         self,

@@ -148,6 +148,11 @@ def _detail_out(order: PurchaseOrder, session: Session) -> PurchaseOrderOut:
         exchange_rate=order.exchange_rate,
         rate_source=order.rate_source,
         forward_contract_ref=order.forward_contract_ref,
+        rate_feed_variance_pct=DocumentCurrencyService(session).tolerance_variance_pct(
+            currency_code=order.currency_code,
+            document_date=order.order_date,
+            rate=order.exchange_rate,
+        ),
         line_net_total_base=order.line_net_total_base,
         line_vat_total_base=order.line_vat_total_base,
         charge_net_total_base=order.charge_net_total_base,

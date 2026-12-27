@@ -91,6 +91,11 @@ def _debit_note_out(debit: DebitNote, session: Session) -> DebitNoteOut:
         exchange_rate=debit.exchange_rate,
         rate_source=debit.rate_source,
         forward_contract_ref=debit.forward_contract_ref,
+        rate_feed_variance_pct=DocumentCurrencyService(session).tolerance_variance_pct(
+            currency_code=debit.currency_code,
+            document_date=debit.document_date,
+            rate=debit.exchange_rate,
+        ),
         net_total_base=debit.net_total_base,
         vat_total_base=debit.vat_total_base,
         grand_total_base=debit.grand_total_base,
@@ -134,6 +139,11 @@ def _detail_out(ret: PurchaseReturn, session: Session) -> PurchaseReturnOut:
         exchange_rate=ret.exchange_rate,
         rate_source=ret.rate_source,
         forward_contract_ref=ret.forward_contract_ref,
+        rate_feed_variance_pct=DocumentCurrencyService(session).tolerance_variance_pct(
+            currency_code=ret.currency_code,
+            document_date=ret.document_date,
+            rate=ret.exchange_rate,
+        ),
         net_total_base=ret.net_total_base,
         vat_total_base=ret.vat_total_base,
         grand_total_base=ret.grand_total_base,

@@ -162,6 +162,10 @@ class PurchaseInvoiceOut(BaseModel):
     exchange_rate: Decimal | None = None
     rate_source: str | None = None
     forward_contract_ref: str | None = None
+    # 32B section 5.3 (FX-04): advisory tolerance warning, non-null only when
+    # the stored rate sits beyond FX_RATE_TOLERANCE_PCT from the feed rate for
+    # the document date; null for base currency and inside tolerance.
+    rate_feed_variance_pct: Decimal | None = None
     line_net_total_base: Decimal
     line_vat_total_base: Decimal
     charge_net_total_base: Decimal
