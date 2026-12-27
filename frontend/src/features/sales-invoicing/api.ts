@@ -148,6 +148,18 @@ export interface SalesInvoiceChargeOut {
   gross_amount: string;
 }
 
+export interface SalesInvoiceReceiptAllocationOut {
+  id: string;
+  source_payment_id: string | null;
+  source_document_number: string | null;
+  party_credit_id: string | null;
+  source_type: string;
+  amount: string;
+  status: string;
+  receipt_amount: string | null;
+  receipt_unallocated_amount: string | null;
+}
+
 export interface SalesInvoiceOut {
   id: string;
   document_type: string;
@@ -188,6 +200,7 @@ export interface SalesInvoiceOut {
   updated_at: string;
   lines: SalesInvoiceLineOut[];
   charges: SalesInvoiceChargeOut[];
+  receipt_allocations: SalesInvoiceReceiptAllocationOut[];
 }
 
 export interface SalesInvoiceListOut {
