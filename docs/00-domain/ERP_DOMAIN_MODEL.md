@@ -127,6 +127,7 @@ flowchart LR
 | QRY-07 | CSV export reuses the feature-21 asynchronous export job, re-running the query in the worker (labelled as at export time) under its own caps and audit. There are no writes, scheduled queries or dashboard dashlets in v1. | `PROC` |
 | QRY-08 | The reporting role may select only from the approved `reporting_*` views published by feature 21. Identity, session, MFA, bank-detail, audit and secret tables are unreachable — blocked by the validator and, as the hard backstop, by database grants. Data outside the views becomes a curated report or a new approved view. | `INV` |
 | QRY-09 | Reporting views expose business-readable codes and names for referenced parties, products, accounts, warehouses/locations, VAT codes, lots and documents. UUID keys may remain for joins and dimension grouping, but are never the only way to identify a record; the query-writer schema marks key columns and the visual builder hides them by default. | `INV` |
+| INS-05 | Every stored field of a declared record type has one sensitivity: Open, Restricted or Hidden. Open fields may appear in reporting views, exports and the record inspector; Restricted fields only in the inspector, with the permission named on the field; Hidden fields are named without a value. A column that nobody has declared fails the tests and is never shown. | `INV` |
 
 ## 3. Record to Report (R2R)
 
