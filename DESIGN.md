@@ -22,7 +22,7 @@ Warehouse 2 is a modern business application: light panels on a quiet background
 
 ## Themes and spacing
 
-There are four ready-made themes and two spacings. Users change them from the top bar or in the **Display** dialog, which also has **Reset to default**.
+There are four ready-made themes and two spacings. They are personal settings. Users choose the theme on their **User profile** page, which also has **Reset to default**, and the spacing under **Layout** in the user menu.
 
 | Choice | `<html>` | Cookie | User column | Values | Default |
 |---|---|---|---|---|---|
@@ -31,7 +31,8 @@ There are four ready-made themes and two spacings. Users change them from the to
 | Spacing | `data-density` | `density` | `density` | `comfy`, `compact` | `comfy` |
 
 - The script in `index.html` reads the cookies before the first paint, so the page never flashes the wrong theme. A missing or unknown value uses the default.
-- A change is applied at once, written to the cookies and saved with `PATCH /api/v1/auth/preferences`. If saving fails, the choice stays on that device and a message says so.
+- A theme change is applied at once, written to the cookies and saved with `PATCH /api/v1/auth/preferences`. If saving fails, the choice stays on that device and a message says so.
+- A layout change is saved first, then the page reloads. If the page may hold unsaved work, it asks before reloading. If saving fails, nothing changes and a message says so.
 - Signing in applies the saved choice. A user with no saved choice gets the defaults. Signing out leaves the cookies in place.
 - Migration `20261227_0058` moved the earlier COBALT and PETROL choices to `standard`.
 
@@ -121,9 +122,13 @@ Touch screens use 44px controls and sidebar rows (40px for small controls) in bo
 ### App frame
 
 - **Sidebar:** 236px, full height, dark blue in every theme. It scrolls on its own.
-- **Top bar:** 58px, sticky, `screen-soft`. Display controls and the user are on the right.
+- **Top bar:** 58px, sticky, `screen-soft`. The user menu is on the right.
 - **Main:** breadcrumb, page header, then panels. It uses the full width.
 - **Status bar:** one quiet line at the end of the page with connection, currency, time, user and version.
+
+### User menu
+
+A round profile icon at every width. It opens a menu with the user's name and role, **User profile**, **Layout** (Comfy or Compact, with a tick on the current one) and **Sign out**. The arrow keys move through it, `Escape` or a click outside closes it, and focus returns to the icon. Put new personal settings on the User profile page, not in the top bar.
 
 ### Sidebar
 
@@ -132,15 +137,14 @@ A single-open accordion. All groups start closed; the group that holds the curre
 ### Shape
 
 - Panels have a `--radius-card` (12px) corner and a 1px `line` border. Controls have a `--radius-control` (8px) corner. Status pills are fully round.
-- Shadows are only for things that float: dialogs and messages.
+- Shadows are only for things that float: the user menu, dialogs and messages.
 - Dividers are solid 1px lines, never dashed.
 
 ### Widths
 
 | Width | What changes |
 |---|---|
-| ≤1180px | The user name in the top bar is hidden |
-| ≤1100px | The side panel of a form or document moves below the content |
+| ≤1100px | The User profile page uses one column; the side panel of a form or document moves below the content |
 | ≤980px | The sidebar becomes a drawer; key figures and document details use 2 columns |
 | ≤760px | Dialogs use the full width; filters stack |
 | ≤620px | Forms and document details use one column |
@@ -224,7 +228,7 @@ Parameters above, results below, with **Run** as the primary action and **Export
 ### Actions
 
 - An action that changes a document's state asks for confirmation. A destructive one uses the danger button.
-- There are no overflow or right-click menus.
+- There are no overflow or right-click menus. The user menu is the only menu.
 - Keyboard order follows the page order.
 
 ### Print
