@@ -320,3 +320,6 @@ class ItemSupplier(Base, MasterDataMixin):
         Index("ix_item_supplier_product_id", "product_id"),
         Index("ix_item_supplier_supplier_id", "supplier_id"),
     )
+
+
+# CI timing probe: backend-only change.
