@@ -45,6 +45,7 @@ from app.domains.identity.seed import seed_identity
 from app.domains.partners.models import Customer
 from app.domains.platform.attachments.storage import AttachmentStorage
 from app.domains.sales.invoices.models import SalesInvoice
+from app.domains.sales.orders.models import SalesOrder
 from app.tests.identity.conftest import ADMIN_LOGIN, ADMIN_PASSWORD, sign_in
 from app.tests.masterdata_helpers import create_customer, truncate_master_data
 from app.tests.sales.test_sales_invoices import (
@@ -53,6 +54,7 @@ from app.tests.sales.test_sales_invoices import (
     sales_world,
     shipped_order,
 )
+from app.tests.sales.test_sales_orders import command, standard_so, world
 
 EMAIL_SETTINGS_URL = "/api/v1/email-settings"
 EMAIL_OUTBOX_URL = "/api/v1/email-outbox"
@@ -374,6 +376,32 @@ def make_sales_invoice(
     return invoice
 
 
+def make_acknowledgement_order(
+    client: TestClient,
+    session: Session,
+    *,
+    email: str | None = "orders@customer.example",
+    acknowledge: bool = True,
+    required_date: str | None = "2027-01-15",
+) -> SalesOrder:
+    """One real sales order with an emailable customer, acknowledged by default.
+
+    ``acknowledge=False`` builds the refusal fixture: the emailing provider
+    applies the acknowledgement PDF route's acknowledged-only rule, so an
+    entered-but-unacknowledged order must fail at enqueue rather than queue a
+    broken send.
+    """
+    w = world(client, email=email)
+    order = standard_so(client, w, required_date=required_date)
+    if acknowledge:
+        response = command(client, order["id"], "acknowledge")
+        assert response.status_code == 200, response.text
+    session.expire_all()
+    row = session.get(SalesOrder, uuid.UUID(order["id"]))
+    assert row is not None
+    return row
+
+
 __all__ = [
     "EMAIL_OUTBOX_URL",
     "EMAIL_SETTINGS_URL",
@@ -384,6 +412,7 @@ __all__ = [
     "SentMail",
     "configure_email_settings",
     "ensure_document_defaults",
+    "make_acknowledgement_order",
     "make_email_customer",
     "make_sales_invoice",
     "make_statement",

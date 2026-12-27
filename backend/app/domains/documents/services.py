@@ -1820,6 +1820,23 @@ class DocumentDesignService:
         )
         return pdf_bytes
 
+    def acknowledgement_data(self, order_id: uuid.UUID) -> tuple[dict[str, Any], SalesOrder]:
+        """Real acknowledgement data for an order that passes the ack-only rule.
+
+        Shared by the acknowledgement PDF route (DOC-27) and the emailing
+        provider (design section 5), so the acknowledged-only rule has exactly
+        one implementation: an order that was never acknowledged, or has been
+        cancelled, is refused here.
+        """
+        data, order = self.sales_order_data(order_id)
+        if order.acknowledged_at is None or order.status == 99:
+            raise ConflictError(
+                "An acknowledgement can only be produced for an acknowledged sales order "
+                f"that is not cancelled; this order is {order.status} ({order.status_label}).",
+                details={"field": "status", "reason": "not_acknowledged"},
+            )
+        return data, order
+
     def generate_sales_order_acknowledgement_pdf(
         self,
         actor: ActorContext,
@@ -1831,15 +1848,10 @@ class DocumentDesignService:
         """Generate, store on the sales order, audit, then return bytes (DOC-06).
 
         An acknowledgement confirms an accepted order, so an order that was
-        never acknowledged, or has been cancelled, is refused.
+        never acknowledged, or has been cancelled, is refused (see
+        ``acknowledgement_data``).
         """
-        data, order = self.sales_order_data(order_id)
-        if order.acknowledged_at is None or order.status == 99:
-            raise ConflictError(
-                "An acknowledgement can only be produced for an acknowledged sales order "
-                f"that is not cancelled; this order is {order.status} ({order.status_label}).",
-                details={"field": "status", "reason": "not_acknowledged"},
-            )
+        data, order = self.acknowledgement_data(order_id)
         template = self.resolve_template(
             "sales_order_acknowledgement",
             template_id=template_id,
