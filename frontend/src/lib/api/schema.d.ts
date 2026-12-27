@@ -982,6 +982,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/documents/templates/{template_id}/resolve-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resolve a draft layout for the designer canvas */
+        post: operations["resolve_template_preview_api_v1_documents_templates__template_id__resolve_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/documents/purchase-orders/{po_id}/document-data": {
         parameters: {
             query?: never;
@@ -1033,6 +1050,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/documents/sales-invoices/{invoice_id}/document-data": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Resolved sales invoice document data */
+        get: operations["get_sales_invoice_document_data_api_v1_documents_sales_invoices__invoice_id__document_data_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents/sales-invoices/{invoice_id}/document.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Generate a sales invoice PDF */
+        post: operations["generate_sales_invoice_pdf_api_v1_documents_sales_invoices__invoice_id__document_pdf_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/documents/putaway-labels/{location_id}/document.pdf": {
         parameters: {
             query?: never;
@@ -1061,6 +1112,114 @@ export interface paths {
         put?: never;
         /** Download a package label PDF */
         post: operations["generate_package_pdf_api_v1_documents_package_labels__package_id__document_pdf_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/email-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get SMTP email settings
+         * @description The singleton settings row; never returns the stored password.
+         */
+        get: operations["get_email_settings_api_v1_email_settings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update SMTP email settings
+         * @description Partial update: absent leaves a field, explicit null clears a nullable one.
+         */
+        patch: operations["update_email_settings_api_v1_email_settings_patch"];
+        trace?: never;
+    };
+    "/api/v1/email-settings/test-connection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Test the SMTP connection
+         * @description Perform one bounded SMTP handshake through the transport seam.
+         */
+        post: operations["test_email_connection_api_v1_email_settings_test_connection_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/email-outbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List email outbox
+         * @description Outbox rows newest-first, filtered by status and document type.
+         */
+        get: operations["list_email_outbox_api_v1_email_outbox_get"];
+        put?: never;
+        /**
+         * Queue a document email
+         * @description Render the PDF now, snapshot the message and queue the send (never inline).
+         */
+        post: operations["enqueue_email_api_v1_email_outbox_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/email-outbox/{outbox_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Email outbox row detail
+         * @description One outbox row; the attachment bytes are never returned.
+         */
+        get: operations["get_email_outbox_row_api_v1_email_outbox__outbox_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/email-outbox/{outbox_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retry a failed document email
+         * @description Move FAILED to QUEUED, reset attempts to 0 and requeue the linked job.
+         */
+        post: operations["retry_email_api_v1_email_outbox__outbox_id__retry_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1840,6 +1999,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/customers/{customer_id}/delivery-addresses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List a customer's delivery addresses */
+        get: operations["list_customer_delivery_addresses_api_v1_customers__customer_id__delivery_addresses_get"];
+        put?: never;
+        /** Add a delivery address to a customer */
+        post: operations["create_customer_delivery_address_api_v1_customers__customer_id__delivery_addresses_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers/{customer_id}/delivery-addresses/{address_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update, deactivate or make default a customer's delivery address */
+        patch: operations["update_customer_delivery_address_api_v1_customers__customer_id__delivery_addresses__address_id__patch"];
+        trace?: never;
+    };
     "/api/v1/customers/{customer_id}/bank-details": {
         parameters: {
             query?: never;
@@ -2313,6 +2507,127 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/currencies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List currencies */
+        get: operations["list_currencies_api_v1_currencies_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/currencies/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one currency */
+        get: operations["get_currency_api_v1_currencies__code__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/currencies/{code}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Activate a currency */
+        post: operations["activate_currency_api_v1_currencies__code__activate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/currencies/{code}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Deactivate a currency */
+        post: operations["deactivate_currency_api_v1_currencies__code__deactivate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exchange-rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List exchange rates */
+        get: operations["list_exchange_rates_api_v1_exchange_rates_get"];
+        put?: never;
+        /** Enter a manual exchange rate */
+        post: operations["enter_exchange_rate_api_v1_exchange_rates_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exchange-rates/fetch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Queue the Bank of England rate fetch */
+        post: operations["fetch_exchange_rates_api_v1_exchange_rates_fetch_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/currency-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the company base-currency setting */
+        get: operations["get_currency_setting_api_v1_currency_settings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change the company base currency */
+        patch: operations["update_currency_setting_api_v1_currency_settings_patch"];
         trace?: never;
     };
     "/api/v1/account-determination/rules": {
@@ -7205,6 +7520,11 @@ export interface components {
              */
             align: "left" | "center" | "right";
             /**
+             * Colour
+             * @default #000000
+             */
+            colour: string;
+            /**
              * Width Pct
              * @default 100
              */
@@ -7215,6 +7535,7 @@ export interface components {
              * @enum {string}
              */
             position: "left" | "center" | "right";
+            visible_when?: components["schemas"]["VisibleWhen"] | null;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -7701,13 +8022,14 @@ export interface components {
              * @enum {string}
              */
             position: "left" | "center" | "right";
+            visible_when?: components["schemas"]["VisibleWhen"] | null;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
             type: "column";
             /** Blocks */
-            blocks?: (components["schemas"]["LogoBlock"] | components["schemas"]["TextBlock"] | components["schemas"]["FieldBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["TotalsBlock"] | components["schemas"]["BarcodeBlock"] | components["schemas"]["SpacerBlock"])[];
+            blocks?: (components["schemas"]["LogoBlock"] | components["schemas"]["TextBlock"] | components["schemas"]["FieldBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["TotalsBlock"] | components["schemas"]["BarcodeBlock"] | components["schemas"]["QrBlock"] | components["schemas"]["RuleBlock"] | components["schemas"]["SpacerBlock"])[];
         };
         /** CompanyProfileOut */
         CompanyProfileOut: {
@@ -7810,6 +8132,70 @@ export interface components {
             quantity: number | string;
         };
         /**
+         * CurrencyOut
+         * @description A currency reference row as returned by the API.
+         */
+        CurrencyOut: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Symbol */
+            symbol: string;
+            /** Minor Units */
+            minor_units: number | null;
+            /** Is Active */
+            is_active: boolean;
+            /** Version */
+            version: number;
+            /** Created By */
+            created_by: string;
+            /** Updated By */
+            updated_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * CurrencySettingOut
+         * @description The company base-currency setting.
+         */
+        CurrencySettingOut: {
+            /** Base Currency Code */
+            base_currency_code: string;
+            /** Version */
+            version: number;
+            /** Created By */
+            created_by: string;
+            /** Updated By */
+            updated_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * CurrencySettingUpdateRequest
+         * @description Change the company base currency (blocked once transactions exist).
+         */
+        CurrencySettingUpdateRequest: {
+            /** Base Currency Code */
+            base_currency_code: string;
+        };
+        /**
          * CustomerBankDetailsOut
          * @description Full customer bank details; only returned behind ``partners:banking:view``.
          */
@@ -7901,6 +8287,126 @@ export interface components {
              * @default true
              */
             is_active: boolean;
+        };
+        /**
+         * CustomerDeliveryAddressCreateRequest
+         * @description Add a delivery address; ``is_default`` replaces the current default.
+         */
+        CustomerDeliveryAddressCreateRequest: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /**
+             * Same As Billing
+             * @default false
+             */
+            same_as_billing: boolean;
+            /**
+             * Is Default
+             * @default false
+             */
+            is_default: boolean;
+            /** Address Line1 */
+            address_line1?: string | null;
+            /** Address Line2 */
+            address_line2?: string | null;
+            /** City */
+            city?: string | null;
+            /** County */
+            county?: string | null;
+            /** Postcode */
+            postcode?: string | null;
+            /** Country Code */
+            country_code?: string | null;
+        };
+        /**
+         * CustomerDeliveryAddressOut
+         * @description A saved delivery address with its effective address values (CDA-02).
+         *
+         *     When ``same_as_billing`` is true the address fields are the customer's
+         *     current billing address (CDA-03).
+         */
+        CustomerDeliveryAddressOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Same As Billing */
+            same_as_billing: boolean;
+            /** Is Default */
+            is_default: boolean;
+            /** Is Active */
+            is_active: boolean;
+            /** Address Line1 */
+            address_line1: string | null;
+            /** Address Line2 */
+            address_line2: string | null;
+            /** City */
+            city: string | null;
+            /** County */
+            county: string | null;
+            /** Postcode */
+            postcode: string | null;
+            /** Country Code */
+            country_code: string | null;
+            /** Version */
+            version: number;
+            /** Created By */
+            created_by: string;
+            /** Updated By */
+            updated_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * CustomerDeliveryAddressUpdateRequest
+         * @description Change a delivery address; omitted fields are unchanged.
+         *
+         *     A supplied null clears an address field. Clearing ``same_as_billing``
+         *     starts from the billing values, overlaid with any supplied fields.
+         */
+        CustomerDeliveryAddressUpdateRequest: {
+            /** Code */
+            code?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Same As Billing */
+            same_as_billing?: boolean | null;
+            /** Is Default */
+            is_default?: boolean | null;
+            /** Is Active */
+            is_active?: boolean | null;
+            /** Address Line1 */
+            address_line1?: string | null;
+            /** Address Line2 */
+            address_line2?: string | null;
+            /** City */
+            city?: string | null;
+            /** County */
+            county?: string | null;
+            /** Postcode */
+            postcode?: string | null;
+            /** Country Code */
+            country_code?: string | null;
         };
         /**
          * CustomerGroupCreateRequest
@@ -8771,6 +9277,15 @@ export interface components {
             /** Dispatch Date */
             dispatch_date?: string | null;
         };
+        /** DisplayPreferenceRequest */
+        DisplayPreferenceRequest: {
+            /** Theme */
+            theme?: ("cobalt" | "petrol" | "standard" | "colour-blind") | null;
+            /** Theme Mode */
+            theme_mode?: ("light" | "dark") | null;
+            /** Density */
+            density?: ("comfy" | "compact") | null;
+        };
         /**
          * DisputeCloseRequest
          * @description Close a dispute with its outcome (trimmed, at least 3 chars).
@@ -8930,6 +9445,146 @@ export interface components {
             }[];
         };
         /**
+         * EmailOutboxCreateRequest
+         * @description Queue one document for email; the worker sends it later.
+         */
+        EmailOutboxCreateRequest: {
+            /** Document Type */
+            document_type: string;
+            /**
+             * Document Id
+             * Format: uuid
+             */
+            document_id: string;
+            /** To */
+            to?: string | null;
+        };
+        /**
+         * EmailOutboxOut
+         * @description One email-outbox row (never the attachment bytes).
+         */
+        EmailOutboxOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Document Type */
+            document_type: string;
+            /**
+             * Document Id
+             * Format: uuid
+             */
+            document_id: string;
+            /**
+             * Partner Id
+             * Format: uuid
+             */
+            partner_id: string;
+            /** To Address */
+            to_address: string;
+            /** Subject */
+            subject: string;
+            /** Body */
+            body: string;
+            /** Attachment Sha256 */
+            attachment_sha256: string;
+            /** Attachment Filename */
+            attachment_filename: string;
+            /** Attachment Byte Size */
+            attachment_byte_size: number;
+            /** Status */
+            status: string;
+            /** Attempts */
+            attempts: number;
+            /**
+             * Next Attempt At
+             * Format: date-time
+             */
+            next_attempt_at: string;
+            /** Last Error */
+            last_error: string | null;
+            /** Sent At */
+            sent_at: string | null;
+            /**
+             * Job Id
+             * Format: uuid
+             */
+            job_id: string;
+            /** Created By */
+            created_by: string;
+            /** Updated By */
+            updated_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * EmailSettingsOut
+         * @description The company SMTP settings; the password is never returned.
+         */
+        EmailSettingsOut: {
+            /** Host */
+            host: string;
+            /** Port */
+            port: number;
+            /** Tls Mode */
+            tls_mode: string;
+            /** Username */
+            username: string | null;
+            /** From Address */
+            from_address: string;
+            /** From Name */
+            from_name: string;
+            /** Password Set */
+            password_set: boolean;
+            /** Version */
+            version: number;
+        };
+        /**
+         * EmailSettingsUpdateRequest
+         * @description Partial SMTP settings update.
+         *
+         *     Every field is optional and interpreted through ``model_fields_set``:
+         *     absent leaves the stored value, an explicit ``null`` clears the nullable
+         *     columns (``username`` and write-only ``password``) and is rejected for a
+         *     required column. ``password`` is write-only: present encrypts and stores,
+         *     absent leaves it unchanged, explicitly ``null`` clears it.
+         */
+        EmailSettingsUpdateRequest: {
+            /** Host */
+            host?: string | null;
+            /** Port */
+            port?: number | null;
+            /** Tls Mode */
+            tls_mode?: ("NONE" | "STARTTLS" | "TLS") | null;
+            /** Username */
+            username?: string | null;
+            /** Password */
+            password?: string | null;
+            /** From Address */
+            from_address?: string | null;
+            /** From Name */
+            from_name?: string | null;
+        };
+        /**
+         * EmailTestConnectionOut
+         * @description A successful SMTP handshake.
+         */
+        EmailTestConnectionOut: {
+            /** Ok */
+            ok: boolean;
+            /** Tls Mode */
+            tls_mode?: string | null;
+        };
+        /**
          * ErrorBody
          * @description Machine-readable error payload.
          */
@@ -8951,6 +9606,45 @@ export interface components {
          */
         ErrorResponse: {
             error: components["schemas"]["ErrorBody"];
+        };
+        /**
+         * ExchangeRateCreateRequest
+         * @description Manual exchange-rate entry for one currency and value date.
+         */
+        ExchangeRateCreateRequest: {
+            /** Currency Code */
+            currency_code: string;
+            /**
+             * Rate Date
+             * Format: date
+             */
+            rate_date: string;
+            /** Rate */
+            rate: number | string;
+        };
+        /**
+         * ExchangeRateOut
+         * @description An exchange rate: units of foreign currency per £1 (FX-02).
+         */
+        ExchangeRateOut: {
+            /** Currency Code */
+            currency_code: string;
+            /**
+             * Rate Date
+             * Format: date
+             */
+            rate_date: string;
+            /** Rate */
+            rate: string;
+            /** Source */
+            source: string;
+            /** Entered By */
+            entered_by: string;
+            /**
+             * Entered At
+             * Format: date-time
+             */
+            entered_at: string;
         };
         /**
          * ExcludeRequest
@@ -9003,6 +9697,11 @@ export interface components {
              */
             align: "left" | "center" | "right";
             /**
+             * Colour
+             * @default #000000
+             */
+            colour: string;
+            /**
              * Width Pct
              * @default 100
              */
@@ -9013,6 +9712,7 @@ export interface components {
              * @enum {string}
              */
             position: "left" | "center" | "right";
+            visible_when?: components["schemas"]["VisibleWhen"] | null;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -10155,19 +10855,19 @@ export interface components {
          */
         LayoutSections: {
             /** Page Header */
-            page_header: (components["schemas"]["LogoBlock"] | components["schemas"]["TextBlock"] | components["schemas"]["FieldBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["TotalsBlock"] | components["schemas"]["BarcodeBlock"] | components["schemas"]["SpacerBlock"] | components["schemas"]["PageBreakBlock"] | components["schemas"]["ColumnBlock"])[];
+            page_header: (components["schemas"]["LogoBlock"] | components["schemas"]["TextBlock"] | components["schemas"]["FieldBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["TotalsBlock"] | components["schemas"]["BarcodeBlock"] | components["schemas"]["QrBlock"] | components["schemas"]["RuleBlock"] | components["schemas"]["SpacerBlock"] | components["schemas"]["PageBreakBlock"] | components["schemas"]["ColumnBlock"])[];
             /** Document Header */
-            document_header: (components["schemas"]["LogoBlock"] | components["schemas"]["TextBlock"] | components["schemas"]["FieldBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["TotalsBlock"] | components["schemas"]["BarcodeBlock"] | components["schemas"]["SpacerBlock"] | components["schemas"]["PageBreakBlock"] | components["schemas"]["ColumnBlock"])[];
+            document_header: (components["schemas"]["LogoBlock"] | components["schemas"]["TextBlock"] | components["schemas"]["FieldBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["TotalsBlock"] | components["schemas"]["BarcodeBlock"] | components["schemas"]["QrBlock"] | components["schemas"]["RuleBlock"] | components["schemas"]["SpacerBlock"] | components["schemas"]["PageBreakBlock"] | components["schemas"]["ColumnBlock"])[];
             /** Pre Grid */
-            pre_grid: (components["schemas"]["LogoBlock"] | components["schemas"]["TextBlock"] | components["schemas"]["FieldBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["TotalsBlock"] | components["schemas"]["BarcodeBlock"] | components["schemas"]["SpacerBlock"] | components["schemas"]["PageBreakBlock"] | components["schemas"]["ColumnBlock"])[];
+            pre_grid: (components["schemas"]["LogoBlock"] | components["schemas"]["TextBlock"] | components["schemas"]["FieldBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["TotalsBlock"] | components["schemas"]["BarcodeBlock"] | components["schemas"]["QrBlock"] | components["schemas"]["RuleBlock"] | components["schemas"]["SpacerBlock"] | components["schemas"]["PageBreakBlock"] | components["schemas"]["ColumnBlock"])[];
             /** Grid */
-            grid: (components["schemas"]["LogoBlock"] | components["schemas"]["TextBlock"] | components["schemas"]["FieldBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["TotalsBlock"] | components["schemas"]["BarcodeBlock"] | components["schemas"]["SpacerBlock"] | components["schemas"]["PageBreakBlock"] | components["schemas"]["ColumnBlock"])[];
+            grid: (components["schemas"]["LogoBlock"] | components["schemas"]["TextBlock"] | components["schemas"]["FieldBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["TotalsBlock"] | components["schemas"]["BarcodeBlock"] | components["schemas"]["QrBlock"] | components["schemas"]["RuleBlock"] | components["schemas"]["SpacerBlock"] | components["schemas"]["PageBreakBlock"] | components["schemas"]["ColumnBlock"])[];
             /** Post Grid */
-            post_grid: (components["schemas"]["LogoBlock"] | components["schemas"]["TextBlock"] | components["schemas"]["FieldBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["TotalsBlock"] | components["schemas"]["BarcodeBlock"] | components["schemas"]["SpacerBlock"] | components["schemas"]["PageBreakBlock"] | components["schemas"]["ColumnBlock"])[];
+            post_grid: (components["schemas"]["LogoBlock"] | components["schemas"]["TextBlock"] | components["schemas"]["FieldBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["TotalsBlock"] | components["schemas"]["BarcodeBlock"] | components["schemas"]["QrBlock"] | components["schemas"]["RuleBlock"] | components["schemas"]["SpacerBlock"] | components["schemas"]["PageBreakBlock"] | components["schemas"]["ColumnBlock"])[];
             /** Document Footer */
-            document_footer: (components["schemas"]["LogoBlock"] | components["schemas"]["TextBlock"] | components["schemas"]["FieldBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["TotalsBlock"] | components["schemas"]["BarcodeBlock"] | components["schemas"]["SpacerBlock"] | components["schemas"]["PageBreakBlock"] | components["schemas"]["ColumnBlock"])[];
+            document_footer: (components["schemas"]["LogoBlock"] | components["schemas"]["TextBlock"] | components["schemas"]["FieldBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["TotalsBlock"] | components["schemas"]["BarcodeBlock"] | components["schemas"]["QrBlock"] | components["schemas"]["RuleBlock"] | components["schemas"]["SpacerBlock"] | components["schemas"]["PageBreakBlock"] | components["schemas"]["ColumnBlock"])[];
             /** Page Footer */
-            page_footer: (components["schemas"]["LogoBlock"] | components["schemas"]["TextBlock"] | components["schemas"]["FieldBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["TotalsBlock"] | components["schemas"]["BarcodeBlock"] | components["schemas"]["SpacerBlock"] | components["schemas"]["PageBreakBlock"] | components["schemas"]["ColumnBlock"])[];
+            page_footer: (components["schemas"]["LogoBlock"] | components["schemas"]["TextBlock"] | components["schemas"]["FieldBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["TotalsBlock"] | components["schemas"]["BarcodeBlock"] | components["schemas"]["QrBlock"] | components["schemas"]["RuleBlock"] | components["schemas"]["SpacerBlock"] | components["schemas"]["PageBreakBlock"] | components["schemas"]["ColumnBlock"])[];
         };
         /**
          * LocationCreateRequest
@@ -10303,6 +11003,7 @@ export interface components {
              * @enum {string}
              */
             position: "left" | "center" | "right";
+            visible_when?: components["schemas"]["VisibleWhen"] | null;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -10792,6 +11493,18 @@ export interface components {
             data: components["schemas"]["ChargeDefinitionOut"][];
             pagination: components["schemas"]["PageMeta"];
         };
+        /** Page[CurrencyOut] */
+        Page_CurrencyOut_: {
+            /** Data */
+            data: components["schemas"]["CurrencyOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
+        /** Page[CustomerDeliveryAddressOut] */
+        Page_CustomerDeliveryAddressOut_: {
+            /** Data */
+            data: components["schemas"]["CustomerDeliveryAddressOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
         /** Page[CustomerGroupOut] */
         Page_CustomerGroupOut_: {
             /** Data */
@@ -10832,6 +11545,18 @@ export interface components {
         Page_DisputeOut_: {
             /** Data */
             data: components["schemas"]["DisputeOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
+        /** Page[EmailOutboxOut] */
+        Page_EmailOutboxOut_: {
+            /** Data */
+            data: components["schemas"]["EmailOutboxOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
+        /** Page[ExchangeRateOut] */
+        Page_ExchangeRateOut_: {
+            /** Data */
+            data: components["schemas"]["ExchangeRateOut"][];
             pagination: components["schemas"]["PageMeta"];
         };
         /** Page[FiscalYearOut] */
@@ -14521,6 +15246,34 @@ export interface components {
             reason?: string | null;
         };
         /**
+         * QrBlock
+         * @description QR code of a barcode-capable text field (slice 4).
+         *
+         *     The module matrix is computed once in ``resolve()`` so both renderers draw
+         *     identical codes; QR modules stay black regardless of element colour.
+         */
+        QrBlock: {
+            /**
+             * Width Pct
+             * @default 100
+             */
+            width_pct: number;
+            /**
+             * Position
+             * @default left
+             * @enum {string}
+             */
+            position: "left" | "center" | "right";
+            visible_when?: components["schemas"]["VisibleWhen"] | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "qr";
+            /** Field */
+            field: string;
+        };
+        /**
          * QuantityValidationOut
          * @description The canonical quantity and the precision it was checked against.
          */
@@ -15576,6 +16329,29 @@ export interface components {
             created_at: string | null;
         };
         /**
+         * ResolvePreviewPage
+         * @description Draft page setup override for the resolve-preview endpoint.
+         *
+         *     Same constraints as template create; all three fields are required inside
+         *     the override so a partial page cannot silently reset the saved margin.
+         */
+        ResolvePreviewPage: {
+            /** Width Mm */
+            width_mm: number | string;
+            /** Height Mm */
+            height_mm: number | string;
+            /** Margin Mm */
+            margin_mm: number | string;
+        };
+        /**
+         * ResolvePreviewRequest
+         * @description Body for ``POST /templates/{id}/resolve-preview``: draft layout + page.
+         */
+        ResolvePreviewRequest: {
+            layout: components["schemas"]["TemplateLayout"];
+            page?: components["schemas"]["ResolvePreviewPage"] | null;
+        };
+        /**
          * ReturnLineRequest
          * @description One return line: stocked (disposition) or non-stocked RMA (DEC-24).
          */
@@ -15713,6 +16489,34 @@ export interface components {
             description?: string | null;
             /** Requires Mfa */
             requires_mfa?: boolean | null;
+        };
+        /**
+         * RuleBlock
+         * @description Horizontal rule (divider line); fixed 0.5 mm, colour configurable.
+         */
+        RuleBlock: {
+            /**
+             * Width Pct
+             * @default 100
+             */
+            width_pct: number;
+            /**
+             * Position
+             * @default left
+             * @enum {string}
+             */
+            position: "left" | "center" | "right";
+            visible_when?: components["schemas"]["VisibleWhen"] | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "rule";
+            /**
+             * Colour
+             * @default #000000
+             */
+            colour: string;
         };
         /** SalesAnalysisOut */
         SalesAnalysisOut: {
@@ -17545,6 +18349,7 @@ export interface components {
              * @default 5
              */
             height_mm: number | string;
+            visible_when?: components["schemas"]["VisibleWhen"] | null;
         };
         /**
          * StatementAgeingOut
@@ -18792,6 +19597,7 @@ export interface components {
              * @enum {string}
              */
             position: "left" | "center" | "right";
+            visible_when?: components["schemas"]["VisibleWhen"] | null;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -18835,6 +19641,11 @@ export interface components {
              */
             align: "left" | "center" | "right";
             /**
+             * Colour
+             * @default #000000
+             */
+            colour: string;
+            /**
              * Width Pct
              * @default 100
              */
@@ -18852,7 +19663,7 @@ export interface components {
              * Document Type
              * @enum {string}
              */
-            document_type: "purchase_order" | "sales_order_acknowledgement" | "putaway_label" | "package_label";
+            document_type: "purchase_order" | "sales_order_acknowledgement" | "sales_invoice" | "putaway_label" | "package_label";
             /** Name */
             name: string;
             /** Supplier Id */
@@ -19029,6 +19840,11 @@ export interface components {
              */
             align: "left" | "center" | "right";
             /**
+             * Colour
+             * @default #000000
+             */
+            colour: string;
+            /**
              * Width Pct
              * @default 100
              */
@@ -19039,6 +19855,7 @@ export interface components {
              * @enum {string}
              */
             position: "left" | "center" | "right";
+            visible_when?: components["schemas"]["VisibleWhen"] | null;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -19046,15 +19863,6 @@ export interface components {
             type: "text";
             /** Text */
             text: string;
-        };
-        /** DisplayPreferenceRequest */
-        DisplayPreferenceRequest: {
-            /** Theme */
-            theme?: ("cobalt" | "petrol" | "standard" | "colour-blind") | null;
-            /** Theme Mode */
-            theme_mode?: ("light" | "dark") | null;
-            /** Density */
-            density?: ("comfy" | "compact") | null;
         };
         /** TotalsBlock */
         TotalsBlock: {
@@ -19086,6 +19894,11 @@ export interface components {
              */
             align: "left" | "center" | "right";
             /**
+             * Colour
+             * @default #000000
+             */
+            colour: string;
+            /**
              * Width Pct
              * @default 100
              */
@@ -19096,6 +19909,7 @@ export interface components {
              * @enum {string}
              */
             position: "left" | "center" | "right";
+            visible_when?: components["schemas"]["VisibleWhen"] | null;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -19727,6 +20541,26 @@ export interface components {
             box6_net_raw: string;
             /** Box7 Net Raw */
             box7_net_raw: string;
+        };
+        /**
+         * VisibleWhen
+         * @description Declarative conditional-visibility rule (DOC-25, slice 4).
+         *
+         *     Pick-list only: a catalogue field (header/page scope, checked semantically
+         *     in ``fields.validate_layout``), one of four fixed operators and an optional
+         *     comparison value. No expression language exists anywhere in the model.
+         */
+        VisibleWhen: {
+            /** Field */
+            field: string;
+            /**
+             * Op
+             * @default is_set
+             * @enum {string}
+             */
+            op: "is_set" | "is_not_set" | "equals" | "not_equals";
+            /** Value */
+            value?: string | null;
         };
         /**
          * WarehouseCreateRequest
@@ -22105,6 +22939,43 @@ export interface operations {
             };
         };
     };
+    resolve_template_preview_api_v1_documents_templates__template_id__resolve_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolvePreviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_po_document_data_api_v1_documents_purchase_orders__po_id__document_data_get: {
         parameters: {
             query?: {
@@ -22210,6 +23081,76 @@ export interface operations {
             };
         };
     };
+    get_sales_invoice_document_data_api_v1_documents_sales_invoices__invoice_id__document_data_get: {
+        parameters: {
+            query?: {
+                template_id?: string | null;
+            };
+            header?: never;
+            path: {
+                invoice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    generate_sales_invoice_pdf_api_v1_documents_sales_invoices__invoice_id__document_pdf_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["GeneratePdfRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     generate_putaway_pdf_api_v1_documents_putaway_labels__location_id__document_pdf_post: {
         parameters: {
             query?: never;
@@ -22268,6 +23209,255 @@ export interface operations {
                 content: {
                     "application/json": unknown;
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_email_settings_api_v1_email_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailSettingsOut"];
+                };
+            };
+        };
+    };
+    update_email_settings_api_v1_email_settings_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailSettingsUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailSettingsOut"];
+                };
+            };
+            /** @description The Idempotency-Key was reused with a different request. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid settings value or TLS-mode/port pairing. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    test_email_connection_api_v1_email_settings_test_connection_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailTestConnectionOut"];
+                };
+            };
+            /** @description The connection failed; error is a fixed code, never server text. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_email_outbox_api_v1_email_outbox_get: {
+        parameters: {
+            query?: {
+                status?: ("QUEUED" | "SENT" | "FAILED") | null;
+                document_type?: string | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_EmailOutboxOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    enqueue_email_api_v1_email_outbox_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailOutboxCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailOutboxOut"];
+                };
+            };
+            /** @description Document not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The document is already queued for email. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unsupported document type or no recipient email. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_email_outbox_row_api_v1_email_outbox__outbox_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                outbox_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailOutboxOut"];
+                };
+            };
+            /** @description Email outbox row not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retry_email_api_v1_email_outbox__outbox_id__retry_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                outbox_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailOutboxOut"];
+                };
+            };
+            /** @description Email outbox row not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The email was sent or is already queued. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -24915,6 +26105,135 @@ export interface operations {
             };
         };
     };
+    list_customer_delivery_addresses_api_v1_customers__customer_id__delivery_addresses_get: {
+        parameters: {
+            query?: {
+                is_active?: boolean | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path: {
+                customer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_CustomerDeliveryAddressOut_"];
+                };
+            };
+            /** @description Customer not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_customer_delivery_address_api_v1_customers__customer_id__delivery_addresses_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerDeliveryAddressCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerDeliveryAddressOut"];
+                };
+            };
+            /** @description Customer not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_customer_delivery_address_api_v1_customers__customer_id__delivery_addresses__address_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                customer_id: string;
+                address_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerDeliveryAddressUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerDeliveryAddressOut"];
+                };
+            };
+            /** @description Delivery address not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_customer_bank_details_api_v1_customers__customer_id__bank_details_get: {
         parameters: {
             query?: never;
@@ -26515,6 +27834,328 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    list_currencies_api_v1_currencies_get: {
+        parameters: {
+            query?: {
+                search?: string | null;
+                is_active?: boolean | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_CurrencyOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_currency_api_v1_currencies__code__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CurrencyOut"];
+                };
+            };
+            /** @description Currency not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    activate_currency_api_v1_currencies__code__activate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CurrencyOut"];
+                };
+            };
+            /** @description Currency not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Currency has no minor unit. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deactivate_currency_api_v1_currencies__code__deactivate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CurrencyOut"];
+                };
+            };
+            /** @description Currency not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The base currency cannot be deactivated. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_exchange_rates_api_v1_exchange_rates_get: {
+        parameters: {
+            query?: {
+                currency_code?: string | null;
+                date_from?: string | null;
+                date_to?: string | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ExchangeRateOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    enter_exchange_rate_api_v1_exchange_rates_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExchangeRateCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExchangeRateOut"];
+                };
+            };
+            /** @description Currency not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Base currency, inactive currency or invalid rate. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    fetch_exchange_rates_api_v1_exchange_rates_fetch_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Fetch job queued. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description A fetch job is already queued or running. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_currency_setting_api_v1_currency_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CurrencySettingOut"];
+                };
+            };
+        };
+    };
+    update_currency_setting_api_v1_currency_settings_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CurrencySettingUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CurrencySettingOut"];
+                };
+            };
+            /** @description Currency not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Transactions exist; the base currency is immutable. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Currency is not active. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

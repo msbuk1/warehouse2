@@ -43,7 +43,7 @@ ALL_SIX = {
 
 
 def test_creditcontrol_permission_catalogue_13_grants() -> None:
-    assert PERMISSION_CATALOGUE_VERSION == "2026-12-13.16"
+    assert PERMISSION_CATALOGUE_VERSION == "2026-12-26.17"
     assert ROLE_PERMISSION_BUNDLES[FINANCE_CODE] >= ALL_SIX
     operations = ROLE_PERMISSION_BUNDLES[OPERATIONS_CODE]
     assert {
@@ -164,8 +164,12 @@ def test_migration_0043_round_trip_seeds(test_database_url: str, platform_engine
                     text("SELECT days_overdue FROM reminder_policy_step ORDER BY days_overdue")
                 ).all()
             ]
+            # Scoped to the 0044 seed: migration 20261226_0056 adds three more
+            # message_template rows (email.sales_invoice / statement /
+            # sales_acknowledgement), so the table is no longer a singleton.
             template_code = connection.execute(
-                text("SELECT code FROM message_template")
+                text("SELECT code FROM message_template WHERE code = :code"),
+                {"code": DEFAULT_TEMPLATE_CODE},
             ).scalar_one()
             total_policies = connection.execute(
                 text("SELECT COUNT(*) FROM reminder_policy")
