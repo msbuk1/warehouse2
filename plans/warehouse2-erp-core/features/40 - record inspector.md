@@ -1,7 +1,7 @@
 # Feature 40 — Record Inspector and Field Catalogue
 
-**Status:** IN PROGRESS. Spec merged 2026-12-26 (PR 16). Slice 1 of 6, the field
-catalogue, is built; nothing shows on screen yet.
+**Status:** IN PROGRESS. Spec merged 2026-12-26 (PR 16). Slices 1 and 2 of 6 are
+built: the field catalogue and the three generated views. There is no panel yet.
 
 **Maintainer decisions (2026-12-26, pull request 16):**
 

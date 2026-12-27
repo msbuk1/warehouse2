@@ -253,7 +253,7 @@ Features 01–22, 24–25, 27, 28 and 30 are implemented. The rest of the plan (
     stock position, PO/SO status, supplier performance list, sales/purchase
     analysis (revenue; margin deferred), dormant stock, a real-data KPI
     dashboard, and audited asynchronous CSV export jobs with 7-day expiry;
-    eleven published `reporting_*` SQL views (`docs/reporting-views.md`) are
+    published `reporting_*` SQL views (`docs/reporting-views.md`) are
     feature 22's input (`backend/app/domains/reporting/`; screens under
     `frontend/src/features/reporting/`). Migration `20261217_0047` added four
     document process cubes (sales order, purchase order, goods receipt and
@@ -278,7 +278,7 @@ Features 01–22, 24–25, 27, 28 and 30 are implemented. The rest of the plan (
     query schema marks key columns (`is_key`) so the visual builder hides IDs
     by default. Migration `20261217_0047` added four document cubes (sales
     order, purchase order, goods receipt, shipment lines) to the approved
-    view list (11 total).
+    view list; three generated master-data views followed (feature 40, 14 total).
   - **24 Payment runs** — one bank account + run date per run; proposals net
     invoice balances − debit notes − held supplier credits (debit notes and
     credits consumed as allocations at confirm, so invoices settle fully),
@@ -308,12 +308,14 @@ Features 01–22, 24–25, 27, 28 and 30 are implemented. The rest of the plan (
     and the sales order acknowledgement renders the real order, with each PDF
     stored on it
     (`backend/app/domains/documents/`; screens under `frontend/src/features/documents/`).
-  - **40 Record inspector and field catalogue (slice 1 of 6)** — customers,
+  - **40 Record inspector and field catalogue (slices 1 and 2 of 6)** — customers,
     suppliers and products declare every stored field once, with its label, kind,
     sensitivity and permission (`field_catalogue.py` beside each model, listed in
     `backend/app/domains/reporting/record_types.py`). **Adding a column to one of
     these models means declaring it there**, or the tests fail (INS-05, ADR-0051).
-    Nothing reads the catalogue yet: generated views and the panel follow.
+    `reporting_customers`, `reporting_suppliers` and `reporting_products` are
+    generated from it: an Open field also needs a migration written by
+    `python -m app.domains.reporting.view_builder` (INS-07). The panel follows.
   - **30 Bulk sales-chain actions** — multi-select bulk actions on the sales order
     list, allocation worklist and shipment list: acknowledge, allocate and create
     shipments for sales orders; dispatch with shared carrier/tracking/date and

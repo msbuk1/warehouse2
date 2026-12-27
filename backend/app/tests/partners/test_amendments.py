@@ -363,6 +363,8 @@ def test_0025_country_code_alpha2_migration(
                         SELECT column_name, character_maximum_length
                         FROM information_schema.columns
                         WHERE column_name IN ('country_code', 'country')
+                          -- Tables only: reporting views show codes as plain text.
+                          AND table_name NOT IN (SELECT viewname FROM pg_views)
                         """
                     )
                 ).fetchall()
