@@ -47,5 +47,5 @@ COBALT and PETROL replaced MERIDIAN after the user approved both. Each ships in 
 
 Feature 38 (ADR-0050) replaces COBALT and PETROL with four themes: light, dark
 and a colour-blind version of each. Light is the default. It also adds comfy and
-compact spacing. Both are chosen in the top bar. Where the text above names COBALT, PETROL or the palette
+compact spacing. The theme is chosen on the User profile page and the spacing in the user menu. Where the text above names COBALT, PETROL or the palette
 picker, `DESIGN.md` now applies.

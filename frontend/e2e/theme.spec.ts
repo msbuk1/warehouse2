@@ -78,11 +78,8 @@ const DASHBOARD_PAYLOAD = {
   },
 };
 
-async function mockApp(page: Page) {
-  const sessionBody = JSON.stringify({
-    status: "authenticated",
-    user: wireUser(ADMIN_USER),
-  });
+async function mockApp(page: Page, user: AuthUser = ADMIN_USER) {
+  const sessionBody = JSON.stringify({ status: "authenticated", user: wireUser(user) });
   await page.route("**/api/v1/health", (route) =>
     route.fulfill({
       status: 200,
@@ -141,11 +138,17 @@ const TEXT_PAIRS = [
   ["--nav-ink", "--nav-bg"],
 ] as const;
 
-async function openDisplayDialog(page: Page) {
-  await page.getByRole("button", { name: "Display settings", exact: true }).click();
-  const dialog = page.getByRole("dialog");
-  await expect(dialog.getByRole("heading", { name: "Display" })).toBeVisible();
-  return dialog;
+/** The user menu in the top bar leads to the page that holds the themes. */
+async function openThemes(page: Page) {
+  await page.getByRole("button", { name: "User menu for MSBUK1" }).click();
+  await page.getByRole("menuitem", { name: "User profile" }).click();
+  await expect(page.getByRole("heading", { name: "User profile" })).toBeVisible();
+  return page.getByRole("group", { name: "Theme" });
+}
+
+async function chooseLayout(page: Page, name: "Comfy" | "Compact") {
+  await page.getByRole("button", { name: "User menu for MSBUK1" }).click();
+  await page.getByRole("menuitemradio", { name }).click();
 }
 
 /** Contrast ratio of two colours as the browser paints them. */
@@ -178,17 +181,20 @@ async function contrastOf(page: Page, pairs: readonly (readonly [string, string]
   }, pairs);
 }
 
-test("display dialog offers four ready-made themes and remembers the choice", async ({ page }) => {
+test("the user profile offers four ready-made themes and remembers the choice", async ({
+  page,
+}) => {
   await mockApp(page);
   await page.goto("/");
-  const dialog = await openDisplayDialog(page);
-  await expect(dialog.locator(".theme-option")).toHaveCount(4);
+  const themes = await openThemes(page);
+  await expect(themes.getByRole("button")).toHaveCount(4);
+  await expect(page.getByRole("region", { name: "Your details" })).toContainText(ADMIN_USER.login);
 
   for (const option of THEMES) {
-    const button = dialog.getByRole("button", { name: option.label, exact: true });
+    const button = themes.getByRole("button", { name: option.label, exact: true });
     await button.click();
     await expect(button).toHaveAttribute("aria-pressed", "true");
-    await expect(dialog.locator(".theme-option[aria-pressed='true']")).toHaveCount(1);
+    await expect(themes.locator("[aria-pressed='true']")).toHaveCount(1);
     await expect(page.locator("html")).toHaveAttribute("data-theme", option.theme);
     if (option.mode === "dark") await expect(page.locator("html")).toHaveClass(/dark/);
     else await expect(page.locator("html")).not.toHaveClass(/dark/);
@@ -197,43 +203,102 @@ test("display dialog offers four ready-made themes and remembers the choice", as
     expect(cookies).toContain(`theme-mode=${option.mode}`);
   }
 
-  await dialog.getByRole("button", { name: "Reset to default" }).click();
+  await page.getByRole("button", { name: "Reset to default" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "standard");
   await expect(page.locator("html")).not.toHaveClass(/dark/);
-  await expect(page.locator("html")).toHaveAttribute("data-density", "comfy");
 });
 
-test("spacing and light or dark switch from the top bar and are saved to the user", async ({
-  page,
-}) => {
+test("UI-03 changing the layout saves it to the user and reloads the page", async ({ page }) => {
   await mockApp(page);
   await page.goto("/");
-  const saved = page.waitForRequest(
-    (request) => request.url().endsWith("/auth/preferences") && request.method() !== "GET",
-  );
   const heightOf = () =>
     page.locator(".kpi").first().evaluate((node) => node.getBoundingClientRect().height);
   const comfy = await heightOf();
-  await page.getByRole("button", { name: "Switch to compact spacing" }).click();
+
+  const saved = page.waitForRequest("**/api/v1/auth/preferences");
+  const reloaded = page.waitForEvent("load");
+  await chooseLayout(page, "Compact");
   expect((await saved).postDataJSON()).toEqual({
     theme: "standard",
     theme_mode: "light",
     density: "compact",
   });
+  await reloaded;
   await expect(page.locator("html")).toHaveAttribute("data-density", "compact");
-  expect(await heightOf()).toBeLessThan(comfy);
+  await expect.poll(heightOf).toBeLessThan(comfy);
 
-  await page.getByRole("button", { name: "Switch to dark theme" }).click();
-  await expect(page.locator("html")).toHaveClass(/dark/);
-  await expect(page.getByRole("button", { name: "Switch to comfy spacing" })).toBeVisible();
+  await page.getByRole("button", { name: "User menu for MSBUK1" }).click();
+  await expect(page.getByRole("menuitemradio", { name: "Compact" })).toBeChecked();
+});
+
+test("UI-03 a layout that cannot be saved is not applied", async ({ page }) => {
+  await mockApp(page);
+  await page.route("**/api/v1/auth/preferences", (route) =>
+    route.fulfill({ status: 500, contentType: "application/json", body: "{}" }),
+  );
+  await page.goto("/");
+  await chooseLayout(page, "Compact");
+  await expect(page.getByText("Your layout could not be saved")).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("data-density", "comfy");
+});
+
+test("UI-03 changing the layout asks before it reloads a page with edits", async ({ page }) => {
+  await mockApp(page, {
+    ...ADMIN_USER,
+    permissions: [...ADMIN_USER.permissions, "catalog:uom:edit", "catalog:uom:view"],
+  });
+  await page.goto("/master-data/uoms/new");
+  const field = page.locator("#main input").first();
+  await field.fill("BOX");
+
+  await chooseLayout(page, "Compact");
+  const dialog = page.getByRole("dialog", { name: "Reload this page?" });
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(field).toHaveValue("BOX");
+  await expect(page.locator("html")).toHaveAttribute("data-density", "comfy");
+
+  await chooseLayout(page, "Compact");
+  const reloaded = page.waitForEvent("load");
+  await dialog.getByRole("button", { name: "Change layout" }).click();
+  await reloaded;
+  await expect(field).toHaveValue("");
+});
+
+test("the user menu works from the keyboard", async ({ page }) => {
+  await mockApp(page);
+  await page.goto("/");
+  const button = page.getByRole("button", { name: "User menu for MSBUK1" });
+  await button.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("menuitem", { name: "User profile" })).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(page.getByRole("menuitemradio", { name: "Comfy" })).toBeFocused();
+  await page.keyboard.press("End");
+  await expect(page.getByRole("menuitem", { name: "Sign out" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toBeHidden();
+  await expect(button).toBeFocused();
+});
+
+test("signing out from the user menu ends the session", async ({ page }) => {
+  await mockApp(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "User menu for MSBUK1" }).click();
+  const signedOut = page.waitForRequest("**/api/v1/auth/sign-out");
+  await page.route("**/api/v1/auth/session", (route) =>
+    route.fulfill({ status: 401, contentType: "application/json", body: "{}" }),
+  );
+  await page.getByRole("menuitem", { name: "Sign out" }).click();
+  await signedOut;
+  await expect(page).toHaveURL(/\/login$/);
 });
 
 test("UI-02 every theme keeps text readable", async ({ page }) => {
   await mockApp(page);
   await page.goto("/");
-  const dialog = await openDisplayDialog(page);
+  const themes = await openThemes(page);
   for (const option of THEMES) {
-    await dialog.getByRole("button", { name: option.label, exact: true }).click();
+    await themes.getByRole("button", { name: option.label, exact: true }).click();
     const weak = (await contrastOf(page, TEXT_PAIRS)).filter((item) => item.ratio < 4.5);
     expect(weak, option.label).toEqual([]);
   }
@@ -252,9 +317,8 @@ test("danger hover keeps readable text in every theme", async ({ page }) => {
   });
   const probe = page.locator("[data-theme-probe='danger']");
   for (const option of THEMES) {
-    const dialog = await openDisplayDialog(page);
-    await dialog.getByRole("button", { name: option.label, exact: true }).click();
-    await dialog.getByRole("button", { name: "Close display settings" }).click();
+    const themes = await openThemes(page);
+    await themes.getByRole("button", { name: option.label, exact: true }).click();
     await probe.hover();
     const colours = await probe.evaluate((node) => {
       const styles = getComputedStyle(node);

@@ -254,11 +254,7 @@ test("shell renders the frame, navigation and page furniture", async ({ page }) 
     await expect(page.getByRole("button", { name: "Open navigation" })).toBeVisible();
   }
 
-  if (width > 1180) {
-    await expect(page.getByRole("button", { name: /MSBUK1/i })).toBeVisible();
-  } else {
-    await expect(page.locator(".topbar-user")).toBeHidden();
-  }
+  await expect(page.getByRole("button", { name: "User menu for MSBUK1" })).toBeVisible();
 
   expect(errors).toEqual([]);
 });
@@ -604,10 +600,12 @@ test("display choice is kept in cookies and survives a reload", async ({ page })
   await expect(page.locator("html")).toHaveAttribute("data-theme", "standard");
   await expect(page.locator("html")).not.toHaveClass(/dark/);
 
-  await page.getByRole("button", { name: "Display settings" }).click();
-  await expect(page.getByRole("heading", { name: "Display" })).toBeVisible();
+  await page.getByRole("button", { name: /^User menu/ }).click();
+  await page.getByRole("menuitem", { name: "User profile" }).click();
   await page.getByRole("button", { name: "Dark, colour blind", exact: true }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Compact", exact: true }).click();
+  await page.getByRole("button", { name: /^User menu/ }).click();
+  await page.getByRole("menuitemradio", { name: "Compact" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-density", "compact");
   for (const cookie of ["theme=colour-blind", "theme-mode=dark", "density=compact"]) {
     await expect.poll(() => page.evaluate(() => document.cookie)).toContain(cookie);
   }
