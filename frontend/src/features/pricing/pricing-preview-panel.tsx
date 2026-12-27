@@ -89,7 +89,7 @@ export function PricingPreviewPanel({
   const productDisplay = selectedProduct
     ? productLabel(selectedProduct)
     : productId && productsQuery.isPending
-      ? "LOADING ..."
+      ? "Loading…"
       : "";
   const selectedCustomer = (customersQuery.data?.data ?? []).find(
     (row) => row.id === customerId,
@@ -97,7 +97,7 @@ export function PricingPreviewPanel({
   const customerDisplay = selectedCustomer
     ? customerLabel(selectedCustomer)
     : customerId && customersQuery.isPending
-      ? "LOADING ..."
+      ? "Loading…"
       : "";
   const selectedPriceList = (priceListsQuery.data?.data ?? []).find(
     (row) => row.id === headerPriceListId,
@@ -105,7 +105,7 @@ export function PricingPreviewPanel({
   const priceListDisplay = selectedPriceList
     ? selectedPriceList.name
     : headerPriceListId && priceListsQuery.isPending
-      ? "LOADING ..."
+      ? "Loading…"
       : "";
 
   const resolve = useMutation({
@@ -117,7 +117,7 @@ export function PricingPreviewPanel({
     onError: (error) => {
       setResult(null);
       setResolveError(
-        apiErrorMessage(error, "THE PRICE COULD NOT BE RESOLVED."),
+        apiErrorMessage(error, "The price could not be resolved."),
       );
     },
   });
@@ -169,25 +169,25 @@ export function PricingPreviewPanel({
     <section className="form-section" aria-labelledby="pricing-preview-title">
       <div className="form-section-head">
         <span className="ordinal">{ordinal}</span>
-        <h2 id="pricing-preview-title">PRICE PREVIEW</h2>
-        <span className="panel-meta">NOT SAVED</span>
+        <h2 id="pricing-preview-title">Price preview</h2>
+        <span className="panel-meta">Not saved</span>
       </div>
       <form onSubmit={onResolve} noValidate>
         <div className="panel-body">
           <p className="cell-sub">
-            RESOLVES ONE LINE THROUGH THE PRICING SERVICE: LINE OVERRIDE,
-            CUSTOMER PRICE, HEADER PRICE LIST, GROUP DEFAULT LIST, THEN
-            RETAIL PRICE.
+            Resolves one line through the pricing service: line override,
+            customer price, header price list, group default list, then
+            retail price.
           </p>
         </div>
         <div className="form-grid">
           <LookupField
             id="pricing-preview-product"
-            label="PRODUCT"
+            label="Product"
             required
             value={productDisplay}
-            placeholder="OPEN THE RECORD PICKER"
-            hint="FOREIGN KEYS ARE PICKED, NEVER TYPED."
+            placeholder="Open the record picker"
+            hint="Foreign keys are picked, never typed."
             error={fieldErrors.productId}
             onBrowse={() => setPicker("product")}
             onClear={
@@ -203,10 +203,10 @@ export function PricingPreviewPanel({
           />
           <LookupField
             id="pricing-preview-customer"
-            label="CUSTOMER"
+            label="Customer"
             value={customerDisplay}
-            placeholder="OPEN THE RECORD PICKER"
-            hint="OPTIONAL · LEAVE CLEAR FOR A RETAIL / GROUP PRICE CHECK."
+            placeholder="Open the record picker"
+            hint="Optional · Leave clear for a retail / group price check."
             onBrowse={() => setPicker("customer")}
             onClear={
               customerId
@@ -220,10 +220,10 @@ export function PricingPreviewPanel({
             testId="pricing-preview-customer-display"
           />
           <Field
-            label="QUANTITY"
+            label="Quantity"
             htmlFor="pricing-preview-quantity"
             required
-            hint="SALES UOM QTY"
+            hint="Sales UOM qty"
             error={fieldErrors.quantity}
           >
             <Input
@@ -237,10 +237,10 @@ export function PricingPreviewPanel({
           </Field>
           <LookupField
             id="pricing-preview-price-list"
-            label="HEADER PRICE LIST"
+            label="Header price list"
             value={priceListDisplay}
-            placeholder="OPEN THE RECORD PICKER"
-            hint="OPTIONAL · ORDER-HEADER OVERRIDE OF THE GROUP DEFAULT LIST."
+            placeholder="Open the record picker"
+            hint="Optional · Order-header override of the group default list."
             onBrowse={() => setPicker("priceList")}
             onClear={
               headerPriceListId
@@ -254,10 +254,10 @@ export function PricingPreviewPanel({
             testId="pricing-preview-price-list-display"
           />
           <Field
-            label="DOCUMENT DATE"
+            label="Document date"
             htmlFor="pricing-preview-document-date"
             required
-            hint="VALIDITY IS READ AGAINST THIS DATE, NOT TODAY."
+            hint="Validity is read against this date, not today."
             error={fieldErrors.documentDate}
           >
             <Input
@@ -269,9 +269,9 @@ export function PricingPreviewPanel({
             />
           </Field>
           <Field
-            label="MANUAL OVERRIDE"
+            label="Manual override"
             htmlFor="pricing-preview-override"
-            hint="A MANUAL LINE PRICE OR DISCOUNT WINS AND IS STICKY."
+            hint="A manual line price or discount wins and is sticky."
           >
             <label
               className="check-control"
@@ -284,15 +284,15 @@ export function PricingPreviewPanel({
                 data-testid="pricing-preview-override-toggle"
                 onChange={(event) => setUseOverride(event.target.checked)}
               />
-              <span>{useOverride ? "ON" : "OFF"}</span>
+              <span>{useOverride ? "On" : "Off"}</span>
             </label>
           </Field>
           {useOverride ? (
             <>
               <Field
-                label="OVERRIDE PRICE"
+                label="Override price"
                 htmlFor="pricing-preview-override-price"
-                hint="DECIMAL STRING · 0 OR MORE · BLANK USES THE RESOLVED PRICE"
+                hint="Decimal string · 0 or more · Blank uses the resolved price"
                 error={fieldErrors.overridePrice}
               >
                 <Input
@@ -305,12 +305,12 @@ export function PricingPreviewPanel({
                 />
               </Field>
               <Field
-                label="OVERRIDE DISCOUNT %"
+                label="Override discount %"
                 htmlFor="pricing-preview-override-discount"
                 hint={
                   overrideDiscountPct.trim()
-                    ? `${overrideDiscountPct.trim()}% · BETWEEN 0 AND 100`
-                    : "BETWEEN 0 AND 100 · BLANK APPLIES NO OVERRIDE DISCOUNT"
+                    ? `${overrideDiscountPct.trim()}% · Between 0 and 100`
+                    : "Between 0 and 100 · Blank applies no override discount"
                 }
                 error={fieldErrors.overrideDiscountPct}
               >
@@ -335,48 +335,48 @@ export function PricingPreviewPanel({
               type="submit"
               disabled={resolve.isPending}
             >
-              {resolve.isPending ? "[ RESOLVING ... ]" : "[ RESOLVE ]"}
+              {resolve.isPending ? "Resolving…" : "Resolve"}
             </Button>
           </div>
           {resolveError ? (
             <div className="error-state" role="alert">
-              [!] {resolveError}
+              {resolveError}
             </div>
           ) : null}
           {result ? (
             <div data-testid="pricing-preview-result">
               <dl>
                 <div className="kv">
-                  <dt>SOURCE</dt>
+                  <dt>Source</dt>
                   <dd data-testid="pricing-preview-source">
                     {pricingSourceLabel(result.source)}
                   </dd>
                 </div>
                 {result.price_list_name ? (
                   <div className="kv">
-                    <dt>PRICE LIST</dt>
+                    <dt>Price list</dt>
                     <dd data-testid="pricing-preview-list-name">
                       {result.price_list_name}
                     </dd>
                   </div>
                 ) : null}
                 <div className="kv">
-                  <dt>UNIT PRICE</dt>
+                  <dt>Unit price</dt>
                   <dd>{formatMoneyGBP(result.unit_price)}</dd>
                 </div>
                 <div className="kv">
-                  <dt>DISCOUNT</dt>
+                  <dt>Discount</dt>
                   <dd>{`${result.discount_pct}%`}</dd>
                 </div>
                 <div className="kv">
-                  <dt>LINE TOTAL</dt>
+                  <dt>Line total</dt>
                   <dd data-testid="pricing-preview-line-total">
                     {formatMoneyGBP(result.line_total)}
                   </dd>
                 </div>
                 {result.matched_min_qty ? (
                   <div className="kv">
-                    <dt>MATCHED BREAK (MIN QTY)</dt>
+                    <dt>Matched break (min qty)</dt>
                     <dd data-testid="pricing-preview-matched-break">
                       {result.matched_min_qty}
                     </dd>
@@ -385,9 +385,9 @@ export function PricingPreviewPanel({
               </dl>
               {result.price_list_name ? (
                 <p className="cell-sub" data-testid="pricing-preview-resolved-list">
-                  PRICE LIST · {result.price_list_name}
+                  Price list · {result.price_list_name}
                   {result.matched_min_qty
-                    ? ` · BREAK MIN QTY ${result.matched_min_qty}`
+                    ? ` · Break min qty ${result.matched_min_qty}`
                     : ""}
                 </p>
               ) : null}
@@ -398,9 +398,9 @@ export function PricingPreviewPanel({
 
       <EntityPicker
         open={picker === "product"}
-        title="SELECT PRODUCT"
+        title="Select product"
         searchLabel="Search products"
-        searchPlaceholder="SEARCH SKU OR DESCRIPTION"
+        searchPlaceholder="Search SKU or description"
         caption="Products that can be priced."
         records={products}
         getKey={(row) => row.id}
@@ -409,7 +409,7 @@ export function PricingPreviewPanel({
         loading={productsQuery.isPending}
         error={
           productsQuery.isError
-            ? "THE PRODUCT CATALOGUE COULD NOT BE LOADED."
+            ? "The product catalogue could not be loaded."
             : undefined
         }
         addedKeys={productId ? [productId] : []}
@@ -422,9 +422,9 @@ export function PricingPreviewPanel({
       />
       <EntityPicker
         open={picker === "customer"}
-        title="SELECT CUSTOMER"
+        title="Select customer"
         searchLabel="Search customers"
-        searchPlaceholder="SEARCH CODE OR NAME"
+        searchPlaceholder="Search code or name"
         caption="Customers with negotiated prices."
         records={customersQuery.data?.data ?? []}
         getKey={(row) => row.id}
@@ -433,7 +433,7 @@ export function PricingPreviewPanel({
         loading={customersQuery.isPending}
         error={
           customersQuery.isError
-            ? "THE CUSTOMER CATALOGUE COULD NOT BE LOADED."
+            ? "The customer catalogue could not be loaded."
             : undefined
         }
         addedKeys={customerId ? [customerId] : []}
@@ -446,9 +446,9 @@ export function PricingPreviewPanel({
       />
       <EntityPicker
         open={picker === "priceList"}
-        title="SELECT HEADER PRICE LIST"
+        title="Select header price list"
         searchLabel="Search price lists"
-        searchPlaceholder="SEARCH NAME"
+        searchPlaceholder="Search name"
         caption="Price lists that can headline an order."
         records={priceListsQuery.data?.data ?? []}
         getKey={(row) => row.id}
@@ -457,7 +457,7 @@ export function PricingPreviewPanel({
         loading={priceListsQuery.isPending}
         error={
           priceListsQuery.isError
-            ? "THE PRICE LIST CATALOGUE COULD NOT BE LOADED."
+            ? "The price list catalogue could not be loaded."
             : undefined
         }
         addedKeys={headerPriceListId ? [headerPriceListId] : []}

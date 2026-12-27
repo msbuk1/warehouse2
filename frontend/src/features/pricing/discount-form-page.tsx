@@ -138,21 +138,21 @@ export function DiscountFormPage({
   const productDisplay = selectedProduct
     ? productLabel(selectedProduct)
     : productDisplayValue ||
-      (productId && productsQuery.isPending ? "LOADING ..." : "");
+      (productId && productsQuery.isPending ? "Loading…" : "");
   const selectedType = (typesQuery.data?.data ?? []).find(
     (row) => row.id === productTypeId,
   );
   const productTypeDisplay = selectedType
     ? productTypeLabel(selectedType)
     : productTypeDisplayValue ||
-      (productTypeId && typesQuery.isPending ? "LOADING ..." : "");
+      (productTypeId && typesQuery.isPending ? "Loading…" : "");
   const selectedCategory = (categoriesQuery.data?.data ?? []).find(
     (row) => row.id === categoryId,
   );
   const categoryDisplay = selectedCategory
     ? categoryLabel(selectedCategory)
     : categoryDisplayValue ||
-      (categoryId && categoriesQuery.isPending ? "LOADING ..." : "");
+      (categoryId && categoriesQuery.isPending ? "Loading…" : "");
 
   useEffect(() => {
     if (!record) {
@@ -184,7 +184,7 @@ export function DiscountFormPage({
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["pricing", "discounts"] });
       void queryClient.invalidateQueries({ queryKey: ["pricing", "discount"] });
-      showToast(editing ? "DISCOUNT UPDATED." : "DISCOUNT CREATED.");
+      showToast(editing ? "Discount updated." : "Discount created.");
       void navigate({ to: "/sales/discounts" });
     },
     onError: (error) => {
@@ -192,31 +192,31 @@ export function DiscountFormPage({
         setConflictError(
           apiErrorMessage(
             error,
-            "THE DISCOUNT CHANGED SINCE THIS FORM WAS LOADED.",
+            "The discount changed since this form was loaded.",
           ),
         );
         return;
       }
-      setFormError(apiErrorMessage(error, "THE DISCOUNT COULD NOT BE SAVED."));
+      setFormError(apiErrorMessage(error, "The discount could not be saved."));
     },
   });
 
   const deactivate = useMutation({
     mutationFn: () => {
       if (!discountId) {
-        throw new Error("NO DISCOUNT SELECTED.");
+        throw new Error("No discount selected.");
       }
       return deactivateDiscount(discountId);
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["pricing", "discounts"] });
-      showToast("DISCOUNT DEACTIVATED. ORDER LINES KEEP THEIR DISCOUNTS.");
+      showToast("Discount deactivated. Order lines keep their discounts.");
       setDeactivateOpen(false);
       void navigate({ to: "/sales/discounts" });
     },
     onError: (error) => {
       setDeactivateError(
-        apiErrorMessage(error, "THE DISCOUNT COULD NOT BE DEACTIVATED."),
+        apiErrorMessage(error, "The discount could not be deactivated."),
       );
     },
   });
@@ -267,27 +267,27 @@ export function DiscountFormPage({
   };
 
   const title = editing
-    ? (record ? `${scopeLabel(record.scope_type)} DISCOUNT` : "EDIT DISCOUNT")
-    : "NEW DISCOUNT";
+    ? (record ? `${scopeLabel(record.scope_type)} discount` : "Edit discount")
+    : "New discount";
   const subtitle = editing
-    ? `${record ? discountTargetLabel(record) : "DISCOUNT"} · ${record?.discount_pct ?? "—"}%`
-    : "CREATE A PERCENTAGE DISCOUNT FOR A PRODUCT, TYPE OR CATEGORY";
+    ? `${record ? discountTargetLabel(record) : "Discount"} · ${record?.discount_pct ?? "—"}%`
+    : "Create a percentage discount for a product, type or category";
 
   if (editing && discountQuery.isPending) {
     return (
       <>
         <PageHeader
-          title="EDIT DISCOUNT"
-          subtitle="LOADING DISCOUNT RECORD"
+          title="Edit discount"
+          subtitle="Loading discount record"
           breadcrumbs={[
-            { label: "SALES" },
-            { label: "DISCOUNTS", to: "/sales/discounts" },
-            { label: "EDIT" },
+            { label: "Sales" },
+            { label: "Discounts", to: "/sales/discounts" },
+            { label: "Edit" },
           ]}
         />
         <div className="empty-state">
-          <strong>LOADING DISCOUNT</strong>
-          READING THE DISCOUNT MASTER.
+          <strong>Loading discount</strong>
+          Reading the discount master.
         </div>
       </>
     );
@@ -297,25 +297,24 @@ export function DiscountFormPage({
     return (
       <>
         <PageHeader
-          title="EDIT DISCOUNT"
-          subtitle="THE DISCOUNT COULD NOT BE LOADED"
+          title="Edit discount"
+          subtitle="The discount could not be loaded"
           breadcrumbs={[
-            { label: "SALES" },
-            { label: "DISCOUNTS", to: "/sales/discounts" },
-            { label: "EDIT" },
+            { label: "Sales" },
+            { label: "Discounts", to: "/sales/discounts" },
+            { label: "Edit" },
           ]}
         />
         <Panel aria-labelledby="discount-load-error">
-          <PanelHead title="DISCOUNT" id="discount-load-error" meta="[ ! ]" />
+          <PanelHead title="Discount" id="discount-load-error" meta="!" />
           <PanelBody>
             <div className="error-state" role="alert">
-              [!]{" "}
-              {apiErrorMessage(discountQuery.error, "THE DISCOUNT COULD NOT BE LOADED.")}
+              {apiErrorMessage(discountQuery.error, "The discount could not be loaded.")}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void discountQuery.refetch()}>[ RETRY ]</Button>
+              <Button onClick={() => void discountQuery.refetch()}>Retry</Button>
               <Link className="btn" to="/sales/discounts">
-                [ BACK TO DISCOUNTS ]
+                Back to discounts
               </Link>
             </div>
           </PanelBody>
@@ -330,15 +329,15 @@ export function DiscountFormPage({
         title={title}
         subtitle={subtitle}
         breadcrumbs={[
-          { label: "SALES" },
-          { label: "DISCOUNTS", to: "/sales/discounts" },
+          { label: "Sales" },
+          { label: "Discounts", to: "/sales/discounts" },
           { label: title },
         ]}
         unsaved={isDirty}
         actions={
           <>
             <Link className="btn" to="/sales/discounts">
-              [ CANCEL ]
+              Cancel
             </Link>
             {canEdit ? (
               <Button
@@ -347,11 +346,11 @@ export function DiscountFormPage({
                 form="discount-form"
                 disabled={save.isPending}
               >
-                {save.isPending ? "[ SAVING ... ]" : "[ SAVE ]"}
+                {save.isPending ? "Saving…" : "Save"}
               </Button>
             ) : (
               <span className="cell-sub" data-testid="discount-read-only">
-                READ ONLY · sales:pricing:edit REQUIRED
+                Read only · sales:pricing:edit required
               </span>
             )}
           </>
@@ -362,7 +361,7 @@ export function DiscountFormPage({
           <div>
             {formError ? (
               <div className="error-state" role="alert">
-                [!] {formError}
+                {formError}
               </div>
             ) : null}
             {conflictError ? (
@@ -371,10 +370,10 @@ export function DiscountFormPage({
                 role="alert"
                 data-testid="discount-conflict"
               >
-                [!] {conflictError}
+                {conflictError}
                 <div className="form-actions">
                   <Button onClick={() => void reloadRecord()}>
-                    [ RELOAD RECORD ]
+                    Reload record
                   </Button>
                 </div>
               </div>
@@ -383,15 +382,15 @@ export function DiscountFormPage({
             <section className="form-section" aria-labelledby="discount-scope">
               <div className="form-section-head">
                 <span className="ordinal">01</span>
-                <h2 id="discount-scope">SCOPE</h2>
-                <span className="panel-meta">HIGHEST DISCOUNT WINS · NO STACKING</span>
+                <h2 id="discount-scope">Scope</h2>
+                <span className="panel-meta">Highest discount wins · No stacking</span>
               </div>
               <div className="form-grid">
                 <Field
-                  label="SCOPE"
+                  label="Scope"
                   htmlFor="discount-scope-type"
                   required
-                  hint="SWITCHING SCOPE CLEARS THE PREVIOUS TARGET"
+                  hint="Switching scope clears the previous target"
                   error={errors.scopeType?.message}
                 >
                   <Select
@@ -403,19 +402,19 @@ export function DiscountFormPage({
                       changeScope(event.target.value as DiscountScopeType)
                     }
                   >
-                    <option value="PRODUCT">PRODUCT</option>
-                    <option value="TYPE">TYPE</option>
-                    <option value="CATEGORY">CATEGORY</option>
+                    <option value="PRODUCT">Product</option>
+                    <option value="TYPE">Type</option>
+                    <option value="CATEGORY">Category</option>
                   </Select>
                 </Field>
                 {scopeType === "PRODUCT" ? (
                   <LookupField
                     id="discount-product"
-                    label="PRODUCT"
+                    label="Product"
                     required
                     value={productDisplay}
-                    placeholder="OPEN THE RECORD PICKER"
-                    hint="FOREIGN KEYS ARE PICKED, NEVER TYPED."
+                    placeholder="Open the record picker"
+                    hint="Foreign keys are picked, never typed."
                     error={errors.productId?.message}
                     disabled={!canEdit}
                     onBrowse={() => setPickerOpen(true)}
@@ -426,11 +425,11 @@ export function DiscountFormPage({
                 ) : scopeType === "TYPE" ? (
                   <LookupField
                     id="discount-product-type"
-                    label="PRODUCT TYPE"
+                    label="Product type"
                     required
                     value={productTypeDisplay}
-                    placeholder="OPEN THE RECORD PICKER"
-                    hint="APPLIES TO EVERY PRODUCT OF THIS TYPE."
+                    placeholder="Open the record picker"
+                    hint="Applies to every product of this type."
                     error={errors.productTypeId?.message}
                     disabled={!canEdit}
                     onBrowse={() => setPickerOpen(true)}
@@ -441,11 +440,11 @@ export function DiscountFormPage({
                 ) : (
                   <LookupField
                     id="discount-category"
-                    label="CATEGORY"
+                    label="Category"
                     required
                     value={categoryDisplay}
-                    placeholder="OPEN THE RECORD PICKER"
-                    hint="APPLIES TO EVERY PRODUCT IN THIS CATEGORY."
+                    placeholder="Open the record picker"
+                    hint="Applies to every product in this category."
                     error={errors.categoryId?.message}
                     disabled={!canEdit}
                     onBrowse={() => setPickerOpen(true)}
@@ -455,9 +454,9 @@ export function DiscountFormPage({
                   />
                 )}
                 <Field
-                  label="ACTIVE"
+                  label="Active"
                   htmlFor="discount-active"
-                  hint="INACTIVE DISCOUNTS NEVER APPLY"
+                  hint="Inactive discounts never apply"
                 >
                   <label className="check-control" htmlFor="discount-active">
                     <input
@@ -466,7 +465,7 @@ export function DiscountFormPage({
                       disabled={!canEdit}
                       {...register("isActive")}
                     />
-                    <span>{isActive ? "ON" : "OFF"}</span>
+                    <span>{isActive ? "On" : "Off"}</span>
                   </label>
                 </Field>
               </div>
@@ -475,18 +474,18 @@ export function DiscountFormPage({
             <section className="form-section" aria-labelledby="discount-terms">
               <div className="form-section-head">
                 <span className="ordinal">02</span>
-                <h2 id="discount-terms">TERMS</h2>
-                <span className="panel-meta">PERCENTAGE · VALIDITY</span>
+                <h2 id="discount-terms">Terms</h2>
+                <span className="panel-meta">Percentage · Validity</span>
               </div>
               <div className="form-grid">
                 <Field
-                  label="DISCOUNT %"
+                  label="Discount %"
                   htmlFor="discount-pct"
                   required
                   hint={
                     discountPct.trim()
-                      ? `${discountPct.trim()}% · BETWEEN 0 AND 100`
-                      : "DECIMAL STRING · BETWEEN 0 AND 100"
+                      ? `${discountPct.trim()}% · Between 0 and 100`
+                      : "Decimal string · Between 0 and 100"
                   }
                   error={errors.discountPct?.message}
                 >
@@ -499,9 +498,9 @@ export function DiscountFormPage({
                   />
                 </Field>
                 <Field
-                  label="VALID FROM"
+                  label="Valid from"
                   htmlFor="discount-valid-from"
-                  hint="LEAVE BLANK FOR NO START BOUND"
+                  hint="Leave blank for no start bound"
                   error={errors.validFrom?.message}
                 >
                   <Input
@@ -512,9 +511,9 @@ export function DiscountFormPage({
                   />
                 </Field>
                 <Field
-                  label="VALID TO"
+                  label="Valid to"
                   htmlFor="discount-valid-to"
-                  hint="LEAVE BLANK FOR NO END BOUND"
+                  hint="Leave blank for no end bound"
                   error={errors.validTo?.message}
                 >
                   <Input
@@ -530,20 +529,20 @@ export function DiscountFormPage({
 
           <aside className="rail" aria-label="Discount record rail">
             <Panel aria-labelledby="discount-status-title">
-              <PanelHead title="STATUS" id="discount-status-title" meta="PRICING" />
+              <PanelHead title="Status" id="discount-status-title" meta="Pricing" />
               <PanelBody>
                 <p className="rail-status">
                   <StatusPill tone={isActive ? "default" : "muted"}>
-                    {isActive ? "ACTIVE" : "INACTIVE"}
+                    {isActive ? "Active" : "Inactive"}
                   </StatusPill>
                 </p>
                 <dl>
                   <div className="kv">
-                    <dt>SCOPE</dt>
+                    <dt>Scope</dt>
                     <dd>{scopeLabel(scopeType)}</dd>
                   </div>
                   <div className="kv">
-                    <dt>TARGET</dt>
+                    <dt>Target</dt>
                     <dd>
                       {record
                         ? discountTargetLabel(record)
@@ -555,7 +554,7 @@ export function DiscountFormPage({
                     </dd>
                   </div>
                   <div className="kv">
-                    <dt>DISCOUNT</dt>
+                    <dt>Discount</dt>
                     <dd>{record ? `${record.discount_pct}%` : "—"}</dd>
                   </div>
                 </dl>
@@ -564,11 +563,11 @@ export function DiscountFormPage({
 
             {editing && canEdit && record?.is_active ? (
               <Panel aria-labelledby="discount-danger-title">
-                <PanelHead title="DANGER ZONE" id="discount-danger-title" meta="AUDITED" />
+                <PanelHead title="Danger zone" id="discount-danger-title" meta="Audited" />
                 <div className="danger-zone">
                   <p>
-                    DEACTIVATION STOPS THIS DISCOUNT APPLYING TO NEW LINES.
-                    ORDER LINES KEEP THEIR DISCOUNTS.
+                    Deactivation stops this discount applying to new lines.
+                    Order lines keep their discounts.
                   </p>
                   <Button
                     variant="danger"
@@ -578,7 +577,7 @@ export function DiscountFormPage({
                       setDeactivateOpen(true);
                     }}
                   >
-                    [ DEACTIVATE ]
+                    Deactivate
                   </Button>
                 </div>
               </Panel>
@@ -590,9 +589,9 @@ export function DiscountFormPage({
       {scopeType === "PRODUCT" ? (
         <EntityPicker
           open={pickerOpen}
-          title="SELECT PRODUCT"
+          title="Select product"
           searchLabel="Search products"
-          searchPlaceholder="SEARCH SKU OR DESCRIPTION"
+          searchPlaceholder="Search SKU or description"
           caption="Products that can carry this discount."
           records={productsQuery.data?.data ?? []}
           getKey={(row) => row.id}
@@ -601,7 +600,7 @@ export function DiscountFormPage({
           loading={productsQuery.isPending}
           error={
             productsQuery.isError
-              ? "THE PRODUCT CATALOGUE COULD NOT BE LOADED."
+              ? "The product catalogue could not be loaded."
               : undefined
           }
           addedKeys={productId ? [productId] : []}
@@ -620,9 +619,9 @@ export function DiscountFormPage({
       ) : scopeType === "TYPE" ? (
         <EntityPicker
           open={pickerOpen}
-          title="SELECT PRODUCT TYPE"
+          title="Select product type"
           searchLabel="Search product types"
-          searchPlaceholder="SEARCH CODE OR NAME"
+          searchPlaceholder="Search code or name"
           caption="Product types that can carry this discount."
           records={typesQuery.data?.data ?? []}
           getKey={(row) => row.id}
@@ -631,7 +630,7 @@ export function DiscountFormPage({
           loading={typesQuery.isPending}
           error={
             typesQuery.isError
-              ? "THE PRODUCT TYPE CATALOGUE COULD NOT BE LOADED."
+              ? "The product type catalogue could not be loaded."
               : undefined
           }
           addedKeys={productTypeId ? [productTypeId] : []}
@@ -650,9 +649,9 @@ export function DiscountFormPage({
       ) : (
         <EntityPicker
           open={pickerOpen}
-          title="SELECT PRODUCT CATEGORY"
+          title="Select product category"
           searchLabel="Search product categories"
-          searchPlaceholder="SEARCH CODE, NAME OR DESCRIPTION"
+          searchPlaceholder="Search code, name or description"
           caption="Product categories that can carry this discount."
           records={categoriesQuery.data?.data ?? []}
           getKey={(row) => row.id}
@@ -663,7 +662,7 @@ export function DiscountFormPage({
           loading={categoriesQuery.isPending}
           error={
             categoriesQuery.isError
-              ? "THE CATEGORY CATALOGUE COULD NOT BE LOADED."
+              ? "The category catalogue could not be loaded."
               : undefined
           }
           addedKeys={categoryId ? [categoryId] : []}
@@ -683,13 +682,13 @@ export function DiscountFormPage({
 
       <ConfirmDialog
         open={deactivateOpen}
-        title="DEACTIVATE DISCOUNT"
+        title="Deactivate discount"
         description={
           record
-            ? `${scopeLabel(record.scope_type)} · ${discountTargetLabel(record)} · ${record.discount_pct}%. ORDER LINES KEEP THEIR DISCOUNTS.`
+            ? `${scopeLabel(record.scope_type)} · ${discountTargetLabel(record)} · ${record.discount_pct}%. Order lines keep their discounts.`
             : undefined
         }
-        confirmLabel="[ DEACTIVATE ]"
+        confirmLabel="Deactivate"
         busy={deactivate.isPending}
         error={deactivateError}
         onConfirm={() => deactivate.mutate()}

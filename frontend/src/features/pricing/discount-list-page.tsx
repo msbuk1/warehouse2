@@ -60,13 +60,13 @@ export function DiscountListPage({ canEdit }: DiscountListPageProps) {
         queryKey: ["pricing", "discounts"],
       });
       void queryClient.invalidateQueries({ queryKey: ["pricing", "discount"] });
-      showToast("DISCOUNT DEACTIVATED. ORDER LINES KEEP THEIR DISCOUNTS.");
+      showToast("Discount deactivated. Order lines keep their discounts.");
       setPendingDeactivate(null);
       setDeactivateError(null);
     },
     onError: (error) => {
       setDeactivateError(
-        apiErrorMessage(error, "THE DISCOUNT COULD NOT BE DEACTIVATED."),
+        apiErrorMessage(error, "The discount could not be deactivated."),
       );
     },
   });
@@ -74,12 +74,12 @@ export function DiscountListPage({ canEdit }: DiscountListPageProps) {
   const columns: DataTableColumn<DiscountOut>[] = [
     {
       key: "scope",
-      header: "SCOPE",
+      header: "Scope",
       render: (row) => scopeLabel(row.scope_type),
     },
     {
       key: "target",
-      header: "TARGET",
+      header: "Target",
       render: (row) => (
         <Link
           className="row-link"
@@ -92,27 +92,27 @@ export function DiscountListPage({ canEdit }: DiscountListPageProps) {
     },
     {
       key: "discountPct",
-      header: "DISCOUNT %",
+      header: "Discount %",
       numeric: true,
       render: (row) => `${row.discount_pct}%`,
     },
     {
       key: "validity",
-      header: "VALIDITY",
+      header: "Validity",
       render: (row) => validityLabel(row.valid_from, row.valid_to),
     },
     {
       key: "active",
-      header: "STATUS",
+      header: "Status",
       render: (row) => (
         <StatusPill tone={row.is_active ? "default" : "muted"}>
-          {row.is_active ? "ACTIVE" : "INACTIVE"}
+          {row.is_active ? "Active" : "Inactive"}
         </StatusPill>
       ),
     },
     {
       key: "actions",
-      header: "ACTION",
+      header: "Action",
       render: (row) => (
         <span className="row-actions">
           <Link
@@ -120,7 +120,7 @@ export function DiscountListPage({ canEdit }: DiscountListPageProps) {
             to="/sales/discounts/$discountId"
             params={{ discountId: row.id }}
           >
-            {canEdit ? "[ EDIT ]" : "[ VIEW ]"}
+            {canEdit ? "Edit" : "View"}
           </Link>
           {canEdit && row.is_active ? (
             <button
@@ -131,7 +131,7 @@ export function DiscountListPage({ canEdit }: DiscountListPageProps) {
                 setPendingDeactivate(row);
               }}
             >
-              [ DEACTIVATE ]
+              Deactivate
             </button>
           ) : null}
         </span>
@@ -144,26 +144,26 @@ export function DiscountListPage({ canEdit }: DiscountListPageProps) {
   return (
     <>
       <PageHeader
-        title="DISCOUNTS"
-        subtitle="PERCENTAGE DISCOUNTS · PRODUCT / TYPE / CATEGORY"
-        breadcrumbs={[{ label: "SALES" }, { label: "DISCOUNTS" }]}
+        title="Discounts"
+        subtitle="Percentage discounts · Product / type / category"
+        breadcrumbs={[{ label: "Sales" }, { label: "Discounts" }]}
         actions={
           canEdit ? (
             <Link className="btn btn-primary" to="/sales/discounts/new">
-              [ NEW DISCOUNT ]
+              New discount
             </Link>
           ) : (
             <span className="cell-sub" data-testid="discount-list-read-only">
-              READ ONLY · sales:pricing:edit REQUIRED
+              Read only · sales:pricing:edit required
             </span>
           )
         }
       />
       <Panel aria-labelledby="discounts-title">
         <PanelHead
-          title="DISCOUNT MASTER"
+          title="Discount master"
           id="discounts-title"
-          meta={query.data ? `${query.data.pagination.total} RECORDS` : "LOADING"}
+          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
         />
         <form
           className="filter-bar"
@@ -183,17 +183,17 @@ export function DiscountListPage({ canEdit }: DiscountListPageProps) {
           }}
         >
           <div className="filter-field filter-search">
-            <label htmlFor="discount-search">SEARCH</label>
+            <label htmlFor="discount-search">Search</label>
             <Input
               id="discount-search"
               type="search"
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
-              placeholder="SEARCH TARGET OR SCOPE"
+              placeholder="Search target or scope"
             />
           </div>
           <div className="filter-field">
-            <label htmlFor="discount-status">STATUS</label>
+            <label htmlFor="discount-status">Status</label>
             <Select
               id="discount-status"
               value={statusInput}
@@ -203,13 +203,13 @@ export function DiscountListPage({ canEdit }: DiscountListPageProps) {
                 )
               }
             >
-              <option value="all">ALL</option>
-              <option value="active">ACTIVE</option>
-              <option value="inactive">INACTIVE</option>
+              <option value="all">All</option>
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
             </Select>
           </div>
           <div className="filter-actions">
-            <Button type="submit">[ APPLY ]</Button>
+            <Button type="submit">Apply</Button>
             <Button
               onClick={() => {
                 setSearchInput("");
@@ -218,26 +218,25 @@ export function DiscountListPage({ canEdit }: DiscountListPageProps) {
                 setPage(1);
               }}
             >
-              [ RESET ]
+              Reset
             </Button>
           </div>
         </form>
         {query.isPending ? (
           <div className="empty-state">
-            <strong>LOADING DISCOUNTS</strong>
-            READING THE DISCOUNT MASTER.
+            <strong>Loading discounts</strong>
+            Reading the discount master.
           </div>
         ) : query.isError ? (
           <div className="panel-body">
             <div className="error-state" role="alert">
-              [!]{" "}
-              {apiErrorMessage(query.error, "THE DISCOUNT LIST COULD NOT BE LOADED.")}
+              {apiErrorMessage(query.error, "The discount list could not be loaded.")}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>[ RETRY ]</Button>
+              <Button onClick={() => void query.refetch()}>Retry</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  [ SIGN IN ]
+                  Sign in
                 </Link>
               ) : null}
             </div>
@@ -248,11 +247,11 @@ export function DiscountListPage({ canEdit }: DiscountListPageProps) {
             rows={query.data.data}
             getRowKey={(row) => row.id}
             caption="Discounts with scope, target, percentage, validity and active status."
-            emptyTitle={filterActive ? "NO MATCHING DISCOUNTS" : "NO DISCOUNTS"}
+            emptyTitle={filterActive ? "No matching discounts" : "No discounts"}
             emptyMessage={
               filterActive
-                ? "NO MATCHES FOR THE CURRENT FILTERS."
-                : "NO DISCOUNTS HAVE BEEN CREATED YET."
+                ? "No matches for the current filters."
+                : "No discounts have been created yet."
             }
           />
         )}
@@ -263,20 +262,20 @@ export function DiscountListPage({ canEdit }: DiscountListPageProps) {
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="DISCOUNTS"
+              unit="Discounts"
             />
           </PanelFoot>
         ) : null}
       </Panel>
       <ConfirmDialog
         open={pendingDeactivate !== null}
-        title="DEACTIVATE DISCOUNT"
+        title="Deactivate discount"
         description={
           pendingDeactivate
-            ? `${scopeLabel(pendingDeactivate.scope_type)} · ${discountTargetLabel(pendingDeactivate)} · ${pendingDeactivate.discount_pct}%. ORDER LINES KEEP THEIR DISCOUNTS.`
+            ? `${scopeLabel(pendingDeactivate.scope_type)} · ${discountTargetLabel(pendingDeactivate)} · ${pendingDeactivate.discount_pct}%. Order lines keep their discounts.`
             : undefined
         }
-        confirmLabel="[ DEACTIVATE ]"
+        confirmLabel="Deactivate"
         busy={deactivate.isPending}
         error={deactivateError}
         onConfirm={() => {

@@ -62,13 +62,13 @@ export function CustomerPriceListPage({ canEdit }: CustomerPriceListPageProps) {
     mutationFn: (row: PriceListOut) => deactivatePriceList(row.id),
     onSuccess: () => {
       invalidatePriceListQueries(queryClient);
-      showToast("CUSTOMER PRICES DEACTIVATED. ORDER LINES KEEP THEIR PRICES.");
+      showToast("Customer prices deactivated. Order lines keep their prices.");
       setPendingDeactivate(null);
       setDeactivateError(null);
     },
     onError: (error) => {
       setDeactivateError(
-        apiErrorMessage(error, "THE CUSTOMER PRICES COULD NOT BE DEACTIVATED."),
+        apiErrorMessage(error, "The customer prices could not be deactivated."),
       );
     },
   });
@@ -76,7 +76,7 @@ export function CustomerPriceListPage({ canEdit }: CustomerPriceListPageProps) {
   const columns: DataTableColumn<PriceListOut>[] = [
     {
       key: "customer",
-      header: "CUSTOMER",
+      header: "Customer",
       render: (row) => (
         <Link
           className="row-link"
@@ -89,29 +89,29 @@ export function CustomerPriceListPage({ canEdit }: CustomerPriceListPageProps) {
     },
     {
       key: "name",
-      header: "STRUCTURE",
+      header: "Structure",
       render: (row) => row.name,
     },
     {
       key: "status",
-      header: "STATUS",
+      header: "Status",
       render: (row) => (
         <StatusPill tone={row.is_active ? "default" : "muted"}>
-          {row.is_active ? "ACTIVE" : "INACTIVE"}
+          {row.is_active ? "Active" : "Inactive"}
         </StatusPill>
       ),
     },
     {
       key: "ranges",
-      header: "RANGES / PERIODS",
+      header: "Ranges / periods",
       render: (row) => (
         <div className="price-list-period-list">
           <span className="price-list-period-count">
-            {priceListRangeCount(row)} RANGE
-            {priceListRangeCount(row) === 1 ? "" : "S"}
+            {priceListRangeCount(row)} range
+            {priceListRangeCount(row) === 1 ? "" : "s"}
           </span>
           {row.ranges.length === 0 ? (
-            <span className="price-list-period">NO EFFECTIVE RANGES</span>
+            <span className="price-list-period">No effective ranges</span>
           ) : (
             row.ranges.map((range, index) => (
               <span
@@ -127,13 +127,13 @@ export function CustomerPriceListPage({ canEdit }: CustomerPriceListPageProps) {
     },
     {
       key: "products",
-      header: "PRODUCTS",
+      header: "Products",
       numeric: true,
       render: (row) => priceListProductCount(row),
     },
     {
       key: "actions",
-      header: "ACTION",
+      header: "Action",
       render: (row) => (
         <span className="row-actions">
           <Link
@@ -141,7 +141,7 @@ export function CustomerPriceListPage({ canEdit }: CustomerPriceListPageProps) {
             to="/sales/customer-prices/$customerPriceId"
             params={{ customerPriceId: row.id }}
           >
-            {canEdit ? "[ EDIT ]" : "[ VIEW ]"}
+            {canEdit ? "Edit" : "View"}
           </Link>
           {canEdit && row.is_active ? (
             <button
@@ -152,7 +152,7 @@ export function CustomerPriceListPage({ canEdit }: CustomerPriceListPageProps) {
                 setPendingDeactivate(row);
               }}
             >
-              [ DEACTIVATE ]
+              Deactivate
             </button>
           ) : null}
         </span>
@@ -165,30 +165,30 @@ export function CustomerPriceListPage({ canEdit }: CustomerPriceListPageProps) {
   return (
     <>
       <PageHeader
-        title="CUSTOMER PRICES"
-        subtitle="CUSTOMER PRICE STRUCTURES · EFFECTIVE RANGES · BULK MAINTENANCE"
-        breadcrumbs={[{ label: "SALES" }, { label: "CUSTOMER PRICES" }]}
+        title="Customer prices"
+        subtitle="Customer price structures · Effective ranges · Bulk maintenance"
+        breadcrumbs={[{ label: "Sales" }, { label: "Customer prices" }]}
         actions={
           canEdit ? (
             <Link className="btn btn-primary" to="/sales/customer-prices/new">
-              [ NEW CUSTOMER PRICES ]
+              New customer prices
             </Link>
           ) : (
             <span
               className="cell-sub"
               data-testid="customer-price-list-read-only"
             >
-              READ ONLY · sales:pricing:edit REQUIRED
+              Read only · sales:pricing:edit required
             </span>
           )
         }
       />
       <Panel aria-labelledby="customer-prices-title">
         <PanelHead
-          title="CUSTOMER PRICE MASTER"
+          title="Customer price master"
           id="customer-prices-title"
           meta={
-            query.data ? `${query.data.pagination.total} STRUCTURES` : "LOADING"
+            query.data ? `${query.data.pagination.total} structures` : "Loading"
           }
         />
         <form
@@ -209,17 +209,17 @@ export function CustomerPriceListPage({ canEdit }: CustomerPriceListPageProps) {
           }}
         >
           <div className="filter-field filter-search">
-            <label htmlFor="customer-price-search">SEARCH</label>
+            <label htmlFor="customer-price-search">Search</label>
             <Input
               id="customer-price-search"
               type="search"
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
-              placeholder="SEARCH CUSTOMER OR STRUCTURE NAME"
+              placeholder="Search customer or structure name"
             />
           </div>
           <div className="filter-field">
-            <label htmlFor="customer-price-status">STATUS</label>
+            <label htmlFor="customer-price-status">Status</label>
             <Select
               id="customer-price-status"
               value={statusInput}
@@ -229,13 +229,13 @@ export function CustomerPriceListPage({ canEdit }: CustomerPriceListPageProps) {
                 )
               }
             >
-              <option value="all">ALL</option>
-              <option value="active">ACTIVE</option>
-              <option value="inactive">INACTIVE</option>
+              <option value="all">All</option>
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
             </Select>
           </div>
           <div className="filter-actions">
-            <Button type="submit">[ APPLY ]</Button>
+            <Button type="submit">Apply</Button>
             <Button
               onClick={() => {
                 setSearchInput("");
@@ -244,29 +244,28 @@ export function CustomerPriceListPage({ canEdit }: CustomerPriceListPageProps) {
                 setPage(1);
               }}
             >
-              [ RESET ]
+              Reset
             </Button>
           </div>
         </form>
         {query.isPending ? (
           <div className="empty-state">
-            <strong>LOADING CUSTOMER PRICES</strong>
-            READING THE CUSTOMER PRICE MASTER.
+            <strong>Loading customer prices</strong>
+            Reading the customer price master.
           </div>
         ) : query.isError ? (
           <div className="panel-body">
             <div className="error-state" role="alert">
-              [!]{" "}
               {apiErrorMessage(
                 query.error,
-                "THE CUSTOMER PRICE LIST COULD NOT BE LOADED.",
+                "The customer price list could not be loaded.",
               )}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>[ RETRY ]</Button>
+              <Button onClick={() => void query.refetch()}>Retry</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  [ SIGN IN ]
+                  Sign in
                 </Link>
               ) : null}
             </div>
@@ -278,12 +277,12 @@ export function CustomerPriceListPage({ canEdit }: CustomerPriceListPageProps) {
             getRowKey={(row) => row.id}
             caption="Customer price structures with customer, structure name, active status, effective ranges, product count and actions."
             emptyTitle={
-              filterActive ? "NO MATCHING STRUCTURES" : "NO CUSTOMER PRICES"
+              filterActive ? "No matching structures" : "No customer prices"
             }
             emptyMessage={
               filterActive
-                ? "NO MATCHES FOR THE CURRENT FILTERS."
-                : "NO CUSTOMER PRICE STRUCTURES HAVE BEEN CREATED YET."
+                ? "No matches for the current filters."
+                : "No customer price structures have been created yet."
             }
           />
         )}
@@ -294,20 +293,20 @@ export function CustomerPriceListPage({ canEdit }: CustomerPriceListPageProps) {
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="STRUCTURES"
+              unit="Structures"
             />
           </PanelFoot>
         ) : null}
       </Panel>
       <ConfirmDialog
         open={pendingDeactivate !== null}
-        title="DEACTIVATE CUSTOMER PRICES"
+        title="Deactivate customer prices"
         description={
           pendingDeactivate
-            ? `${priceListCustomerLabel(pendingDeactivate)} · ${pendingDeactivate.name}. ORDER LINES KEEP THEIR PRICES.`
+            ? `${priceListCustomerLabel(pendingDeactivate)} · ${pendingDeactivate.name}. Order lines keep their prices.`
             : undefined
         }
-        confirmLabel="[ DEACTIVATE ]"
+        confirmLabel="Deactivate"
         busy={deactivate.isPending}
         error={deactivateError}
         onConfirm={() => {
