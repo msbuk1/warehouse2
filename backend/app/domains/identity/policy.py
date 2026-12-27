@@ -1134,6 +1134,9 @@ QUERY_REPORT_PERMISSIONS: frozenset[str] = frozenset(
     }
 )
 
+# Opens the record inspector and allows a user to switch it on (INS-01, INS-02).
+INSPECTOR_PERMISSION = "reports:query:view"
+
 ADMINISTRATOR_CODE = "ADMINISTRATOR"
 FINANCE_CODE = "FINANCE"
 OPERATIONS_CODE = "OPERATIONS"
