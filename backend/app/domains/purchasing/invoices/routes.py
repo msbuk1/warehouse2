@@ -30,6 +30,7 @@ from app.api.deps import (
     require_permission,
 )
 from app.core.db import get_db
+from app.domains.finance.currency.conversion import DocumentCurrencyService
 from app.domains.platform.money import ZERO, line_vat, round_line_money
 from app.domains.purchasing.invoices.models import (
     PurchaseInvoice,
@@ -128,6 +129,17 @@ def _detail_out(invoice: PurchaseInvoice, session: Session) -> PurchaseInvoiceOu
         charge_net_total=invoice.charge_net_total,
         charge_vat_total=invoice.charge_vat_total,
         grand_total=invoice.grand_total,
+        # Feature 32 slice 2 (FX-02/FX-04): snapshotted rate plus the
+        # base-currency twins frozen on the header (32B D-B6).
+        exchange_rate=invoice.exchange_rate,
+        rate_source=invoice.rate_source,
+        forward_contract_ref=invoice.forward_contract_ref,
+        line_net_total_base=invoice.line_net_total_base,
+        line_vat_total_base=invoice.line_vat_total_base,
+        charge_net_total_base=invoice.charge_net_total_base,
+        charge_vat_total_base=invoice.charge_vat_total_base,
+        grand_total_base=invoice.grand_total_base,
+        base_currency_code=DocumentCurrencyService(session).base_currency_code(),
         journal_entry_id=invoice.journal_entry_id,
         reversal_journal_entry_id=invoice.reversal_journal_entry_id,
         voided_by=invoice.voided_by,
