@@ -558,3 +558,5 @@ export function finaliseReconciliation(
     etag,
   );
 }
+
+// CI timing probe: frontend-only change.
