@@ -155,7 +155,7 @@ def _total_fields(net_key: str, vat_key: str) -> tuple[FieldDef, ...]:
         ("charge_vat_total", "VAT on carriage and charges", None),
         ("total_net", "Total net", None),
         ("total_vat", "VAT", "Total VAT"),
-        ("grand_total", "Grand total (GBP)", None),
+        ("grand_total", "Grand total", None),
     )
     return tuple(
         _f(key, label, "money", group="totals", scope="totals", with_charges=with_charges)
@@ -399,8 +399,10 @@ def _quantize(value: Decimal, places: int) -> Decimal:
     return value.quantize(Decimal(1).scaleb(-places), rounding=ROUND_HALF_UP)
 
 
-def format_value(kind: str, format_key: str | None, value: Any) -> str:
+def format_value(kind: str, format_key: str | None, value: Any, *, currency: str = "GBP") -> str:
     """Format one catalogue value; ``None`` renders as empty text.
+
+    An amount in another currency carries its code rather than a pound sign.
 
     This is the ONLY formatter: ``resolve`` uses it for the browser designer
     and the PDF renderer consumes already-formatted strings.
@@ -427,7 +429,8 @@ def format_value(kind: str, format_key: str | None, value: Any) -> str:
             return f"{_quantize(number, 2):,.2f}"
         quantized = _quantize(number, 2)
         sign = "-" if quantized < 0 else ""
-        return f"{sign}£{abs(quantized):,.2f}"
+        symbol = "£" if currency == "GBP" else f"{currency}\u00a0"
+        return f"{sign}{symbol}{abs(quantized):,.2f}"
     if kind == "quantity":
         if fmt == "trimmed":
             return format(number.normalize(), "f")

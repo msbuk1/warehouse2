@@ -230,6 +230,8 @@ sales-order data with the acknowledgement PDF follow-up.
       and a net and VAT summary by rate when the rates are mixed (DOC-37).
       Totals of charges print only when there are charges (DOC-34). The
       next-steps wording is held in `printed_text.json`, not in a template.
+- [x] Amounts print in the document's own currency: a pound sign for GBP and the
+      currency code for any other, and the grand total names it (DOC-50).
 - [x] Design actions require `documents:design:edit`; a purchase-order
       viewer can read document data and generate PDFs but cannot design;
       without `purchasing:order:view` the PO PDF endpoints return 403.
