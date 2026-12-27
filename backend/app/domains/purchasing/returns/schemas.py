@@ -10,6 +10,7 @@ from __future__ import annotations
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -36,6 +37,13 @@ class PurchaseReturnCreateRequest(_StrictModel):
     lines: list[PurchaseReturnLineRequest] = Field(min_length=1)
     document_date: date | None = None
     reference: str | None = Field(default=None, max_length=100)
+    # Feature 32 slice 2 (FX-04): the return takes its currency from the
+    # purchase invoice it corrects; an explicit rate needs rate_source
+    # MANUAL or FORWARD and the accounting:currency:edit scope (32B 5.2).
+    currency_code: str | None = Field(default=None, min_length=3, max_length=3)
+    exchange_rate: Decimal | None = Field(default=None, gt=0, decimal_places=12)
+    rate_source: Literal["MANUAL", "FORWARD"] | None = None
+    forward_contract_ref: str | None = Field(default=None, max_length=50)
 
 
 class PurchaseReturnReverseRequest(_StrictModel):
@@ -114,6 +122,7 @@ class DebitNoteOut(BaseModel):
     status: str
     status_label: str
     version: int
+    currency_code: str
     purchase_return_id: uuid.UUID
     purchase_invoice_id: uuid.UUID
     supplier_id: uuid.UUID
@@ -125,6 +134,22 @@ class DebitNoteOut(BaseModel):
     grand_total: Decimal
     inventory_total: Decimal
     ppv_total: Decimal
+    # Feature 32 slice 2 (FX-02/FX-04): the snapshotted rate and its source
+    # (NULL/NULL means base currency) plus the base-currency twin totals
+    # frozen with the return (32B D-B6/section 4.2).
+    exchange_rate: Decimal | None = None
+    rate_source: str | None = None
+    forward_contract_ref: str | None = None
+    # 32B section 5.3 (FX-04): advisory tolerance warning, non-null only when
+    # the stored rate sits beyond FX_RATE_TOLERANCE_PCT from the feed rate for
+    # the document date; null for base currency and inside tolerance.
+    rate_feed_variance_pct: Decimal | None = None
+    net_total_base: Decimal
+    vat_total_base: Decimal
+    grand_total_base: Decimal
+    inventory_total_base: Decimal
+    ppv_total_base: Decimal
+    base_currency_code: str
     journal_entry_id: uuid.UUID | None
     reversal_journal_entry_id: uuid.UUID | None
     created_at: datetime
@@ -158,6 +183,22 @@ class PurchaseReturnOut(BaseModel):
     grand_total: Decimal
     inventory_total: Decimal
     ppv_total: Decimal
+    # Feature 32 slice 2 (FX-02/FX-04): rate fields plus the base-currency
+    # twin totals; `inventory_total_base` and `ppv_total_base` convert at the
+    # receipt rate snapshotted on the linked goods receipt (32B D-B7).
+    exchange_rate: Decimal | None = None
+    rate_source: str | None = None
+    forward_contract_ref: str | None = None
+    # 32B section 5.3 (FX-04): advisory tolerance warning, non-null only when
+    # the stored rate sits beyond FX_RATE_TOLERANCE_PCT from the feed rate for
+    # the document date; null for base currency and inside tolerance.
+    rate_feed_variance_pct: Decimal | None = None
+    net_total_base: Decimal
+    vat_total_base: Decimal
+    grand_total_base: Decimal
+    inventory_total_base: Decimal
+    ppv_total_base: Decimal
+    base_currency_code: str
     stock_document_id: uuid.UUID | None
     journal_entry_id: uuid.UUID | None
     reversal_stock_document_id: uuid.UUID | None

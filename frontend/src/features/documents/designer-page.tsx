@@ -19,6 +19,7 @@ import {
   activateTemplate,
   apiErrorMessage,
   deactivateTemplate,
+  getTemplate,
   resolveDraftPreview,
   setDefaultTemplate,
   updateTemplate,
@@ -1960,7 +1961,30 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
       setSaveError(null);
       showToast("TEMPLATE SAVED.");
     },
-    onError: (error) => {
+    onError: async (error) => {
+      // A version mismatch means the template changed after this page
+      // loaded it (another save, or the sandbox data being reset), so the
+      // ETag held here is stale and every retry would fail the same way.
+      // Refetch the current version and adopt its ETag, keeping the draft
+      // untouched: pressing Save again is then a deliberate decision to
+      // save these edits over the current version.
+      if (
+        error instanceof ApiError &&
+        error.status === 409 &&
+        error.message.includes("If-Match")
+      ) {
+        try {
+          const current = await getTemplate(templateId);
+          queryClient.setQueryData(documentKeys.template(templateId), current);
+          setEtag(current.etag ?? `"${current.data.version}"`);
+          setSaveError(
+            `THIS TEMPLATE CHANGED SINCE YOU OPENED IT AND IS NOW AT VERSION ${current.data.version}. YOUR EDITS ARE STILL HERE. PRESS SAVE AGAIN TO SAVE THEM OVER THE CURRENT VERSION, OR RELOAD THE PAGE TO DISCARD THEM.`,
+          );
+          return;
+        } catch {
+          // Fall through to the original error if the refetch fails.
+        }
+      }
       setSaveError(apiErrorMessage(error, "THE TEMPLATE COULD NOT BE SAVED."));
     },
   });

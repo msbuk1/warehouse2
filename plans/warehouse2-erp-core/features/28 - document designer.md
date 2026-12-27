@@ -236,8 +236,12 @@ sales-order data with the acknowledgement PDF follow-up.
       side, the customer's reference, totals, VAT by rate, next steps and a
       seller footer with the company registration details, which the company
       document profile now holds. Missing details print nothing (DOC-35).
-      Migration `20261227_0060` updates the default only where nobody has
-      edited it (DOC-32).
+- [x] The default package label prints the delivery address as one block, with
+      the county, without empty lines (DOC-51).
+- [x] Migration `20261227_0061` updates these two defaults only where nobody has
+      edited them (DOC-32).
+- [x] Amounts print in the document's own currency: a pound sign for GBP and the
+      currency code for any other, and the grand total names it (DOC-50).
 - [x] Design actions require `documents:design:edit`; a purchase-order
       viewer can read document data and generate PDFs but cannot design;
       without `purchasing:order:view` the PO PDF endpoints return 403.

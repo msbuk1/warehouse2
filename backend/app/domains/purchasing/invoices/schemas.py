@@ -12,6 +12,7 @@ from __future__ import annotations
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -50,6 +51,13 @@ class PurchaseInvoiceCreateRequest(_StrictModel):
     document_date: date | None = None
     lines: list[PurchaseInvoiceLineRequest] = Field(min_length=1)
     charge_overrides: list[PurchaseChargeOverrideRequest] = Field(default_factory=list)
+    # Feature 32 slice 2 (FX-04): the invoice takes its currency from the
+    # purchase order; an explicit rate needs rate_source MANUAL or FORWARD
+    # and the accounting:currency:edit scope (32B section 5.2).
+    currency_code: str | None = Field(default=None, min_length=3, max_length=3)
+    exchange_rate: Decimal | None = Field(default=None, gt=0, decimal_places=12)
+    rate_source: Literal["MANUAL", "FORWARD"] | None = None
+    forward_contract_ref: str | None = Field(default=None, max_length=50)
 
 
 class PurchaseInvoiceVoidRequest(_StrictModel):
@@ -148,6 +156,22 @@ class PurchaseInvoiceOut(BaseModel):
     charge_net_total: Decimal
     charge_vat_total: Decimal
     grand_total: Decimal
+    # Feature 32 slice 2 (FX-02/FX-04): the snapshotted rate and its source
+    # (NULL/NULL means base currency) and the base-currency twin totals
+    # frozen on the header (32B D-B6).
+    exchange_rate: Decimal | None = None
+    rate_source: str | None = None
+    forward_contract_ref: str | None = None
+    # 32B section 5.3 (FX-04): advisory tolerance warning, non-null only when
+    # the stored rate sits beyond FX_RATE_TOLERANCE_PCT from the feed rate for
+    # the document date; null for base currency and inside tolerance.
+    rate_feed_variance_pct: Decimal | None = None
+    line_net_total_base: Decimal
+    line_vat_total_base: Decimal
+    charge_net_total_base: Decimal
+    charge_vat_total_base: Decimal
+    grand_total_base: Decimal
+    base_currency_code: str
     journal_entry_id: uuid.UUID | None
     reversal_journal_entry_id: uuid.UUID | None
     voided_by: str | None

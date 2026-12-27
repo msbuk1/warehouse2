@@ -86,6 +86,11 @@ class Settings(BaseSettings):
     # reporting URL disables the feature gracefully (NOT_CONFIGURED, no
     # startup failure). Limits/timeout are bounded; max >= default enforced.
     reporting_database_url: SecretStr | None = None
+    # Multi-currency (feature 32, 32B section 15): one switch, off by default.
+    # It flips only after slice 6 (revaluation, FX-08) passes. While off, a
+    # non-base document currency, a non-base or tax-inclusive price list and
+    # reprice-from-base are all refused (422 multi_currency_disabled).
+    multi_currency_enabled: bool = False
     query_default_limit: int = Field(default=1000, ge=1, le=100000)
     query_max_limit: int = Field(default=5000, ge=1, le=100000)
     query_timeout_ms: int = Field(default=30000, ge=100, le=300000)

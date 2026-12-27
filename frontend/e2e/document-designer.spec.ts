@@ -1088,6 +1088,22 @@ async function mockApi(page: Page, permissions: string[]): Promise<MockState> {
           return fulfillJson(found, 200, `"${String(found.version)}"`);
         }
         if (method === "PATCH") {
+          // Enforce If-Match like the real API, so a stale ETag is a 409
+          // rather than a silent overwrite.
+          const ifMatch = request.headers()["if-match"];
+          if (ifMatch !== `"${String(found.version)}"`) {
+            return fulfillJson(
+              {
+                error: {
+                  code: "conflict",
+                  message: `If-Match does not match the current version (${String(found.version)}).`,
+                  details: null,
+                  request_id: null,
+                },
+              },
+              409,
+            );
+          }
           const body = request.postDataJSON() as JsonRecord;
           state.patchBodies.push({ id: templateId, body });
           if (body.name !== undefined) found.name = body.name;
@@ -1668,6 +1684,33 @@ test("keyboard move swaps block order and save patches the layout", async ({
   await expect(page.getByLabel("Block width percent")).toBeVisible();
   await page.getByRole("button", { name: "[ SAVE ]" }).click();
   await expect.poll(() => state.patchBodies.length).toBeGreaterThan(0);
+  const fields = (layoutOf(lastPatch(state)).pre_grid ?? []).map((b) => b.field);
+  expect(fields).toEqual(["warehouse_name", "supplier_name", "reference"]);
+});
+
+test("save recovers when the template version moved on after loading", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  await gotoDesigner(page);
+  // The template changes behind this page's back (another save, or the
+  // sandbox data being reset), so the ETag the page holds is stale.
+  const stored = state.templates.find((r) => r.id === T_PO_DEFAULT);
+  if (!stored) throw new Error("default template missing from mock state");
+  stored.version = Number(stored.version) + 1;
+  const preGrid = page.getByTestId("designer-zone-pre_grid");
+  await selectBlock(preGrid, "warehouse_name");
+  await page.getByRole("button", { name: "Move warehouse_name up" }).click();
+  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  // Plain-English explanation, edits kept, no raw If-Match message.
+  await expect(
+    page.getByText("THIS TEMPLATE CHANGED SINCE YOU OPENED IT"),
+  ).toBeVisible();
+  await expect(page.getByText("If-Match does not match")).toHaveCount(0);
+  expect(state.patchBodies).toHaveLength(0);
+  // Saving again is the deliberate overwrite and now succeeds.
+  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await expect.poll(() => state.patchBodies.length).toBe(1);
   const fields = (layoutOf(lastPatch(state)).pre_grid ?? []).map((b) => b.field);
   expect(fields).toEqual(["warehouse_name", "supplier_name", "reference"]);
 });

@@ -77,6 +77,8 @@ SYSTEM_ACCOUNTS: tuple[tuple[str, str, str, bool], ...] = (
     ("5150", "PPV", "EXPENSE", False),
     ("5160", "Bad Debt Write-Off", "EXPENSE", False),
     ("5170", "Bank Charges", "EXPENSE", False),
+    ("5180", "Exchange Differences", "EXPENSE", False),
+    ("5185", "Unrealised Exchange Differences", "EXPENSE", False),
     ("5190", "Stock Adjustment Expense", "EXPENSE", False),
 )
 

@@ -1,14 +1,15 @@
-"""Company registration details and the default acknowledgement layout (feature 28).
+"""Company registration details and default document layouts (feature 28).
 
-Revision ID: 20261227_0060
-Revises: 20261227_0059
+Revision ID: 20261227_0061
+Revises: 20261227_0060
 Create Date: 2026-12-27
 
 Adds the company registration number, place of registration and registered
 office to the company document profile. The default sales order acknowledgement
 gets the shared document layout only where nobody has edited it: the stored
-layout must still be the one revision 20261209_0030 wrote. The downgrade puts
-that one back under the same rule.
+layout must still be the one revision 20261209_0030 wrote. Under the same rule
+the default package label prints the delivery address as one block. The
+downgrade puts the old layouts back.
 
 The layout is frozen here, so later changes to the application's default do not
 change what this revision writes. Blocks list only what differs from
@@ -17,6 +18,7 @@ change what this revision writes. Blocks list only what differs from
 
 from __future__ import annotations
 
+import copy
 import uuid
 from collections.abc import Sequence
 from typing import Any
@@ -26,12 +28,13 @@ from alembic import context, op
 from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
-revision: str = "20261227_0060"
-down_revision: str | None = "20261227_0059"
+revision: str = "20261227_0061"
+down_revision: str | None = "20261227_0060"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
-_TEMPLATE_ID = "fae879bc-5fc7-5f2a-b81c-5f1d034ef4dd"
+_ACKNOWLEDGEMENT_ID = "fae879bc-5fc7-5f2a-b81c-5f1d034ef4dd"
+_PACKAGE_LABEL_ID = "0be0e250-d51a-5181-b5f5-7555de2c70aa"
 _PROFILE_COLUMNS = (
     ("company_registration_number", 20),
     ("registered_in", 50),
@@ -262,23 +265,30 @@ def _full(block: dict[str, Any]) -> dict[str, Any]:
     return full
 
 
-def _new_layout() -> dict[str, Any]:
-    return {"sections": {name: [_full(b) for b in blocks] for name, blocks in _SECTIONS.items()}}
-
-
-def _old_layout() -> dict[str, Any]:
+def _old_layouts() -> dict[str, dict[str, Any]]:
     script = context.script.get_revision("20261209_0030")
-    layout: dict[str, Any] = script.module._NEW_LAYOUTS[_TEMPLATE_ID]
-    return layout
+    layouts = script.module._NEW_LAYOUTS
+    return {key: layouts[key] for key in (_ACKNOWLEDGEMENT_ID, _PACKAGE_LABEL_ID)}
 
 
-def _replace_unedited(old: dict[str, Any], new: dict[str, Any]) -> None:
+def _new_layouts() -> dict[str, dict[str, Any]]:
+    label = copy.deepcopy(_old_layouts()[_PACKAGE_LABEL_ID])
+    blocks = label["sections"]["post_grid"]
+    address = _full({"type": "field", "field": "delivery_address", "show_label": False})
+    name, _line1, _line2, _city, _postcode, *rest = blocks
+    label["sections"]["post_grid"] = [name, address, *rest]
+    order = {name: [_full(b) for b in blocks] for name, blocks in _SECTIONS.items()}
+    return {_ACKNOWLEDGEMENT_ID: {"sections": order}, _PACKAGE_LABEL_ID: label}
+
+
+def _replace_unedited(old: dict[str, dict[str, Any]], new: dict[str, dict[str, Any]]) -> None:
     table = _document_template
-    op.get_bind().execute(
-        sa.update(table)
-        .where(table.c.id == uuid.UUID(_TEMPLATE_ID), table.c.layout == old)
-        .values(layout=new, version=table.c.version + 1)
-    )
+    for key, layout in new.items():
+        op.get_bind().execute(
+            sa.update(table)
+            .where(table.c.id == uuid.UUID(key), table.c.layout == old[key])
+            .values(layout=layout, version=table.c.version + 1)
+        )
 
 
 def upgrade() -> None:
@@ -287,10 +297,10 @@ def upgrade() -> None:
             "company_document_profile",
             sa.Column(name, sa.String(length), nullable=False, server_default=sa.text("''")),
         )
-    _replace_unedited(_old_layout(), _new_layout())
+    _replace_unedited(_old_layouts(), _new_layouts())
 
 
 def downgrade() -> None:
-    _replace_unedited(_new_layout(), _old_layout())
+    _replace_unedited(_new_layouts(), _old_layouts())
     for name, _length in reversed(_PROFILE_COLUMNS):
         op.drop_column("company_document_profile", name)

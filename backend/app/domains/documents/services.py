@@ -1122,6 +1122,7 @@ class DocumentDesignService:
         header_map: dict[str, Any],
     ) -> dict[str, Any]:
         kind = block.type
+        currency = str(flat.get("currency_code") or "GBP")
         if kind == "column":
             return {
                 "kind": "column",
@@ -1173,7 +1174,7 @@ class DocumentDesignService:
             if field_def is None:
                 fmt_value = "" if raw is None else str(raw)
             else:
-                fmt_value = fields_mod.format_value(value_kind, fmt, raw)
+                fmt_value = fields_mod.format_value(value_kind, fmt, raw, currency=currency)
             label = None
             if block.show_label:
                 label = block.label or (field_def.label if field_def is not None else key)
@@ -1214,7 +1215,9 @@ class DocumentDesignService:
                         formatted_row.append("" if raw is None else str(raw))
                     else:
                         formatted_row.append(
-                            fields_mod.format_value(col_def.kind, col_out["format"], raw)
+                            fields_mod.format_value(
+                                col_def.kind, col_out["format"], raw, currency=currency
+                            )
                         )
                 rows_out.append(formatted_row)
             return {
@@ -1238,7 +1241,11 @@ class DocumentDesignService:
                 label = total_def.label if total_def is not None else key
                 if has_charges and total_def is not None and total_def.label_with_charges:
                     label = total_def.label_with_charges
-                value = fields_mod.format_value("money", "gbp_2dp", totals_data.get(key))
+                if key == "grand_total":
+                    label = f"{label} ({currency})"
+                value = fields_mod.format_value(
+                    "money", "gbp_2dp", totals_data.get(key), currency=currency
+                )
                 rows_out_totals.append({"key": key, "label": label, "value": value})
             return {
                 "kind": "totals",
@@ -1374,8 +1381,7 @@ class DocumentDesignService:
             "document_number": order.document_number,
             "order_date": order.order_date,
             "required_date": order.required_date,
-            # Orders are priced in sterling until they carry a currency (FX-04).
-            "currency_code": "GBP",
+            "currency_code": order.currency_code,
             "reference": order.reference,
             "status_label": order.status_label,
             "payment_term_code": term_code,
@@ -1624,6 +1630,16 @@ class DocumentDesignService:
             "tracking_number": shipment.tracking_number,
             "package_number": (f"PKG-{package.package_index:05d}-OF-{package_count:05d}"),
             "delivery_customer_name": shipment.customer_name,
+            "delivery_address": _address_text(
+                shipment.delivery_address_line1,
+                shipment.delivery_address_line2,
+                shipment.delivery_city,
+                shipment.delivery_county,
+                shipment.delivery_postcode,
+                shipment.delivery_country_code
+                if shipment.delivery_country_code != (profile.country_code or "GB")
+                else None,
+            ),
             "delivery_address_line1": shipment.delivery_address_line1,
             "delivery_address_line2": shipment.delivery_address_line2,
             "delivery_city": shipment.delivery_city,
@@ -1876,6 +1892,8 @@ class DocumentDesignService:
             "package_number": "PKG-00042-OF-00012",
             "delivery_customer_name": "Example Customer With A Particularly Long Trading Name "
             "Limited",
+            "delivery_address": "Unit 9 Example Logistics Park\nExample Avenue\n"
+            "Deliverton\nDeliveryshire\nDE2 3LI",
             "delivery_address_line1": "Unit 9 Example Logistics Park",
             "delivery_address_line2": "Example Avenue",
             "delivery_city": "Deliverton",

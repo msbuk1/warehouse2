@@ -1,4 +1,4 @@
-"""The default acknowledgement layout migration (feature 28: DOC-32)."""
+"""The default document layouts migration (feature 28: DOC-32)."""
 
 from __future__ import annotations
 
@@ -14,7 +14,8 @@ from sqlalchemy import Engine, create_engine, text
 from app.domains.documents.fields import SEED_TEMPLATES
 
 _BACKEND_DIR = Path(__file__).resolve().parents[3]
-_REVISION = "20261227_0060"
+_REVISION = "20261227_0061"
+_LABEL_ID = next(str(s.id) for s in SEED_TEMPLATES if s.document_type == "package_label")
 _SEED = next(s for s in SEED_TEMPLATES if s.document_type == "sales_order_acknowledgement")
 
 
@@ -44,10 +45,10 @@ def test_DOC_32_layout_migration_keeps_an_edited_template(
         upgraded = _layouts(engine)
         assert upgraded[seed_id] == _SEED.layout
 
-        # Down one step: only the acknowledgement goes back, and up again restores it.
+        # Down one step: only the two changed defaults go back, and up again restores it.
         command.downgrade(config, "-1")
         previous = _layouts(engine)
-        assert {key for key in previous if previous[key] != upgraded[key]} == {seed_id}
+        assert {key for key in previous if previous[key] != upgraded[key]} == {seed_id, _LABEL_ID}
         command.upgrade(config, _REVISION)
         assert _layouts(engine) == upgraded
         command.downgrade(config, "-1")

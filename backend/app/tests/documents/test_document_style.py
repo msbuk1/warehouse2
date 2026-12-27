@@ -10,6 +10,7 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
 
 from app.domains.documents.render_pdf import _row_flowables, render_pdf
 from app.tests.documents.test_documents import (
@@ -22,6 +23,8 @@ from app.tests.documents.test_sales_acknowledgement import (
     acknowledged_so,
     preview,
 )
+from app.tests.masterdata_helpers import idempotency_headers
+from app.tests.sales.test_fulfilment import create_shipment_ok, fulfil_world, stock_in
 from app.tests.sales.test_sales_orders import make_charge_definition, world
 
 
@@ -126,3 +129,32 @@ def test_DOC_38_tables_and_the_grand_total_print_on_light_shading() -> None:
 
     assert shaded(table) == 1
     assert shaded(table, totals) == 2
+
+
+def test_DOC_51_package_label_prints_the_delivery_address_as_one_block(
+    admin_client: TestClient, doc_session: Session
+) -> None:
+    w = fulfil_world(admin_client, doc_session)
+    stock_in(admin_client, w, quantity="5")
+    order = acknowledged_so(
+        admin_client,
+        w,
+        delivery_address_line1="Unit 4 Dock Road",
+        delivery_address_line2="",
+        delivery_city="Portville",
+        delivery_county="Portshire",
+        delivery_postcode="PV1 1AA",
+        delivery_country_code="GB",
+    )
+    shipment = create_shipment_ok(admin_client, order["id"])[0]
+    packed = admin_client.post(
+        f"/api/v1/shipments/{shipment['id']}/packages",
+        json={"packages": [{"weight_kg": "3.000"}]},
+        headers=idempotency_headers(),
+    )
+    assert packed.status_code == 200, packed.text
+    template = default_template(admin_client, "package_label")
+    label = preview(admin_client, template["id"], packed.json()["packages"][0]["id"])
+    assert label.status_code == 200, label.text
+    printed = [b["value"] for b in find_blocks(label.json(), "post_grid", "field")]
+    assert printed[1] == "Unit 4 Dock Road\nPortville\nPortshire\nPV1\u00a01AA"

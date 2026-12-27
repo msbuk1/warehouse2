@@ -1,14 +1,15 @@
 """Sales order acknowledgement documents (feature 28: DOC-03, DOC-04, DOC-06).
 
-Tests DOC-26..DOC-37: real order data, stored PDF snapshots, the
+Tests DOC-26..DOC-37 and DOC-50: real order data, stored PDF snapshots, the
 acknowledged-only rule, customer templates, permissions and the fields that
-print an address, the VAT by rate, the totals and the closing wording.
+print an address, the VAT by rate, the totals, the currency and the closing wording.
 """
 
 from __future__ import annotations
 
 import hashlib
 import uuid
+from decimal import Decimal
 from typing import Any
 
 from fastapi.testclient import TestClient
@@ -18,6 +19,7 @@ from sqlalchemy.orm import Session
 from app.domains.platform.attachments.models import Attachment
 from app.domains.platform.attachments.storage import AttachmentStorage
 from app.domains.platform.models import AuditEvent
+from app.domains.sales.orders.models import SalesOrder
 from app.tests.documents.test_documents import (
     PASSWORD,
     create_template,
@@ -435,3 +437,24 @@ def test_DOC_35_default_layout_prints_both_addresses_and_the_seller(
         "VAT number GB123456789."
     )
     assert full["company_office_line"]["value"] == "Registered office: 1 Example Way, EX1 1EX"
+
+
+def test_DOC_50_amounts_print_in_the_currency_of_the_order(
+    admin_client: TestClient, doc_session: Session
+) -> None:
+    w = world(admin_client)
+    order_id = acknowledged_so(admin_client, w)["id"]
+    order = doc_session.get(SalesOrder, uuid.UUID(order_id))
+    assert order is not None
+    order.currency_code = "EUR"
+    order.exchange_rate = Decimal("1.15")
+    order.rate_source = "MANUAL"
+    doc_session.commit()
+
+    template = default_template(admin_client, DOCUMENT_TYPE)
+    resolved = preview(admin_client, template["id"], order_id).json()
+    line = find_blocks(resolved, "grid", "table")[0]["rows"][0]
+    assert "EUR\u00a050.00" in line
+    total = find_blocks(resolved, "post_grid", "totals")[0]["rows"][-1]
+    assert (total["label"], total["value"]) == ("Grand total (EUR)", "EUR\u00a060.00")
+    assert "£" not in str(resolved["sections"])

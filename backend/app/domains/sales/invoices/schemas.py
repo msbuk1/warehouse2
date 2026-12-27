@@ -11,6 +11,7 @@ from __future__ import annotations
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -37,6 +38,13 @@ class SalesInvoiceCreateRequest(_StrictModel):
     sales_order_id: uuid.UUID
     document_date: date | None = None
     lines: list[SalesInvoiceLineRequest] = Field(min_length=1)
+    # Feature 32 slice 2 (FX-04): the invoice takes its currency from the
+    # sales order; an explicit rate needs rate_source MANUAL or FORWARD and
+    # the accounting:currency:edit scope (32B section 5.2).
+    currency_code: str | None = Field(default=None, min_length=3, max_length=3)
+    exchange_rate: Decimal | None = Field(default=None, gt=0, decimal_places=12)
+    rate_source: Literal["MANUAL", "FORWARD"] | None = None
+    forward_contract_ref: str | None = Field(default=None, max_length=50)
 
 
 class CreditNoteLineRequest(_StrictModel):
@@ -52,6 +60,11 @@ class CreditNoteCreateRequest(_StrictModel):
     original_invoice_id: uuid.UUID
     document_date: date | None = None
     lines: list[CreditNoteLineRequest] = Field(min_length=1)
+    # A credit note keeps the original invoice's currency (32B section 5).
+    currency_code: str | None = Field(default=None, min_length=3, max_length=3)
+    exchange_rate: Decimal | None = Field(default=None, gt=0, decimal_places=12)
+    rate_source: Literal["MANUAL", "FORWARD"] | None = None
+    forward_contract_ref: str | None = Field(default=None, max_length=50)
 
 
 class SalesInvoiceVoidRequest(_StrictModel):
@@ -220,6 +233,22 @@ class SalesInvoiceOut(BaseModel):
     charge_net_total: Decimal
     charge_vat_total: Decimal
     grand_total: Decimal
+    # Feature 32 slice 2 (FX-02/FX-04): the snapshotted rate and its source
+    # (NULL/NULL means base currency) and the base-currency twin totals
+    # frozen on the header (32B D-B6).
+    exchange_rate: Decimal | None = None
+    rate_source: str | None = None
+    forward_contract_ref: str | None = None
+    # 32B section 5.3 (FX-04): advisory tolerance warning, non-null only when
+    # the stored rate sits beyond FX_RATE_TOLERANCE_PCT from the feed rate for
+    # the document date; null for base currency and inside tolerance.
+    rate_feed_variance_pct: Decimal | None = None
+    line_net_total_base: Decimal
+    line_vat_total_base: Decimal
+    charge_net_total_base: Decimal
+    charge_vat_total_base: Decimal
+    grand_total_base: Decimal
+    base_currency_code: str
     open_balance: Decimal
     applied_amount: Decimal
     unapplied_amount: Decimal
@@ -336,6 +365,7 @@ class SalesReturnOut(BaseModel):
     status: str
     status_label: str
     version: int
+    currency_code: str
     sales_order_id: uuid.UUID
     sales_invoice_id: uuid.UUID | None
     customer_id: uuid.UUID
@@ -355,6 +385,14 @@ class SalesReturnOut(BaseModel):
     created_by: str
     created_at: datetime
     updated_at: datetime
+    # Feature 32 slice 2 (FX-02/FX-04, 32B section 9): the header's four rate
+    # fields. The RMA carries no totals of its own (32B section 4.2), so it has
+    # no ``_base`` twins to return; it has no ``document_date`` either, so the
+    # advisory section 5.3 ``rate_feed_variance_pct`` cannot be computed for it.
+    exchange_rate: Decimal | None = None
+    rate_source: str | None = None
+    forward_contract_ref: str | None = None
+    base_currency_code: str
     lines: list[SalesReturnLineOut] = Field(default_factory=list)
 
 
