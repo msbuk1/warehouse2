@@ -25,11 +25,12 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
+from app.domains.platform.money import RATE_PRECISION, RATE_SCALE
 from app.models.base import Base, MasterDataMixin, TimestampMixin, master_data_table_args
 
-# Full-precision exchange rates: 12 decimal places, never the 4-dp money scale.
-RATE_PRECISION = 28
-RATE_SCALE = 12
+# Full-precision exchange rates (28, 12) live in platform.money so the
+# document-header rate columns share one definition; re-exported here for
+# the currency domain's existing imports.
 
 
 class Currency(Base, MasterDataMixin):

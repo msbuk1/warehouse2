@@ -43,6 +43,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.core.errors import ConflictError, NotFoundError, UnprocessableError
 from app.domains.catalog.models import Product, Uom
+from app.domains.finance.currency.conversion import DocumentCurrencyService
 from app.domains.finance.dimensions.models import dimension_map_key
 from app.domains.finance.dimensions.services import DimensionValidationService
 from app.domains.finance.ledger.determination import (
@@ -63,7 +64,7 @@ from app.domains.partners.models import Supplier
 from app.domains.platform.audit import AuditService
 from app.domains.platform.documents import DocumentNumberService, register_document_prefix
 from app.domains.platform.listing import parse_bool, parse_filter_terms, parse_sort, parse_uuid
-from app.domains.platform.money import ZERO, line_vat, round_line_money
+from app.domains.platform.money import ZERO, line_vat, round_line_money, sum_line_totals
 from app.domains.platform.outbox import OutboxService
 from app.domains.platform.quantity import (
     QuantityError,
@@ -258,6 +259,10 @@ class PurchaseReturnService:
         lines: builtins.list[ReturnLineInput],
         document_date: date | None = None,
         reference: str | None = None,
+        currency_code: str | None = None,
+        exchange_rate: Decimal | int | str | None = None,
+        rate_source: str | None = None,
+        forward_contract_ref: str | None = None,
         request_id: str | None = None,
         today: date | None = None,
     ) -> PurchaseReturn:
@@ -271,18 +276,64 @@ class PurchaseReturnService:
             raise UnprocessableError(
                 "reference must be at most 100 characters.", details={"field": "reference"}
             )
-        prepared, order, invoice = self._prepare_lines(lines)
+        # Feature 32 slice 2: the section 15 gate first — refused before any
+        # exchange_rate row is read — then the return's currency. A return
+        # corrects one purchase invoice, so it takes that invoice's currency
+        # (the mirror of a sales credit note taking its original invoice's);
+        # a differing currency_code is refused, never silently relabelled.
+        currency_service = DocumentCurrencyService(self._session)
+        requested_currency = (
+            (currency_code or self._source_currency(lines) or "GBP").strip().upper()
+        )
+        currency_service.require_enabled(
+            currency_code=requested_currency,
+            explicit_rate=exchange_rate is not None or rate_source is not None,
+        )
+        minor_units = currency_service.minor_units_for(requested_currency)
+        prepared, order, invoice = self._prepare_lines(lines, minor_units=minor_units)
+        if requested_currency != invoice.currency_code:
+            raise UnprocessableError(
+                "A purchase return takes its currency from the purchase invoice "
+                "it corrects and cannot be posted in another one.",
+                details={
+                    "field": "currency_code",
+                    "currency_code": requested_currency,
+                    "purchase_invoice_currency_code": invoice.currency_code,
+                },
+            )
         resolved_date = FiscalCalendarService(self._session).resolve_accounting_date(
             "AP", effective_document_date, today=resolved_today
         )
         self._resolve_accounts(order, invoice, prepared, document_date=effective_document_date)
 
-        net_total = sum((item.net_amount for item in prepared), ZERO)
-        vat_total = sum((item.vat_amount for item in prepared), ZERO)
-        inventory_total = sum((item.inventory_amount for item in prepared), ZERO)
-        ppv_total = sum((item.price_variance_amount for item in prepared), ZERO)
-        grand_total = round_line_money(net_total + vat_total)
+        net_total = sum_line_totals((item.net_amount for item in prepared), minor_units=minor_units)
+        vat_total = sum_line_totals((item.vat_amount for item in prepared), minor_units=minor_units)
+        inventory_total = sum_line_totals(
+            (item.inventory_amount for item in prepared), minor_units=minor_units
+        )
+        ppv_total = sum_line_totals(
+            (item.price_variance_amount for item in prepared), minor_units=minor_units
+        )
+        grand_total = sum_line_totals([net_total, vat_total], minor_units=minor_units)
         total_quantity = sum((item.quantity for item in prepared), ZERO)
+        # Rule B (32B D-B7): the stock-valued twins convert at the receipt's
+        # own rate, one rate per source receipt, not at the return's header
+        # rate. Rule A totals are converted from their components below.
+        receipt_rates = self._receipt_rates(prepared)
+        inventory_total_base = sum(
+            (
+                currency_service.base_amount(item.inventory_amount, receipt_rate)
+                for item, receipt_rate in zip(prepared, receipt_rates, strict=True)
+            ),
+            ZERO,
+        )
+        ppv_total_base = sum(
+            (
+                currency_service.base_amount(item.price_variance_amount, receipt_rate)
+                for item, receipt_rate in zip(prepared, receipt_rates, strict=True)
+            ),
+            ZERO,
+        )
         assert order.warehouse_id is not None
 
         documents = DocumentNumberService(self._session)
@@ -293,7 +344,7 @@ class PurchaseReturnService:
             document_number=return_number,
             status="POSTED",
             version=1,
-            currency_code="GBP",
+            currency_code=requested_currency,
             purchase_order_id=order.id,
             purchase_invoice_id=invoice.id,
             supplier_id=invoice.supplier_id,
@@ -314,6 +365,35 @@ class PurchaseReturnService:
             updated_by=login,
             posted_at=datetime.now(UTC),
         )
+        # 32B section 5: the one write path for the four rate fields, then
+        # the header's base twins frozen from the same converted components
+        # the journal posts — rule A for net/VAT/grand, rule B for the
+        # stock-valued inventory and PPV twins computed above.
+        currency_service.apply(
+            actor=actor,
+            document=ret,
+            currency_code=requested_currency,
+            document_date=effective_document_date,
+            exchange_rate=exchange_rate,
+            rate_source=rate_source,
+            forward_contract_ref=forward_contract_ref,
+            request_id=request_id,
+            audit=self._audit,
+        )
+        rate = currency_service.header_rate(ret)
+        net_total_base = currency_service.base_total((item.net_amount for item in prepared), rate)
+        vat_total_base = currency_service.base_total((item.vat_amount for item in prepared), rate)
+        ret.net_total_base = net_total_base
+        ret.vat_total_base = vat_total_base
+        ret.inventory_total_base = inventory_total_base
+        ret.ppv_total_base = ppv_total_base
+        currency_service.apply_base_twins(
+            ret,
+            rate,
+            (),
+            grand_field="grand_total",
+            grand_from=("net_total", "vat_total"),
+        )
         self._session.add(ret)
         self._session.flush()
         debit = DebitNote(
@@ -321,7 +401,12 @@ class PurchaseReturnService:
             document_number=debit_number,
             status="POSTED",
             version=1,
-            currency_code="GBP",
+            # The debit note mirrors its return exactly: same currency, same
+            # snapshotted rate and the same base-currency twin totals.
+            currency_code=ret.currency_code,
+            exchange_rate=ret.exchange_rate,
+            rate_source=ret.rate_source,
+            forward_contract_ref=ret.forward_contract_ref,
             purchase_return_id=ret.id,
             purchase_invoice_id=invoice.id,
             supplier_id=invoice.supplier_id,
@@ -333,6 +418,11 @@ class PurchaseReturnService:
             grand_total=grand_total,
             inventory_total=inventory_total,
             ppv_total=ppv_total,
+            net_total_base=ret.net_total_base,
+            vat_total_base=ret.vat_total_base,
+            grand_total_base=ret.grand_total_base,
+            inventory_total_base=ret.inventory_total_base,
+            ppv_total_base=ret.ppv_total_base,
             source_document_type="PURCHASE_RETURN",
             source_document_id=str(ret.id),
             created_by=login,
@@ -430,6 +520,7 @@ class PurchaseReturnService:
             debit=debit,
             invoice=invoice,
             prepared=prepared,
+            receipt_rates=receipt_rates,
             document_date=effective_document_date,
             accounting_date=resolved_date.accounting_date,
             request_id=request_id,
@@ -607,8 +698,48 @@ class PurchaseReturnService:
 
     # -- preparation -----------------------------------------------------------------
 
+    def _source_currency(self, lines: builtins.list[ReturnLineInput]) -> str | None:
+        """Currency of the purchase invoice these lines correct, if found.
+
+        A lightweight pre-read so the section 15 gate can run before anything
+        else: ``_prepare_lines`` still owns the single-invoice validation and
+        raises the user-facing error when the lines span invoices.
+        """
+        line_ids = sorted({item.purchase_invoice_line_id for item in lines}, key=str)
+        if not line_ids:
+            return None
+        return self._session.execute(
+            select(PurchaseInvoice.currency_code)
+            .join(
+                PurchaseInvoiceLine,
+                PurchaseInvoiceLine.purchase_invoice_id == PurchaseInvoice.id,
+            )
+            .where(PurchaseInvoiceLine.id.in_(line_ids))
+            .limit(1)
+        ).scalar_one_or_none()
+
+    def _receipt_rates(
+        self, prepared: builtins.list[_PreparedReturnLine]
+    ) -> builtins.list[Decimal | None]:
+        """The exchange rate snapshotted on each line's source goods receipt.
+
+        32B D-B7 rule B: stock-valued amounts (inventory, PPV) convert at the
+        rate the stock was receipted at, never at the return's header rate.
+        NULL means that receipt was already base currency.
+        """
+        receipt_ids = sorted({item.grn_line.goods_receipt_id for item in prepared}, key=str)
+        rates: dict[uuid.UUID, Decimal | None] = {}
+        if receipt_ids:
+            rows = self._session.execute(
+                select(GoodsReceipt.id, GoodsReceipt.exchange_rate).where(
+                    GoodsReceipt.id.in_(receipt_ids)
+                )
+            ).all()
+            rates = {row.id: row.exchange_rate for row in rows}
+        return [rates.get(item.grn_line.goods_receipt_id) for item in prepared]
+
     def _prepare_lines(
-        self, lines: builtins.list[ReturnLineInput]
+        self, lines: builtins.list[ReturnLineInput], *, minor_units: int = 2
     ) -> tuple[builtins.list[_PreparedReturnLine], PurchaseOrder, PurchaseInvoice]:
         if not lines:
             raise UnprocessableError(
@@ -825,8 +956,8 @@ class PurchaseReturnService:
                         f"Line {index}: location does not belong to the receipt warehouse.",
                         details={"field": "location_id", "line": index},
                     )
-            net_amount = round_line_money(quantity * invoice_line.unit_cost)
-            inventory_amount = round_line_money(quantity * grn_line.unit_cost)
+            net_amount = round_line_money(quantity * invoice_line.unit_cost, minor_units)
+            inventory_amount = round_line_money(quantity * grn_line.unit_cost, minor_units)
             prepared.append(
                 _PreparedReturnLine(
                     source=raw,
@@ -841,9 +972,13 @@ class PurchaseReturnService:
                     invoice_unit_cost=invoice_line.unit_cost,
                     receipt_unit_cost=grn_line.unit_cost,
                     net_amount=net_amount,
-                    vat_amount=line_vat(net_amount, invoice_line.vat_rate_pct),
+                    vat_amount=line_vat(
+                        net_amount, invoice_line.vat_rate_pct, minor_units=minor_units
+                    ),
                     inventory_amount=inventory_amount,
-                    price_variance_amount=round_line_money(net_amount - inventory_amount),
+                    price_variance_amount=round_line_money(
+                        net_amount - inventory_amount, minor_units
+                    ),
                 )
             )
         assert order is not None and invoice is not None
@@ -931,16 +1066,25 @@ class PurchaseReturnService:
         debit: DebitNote,
         invoice: PurchaseInvoice,
         prepared: builtins.list[_PreparedReturnLine],
+        receipt_rates: builtins.list[Decimal | None],
         document_date: date,
         accounting_date: date,
         request_id: str | None,
     ) -> JournalEntry | None:
         """Post the debit-note journal, grouped by account/side.
 
-        Dr AP gross (invoice cost + VAT), Cr Inventory at receipt cost,
-        Cr VAT Input, and the signed invoice-vs-receipt difference to PPV:
-        credit when the invoice cost exceeded receipt cost, debit when it
-        fell short (R2R-48).
+        FX-01: every line is base currency, converted from its
+        document-currency component so the grouped sums are exactly the
+        header's ``_base`` twins. Dr AP gross at the return's own rate,
+        Cr Inventory at the receipt rate (rule B, D-B7), Cr VAT at the
+        return's rate, PPV as the signed invoice-vs-receipt difference at
+        the receipt rate (rule B) and the rate element to ``FX_REALISED``:
+
+            base(net) = base(inventory) + base(PPV) + FX     (per line)
+
+        so the FX residual is what makes the entry balance to the penny.
+        With NULL rates (GBP, the flag-off default) it is exactly zero and
+        the account is never resolved, so today's journal is unchanged.
         """
 
         _ = debit
@@ -976,27 +1120,77 @@ class PurchaseReturnService:
         ppv_by_account: dict[
             tuple[uuid.UUID, tuple[tuple[str, str], ...]], tuple[Account, Decimal, dict[str, str]]
         ] = {}
-        for item in prepared:
+        # FX-01 / 32B: journal lines stay base-currency only, and each amount
+        # converts from its own document-currency component so the grouped
+        # sums equal the header's `_base` twins exactly. Rates are FC per GBP,
+        # so conversion DIVIDES (FX-02).
+        currency_service = DocumentCurrencyService(self._session)
+        rate = currency_service.header_rate(ret)
+
+        def base(value: Decimal) -> Decimal:
+            return currency_service.base_amount(value, rate)
+
+        def base_at(value: Decimal, document_rate: Decimal | None) -> Decimal:
+            return currency_service.base_amount(value, document_rate)
+
+        fx_by_account: dict[
+            tuple[uuid.UUID, tuple[tuple[str, str], ...]], tuple[Account, Decimal, dict[str, str]]
+        ] = {}
+        fx_account: Account | None = None
+        for item, receipt_rate in zip(prepared, receipt_rates, strict=True):
             item_dimensions = item.po_line.dimension_map()
             assert item.inventory_account is not None and item.inventory_account.account is not None
+            # Rule B (D-B7): the inventory credit keeps the receipt's rate.
+            inventory_base = base_at(item.inventory_amount, receipt_rate)
             add(
                 item.inventory_account.account,
-                credit_amt=item.inventory_amount,
+                credit_amt=inventory_base,
                 dimensions=item_dimensions,
             )
             assert item.vat_account is not None and item.vat_account.account is not None
-            add(item.vat_account.account, credit_amt=item.vat_amount, dimensions=item_dimensions)
+            add(
+                item.vat_account.account,
+                credit_amt=base(item.vat_amount),
+                dimensions=item_dimensions,
+            )
             assert item.ppv_account is not None and item.ppv_account.account is not None
-            account_id = item.ppv_account.account.id
-            ppv_key = (account_id, dimension_map_key(item_dimensions))
+            # Rule B again: the stock-valued price difference converts at the
+            # receipt rate, so the journal line is the header's ppv_total_base.
+            ppv_amount = base_at(item.price_variance_amount, receipt_rate)
+            ppv_key = (item.ppv_account.account.id, dimension_map_key(item_dimensions))
             current = ppv_by_account.get(ppv_key)
-            total = (current[1] if current else ZERO) + item.price_variance_amount
+            total = (current[1] if current else ZERO) + ppv_amount
             ppv_by_account[ppv_key] = (item.ppv_account.account, total, item_dimensions)
+            # The rate element (32B section 6.2): what is left of
+            # base(net) = base(inventory) + base(PPV) + FX once the rule A and
+            # rule B components are booked. Credit-positive, so it carries the
+            # sign of the posting direction; exactly zero at equal or NULL
+            # rates, which is what keeps GBP-only posting untouched.
+            fx_amount = base(item.net_amount) - inventory_base - ppv_amount
+            if fx_amount != ZERO:
+                if fx_account is None:
+                    fx_account = determination.resolve(
+                        ResolutionContext(
+                            transaction_type=_TRANSACTION_TYPE,
+                            role="FX_REALISED",
+                            on_date=document_date,
+                        )
+                    ).account
+                assert fx_account is not None
+                fx_key = (fx_account.id, dimension_map_key(item_dimensions))
+                current_fx = fx_by_account.get(fx_key)
+                fx_total = (current_fx[1] if current_fx else ZERO) + fx_amount
+                fx_by_account[fx_key] = (fx_account, fx_total, item_dimensions)
         for account, signed_total, ppv_dimensions in ppv_by_account.values():
             if signed_total > 0:
                 add(account, credit_amt=signed_total, dimensions=ppv_dimensions)
             elif signed_total < 0:
                 add(account, debit_amt=-signed_total, dimensions=ppv_dimensions)
+        for account, signed_total, fx_dimensions in fx_by_account.values():
+            if signed_total > 0:
+                add(account, credit_amt=signed_total, dimensions=fx_dimensions)
+            elif signed_total < 0:
+                add(account, debit_amt=-signed_total, dimensions=fx_dimensions)
         ap = determination.resolve(
             ResolutionContext(
                 transaction_type=_TRANSACTION_TYPE,
@@ -1007,9 +1201,12 @@ class PurchaseReturnService:
         )
         assert ap.account is not None
         for item in prepared:
+            # Rule A: AP converts at the return's own header rate, mirroring
+            # each line's net and VAT contributions map-for-map, so the debits
+            # total the header's grand_total_base exactly.
             add(
                 ap.account,
-                debit_amt=round_line_money(item.net_amount + item.vat_amount),
+                debit_amt=base(item.net_amount) + base(item.vat_amount),
                 dimensions=item.po_line.dimension_map(),
             )
 

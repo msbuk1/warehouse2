@@ -190,6 +190,21 @@ ROLE_METADATA: dict[str, RoleMetadata] = {
         False,
         frozenset({"product_id", "product_category_id", "warehouse_id", "customer_id"}),
     ),
+    # Exchange differences (feature 32): realised on the GRNI/invoice rate
+    # split, unrealised on the monthly revaluation. Both post to expense-side
+    # accounts; gains are credits, mirroring the PPV sign convention.
+    "FX_REALISED": RoleMetadata(
+        frozenset({"EXPENSE"}),
+        False,
+        frozenset(
+            {"product_id", "product_category_id", "warehouse_id", "supplier_id", "customer_id"}
+        ),
+    ),
+    "FX_UNREALISED": RoleMetadata(
+        frozenset({"EXPENSE"}),
+        False,
+        frozenset({"supplier_id", "customer_id"}),
+    ),
 }
 
 assert set(ROLE_METADATA) == set(ACCOUNT_ROLES)
@@ -217,6 +232,8 @@ GENERIC_DEFAULTS: tuple[tuple[str, str], ...] = (
     ("BANK_INTEREST_INCOME", "4110"),
     ("WRITE_OFF", "5160"),
     ("STOCK_ADJUSTMENT_EXPENSE", "5190"),
+    ("FX_REALISED", "5180"),
+    ("FX_UNREALISED", "5185"),
 )
 
 SOURCE_RULE = "RULE"

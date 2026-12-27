@@ -43,6 +43,7 @@ from sqlalchemy.dialects.postgresql import UUID as PgUUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.domains.charges.models import DocumentChargeMixin, document_charge_table_args
+from app.domains.platform.models import DocumentRateMixin, document_rate_checks
 from app.domains.platform.money import ZERO, Money
 from app.domains.platform.quantity import Quantity
 from app.models.base import Base, TimestampMixin
@@ -61,7 +62,7 @@ STATUS_LABELS: dict[str, str] = {
 }
 
 
-class PurchaseInvoice(Base, TimestampMixin):
+class PurchaseInvoice(Base, DocumentRateMixin, TimestampMixin):
     """One recorded supplier invoice against a received purchase order."""
 
     __tablename__ = "purchase_invoice"
@@ -139,6 +140,16 @@ class PurchaseInvoice(Base, TimestampMixin):
     grand_total: Mapped[Decimal] = mapped_column(
         Money, nullable=False, default=ZERO, server_default=text("0")
     )
+    # Base-currency twin totals (32B D-B6): frozen on the header, converted
+    # from the document-currency total at the header rate (rule A).
+    # ``default=ZERO`` so the header can be flushed before the twins are
+    # populated — the service fills them straight after the first flush, and
+    # without a default the NOT NULL columns reject that INSERT.
+    line_net_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False, default=ZERO)
+    line_vat_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False, default=ZERO)
+    charge_net_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False, default=ZERO)
+    charge_vat_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False, default=ZERO)
+    grand_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False, default=ZERO)
     journal_entry_id: Mapped[uuid.UUID | None] = mapped_column(
         PgUUID(as_uuid=True),
         ForeignKey("journal_entry.id", ondelete="RESTRICT"),
@@ -174,6 +185,7 @@ class PurchaseInvoice(Base, TimestampMixin):
         CheckConstraint(f"match_result IN ({_match_sql})", name="match_result_allowed"),
         CheckConstraint("version >= 1", name="version_positive"),
         CheckConstraint("currency_code ~ '^[A-Z]{3}$'", name="currency_code_format"),
+        *document_rate_checks(),
         CheckConstraint(
             "due_date IS NULL OR due_date >= document_date", name="due_date_consistent"
         ),

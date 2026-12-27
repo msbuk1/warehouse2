@@ -35,6 +35,7 @@ from app.api.deps import (
     require_permission,
 )
 from app.core.db import get_db
+from app.domains.finance.currency.conversion import DocumentCurrencyService
 from app.domains.partners.models import CustomerDeliveryAddress, PaymentTerm
 from app.domains.partners.schemas import CustomerOut
 from app.domains.partners.service import CustomerService
@@ -64,6 +65,7 @@ from app.domains.sales.orders.services import (
     LineInput,
     SalesOrderService,
 )
+from app.domains.sales.pricing.service import effective_price_list
 
 router = APIRouter(prefix="/sales-orders", tags=["sales"])
 customers_router = APIRouter(prefix="/customers", tags=["sales"])
@@ -121,6 +123,19 @@ def _charge_out(row: SalesOrderCharge) -> SalesOrderChargeOut:
     )
 
 
+def _effective_price_list_currency(order: SalesOrder, session: Session) -> str | None:
+    """Currency of the list the order actually prices from (32B section 7).
+
+    Resolution order is customer structure, then header list (O2C-07), so
+    the header list wins when there is one and the customer's list is the
+    fallback. ``None`` means no list — retail price, no mismatch possible.
+    """
+    price_list = effective_price_list(
+        session, price_list_id=order.price_list_id, customer_id=order.customer_id
+    )
+    return None if price_list is None else price_list.currency_code
+
+
 def _detail_out(order: SalesOrder, session: Session) -> SalesOrderOut:
     term_code: str | None = None
     if order.payment_term_id is not None:
@@ -171,6 +186,25 @@ def _detail_out(order: SalesOrder, session: Session) -> SalesOrderOut:
         charge_net_total=order.charge_net_total,
         charge_vat_total=order.charge_vat_total,
         grand_total=order.grand_total,
+        exchange_rate=order.exchange_rate,
+        rate_source=order.rate_source,
+        forward_contract_ref=order.forward_contract_ref,
+        rate_feed_variance_pct=DocumentCurrencyService(session).tolerance_variance_pct(
+            currency_code=order.currency_code,
+            document_date=order.order_date,
+            rate=order.exchange_rate,
+        ),
+        line_net_total_base=order.line_net_total_base,
+        line_vat_total_base=order.line_vat_total_base,
+        charge_net_total_base=order.charge_net_total_base,
+        charge_vat_total_base=order.charge_vat_total_base,
+        grand_total_base=order.grand_total_base,
+        base_currency_code=DocumentCurrencyService(session).base_currency_code(),
+        price_list_currency_code=_effective_price_list_currency(order, session),
+        currency_mismatch=(
+            _effective_price_list_currency(order, session) is not None
+            and _effective_price_list_currency(order, session) != order.currency_code
+        ),
         acknowledged_by=order.acknowledged_by,
         acknowledged_at=order.acknowledged_at,
         credit_exposure_at_acknowledgement=order.credit_exposure_at_acknowledgement,
@@ -360,6 +394,10 @@ def create_sales_order(
         initial_status=payload.initial_status,
         lines=_line_inputs(payload.lines),
         charges=_charge_inputs(payload.charges),
+        currency_code=payload.currency_code,
+        exchange_rate=payload.exchange_rate,
+        rate_source=payload.rate_source,
+        forward_contract_ref=payload.forward_contract_ref,
         request_id=request_id(request),
     )
     return _complete(idempotency, session, response, _detail_out(order, session), 201)
@@ -420,6 +458,12 @@ def update_sales_order(
         delivery_address=_delivery_supplied(payload, partial=True),
         lines=_line_inputs(payload.lines or []) if "lines" in fields else UNSET,
         charges=_charge_inputs(payload.charges or []) if "charges" in fields else UNSET,
+        currency_code=payload.currency_code if "currency_code" in fields else UNSET,
+        exchange_rate=payload.exchange_rate if "exchange_rate" in fields else UNSET,
+        rate_source=payload.rate_source if "rate_source" in fields else UNSET,
+        forward_contract_ref=(
+            payload.forward_contract_ref if "forward_contract_ref" in fields else UNSET
+        ),
         request_id=request_id(request),
     )
     return _complete(idempotency, session, response, _detail_out(order, session), 200)

@@ -38,6 +38,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.core.errors import ConflictError, NotFoundError, UnprocessableError
 from app.domains.catalog.models import Product, Uom
 from app.domains.charges.calculation import ChargeCalculationService
+from app.domains.finance.currency.conversion import DocumentCurrencyService
 from app.domains.finance.dimensions.models import dimension_map_key
 from app.domains.finance.dimensions.services import DimensionValidationService
 from app.domains.finance.ledger.determination import (
@@ -146,6 +147,7 @@ class _PreparedLine:
     product: Product
     quantity: Decimal
     unit_cost: Decimal
+    line_net_amount: Decimal
     expected_unit_cost: Decimal
     price_variance: bool
     is_stock_line: bool
@@ -351,16 +353,39 @@ class GoodsReceiptService:
         receipt_date: date | None = None,
         reference: str | None = None,
         lines: builtins.list[ReceiptLineInput],
+        currency_code: str | None = None,
+        exchange_rate: Decimal | int | str | None = None,
+        rate_source: str | None = None,
+        forward_contract_ref: str | None = None,
         request_id: str | None = None,
         today: date | None = None,
     ) -> GoodsReceipt:
         """Post one goods receipt atomically against a 30/40 PO (P2P-10)."""
 
+        currency_service = DocumentCurrencyService(self._session)
         login, user_id = _actor_parts(self._session, actor)
         effective_date = receipt_date or today or date.today()
         clean_reference = self._clean_reference(reference)
         orders = PurchaseOrderService(self._session)
         order, po_lines, po_charges = orders.lock_for_receipt(purchase_order_id)
+        # 32B gap 3: the receipt inherits its purchase order's currency, so an
+        # FC order keeps one currency chain (order → receipt → invoice) instead
+        # of dropping back to GBP at the goods door.
+        requested_currency = (currency_code or order.currency_code or "GBP").strip().upper()
+        # Section 15 gate first — refused before any rate row is read — then
+        # the document's minor units, so every line rounds the FX-11 way.
+        currency_service.require_enabled(
+            currency_code=requested_currency,
+            explicit_rate=exchange_rate is not None or rate_source is not None,
+        )
+        # 32B section 5.2: naming a currency other than the order's is an
+        # override with or without a rate, so it needs the currency-edit
+        # elevation rather than walking around it.
+        explicit_currency = (
+            currency_code is not None
+            and requested_currency != (order.currency_code or "GBP").strip().upper()
+        )
+        minor_units = currency_service.minor_units_for(requested_currency)
         if order.status not in (30, 40):
             raise ConflictError(
                 f"Goods can only be received against a Confirmed (30) or Partially "
@@ -394,6 +419,7 @@ class GoodsReceiptService:
             supplier_id=order.supplier_id,
             tolerance_percent=tolerance_percent,
             tolerance_quantity=tolerance_quantity,
+            minor_units=minor_units,
         )
         stock_prepared = [item for item in prepared if item.is_stock_line]
         # Resolve both GRNI accounts for every stock line before inserting
@@ -406,7 +432,7 @@ class GoodsReceiptService:
             document_number=number,
             status=STATUS_POSTED,
             version=1,
-            currency_code="GBP",
+            currency_code=requested_currency,
             purchase_order_id=order.id,
             supplier_id=order.supplier_id,
             warehouse_id=order.warehouse_id,
@@ -418,13 +444,30 @@ class GoodsReceiptService:
             updated_by=login,
             posted_at=datetime.now(UTC),
             total_quantity=sum((item.quantity for item in prepared), ZERO),
-            receipt_net_total=sum(
-                (round_line_money(item.quantity * item.unit_cost) for item in stock_prepared),
-                ZERO,
-            ),
+            receipt_net_total=sum((item.line_net_amount for item in stock_prepared), ZERO),
+            receipt_net_total_base=ZERO,
         )
         self._session.add(receipt)
         self._session.flush()
+        # 32B section 5: the one write path for the four currency fields.
+        currency_service.apply(
+            actor=actor,
+            document=receipt,
+            currency_code=requested_currency,
+            document_date=effective_date,
+            exchange_rate=exchange_rate,
+            rate_source=rate_source,
+            forward_contract_ref=forward_contract_ref,
+            explicit_currency=explicit_currency,
+            request_id=request_id,
+            audit=self._audit,
+        )
+        # 32B D-B6: base twin frozen on the header; rule B — the receipt
+        # accrues at the receipt-date rate (FX-05). The same rate converts the
+        # unit cost below (section 6.3), so the header and the stock engine
+        # read one rate.
+        receipt_rate = currency_service.header_rate(receipt)
+        currency_service.apply_base_twins(receipt, receipt_rate, ("receipt_net_total",))
         line_rows: builtins.list[GoodsReceiptLine] = []
         for index, item in enumerate(prepared, start=1):
             row = GoodsReceiptLine(
@@ -439,7 +482,7 @@ class GoodsReceiptService:
                 uom_code=item.po_line.uom_code,
                 quantity=item.quantity,
                 unit_cost=item.unit_cost,
-                line_net_amount=round_line_money(item.quantity * item.unit_cost),
+                line_net_amount=item.line_net_amount,
                 ordered_quantity=item.po_line.quantity,
                 quantity_received_before=item.received_before,
                 quantity_received_after=item.received_after,
@@ -460,7 +503,10 @@ class GoodsReceiptService:
                     product_id=item.po_line.product_id,
                     quantity=item.quantity,
                     location_id=item.location_id,
-                    unit_cost=item.unit_cost,
+                    # 32B section 6.3: WAC is base-only, so the stock engine is
+                    # handed the base-currency unit cost, never the
+                    # document-currency one the goods receipt line carries.
+                    unit_cost=currency_service.base_unit_cost(item.unit_cost, receipt_rate),
                     lot_number=item.lot_number,
                     expiry_date=item.source.expiry_date,
                     serial_number=item.serial_number,
@@ -542,7 +588,9 @@ class GoodsReceiptService:
                 if result.allocated_quantity > 0
             )
 
-        charge_rows = self._recalculate_receipt_charges(receipt, po_charges, stock_prepared)
+        charge_rows = self._recalculate_receipt_charges(
+            receipt, po_charges, stock_prepared, minor_units=minor_units
+        )
         discrepancy_rows = self._raise_discrepancies(
             receipt,
             line_rows,
@@ -732,6 +780,7 @@ class GoodsReceiptService:
         supplier_id: uuid.UUID,
         tolerance_percent: Decimal,
         tolerance_quantity: Decimal,
+        minor_units: int = 2,
     ) -> builtins.list[_PreparedLine]:
         if not lines:
             raise UnprocessableError(
@@ -835,6 +884,7 @@ class GoodsReceiptService:
                     product=product,
                     quantity=quantity,
                     unit_cost=unit_cost,
+                    line_net_amount=round_line_money(quantity * unit_cost, minor_units),
                     expected_unit_cost=expected_cost,
                     price_variance=price_variance,
                     is_stock_line=is_stock_line,
@@ -1043,7 +1093,7 @@ class GoodsReceiptService:
                 group_key,
                 {"amount": ZERO, "inventory": resolved, "grni": grni, "dimensions": dimensions},
             )
-            group["amount"] = group["amount"] + round_line_money(item.quantity * item.unit_cost)
+            group["amount"] = group["amount"] + item.line_net_amount
         return groups
 
     def _post_grni_journals(
@@ -1059,12 +1109,17 @@ class GoodsReceiptService:
 
         posting = JournalPostingService(self._session)
         dimension_validation = DimensionValidationService(self._session)
+        # FX-01 / FX-05 (rule B): journal lines stay base-currency only, and
+        # GRNI accrues at the receipt-date rate — fc divided by the header
+        # rate, a byte-identical pass-through when the rate is NULL (GBP).
+        currency_service = DocumentCurrencyService(self._session)
+        rate = currency_service.header_rate(receipt)
         journals: builtins.list[JournalEntry] = []
         description = f"Goods receipt {receipt.document_number}"
         for index, ((inventory_id, grni_id, _key), group) in enumerate(
             sorted(groups.items()), start=1
         ):
-            amount: Decimal = group["amount"]
+            amount: Decimal = currency_service.base_amount(group["amount"], rate)
             if amount == 0:
                 continue
             resolved: ResolvedAccount = group["inventory"]
@@ -1121,6 +1176,8 @@ class GoodsReceiptService:
         receipt: GoodsReceipt,
         po_charges: builtins.list[PurchaseOrderCharge],
         stock_prepared: builtins.list[_PreparedLine],
+        *,
+        minor_units: int = 2,
     ) -> builtins.list[GoodsReceiptCharge]:
         """Recalculate RECEIPT-per PO charges on the received stock lines.
 
@@ -1166,7 +1223,7 @@ class GoodsReceiptService:
                 applies_per=po_charge.applies_per,
                 rate=outcome.rate,
                 basis_quantity=outcome.basis_quantity,
-                amount=outcome.amount,
+                amount=round_line_money(outcome.amount, minor_units),
                 vat_code_id=po_charge.vat_code_id,
                 vat_rate_pct=po_charge.vat_rate_pct,
                 account_role=po_charge.account_role,

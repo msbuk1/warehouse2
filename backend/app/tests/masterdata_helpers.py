@@ -9,6 +9,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
 from sqlalchemy.orm import Session
 
+from app.domains.finance.currency.service import seed_currency_defaults
+
 MASTER_DATA_TABLES = (
     "exchange_rate",
     "company_currency_setting",
@@ -153,6 +155,12 @@ def truncate_master_data(engine: Engine) -> None:
                 "(gen_random_uuid(), 'TRANSFER', 'Transfer')"
             )
         )
+        # Mirror the migration 0052 seed for the same reason: `currency` is in
+        # MASTER_DATA_TABLES, and `price_list.currency_code` is an FK to it
+        # (32B D-P1), so an emptied `currency` would reject every price-list
+        # insert made after this reset (it shows up as a 409 name conflict).
+        with Session(bind=connection) as session:
+            seed_currency_defaults(session)
 
 
 def idempotency_headers(key: str | None = None) -> dict[str, str]:
