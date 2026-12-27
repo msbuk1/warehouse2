@@ -103,8 +103,11 @@ before building):**
 
 1. Reference data + rate table + feed + manual entry UI — design:
    [32A — currency reference and rate feed](32A - currency reference and rate feed.md).
-2. Document currency plumbing (sales, then purchasing/GRNI).
-3. Pricing list currency + tax-inclusive flag + reprice tool.
+2. Document currency plumbing (sales, then purchasing/GRNI) — design:
+   [32B — document currency and pricing](32B - document currency and pricing.md).
+3. Pricing list currency + tax-inclusive flag + reprice tool — design:
+   [32B — document currency and pricing](32B - document currency and pricing.md)
+   (combined with slice 2 in one design).
 4. AR/AP allocation realised FX.
 5. FC bank accounts + transfers + reconciliation currency.
 6. Revaluation run + close guard + reports.
