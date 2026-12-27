@@ -35,7 +35,7 @@ from app.api.deps import (
     require_permission,
 )
 from app.core.db import get_db
-from app.domains.partners.models import PaymentTerm
+from app.domains.partners.models import CustomerDeliveryAddress, PaymentTerm
 from app.domains.partners.schemas import CustomerOut
 from app.domains.partners.service import CustomerService
 from app.domains.platform.money import ZERO, line_vat, round_line_money
@@ -126,6 +126,11 @@ def _detail_out(order: SalesOrder, session: Session) -> SalesOrderOut:
     if order.payment_term_id is not None:
         term = session.get(PaymentTerm, order.payment_term_id)
         term_code = term.code if term is not None else None
+    saved_address = (
+        session.get(CustomerDeliveryAddress, order.delivery_address_id)
+        if order.delivery_address_id is not None
+        else None
+    )
     return SalesOrderOut(
         id=order.id,
         document_type=order.document_type,
@@ -143,6 +148,8 @@ def _detail_out(order: SalesOrder, session: Session) -> SalesOrderOut:
         customer_county=order.customer_county,
         customer_postcode=order.customer_postcode,
         customer_country_code=order.customer_country_code,
+        delivery_address_id=order.delivery_address_id,
+        delivery_address_name=saved_address.name if saved_address is not None else None,
         delivery_address_line1=order.delivery_address_line1,
         delivery_address_line2=order.delivery_address_line2,
         delivery_city=order.delivery_city,
@@ -344,6 +351,11 @@ def create_sales_order(
         payment_term_id=payment_term_id,
         price_list_id=price_list_id,
         reference=payload.reference,
+        delivery_address_id=(
+            payload.delivery_address_id
+            if "delivery_address_id" in payload.model_fields_set
+            else UNSET
+        ),
         delivery_address=_delivery_supplied(payload, partial=False),
         initial_status=payload.initial_status,
         lines=_line_inputs(payload.lines),
@@ -402,6 +414,9 @@ def update_sales_order(
         payment_term_id=payload.payment_term_id if "payment_term_id" in fields else UNSET,
         price_list_id=payload.price_list_id if "price_list_id" in fields else UNSET,
         reference=payload.reference if "reference" in fields else UNSET,
+        delivery_address_id=(
+            payload.delivery_address_id if "delivery_address_id" in fields else UNSET
+        ),
         delivery_address=_delivery_supplied(payload, partial=True),
         lines=_line_inputs(payload.lines or []) if "lines" in fields else UNSET,
         charges=_charge_inputs(payload.charges or []) if "charges" in fields else UNSET,
@@ -433,6 +448,29 @@ def copy_sales_order(
     _ = payload
     order = SalesOrderService(session).copy(actor, sales_order_id, request_id=request_id(request))
     return _complete(idempotency, session, response, _detail_out(order, session), 201)
+
+
+@router.post(
+    "/{sales_order_id}/update-billing-address",
+    response_model=SalesOrderOut,
+    summary="Copy the customer's current billing address onto a sales order",
+    responses={404: {"description": "Sales order not found."}},
+)
+def update_sales_order_billing_address(
+    sales_order_id: uuid.UUID,
+    response: Response,
+    request: Request,
+    session: Annotated[Session, Depends(get_db)],
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
+    _permission: Annotated[PermissionScope, Depends(require_permission(_EDIT))],
+    idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
+    payload: Annotated[SalesOrderCommandRequest | None, Body()] = None,
+) -> SalesOrderOut:
+    _ = payload
+    order = SalesOrderService(session).update_billing_address(
+        actor, sales_order_id, request_id=request_id(request)
+    )
+    return _complete(idempotency, session, response, _detail_out(order, session), 200)
 
 
 @router.post(
