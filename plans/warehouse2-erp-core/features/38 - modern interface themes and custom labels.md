@@ -6,6 +6,8 @@ and personal settings, are built. All of stage 1 has been built as a working exa
 [`feature/modern-ui-and-labels`](https://github.com/peakej/warehouse2/tree/feature/modern-ui-and-labels).
 [Before and after](../../../docs/02-reviews/images/feature-38-before-after.png).
 
+**Release:** v1, confirmed by the maintainer 2026-12-27 (issue 33).
+
 **Depends on:** 02 (frontend shell), 03 (identity, permissions and audit).
 Touches the wording and styling of nearly every built screen.
 

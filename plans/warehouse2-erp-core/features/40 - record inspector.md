@@ -3,6 +3,8 @@
 **Status:** IN PROGRESS. Spec merged 2026-12-26 (PR 16). Slice 1 of 6, the field
 catalogue, is built; nothing shows on screen yet.
 
+**Release:** v1, confirmed by the maintainer 2026-12-27 (issue 33).
+
 **Maintainer decisions (2026-12-26, pull request 16):**
 
 1. Queries keep reading reporting views, never the tables.
