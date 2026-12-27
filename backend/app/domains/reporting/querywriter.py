@@ -34,6 +34,7 @@ from sqlalchemy.orm import Session
 from app.core.config import Settings
 from app.domains.platform.audit import AuditService, json_safe
 from app.domains.reporting.models import QueryRun
+from app.domains.reporting.record_types import RECORD_TYPES
 
 APPROVED_VIEWS: tuple[str, ...] = (
     "reporting_journal_lines",
@@ -47,6 +48,8 @@ APPROVED_VIEWS: tuple[str, ...] = (
     "reporting_purchase_order_lines",
     "reporting_goods_receipt_lines",
     "reporting_shipment_lines",
+    # Generated from the field catalogue (feature 40, INS-07).
+    *(record.view_name for record in RECORD_TYPES.values()),
 )
 
 MAX_RAW_SQL_LENGTH = 20_000

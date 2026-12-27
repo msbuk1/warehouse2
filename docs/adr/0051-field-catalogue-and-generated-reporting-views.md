@@ -36,7 +36,7 @@ may see them. Keeping that list twice would let the two drift apart.
   runs them.
 - **Views are generated during development**, not by the running application. A
   command writes the SQL into an Alembic migration, which is reviewed like any
-  other. This follows in slice 2.
+  other.
 - **The 11 existing views stay hand-written.** They join several tables and hold
   line-level calculations.
 

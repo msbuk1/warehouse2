@@ -64,12 +64,33 @@ stated here.
 | `reporting_purchase_order_lines` | Purchase order line ∪ header charge (`row_kind`, 0047) | Mirrors sales orders: purchase order header (document number, integer status + `status_label`, order date, reference, supplier/warehouse codes and names, `planned_po_id`/`planned_po_number`, currency, header totals) repeated per row. LINE rows carry frozen product snapshot, UoM, quantity/unit cost/discount, expected date, VAT snapshot, amounts, received/invoiced/closed counters and `dimensions`; CHARGE rows carry definition, basis/applies_per/rate/basis_quantity, effective net/VAT/gross, `account_role` and `posting_account_id/code/name`. All statuses incl. 10 Planned and 99 Cancelled stay visible. |
 | `reporting_goods_receipt_lines` | Goods receipt line ∪ receipt charge (`row_kind`, 0047) | Header repeated per row (document number, status 30 Posted / 99 Reversed + `status_label`, receipt date, reference, purchase order number, supplier/warehouse codes and names, stock document number, totals, `is_reversed`/`reversed_at`). LINE rows carry PO-line link, frozen product snapshot, UoM, quantity/unit cost/`line_net_amount` (also `net_amount`; no VAT snapshot on receipt lines so VAT/gross NULL), ordered/before/after quantities, `is_stock_line`, location code/name, lot/serial/expiry snapshots and stock document line; CHARGE rows carry definition, basis/applies_per/rate/basis_quantity, effective net/VAT/gross, `account_role` and resolved posting account. Reversed receipts stay visible. |
 | `reporting_shipment_lines` | Shipment line ∪ shipment charge (`row_kind`, 0047) | Header repeated per row (document number, PACKED/DISPATCHED status + `status_label`, dispatch date/at, carrier, tracking, sales order number, customer/warehouse codes and names, stock document number, COGS journal number). LINE rows carry SO line/allocation links, product code snapshot + master product name, product type, allocated/picked/shipped quantities, short-pick reason, scanned barcode, COGS unit cost and stock document line (no monetary snapshot, so net/VAT/gross NULL); CHARGE rows carry definition, basis/applies_per/rate/basis_quantity, effective net/VAT/gross, `account_role` and resolved posting account. Packed and dispatched shipments stay visible. |
+| `reporting_customers` | One row per customer (generated) | Every Open field: `customer_id`/`customer_code`/`customer_name`, customer group, payment terms, credit limit and hold, currency, VAT and tax details, town, county, postcode and country, `is_active` and dates. |
+| `reporting_suppliers` | One row per supplier (generated) | Every Open field: `supplier_id`/`supplier_code`/`supplier_name`, payment terms, lead time, currency, VAT and tax details, town, county, postcode and country, `is_active` and dates. |
+| `reporting_products` | One row per product (generated) | Every Open field: `product_id`/`product_code`/`product_name`, category, type, units of measure, retail price and WAC, VAT code, lead time, weights and volume, tracking settings, `is_active` and dates. |
+
+## Generated views (feature 40, INS-07)
+
+The last three views are built from the field catalogue (ADR-0051), not written
+by hand. Inactive records stay visible with `is_active`. Contact details, street
+address lines, login names and the default company bank account are Restricted,
+so they are never in these views.
+
+After adding an Open field to a declared record type, with the database at the
+current head, run this from `backend/`:
+
+```
+python -m app.domains.reporting.view_builder customer --revision <new> --down-revision <head>
+```
+
+It writes a migration for review. Existing columns keep their order and new ones
+go last. Renaming or removing a column needs a migration written by hand. The
+tests fail when a view and its declaration differ.
 
 ## Read-only reporting role (feature 22)
 
 User SQL never runs as the application role. The dedicated
 `warehouse2_reporting` login (`default_transaction_read_only = on`, 30s
-`statement_timeout`, `SELECT` on the eleven views above and nothing else) is
+`statement_timeout`, `SELECT` on the fourteen views above and nothing else) is
 created by [`reporting-role.sql`](reporting-role.sql), run once per database
 as `postgres` after migrations; grants must be re-applied after any migration
 that creates or drops views. Migration 0047 creates the four new document
