@@ -46,62 +46,12 @@ const ADMIN_USER: AuthUser = {
   permissions: ADMIN_PERMISSIONS,
   explicitPermissions: [],
   locationScope: null,
-  theme: "cobalt",
+  theme: "standard",
   themeMode: "dark",
+  density: "comfy",
   breakGlass: [],
   reauthenticatedUntil: null,
 };
-
-interface ThemeTokens {
-  screen: string;
-  screenDeep: string;
-  ink: string;
-  primary: string;
-}
-
-interface ThemeCase {
-  theme: string;
-  label: string;
-  light: ThemeTokens;
-  dark: ThemeTokens;
-}
-
-// Expected values are copied from the token blocks in `src/styles/globals.css`.
-const COBALT_THEME: ThemeCase = {
-  theme: "cobalt",
-  label: "COBALT",
-  light: {
-    screen: "#f4f4f4",
-    screenDeep: "#e0e0e0",
-    ink: "#161616",
-    primary: "#0043ce",
-  },
-  dark: {
-    screen: "#161616",
-    screenDeep: "#000000",
-    ink: "#f4f4f4",
-    primary: "#78a9ff",
-  },
-};
-
-const PETROL_THEME: ThemeCase = {
-  theme: "petrol",
-  label: "PETROL",
-  light: {
-    screen: "#f7f3f2",
-    screenDeep: "#e5e0df",
-    ink: "#171414",
-    primary: "#005d5d",
-  },
-  dark: {
-    screen: "#171414",
-    screenDeep: "#000000",
-    ink: "#f7f3f2",
-    primary: "#3ddbd9",
-  },
-};
-
-const THEME_CASES: ThemeCase[] = [COBALT_THEME, PETROL_THEME];
 
 const LIMITED_USER: AuthUser = {
   ...ADMIN_USER,
@@ -111,8 +61,9 @@ const LIMITED_USER: AuthUser = {
   role: "NO ROLE",
   roles: [],
   permissions: ["reports:view"],
-  theme: "petrol",
+  theme: "colour-blind",
   themeMode: "light",
+  density: "comfy",
 };
 
 const NULL_PREFERENCE_USER: AuthUser = {
@@ -126,6 +77,7 @@ const NULL_PREFERENCE_USER: AuthUser = {
   explicitPermissions: [],
   theme: null,
   themeMode: null,
+  density: "comfy",
 };
 
 function wireUser(user: AuthUser) {
@@ -140,6 +92,7 @@ function wireUser(user: AuthUser) {
     location_scope: user.locationScope,
     theme: user.theme,
     theme_mode: user.themeMode,
+    density: user.density,
     break_glass: [],
     reauthenticated_until: null,
   };
@@ -250,61 +203,6 @@ async function mockAuthenticated(page: Page, user: AuthUser = ADMIN_USER) {
   );
 }
 
-function normalizeToken(value: string): string {
-  return value.trim().replace(/\s+/g, " ").toLowerCase();
-}
-
-async function readThemeSnapshot(page: Page) {
-  return page.evaluate(() => {
-    const root = document.documentElement;
-    const styles = getComputedStyle(root);
-    return {
-      theme: root.getAttribute("data-theme"),
-      dark: root.classList.contains("dark"),
-      screen: styles.getPropertyValue("--screen"),
-      ink: styles.getPropertyValue("--ink"),
-      primary: styles.getPropertyValue("--primary"),
-    };
-  });
-}
-
-async function expectDocumentedTheme(
-  page: Page,
-  palette: ThemeCase,
-  mode: "light" | "dark",
-) {
-  const expected = palette[mode];
-  await expect(page.locator("html")).toHaveAttribute("data-theme", palette.theme);
-  await expect.poll(async () => (await readThemeSnapshot(page)).dark).toBe(mode === "dark");
-
-  const snapshot = await readThemeSnapshot(page);
-  expect(normalizeToken(snapshot.screen)).toBe(normalizeToken(expected.screen));
-  expect(normalizeToken(snapshot.ink)).toBe(normalizeToken(expected.ink));
-  expect(normalizeToken(snapshot.primary)).toBe(normalizeToken(expected.primary));
-
-  // The sidebar sits on the normal screen-deep surface in both modes;
-  // only the top bar and status bar keep the dark chrome.
-  const sidebarBackground = await page.evaluate(() => {
-    const sidebar = document.querySelector(".sidebar");
-    return sidebar ? getComputedStyle(sidebar).backgroundColor : "";
-  });
-  const deep = parseInt(expected.screenDeep.slice(1), 16);
-  expect(sidebarBackground).toBe(
-    `rgb(${(deep >> 16) & 255}, ${(deep >> 8) & 255}, ${deep & 255})`,
-  );
-}
-
-async function kpiBackgroundColors(page: Page): Promise<string[]> {
-  return page.evaluate(() => {
-    const cells = Array.from(
-      document.querySelectorAll<HTMLElement>(
-        ".kpi.is-primary, .kpi.is-info, .kpi.is-warn, .kpi.is-success",
-      ),
-    );
-    return cells.map((cell) => getComputedStyle(cell).backgroundColor);
-  });
-}
-
 async function openDrawerIfNeeded(page: Page) {
   const width = page.viewportSize()?.width ?? 0;
   if (width <= 980) {
@@ -343,20 +241,21 @@ test("shell renders the frame, navigation and page furniture", async ({ page }) 
   expect(statusbar).not.toBeNull();
   expect(statusbar?.height ?? 0).toBeGreaterThanOrEqual(37);
 
-  const shell = await page.locator(".shell").boundingBox();
-  expect(shell).not.toBeNull();
-  expect(shell?.width ?? 0).toBeLessThanOrEqual(1500);
+  // The page never scrolls sideways.
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+  ).toBeLessThanOrEqual(0);
 
   if (width > 980) {
     const sidebar = await page.locator("#sidebar").boundingBox();
     expect(sidebar).not.toBeNull();
-    expect(Math.round(sidebar?.width ?? 0)).toBe(232);
+    expect(Math.round(sidebar?.width ?? 0)).toBe(236);
   } else {
     await expect(page.getByRole("button", { name: "Open navigation" })).toBeVisible();
   }
 
   if (width > 1180) {
-    await expect(page.getByRole("button", { name: /MSBUK1/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /MSBUK1/i })).toBeVisible();
   } else {
     await expect(page.locator(".topbar-user")).toBeHidden();
   }
@@ -699,91 +598,37 @@ test("System Settings link opens the company accounting settings form", async ({
   expect(errors).toEqual([]);
 });
 
-test("COBALT and PETROL light and dark resolve the documented tokens and four KPI hues", async ({
-  page,
-}) => {
+test("display choice is kept in cookies and survives a reload", async ({ page }) => {
   const errors = watchConsole(page);
   await page.goto("/");
-  await page.getByRole("button", { name: /COBALT/ }).click();
-  await expect(page.getByRole("heading", { name: "THEME" })).toBeVisible();
-  await expect(page.locator(".theme-option")).toHaveCount(2);
-  await expect(
-    page.getByRole("button", { name: "COBALT", exact: true }),
-  ).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "standard");
+  await expect(page.locator("html")).not.toHaveClass(/dark/);
 
-  for (const palette of THEME_CASES) {
-    await page
-      .getByRole("button", { name: palette.label, exact: true })
-      .click();
-    await expect(
-      page.getByRole("button", { name: palette.label, exact: true }),
-    ).toHaveAttribute("aria-pressed", "true");
-    for (const mode of ["light", "dark"] as const) {
-      await page
-        .getByRole("button", { name: mode.toUpperCase(), exact: true })
-        .click();
-      await expectDocumentedTheme(page, palette, mode);
-      const colors = await kpiBackgroundColors(page);
-      expect(colors, `${palette.label} ${mode} KPI cells`).toHaveLength(4);
-      expect(
-        new Set(colors).size,
-        `${palette.label} ${mode} KPI tint backgrounds must be four distinct hues`,
-      ).toBe(4);
-    }
+  await page.getByRole("button", { name: "Display settings" }).click();
+  await expect(page.getByRole("heading", { name: "Display" })).toBeVisible();
+  await page.getByRole("button", { name: "Dark, colour blind", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Compact", exact: true }).click();
+  for (const cookie of ["theme=colour-blind", "theme-mode=dark", "density=compact"]) {
+    await expect.poll(() => page.evaluate(() => document.cookie)).toContain(cookie);
   }
 
-  expect(errors).toEqual([]);
-});
-
-test("theme switch persists cobalt and petrol cookies across reload", async ({ page }) => {
-  const errors = watchConsole(page);
-  await page.goto("/");
-
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "cobalt");
+  // Before sign-in there is no user record, so the cookies decide.
+  await page.route("**/api/v1/auth/session", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ status: "anonymous" }),
+    }),
+  );
+  await page.goto("/login");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "colour-blind");
+  await expect(page.locator("html")).toHaveAttribute("data-density", "compact");
   await expect(page.locator("html")).toHaveClass(/dark/);
-
-  await page.getByRole("button", { name: /COBALT/ }).click();
-  await expect(page.getByRole("heading", { name: "THEME" })).toBeVisible();
-
-  await page.getByRole("button", { name: "PETROL", exact: true }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "petrol");
-  await page.getByRole("button", { name: "LIGHT", exact: true }).click();
-  await expect(page.locator("html")).not.toHaveClass(/dark/);
-  await expect
-    .poll(() => page.evaluate(() => document.cookie))
-    .toContain("theme=petrol");
-  await expect
-    .poll(() => page.evaluate(() => document.cookie))
-    .toContain("theme-mode=light");
-
-  await page.getByRole("button", { name: "[ CLOSE ]" }).click();
-  await page.reload();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "petrol");
-  await expect(page.locator("html")).not.toHaveClass(/dark/);
-  await expect(page.locator(".topbar")).toBeVisible();
-
-  await page.getByRole("button", { name: /PETROL/ }).click();
-  await page.getByRole("button", { name: "COBALT", exact: true }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "cobalt");
-  await page.getByRole("button", { name: "DARK", exact: true }).click();
-  await expect(page.locator("html")).toHaveClass(/dark/);
-  await expect
-    .poll(() => page.evaluate(() => document.cookie))
-    .toContain("theme=cobalt");
-  await expect
-    .poll(() => page.evaluate(() => document.cookie))
-    .toContain("theme-mode=dark");
-
-  await page.getByRole("button", { name: "[ CLOSE ]" }).click();
-  await page.reload();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "cobalt");
-  await expect(page.locator("html")).toHaveClass(/dark/);
-  await expect(page.locator(".topbar")).toBeVisible();
 
   expect(errors).toEqual([]);
 });
 
-test("old theme cookie values fall back to cobalt", async ({ page }) => {
+test("old theme cookie values fall back to the standard theme", async ({ page }) => {
   const errors = watchConsole(page);
   await page.route("**/api/v1/auth/session", (route) =>
     route.fulfill({
@@ -792,13 +637,13 @@ test("old theme cookie values fall back to cobalt", async ({ page }) => {
       body: JSON.stringify({ status: "anonymous" }),
     }),
   );
-  for (const value of ["meridian", "nord", "garbage"]) {
+  for (const value of ["cobalt", "petrol", "nord", "garbage"]) {
     await page.context().addCookies([
       { name: "theme", value, url: "http://127.0.0.1:5173" },
       { name: "theme-mode", value: "light", url: "http://127.0.0.1:5173" },
     ]);
     await page.goto("/login");
-    await expect(page.locator("html")).toHaveAttribute("data-theme", "cobalt");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "standard");
     await expect(page.locator("html")).not.toHaveClass(/dark/);
   }
   expect(errors).toEqual([]);
@@ -870,6 +715,7 @@ async function mockUserDetail(page: Page, user: AuthUser, roles: string[]) {
         location_scope: null,
         theme: user.theme,
         theme_mode: user.themeMode,
+    density: user.density,
         roles: roles.map((code, index) => ({
           id: `00000000-0000-0000-0000-00000000010${index}`,
           code,
@@ -1024,7 +870,7 @@ test("guards redirect signed-out users and show no permission for a missing scop
   await expect(page.getByText("dashboard:view", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "NO PERMISSION" })).toBeVisible();
   // Sign-in hydrates the theme from the user record.
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "petrol");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "colour-blind");
   await expect
     .poll(() => page.evaluate(() => document.documentElement.classList.contains("dark")))
     .toBe(false);
@@ -1032,7 +878,7 @@ test("guards redirect signed-out users and show no permission for a missing scop
   expect(errors).toEqual([]);
 });
 
-test("sign-in null theme preferences fall back to cobalt dark", async ({ page }) => {
+test("UI-01 sign-in with null display preferences fall back to light and comfy", async ({ page }) => {
   const errors = watchConsole(page);
   let session: unknown = { status: "anonymous" };
   await page.route("**/api/v1/auth/session", (route) =>
@@ -1052,17 +898,17 @@ test("sign-in null theme preferences fall back to cobalt dark", async ({ page })
   });
 
   // Start on a non-default cookie state so the reset is observable: an old
-  // theme value falls back to cobalt, while light mode is valid and applied.
+  // theme value falls back to standard, while dark mode is valid and applied.
   await page.context().addCookies([
     { name: "theme", value: "nord", url: "http://127.0.0.1:5173" },
-    { name: "theme-mode", value: "light", url: "http://127.0.0.1:5173" },
+    { name: "theme-mode", value: "dark", url: "http://127.0.0.1:5173" },
   ]);
 
   await page.goto("/login");
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "cobalt");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "standard");
   await expect
     .poll(() => page.evaluate(() => document.documentElement.classList.contains("dark")))
-    .toBe(false);
+    .toBe(true);
 
   await page.getByLabel("LOGIN").fill("NULLPREF");
   await page.getByLabel("PASSWORD").fill("demo");
@@ -1070,51 +916,19 @@ test("sign-in null theme preferences fall back to cobalt dark", async ({ page })
 
   await page.waitForURL((url) => url.pathname === "/");
   await expect(page.getByRole("heading", { name: "DASHBOARD" })).toBeVisible();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "cobalt");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "standard");
   await expect
     .poll(() => page.evaluate(() => document.documentElement.classList.contains("dark")))
-    .toBe(true);
+    .toBe(false);
   await expect
     .poll(() => page.evaluate(() => document.cookie))
-    .toContain("theme=cobalt");
+    .toContain("theme=standard");
   await expect
     .poll(() => page.evaluate(() => document.cookie))
-    .toContain("theme-mode=dark");
+    .toContain("theme-mode=light");
 
   expect(errors).toEqual([]);
 });
-
-for (const theme of ["standard", "colour-blind"]) {
-  test(`UI-01 a saved ${theme} theme displays as cobalt until its styles exist`, async ({
-    page,
-  }) => {
-    const errors = watchConsole(page);
-    const signedIn = authenticated(NULL_PREFERENCE_USER);
-    let session: unknown = { status: "anonymous" };
-    await page.route("**/api/v1/auth/session", (route) => route.fulfill({ json: session }));
-    await page.route("**/api/v1/auth/sign-in", (route) => {
-      session = {
-        ...signedIn,
-        user: { ...signedIn.user, theme, theme_mode: "light", density: "compact" },
-      };
-      return route.fulfill({ json: session });
-    });
-    await page
-      .context()
-      .addCookies([{ name: "theme", value: "petrol", url: "http://127.0.0.1:5173" }]);
-
-    await page.goto("/login");
-    await expect(page.locator("html")).toHaveAttribute("data-theme", "petrol");
-    await page.getByLabel("LOGIN").fill("NULLPREF");
-    await page.getByLabel("PASSWORD").fill("demo");
-    await page.getByRole("button", { name: "[ SIGN IN ]" }).click();
-
-    await expect(page.getByRole("heading", { name: "DASHBOARD" })).toBeVisible();
-    await expect(page.locator("html")).toHaveAttribute("data-theme", "cobalt");
-    await expect(page.locator("html")).not.toHaveClass(/dark/);
-    expect(errors).toEqual([]);
-  });
-}
 
 test("sign-in with MFA reaches the dashboard", async ({ page }) => {
   const errors = watchConsole(page);
@@ -1202,7 +1016,7 @@ test("MFA enrolment renders a scannable QR code and URI fallback", async ({ page
 
   // Enrolment runs in dark mode: the QR must not inherit theme colours.
   await page.context().addCookies([
-    { name: "theme", value: "cobalt", url: "http://127.0.0.1:5173" },
+    { name: "theme", value: "standard", url: "http://127.0.0.1:5173" },
     { name: "theme-mode", value: "dark", url: "http://127.0.0.1:5173" },
   ]);
 

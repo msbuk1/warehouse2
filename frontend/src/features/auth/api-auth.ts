@@ -9,7 +9,7 @@ import {
   type AuthUserRecord,
   type SessionRecord,
 } from "@/lib/api/identity";
-import { isTheme, type Theme, type ThemeMode } from "@/lib/theme";
+import type { DisplayPreferences } from "@/lib/theme";
 
 import {
   AuthError,
@@ -30,9 +30,9 @@ function toUser(record: AuthUserRecord): AuthUser {
     permissions: record.permissions,
     explicitPermissions: record.explicit_permissions,
     locationScope: record.location_scope,
-    // The API also accepts the feature 38 names, which have no styles yet.
-    theme: isTheme(record.theme) ? record.theme : null,
+    theme: record.theme,
     themeMode: record.theme_mode,
+    density: record.density,
     breakGlass: record.break_glass.map((grant) => ({
       assignmentId: grant.assignment_id,
       roleCode: grant.role_code,
@@ -131,9 +131,9 @@ const adapter: AuthAdapter = {
     }
   },
 
-  async updateThemePreference(theme: Theme, themeMode: ThemeMode) {
+  async updateDisplayPreferences({ theme, mode, density }: DisplayPreferences) {
     try {
-      await updatePreferencesRequest(theme, themeMode);
+      await updatePreferencesRequest({ theme, theme_mode: mode, density });
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
         return;

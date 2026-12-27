@@ -7075,7 +7075,7 @@ export interface components {
             /** Location Scope */
             location_scope: string[] | null;
             /** Theme */
-            theme: ("cobalt" | "petrol" | "standard" | "colour-blind") | null;
+            theme: ("standard" | "colour-blind") | null;
             /** Theme Mode */
             theme_mode: ("light" | "dark") | null;
             /** Density */
@@ -9284,7 +9284,7 @@ export interface components {
         /** DisplayPreferenceRequest */
         DisplayPreferenceRequest: {
             /** Theme */
-            theme?: ("cobalt" | "petrol" | "standard" | "colour-blind") | null;
+            theme?: ("standard" | "colour-blind") | null;
             /** Theme Mode */
             theme_mode?: ("light" | "dark") | null;
             /** Density */
@@ -20256,7 +20256,7 @@ export interface components {
             /** Location Scope */
             location_scope: string[] | null;
             /** Theme */
-            theme: ("cobalt" | "petrol" | "standard" | "colour-blind") | null;
+            theme: ("standard" | "colour-blind") | null;
             /** Theme Mode */
             theme_mode: ("light" | "dark") | null;
             /** Density */

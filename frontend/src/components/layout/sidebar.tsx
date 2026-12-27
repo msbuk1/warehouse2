@@ -1,8 +1,35 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
+import {
+  Boxes,
+  CalendarClock,
+  ChevronRight,
+  Database,
+  FileText,
+  Landmark,
+  LayoutDashboard,
+  BookOpen,
+  Settings2,
+  Shield,
+  ShoppingCart,
+  X,
+} from "lucide-react";
 
 import { NAV_GROUPS, type NavItem } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
+
+const GROUP_ICONS: Record<string, ReactNode> = {
+  overview: <LayoutDashboard aria-hidden="true" />,
+  inventory: <Boxes aria-hidden="true" />,
+  "master-data": <Database aria-hidden="true" />,
+  purchasing: <ShoppingCart aria-hidden="true" />,
+  sales: <FileText aria-hidden="true" />,
+  banking: <Landmark aria-hidden="true" />,
+  planning: <CalendarClock aria-hidden="true" />,
+  finance: <BookOpen aria-hidden="true" />,
+  "ledger-setup": <Settings2 aria-hidden="true" />,
+  system: <Shield aria-hidden="true" />,
+};
 
 export interface SidebarProps {
   onNavigate: () => void;
@@ -19,7 +46,7 @@ function navItem(item: NavItem, active: boolean, onNavigate: () => void) {
         title="Not built in this slice"
       >
         <span>{item.label}</span>
-        {item.count ? <span className="nav-count">[ {item.count} ]</span> : null}
+        {item.count ? <span className="nav-count">{item.count}</span> : null}
       </span>
     );
   }
@@ -34,7 +61,7 @@ function navItem(item: NavItem, active: boolean, onNavigate: () => void) {
       onClick={onNavigate}
     >
       <span>{item.label}</span>
-      {item.count ? <span className="nav-count">[ {item.count} ]</span> : null}
+      {item.count ? <span className="nav-count">{item.count}</span> : null}
     </Link>
   );
 }
@@ -65,7 +92,9 @@ export function Sidebar({ onNavigate, closeButtonRef }: SidebarProps) {
       aria-label="Main navigation"
     >
       <div className="sidebar-head">
-        <span className="sidebar-brand">WAREHOUSE 2</span>
+        <Link className="sidebar-brand" to="/" aria-label="Warehouse 2 dashboard">
+          Warehouse 2
+        </Link>
         <button
           ref={closeButtonRef}
           type="button"
@@ -73,7 +102,7 @@ export function Sidebar({ onNavigate, closeButtonRef }: SidebarProps) {
           aria-label="Close navigation"
           onClick={onNavigate}
         >
-          [ X ]
+          <X aria-hidden="true" />
         </button>
       </div>
 
@@ -104,12 +133,13 @@ export function Sidebar({ onNavigate, closeButtonRef }: SidebarProps) {
               aria-controls={panelId}
               onClick={() => toggle(group.key)}
             >
+              {GROUP_ICONS[group.key]}
               <span className="nav-parent-label" id={labelId}>
                 {group.label}
               </span>
               {hasActive ? <span className="nav-dot" aria-hidden="true" /> : null}
               <span className="nav-marker" aria-hidden="true">
-                {expanded ? "[ - ]" : "[ + ]"}
+                <ChevronRight />
               </span>
             </button>
             <div className="nav-panel" id={panelId} hidden={!expanded}>

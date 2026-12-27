@@ -1,5 +1,5 @@
 import { useId, useMemo, useState } from "react";
-import { X } from "lucide-react";
+import { Search, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -240,7 +240,7 @@ export function PriceListAddProductsDialog({
           {searchLabel}
         </label>
         <span className="search-lead" aria-hidden="true">
-          ===&gt;
+          <Search />
         </span>
         <Input
           id={searchId}

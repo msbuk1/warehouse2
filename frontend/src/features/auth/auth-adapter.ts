@@ -1,4 +1,4 @@
-import type { Theme, ThemeMode } from "@/lib/theme";
+import type { Density, DisplayPreferences, Theme, ThemeMode } from "@/lib/theme";
 
 export type AuthPermission = string;
 
@@ -20,6 +20,7 @@ export interface AuthUser {
   locationScope: string[] | null;
   theme: Theme | null;
   themeMode: ThemeMode | null;
+  density: Density | null;
   breakGlass: BreakGlassAccess[];
   reauthenticatedUntil: string | null;
 }
@@ -78,7 +79,7 @@ export interface AuthAdapter {
   signOut(): Promise<void>;
   expireSession(): Promise<void>;
   reauthenticate(input: ReauthenticateInput): Promise<void>;
-  updateThemePreference(theme: Theme, themeMode: ThemeMode): Promise<void>;
+  updateDisplayPreferences(preferences: DisplayPreferences): Promise<void>;
   hasPermission(session: AuthSession | null, scope: string): boolean;
   hasAnyPermission(session: AuthSession | null, scopes: string[]): boolean;
 }

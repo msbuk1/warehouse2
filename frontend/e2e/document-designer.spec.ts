@@ -937,7 +937,7 @@ function wireUser(permissions: string[]): JsonRecord {
     permissions,
     explicit_permissions: [],
     location_scope: null,
-    theme: "cobalt",
+    theme: "standard",
     theme_mode: "dark",
     break_glass: [],
     reauthenticated_until: null,
@@ -3474,6 +3474,14 @@ async function fitCanvas(page: Page) {
         requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
       }),
   );
+  // Mouse gestures need the blocks on screen and clear of the sticky bar, and the
+  // document can start below the fold: put the first block near the bottom.
+  await page
+    .getByTestId("designer-canvas")
+    .locator('[data-block-path="pre_grid:0"]')
+    .evaluate((node) =>
+      window.scrollBy(0, node.getBoundingClientRect().top - (window.innerHeight - 150)),
+    );
 }
 
 async function boxOf(locator: ReturnType<Page["locator"]>) {

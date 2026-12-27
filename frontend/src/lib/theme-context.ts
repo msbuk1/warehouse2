@@ -1,14 +1,18 @@
 import { createContext, useContext } from "react";
 
-import type { Theme, ThemeMode } from "./theme";
+import type { Density, DisplayPreferences, Theme, ThemeMode } from "./theme";
 
-export interface ThemeContextValue {
-  theme: Theme;
-  mode: ThemeMode;
-  setTheme: (theme: Theme) => void;
-  setMode: (mode: ThemeMode) => void;
-  toggleMode: () => void;
-  hydrate: (theme?: Theme | null, mode?: ThemeMode | null) => void;
+export interface StoredDisplayPreferences {
+  theme: Theme | null;
+  themeMode: ThemeMode | null;
+  density: Density | null;
+}
+
+export interface ThemeContextValue extends DisplayPreferences {
+  /** Apply part of the preferences on this device; returns the full result. */
+  setDisplay: (change: Partial<DisplayPreferences>) => DisplayPreferences;
+  /** Load the signed-in user's saved choices. Null means the default. */
+  hydrate: (stored: StoredDisplayPreferences) => void;
 }
 
 export const ThemeContext = createContext<ThemeContextValue | null>(null);

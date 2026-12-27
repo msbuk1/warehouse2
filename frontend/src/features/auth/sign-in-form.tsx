@@ -42,7 +42,7 @@ export function SignInForm() {
         return;
       }
       if (session.status === "authenticated") {
-        hydrate(session.user.theme, session.user.themeMode);
+        hydrate(session.user);
         await router.invalidate();
         void navigate({ to: "/" });
       }
