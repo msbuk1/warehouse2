@@ -3,6 +3,7 @@ import {
   apiRequest,
   apiRequestWithMeta,
   ApiError,
+  formatApiErrorMessage,
   type ApiResult,
 } from "@/lib/api/client";
 import type {
@@ -366,5 +367,5 @@ export function downloadPdfBlob(blob: Blob, filename: string): void {
 }
 
 export function apiErrorMessage(error: unknown, fallback: string): string {
-  return error instanceof ApiError ? error.message : fallback;
+  return formatApiErrorMessage(error, fallback);
 }
