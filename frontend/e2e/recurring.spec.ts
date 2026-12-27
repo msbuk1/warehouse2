@@ -731,7 +731,7 @@ test("workbench flags overdue, edits then posts a suggestion and skips with a re
   const overdueRow = page
     .locator(".data-table tbody tr")
     .filter({ hasText: "Monthly Rent" });
-  await expect(overdueRow.getByText("[ OVERDUE ]")).toBeVisible();
+  await expect(overdueRow.getByText("Overdue")).toBeVisible();
 
   // Edit the suggested lines before posting: amounts change, the schedule
   // and template do not.
@@ -806,7 +806,7 @@ test("workbench cancels a reversal exception with a reason", async ({ page }) =>
     .locator(".data-table tbody tr")
     .filter({ hasText: "JE-2026-777" });
   await expect(exceptionRow).toBeVisible();
-  await expect(exceptionRow.getByText("[ EXCEPTION ]")).toBeVisible();
+  await expect(exceptionRow.getByText("Exception")).toBeVisible();
   await expect(
     page.getByText(/REOPEN THE PERIOD/),
   ).toBeVisible();
@@ -846,7 +846,7 @@ test("journal detail shows the scheduled reversal panel", async ({ page }) => {
     page.getByRole("heading", { name: "SCHEDULED REVERSAL" }),
   ).toBeVisible();
   await expect(page.getByText(daysFromNow(5))).toBeVisible();
-  await expect(page.getByText("[ SCHEDULED ]").first()).toBeVisible();
+  await expect(page.getByText("Scheduled").first()).toBeVisible();
 });
 
 test("templates route denies a session without the view scope", async ({

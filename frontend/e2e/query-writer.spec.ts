@@ -1466,7 +1466,7 @@ test("run history opens a detail dialog with the full statement", async ({ page 
     ],
   });
   await page.goto("/query-writer");
-  await expect(page.getByText("[ BLOCKED ]").first()).toBeVisible();
+  await expect(page.getByText("Blocked").first()).toBeVisible();
   await page.getByTestId("qw-run-statement-run-ok").click();
   const dialog = page.locator("dialog[open]");
   await expect(dialog).toContainText("RUN HISTORY");

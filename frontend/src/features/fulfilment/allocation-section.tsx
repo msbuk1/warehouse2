@@ -35,6 +35,7 @@ import {
   releaseAllocationAndInvalidate,
   shipmentsForOrderQueryOptions,
 } from "./queries";
+import { sentenceCase } from "@/lib/wording";
 
 export interface AllocationSectionProps {
   salesOrderId: string;
@@ -191,7 +192,7 @@ export function AllocationSection({
       setLastRun(run);
     } catch (error) {
       setAllocateError(
-        apiErrorMessage(error, "THE ALLOCATION COULD NOT BE RUN."),
+        apiErrorMessage(error, "The allocation could not be run."),
       );
     } finally {
       setAllocateBusy(false);
@@ -213,7 +214,7 @@ export function AllocationSection({
       setLastRun(null);
     } catch (error) {
       setReleaseError(
-        apiErrorMessage(error, "THE ALLOCATION COULD NOT BE RELEASED."),
+        apiErrorMessage(error, "The allocation could not be released."),
       );
     } finally {
       setReleaseBusy(false);
@@ -244,7 +245,7 @@ export function AllocationSection({
       }
     } catch (error) {
       setCreateError(
-        apiErrorMessage(error, "THE SHIPMENT COULD NOT BE CREATED."),
+        apiErrorMessage(error, "The shipment could not be created."),
       );
     } finally {
       setCreateBusy(false);
@@ -254,7 +255,7 @@ export function AllocationSection({
   const lineColumns: DataTableColumn<SalesOrderLineOut>[] = [
     {
       key: "lineNumber",
-      header: "LINE",
+      header: "Line",
       render: (row) => String(row.line_number).padStart(2, "0"),
     },
     {
@@ -271,8 +272,8 @@ export function AllocationSection({
                 const key = `${row.product_id}|${row.warehouse_id ?? ""}`;
                 const figures = stockByPair.get(key);
                 return figures
-                  ? `ON HAND ${formatQuantity(figures.onHand)} · ALLOCATED ${formatQuantity(figures.allocated)} · AVAILABLE ${formatQuantity(figures.available)}`
-                  : "ON HAND — · ALLOCATED — · AVAILABLE —";
+                  ? `On hand ${formatQuantity(figures.onHand)} · Allocated ${formatQuantity(figures.allocated)} · Available ${formatQuantity(figures.available)}`
+                  : "On hand — · Allocated — · Available —";
               })()}
             </span>
           ) : null}
@@ -281,45 +282,45 @@ export function AllocationSection({
     },
     {
       key: "ordered",
-      header: "ORDERED",
+      header: "Ordered",
       numeric: true,
       render: (row) => formatQuantity(row.quantity),
     },
     {
       key: "allocated",
-      header: "ALLOCATED",
+      header: "Allocated",
       numeric: true,
       render: (row) => formatQuantity(row.quantity_allocated),
     },
     {
       key: "fulfilled",
-      header: "FULFILLED",
+      header: "Fulfilled",
       numeric: true,
       render: (row) => formatQuantity(row.quantity_fulfilled),
     },
     {
       key: "outstanding",
-      header: "OUTSTANDING",
+      header: "Outstanding",
       numeric: true,
       render: (row) => formatQuantity(lineOutstanding(row)),
     },
     {
       key: "state",
-      header: "ALLOCATION STATE",
+      header: "Allocation state",
       render: (row) => (
         <span className="cell-sub">
-          [ {derivedLineAllocationState(row).toUpperCase()} ]
+          {sentenceCase(derivedLineAllocationState(row).toUpperCase())}
         </span>
       ),
     },
     {
       key: "shortfall",
-      header: "SHORTFALL",
+      header: "Shortfall",
       render: (row) => {
         const shortfall = lineShortfall(row);
         return compareDecimalStrings(shortfall, "0") > 0 ? (
           <span data-testid={`line-shortfall-${row.line_number}`}>
-            [!] SHORT {formatQuantity(shortfall)}
+            Short {formatQuantity(shortfall)}
           </span>
         ) : (
           "—"
@@ -331,7 +332,7 @@ export function AllocationSection({
   const allocationColumns: DataTableColumn<AllocationOut>[] = [
     {
       key: "lineNumber",
-      header: "LINE",
+      header: "Line",
       render: (row) =>
         row.line_number !== null
           ? String(row.line_number).padStart(2, "0")
@@ -346,34 +347,34 @@ export function AllocationSection({
     },
     {
       key: "location",
-      header: "LOCATION",
+      header: "Location",
       render: (row) => row.location_code ?? "—",
     },
     {
       key: "lotSerial",
-      header: "LOT / SERIAL",
+      header: "Lot / serial",
       render: (row) => lotSerialLabel(row),
     },
     {
       key: "quantity",
-      header: "QTY (STOCK)",
+      header: "Qty (stock)",
       numeric: true,
       render: (row) => formatQuantity(row.quantity),
     },
     {
       key: "lineState",
-      header: "LINE STATE",
+      header: "Line state",
       render: (row) => (
         <span className="cell-sub">
           {row.line_allocation_state
-            ? `[ ${row.line_allocation_state.toUpperCase()} ]`
+            ? sentenceCase(row.line_allocation_state.toUpperCase())
             : "—"}
         </span>
       ),
     },
     {
       key: "state",
-      header: "STATE",
+      header: "State",
       render: (row) => (
         <StatusPill tone={allocationStateTone(row.state)}>
           {allocationStateLabel(row.state)}
@@ -382,7 +383,7 @@ export function AllocationSection({
     },
     {
       key: "actions",
-      header: "ACTIONS",
+      header: "Actions",
       render: (row) =>
         canRelease && row.state === "ACTIVE" ? (
           <Button
@@ -394,7 +395,7 @@ export function AllocationSection({
               setReleaseTarget(row);
             }}
           >
-            [ RELEASE ]
+            Release
           </Button>
         ) : (
           "—"
@@ -405,46 +406,46 @@ export function AllocationSection({
   const shipmentColumns: DataTableColumn<ShipmentListOut>[] = [
     {
       key: "documentNumber",
-      header: "SHIPMENT #",
+      header: "Shipment #",
       render: (row) => <span className="sku">{row.document_number}</span>,
     },
     {
       key: "warehouse",
-      header: "WAREHOUSE",
+      header: "Warehouse",
       render: (row) => row.warehouse_code ?? "—",
     },
     {
       key: "status",
-      header: "STATUS",
+      header: "Status",
       render: (row) => (
         <StatusPill tone={row.status === "DISPATCHED" ? "success" : "warning"}>
-          {row.status}
+          {sentenceCase(row.status)}
         </StatusPill>
       ),
     },
     {
       key: "carrier",
-      header: "CARRIER / TRACKING",
+      header: "Carrier / tracking",
       render: (row) =>
         [row.carrier, row.tracking_number].filter(Boolean).join(" · ") || "—",
     },
     {
       key: "dispatchDate",
-      header: "DISPATCHED",
+      header: "Dispatched",
       render: (row) => row.dispatch_date ?? "—",
     },
     {
       key: "invoiceable",
-      header: "INVOICEABLE",
+      header: "Invoiceable",
       render: (row) => (
         <span data-testid={`so-shipment-invoiceable-${row.id}`}>
-          {row.is_invoiceable ? "YES" : "NO"}
+          {row.is_invoiceable ? "Yes" : "No"}
         </span>
       ),
     },
     {
       key: "actions",
-      header: "ACTIONS",
+      header: "Actions",
       render: (row) => (
         <Link
           className="row-action"
@@ -452,7 +453,7 @@ export function AllocationSection({
           params={{ shipmentId: row.id }}
           aria-label={`Open shipment ${row.document_number}`}
         >
-          [ OPEN ]
+          Open
         </Link>
       ),
     },
@@ -466,19 +467,19 @@ export function AllocationSection({
     <>
       <Panel aria-labelledby="fulfilment-allocations-title">
         <PanelHead
-          title="ALLOCATIONS"
+          title="Allocations"
           id="fulfilment-allocations-title"
           meta={
             canViewAllocations
-              ? `${activeAllocations.length} ACTIVE · RESERVATION ONLY`
-              : "RESERVATION ONLY"
+              ? `${activeAllocations.length} active · Reservation only`
+              : "Reservation only"
           }
         />
         <PanelBody>
           <p className="cell-sub">
-            ALLOCATION IS A RESERVATION ONLY — NO STOCK MOVEMENT. ON HAND,
-            ALLOCATED AND AVAILABLE ARE DIFFERENT FIGURES AND ARE SHOWN
-            SEPARATELY.
+            Allocation is a reservation only — no stock movement. On hand,
+            allocated and available are different figures and are shown
+            separately.
           </p>
           {lines && lines.length > 0 ? (
             <DataTable
@@ -486,28 +487,28 @@ export function AllocationSection({
               rows={lines}
               getRowKey={(row) => row.id}
               caption="Sales order lines with ordered, allocated, fulfilled and outstanding quantities, derived allocation state and shortfall."
-              emptyTitle="NO LINES"
-              emptyMessage="THIS ORDER HAS NO LINES."
+              emptyTitle="No lines"
+              emptyMessage="This order has no lines."
             />
           ) : null}
 
           {lastRun ? (
             <div data-testid="allocation-run-results">
               <p className="cell-sub">
-                <strong>LAST ALLOCATE RUN</strong> — SHORTFALLS NEVER BLOCK;
-                OUTSTANDING LINES STAY BACKORDERED.
+                <strong>Last allocate run</strong> — shortfalls never block;
+                outstanding lines stay backordered.
               </p>
               <ul className="checks-list">
                 {lastRun.results.map((result) => (
                   <li key={result.line_id}>
                     <span>
-                      LINE {String(result.line_number).padStart(2, "0")}:
-                      REQUESTED {formatQuantity(result.requested_quantity)} ·
-                      ALLOCATED {formatQuantity(result.allocated_quantity)} ·
-                      SHORTFALL {formatQuantity(result.shortfall_quantity)}
+                      Line {String(result.line_number).padStart(2, "0")}:
+                      requested {formatQuantity(result.requested_quantity)} ·
+                      allocated {formatQuantity(result.allocated_quantity)} ·
+                      shortfall {formatQuantity(result.shortfall_quantity)}
                       {compareDecimalStrings(result.shortfall_quantity, "0") >
                       0
-                        ? ` [!] SHORTFALL ${formatQuantity(result.shortfall_quantity)} ON LINE ${result.line_number}`
+                        ? ` — shortfall ${formatQuantity(result.shortfall_quantity)} on line ${result.line_number}`
                         : ""}
                     </span>
                   </li>
@@ -518,19 +519,19 @@ export function AllocationSection({
 
           {allocateError ? (
             <div className="error-state" role="alert" data-testid="allocate-error">
-              [!] {allocateError}
+              {allocateError}
             </div>
           ) : null}
           {createError ? (
             <div className="error-state" role="alert" data-testid="create-shipment-error">
-              [!] {createError}
+              {createError}
             </div>
           ) : null}
 
           {createdNumbers.length > 0 ? (
             <div data-testid="created-shipments">
               <p className="cell-sub">
-                <strong>SHIPMENTS CREATED</strong>
+                <strong>Shipments created</strong>
               </p>
               <ul className="checks-list">
                 {createdNumbers.map((shipment) => (
@@ -540,7 +541,7 @@ export function AllocationSection({
                       to="/sales/shipments/$shipmentId"
                       params={{ shipmentId: shipment.id }}
                     >
-                      [ {shipment.documentNumber} ]
+                      {shipment.documentNumber}
                     </Link>
                   </li>
                 ))}
@@ -556,7 +557,7 @@ export function AllocationSection({
                 disabled={allocateBusy}
                 onClick={() => void handleAllocate()}
               >
-                {allocateBusy ? "[ ALLOCATING ... ]" : "[ ALLOCATE ]"}
+                {allocateBusy ? "Allocating…" : "Allocate"}
               </Button>
             ) : null}
             {showCreateShipment ? (
@@ -568,7 +569,7 @@ export function AllocationSection({
                   setCreateOpen(true);
                 }}
               >
-                [ CREATE SHIPMENT ]
+                Create shipment
               </Button>
             ) : null}
           </div>
@@ -576,15 +577,15 @@ export function AllocationSection({
           {canViewAllocations ? (
             allocationsQuery.isPending ? (
               <div className="empty-state">
-                <strong>LOADING ALLOCATIONS</strong>
-                READING RESERVATIONS FOR THIS ORDER.
+                <strong>Loading allocations</strong>
+                Reading reservations for this order.
               </div>
             ) : allocationsQuery.isError ? (
               <div className="error-state" role="alert">
-                [!]{" "}
+                {" "}
                 {apiErrorMessage(
                   allocationsQuery.error,
-                  "THE ALLOCATIONS COULD NOT BE LOADED.",
+                  "The allocations could not be loaded.",
                 )}
               </div>
             ) : (
@@ -593,13 +594,13 @@ export function AllocationSection({
                 rows={allocations}
                 getRowKey={(row) => row.id}
                 caption="Allocation reservations with line, SKU, location, lot or serial, stock quantity and state."
-                emptyTitle="NO ALLOCATIONS"
-                emptyMessage="NO STOCK HAS BEEN RESERVED FOR THIS ORDER YET. RUN ALLOCATION TO RESERVE OUTSTANDING LINES."
+                emptyTitle="No allocations"
+                emptyMessage="No stock has been reserved for this order yet. Run allocation to reserve outstanding lines."
               />
             )
           ) : (
             <p className="cell-sub">
-              ALLOCATION ROWS NEED sales:allocation:view.
+              Allocation rows need sales:allocation:view.
             </p>
           )}
         </PanelBody>
@@ -608,22 +609,22 @@ export function AllocationSection({
       {canViewShipments ? (
         <Panel aria-labelledby="fulfilment-shipments-title">
           <PanelHead
-            title="SHIPMENTS"
+            title="Shipments"
             id="fulfilment-shipments-title"
-            meta="ONE PER WAREHOUSE"
+            meta="One per warehouse"
           />
           <PanelBody>
             {shipmentsQuery.isPending ? (
               <div className="empty-state">
-                <strong>LOADING SHIPMENTS</strong>
-                READING SHIPMENTS FOR THIS ORDER.
+                <strong>Loading shipments</strong>
+                Reading shipments for this order.
               </div>
             ) : shipmentsQuery.isError ? (
               <div className="error-state" role="alert">
-                [!]{" "}
+                {" "}
                 {apiErrorMessage(
                   shipmentsQuery.error,
-                  "THE SHIPMENTS COULD NOT BE LOADED.",
+                  "The shipments could not be loaded.",
                 )}
               </div>
             ) : (
@@ -632,8 +633,8 @@ export function AllocationSection({
                 rows={shipmentsQuery.data?.data ?? []}
                 getRowKey={(row) => row.id}
                 caption="Shipments raised from this sales order with warehouse, status, carrier, tracking, dispatch date and invoiceable state."
-                emptyTitle="NO SHIPMENTS"
-                emptyMessage="NO SHIPMENT HAS BEEN CREATED FROM THESE ALLOCATIONS YET."
+                emptyTitle="No shipments"
+                emptyMessage="No shipment has been created from these allocations yet."
               />
             )}
           </PanelBody>
@@ -642,14 +643,14 @@ export function AllocationSection({
 
       <ConfirmDialog
         open={releaseTarget !== null}
-        title="RELEASE ALLOCATION"
+        title="Release allocation"
         description={
           releaseTarget
-            ? `RELEASE ${formatQuantity(releaseTarget.quantity)} FROM ${releaseTarget.location_code ?? "THIS LOCATION"}${releaseTarget.line_number !== null ? ` · LINE ${releaseTarget.line_number}` : ""}? THE QUANTITY RETURNS TO AVAILABLE STOCK. THIS IS NOT A STOCK MOVEMENT.`
+            ? `Release ${formatQuantity(releaseTarget.quantity)} from ${releaseTarget.location_code ?? "this location"}${releaseTarget.line_number !== null ? ` · Line ${releaseTarget.line_number}` : ""}? The quantity returns to available stock. This is not a stock movement.`
             : undefined
         }
-        confirmLabel="[ RELEASE ]"
-        busyLabel="[ RELEASING ... ]"
+        confirmLabel="Release"
+        busyLabel="Releasing…"
         busy={releaseBusy}
         error={releaseError}
         onConfirm={() => void handleReleaseConfirm()}
@@ -663,10 +664,10 @@ export function AllocationSection({
 
       <ConfirmDialog
         open={createOpen}
-        title="CREATE SHIPMENT"
-        description={`CREATE ONE PACKED SHIPMENT PER WAREHOUSE FROM THE ACTIVE ALLOCATIONS ON THIS ORDER (${activeAllocations.length} ACTIVE ALLOCATIONS). PICKING AND PACKING HAPPEN ON EACH SHIPMENT.`}
-        confirmLabel="[ CREATE SHIPMENT ]"
-        busyLabel="[ CREATING ... ]"
+        title="Create shipment"
+        description={`Create one packed shipment per warehouse from the active allocations on this order (${activeAllocations.length} active allocations). Picking and packing happen on each shipment.`}
+        confirmLabel="Create shipment"
+        busyLabel="Creating…"
         busy={createBusy}
         error={createError}
         onConfirm={() => void handleCreateConfirm()}

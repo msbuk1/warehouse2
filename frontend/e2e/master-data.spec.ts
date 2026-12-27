@@ -581,7 +581,7 @@ test("product list renders its empty state", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "PRODUCTS", exact: true })).toBeVisible();
   await expect(page.getByText("NO PRODUCTS", { exact: true })).toBeVisible();
   await expect(page.getByText("0 RECORDS")).toBeVisible();
-  await expect(page.getByText(/SHOWING 00–00 OF 00 PRODUCTS/)).toBeVisible();
+  await expect(page.getByText(/SHOWING 00–00 OF 00 PRODUCTS/i)).toBeVisible();
 });
 
 test("product list renders populated rows with category and type", async ({
@@ -606,8 +606,8 @@ test("product list renders populated rows with category and type", async ({
   await expect(table.getByText(/FIN · Finished/)).toBeVisible();
   await expect(table.getByText("EA", { exact: true })).toBeVisible();
   await expect(table.getByText(/£6\.95/)).toBeVisible();
-  await expect(table.getByText("[ ACTIVE ]")).toBeVisible();
-  await expect(page.getByRole("link", { name: "[ NEW PRODUCT ]" })).toBeVisible();
+  await expect(table.locator("tbody").getByText("Active")).toBeVisible();
+  await expect(page.getByRole("link", { name: "New product" })).toBeVisible();
 });
 
 test("product create rejects the empty form without posting", async ({ page }) => {
@@ -966,9 +966,9 @@ test("warehouse and location lists render, including virtual labels", async ({
   const table = page.locator(".data-table");
   await expect(table.getByText("MAIN · Main Warehouse").first()).toBeVisible();
   await expect(table.getByText("A-01-03")).toBeVisible();
-  await expect(table.getByText("[ SELLABLE ]")).toBeVisible();
-  await expect(table.getByText("QA-HOLD")).toBeVisible();
-  await expect(table.getByText("[ VIRTUAL ]")).toBeVisible();
+  await expect(table.locator("tbody").getByText("Sellable")).toBeVisible();
+  await expect(table.getByText("Qa-hold")).toBeVisible();
+  await expect(table.locator("tbody").getByText("Virtual")).toBeVisible();
 });
 
 test("view-only sessions get the no-permission state and read-only screens", async ({

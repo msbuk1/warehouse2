@@ -5,6 +5,7 @@ import {
   apiRequestWithMeta,
   type ApiResult,
 } from "@/lib/api/client";
+import { sentenceCase } from "@/lib/wording";
 
 /**
  * Hand-written client for feature 14/31 (customer pricing). Price lists and
@@ -257,17 +258,17 @@ function patchRecord<T>(
 export function pricingSourceLabel(source: PricingSource | string): string {
   switch (source) {
     case "LINE_OVERRIDE":
-      return "LINE OVERRIDE";
+      return "Line override";
     case "CUSTOMER_PRICE":
-      return "CUSTOMER PRICE";
+      return "Customer price";
     case "HEADER_PRICE_LIST":
-      return "HEADER PRICE LIST";
+      return "Header price list";
     case "GROUP_DEFAULT_PRICE_LIST":
-      return "GROUP DEFAULT LIST";
+      return "Group default list";
     case "RETAIL_PRICE":
-      return "RETAIL PRICE";
+      return "Retail price";
     default:
-      return source.replace(/_/g, " ");
+      return sentenceCase(source);
   }
 }
 

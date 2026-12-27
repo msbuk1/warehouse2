@@ -887,7 +887,7 @@ test("dimension values add, edit with immutable code, and deactivate", async ({
   await dialog.getByRole("button", { name: "[ DEACTIVATE ]" }).click();
   await expect.poll(() => state.deactivateValueId).toBe(NEW_VALUE_ID);
   const marketingRow = table.locator("tr").filter({ hasText: "Marketing" });
-  await expect(marketingRow).toContainText("INACTIVE");
+  await expect(marketingRow).toContainText("Inactive");
 });
 
 test("dimension defaults panel on the customer form saves the PUT shape", async ({
@@ -910,7 +910,7 @@ test("dimension defaults panel on the customer form saves the PUT shape", async 
   await panel
     .getByLabel("Default Department (DEPT)")
     .selectOption(OPS_VALUE_ID);
-  await panel.getByRole("button", { name: "[ SAVE DEFAULTS ]" }).click();
+  await panel.getByRole("button", { name: "Save defaults" }).click();
 
   await expect.poll(() => state.defaultsPutBody).not.toBeNull();
   expect(state.defaultsPutBody).toMatchObject({
@@ -1185,7 +1185,7 @@ test("dimension defaults panel on the product-category form saves the PUT shape"
   await expect(deptSelect).toHaveValue(OPS_VALUE_ID);
 
   await deptSelect.selectOption(SALES_VALUE_ID);
-  await panel.getByRole("button", { name: "[ SAVE DEFAULTS ]" }).click();
+  await panel.getByRole("button", { name: "Save defaults" }).click();
 
   await expect.poll(() => state.defaultsPutBody).not.toBeNull();
   expect(state.defaultsPutBody).toMatchObject({
@@ -1226,7 +1226,7 @@ test("dimension defaults panel on the customer-group form saves the PUT shape", 
   await expect(deptSelect).toHaveValue(OPS_VALUE_ID);
 
   await deptSelect.selectOption(SALES_VALUE_ID);
-  await panel.getByRole("button", { name: "[ SAVE DEFAULTS ]" }).click();
+  await panel.getByRole("button", { name: "Save defaults" }).click();
 
   await expect.poll(() => state.defaultsPutBody).not.toBeNull();
   expect(state.defaultsPutBody).toMatchObject({

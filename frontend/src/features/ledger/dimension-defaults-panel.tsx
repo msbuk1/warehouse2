@@ -100,7 +100,7 @@ export function DimensionDefaultsPanel({
   const save = useMutation({
     mutationFn: () => {
       if (!ownerId) {
-        throw new Error("NO MASTER RECORD SELECTED.");
+        throw new Error("No master record selected.");
       }
       return saveDimensionDefaultsAndInvalidate(queryClient, {
         owner_type: ownerType,
@@ -114,12 +114,12 @@ export function DimensionDefaultsPanel({
     onSuccess: () => {
       setPanelError(null);
       setSaved(true);
-      showToast("DIMENSION DEFAULTS SAVED.");
+      showToast("Dimension defaults saved.");
     },
     onError: (error) => {
       setSaved(false);
       setPanelError(
-        apiErrorMessage(error, "THE DIMENSION DEFAULTS COULD NOT BE SAVED."),
+        apiErrorMessage(error, "The dimension defaults could not be saved."),
       );
     },
   });
@@ -142,21 +142,21 @@ export function DimensionDefaultsPanel({
     >
       <div className="form-section-head">
         {ordinal ? <span className="ordinal">{ordinal}</span> : null}
-        <h2 id={headingId}>DEFAULT DIMENSIONS</h2>
-        <span className="panel-meta">MASTER DEFAULTS</span>
+        <h2 id={headingId}>Default dimensions</h2>
+        <span className="panel-meta">Master defaults</span>
       </div>
       {!ownerId ? (
         <div className="panel-body">
           <div className="empty-state" data-testid="dimension-defaults-save-first">
-            <strong>SAVE FIRST</strong>
-            DIMENSION DEFAULTS BECOME AVAILABLE ONCE THIS RECORD EXISTS.
+            <strong>Save first</strong>
+            Dimension defaults become available once this record exists.
           </div>
         </div>
       ) : loadError ? (
         <div className="panel-body">
           <div className="error-state" role="alert">
-            [!]{" "}
-            {apiErrorMessage(loadError, "THE DIMENSION DEFAULTS COULD NOT BE LOADED.")}
+            {" "}
+            {apiErrorMessage(loadError, "The dimension defaults could not be loaded.")}
           </div>
           <div className="form-actions">
             <Button
@@ -166,19 +166,19 @@ export function DimensionDefaultsPanel({
                 void defaultsQuery.refetch();
               }}
             >
-              [ RETRY ]
+              Retry
             </Button>
           </div>
         </div>
       ) : loading ? (
         <div className="panel-body">
-          <p className="cell-sub">LOADING DIMENSIONS ...</p>
+          <p className="cell-sub">Loading dimensions…</p>
         </div>
       ) : activeDimensions.length === 0 ? (
         <div className="panel-body">
           <div className="empty-state">
-            <strong>NO ACTIVE DIMENSIONS</strong>
-            ADD A DIMENSION IN FINANCE TO SET DEFAULTS HERE.
+            <strong>No active dimensions</strong>
+            Add a dimension in finance to set defaults here.
           </div>
         </div>
       ) : (
@@ -190,15 +190,15 @@ export function DimensionDefaultsPanel({
                 role="alert"
                 data-testid="dimension-defaults-error"
               >
-                [!] {panelError}
+                {panelError}
               </div>
             </div>
           ) : null}
           {!canEdit ? (
             <div className="panel-body">
               <p className="cell-sub">
-                READ ONLY · EDIT PERMISSION REQUIRED TO CHANGE DIMENSION
-                DEFAULTS.
+                Read only · Edit permission required to change dimension
+                defaults.
               </p>
             </div>
           ) : null}
@@ -219,7 +219,7 @@ export function DimensionDefaultsPanel({
                   hint={
                     dimension.required_for === "NONE"
                       ? undefined
-                      : `REQUIRED: ${dimension.required_for}`
+                      : `Required: ${dimension.required_for}`
                   }
                 >
                   <Select
@@ -235,10 +235,10 @@ export function DimensionDefaultsPanel({
                       }));
                     }}
                   >
-                    <option value="">NOT SET</option>
+                    <option value="">Not set</option>
                     {currentInactive ? (
                       <option value={currentInactive.id}>
-                        {currentInactive.code} · {currentInactive.name} (INACTIVE)
+                        {currentInactive.code} · {currentInactive.name} (inactive)
                       </option>
                     ) : null}
                     {activeValues.map((row) => (
@@ -264,12 +264,12 @@ export function DimensionDefaultsPanel({
                     save.mutate();
                   }}
                 >
-                  {save.isPending ? "[ SAVING ... ]" : "[ SAVE DEFAULTS ]"}
+                  {save.isPending ? "Saving…" : "Save defaults"}
                 </Button>
               ) : null}
               {saved ? (
                 <span className="cell-sub" data-testid="dimension-defaults-saved">
-                  DIMENSION DEFAULTS SAVED.
+                  Dimension defaults saved.
                 </span>
               ) : null}
             </div>

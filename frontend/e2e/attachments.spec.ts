@@ -226,7 +226,7 @@ test("files screen renders mocked rows and filters send params", async ({
   await expect(table.getByText(/\[ ATTACHED \]/).first()).toBeVisible();
   await expect(table.getByText("SUPPLIER · 12345678").first()).toBeVisible();
   await expect(table.getByText("2.0 KB")).toBeVisible();
-  await expect(table.getByText("[ SUPERSEDED ]")).toBeVisible();
+  await expect(table.getByText("Superseded")).toBeVisible();
 
   await page.locator("#files-filename").fill("invoice");
   await page.locator("#files-record-type").selectOption("supplier");
@@ -274,14 +274,15 @@ test("record dialog panel uploads and supersedes with a mandatory reason", async
   expect(captured.uploadBody).toContain("uploaded-note.pdf");
   expect(captured.uploadIdempotencyKey).toBeTruthy();
 
-  await recordDialog.getByRole("button", { name: "[ SUPERSEDE ]" }).first().click();
+  await recordDialog.getByRole("button", { name: "Supersede", exact: true }).first().click();
 
   const supersedeDialog = page.getByRole("dialog").last();
   await expect(
-    supersedeDialog.getByRole("heading", { name: "SUPERSEDE FILE" }),
+    supersedeDialog.getByRole("heading", { name: "Supersede file" }),
   ).toBeVisible();
   const submit = supersedeDialog.getByRole("button", {
-    name: "[ SUPERSEDE ]",
+    name: "Supersede",
+    exact: true,
   });
   await expect(submit).toBeDisabled();
 
@@ -312,7 +313,7 @@ test("preview opens for a PDF row", async ({ page }) => {
   await page.getByRole("button", { name: "[ OPEN ]" }).first().click();
 
   const recordDialog = page.getByRole("dialog").first();
-  await recordDialog.getByRole("button", { name: "[ PREVIEW ]" }).first().click();
+  await recordDialog.getByRole("button", { name: "Preview" }).first().click();
 
   const frame = page.locator("iframe[title='invoice-signed.pdf']");
   await expect(frame).toBeVisible();

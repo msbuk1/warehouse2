@@ -3,6 +3,7 @@ import type {
   AccountType,
   DimensionRequiredFor,
 } from "./api";
+import { sentenceCase } from "@/lib/wording";
 
 export const ACCOUNT_TYPES: { value: AccountType; label: string }[] = [
   { value: "ASSET", label: "ASSET" },
@@ -223,18 +224,18 @@ export const POSTING_ACCOUNT_ROLES: Record<string, AccountRole[]> = {
 
 /** Display phrases for the backend's machine-readable source labels. */
 const SOURCE_LABELS: Record<string, string> = {
-  RULE: "SET HERE",
-  RULE_PRODUCT: "SET HERE",
-  RULE_CUSTOMER: "SET HERE",
-  RULE_SUPPLIER: "SET HERE",
-  RULE_CATEGORY: "INHERITED FROM CATEGORY",
-  RULE_WAREHOUSE: "INHERITED FROM WAREHOUSE",
-  RULE_GROUP: "INHERITED FROM GROUP",
-  RULE_COUNTRY: "COUNTRY RULE",
-  COMPANY_DEFAULT: "COMPANY DEFAULT",
-  COMPANY_SETTING: "COMPANY SETTING",
-  VAT_CODE: "FROM VAT CODE",
-  UNRESOLVED: "NOT SET",
+  RULE: "Set here",
+  RULE_PRODUCT: "Set here",
+  RULE_CUSTOMER: "Set here",
+  RULE_SUPPLIER: "Set here",
+  RULE_CATEGORY: "Inherited from category",
+  RULE_WAREHOUSE: "Inherited from warehouse",
+  RULE_GROUP: "Inherited from group",
+  RULE_COUNTRY: "Country rule",
+  COMPANY_DEFAULT: "Company default",
+  COMPANY_SETTING: "Company setting",
+  VAT_CODE: "From VAT code",
+  UNRESOLVED: "Not set",
 };
 
 /**
@@ -279,9 +280,9 @@ export const EMPTY_DIMENSIONS: DeterminationDimensionValues = {
 
 export function sourceLabel(source: string | null | undefined): string {
   if (!source) {
-    return "NOT SET";
+    return "Not set";
   }
-  return SOURCE_LABELS[source] ?? source.replaceAll("_", " ");
+  return SOURCE_LABELS[source] ?? sentenceCase(source);
 }
 
 /** Feature 06D: when a dimension must be captured (DIM-03). */

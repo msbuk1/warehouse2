@@ -168,7 +168,7 @@ test("document rail hides, widens the document and persists across reloads and n
   await expect(rail).toBeVisible();
   await expect(toggle).toBeVisible();
   await expect(toggle).toHaveAttribute("type", "button");
-  await expect(toggle).toHaveText("[ HIDE PANEL ]");
+  await expect(toggle).toHaveText("Hide panel");
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
   await expect(page.locator("html")).toHaveAttribute(
     "data-document-rail",
@@ -181,7 +181,7 @@ test("document rail hides, widens the document and persists across reloads and n
 
   await toggle.click();
   await expect(rail).toBeHidden();
-  await expect(toggle).toHaveText("[ SHOW PANEL ]");
+  await expect(toggle).toHaveText("Show panel");
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
   await expect(page.locator("html")).toHaveAttribute(
     "data-document-rail",
@@ -214,7 +214,7 @@ test("document rail hides, widens the document and persists across reloads and n
   await page.reload();
   await expect(page.getByRole("heading", { name: "JE-2026-001" })).toBeVisible();
   await expect(rail).toBeHidden();
-  await expect(toggle).toHaveText("[ SHOW PANEL ]");
+  await expect(toggle).toHaveText("Show panel");
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
   await expect(page.locator("html")).toHaveAttribute(
     "data-document-rail",
@@ -224,12 +224,12 @@ test("document rail hides, widens the document and persists across reloads and n
   await page.goto(`/finance/journals/${JOURNAL_2_ID}`);
   await expect(page.getByRole("heading", { name: "JE-2026-002" })).toBeVisible();
   await expect(rail).toBeHidden();
-  await expect(toggle).toHaveText("[ SHOW PANEL ]");
+  await expect(toggle).toHaveText("Show panel");
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
 
   await toggle.click();
   await expect(rail).toBeVisible();
-  await expect(toggle).toHaveText("[ HIDE PANEL ]");
+  await expect(toggle).toHaveText("Hide panel");
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
   await expect
     .poll(() =>
@@ -240,7 +240,7 @@ test("document rail hides, widens the document and persists across reloads and n
   await page.reload();
   await expect(page.getByRole("heading", { name: "JE-2026-002" })).toBeVisible();
   await expect(rail).toBeVisible();
-  await expect(toggle).toHaveText("[ HIDE PANEL ]");
+  await expect(toggle).toHaveText("Hide panel");
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
 });
 
@@ -261,7 +261,7 @@ test("narrow viewport can hide and restore the stacked document rail", async ({ 
 
   await toggle.click();
   await expect(rail).toBeHidden();
-  await expect(toggle).toHaveText("[ SHOW PANEL ]");
+  await expect(toggle).toHaveText("Show panel");
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
   const mainAfter = await main.boundingBox();
   expect(mainAfter).not.toBeNull();
@@ -277,6 +277,6 @@ test("narrow viewport can hide and restore the stacked document rail", async ({ 
 
   await toggle.click();
   await expect(rail).toBeVisible();
-  await expect(toggle).toHaveText("[ HIDE PANEL ]");
+  await expect(toggle).toHaveText("Hide panel");
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
 });

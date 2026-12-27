@@ -699,7 +699,7 @@ test("lot list shows products, totals, expiry warnings and the reconciliation mi
   const lotsPanel = page.getByRole("region", { name: "LOTS AND SERIALS" });
   const lotRow = lotsPanel.locator("tbody tr").filter({ hasText: "LOT-2026-A" });
   await expect(lotRow.getByText("FG-001-01 · Industrial Bearing 6204")).toBeVisible();
-  await expect(lotRow.getByText("[ SELLABLE ]")).toBeVisible();
+  await expect(lotRow.getByText("Sellable")).toBeVisible();
   await expect(lotRow.getByText("12", { exact: true })).toBeVisible();
 
   const expiryPanel = page.getByTestId("expiry-warning-panel");
@@ -759,7 +759,7 @@ test("lot status change sends PATCH with If-Match when permitted", async ({ page
   await expect.poll(() => state.patchBody).not.toBeNull();
   expect(state.patchBody).toMatchObject({ status: "QC_HOLD" });
   expect(state.patchIfMatch).toBe('"1"');
-  await expect(page.getByText("[ QC HOLD ]").first()).toBeVisible();
+  await expect(page.getByText("QC hold").first()).toBeVisible();
 });
 
 test("lot status change is read-only without inventory:lot:edit", async ({ page }) => {

@@ -645,10 +645,10 @@ test("posting accounts panel shows inherited source and CHANGE writes a product 
     .filter({ hasText: "INVENTORY" })
     .first();
   await expect(inventoryRow).toContainText("1300 — Inventory");
-  await expect(inventoryRow).toContainText("INHERITED FROM CATEGORY");
-  await expect(panel.getByText("NOT SET").first()).toBeVisible();
+  await expect(inventoryRow).toContainText("Inherited from category");
+  await expect(panel.getByText("Not set").first()).toBeVisible();
 
-  await inventoryRow.getByRole("button", { name: "[ CHANGE ]" }).click();
+  await inventoryRow.getByRole("button", { name: "Change" }).click();
   const dialog = page.getByRole("dialog");
   await expect(
     dialog.getByRole("heading", { name: "SELECT INVENTORY ACCOUNT" }),
@@ -670,7 +670,7 @@ test("posting accounts panel shows inherited source and CHANGE writes a product 
   });
 
   await expect(inventoryRow).toContainText("1310 — Inventory Spares");
-  await expect(inventoryRow).toContainText("SET HERE");
+  await expect(inventoryRow).toContainText("Set here");
 });
 
 test("determination rules list renders and the form shows the ambiguity error verbatim", async ({
@@ -823,7 +823,7 @@ test("simulate posting shows the resolved account and the rule trace", async ({
   await expect(result.getByTestId("simulate-account")).toContainText(
     "1300 — Inventory",
   );
-  await expect(result).toContainText("INHERITED FROM CATEGORY");
+  await expect(result).toContainText("Inherited from category");
   await expect(result).toContainText("SELECTED");
   await expect(result).toContainText("SUPERSEDED");
 

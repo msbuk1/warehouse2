@@ -8,6 +8,7 @@ import { auth } from "@/features/auth";
 import type { AuthUser } from "@/features/auth/auth-adapter";
 import { applyDisplay, type Density } from "@/lib/theme";
 import { useTheme } from "@/lib/theme-context";
+import { sentenceCase } from "@/lib/wording";
 
 const LAYOUTS: { value: Density; label: string }[] = [
   { value: "comfy", label: "Comfy" },
@@ -156,7 +157,7 @@ export function UserMenu({ user, onSignOut }: UserMenuProps) {
             </span>
             <div>
               <strong>{user.displayName}</strong>
-              <span>{user.role}</span>
+              <span>{sentenceCase(user.role)}</span>
             </div>
           </div>
           <div

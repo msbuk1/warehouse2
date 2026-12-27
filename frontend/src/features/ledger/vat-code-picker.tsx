@@ -12,28 +12,28 @@ import { vatCodesQueryOptions } from "./queries";
 const vatCodePickerColumns: EntityPickerColumn<VatCodeOut>[] = [
   {
     key: "code",
-    header: "CODE",
+    header: "Code",
     render: (row) => <span className="sku">{row.code}</span>,
   },
   {
     key: "name",
-    header: "VAT CODE",
+    header: "VAT code",
     render: (row) => row.name,
   },
   {
     key: "category",
-    header: "CATEGORY",
+    header: "Category",
     render: (row) => row.category,
   },
   {
     key: "appliesTo",
-    header: "APPLIES TO",
-    render: (row) => row.applies_to ?? "BOTH",
+    header: "Applies to",
+    render: (row) => row.applies_to ?? "Both",
   },
   {
     key: "status",
-    header: "STATUS",
-    render: (row) => (row.is_active ? "ACTIVE" : "INACTIVE"),
+    header: "Status",
+    render: (row) => (row.is_active ? "Active" : "Inactive"),
   },
 ];
 
@@ -68,7 +68,7 @@ export function VatCodePicker({
   required = false,
   hint,
   error,
-  placeholder = "NO VAT CODE",
+  placeholder = "No VAT code",
   browseLabel,
   testId,
   fallbackLabel,
@@ -87,7 +87,7 @@ export function VatCodePicker({
     : value && fallbackLabel
       ? fallbackLabel
       : value && vatCodesQuery.isPending && canViewVatCodes
-        ? "LOADING ..."
+        ? "Loading…"
         : "";
 
   return (
@@ -102,13 +102,13 @@ export function VatCodePicker({
         hint={
           hint ??
           (canViewVatCodes
-            ? "OPTIONAL · CODE ONLY, NEVER A RATE."
-            : "THE VAT CODE CATALOGUE REQUIRES accounting:vat:view.")
+            ? "Optional · Code only, never a rate."
+            : "The VAT code catalogue requires accounting:vat:view.")
         }
         error={
           error ??
           (canViewVatCodes && vatCodesQuery.isError
-            ? "THE VAT CODE CATALOGUE COULD NOT BE LOADED."
+            ? "The VAT code catalogue could not be loaded."
             : undefined)
         }
         onBrowse={() => setPickerOpen(true)}
@@ -122,9 +122,9 @@ export function VatCodePicker({
       />
       <EntityPicker
         open={pickerOpen}
-        title="SELECT VAT CODE"
+        title="Select VAT code"
         searchLabel="Search VAT codes"
-        searchPlaceholder="SEARCH CODE OR NAME"
+        searchPlaceholder="Search code or name"
         caption="VAT codes with code, name, category, applies-to and status."
         records={vatCodesQuery.data?.data ?? []}
         getKey={(row) => row.id}
@@ -133,7 +133,7 @@ export function VatCodePicker({
         loading={vatCodesQuery.isPending}
         error={
           vatCodesQuery.isError
-            ? "THE VAT CODE CATALOGUE COULD NOT BE LOADED."
+            ? "The VAT code catalogue could not be loaded."
             : undefined
         }
         addedKeys={value ? [value] : []}

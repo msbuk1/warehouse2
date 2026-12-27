@@ -91,13 +91,13 @@ function BankDetailsDialogBody({
     >
       <div className="dialog-head">
         <div className="dialog-head-main">
-          <span className="dialog-eyebrow">PERMISSIONED · AUDITED</span>
+          <span className="dialog-eyebrow">Permissioned · Audited</span>
           <h2 id={titleId} className="dialog-title">
-            EDIT BANK DETAILS
+            Edit bank details
           </h2>
           <p className="dialog-sub">
-            {partnerLabel}. CHANGES REQUIRE partners:banking:edit AND ARE
-            AUDITED. LEAVE A FIELD BLANK TO CLEAR IT.
+            {partnerLabel}. Changes require partners:banking:edit and are
+            audited. Leave a field blank to clear it.
           </p>
         </div>
         <IconButton
@@ -112,12 +112,12 @@ function BankDetailsDialogBody({
       <div className="dialog-body">
         {error ? (
           <div className="error-state" role="alert">
-            [!] {error}
+            {error}
           </div>
         ) : null}
         <div className="form-grid">
           <Field
-            label="ACCOUNT NAME"
+            label="Account name"
             htmlFor="bank-account-name"
             className="field--full"
             error={errors.accountName?.message}
@@ -130,7 +130,7 @@ function BankDetailsDialogBody({
             />
           </Field>
           <Field
-            label="ACCOUNT NUMBER"
+            label="Account number"
             htmlFor="bank-account-number"
             error={errors.accountNumber?.message}
           >
@@ -142,7 +142,7 @@ function BankDetailsDialogBody({
             />
           </Field>
           <Field
-            label="SORT CODE"
+            label="Sort code"
             htmlFor="bank-sort-code"
             error={errors.sortCode?.message}
           >
@@ -166,7 +166,7 @@ function BankDetailsDialogBody({
             />
           </Field>
           <Field
-            label="SWIFT / BIC"
+            label="Swift / BIC"
             htmlFor="bank-swift-bic"
             error={errors.swiftBic?.message}
           >
@@ -181,10 +181,10 @@ function BankDetailsDialogBody({
       </div>
       <div className="dialog-foot">
         <Button type="button" onClick={onClose} disabled={busy}>
-          [ CANCEL ]
+          Cancel
         </Button>
         <Button variant="primary" type="submit" disabled={busy}>
-          {busy ? "[ SAVING ... ]" : "[ SAVE BANK DETAILS ]"}
+          {busy ? "Saving…" : "Save bank details"}
         </Button>
       </div>
     </form>

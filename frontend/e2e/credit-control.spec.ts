@@ -1250,7 +1250,7 @@ test("statements list renders the stored statement row", async ({ page }) => {
   await expect(page.getByText("Acme Manufacturing")).toBeVisible();
   await expect(page.getByText("V2")).toBeVisible();
   await expect(page.getByText("£120.00")).toBeVisible();
-  await expect(page.getByText("[ RENDERED ]")).toBeVisible();
+  await expect(page.locator(".status-pill", { hasText: "Rendered" }).first()).toBeVisible();
 });
 
 test("statement run with LIST selection posts the payload and polls to SUCCEEDED", async ({
@@ -1269,7 +1269,7 @@ test("statement run with LIST selection posts the payload and polls to SUCCEEDED
   );
   await page.getByTestId("statement-run-submit").click();
   await expect(page.getByTestId("statement-run-banner")).toContainText(
-    "SUCCEEDED",
+    "Succeeded",
     { timeout: 15000 },
   );
   await expect(page.getByTestId("statement-run-banner")).toContainText(
@@ -1308,7 +1308,7 @@ test("run suggestions now (202) seeds a suggestion row", async ({ page }) => {
   await expect(page.getByTestId("reminders-run-now")).toBeVisible();
   await page.getByTestId("reminders-run-now").click();
   await expect(page.getByText("Acme Manufacturing")).toBeVisible();
-  await expect(page.getByText("[ SUGGESTED ]").first()).toBeVisible();
+  await expect(page.locator(".status-pill", { hasText: "Suggested" }).first()).toBeVisible();
   expect(state.runNowCount).toBe(1);
 });
 
@@ -1338,7 +1338,7 @@ test("releasing a suggestion issues it and allows the letter download", async ({
   await expect(page.getByTestId("reminder-dialog-download")).toBeVisible({
     timeout: 10000,
   });
-  await expect(page.getByText("[ ISSUED ]").first()).toBeVisible();
+  await expect(page.locator(".status-pill", { hasText: "Issued" }).first()).toBeVisible();
   expect(state.releaseIds).toEqual([REMINDER1_ID]);
   const downloadPromise = page.waitForEvent("download");
   await page.getByTestId("reminder-dialog-download").click();
@@ -1367,7 +1367,7 @@ test("cancelling a suggestion requires a reason, then cancels", async ({ page })
   await page.getByTestId("reminder-dialog-cancel").click();
   const confirm = page.getByRole("button", { name: "[ CANCEL REMINDER ]" });
   await expect(confirm).toBeDisabled();
-  await expect(page.getByText("[!] A REASON IS REQUIRED.")).toBeVisible();
+  await expect(page.getByText("A reason is required.")).toBeVisible();
   await page
     .getByPlaceholder("E.G. DUPLICATE OF ANOTHER RUN")
     .fill("CUSTOMER CALLED, WILL PAY FRIDAY");
@@ -1388,12 +1388,12 @@ test("activating a policy deactivates the others", async ({ page }) => {
     page.getByTestId(`policy-select-${POLICY1_ID}`),
   ).toBeVisible();
   await page.getByTestId(`policy-activate-${POLICY1_ID}`).click();
-  await page.getByRole("button", { name: "[ ACTIVATE ]" }).last().click();
-  await expect(page.getByText("[ ACTIVE ]").first()).toBeVisible({
+  await page.getByRole("button", { name: "Activate" }).last().click();
+  await expect(page.getByText("Active").first()).toBeVisible({
     timeout: 10000,
   });
   const row = page.locator("tr", { hasText: "Standard Chase" });
-  await expect(row).toContainText("[ ACTIVE ]");
+  await expect(row).toContainText("Active");
 });
 
 test("deleting a referenced step deactivates it instead of deleting", async ({
@@ -1432,8 +1432,8 @@ test("customer form shows account history and records a new promise", async ({
   await expect(
     page.getByRole("heading", { name: "ACCOUNT HISTORY" }),
   ).toBeVisible({ timeout: 15000 });
-  await expect(page.getByText("[ STATEMENT ]").first()).toBeVisible();
-  await expect(page.getByText(/PRICE QUERY ON LINE 2/)).toBeVisible();
+  await expect(page.locator(".status-pill", { hasText: "Statement" }).first()).toBeVisible();
+  await expect(page.getByText(/PRICE QUERY ON LINE 2/i)).toBeVisible();
   await expect(page.getByTestId("customer-no-active-promise")).toBeVisible();
   await page.getByTestId("customer-promise-new-open").click();
   await page.getByTestId("promise-date").fill("2026-12-31");

@@ -588,9 +588,9 @@ test("accounts list renders system accounts with flags", async ({ page }) => {
   const table = page.locator(".data-table");
   await expect(table.getByText("1100", { exact: true })).toBeVisible();
   await expect(table.getByText("Cash at Bank")).toBeVisible();
-  await expect(table.getByText("[ SYSTEM ]").first()).toBeVisible();
-  await expect(table.getByText("[ HEADER ]")).toBeVisible();
-  await expect(table.getByText("[ CONTROL ]")).toBeVisible();
+  await expect(table.getByText("System").first()).toBeVisible();
+  await expect(table.locator("tbody").getByText("Header")).toBeVisible();
+  await expect(table.locator("tbody").getByText("Control")).toBeVisible();
   await expect(
     page.getByRole("link", { name: "[ NEW ACCOUNT ]" }),
   ).toBeVisible();
@@ -726,8 +726,8 @@ test("journal list shows closing marker, reverse action and reversed-by link", a
 
   const table = page.locator(".data-table");
   await expect(table.getByText("JE-2026-002")).toBeVisible();
-  await expect(table.getByText("[ CLOSING ]")).toBeVisible();
-  await expect(table.getByText(/REVERSED BY/)).toBeVisible();
+  await expect(table.locator("tbody").getByText("Closing")).toBeVisible();
+  await expect(table.getByText(/REVERSED BY/i)).toBeVisible();
   await expect(
     table.getByRole("button", { name: "[ REVERSE ]" }).first(),
   ).toBeVisible();
@@ -1081,7 +1081,7 @@ test("journal template load warns before replacing typed lines", async ({
   await expect(
     confirm.getByText(/CURRENT LINES WILL BE REPLACED/),
   ).toBeVisible();
-  await confirm.getByRole("button", { name: "[ CANCEL ]" }).click();
+  await confirm.getByRole("button", { name: "Cancel" }).click();
   await expect(confirm).toBeHidden();
   await expect(page.locator("#journal-line-0-debit")).toHaveValue("123.00");
 

@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
+import { Search } from "lucide-react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Search } from "lucide-react";
 
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
@@ -81,7 +81,7 @@ export function SalesOrderListPage({
       copySalesOrderAndInvalidate(queryClient, salesOrderId),
     onSuccess: (copied) => {
       showToast(
-        `ORDER COPIED. NEW DRAFT ${copied.data.document_number} OPENED.`,
+        `Order copied. New draft ${copied.data.document_number} opened.`,
       );
       void navigate({
         to: "/sales/sales-orders/$salesOrderId",
@@ -90,7 +90,7 @@ export function SalesOrderListPage({
     },
     onError: (error) => {
       showToast(
-        apiErrorMessage(error, "THE SALES ORDER COULD NOT BE COPIED."),
+        apiErrorMessage(error, "The sales order could not be copied."),
       );
     },
   });
@@ -151,33 +151,33 @@ export function SalesOrderListPage({
   const kpis = [
     {
       index: "01",
-      label: "OPEN SOs",
+      label: "Open SOs",
       value: pad2(summary?.open_so_count ?? 0),
-      meta: `ACROSS ${pad2(summary?.open_customer_count ?? 0)} CUSTOMERS`,
+      meta: `Across ${pad2(summary?.open_customer_count ?? 0)} customers`,
       tone: "primary" as const,
     },
     {
       index: "02",
-      label: "VALUE ON ORDER",
+      label: "Value on order",
       value: formatMoneyGBP(summary?.value_on_order ?? "0"),
-      meta: "OPEN ORDER VALUE",
+      meta: "Open order value",
       tone: "info" as const,
     },
     {
       index: "03",
-      label: "OVERDUE",
+      label: "Overdue",
       value: pad2(summary?.overdue_count ?? 0),
       meta:
         (summary?.overdue_count ?? 0) === 0
-          ? "NONE OVERDUE"
-          : `${summary?.overdue_count} PAST REQUIRED DATE`,
+          ? "None overdue"
+          : `${summary?.overdue_count} past required date`,
       tone: "warn" as const,
     },
     {
       index: "04",
-      label: "OPEN CUSTOMERS",
+      label: "Open customers",
       value: pad2(summary?.open_customer_count ?? 0),
-      meta: "WITH OPEN ORDERS",
+      meta: "With open orders",
       tone: "success" as const,
     },
   ];
@@ -190,7 +190,7 @@ export function SalesOrderListPage({
     },
     {
       key: "customer",
-      header: "CUSTOMER",
+      header: "Customer",
       render: (row) =>
         row.customer_name ? (
           <span>
@@ -205,22 +205,22 @@ export function SalesOrderListPage({
     },
     {
       key: "warehouse",
-      header: "WAREHOUSE",
+      header: "Warehouse",
       render: (row) => row.warehouse_code ?? "—",
     },
     {
       key: "orderDate",
-      header: "ORDER DATE",
+      header: "Order date",
       render: (row) => row.order_date,
     },
     {
       key: "required",
-      header: "REQUIRED",
+      header: "Required",
       render: (row) => row.required_date ?? "—",
     },
     {
       key: "status",
-      header: "STATUS",
+      header: "Status",
       render: (row) => (
         <StatusPill tone={statusTone(row.status)} done={row.status === 70}>
           {statusLabel(row.status)}
@@ -229,13 +229,13 @@ export function SalesOrderListPage({
     },
     {
       key: "total",
-      header: "TOTAL",
+      header: "Total",
       numeric: true,
       render: (row) => formatMoneyGBP(row.grand_total),
     },
     {
       key: "actions",
-      header: "ACTIONS",
+      header: "Actions",
       render: (row) => (
         <span className="row-actions">
           <Link
@@ -244,7 +244,7 @@ export function SalesOrderListPage({
             params={{ salesOrderId: row.id }}
             aria-label={`Open ${row.document_number}`}
           >
-            [ OPEN ]
+            Open
           </Link>
           {canCreate ? (
             <button
@@ -255,8 +255,8 @@ export function SalesOrderListPage({
               onClick={() => copyOrder.mutate(row.id)}
             >
               {copyOrder.isPending && copyOrder.variables === row.id
-                ? "[ COPYING ... ]"
-                : "[ COPY ]"}
+                ? "Copying…"
+                : "Copy"}
             </button>
           ) : null}
         </span>
@@ -277,13 +277,13 @@ export function SalesOrderListPage({
   return (
     <>
       <PageHeader
-        title="SALES ORDERS"
-        subtitle="ORDER TO CASH · OPEN WORKLIST"
-        breadcrumbs={[{ label: "SALES" }, { label: "SALES ORDERS" }]}
+        title="Sales orders"
+        subtitle="Order to cash · Open worklist"
+        breadcrumbs={[{ label: "Sales" }, { label: "Sales orders" }]}
         actions={
           canCreate ? (
             <Link className="btn btn-primary" to="/sales/sales-orders/new">
-              [ NEW SO ]
+              New SO
             </Link>
           ) : null
         }
@@ -291,12 +291,12 @@ export function SalesOrderListPage({
       <KpiStrip items={kpis} label="Sales order summary" />
       <Panel aria-labelledby="so-worklist-title">
         <PanelHead
-          title="SALES ORDER WORKLIST"
+          title="Sales order worklist"
           id="so-worklist-title"
           meta={
             query.data
-              ? `${query.data.pagination.total} RECORDS`
-              : "LOADING"
+              ? `${query.data.pagination.total} records`
+              : "Loading"
           }
         />
         <form
@@ -325,7 +325,7 @@ export function SalesOrderListPage({
               <Input
                 id="so-list-search"
                 type="search"
-                placeholder="SEARCH SO / CUSTOMER / REFERENCE"
+                placeholder="Search SO / customer / reference"
                 value={searchInput}
                 onChange={(event) => setSearchInput(event.target.value)}
               />
@@ -333,7 +333,7 @@ export function SalesOrderListPage({
           </div>
           <LookupField
             id="so-list-customer"
-            label="CUSTOMER"
+            label="Customer"
             value={
               selectedCustomer
                 ? customerLabel(selectedCustomer)
@@ -341,19 +341,19 @@ export function SalesOrderListPage({
                   ? "LOADING ..."
                   : ""
             }
-            placeholder="ALL CUSTOMERS"
+            placeholder="All customers"
             onBrowse={() => setCustomerPickerOpen(true)}
             onClear={() => setCustomerInput("")}
             className="filter-field"
           />
           <div className="filter-field">
-            <label htmlFor="so-list-warehouse">WAREHOUSE</label>
+            <label htmlFor="so-list-warehouse">Warehouse</label>
             <Select
               id="so-list-warehouse"
               value={warehouseInput}
               onChange={(event) => setWarehouseInput(event.target.value)}
             >
-              <option value="">ALL</option>
+              <option value="">All</option>
               {warehouses.map((warehouse) => (
                 <option key={warehouse.id} value={warehouse.id}>
                   {warehouse.code} · {warehouse.name}
@@ -363,7 +363,7 @@ export function SalesOrderListPage({
           </div>
           <div className="filter-field">
             <span className="mini-label" id="so-list-status-label">
-              STATUS
+              Status
             </span>
             <SegmentedControl
               label="Sales order status"
@@ -373,7 +373,7 @@ export function SalesOrderListPage({
             />
           </div>
           <div className="filter-actions">
-            <Button type="submit">[ APPLY ]</Button>
+            <Button type="submit">Apply</Button>
             <Button
               onClick={() => {
                 setSearchInput("");
@@ -385,7 +385,7 @@ export function SalesOrderListPage({
                 setSelectedIds([]);
               }}
             >
-              [ RESET ]
+              Reset
             </Button>
           </div>
         </form>
@@ -398,23 +398,23 @@ export function SalesOrderListPage({
         />
         {query.isPending ? (
           <div className="empty-state">
-            <strong>LOADING SALES ORDERS</strong>
-            READING THE OPEN WORKLIST.
+            <strong>Loading sales orders</strong>
+            Reading the open worklist.
           </div>
         ) : query.isError ? (
           <PanelBody>
             <div className="error-state" role="alert">
-              [!]{" "}
+              {" "}
               {apiErrorMessage(
                 query.error,
-                "THE SALES ORDER LIST COULD NOT BE LOADED.",
+                "The sales order list could not be loaded.",
               )}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>[ RETRY ]</Button>
+              <Button onClick={() => void query.refetch()}>Retry</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  [ SIGN IN ]
+                  Sign in
                 </Link>
               ) : null}
             </div>
@@ -425,11 +425,11 @@ export function SalesOrderListPage({
             rows={query.data.data}
             getRowKey={(row) => row.id}
             caption="Sales orders with customer, warehouse, order date, required date, status and total."
-            emptyTitle={filterActive ? "NO MATCHING SALES ORDERS" : "NO SALES ORDERS"}
+            emptyTitle={filterActive ? "No matching sales orders" : "No sales orders"}
             emptyMessage={
               filterActive
-                ? "NO MATCHES FOR THE CURRENT FILTERS."
-                : "NO SALES ORDERS HAVE BEEN RAISED YET."
+                ? "No matches for the current filters."
+                : "No sales orders have been raised yet."
             }
             selectable={
               canAcknowledge || canAllocate || canCreateShipments
@@ -448,7 +448,7 @@ export function SalesOrderListPage({
                 setPage(next);
                 setSelectedIds([]);
               }}
-              unit="SALES ORDERS"
+              unit="Sales orders"
             />
           </PanelFoot>
         ) : null}
@@ -456,9 +456,9 @@ export function SalesOrderListPage({
 
       <EntityPicker
         open={customerPickerOpen}
-        title="SELECT CUSTOMER"
+        title="Select customer"
         searchLabel="Search customers"
-        searchPlaceholder="SEARCH CODE OR NAME"
+        searchPlaceholder="Search code or name"
         caption="Active customers that sales orders can be raised against."
         records={customers}
         getKey={(row) => row.id}
@@ -469,11 +469,11 @@ export function SalesOrderListPage({
         loading={customersQuery.isPending}
         error={
           customersQuery.isError
-            ? "THE CUSTOMER LIST COULD NOT BE LOADED."
+            ? "The customer list could not be loaded."
             : undefined
         }
         addedKeys={customerInput ? [customerInput] : []}
-        emptyMessage="NO ACTIVE CUSTOMERS"
+        emptyMessage="No active customers"
         onSelect={(row) => setCustomerInput(row.id)}
         onClose={() => setCustomerPickerOpen(false)}
       />

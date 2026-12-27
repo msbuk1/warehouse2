@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Circle, CircleCheck, CircleDashed, CircleX, TriangleAlert } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { sentenceCase } from "@/lib/wording";
 
 export type StatusPillTone = "default" | "muted" | "warning" | "success" | "danger";
 
@@ -41,7 +42,9 @@ export function StatusPill({
       )}
     >
       <Icon aria-hidden="true" />
-      <span className="status-text">[ {children} ]</span>
+      <span className="status-text">
+        {typeof children === "string" ? sentenceCase(children) : children}
+      </span>
     </span>
   );
 }
