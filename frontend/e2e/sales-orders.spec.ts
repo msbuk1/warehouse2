@@ -2009,6 +2009,70 @@ test("charge override without a reason is blocked in the shared charges panel", 
   await expect(page.getByTestId("charge-override-confirm")).toBeEnabled();
 });
 
+test("acknowledgement PDF downloads once acknowledged and shows server errors", async ({
+  page,
+}) => {
+  await setup(page);
+  const stored: MockRecord[] = [];
+  let fail = false;
+  await page.route(
+    `**/api/v1/documents/sales-orders/${ORDER_A_ID}/acknowledgement.pdf`,
+    async (route) => {
+      expect(route.request().method()).toBe("POST");
+      if (fail) {
+        return json(route, errorBody("No default document template."), 422);
+      }
+      stored.push({
+        id: `00000000-0000-0000-0000-00000000900${stored.length}`,
+        record_type: "sales_order",
+        record_id: ORDER_A_ID,
+        original_filename: "SO-20261205-001.pdf",
+        mime_type: "application/pdf",
+        size_bytes: 1024,
+        sha256: "a".repeat(64),
+        status: "ACTIVE",
+        superseded_by_id: null,
+        uploaded_by: "operator",
+        uploaded_at: "2026-12-05T10:00:00Z",
+      });
+      return route.fulfill({
+        status: 200,
+        contentType: "application/pdf",
+        body: "%PDF-1.4 test",
+      });
+    },
+  );
+  await page.route(
+    `**/api/v1/records/sales_order/${ORDER_A_ID}/attachments*`,
+    (route) => json(route, JSON.parse(pagePayload(stored))),
+  );
+  await page.goto(`/sales/sales-orders/${ORDER_A_ID}`);
+  await expect(
+    page.getByRole("heading", { name: "SO-20261205-001" }),
+  ).toBeVisible();
+  const pdfButton = page.getByRole("button", {
+    name: "[ ACKNOWLEDGEMENT PDF ]",
+  });
+  // Entered orders have nothing to acknowledge yet.
+  await expect(pdfButton).toHaveCount(0);
+
+  await page.getByRole("button", { name: "[ ACKNOWLEDGE ]" }).click();
+  await page.getByTestId("credit-panel-confirm").click();
+  await page.getByTestId("credit-panel-done").click();
+
+  const download = page.waitForEvent("download");
+  await pdfButton.click();
+  expect((await download).suggestedFilename()).toBe("SO-20261205-001.pdf");
+  await expect(page.getByText("SO-20261205-001.pdf")).toBeVisible();
+
+  fail = true;
+  await pdfButton.click();
+  await expect(
+    page.getByRole("alert").filter({ hasText: "No default document template." }),
+  ).toBeVisible();
+  await expect(pdfButton).toBeEnabled();
+});
+
 test("cancel requires a reason; a cancelled order offers no cancel action", async ({
   page,
 }) => {
@@ -2046,6 +2110,9 @@ test("cancel requires a reason; a cancelled order offers no cancel action", asyn
     page.getByRole("heading", { name: "SO-20261130-001" }),
   ).toBeVisible();
   await expect(page.getByRole("button", { name: "[ CANCEL ]" })).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "[ ACKNOWLEDGEMENT PDF ]" }),
+  ).toHaveCount(0);
 });
 
 test("close short at Acknowledged requires a reason and closes the order", async ({

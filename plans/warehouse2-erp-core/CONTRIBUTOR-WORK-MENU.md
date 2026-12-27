@@ -28,8 +28,7 @@ scopes, and don't put the ledger/stock core at risk.
    Statements/reminders/invoices currently download/print only. Bounded:
    mail service + templates + send audit. No domain logic changes.
 5. **Sales-acknowledgement PDF assembler** (follow-up from 28)
-   In progress (issue #7): the server side is done; the button on the sales
-   order screen is still to add.
+   Done (issue #7).
 6. **Sales margin reporting + cash-flow statement** (deferred from 21)
    Read-only reporting over existing views. Safe for a contributor who
    shouldn't touch write paths.
