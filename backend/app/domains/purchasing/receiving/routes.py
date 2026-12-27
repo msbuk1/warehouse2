@@ -30,6 +30,7 @@ from app.api.deps import (
     require_permission,
 )
 from app.core.db import get_db
+from app.domains.finance.currency.conversion import DocumentCurrencyService
 from app.domains.platform.money import ZERO, line_vat, round_line_money
 from app.domains.purchasing.orders.models import PurchaseOrder
 from app.domains.purchasing.receiving.models import (
@@ -125,6 +126,16 @@ def _detail_out(receipt: GoodsReceipt, session: Session) -> GoodsReceiptOut:
         reversed_at=receipt.reversed_at,
         total_quantity=receipt.total_quantity,
         receipt_net_total=receipt.receipt_net_total,
+        exchange_rate=receipt.exchange_rate,
+        rate_source=receipt.rate_source,
+        forward_contract_ref=receipt.forward_contract_ref,
+        rate_feed_variance_pct=DocumentCurrencyService(session).tolerance_variance_pct(
+            currency_code=receipt.currency_code,
+            document_date=receipt.receipt_date,
+            rate=receipt.exchange_rate,
+        ),
+        receipt_net_total_base=receipt.receipt_net_total_base,
+        base_currency_code=DocumentCurrencyService(session).base_currency_code(),
         created_by=receipt.created_by,
         created_at=receipt.created_at,
         updated_at=receipt.updated_at,
@@ -260,6 +271,10 @@ def create_goods_receipt(
             )
             for line in payload.lines
         ],
+        currency_code=payload.currency_code,
+        exchange_rate=payload.exchange_rate,
+        rate_source=payload.rate_source,
+        forward_contract_ref=payload.forward_contract_ref,
         request_id=request_id(request),
     )
     return _complete(idempotency, session, response, _detail_out(receipt, session), 201)

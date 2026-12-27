@@ -31,6 +31,7 @@ from app.api.deps import (
     require_permission,
 )
 from app.core.db import get_db
+from app.domains.finance.currency.conversion import DocumentCurrencyService
 from app.domains.purchasing.returns.models import (
     STATUS_LABELS,
     DebitNote,
@@ -66,7 +67,7 @@ def _status_label(status: str) -> str:
     return STATUS_LABELS.get(status, str(status))
 
 
-def _debit_note_out(debit: DebitNote) -> DebitNoteOut:
+def _debit_note_out(debit: DebitNote, session: Session) -> DebitNoteOut:
     return DebitNoteOut(
         id=debit.id,
         document_type=debit.document_type,
@@ -74,6 +75,7 @@ def _debit_note_out(debit: DebitNote) -> DebitNoteOut:
         status=debit.status,
         status_label=_status_label(debit.status),
         version=debit.version,
+        currency_code=debit.currency_code,
         purchase_return_id=debit.purchase_return_id,
         purchase_invoice_id=debit.purchase_invoice_id,
         supplier_id=debit.supplier_id,
@@ -85,6 +87,22 @@ def _debit_note_out(debit: DebitNote) -> DebitNoteOut:
         grand_total=debit.grand_total,
         inventory_total=debit.inventory_total,
         ppv_total=debit.ppv_total,
+        # Feature 32 slice 2 (FX-02/FX-04): rate fields plus the frozen
+        # base-currency twins (32B D-B6/section 4.2).
+        exchange_rate=debit.exchange_rate,
+        rate_source=debit.rate_source,
+        forward_contract_ref=debit.forward_contract_ref,
+        rate_feed_variance_pct=DocumentCurrencyService(session).tolerance_variance_pct(
+            currency_code=debit.currency_code,
+            document_date=debit.document_date,
+            rate=debit.exchange_rate,
+        ),
+        net_total_base=debit.net_total_base,
+        vat_total_base=debit.vat_total_base,
+        grand_total_base=debit.grand_total_base,
+        inventory_total_base=debit.inventory_total_base,
+        ppv_total_base=debit.ppv_total_base,
+        base_currency_code=DocumentCurrencyService(session).base_currency_code(),
         journal_entry_id=debit.journal_entry_id,
         reversal_journal_entry_id=debit.reversal_journal_entry_id,
         created_at=debit.created_at,
@@ -93,7 +111,7 @@ def _debit_note_out(debit: DebitNote) -> DebitNoteOut:
     )
 
 
-def _detail_out(ret: PurchaseReturn) -> PurchaseReturnOut:
+def _detail_out(ret: PurchaseReturn, session: Session) -> PurchaseReturnOut:
     return PurchaseReturnOut(
         id=ret.id,
         document_type=ret.document_type,
@@ -116,6 +134,23 @@ def _detail_out(ret: PurchaseReturn) -> PurchaseReturnOut:
         grand_total=ret.grand_total,
         inventory_total=ret.inventory_total,
         ppv_total=ret.ppv_total,
+        # Feature 32 slice 2 (FX-02/FX-04): rate fields plus the frozen
+        # base-currency twins; inventory and PPV convert at the receipt rate
+        # (32B D-B7 rule B), the rest at the return's own header rate.
+        exchange_rate=ret.exchange_rate,
+        rate_source=ret.rate_source,
+        forward_contract_ref=ret.forward_contract_ref,
+        rate_feed_variance_pct=DocumentCurrencyService(session).tolerance_variance_pct(
+            currency_code=ret.currency_code,
+            document_date=ret.document_date,
+            rate=ret.exchange_rate,
+        ),
+        net_total_base=ret.net_total_base,
+        vat_total_base=ret.vat_total_base,
+        grand_total_base=ret.grand_total_base,
+        inventory_total_base=ret.inventory_total_base,
+        ppv_total_base=ret.ppv_total_base,
+        base_currency_code=DocumentCurrencyService(session).base_currency_code(),
         stock_document_id=ret.stock_document_id,
         journal_entry_id=ret.journal_entry_id,
         reversal_stock_document_id=ret.reversal_stock_document_id,
@@ -127,7 +162,7 @@ def _detail_out(ret: PurchaseReturn) -> PurchaseReturnOut:
         created_at=ret.created_at,
         updated_at=ret.updated_at,
         lines=[PurchaseReturnLineOut.model_validate(line) for line in ret.lines],
-        debit_note=_debit_note_out(ret.debit_note) if ret.debit_note is not None else None,
+        debit_note=_debit_note_out(ret.debit_note, session) if ret.debit_note is not None else None,
     )
 
 
@@ -204,9 +239,13 @@ def create_purchase_return(
             )
             for line in payload.lines
         ],
+        currency_code=payload.currency_code,
+        exchange_rate=payload.exchange_rate,
+        rate_source=payload.rate_source,
+        forward_contract_ref=payload.forward_contract_ref,
         request_id=request_id(request),
     )
-    result = _detail_out(ret)
+    result = _detail_out(ret, session)
     return _complete(idempotency, session, response, result, 201)
 
 
@@ -257,7 +296,7 @@ def get_purchase_return(
     _permission: Annotated[PermissionScope, Depends(require_permission(_VIEW))],
 ) -> PurchaseReturnOut:
     ret = PurchaseReturnService(session).get(purchase_return_id)
-    result = _detail_out(ret)
+    result = _detail_out(ret, session)
     response.headers.update(etag_headers(ret.version))
     return result
 
@@ -284,7 +323,7 @@ def reverse_purchase_return(
         reason=payload.reason if payload is not None else None,
         request_id=request_id(request),
     )
-    result = _detail_out(ret)
+    result = _detail_out(ret, session)
     return _complete(idempotency, session, response, result, 200)
 
 

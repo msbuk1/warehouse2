@@ -45,6 +45,7 @@ from app.domains.catalog.models import Product, Uom
 from app.domains.charges.document import DocumentChargeService
 from app.domains.charges.models import ChargeDefinition
 from app.domains.charges.service import require_vat_code
+from app.domains.finance.currency.conversion import DocumentCurrencyService, grni_split
 from app.domains.finance.dimensions.models import common_dimension_map, dimension_map_key
 from app.domains.finance.dimensions.services import DimensionValidationService
 from app.domains.finance.ledger.determination import (
@@ -71,6 +72,7 @@ from app.domains.platform.money import (
     MoneyError,
     line_vat,
     round_line_money,
+    sum_line_totals,
     to_money,
 )
 from app.domains.platform.outbox import OutboxService
@@ -331,6 +333,10 @@ class PurchaseInvoiceService:
         lines: builtins.list[InvoiceLineInput],
         document_date: date | None = None,
         charge_overrides: builtins.list[ChargeOverrideInput] | None = None,
+        currency_code: str | None = None,
+        exchange_rate: Decimal | int | str | None = None,
+        rate_source: str | None = None,
+        forward_contract_ref: str | None = None,
         request_id: str | None = None,
         today: date | None = None,
     ) -> PurchaseInvoice:
@@ -359,12 +365,34 @@ class PurchaseInvoiceService:
         settings = calendar.get_settings_row()
         tolerance_percent = settings.invoice_price_tolerance_percent or ZERO
         self._require_unique_reference(order.supplier_id, clean_reference)
+        # Feature 32 slice 2: section 15 gate first (no exchange_rate row is
+        # read while the flag is off), then the invoice's currency, which it
+        # takes from its purchase order — the receipt, order and invoice are
+        # one currency chain, only the rates differ by date (FX-05).
+        currency_service = DocumentCurrencyService(self._session)
+        requested_currency = (currency_code or order.currency_code or "GBP").strip().upper()
+        currency_service.require_enabled(
+            currency_code=requested_currency,
+            explicit_rate=exchange_rate is not None or rate_source is not None,
+        )
+        if requested_currency != order.currency_code:
+            raise UnprocessableError(
+                "A purchase invoice takes its currency from the purchase order "
+                "and cannot be recorded in another one.",
+                details={
+                    "field": "currency_code",
+                    "currency_code": requested_currency,
+                    "purchase_order_currency_code": order.currency_code,
+                },
+            )
+        minor_units = currency_service.minor_units_for(requested_currency)
         prepared = self._prepare_lines(
             lines,
             order=order,
             po_lines=po_lines,
             document_date=effective_document_date,
             tolerance_percent=tolerance_percent,
+            minor_units=minor_units,
         )
         resolved_date = calendar.resolve_accounting_date(
             "AP", effective_document_date, today=resolved_today
@@ -385,12 +413,21 @@ class PurchaseInvoiceService:
             if any(item.match_result == "PRICE_VARIANCE" for item in prepared)
             else "MATCHED"
         )
-        line_net_total = sum((item.net_amount for item in prepared), ZERO)
-        line_vat_total = sum((item.vat_amount for item in prepared), ZERO)
-        charge_net_total = sum((charge.effective_amount for charge in charges), ZERO)
-        charge_vat_total = sum((charge.vat_amount for charge in charges), ZERO)
-        grand_total = round_line_money(
-            line_net_total + line_vat_total + charge_net_total + charge_vat_total
+        line_net_total = sum_line_totals(
+            (item.net_amount for item in prepared), minor_units=minor_units
+        )
+        line_vat_total = sum_line_totals(
+            (item.vat_amount for item in prepared), minor_units=minor_units
+        )
+        charge_net_total = sum_line_totals(
+            (charge.effective_amount for charge in charges), minor_units=minor_units
+        )
+        charge_vat_total = sum_line_totals(
+            (charge.vat_amount for charge in charges), minor_units=minor_units
+        )
+        grand_total = sum_line_totals(
+            [line_net_total, line_vat_total, charge_net_total, charge_vat_total],
+            minor_units=minor_units,
         )
 
         number = DocumentNumberService(self._session).next_number(
@@ -401,7 +438,7 @@ class PurchaseInvoiceService:
             document_number=number,
             status="RECORDED",
             version=1,
-            currency_code="GBP",
+            currency_code=requested_currency,
             purchase_order_id=order.id,
             supplier_id=order.supplier_id,
             warehouse_id=order.warehouse_id,
@@ -427,6 +464,45 @@ class PurchaseInvoiceService:
         )
         self._session.add(invoice)
         self._session.flush()
+        # 32B section 5: the one write path for the four rate fields — the
+        # invoice resolves at the invoice date (the tax point, ADR-0044) —
+        # then the base twins frozen from the components the journal posts.
+        currency_service.apply(
+            actor=actor,
+            document=invoice,
+            currency_code=requested_currency,
+            document_date=effective_document_date,
+            exchange_rate=exchange_rate,
+            rate_source=rate_source,
+            forward_contract_ref=forward_contract_ref,
+            request_id=request_id,
+            audit=self._audit,
+        )
+        rate = currency_service.header_rate(invoice)
+        invoice.line_net_total_base = currency_service.base_total(
+            (item.net_amount for item in prepared), rate
+        )
+        invoice.line_vat_total_base = currency_service.base_total(
+            (item.vat_amount for item in prepared), rate
+        )
+        invoice.charge_net_total_base = currency_service.base_total(
+            (charge.effective_amount for charge in charges), rate
+        )
+        invoice.charge_vat_total_base = currency_service.base_total(
+            (charge.vat_amount for charge in charges), rate
+        )
+        currency_service.apply_base_twins(
+            invoice,
+            rate,
+            (),
+            grand_field="grand_total",
+            grand_from=(
+                "line_net_total",
+                "line_vat_total",
+                "charge_net_total",
+                "charge_vat_total",
+            ),
+        )
         for index, item in enumerate(prepared, start=1):
             self._session.add(
                 PurchaseInvoiceLine(
@@ -720,6 +796,7 @@ class PurchaseInvoiceService:
         po_lines: builtins.list[PurchaseOrderLine],
         document_date: date,
         tolerance_percent: Decimal,
+        minor_units: int = 2,
     ) -> builtins.list[_PreparedLine]:
         if not lines:
             raise UnprocessableError(
@@ -777,7 +854,7 @@ class PurchaseInvoiceService:
                     index=index,
                 )
                 expected_unit_cost = grn_line.unit_cost
-                grni_amount = round_line_money(quantity * grn_line.unit_cost)
+                grni_amount = round_line_money(quantity * grn_line.unit_cost, minor_units)
             else:
                 if raw.goods_receipt_line_id is not None:
                     raise UnprocessableError(
@@ -824,10 +901,10 @@ class PurchaseInvoiceService:
                 document_date=document_date,
                 index=index,
             )
-            net_amount = round_line_money(quantity * unit_cost)
-            vat_amount = line_vat(net_amount, vat_rate_pct)
-            expected_amount = round_line_money(quantity * expected_unit_cost)
-            price_variance_amount = round_line_money(net_amount - expected_amount)
+            net_amount = round_line_money(quantity * unit_cost, minor_units)
+            vat_amount = line_vat(net_amount, vat_rate_pct, minor_units=minor_units)
+            expected_amount = round_line_money(quantity * expected_unit_cost, minor_units)
+            price_variance_amount = round_line_money(net_amount - expected_amount, minor_units)
             allowed_difference = abs(expected_unit_cost) * tolerance_percent / HUNDRED
             price_variance = abs(unit_cost - expected_unit_cost) > allowed_difference
             prepared.append(
@@ -843,7 +920,7 @@ class PurchaseInvoiceService:
                     vat_rate_pct=vat_rate_pct,
                     net_amount=net_amount,
                     vat_amount=vat_amount,
-                    gross_amount=round_line_money(net_amount + vat_amount),
+                    gross_amount=round_line_money(net_amount + vat_amount, minor_units),
                     grni_amount=grni_amount if is_stock_line else ZERO,
                     price_variance_amount=price_variance_amount,
                     match_result="PRICE_VARIANCE" if price_variance else "MATCHED",
@@ -1240,9 +1317,12 @@ class PurchaseInvoiceService:
     ) -> JournalEntry | None:
         """Post the single balanced invoice journal, grouped by account/side/map.
 
-        Stock lines clear GRNI at receipt net and post the signed price
-        difference to PPV; non-stock lines debit purchase expense; charges
-        debit their resolved expense account. AP credits the grand total.
+        Stock lines clear GRNI at the RECEIPT's base value and split the
+        receipt-vs-invoice difference into a price element (PPV) and a rate
+        element (``FX_REALISED``, account 5180) — FX-05 / ADR-0043 / 32B
+        section 6.2; non-stock lines debit purchase expense; charges debit
+        their resolved expense account. AP credits the grand total. Every
+        amount is base currency (FX-01): journal lines carry no currency.
         """
 
         determination = AccountDeterminationService(self._session)
@@ -1280,6 +1360,35 @@ class PurchaseInvoiceService:
         charge_dimensions = common_dimension_map(
             [item.po_line.dimension_map() for item in prepared]
         )
+        # FX-01: journal lines are base-currency only. Every amount converts
+        # from its document-currency component, so the grouped sums are
+        # exactly the header's `_base` twins and the entry balances penny
+        # for penny. Rates are FC per GBP, so conversion DIVIDES (FX-02).
+        currency_service = DocumentCurrencyService(self._session)
+        rate = currency_service.header_rate(invoice)
+        base_minor = currency_service.base_minor_units()
+
+        def base(value: Decimal) -> Decimal:
+            return currency_service.base_amount(value, rate)
+
+        # FX-05 / 32B rule B: GRNI was accrued at the RECEIPT's rate, so the
+        # debit that clears it converts at that rate, not the invoice's.
+        receipt_rates: dict[uuid.UUID, Decimal | None] = {}
+
+        def receipt_rate_for(item: _PreparedLine) -> Decimal | None:
+            line_id = item.goods_receipt_line_id
+            if line_id is None:
+                return None
+            if line_id not in receipt_rates:
+                grn_line = self._session.get(GoodsReceiptLine, line_id)
+                receipt = (
+                    self._session.get(GoodsReceipt, grn_line.goods_receipt_id)
+                    if grn_line is not None
+                    else None
+                )
+                receipt_rates[line_id] = None if receipt is None else receipt.exchange_rate
+            return receipt_rates[line_id]
+
         if any(item.is_stock_line for item in prepared):
             grni = determination.resolve(
                 ResolutionContext(
@@ -1289,54 +1398,89 @@ class PurchaseInvoiceService:
                 )
             )
             assert grni.account is not None
-            for item in prepared:
-                if item.is_stock_line:
-                    add(
-                        grni.account,
-                        debit=item.grni_amount,
-                        dimensions=item.po_line.dimension_map(),
-                    )
+            # The §6.2 split: price element to PPV, rate element to the new
+            # FX_REALISED account (5180). Resolved only when a rate element
+            # exists, so GBP-only posting never touches the FX account.
+            fx_account: Account | None = None
             ppv_by_account: dict[
+                tuple[uuid.UUID, tuple[tuple[str, str], ...]],
+                tuple[Account, Decimal, dict[str, str]],
+            ] = {}
+            fx_by_account: dict[
                 tuple[uuid.UUID, tuple[tuple[str, str], ...]],
                 tuple[Account, Decimal, dict[str, str]],
             ] = {}
             for item in prepared:
                 if not item.is_stock_line:
                     continue
-                assert item.ppv_account is not None and item.ppv_account.account is not None
-                account_id = item.ppv_account.account.id
                 item_dimensions = item.po_line.dimension_map()
-                ppv_key = (account_id, dimension_map_key(item_dimensions))
+                receipt_rate = receipt_rate_for(item)
+                add(
+                    grni.account,
+                    # Rule B: the receipt accrued at ITS rate (NULL means the
+                    # receipt was already base currency), so the clearing
+                    # debit converts at the receipt rate, not the invoice's.
+                    debit=currency_service.base_amount(item.grni_amount, receipt_rate),
+                    dimensions=item_dimensions,
+                )
+                ppv_amount, fx_amount = grni_split(
+                    receipt_fc=item.grni_amount,
+                    document_fc=item.net_amount,
+                    receipt_rate=receipt_rate,
+                    document_rate=rate,
+                    minor_units=base_minor,
+                )
+                assert item.ppv_account is not None and item.ppv_account.account is not None
+                ppv_key = (item.ppv_account.account.id, dimension_map_key(item_dimensions))
                 current = ppv_by_account.get(ppv_key)
-                total = (current[1] if current else ZERO) + item.price_variance_amount
+                total = (current[1] if current else ZERO) + ppv_amount
                 ppv_by_account[ppv_key] = (item.ppv_account.account, total, item_dimensions)
+                if fx_amount != ZERO:
+                    if fx_account is None:
+                        fx_account = determination.resolve(
+                            ResolutionContext(
+                                transaction_type=_TRANSACTION_TYPE,
+                                role="FX_REALISED",
+                                on_date=document_date,
+                            )
+                        ).account
+                    assert fx_account is not None
+                    fx_key = (fx_account.id, dimension_map_key(item_dimensions))
+                    current_fx = fx_by_account.get(fx_key)
+                    fx_total = (current_fx[1] if current_fx else ZERO) + fx_amount
+                    fx_by_account[fx_key] = (fx_account, fx_total, item_dimensions)
             for account, signed_total, ppv_dimensions in ppv_by_account.values():
                 if signed_total > 0:
                     add(account, debit=signed_total, dimensions=ppv_dimensions)
                 elif signed_total < 0:
                     add(account, credit=-signed_total, dimensions=ppv_dimensions)
+            for account, signed_total, fx_dimensions in fx_by_account.values():
+                if signed_total > 0:
+                    add(account, debit=signed_total, dimensions=fx_dimensions)
+                elif signed_total < 0:
+                    add(account, credit=-signed_total, dimensions=fx_dimensions)
         for item in prepared:
             item_dimensions = item.po_line.dimension_map()
             if not item.is_stock_line:
                 assert item.expense_account is not None
                 add(
                     item.expense_account.account,
-                    debit=item.net_amount,
+                    debit=base(item.net_amount),
                     dimensions=item_dimensions,
                 )
             assert item.vat_account is not None
-            add(item.vat_account.account, debit=item.vat_amount, dimensions=item_dimensions)
+            add(item.vat_account.account, debit=base(item.vat_amount), dimensions=item_dimensions)
         for charge in charges:
             assert charge.resolved_account is not None
             add(
                 charge.resolved_account.account,
-                debit=charge.effective_amount,
+                debit=base(charge.effective_amount),
                 dimensions=charge_dimensions,
             )
             if charge.vat_account is not None:
                 add(
                     charge.vat_account.account,
-                    debit=charge.vat_amount,
+                    debit=base(charge.vat_amount),
                     dimensions=charge_dimensions,
                 )
         ap = determination.resolve(
@@ -1358,13 +1502,13 @@ class PurchaseInvoiceService:
         for item in prepared:
             add(
                 ap.account,
-                credit=item.gross_amount,
+                credit=base(item.net_amount) + base(item.vat_amount),
                 dimensions=item.po_line.dimension_map(),
             )
         for charge in charges:
             add(
                 ap.account,
-                credit=round_line_money(charge.effective_amount + charge.vat_amount),
+                credit=base(charge.effective_amount) + base(charge.vat_amount),
                 dimensions=charge_dimensions,
             )
 

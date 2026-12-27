@@ -108,7 +108,8 @@ before building):**
 3. Pricing list currency + tax-inclusive flag + reprice tool — design:
    [32B — document currency and pricing](32B - document currency and pricing.md)
    (combined with slice 2 in one design).
-4. AR/AP allocation realised FX.
+4. AR/AP allocation realised FX — design:
+   [32C — allocation realised fx](32C - allocation realised fx.md).
 5. FC bank accounts + transfers + reconciliation currency.
 6. Revaluation run + close guard + reports.
 7. Credit/commitment limits + exposure breakdown.
