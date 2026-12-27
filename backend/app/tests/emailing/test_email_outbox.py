@@ -29,11 +29,7 @@ from app.domains.finance.creditcontrol.models import Statement
 from app.domains.platform.attachments.storage import AttachmentStorage
 from app.domains.platform.models import Job
 from app.tests.creditcontrol.test_reminders import _pdf_text
-from app.tests.documents.test_sales_invoice_pdf import (
-    _bank_account,
-    _make_gl_account,
-    _patch_profile,
-)
+from app.tests.documents.test_sales_invoice_pdf import _bank_account, _patch_profile
 from app.tests.emailing.conftest import (
     EMAIL_OUTBOX_URL,
     STATEMENT_PDF_BYTES,
@@ -44,6 +40,7 @@ from app.tests.emailing.conftest import (
     make_statement,
     run_worker,
 )
+from app.tests.finance.test_banking import _make_gl_account
 from app.tests.identity.conftest import create_role, create_user, sign_in
 from app.tests.masterdata_helpers import idempotency_headers
 
