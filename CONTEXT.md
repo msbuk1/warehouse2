@@ -309,6 +309,12 @@ Features 01–22, 24–25, 27, 28 and 30 are implemented. The rest of the plan (
     and the sales order acknowledgement renders the real order, with each PDF
     stored on it
     (`backend/app/domains/documents/`; screens under `frontend/src/features/documents/`).
+  - **40 Record inspector and field catalogue (slice 1 of 6)** — customers,
+    suppliers and products declare every stored field once, with its label, kind,
+    sensitivity and permission (`field_catalogue.py` beside each model, listed in
+    `backend/app/domains/reporting/record_types.py`). **Adding a column to one of
+    these models means declaring it there**, or the tests fail (INS-05, ADR-0051).
+    Nothing reads the catalogue yet: generated views and the panel follow.
   - **30 Bulk sales-chain actions** — multi-select bulk actions on the sales order
     list, allocation worklist and shipment list: acknowledge, allocate and create
     shipments for sales orders; dispatch with shared carrier/tracking/date and
