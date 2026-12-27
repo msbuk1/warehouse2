@@ -59,13 +59,14 @@ _DEFAULT_BANK_ACCOUNT = FieldSpec(
 CUSTOMER_RECORD = RecordTypeSpec(
     key="customer",
     label="Customer",
+    view_name="reporting_customers",
     model=Customer,
     api_schema=CustomerOut,
     view_permission="partners:customer:view",
     fields=(
-        FieldSpec("id", "Customer ID", FieldKind.ID),
-        FieldSpec("code", "Customer code"),
-        FieldSpec("name", "Customer name"),
+        FieldSpec("id", "Customer ID", FieldKind.ID, view_column="customer_id"),
+        FieldSpec("code", "Customer code", view_column="customer_code"),
+        FieldSpec("name", "Customer name", view_column="customer_name"),
         FieldSpec(
             "customer_group_id",
             "Customer group",
@@ -90,13 +91,14 @@ CUSTOMER_RECORD = RecordTypeSpec(
 SUPPLIER_RECORD = RecordTypeSpec(
     key="supplier",
     label="Supplier",
+    view_name="reporting_suppliers",
     model=Supplier,
     api_schema=SupplierOut,
     view_permission="partners:supplier:view",
     fields=(
-        FieldSpec("id", "Supplier ID", FieldKind.ID),
-        FieldSpec("code", "Supplier code"),
-        FieldSpec("name", "Supplier name"),
+        FieldSpec("id", "Supplier ID", FieldKind.ID, view_column="supplier_id"),
+        FieldSpec("code", "Supplier code", view_column="supplier_code"),
+        FieldSpec("name", "Supplier name", view_column="supplier_name"),
         _PAYMENT_TERM,
         FieldSpec("lead_time_days", "Lead time (days)", FieldKind.INTEGER),
         FieldSpec("currency", "Currency"),
