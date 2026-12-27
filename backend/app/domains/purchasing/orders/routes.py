@@ -35,6 +35,7 @@ from app.api.deps import (
     require_permission,
 )
 from app.core.db import get_db
+from app.domains.finance.currency.conversion import DocumentCurrencyService
 from app.domains.partners.models import PaymentTerm
 from app.domains.platform.money import ZERO, line_vat, round_line_money
 from app.domains.purchasing.orders.models import PurchaseOrder, PurchaseOrderCharge
@@ -42,6 +43,7 @@ from app.domains.purchasing.orders.schemas import (
     PurchaseOrderChargeOut,
     PurchaseOrderChargeRequest,
     PurchaseOrderCommandRequest,
+    PurchaseOrderCopyRequest,
     PurchaseOrderCreateRequest,
     PurchaseOrderExportRequest,
     PurchaseOrderLineOut,
@@ -143,6 +145,15 @@ def _detail_out(order: PurchaseOrder, session: Session) -> PurchaseOrderOut:
         charge_net_total=order.charge_net_total,
         charge_vat_total=order.charge_vat_total,
         grand_total=order.grand_total,
+        exchange_rate=order.exchange_rate,
+        rate_source=order.rate_source,
+        forward_contract_ref=order.forward_contract_ref,
+        line_net_total_base=order.line_net_total_base,
+        line_vat_total_base=order.line_vat_total_base,
+        charge_net_total_base=order.charge_net_total_base,
+        charge_vat_total_base=order.charge_vat_total_base,
+        grand_total_base=order.grand_total_base,
+        base_currency_code=DocumentCurrencyService(session).base_currency_code(),
         received_pct=received_pct(lines),
         earliest_expected_date=earliest_expected_date(lines),
         confirmed_by=order.confirmed_by,
@@ -160,7 +171,7 @@ def _detail_out(order: PurchaseOrder, session: Session) -> PurchaseOrderOut:
     )
 
 
-def _list_out(order: PurchaseOrder) -> PurchaseOrderListOut:
+def _list_out(order: PurchaseOrder, session: Session) -> PurchaseOrderListOut:
     lines = list(order.lines)
     return PurchaseOrderListOut(
         id=order.id,
@@ -177,11 +188,21 @@ def _list_out(order: PurchaseOrder) -> PurchaseOrderListOut:
         order_date=order.order_date,
         payment_term_id=order.payment_term_id,
         reference=order.reference,
+        currency_code=order.currency_code,
         line_net_total=order.line_net_total,
         line_vat_total=order.line_vat_total,
         charge_net_total=order.charge_net_total,
         charge_vat_total=order.charge_vat_total,
         grand_total=order.grand_total,
+        exchange_rate=order.exchange_rate,
+        rate_source=order.rate_source,
+        forward_contract_ref=order.forward_contract_ref,
+        line_net_total_base=order.line_net_total_base,
+        line_vat_total_base=order.line_vat_total_base,
+        charge_net_total_base=order.charge_net_total_base,
+        charge_vat_total_base=order.charge_vat_total_base,
+        grand_total_base=order.grand_total_base,
+        base_currency_code=DocumentCurrencyService(session).base_currency_code(),
         received_pct=received_pct(lines),
         earliest_expected_date=earliest_expected_date(lines),
         created_at=order.created_at,
@@ -264,7 +285,7 @@ def list_purchase_orders(
         filter=paging.filter,
     )
     return PurchaseOrderPageOut(
-        data=[_list_out(row) for row in rows],
+        data=[_list_out(row, session) for row in rows],
         pagination=PageMeta(page=paging.page, page_size=paging.page_size, total=total),
         summary=PurchaseOrderSummaryOut(
             open_po_count=summary.open_po_count,
@@ -389,6 +410,10 @@ def create_purchase_order(
         initial_status=payload.initial_status,
         lines=_line_inputs(payload.lines),
         charges=_charge_inputs(payload.charges),
+        currency_code=payload.currency_code,
+        exchange_rate=payload.exchange_rate,
+        rate_source=payload.rate_source,
+        forward_contract_ref=payload.forward_contract_ref,
         request_id=request_id(request),
     )
     return _complete(idempotency, session, response, _detail_out(order, session), 201)
@@ -443,6 +468,12 @@ def update_purchase_order(
         reference=payload.reference if "reference" in fields else UNSET,
         lines=_line_inputs(payload.lines or []) if "lines" in fields else UNSET,
         charges=_charge_inputs(payload.charges or []) if "charges" in fields else UNSET,
+        currency_code=payload.currency_code if "currency_code" in fields else UNSET,
+        exchange_rate=payload.exchange_rate if "exchange_rate" in fields else UNSET,
+        rate_source=payload.rate_source if "rate_source" in fields else UNSET,
+        forward_contract_ref=(
+            payload.forward_contract_ref if "forward_contract_ref" in fields else UNSET
+        ),
         request_id=request_id(request),
     )
     return _complete(idempotency, session, response, _detail_out(order, session), 200)
@@ -466,11 +497,16 @@ def copy_purchase_order(
     actor: Annotated[ActorContext, Depends(require_authenticated)],
     _permission: Annotated[PermissionScope, Depends(require_permission(_CREATE))],
     idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
-    payload: Annotated[PurchaseOrderCommandRequest | None, Body()] = None,
+    payload: Annotated[PurchaseOrderCopyRequest | None, Body()] = None,
 ) -> PurchaseOrderOut:
-    _ = payload
     order = PurchaseOrderService(session).copy(
-        actor, purchase_order_id, request_id=request_id(request)
+        actor,
+        purchase_order_id,
+        currency_code=payload.currency_code if payload is not None else None,
+        exchange_rate=payload.exchange_rate if payload is not None else None,
+        rate_source=payload.rate_source if payload is not None else None,
+        forward_contract_ref=payload.forward_contract_ref if payload is not None else None,
+        request_id=request_id(request),
     )
     return _complete(idempotency, session, response, _detail_out(order, session), 201)
 

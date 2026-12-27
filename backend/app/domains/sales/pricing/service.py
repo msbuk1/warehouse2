@@ -69,6 +69,42 @@ ONE = Decimal("1")
 PRICE_LIST_KINDS = frozenset({"GENERAL", "CUSTOMER", "ALL"})
 
 
+class PriceListCurrencyMismatchError(UnprocessableError):
+    """Invoice issue refused on a currency-mismatched price list (32B D-P4).
+
+    Matt's answer 5: the order **warns** (``currency_mismatch`` on the
+    response) and invoice issue **refuses** unless every line carries an
+    explicit document-currency override price, which is the only price on the
+    order that is known to be in the document's own currency.
+    """
+
+    code = "price_list_currency_mismatch"
+    default_message = (
+        "The order prices from a price list in another currency; issue the "
+        "invoice with explicit override prices on every line."
+    )
+
+
+def effective_price_list(
+    session: Session, *, price_list_id: uuid.UUID | None, customer_id: uuid.UUID | None
+) -> PriceList | None:
+    """The list an order actually prices from (O2C-07, 32B section 7).
+
+    Header list first, the customer's own structure as the fallback — the
+    same order the sales-order routes report as ``price_list_currency_code``.
+    ``None`` means retail price: no list, so no currency and no mismatch.
+    """
+    if price_list_id is not None:
+        price_list = session.get(PriceList, price_list_id)
+        if price_list is not None:
+            return price_list
+    if customer_id is not None:
+        return session.execute(
+            select(PriceList).where(PriceList.customer_id == customer_id)
+        ).scalar_one_or_none()
+    return None
+
+
 @dataclass(frozen=True)
 class PriceListBreakSpec:
     """One optional quantity break supplied to the price-list write path."""

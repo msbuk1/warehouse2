@@ -14,9 +14,10 @@ per GBP applied to a base value (reprice, D-P5).
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date, timedelta
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import select
@@ -36,7 +37,6 @@ from app.domains.finance.currency.models import (
 )
 from app.domains.identity.context import ActorContext
 from app.domains.platform.money import (
-    LINE_QUANTUM,
     ONE,
     RATE_SCALE,
     ZERO,
@@ -382,8 +382,7 @@ class DocumentCurrencyService:
         ):
             if getattr(document, attribute, None) is not None:
                 raise ConflictError(
-                    "The currency and exchange rate are locked once the document "
-                    f"is {state}.",
+                    f"The currency and exchange rate are locked once the document is {state}.",
                     details={"field": "exchange_rate", "state": attribute},
                 )
 
@@ -424,6 +423,22 @@ class DocumentCurrencyService:
         """
         multiplier = ONE if rate is None else as_decimal(rate)
         return round_line_money(as_decimal(value) * multiplier, minor_units)
+
+    def base_total(self, values: Iterable[Decimal | int | str], rate: Decimal | None) -> Decimal:
+        """Sum of ``values`` each converted to base (rule A, FX-02).
+
+        The base twin of a total is the **sum of its converted components**,
+        not an independent conversion of the total: a journal that posts the
+        components and the header that reports the total must agree to the
+        penny, and ``round(sum / r)`` and ``sum(round(x / r))`` are not the
+        same number. This is the same argument :meth:`apply_base_twins` makes
+        for the grand total, applied one level down. At rate 1 (every GBP
+        row) both forms are identical, so nothing behind the flag moves.
+        """
+        total = ZERO
+        for value in values:
+            total += self.base_amount(value, rate)
+        return round_line_money(total, self.base_minor_units())
 
     def apply_base_twins(
         self,
@@ -472,26 +487,29 @@ def grni_split(
     document_fc: Decimal | int | str,
     receipt_rate: Decimal | None,
     document_rate: Decimal | None,
+    minor_units: int = 2,
 ) -> tuple[Decimal, Decimal]:
     """Split the receipt-vs-document difference into price and rate elements.
 
     Feature 32 FX-05 / ADR-0043 / 32B section 6.2, in base currency:
 
-    - price element (PURCHASE_PRICE_VARIANCE) = \
+    - price element (PURCHASE_PRICE_VARIANCE) =
       ``(document_FC - receipt_FC) / r_document`` — the genuine price move,
       valued at the document's own rate;
-    - rate element (FX_REALISED, account 5180) = \
+    - rate element (FX_REALISED, account 5180) =
       ``receipt_FC x (1/r_document - 1/r_receipt)`` — the movement on the
       amount already booked at the receipt rate.
 
-    Both are returned **debit-positive**. The identity holds for any pair of
-    rates::
+    Both are returned **debit-positive**, and they satisfy the section 6.2
+    balancing identity **exactly**, to the rounding quantum::
 
         receipt_FC / r_receipt + PPV + FX == document_FC / r_document
 
     i.e. the GRNI debit already booked, plus both elements, equals the
-    document credit — the §6.2 balancing identity, which
-    ``test_FX_05_grni_clearing_splits_ppv_and_fx_realised`` pins.
+    document credit. The identity is enforced rather than merely expected:
+    the rate element keeps its closed form (so equal rates give FX exactly
+    0, which is what reduces to today's behaviour) and the price element is
+    taken as the residual, so at most one rounding penny lands there.
 
     With both rates NULL (GBP-only, the flag-off default) this reduces to
     today's behaviour exactly: PPV = the raw difference, FX = 0.
@@ -509,13 +527,11 @@ def grni_split(
             "exchange_rate must be greater than zero.",
             details={"field": "exchange_rate"},
         )
-    price_element = (document - receipt) / r_document
-    rate_element = receipt * (ONE / r_document - ONE / r_receipt)
-    quantum = LINE_QUANTUM
-    return (
-        price_element.quantize(quantum, rounding=ROUND_HALF_UP),
-        rate_element.quantize(quantum, rounding=ROUND_HALF_UP),
-    )
+    receipt_base = round_line_money(receipt / r_receipt, minor_units)
+    document_base = round_line_money(document / r_document, minor_units)
+    rate_element = round_line_money(receipt * (ONE / r_document - ONE / r_receipt), minor_units)
+    price_element = document_base - receipt_base - rate_element
+    return price_element, rate_element
 
 
 def _rate_str(value: Any) -> str | None:

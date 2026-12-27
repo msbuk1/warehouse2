@@ -61,6 +61,23 @@ class PurchaseOrderCreateRequest(_StrictModel):
     reference: str | None = Field(default=None, max_length=100)
     lines: list[PurchaseOrderLineRequest] = Field(default_factory=list)
     charges: list[PurchaseOrderChargeRequest] = Field(default_factory=list)
+    # Feature 32 slice 2 (FX-04): the document currency and, optionally, an
+    # explicit rate. Omitted means "resolve from the feed for the order
+    # date"; an explicit rate needs rate_source MANUAL or FORWARD and the
+    # accounting:currency:edit scope (32B section 5.2).
+    currency_code: str | None = Field(default=None, min_length=3, max_length=3)
+    exchange_rate: Decimal | None = Field(default=None, gt=0, decimal_places=12)
+    rate_source: Literal["MANUAL", "FORWARD"] | None = None
+    forward_contract_ref: str | None = Field(default=None, max_length=50)
+
+
+class PurchaseOrderCopyRequest(_StrictModel):
+    """Copy body: a copy is a new document and may choose its own currency."""
+
+    currency_code: str | None = Field(default=None, min_length=3, max_length=3)
+    exchange_rate: Decimal | None = Field(default=None, gt=0, decimal_places=12)
+    rate_source: Literal["MANUAL", "FORWARD"] | None = None
+    forward_contract_ref: str | None = Field(default=None, max_length=50)
 
 
 class PurchaseOrderUpdateRequest(_StrictModel):
@@ -73,6 +90,11 @@ class PurchaseOrderUpdateRequest(_StrictModel):
     reference: str | None = Field(default=None, max_length=100)
     lines: list[PurchaseOrderLineRequest] | None = None
     charges: list[PurchaseOrderChargeRequest] | None = None
+    # Omitted = unchanged (32B D-B5: these lock once the order is confirmed).
+    currency_code: str | None = Field(default=None, min_length=3, max_length=3)
+    exchange_rate: Decimal | None = Field(default=None, gt=0, decimal_places=12)
+    rate_source: Literal["MANUAL", "FORWARD"] | None = None
+    forward_contract_ref: str | None = Field(default=None, max_length=50)
 
 
 class PurchaseOrderReasonRequest(_StrictModel):
@@ -197,6 +219,18 @@ class PurchaseOrderOut(BaseModel):
     charge_net_total: Decimal
     charge_vat_total: Decimal
     grand_total: Decimal
+    # Feature 32 slice 2 (FX-02/FX-04): the snapshotted rate and its source
+    # (NULL/NULL means base currency), the base-currency twin totals frozen
+    # on the header, and the base currency itself.
+    exchange_rate: Decimal | None = None
+    rate_source: str | None = None
+    forward_contract_ref: str | None = None
+    line_net_total_base: Decimal
+    line_vat_total_base: Decimal
+    charge_net_total_base: Decimal
+    charge_vat_total_base: Decimal
+    grand_total_base: Decimal
+    base_currency_code: str
     received_pct: Decimal = Decimal("0")
     earliest_expected_date: date | None = None
     confirmed_by: str | None
@@ -232,11 +266,21 @@ class PurchaseOrderListOut(BaseModel):
     order_date: date
     payment_term_id: uuid.UUID | None
     reference: str | None
+    currency_code: str
     line_net_total: Decimal
     line_vat_total: Decimal
     charge_net_total: Decimal
     charge_vat_total: Decimal
     grand_total: Decimal
+    exchange_rate: Decimal | None = None
+    rate_source: str | None = None
+    forward_contract_ref: str | None = None
+    line_net_total_base: Decimal
+    line_vat_total_base: Decimal
+    charge_net_total_base: Decimal
+    charge_vat_total_base: Decimal
+    grand_total_base: Decimal
+    base_currency_code: str
     received_pct: Decimal = Decimal("0")
     earliest_expected_date: date | None = None
     created_at: datetime
@@ -272,6 +316,7 @@ __all__ = [
     "PurchaseOrderChargeOut",
     "PurchaseOrderChargeRequest",
     "PurchaseOrderCommandRequest",
+    "PurchaseOrderCopyRequest",
     "PurchaseOrderCreateRequest",
     "PurchaseOrderExportRequest",
     "PurchaseOrderLineOut",

@@ -787,10 +787,11 @@ class SalesOrderService:
         )
 
         currency_service = DocumentCurrencyService(self._session)
-        rate_supplied = not isinstance(currency_code, _Unset) or not isinstance(
-            exchange_rate, _Unset
-        ) or not isinstance(rate_source, _Unset) or not isinstance(
-            forward_contract_ref, _Unset
+        rate_supplied = (
+            not isinstance(currency_code, _Unset)
+            or not isinstance(exchange_rate, _Unset)
+            or not isinstance(rate_source, _Unset)
+            or not isinstance(forward_contract_ref, _Unset)
         )
         if rate_supplied:
             # 32B D-B5: the four fields lock once the order is acknowledged.
@@ -804,13 +805,10 @@ class SalesOrderService:
                     else (currency_code or "GBP")
                 ),
                 document_date=effective_date,
-                exchange_rate=(
-                    None if isinstance(exchange_rate, _Unset) else exchange_rate
-                ),
+                exchange_rate=(None if isinstance(exchange_rate, _Unset) else exchange_rate),
                 rate_source=None if isinstance(rate_source, _Unset) else rate_source,
                 forward_contract_ref=(
-                    None if isinstance(forward_contract_ref, _Unset)
-                    else forward_contract_ref
+                    None if isinstance(forward_contract_ref, _Unset) else forward_contract_ref
                 ),
                 request_id=request_id,
                 audit=self._audit,
@@ -2310,7 +2308,7 @@ class SalesOrderService:
             hint=hint,
         )
         product_type = self._session.get(ProductType, product.type_id)
-        type_code = product_type.code if product.type_id is not None else ""
+        type_code = product_type.code if product_type is not None else ""
         if resolution.prices_include_tax:
             # D-P3 / ADR-0048 D8: the gross is the promise, the net is
             # derived at the tax point and the rounding penny lands in VAT.
@@ -2986,9 +2984,7 @@ class SalesOrderService:
     ) -> None:
         # FX-11: document-currency totals round to the document currency's
         # minor units (2 for GBP, so nothing changes behind the flag).
-        minor_units = DocumentCurrencyService(self._session).minor_units_for(
-            order.currency_code
-        )
+        minor_units = DocumentCurrencyService(self._session).minor_units_for(order.currency_code)
         order.line_net_total = sum_line_totals(
             (row.net_amount for row in line_rows), minor_units=minor_units
         )

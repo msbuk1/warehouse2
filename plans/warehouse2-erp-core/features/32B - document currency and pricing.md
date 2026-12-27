@@ -1,6 +1,6 @@
 # Feature 32B — Document currency and pricing (feature 32, slices 2+3)
 
-**Status:** DESIGN — for independent review; no code on this branch.
+**Status:** AMENDED — Matt's nine answers recorded in section 16; implementation on this branch behind the section 15 feature flag (off by default).
 **Parent:** [32 — Multi-Currency](32 - multi-currency.md), build order slices 2 and 3 (combined by design, per the 26 Dec plan: "feature 32 slices 2–3 combined design").
 **Predecessor:** [32A — currency reference and rate feed](32A - currency reference and rate feed.md) — merged.
 **Decisions:** [ADR-0048](../../../docs/adr/0048-multi-currency-base-gl.md) D1, D2, D4, D5, D8, D9; [ADR-0043](../../../docs/adr/0043-price-variance-to-ppv.md); [ADR-0044](../../../docs/adr/0044-vat-tax-point-invoice-date.md); feature 32 rules FX-01, FX-02, FX-04, FX-05, FX-10, FX-11.
@@ -19,8 +19,8 @@
    7-day look-back; no rate → 422.
 3. Manual/forward override on the header: permission-gated, audit-logged,
    warned beyond tolerance against the feed, locked once set (FX-04).
-4. Base-currency twin totals on document headers, so net/VAT/gross exist in FC
-   and base. Every existing GBP row is unchanged.
+4. Base-currency twin totals on document headers, frozen at posting, so
+   net/VAT/gross exist in FC and base. Every existing GBP row is unchanged.
 5. Posting converts at the header rate; journal lines stay base-currency only
    (FX-01, ADR-0048 D1).
 6. Purchasing: GRNI accrues at the receipt-date rate, the purchase invoice
@@ -46,7 +46,8 @@ commitment limits (slice 7), reporting-view versioning and aged listings
 3. An order warns when the resolved price list's currency differs from the
    document currency — never a silent conversion (ADR-0048 rejects
    convert-at-order).
-4. A reprice-from-base tool in bulk maintenance (D8, FX-10).
+4. A reprice-from-base tool in bulk maintenance (D8, FX-10), with an optional
+   price-point rounding ladder for tax-inclusive (RRP) lists.
 5. API, audit, migration, tests.
 
 **Out of scope:** automatic conversion between price-list currencies; a
@@ -109,9 +110,9 @@ per-line tax-inclusive flag (D8 says never per-line); discount changes —
 | D-B3 | `rate_source` is nullable `String(10)` with `CHECK (rate_source IN ('FEED','MANUAL','FORWARD'))`; NULL means "base currency, no conversion". | A fourth literal `'BASE'` — FX-04 names exactly three sources, and 32A D-I has no rate row for GBP, so `FEED` would be a lie. |
 | D-B4 | Resolution order at creation: base currency → `(1, NULL)`; else `exchange_rate(currency, document_date)`; else walk back up to 7 days (the window the feed covers); else 422 `missing_exchange_rate`. Never look forward, never silently use today's rate. | Falling back to the latest available rate — moves a document's base value without anyone choosing it, and breaks the FRS 102 s.30 date rule (D4). |
 | D-B5 | Lock: `currency_code`, `exchange_rate`, `rate_source`, `forward_contract_ref` are immutable once `posted_at` is set (invoices, receipts, returns) or the order is acknowledged (sales) / issued (purchase). Orders keep their `PATCH` until then; invoices and receipts are create-only already. | A per-document status table of editable states — duplicates state machines the services already own. |
-| D-B6 | Store base twin totals on document **headers only**; line amounts stay in document currency. | `_base` on every line and charge row (~36 header columns becomes ~150) — no consumer needs line-level base, and it stays exactly derivable because the header rate is snapshotted. |
-| D-B7 | Two conversion rules: **A** for ordinary totals, `X_base = round(X_fc × header_rate)`; **B** for stock-valued totals (`inventory_total`, `ppv_total`), converted at the rate the stock was receipted at, because inventory is non-monetary and fixed at receipt (FX-05). | One uniform rule — would restate stock at the invoice date and break WAC. |
-| D-B8 | New determination role `FX_REALISED`, seeded to a new system account `5180` "Exchange Differences" (EXPENSE), so a pure rate movement never lands in `PURCHASE_PRICE_VARIANCE`. `FX_UNREALISED` follows in slice 6. | Sending the whole GRNI difference to PPV — a document with no price change at all would still move PPV. Building both roles now — `FX_UNREALISED` has no caller until revaluation. |
+| D-B6 | Store base twin totals on document **headers only**; line amounts stay in document currency. | `_base` on every line and charge row (~31 header columns becomes ~150) — no consumer needs line-level base, and it stays exactly derivable because the header rate is snapshotted. |
+| D-B7 | Two conversion rules: **A** for ordinary totals, `X_base = round(X_fc ÷ header_rate)` (corrected: was ×, see section 16 / PR note); **B** for stock-valued totals (`inventory_total`, `ppv_total`), converted at the rate the stock was receipted at, because inventory is non-monetary and fixed at receipt (FX-05). | One uniform rule — would restate stock at the invoice date and break WAC. |
+| D-B8 | New determination roles `FX_REALISED`, seeded to system account `5180` "Exchange Differences" (EXPENSE), and `FX_UNREALISED`, seeded to `5185` "Unrealised Exchange Differences" (EXPENSE) now per answer 7; a pure rate movement never lands in `PURCHASE_PRICE_VARIANCE`, and `FX_UNREALISED` has no caller until slice 6 revaluation. | Sending the whole GRNI difference to PPV — a document with no price change at all would still move PPV. Deferring `FX_UNREALISED` to slice 6 — answer 7 says there is no issue seeding it now. |
 | D-B9 | Minor-unit-aware rounding: document-currency amounts round to that currency's `minor_units` (FX-11); base amounts stay at 2 dp for GBP. For GBP nothing changes, so the slice keeps GBP-only behaviour identical. | Rounding everything to 2 dp — wrong for JPY (0 dp) and BHD (3 dp), which FX-11 names in the test matrix. |
 
 ### 3.2 Slice 3
@@ -122,7 +123,7 @@ per-line tax-inclusive flag (D8 says never per-line); discount changes —
 | D-P2 | One stored price per row: `unit_price` holds the **gross** when `prices_include_tax`, the **net** otherwise. The bulk grid displays both columns and the flag decides which is editable. | Two stored columns — redundant, and they drift the moment either is edited directly. |
 | D-P3 | Tax-inclusive derivation (D8): `gross = round(qty × unit_price × (1 − discount/100))`, `net = round(gross / (1 + rate/100), 2)`, `vat = gross − net`. The rounding penny lands in VAT. A 0 %/exempt line gives `net = gross`, `vat = 0`. | `vat = round(net × rate, 2)` then `gross = net + vat` — the gross moves, and the gross is the promise. |
 | D-P4 | Currency mismatch on an order is a **warning**, never a conversion and never a silent relabel: the response carries `currency_mismatch` and the resolved list's currency. Invoice issue then refuses (422) unless the line carries an explicit document-currency override price. | Auto-converting at order — rejected outright by ADR-0048 ("customer prices move daily, quotes meaningless, margin drifts silently"). Warn-only end-to-end — leaves a EUR price posted as GBP. See Q5. |
-| D-P5 | Reprice-from-base: `POST /api/v1/price-lists/{id}/reprice` with `dry_run`. Source is the base-currency price list of the same scope; `new_price = base_price × rate` (rate is FC per £1, so it multiplies); rounding per D-B9. Products or breaks with no base counterpart are skipped and reported, never zeroed. | Repricing from the list's own current values — that is not "from base" and cannot introduce a currency change. |
+| D-P5 | Reprice-from-base: `POST /api/v1/price-lists/{id}/reprice` with `dry_run`. Source is the base-currency price list of the same scope; `new_price = base_price × rate` (rate is FC per £1, so it multiplies); rounding per D-B9. An optional retail ladder tail (`price_point_rounding`, e.g. `0.99`) snaps each repriced shelf price within its major unit, accepted only for tax-inclusive (RRP) lists per answer 1; a trade list rounds to minor units. Products or breaks with no base counterpart are skipped and reported, never zeroed. | Repricing from the list's own current values — that is not "from base" and cannot introduce a currency change. |
 | D-P6 | No new permission scopes: an explicit rate/currency override additionally requires `accounting:currency:edit`, and reprice reuses `sales:pricing:edit`. | A new `accounting:document:currency:edit` — one caller, and the catalogue version would bump for no separation of duty gained. See Q6. |
 
 ## 4. Schema
@@ -152,11 +153,13 @@ existing row is GBP at rate 1.
 
 | table | columns added |
 |---|---|
-| `sales_order`, `sales_invoice`, `sales_return`, `purchase_order`, `purchase_invoice` | `line_net_total_base`, `line_vat_total_base`, `charge_net_total_base`, `charge_vat_total_base`, `grand_total_base` (5 × 5 = 25) |
+| `sales_order`, `sales_invoice`, `purchase_order`, `purchase_invoice` | `line_net_total_base`, `line_vat_total_base`, `charge_net_total_base`, `charge_vat_total_base`, `grand_total_base` (5 × 4 = 20) |
 | `goods_receipt` | `receipt_net_total_base` (1) |
 | `purchase_return`, `debit_note` | `net_total_base`, `vat_total_base`, `grand_total_base`, `inventory_total_base`, `ppv_total_base` (5 × 2 = 10) |
 
-Total: 36 columns. `inventory_total_base` and `ppv_total_base` follow rule B
+Total: 31 columns (`sales_return` has no totals of its own — it takes only the
+rate columns, so it is excluded from the count). `inventory_total_base` and
+`ppv_total_base` follow rule B
 (D-B7): they convert at the receipt rate snapshotted on the linked goods
 receipt, not at the return's own header rate.
 
@@ -213,18 +216,19 @@ causes, and they must not share an account:
 ```
 receipt_FC = qty × grn_line.unit_cost          # already computed, services.py:780
 invoice_FC = net_amount
-PPV_base   = (invoice_FC − receipt_FC) × r_invoice     # price element, at the invoice rate
-FX_base    = receipt_FC × (r_invoice − r_receipt)      # rate element on the amount already booked
+PPV_base   = (invoice_FC − receipt_FC) ÷ r_invoice     # price element, at the invoice rate (corrected: was ×)
+FX_base    = receipt_FC × (1 ÷ r_invoice − 1 ÷ r_receipt)  # rate element on the amount already booked (corrected: was ×)
 
-Dr GRNI     receipt_FC × r_receipt
+Dr GRNI     receipt_FC ÷ r_receipt             # (corrected: was ×)
 Dr PPV      PPV_base
 Dr/Cr FX    FX_base                    # role FX_REALISED, account 5180
-Cr AP       invoice_FC × r_invoice
+Cr AP       invoice_FC ÷ r_invoice             # (corrected: was ×)
 ```
 
-Debits = `invoice_FC × r_invoice`, which is exactly the credit — the identity
-holds algebraically for any rates and is pinned by
-`test_FX_05_grni_clearing_splits_ppv_and_fx_realised`. A purchase order and
+Debits = `invoice_FC ÷ r_invoice` (corrected: was ×, see section 16 / PR note),
+which is exactly the credit — the identity holds algebraically for any rates
+(`receipt_FC / r_receipt + PPV + FX == document_FC / r_document`) and is pinned
+by `test_FX_05_grni_clearing_splits_ppv_and_fx_realised`. A purchase order and
 invoice in the same currency with the same rate give `FX_base = 0` and reduce
 to today's behaviour, so GBP-only posting is unchanged.
 
@@ -257,7 +261,8 @@ are never restated (FX-05: stock cost fixed at receipt). WAC stays base-only.
 `POST /api/v1/price-lists/{id}/reprice`, scope `sales:pricing:edit`, requires
 `Idempotency-Key` and `If-Match` on the list's `version`.
 
-Request: `{ "rate": "…", "rate_date": "YYYY-MM-DD", "dry_run": true }`.
+Request: `{ "rate": "…", "rate_date": "YYYY-MM-DD", "dry_run": true, "price_point_rounding": "0.99" }`
+(`price_point_rounding` is optional — see below).
 
 1. `rate` omitted → resolve per D-B4 against `rate_date` (default today);
    422 `missing_exchange_rate` if none.
@@ -269,6 +274,13 @@ Request: `{ "rate": "…", "rate_date": "YYYY-MM-DD", "dry_run": true }`.
    D-B9. No base match → skipped with a reason, never zeroed.
 4. Response: `{updated, skipped: [{product_id, reason}], rate, rate_source,
    dry_run}`. `dry_run` reports the same numbers and writes nothing.
+
+**Optional price-point rounding.** The request may carry `price_point_rounding`
+— a retail ladder tail such as `0.99` or `0.49` — which snaps each repriced
+shelf price to that tail within its major unit, ties rounding away from zero,
+and is refused (422) unless the target price list is tax-inclusive: RRP lists
+only, per answer 1; a trade list rounds to minor units. It is optional: omitted
+means plain minor-unit rounding.
 
 Audit: `sales.price_list_repriced` with rate, source and counts.
 
@@ -299,16 +311,17 @@ Money serialises as an exact Decimal string throughout (32A convention).
 
 ## 11. Migration and fixtures
 
-- `backend/alembic/versions/20261227_0057_document_currency_and_pricing.py`;
-  `revision = "20261227_0057"`, `down_revision = "20261226_0056"`.
-  Adds 24 rate columns, 36 base twin columns and the two `price_list` columns;
+- `backend/alembic/versions/20261227_0058_document_currency_and_pricing.py`;
+  `revision = "20261227_0058"`, `down_revision = "20261226_0057"`.
+  Adds 24 rate columns, 31 base twin columns and the two `price_list` columns;
   backfills each `_base` twin from its document value (valid: every existing
-  row is GBP at rate 1); seeds system account `5180` and the `FX_REALISED`
-  company-default determination rule. `downgrade()` drops the columns and
-  deletes the account/rule in reverse order — no table is dropped, so the
-  round trip is a pure column and seed operation.
+  row is GBP at rate 1); seeds system accounts `5180` (`FX_REALISED`) and
+  `5185` (`FX_UNREALISED`) with their company-default determination rules.
+  `downgrade()` drops the columns and deletes the accounts/rules in reverse
+  order — no table is dropped, so the round trip is a pure column and seed
+  operation.
 - No new tables, so `MASTER_DATA_TABLES` is unchanged.
-- **Backfill mechanics.** The 36 `_base` columns are added, backfilled with a
+- **Backfill mechanics.** The 31 `_base` columns are added, backfilled with a
   single `UPDATE … SET x_base = x` per table (valid for every existing row,
   which is GBP at rate 1), then left `NOT NULL`. PostgreSQL adds a column with
   a default without rewriting the table, but the `UPDATE` does rewrite it, so
@@ -322,6 +335,8 @@ Money serialises as an exact Decimal string throughout (32A convention).
 
 ## 12. Tests (rule IDs per feature 32)
 
+(18 tests are named here; the design PR's note said 17 — the list is the authority.)
+
 `backend/app/tests/finance/test_document_currency.py` (new):
 
 - `test_FX_04_document_rate_defaults_from_feed_on_document_date`
@@ -334,7 +349,7 @@ Money serialises as an exact Decimal string throughout (32A convention).
   exists on the line
 - `test_FX_05_grni_clearing_splits_ppv_and_fx_realised` — the §6.2 identity
 - `test_FX_05_inventory_converts_at_receipt_rate_not_invoice_rate`
-- `test_FX_02_base_twin_totals_equal_fc_times_rate`
+- `test_FX_02_base_twin_totals_equal_fc_divided_by_rate`
 - `test_FX_11_jpy_line_rounds_to_zero_minor_units`
 - `test_gbp_documents_unchanged_by_slice_two` — a GBP document's totals and
   journals are byte-identical to the pre-slice values; runs at the default
@@ -364,7 +379,7 @@ set); full suite in CI.
 **New**
 
 - `backend/app/domains/finance/currency/conversion.py`
-- `backend/alembic/versions/20261227_0057_document_currency_and_pricing.py`
+- `backend/alembic/versions/20261227_0058_document_currency_and_pricing.py`
 - `backend/app/tests/finance/test_document_currency.py`
 - `backend/app/tests/pricing/test_currency_pricing.py`
 
@@ -384,14 +399,17 @@ set); full suite in CI.
 
 ## 14. Questions for the reviewer
 
+The questions are now answered in section 16 (Matt, 27 December); they are kept here for reference.
+
 1. **Price-point rounding** — the phrase appears once, in the feature 32
    requirement ("reprice-from-base at a chosen rate with price-point
    rounding"), and nowhere else in the repo. Do you mean rounding to the
    target currency's minor units (what D-B9 does), or a retail ladder such as
    `.99` / `.49`? The design assumes minor units; a ladder would be an
    option on the reprice payload.
-2. **Base totals: stored or derived?** D-B6 stores header twins (36 columns).
-   Deriving them on read as `fc × header_rate` would avoid the migration
+2. **Base totals: stored or derived?** D-B6 stores header twins (31 columns).
+   Deriving them on read as `fc ÷ header_rate` (corrected: was ×, see
+   section 16 / PR note) would avoid the migration
    entirely, because the header rate is snapshotted and therefore stable.
    Stored values make the aged-AR/TB tie-outs exact and cheap; derived values
    keep the schema small. A third option is a `GENERATED ALWAYS AS` column,
@@ -424,8 +442,8 @@ set); full suite in CI.
 
 The brief requires slices 2+3 to ship behind a feature flag that is off by
 default and flips only after slice 6 revaluation passes; this design did not
-mention one. This section is that gap. It is a design statement only — no
-code is on this branch, and implementation waits on the answers to §14.
+mention one. This section is that gap. The flag is implemented in code on this
+branch, off by default, and the answers to §14 are recorded in section 16.
 
 **What it gates.** One switch, `multi_currency_enabled`, covers both slices:
 
@@ -472,8 +490,8 @@ combination of the two can be half-on.
 
 **Flipping it.** Default `false`. It flips only after slice 6 (revaluation
 run and close guard, FX-08) has landed and its tests pass — an env change
-plus a deploy, recorded against the slice 6 work — and not before the §14
-answers are recorded here.
+plus a deploy, recorded against the slice 6 work. The §14 answers are recorded
+in section 16.
 
 **Which test pins flag-off behaviour.**
 
@@ -490,3 +508,45 @@ answers are recorded here.
   `get_settings()` result rather than mutating the process environment), so
   CI exercises both states and nothing depends on the ambient default.
 
+## 16. Answers to section 14 (Matt, 27 December)
+
+These answers supersede section 14 as open questions and were the condition on
+which Wizbit approved the design for implementation. Numbering matches
+section 14.
+
+1. **Price-point rounding.** Price-point rounding applies to RRP price lists
+   only, where the shelf price is the promise. Trade lists round to minor
+   units. Unit prices can run to four decimal places, and it is the line total
+   that rounds. So the design says: minor-unit rounding stays the default
+   (D-B9), with an optional retail ladder on repricing accepted only for
+   tax-inclusive RRP lists (§8, D-P5).
+2. **Base totals: stored or derived?** Base-currency twin totals are stored on
+   the document header, frozen at posting. So the design says: D-B6 stands —
+   stored header twins (31 columns, §4.2), not derived or generated columns.
+3. **Rate columns nullable.** Rate columns may be nullable with the service
+   layer enforcing presence, as proposed. So the design says: D-B3 and §4.1
+   stand — nullable columns, with the service enforcing "base currency ⇒ rate
+   1 and source NULL", pinned by tests.
+4. **Reprice source.** Reprice-from-base reads from the base-currency price
+   list of the same scope. So the design says: D-P5 and §8 stand as written.
+5. **Currency mismatch.** A currency-mismatched price list warns on the order
+   and refuses at invoice issue without an explicit override price. So the
+   design says: D-P4 stands as written — order warning, invoice-stage refusal.
+6. **Reprice scope.** Reprice reuses the existing `sales:pricing:edit` scope,
+   with the `sales.price_list_repriced` audit event specified. So the design
+   says: D-P6 stands; no new scope, and `PERMISSION_CATALOGUE_VERSION` stays
+   `2026-12-26.17`.
+7. **`FX_UNREALISED`.** Set up the `FX_UNREALISED` account now rather than
+   waiting for slice 6 — Matt's view is that there is no issue doing it early.
+   So the design says: the migration seeds both `5180` (`FX_REALISED`) and
+   `5185` (`FX_UNREALISED`) with their company-default determination rules
+   (§11); `FX_UNREALISED` still has no caller until slice 6 revaluation (D-B8).
+8. **Tolerance.** The five percent rate-tolerance warning as a constant is
+   fine. So the design says: `FX_RATE_TOLERANCE_PCT = 5` remains a module
+   constant (§5.3); no company setting.
+9. **GRNI decomposition.** Follow FRS 102 on the GRNI split: the rate element
+   measured on the receipt amount goes to exchange differences, and the
+   genuine price element goes to purchase price variance. That matches the
+   proposal. So the design says: §6.2 stands as corrected — PPV at the invoice
+   rate, FX on the receipt amount already booked, operators dividing per
+   FX-02.

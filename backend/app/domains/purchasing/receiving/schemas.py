@@ -49,6 +49,14 @@ class GoodsReceiptCreateRequest(_StrictModel):
     receipt_date: date | None = None
     reference: str | None = Field(default=None, max_length=100)
     lines: list[GoodsReceiptLineRequest] = Field(min_length=1)
+    # Feature 32 slice 2 (FX-04): the document currency and, optionally, an
+    # explicit rate. Omitted means "resolve from the feed for the receipt
+    # date"; an explicit rate needs rate_source MANUAL or FORWARD and the
+    # accounting:currency:edit scope (32B section 5.2).
+    currency_code: str | None = Field(default=None, min_length=3, max_length=3)
+    exchange_rate: Decimal | None = Field(default=None, gt=0, decimal_places=12)
+    rate_source: Literal["MANUAL", "FORWARD"] | None = None
+    forward_contract_ref: str | None = Field(default=None, max_length=50)
 
 
 class GoodsReceiptReverseRequest(_StrictModel):
@@ -168,6 +176,14 @@ class GoodsReceiptOut(BaseModel):
     reversed_at: datetime | None
     total_quantity: Decimal
     receipt_net_total: Decimal
+    # Feature 32 slice 2 (FX-02/FX-04): the snapshotted rate and its source
+    # (NULL/NULL means base currency), the base-currency twin frozen on the
+    # header, and the base currency itself.
+    exchange_rate: Decimal | None = None
+    rate_source: str | None = None
+    forward_contract_ref: str | None = None
+    receipt_net_total_base: Decimal
+    base_currency_code: str
     created_by: str
     created_at: datetime
     updated_at: datetime

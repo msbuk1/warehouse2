@@ -32,6 +32,7 @@ from app.api.deps import (
     require_permission,
 )
 from app.core.db import get_db
+from app.domains.finance.currency.conversion import DocumentCurrencyService
 from app.domains.platform.money import ZERO, line_vat, round_line_money
 from app.domains.sales.invoices.balances import open_balance as sales_open_balance
 from app.domains.sales.invoices.models import (
@@ -180,6 +181,15 @@ def _detail_out(invoice: SalesInvoice, session: Session) -> SalesInvoiceOut:
         charge_net_total=invoice.charge_net_total,
         charge_vat_total=invoice.charge_vat_total,
         grand_total=invoice.grand_total,
+        exchange_rate=invoice.exchange_rate,
+        rate_source=invoice.rate_source,
+        forward_contract_ref=invoice.forward_contract_ref,
+        line_net_total_base=invoice.line_net_total_base,
+        line_vat_total_base=invoice.line_vat_total_base,
+        charge_net_total_base=invoice.charge_net_total_base,
+        charge_vat_total_base=invoice.charge_vat_total_base,
+        grand_total_base=invoice.grand_total_base,
+        base_currency_code=DocumentCurrencyService(session).base_currency_code(),
         open_balance=balance,
         applied_amount=invoice.applied_amount,
         unapplied_amount=invoice.unapplied_amount,
@@ -365,6 +375,10 @@ def create_sales_invoice(
             )
             for line in payload.lines
         ],
+        currency_code=payload.currency_code,
+        exchange_rate=payload.exchange_rate,
+        rate_source=payload.rate_source,
+        forward_contract_ref=payload.forward_contract_ref,
         request_id=request_id(request),
     )
     result = _detail_out(invoice, session)
@@ -473,6 +487,10 @@ def create_credit_note(
             )
             for line in payload.lines
         ],
+        currency_code=payload.currency_code,
+        exchange_rate=payload.exchange_rate,
+        rate_source=payload.rate_source,
+        forward_contract_ref=payload.forward_contract_ref,
         request_id=request_id(request),
     )
     result = _detail_out(invoice, session)

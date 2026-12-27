@@ -222,6 +222,10 @@ def create_purchase_invoice(
             )
             for override in payload.charge_overrides
         ],
+        currency_code=payload.currency_code,
+        exchange_rate=payload.exchange_rate,
+        rate_source=payload.rate_source,
+        forward_contract_ref=payload.forward_contract_ref,
         request_id=request_id(request),
     )
     result = _detail_out(invoice, session)

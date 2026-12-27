@@ -18,7 +18,6 @@ from datetime import date
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Body, Depends, Query, Request, Response
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import (
@@ -42,7 +41,6 @@ from app.domains.partners.schemas import CustomerOut
 from app.domains.partners.service import CustomerService
 from app.domains.platform.money import ZERO, line_vat, round_line_money
 from app.domains.sales.orders.models import SalesOrder, SalesOrderCharge
-from app.domains.sales.pricing.models import PriceList
 from app.domains.sales.orders.schemas import (
     CustomerHoldRequest,
     SalesOrderAcknowledgeOut,
@@ -67,6 +65,7 @@ from app.domains.sales.orders.services import (
     LineInput,
     SalesOrderService,
 )
+from app.domains.sales.pricing.service import effective_price_list
 
 router = APIRouter(prefix="/sales-orders", tags=["sales"])
 customers_router = APIRouter(prefix="/customers", tags=["sales"])
@@ -131,17 +130,10 @@ def _effective_price_list_currency(order: SalesOrder, session: Session) -> str |
     the header list wins when there is one and the customer's list is the
     fallback. ``None`` means no list — retail price, no mismatch possible.
     """
-    if order.price_list_id is not None:
-        price_list = session.get(PriceList, order.price_list_id)
-        if price_list is not None:
-            return price_list.currency_code
-    if order.customer_id is not None:
-        price_list = session.execute(
-            select(PriceList).where(PriceList.customer_id == order.customer_id)
-        ).scalar_one_or_none()
-        if price_list is not None:
-            return price_list.currency_code
-    return None
+    price_list = effective_price_list(
+        session, price_list_id=order.price_list_id, customer_id=order.customer_id
+    )
+    return None if price_list is None else price_list.currency_code
 
 
 def _detail_out(order: SalesOrder, session: Session) -> SalesOrderOut:
