@@ -71,7 +71,7 @@ Four gaps to close:
   | Agreed price | The existing unit cost, in the supplier's currency (GBP in v1) |
   | Lead time (days) | Existing |
   | Minimum order quantity, order multiple | Existing |
-  | Delivery term and place | New. Only when they differ from the supplier's own |
+  | Incoterm code, version and location | New. Only when they differ from the supplier's own |
   | Default supplier for this product | Existing. At most one per product |
   | Active | Existing. An inactive record is ignored everywhere |
 
@@ -89,14 +89,42 @@ Four gaps to close:
 
 ### Delivery terms
 
-- **List:** a **Delivery terms** master data screen with code, name and active
-  flag, in the same pattern as payment methods. It is seeded with the 11 rules of
-  [Incoterms 2020](https://iccwbo.org/rules-for-trade/incoterms-2020/): EXW, FCA,
-  CPT, CIP, DAP, DPU, DDP, FAS, FOB, CFR and CIF. Unused ones can be deactivated.
-  A referenced term is never deleted (X-20).
-- **Named place:** Incoterms are written with a place, such as "DAP Crewe".
-  A separate optional place (up to 100 characters) sits beside the term wherever
-  one is chosen. The term itself is always picked.
+- **List:** an `incoterm` master table, seeded with the 11 rules of
+  [Incoterms 2020](https://iccwbo.org/rules-for-trade/incoterms-2020/). A rule is
+  identified by its code and version together, so FOB 2020 and a later FOB are two
+  rows.
+
+  | Code | Name | Transport | Seller unloads |
+  |---|---|---|---|
+  | EXW | Ex Works | Any | No |
+  | FCA | Free Carrier | Any | No |
+  | CPT | Carriage Paid To | Any | No |
+  | CIP | Carriage and Insurance Paid To | Any | No |
+  | DAP | Delivered at Place | Any | No |
+  | DPU | Delivered at Place Unloaded | Any | Yes |
+  | DDP | Delivered Duty Paid | Any | No |
+  | FAS | Free Alongside Ship | Sea | No |
+  | FOB | Free On Board | Sea | No |
+  | CFR | Cost and Freight | Sea | No |
+  | CIF | Cost, Insurance and Freight | Sea | No |
+
+  Every rule also has a "requires a named place" flag (yes for all 11) and an
+  active flag. The codes are the ICC's, so users cannot add or rename them. A new
+  edition is added by a migration. Unused rules can be deactivated on a
+  **Delivery terms** master data screen, and a rule is never deleted (X-20).
+- **Three stored values** wherever terms are held, never one combined text:
+
+  | Field | Holds |
+  |---|---|
+  | `incoterm_code` | The three-letter code, picked from a drop-down of active rules |
+  | `incoterm_version` | The edition, such as 2020, set by the rule picked. It keeps old orders unambiguous when a new edition arrives |
+  | `incoterm_location` | The named place, such as Port of Felixstowe, up to 100 characters |
+
+  Code and version are a foreign key to the master table, so the database itself
+  refuses anything else. The named place is free text in v1, because there is no
+  port table to point to. It is required when the rule requires one.
+- **Deactivated rules:** they cannot be newly picked. A record that already has one
+  keeps it.
 - **Supplier:** a default term and place.
 - **Purchase order:** starts with the supplier's default. The buyer can change or
   remove it on that order.
@@ -180,20 +208,20 @@ in the designer.
    `docs/00-domain/ERP_DOMAIN_MODEL.md`. Record the price order in an ADR, taking
    the next free number, and mark step 2 as feature 42's.
 2. Add nullable columns to `item_supplier`: `supplier_part_number`,
-   `delivery_term_id` and `delivery_place`. Add `delivery_term`, seeded with the 11
-   rules. Add `delivery_term_id` and `delivery_place` to `supplier`, and
-   `goods_in_instructions` to `warehouse`.
-3. Add `GET/POST/PATCH /api/v1/supplier-items` and `/api/v1/delivery-terms`, with
-   `ETag` and `Idempotency-Key`. Keep `/products/{id}/suppliers` working through the
+   `incoterm_code`, `incoterm_version` and `incoterm_location`. Add `incoterm`,
+   keyed on code and version and seeded with the 11 rules. Add the same three
+   incoterm columns to `supplier`, and `goods_in_instructions` to `warehouse`.
+3. Add `GET/POST/PATCH /api/v1/supplier-items` and `GET/PATCH
+   /api/v1/incoterms` (PATCH changes the active flag only), with `ETag` and `Idempotency-Key`. Keep `/products/{id}/suppliers` working through the
    same service. A field sent as null is cleared, and a field left out is unchanged.
 4. Add `PurchasePricingService` with one `resolve` method that returns the price and
    its source. Add `POST /api/v1/purchase-pricing/preview` so that the screen shows
    the same answer before saving.
 5. Make `unit_cost` optional on purchase order lines. When it is left out, the
    service finds the price. When it is sent, the line is Typed.
-6. Add the copied values to `purchase_order` (term and place) and
-   `purchase_order_line` (part number, price source, term and place). Store the
-   term's code and name, not only its ID.
+6. Add the copied values to `purchase_order` (the three incoterm
+   values) and `purchase_order_line` (part number, price source and the three incoterm
+   values).
 7. Use the same service when planned purchase orders are created and released.
 8. Add the designer fields and update the default template only if it is unedited.
 9. Each migration takes the next number after `main` when its pull request is
@@ -207,7 +235,8 @@ in the designer.
     `test_SIT_03_release_without_a_price_is_refused`,
     `test_SIT_04_line_records_its_price_source`,
     `test_SIT_05_order_survives_supplier_item_changes`,
-    `test_SIT_06_unknown_or_inactive_delivery_term_is_refused`, print tests and the
+    `test_SIT_06_only_listed_active_incoterms_can_be_chosen`,
+    `test_SIT_06_named_place_is_required_when_the_rule_needs_one`, print tests and the
     migration round trips.
 
 ## Build order
@@ -234,7 +263,7 @@ Each slice is its own pull request.
   part number, goods-in instructions and free-text delivery terms. The first two
   match this design. The free text is replaced by the list. The branch's own
   migration will turn text that starts with a listed code, such as "DAP Crewe", into
-  the term and place, and report anything it cannot match. None of that belongs in
+  the three values, and report anything it cannot match. None of that belongs in
   the pull requests to `main`.
 
 ## Questions for the maintainer
@@ -245,9 +274,9 @@ Each slice is its own pull request.
    general to come before.*
 2. **Supplier price list (step 4):** feature 31's lists are for sales only. Leave
    this as a reserved step here? *Recommended: yes.*
-3. **Named place:** is a separate place beside the term acceptable, given that the
-   term itself is never typed? *Recommended: yes, because the term is incomplete
-   without one.*
+3. **Named place:** is free text for the place acceptable in v1, given that the
+   code and version are never typed? *Recommended: yes. A port or address record can
+   replace it later.*
 
 ## Acceptance Criteria
 
@@ -255,7 +284,8 @@ Each slice is its own pull request.
   every product a supplier sells us.
 - [ ] One supplier and product cannot have two records.
 - [ ] Every optional field can be cleared.
-- [ ] Delivery terms can only be picked from the list, and start from the
+- [ ] Delivery terms are stored as code, version and location. The code and version
+  can only be picked from the list, and start from the
   supplier's default on a new order.
 - [ ] The purchase order screen, the API and planned purchase orders give the same
   price for the same supplier and product, and show where it came from.
