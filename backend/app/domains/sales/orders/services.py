@@ -41,6 +41,7 @@ from app.domains.catalog.models import Product, ProductType, Uom
 from app.domains.charges.calculation import ChargeCalculationService
 from app.domains.charges.document import DocumentChargeService
 from app.domains.charges.models import ChargeDefinition
+from app.domains.finance.currency.conversion import DocumentCurrencyService
 from app.domains.finance.dimensions.models import Dimension, write_dimension_map
 from app.domains.finance.dimensions.services import (
     DimensionResolutionContext,
@@ -60,6 +61,7 @@ from app.domains.platform.money import (
     ZERO,
     line_gross,
     line_vat,
+    net_from_gross,
     round_line_money,
     sum_line_totals,
 )
@@ -411,6 +413,10 @@ class SalesOrderService:
         initial_status: int = 20,
         lines: builtins.list[LineInput] | None = None,
         charges: builtins.list[ChargeInput] | None = None,
+        currency_code: str | None = None,
+        exchange_rate: Decimal | int | str | None = None,
+        rate_source: str | None = None,
+        forward_contract_ref: str | None = None,
         request_id: str | None = None,
         today: date | None = None,
     ) -> SalesOrder:
@@ -444,6 +450,19 @@ class SalesOrderService:
         effective_required = required_date
         if effective_required is None and strict:
             effective_required = reference_date + timedelta(days=self._sales_leadtime_days())
+        currency_service = DocumentCurrencyService(self._session)
+        requested_currency = (currency_code or "GBP").strip().upper()
+        # Section 15 gate first — refused before any rate row is read — then
+        # the document's minor units, so every line rounds the FX-11 way.
+        currency_service.require_enabled(
+            currency_code=requested_currency,
+            explicit_rate=exchange_rate is not None or rate_source is not None,
+        )
+        # 32B section 5.2: naming a currency other than the default is an
+        # override with or without a rate, so it needs the currency-edit
+        # elevation rather than walking around it.
+        explicit_currency = currency_code is not None and requested_currency != "GBP"
+        minor_units = currency_service.minor_units_for(requested_currency)
         prepared = [
             self._prepare_line(
                 line,
@@ -455,6 +474,7 @@ class SalesOrderService:
                 strict=strict,
                 hint=False,
                 permissions=permissions,
+                minor_units=minor_units,
             )
             for index, line in enumerate(lines or [], start=1)
         ]
@@ -488,6 +508,20 @@ class SalesOrderService:
         self._snapshot_warehouse(order, warehouse)
         self._session.add(order)
         self._session.flush()
+        # 32B section 5: the one write path for the four currency fields.
+        currency_service.apply(
+            actor=actor,
+            document=order,
+            currency_code=requested_currency,
+            document_date=effective_date,
+            exchange_rate=exchange_rate,
+            rate_source=rate_source,
+            forward_contract_ref=forward_contract_ref,
+            explicit_currency=explicit_currency,
+            request_id=request_id,
+            audit=self._audit,
+        )
+        minor_units = currency_service.minor_units_for(order.currency_code)
         line_rows = [
             self._add_line(order, index, item, warehouse, login=login, request_id=request_id)
             for index, item in enumerate(prepared, start=1)
@@ -518,6 +552,10 @@ class SalesOrderService:
         actor: str | ActorContext,
         sales_order_id: uuid.UUID,
         *,
+        currency_code: str | None = None,
+        exchange_rate: Decimal | int | str | None = None,
+        rate_source: str | None = None,
+        forward_contract_ref: str | None = None,
         request_id: str | None = None,
         today: date | None = None,
     ) -> SalesOrder:
@@ -574,6 +612,25 @@ class SalesOrderService:
         )
         self._session.add(order)
         self._session.flush()
+        # FX-04: a copy is a NEW document — its rate resolves for its own
+        # order date rather than inheriting the source's snapshotted rate.
+        # 32B section 5.2: only a copy into a *different* currency is an
+        # override; restating the source's own currency is not.
+        DocumentCurrencyService(self._session).apply(
+            actor=actor,
+            document=order,
+            currency_code=currency_code or source.currency_code,
+            document_date=reference_date,
+            exchange_rate=exchange_rate,
+            rate_source=rate_source,
+            forward_contract_ref=forward_contract_ref,
+            explicit_currency=(
+                currency_code is not None
+                and currency_code.strip().upper() != (source.currency_code or "").strip().upper()
+            ),
+            request_id=request_id,
+            audit=self._audit,
+        )
         line_rows = [
             self._clone_line(order, index, source_line)
             for index, source_line in enumerate(source_lines, start=1)
@@ -691,6 +748,10 @@ class SalesOrderService:
         delivery_address: dict[str, Any] | _Unset | None = UNSET,
         lines: builtins.list[LineInput] | _Unset | None = UNSET,
         charges: builtins.list[ChargeInput] | _Unset | None = UNSET,
+        currency_code: str | _Unset | None = UNSET,
+        exchange_rate: Decimal | int | str | _Unset | None = UNSET,
+        rate_source: str | _Unset | None = UNSET,
+        forward_contract_ref: str | _Unset | None = UNSET,
         request_id: str | None = None,
         today: date | None = None,
     ) -> SalesOrder:
@@ -748,6 +809,40 @@ class SalesOrderService:
             old_price_list_id if isinstance(price_list_id, _Unset) else price_list_id
         )
 
+        currency_service = DocumentCurrencyService(self._session)
+        rate_supplied = (
+            not isinstance(currency_code, _Unset)
+            or not isinstance(exchange_rate, _Unset)
+            or not isinstance(rate_source, _Unset)
+            or not isinstance(forward_contract_ref, _Unset)
+        )
+        effective_currency = (
+            order.currency_code if isinstance(currency_code, _Unset) else (currency_code or "GBP")
+        )
+        if rate_supplied:
+            # 32B D-B5: the four fields lock once the order is acknowledged.
+            currency_service.ensure_mutable(order)
+            currency_service.apply(
+                actor=actor,
+                document=order,
+                currency_code=effective_currency,
+                document_date=effective_date,
+                exchange_rate=(None if isinstance(exchange_rate, _Unset) else exchange_rate),
+                rate_source=None if isinstance(rate_source, _Unset) else rate_source,
+                forward_contract_ref=(
+                    None if isinstance(forward_contract_ref, _Unset) else forward_contract_ref
+                ),
+                # 32B section 5.2: moving the header onto another currency is
+                # an override with or without a rate travelling with it.
+                explicit_currency=(
+                    not isinstance(currency_code, _Unset)
+                    and effective_currency != order.currency_code
+                ),
+                request_id=request_id,
+                audit=self._audit,
+            )
+        minor_units = currency_service.minor_units_for(order.currency_code)
+
         customer = self._load_customer(effective_customer_id, strict=strict, hint=hint)
         warehouse = self._load_warehouse(effective_warehouse_id, strict=strict, hint=hint)
         price_list = self._load_price_list(effective_price_list_id, strict=strict, hint=hint)
@@ -773,6 +868,7 @@ class SalesOrderService:
                     strict=strict,
                     hint=hint,
                     permissions=permissions,
+                    minor_units=minor_units,
                 )
                 for index, line in enumerate(input_lines, start=1)
             ]
@@ -2280,6 +2376,7 @@ class SalesOrderService:
         strict: bool,
         hint: bool,
         permissions: frozenset[str],
+        minor_units: int = 2,
     ) -> _PreparedLine:
         label = f"Line {index}"
         product = self._session.get(Product, line.product_id)
@@ -2368,8 +2465,16 @@ class SalesOrderService:
         )
         product_type = self._session.get(ProductType, product.type_id)
         type_code = product_type.code if product_type is not None else ""
-        net = resolution.line_total
-        vat = line_vat(net, vat_rate)
+        if resolution.prices_include_tax:
+            # D-P3 / ADR-0048 D8: the gross is the promise, the net is
+            # derived at the tax point and the rounding penny lands in VAT.
+            gross_amount = round_line_money(resolution.line_total, minor_units)
+            net = net_from_gross(gross_amount, vat_rate, minor_units=minor_units)
+            vat = round_line_money(gross_amount - net, minor_units)
+        else:
+            net = round_line_money(resolution.line_total, minor_units)
+            vat = line_vat(net, vat_rate, minor_units=minor_units)
+            gross_amount = line_gross(net, vat, minor_units=minor_units)
         return _PreparedLine(
             source=line,
             product=product,
@@ -2387,7 +2492,7 @@ class SalesOrderService:
             vat_rate_pct=vat_rate,
             net_amount=net,
             vat_amount=vat,
-            gross_amount=line_gross(net, vat),
+            gross_amount=gross_amount,
             dimension_map=dimension_map,
             dimension_overridden=dimension_overridden,
         )
@@ -3027,20 +3132,32 @@ class SalesOrderService:
 
     # -- internal: totals / snapshots --------------------------------------------------------------
 
-    @staticmethod
     def _recompute_totals(
+        self,
         order: SalesOrder,
         line_rows: builtins.list[SalesOrderLine],
         charge_rows: builtins.list[SalesOrderCharge],
     ) -> None:
-        order.line_net_total = sum_line_totals(row.net_amount for row in line_rows)
-        order.line_vat_total = sum_line_totals(row.vat_amount for row in line_rows)
-        order.charge_net_total = sum_line_totals(row.effective_amount for row in charge_rows)
+        # FX-11: document-currency totals round to the document currency's
+        # minor units (2 for GBP, so nothing changes behind the flag).
+        minor_units = DocumentCurrencyService(self._session).minor_units_for(order.currency_code)
+        order.line_net_total = sum_line_totals(
+            (row.net_amount for row in line_rows), minor_units=minor_units
+        )
+        order.line_vat_total = sum_line_totals(
+            (row.vat_amount for row in line_rows), minor_units=minor_units
+        )
+        order.charge_net_total = sum_line_totals(
+            (row.effective_amount for row in charge_rows), minor_units=minor_units
+        )
         order.charge_vat_total = sum_line_totals(
-            line_vat(row.effective_amount, row.vat_rate_pct)
-            if row.vat_rate_pct is not None
-            else ZERO
-            for row in charge_rows
+            (
+                line_vat(row.effective_amount, row.vat_rate_pct, minor_units=minor_units)
+                if row.vat_rate_pct is not None
+                else ZERO
+                for row in charge_rows
+            ),
+            minor_units=minor_units,
         )
         order.grand_total = sum_line_totals(
             [
@@ -3048,7 +3165,29 @@ class SalesOrderService:
                 order.line_vat_total,
                 order.charge_net_total,
                 order.charge_vat_total,
-            ]
+            ],
+            minor_units=minor_units,
+        )
+        # 32B D-B6: base twins frozen on the header. The grand total is the
+        # SUM of its converted siblings so the journal that posts the
+        # components and credits the grand total balances exactly.
+        currency_service = DocumentCurrencyService(self._session)
+        currency_service.apply_base_twins(
+            order,
+            currency_service.header_rate(order),
+            (
+                "line_net_total",
+                "line_vat_total",
+                "charge_net_total",
+                "charge_vat_total",
+            ),
+            grand_field="grand_total",
+            grand_from=(
+                "line_net_total",
+                "line_vat_total",
+                "charge_net_total",
+                "charge_vat_total",
+            ),
         )
 
     @staticmethod

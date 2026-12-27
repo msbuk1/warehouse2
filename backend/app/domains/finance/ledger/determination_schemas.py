@@ -40,6 +40,10 @@ AccountRole = Literal[
     "WRITE_OFF",
     "FREIGHT_IN",
     "FREIGHT_OUT",
+    # Feature 32 slice 2 (32B D-B8): rate element of the GRNI split, then the
+    # slice 6 revaluation (FX-08). Both seeded with their accounts now.
+    "FX_REALISED",
+    "FX_UNREALISED",
 ]
 TransactionType = Literal[
     "GENERIC",
@@ -75,6 +79,8 @@ assert set(ACCOUNT_ROLES) == {
     "WRITE_OFF",
     "FREIGHT_IN",
     "FREIGHT_OUT",
+    "FX_REALISED",
+    "FX_UNREALISED",
 }
 assert set(DETERMINATION_TRANSACTION_TYPES) == {
     "GENERIC",

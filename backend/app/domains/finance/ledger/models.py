@@ -75,6 +75,13 @@ ACCOUNT_ROLES = (
     "WRITE_OFF",
     "FREIGHT_IN",
     "FREIGHT_OUT",
+    # Feature 32 slice 2 (32B D-B8): the GRNI difference splits into a price
+    # element (PPV) and a rate element, and the rate element needs its own
+    # role so a pure rate movement never reaches PURCHASE_PRICE_VARIANCE.
+    "FX_REALISED",
+    # Set up now with its account (Matt's answer 7); slice 6 revaluation
+    # (FX-08) is its first caller.
+    "FX_UNREALISED",
 )
 _ACCOUNT_ROLE_SQL = ", ".join(f"'{value}'" for value in ACCOUNT_ROLES)
 # Posting contexts a rule can be scoped to, plus GENERIC for company defaults.

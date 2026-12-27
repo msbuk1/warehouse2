@@ -55,6 +55,7 @@ from sqlalchemy.dialects.postgresql import UUID as PgUUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.domains.charges.models import DocumentChargeMixin, document_charge_table_args
+from app.domains.platform.models import DocumentRateMixin, document_rate_checks
 from app.domains.platform.money import ZERO, Money
 from app.domains.platform.quantity import Quantity
 from app.models.base import Base, TimestampMixin
@@ -94,7 +95,7 @@ RETURN_STATUS_LABELS: dict[str, str] = {
 }
 
 
-class SalesInvoice(Base, TimestampMixin):
+class SalesInvoice(Base, DocumentRateMixin, TimestampMixin):
     """One issued sales invoice or credit note against a sales order."""
 
     __tablename__ = "sales_invoice"
@@ -193,6 +194,16 @@ class SalesInvoice(Base, TimestampMixin):
     grand_total: Mapped[Decimal] = mapped_column(
         Money, nullable=False, default=ZERO, server_default=text("0")
     )
+    # Base-currency twin totals (32B D-B6): frozen on the header, converted
+    # from the document-currency total at the header rate (rule A).
+    # ``default=ZERO`` so the header can be flushed before the twins are
+    # populated — the service fills them straight after the first flush, and
+    # without a default the NOT NULL columns reject that INSERT.
+    line_net_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False, default=ZERO)
+    line_vat_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False, default=ZERO)
+    charge_net_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False, default=ZERO)
+    charge_vat_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False, default=ZERO)
+    grand_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False, default=ZERO)
     # Credit notes only (R2R-18/DEC-17): applied to the original invoice
     # first; the excess is held as unapplied customer credit.
     applied_amount: Mapped[Decimal] = mapped_column(
@@ -249,6 +260,7 @@ class SalesInvoice(Base, TimestampMixin):
         CheckConstraint(f"status IN ({_status_sql})", name="status_allowed"),
         CheckConstraint("version >= 1", name="version_positive"),
         CheckConstraint("currency_code ~ '^[A-Z]{3}$'", name="currency_code_format"),
+        *document_rate_checks(),
         CheckConstraint(
             "(invoice_type = 'CREDIT_NOTE' AND original_invoice_id IS NOT NULL) "
             "OR (invoice_type = 'INVOICE' AND original_invoice_id IS NULL)",
@@ -478,7 +490,7 @@ class SalesInvoiceCharge(Base, DocumentChargeMixin, TimestampMixin):
         return self.source_charge_id
 
 
-class SalesReturn(Base, TimestampMixin):
+class SalesReturn(Base, DocumentRateMixin, TimestampMixin):
     """One RMA document against a sales order/invoice (O2C-33)."""
 
     __tablename__ = "sales_return"
@@ -560,6 +572,7 @@ class SalesReturn(Base, TimestampMixin):
         CheckConstraint(f"status IN ({_return_status_sql})", name="status_allowed"),
         CheckConstraint("version >= 1", name="version_positive"),
         CheckConstraint("currency_code ~ '^[A-Z]{3}$'", name="currency_code_format"),
+        *document_rate_checks(),
         CheckConstraint(
             "length(btrim(rma_reference)) BETWEEN 1 AND 100", name="rma_reference_present"
         ),

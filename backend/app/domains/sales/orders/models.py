@@ -165,6 +165,16 @@ class SalesOrder(Base, DocumentMixin, TimestampMixin):
     grand_total: Mapped[Decimal] = mapped_column(
         Money, nullable=False, default=ZERO, server_default=text("0")
     )
+    # Base-currency twin totals (32B D-B6): frozen on the header, converted
+    # from the document-currency total at the header rate (rule A).
+    # ``default=ZERO`` so the header can be flushed before the twins are
+    # populated — the service fills them straight after the first flush, and
+    # without a default the NOT NULL columns reject that INSERT.
+    line_net_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False, default=ZERO)
+    line_vat_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False, default=ZERO)
+    charge_net_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False, default=ZERO)
+    charge_vat_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False, default=ZERO)
+    grand_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False, default=ZERO)
     created_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
         PgUUID(as_uuid=True),
         ForeignKey("app_user.id", ondelete="SET NULL"),
