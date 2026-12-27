@@ -241,7 +241,7 @@ _SO_FIELDS: tuple[FieldDef, ...] = (
     _f("reference", "Reference"),
     _f("currency_code", "Currency"),
     _f("status_label", "Status"),
-    _f("payment_term_code", "Payment term"),
+    _f("payment_term_code", "Payment terms"),
     _f("acknowledged_by", "Acknowledged by"),
     _f("acknowledged_at", "Acknowledged at", "date"),
     *_customer_and_delivery_fields(),
