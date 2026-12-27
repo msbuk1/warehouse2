@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { Search } from "lucide-react";
 
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
@@ -224,7 +225,7 @@ export function GoodsReceiptListPage({ canCreate }: GoodsReceiptListPageProps) {
             </label>
             <span className="search-combo">
               <span className="search-lead" aria-hidden="true">
-                ===&gt;
+                <Search />
               </span>
               <Input
                 id="grn-list-search"

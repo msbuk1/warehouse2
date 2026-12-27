@@ -1,5 +1,5 @@
 import { useId, useMemo, useState, type ReactNode } from "react";
-import { X } from "lucide-react";
+import { Search, X } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { Dialog } from "./dialog";
@@ -142,7 +142,7 @@ function EntityPickerBody<T>({
           {searchLabel}
         </label>
         <span className="search-lead" aria-hidden="true">
-          ===&gt;
+          <Search />
         </span>
         <Input
           id={searchId}

@@ -164,3 +164,8 @@ theme and dark as the default mode. The dashboard KPI accents (`primary-text`,
 theme's tokens in `DESIGN.md`. Backend theme preferences accept only NULL,
 `cobalt` or `petrol`. Migration `20261220_0051` maps existing non-null
 preferences to `cobalt` and applies the constraint.
+
+## Implementation note addendum 4 (2026-12-27)
+
+Feature 38 (ADR-0050) replaces COBALT and PETROL. Key figures are now plain cards,
+and every theme uses the measured COBALT chart sets, as `DESIGN.md` describes.

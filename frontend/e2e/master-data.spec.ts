@@ -41,8 +41,9 @@ const BASE_USER = {
   roles: ["ADMINISTRATOR"],
   explicitPermissions: [],
   locationScope: null,
-  theme: "cobalt" as const,
+  theme: "standard" as const,
   themeMode: "dark" as const,
+  density: "comfy" as const,
   breakGlass: [],
   reauthenticatedUntil: null,
 };
@@ -713,6 +714,9 @@ test("product form fields use compact form-section density", async (
   await page.goto(`/inventory/products/${PRODUCT_ID}`);
   await expect(page.locator("#product-sku")).toBeVisible();
 
+  await page.evaluate(() => {
+    document.documentElement.dataset.density = "compact";
+  });
   const skuBox = await page.locator("#product-sku").boundingBox();
   const fieldBox = await page.locator(".field:has(#product-sku)").boundingBox();
   const measured = JSON.stringify({
@@ -723,13 +727,13 @@ test("product form fields use compact form-section density", async (
   expect(skuBox, `SKU input has a bounding box: ${measured}`).not.toBeNull();
   expect(
     skuBox?.height ?? Number.POSITIVE_INFINITY,
-    `SKU input height at form-section density (<= 28px): ${measured}`,
-  ).toBeLessThanOrEqual(28);
+    `SKU input height at form-section density (<= 32px): ${measured}`,
+  ).toBeLessThanOrEqual(32);
   expect(fieldBox, `SKU field block has a bounding box: ${measured}`).not.toBeNull();
   expect(
     fieldBox?.height ?? Number.POSITIVE_INFINITY,
-    `SKU field block height with label+hint head row (<= 64px): ${measured}`,
-  ).toBeLessThanOrEqual(64);
+    `SKU field block height with label and hint (<= 84px): ${measured}`,
+  ).toBeLessThanOrEqual(84);
 });
 
 test("category and type pickers filter and select without free text", async ({
@@ -1070,7 +1074,7 @@ test("product warehouse links show the default location code, never the raw id",
   await expect(rows.nth(2)).not.toContainText("A-01-03");
 });
 
-test("product form labels sit beside their controls at compact density", async (
+test("product form labels sit above their controls and stay close at compact density", async (
   { page },
   testInfo,
 ) => {
@@ -1092,6 +1096,9 @@ test("product form labels sit beside their controls at compact density", async (
   await page.goto(`/inventory/products/${PRODUCT_ID}`);
   await expect(page.locator("#product-sku")).toBeVisible();
 
+  await page.evaluate(() => {
+    document.documentElement.dataset.density = "compact";
+  });
   const labelBox = await page
     .locator("label[for='product-sku']")
     .boundingBox();
@@ -1101,22 +1108,14 @@ test("product form labels sit beside their controls at compact density", async (
 
   expect(labelBox, `SKU label has a bounding box: ${measured}`).not.toBeNull();
   expect(skuBox, `SKU input has a bounding box: ${measured}`).not.toBeNull();
-  expect(
-    (labelBox?.x ?? 0) + (labelBox?.width ?? Number.POSITIVE_INFINITY),
-    `SKU label sits beside the control, not above it: ${measured}`,
-  ).toBeLessThanOrEqual(skuBox?.x ?? 0);
-  expect(
-    (labelBox?.y ?? Number.POSITIVE_INFINITY) <
-      (skuBox?.y ?? 0) + (skuBox?.height ?? 0) &&
-      (labelBox?.y ?? 0) + (labelBox?.height ?? 0) > (skuBox?.y ?? 0),
-    `SKU label vertically overlaps the control: ${measured}`,
-  ).toBe(true);
+  const labelGap =
+    (skuBox?.y ?? Number.POSITIVE_INFINITY) -
+    ((labelBox?.y ?? 0) + (labelBox?.height ?? 0));
+  expect(labelGap, `SKU label is above the control: ${measured}`).toBeGreaterThanOrEqual(0);
+  expect(labelGap, `SKU label stays close to the control: ${measured}`).toBeLessThanOrEqual(8);
+  expect(labelBox?.x, `SKU label lines up with the control: ${measured}`).toBe(skuBox?.x);
   expect(
     skuBox?.height ?? Number.POSITIVE_INFINITY,
-    `SKU input height at form-section density (<= 28px): ${measured}`,
-  ).toBeLessThanOrEqual(28);
-  expect(
-    fieldBox?.height ?? Number.POSITIVE_INFINITY,
-    `SKU field block height with inline label (<= 48px): ${measured}`,
-  ).toBeLessThanOrEqual(48);
+    `SKU input height at form-section density (<= 32px): ${measured}`,
+  ).toBeLessThanOrEqual(32);
 });

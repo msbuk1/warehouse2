@@ -44,8 +44,9 @@ const BASE_USER = {
   roles: ["ADMINISTRATOR"],
   explicitPermissions: [],
   locationScope: null,
-  theme: "cobalt" as const,
+  theme: "standard" as const,
   themeMode: "dark" as const,
+  density: "comfy" as const,
   breakGlass: [],
   reauthenticatedUntil: null,
 };
@@ -890,7 +891,10 @@ test("journal account column gives the lookup input a usable width", async (
   expect(box?.width ?? 0).toBeGreaterThanOrEqual(190);
 });
 
-test("journal line inputs use document-edit density", async ({ page }) => {
+test("journal line inputs use document-edit density", async ({ page, isMobile }) => {
+  // Touch screens keep finger-sized controls in both densities.
+  const controlLimit = isMobile ? 40 : 28;
+  const rowLimit = isMobile ? 51 : 39;
   await mockSession(page, FULL_PERMISSIONS);
   await mockAccounts(page);
 
@@ -899,6 +903,9 @@ test("journal line inputs use document-edit density", async ({ page }) => {
     page.getByRole("heading", { name: "NEW JOURNAL" }),
   ).toBeVisible();
 
+  await page.evaluate(() => {
+    document.documentElement.dataset.density = "compact";
+  });
   const inputIds = [
     "#journal-line-0-account",
     "#journal-line-0-description",
@@ -927,17 +934,17 @@ test("journal line inputs use document-edit density", async ({ page }) => {
   for (const [id, height] of Object.entries(heights)) {
     expect(
       height ?? Number.POSITIVE_INFINITY,
-      `${id} height at document density (<= 28px): ${measured}`,
-    ).toBeLessThanOrEqual(28);
+      `${id} height at document density (<= ${controlLimit}px): ${measured}`,
+    ).toBeLessThanOrEqual(controlLimit);
   }
   expect(
     browseBox?.height ?? Number.POSITIVE_INFINITY,
-    `browse button height at document density (<= 28px): ${measured}`,
-  ).toBeLessThanOrEqual(28);
+    `browse button height at document density (<= ${controlLimit}px): ${measured}`,
+  ).toBeLessThanOrEqual(controlLimit);
   expect(
     rowBox?.height ?? Number.POSITIVE_INFINITY,
-    `first journal line row height (<= 38px): ${measured}`,
-  ).toBeLessThanOrEqual(38);
+    `first journal line row height (<= ${rowLimit}px): ${measured}`,
+  ).toBeLessThanOrEqual(rowLimit);
 });
 
 test("accounts route denies a session without the view scope", async ({

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
+import { Circle, CircleCheck, CircleDashed, CircleX, TriangleAlert } from "lucide-react";
 
 import { cn } from "@/lib/utils";
-import { StatusDot, type DotTone } from "./status-dot";
 
 export type StatusPillTone = "default" | "muted" | "warning" | "success" | "danger";
 
@@ -12,13 +12,14 @@ export interface StatusPillProps {
   className?: string;
 }
 
-const DOT_TONE: Record<StatusPillTone, DotTone> = {
-  default: "mid",
-  muted: "dim",
-  warning: "bright",
-  success: "dim",
-  danger: "bright",
-};
+/** Every tone has its own icon, so status never depends on colour alone. */
+const TONE_ICON = {
+  default: Circle,
+  muted: CircleDashed,
+  warning: TriangleAlert,
+  success: CircleCheck,
+  danger: CircleX,
+} as const;
 
 export function StatusPill({
   children,
@@ -26,6 +27,7 @@ export function StatusPill({
   done = false,
   className,
 }: StatusPillProps) {
+  const Icon = TONE_ICON[tone];
   return (
     <span
       className={cn(
@@ -38,7 +40,7 @@ export function StatusPill({
         className,
       )}
     >
-      <StatusDot tone={DOT_TONE[tone]} />
+      <Icon aria-hidden="true" />
       <span className="status-text">[ {children} ]</span>
     </span>
   );

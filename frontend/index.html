@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en-GB" data-theme="cobalt" class="dark">
+<html lang="en-GB" data-theme="standard" data-density="comfy">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -12,7 +12,7 @@
     <script>
       (function () {
         try {
-          var themes = ["cobalt", "petrol"];
+          var themes = ["standard", "colour-blind"];
           var cookies = {};
           String(document.cookie || "")
             .split(";")
@@ -25,9 +25,13 @@
               }
             });
           var theme =
-            themes.indexOf(cookies.theme) >= 0 ? cookies.theme : "cobalt";
-          var mode = cookies["theme-mode"] === "light" ? "light" : "dark";
+            themes.indexOf(cookies.theme) >= 0 ? cookies.theme : "standard";
+          var mode = cookies["theme-mode"] === "dark" ? "dark" : "light";
           document.documentElement.setAttribute("data-theme", theme);
+          document.documentElement.setAttribute(
+            "data-density",
+            cookies.density === "compact" ? "compact" : "comfy",
+          );
           document.documentElement.classList.toggle("dark", mode === "dark");
           document.documentElement.style.colorScheme = mode;
         } catch (error) {
@@ -40,7 +44,7 @@
     <div id="root"></div>
     <noscript>
       <p class="noscript">
-        JAVASCRIPT IS REQUIRED TO RUN THE WAREHOUSE 2 APPLICATION.
+        JavaScript is required to run Warehouse 2.
       </p>
     </noscript>
     <script type="module" src="/src/main.tsx"></script>

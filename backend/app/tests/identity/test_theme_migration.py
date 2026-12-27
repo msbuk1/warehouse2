@@ -1,4 +1,4 @@
-"""Theme migrations 0049-0051 and the saved preferences migration 0053."""
+"""Theme migrations 0049-0051 and the display preference migrations 0053 and 0058."""
 
 from __future__ import annotations
 
@@ -356,6 +356,73 @@ def test_UI_01_20261226_0053_saved_preferences_migration_and_downgrade(
             "mig-standard": ("cobalt", "light"),
             "mig-colour-blind": ("cobalt", "light"),
         }
+    finally:
+        try:
+            command.downgrade(config, "base")
+            command.upgrade(config, "head")
+        finally:
+            engine.dispose()
+            os.environ["WAREHOUSE2_DATABASE_URL"] = dummy_url
+            get_settings.cache_clear()
+
+
+def test_UI_01_20261227_0058_modern_themes_migration_and_downgrade(
+    test_database_url: str, platform_engine: Engine
+) -> None:
+    from alembic import command
+
+    from app.core.config import get_settings
+
+    _ = platform_engine
+    config = _alembic_config()
+    dummy_url = os.environ["WAREHOUSE2_DATABASE_URL"]
+    os.environ["WAREHOUSE2_DATABASE_URL"] = test_database_url
+    get_settings.cache_clear()
+    engine = create_engine(test_database_url)
+    insert_user = text(
+        "INSERT INTO app_user (id, login, display_name, password_hash, theme, theme_mode) "
+        "VALUES (gen_random_uuid(), :login, 'Mig User', 'migration-test-hash', :theme, :mode)"
+    )
+
+    def saved() -> dict[str, tuple[str | None, str | None]]:
+        with engine.connect() as connection:
+            rows = connection.execute(text("SELECT login, theme, theme_mode FROM app_user"))
+            return {row[0]: (row[1], row[2]) for row in rows}
+
+    try:
+        command.downgrade(config, "20261226_0057")
+        with engine.begin() as connection:
+            connection.execute(text("TRUNCATE app_user CASCADE"))
+            for login, theme, mode in (
+                ("mig-cobalt", "cobalt", "light"),
+                ("mig-petrol", "petrol", "dark"),
+                ("mig-new", "colour-blind", "light"),
+                ("mig-null", None, None),
+            ):
+                connection.execute(insert_user, {"login": login, "theme": theme, "mode": mode})
+
+        command.upgrade(config, "20261227_0058")
+        assert saved() == {
+            "mig-cobalt": ("standard", "light"),
+            "mig-petrol": ("standard", "dark"),
+            "mig-new": ("colour-blind", "light"),
+            "mig-null": (None, "dark"),
+        }
+        for retired in ("cobalt", "petrol"):
+            with pytest.raises(IntegrityError), engine.begin() as connection:
+                connection.execute(
+                    insert_user, {"login": f"mig-bad-{retired}", "theme": retired, "mode": None}
+                )
+
+        command.downgrade(config, "20261226_0057")
+        assert saved() == {
+            "mig-cobalt": ("cobalt", "light"),
+            "mig-petrol": ("cobalt", "dark"),
+            "mig-new": ("cobalt", "light"),
+            "mig-null": (None, "dark"),
+        }
+        with engine.begin() as connection:
+            connection.execute(insert_user, {"login": "mig-ok", "theme": "petrol", "mode": None})
     finally:
         try:
             command.downgrade(config, "base")

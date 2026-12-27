@@ -52,8 +52,9 @@ const BASE_USER = {
   roles: ["ADMINISTRATOR"],
   explicitPermissions: [] as string[],
   locationScope: null,
-  theme: "cobalt" as const,
+  theme: "standard" as const,
   themeMode: "dark" as const,
+  density: "comfy" as const,
   breakGlass: [] as never[],
   reauthenticatedUntil: null,
 };
@@ -1686,6 +1687,18 @@ test("list renders KPIs, status labels and required dates, and applies filters",
   await expect(table.getByText("SO-20261205-001")).toHaveCount(0);
 });
 
+test("UI-02 every status has a word and an icon, not only a colour", async ({ page }) => {
+  await setup(page);
+  await page.goto("/sales/sales-orders");
+
+  const pills = page.locator("table .status-pill");
+  await expect(pills.first()).toBeVisible();
+  for (const pill of await pills.all()) {
+    await expect(pill).toHaveText(/\w/);
+    await expect(pill.locator("svg")).toHaveCount(1);
+  }
+});
+
 test("route guard sends a session without the view scope to /denied", async ({
   page,
 }) => {
@@ -2301,7 +2314,6 @@ test("hovering a read-only sales order line keeps SKU, type and fulfilment colou
       const b = parseInt(raw.slice(4, 6), 16);
       return `rgb(${r}, ${g}, ${b})`;
     }, name);
-  const reverseInk = await themeRgb("--reverse-ink");
   const paper = await themeRgb("--screen-soft");
 
   await page.mouse.move(1, 1);
@@ -2312,13 +2324,10 @@ test("hovering a read-only sales order line keeps SKU, type and fulfilment colou
   const hovered = await readColors();
 
   // Doc-edit rows keep a transparent/paper background on hover, so their
-  // text must keep its resting colour instead of flipping to reverse-ink.
+  // text must keep its resting colour.
   expect(hovered.sku).toBe(resting.sku);
   expect(hovered.type).toBe(resting.type);
   expect(hovered.fulfilment).toBe(resting.fulfilment);
-  expect(hovered.sku).not.toBe(reverseInk);
-  expect(hovered.type).not.toBe(reverseInk);
-  expect(hovered.fulfilment).not.toBe(reverseInk);
   expect(["rgba(0, 0, 0, 0)", paper]).toContain(hovered.rowBackground);
 });
 

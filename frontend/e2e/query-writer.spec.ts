@@ -19,8 +19,9 @@ const BASE_USER = {
   roles: ["REPORTING"],
   explicitPermissions: [] as string[],
   locationScope: null,
-  theme: "cobalt" as const,
+  theme: "standard" as const,
   themeMode: "dark" as const,
+  density: "comfy" as const,
   breakGlass: [] as never[],
   reauthenticatedUntil: null,
 };

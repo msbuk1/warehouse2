@@ -32724,8 +32724,6 @@
               {
                 "type": "string",
                 "enum": [
-                  "cobalt",
-                  "petrol",
                   "standard",
                   "colour-blind"
                 ]
@@ -39430,8 +39428,6 @@
               {
                 "type": "string",
                 "enum": [
-                  "cobalt",
-                  "petrol",
                   "standard",
                   "colour-blind"
                 ]
@@ -70747,8 +70743,6 @@
               {
                 "type": "string",
                 "enum": [
-                  "cobalt",
-                  "petrol",
                   "standard",
                   "colour-blind"
                 ]
