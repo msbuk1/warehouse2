@@ -550,6 +550,7 @@ function invoiceDetailRow(
     unappliedAmount?: string;
     charges?: MockRecord[];
     documentDate?: string;
+    receiptAllocations?: MockRecord[];
   } = {},
 ): MockRecord {
   const lineNet = lines.reduce((t, l) => t + num(l.net_amount), 0);
@@ -601,6 +602,7 @@ function invoiceDetailRow(
     updated_at: "2026-12-12T09:00:00Z",
     lines,
     charges: opts.charges ?? [],
+    receipt_allocations: opts.receiptAllocations ?? [],
   };
 }
 
@@ -657,7 +659,25 @@ function newState(): State {
       "PARTIALLY_PAID",
       SO_SHIP_ID,
       [invoiceLineRow(INV2_LINE_ID, 1, SO_LINE_STOCK_ID, SHP_LINE_ID, P_STOCK_ID, "STK-001", "Stock Widget", "STOCK", true, "10.0000", "10.0000")],
-      { grandTotal: "120.00", openBalance: "60.00", dueDate: "2027-01-15", shipmentIds: [SHP_ID] },
+      {
+        grandTotal: "120.00",
+        openBalance: "60.00",
+        dueDate: "2027-01-15",
+        shipmentIds: [SHP_ID],
+        receiptAllocations: [
+          {
+            id: "00000000-0000-0000-0000-000000008101",
+            source_payment_id: PAY_SEED_ID,
+            source_document_number: "RCP-20261213-001",
+            party_credit_id: null,
+            source_type: "CASH",
+            amount: "60.00",
+            status: "ACTIVE",
+            receipt_amount: "60.00",
+            receipt_unallocated_amount: "0.00",
+          },
+        ],
+      },
     ),
     invoiceDetailRow(
       INV3_ID,
@@ -1919,6 +1939,45 @@ test("invoice detail shows AR control, posting journal and open balance", async 
   await expect(page.getByTestId("invoice-journal")).toContainText(JOURNAL_NUMBER);
   await expect(page.getByTestId("invoice-shipments")).toContainText("SHP-20261210-001");
   await expect(page.getByText("[ ISSUED ]").first()).toBeVisible();
+});
+
+test("invoice receipts section shows a credit-funded receipt and its unallocated balance", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  const invoice = state.invoices.find((row) => row.id === INV2_ID);
+  if (!invoice) throw new Error("The seeded invoice is missing.");
+  invoice.receipt_allocations = [
+    {
+      id: "credit-funded-alloc-1",
+      source_payment_id: "receipt-funded-by-credit",
+      source_document_number: "RCP-20261220-001",
+      party_credit_id: "credit-from-receipt",
+      source_type: "PARTY_CREDIT",
+      amount: "60.00",
+      status: "ACTIVE",
+      receipt_amount: "100.00",
+      receipt_unallocated_amount: "40.00",
+    },
+  ];
+
+  await page.goto(`/sales/sales-invoices/${INV2_ID}`);
+  await expect(page.getByText("RECEIPTS RECEIVED")).toBeVisible();
+  const receiptLink = page.getByRole("link", { name: "RCP-20261220-001" });
+  await expect(receiptLink).toHaveAttribute(
+    "href",
+    "/sales/customer-receipts/receipt-funded-by-credit",
+  );
+  await expect(page.getByRole("row", { name: /RCP-20261220-001/ })).toContainText(
+    "CUSTOMER CREDIT",
+  );
+  await expect(page.getByTestId("invoice-receipt-amount-credit-funded-alloc-1")).toHaveText(
+    "£60.00",
+  );
+  await expect(page.getByTestId("invoice-receipt-unallocated-credit-funded-alloc-1")).toHaveText(
+    "£40.00",
+  );
+  await expect(page.getByText("NO RECEIPT ALLOCATIONS")).toHaveCount(0);
 });
 
 test("invoice PDF downloads, shows in attachments and reports a failure", async ({ page }) => {

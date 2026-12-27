@@ -1475,6 +1475,82 @@ def test_overpayment_credit_then_credit_sourced_allocation_settles_invoice(
     assert lines["1200"] == (Decimal("0.00"), Decimal("20.00"))
 
 
+def test_invoice_receipt_allocations_include_credit_funded_receipt_and_remainder(
+    admin_client: TestClient, so_session: Session
+) -> None:
+    w = sales_world(admin_client, so_session)
+    order, shipment = shipped_order(admin_client, w)
+    invoice = issue_invoice_ok(
+        admin_client, order, [inv_line(order, shipment["lines"][0]["id"], "5")]
+    )
+    receipt = post_receipt_ok(admin_client, w["customer"]["id"], "50.00", is_prepayment=True)
+    credit_id = receipt["party_credit_id"]
+    assert credit_id is not None
+    applied = admin_client.post(
+        f"/api/v1/party-credits/{credit_id}/apply",
+        json={"sales_invoice_id": invoice["id"], "amount": "20.00"},
+        headers=idempotency_headers(),
+    )
+    assert applied.status_code == 200, applied.text
+
+    fetched = get_invoice(admin_client, invoice["id"])
+    assert fetched["status"] == "PARTIALLY_PAID"
+    assert dec(fetched["open_balance"]) == Decimal("40.00")
+    rows = fetched["receipt_allocations"]
+    assert len(rows) == 1
+    row = rows[0]
+    assert set(row) == {
+        "id",
+        "source_payment_id",
+        "source_document_number",
+        "party_credit_id",
+        "source_type",
+        "amount",
+        "status",
+        "receipt_amount",
+        "receipt_unallocated_amount",
+    }
+    assert uuid.UUID(row["id"])
+    assert row["source_payment_id"] == receipt["id"]
+    assert row["source_document_number"] == receipt["document_number"]
+    assert row["party_credit_id"] == credit_id
+    assert row["source_type"] == "PARTY_CREDIT"
+    assert dec(row["amount"]) == Decimal("20.00")
+    assert row["status"] == "ACTIVE"
+    assert dec(row["receipt_amount"]) == Decimal("50.00")
+    assert dec(row["receipt_unallocated_amount"]) == Decimal("30.00")
+
+
+def test_invoice_receipt_allocations_include_cash_receipt_and_remainder(
+    admin_client: TestClient, so_session: Session
+) -> None:
+    w = sales_world(admin_client, so_session)
+    order, shipment = shipped_order(admin_client, w)
+    invoice = issue_invoice_ok(
+        admin_client, order, [inv_line(order, shipment["lines"][0]["id"], "5")]
+    )
+    receipt = post_receipt_ok(
+        admin_client,
+        w["customer"]["id"],
+        "30.00",
+        allocations=[receipt_alloc(invoice["id"], "20.00")],
+    )
+
+    fetched = get_invoice(admin_client, invoice["id"])
+    assert fetched["status"] == "PARTIALLY_PAID"
+    rows = fetched["receipt_allocations"]
+    assert len(rows) == 1
+    row = rows[0]
+    assert row["source_payment_id"] == receipt["id"]
+    assert row["source_document_number"] == receipt["document_number"]
+    assert row["party_credit_id"] is None
+    assert row["source_type"] == "CASH"
+    assert dec(row["amount"]) == Decimal("20.00")
+    assert row["status"] == "ACTIVE"
+    assert dec(row["receipt_amount"]) == Decimal("30.00")
+    assert dec(row["receipt_unallocated_amount"]) == Decimal("10.00")
+
+
 def test_credit_exposure_port_blocks_acknowledgment_on_real_unpaid_balances(
     admin_client: TestClient, so_session: Session
 ) -> None:

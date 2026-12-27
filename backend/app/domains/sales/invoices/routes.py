@@ -59,6 +59,7 @@ from app.domains.sales.invoices.schemas import (
     SalesInvoiceListOut,
     SalesInvoiceOut,
     SalesInvoicePageOut,
+    SalesInvoiceReceiptAllocationOut,
     SalesInvoiceVoidRequest,
     SalesReturnCreateRequest,
     SalesReturnCreditRequest,
@@ -150,6 +151,106 @@ def _shipment_ids(invoice: SalesInvoice, session: Session) -> list[uuid.UUID]:
     return sorted(ids, key=str)
 
 
+def _receipt_allocations(
+    invoice: SalesInvoice, session: Session
+) -> list[SalesInvoiceReceiptAllocationOut]:
+    """Every receipt-funded allocation against this invoice, live or reversed.
+
+    Reads the allocation rows directly instead of joining through payments:
+    a credit-funded allocation has no ``payment_id``; its funding receipt is
+    the payment that created the customer credit. ``source_payment_id``
+    resolves that receipt for both CASH and PARTY_CREDIT rows.
+    """
+    from sqlalchemy import select
+
+    from app.domains.finance.payments.models import PartyCredit, Payment, PaymentAllocation
+
+    allocations = list(
+        session.execute(
+            select(PaymentAllocation)
+            .where(PaymentAllocation.sales_invoice_id == invoice.id)
+            .order_by(PaymentAllocation.created_at, PaymentAllocation.id)
+        )
+        .scalars()
+        .all()
+    )
+    if not allocations:
+        return []
+    credit_ids = {row.party_credit_id for row in allocations if row.party_credit_id is not None}
+    credits = (
+        {
+            credit.id: credit
+            for credit in session.execute(select(PartyCredit).where(PartyCredit.id.in_(credit_ids)))
+            .scalars()
+            .all()
+        }
+        if credit_ids
+        else {}
+    )
+    payment_ids: set[uuid.UUID] = {
+        row.payment_id for row in allocations if row.payment_id is not None
+    }
+    payment_ids.update(
+        credit.source_payment_id
+        for credit in credits.values()
+        if credit.source_payment_id is not None
+    )
+    payments = (
+        {
+            payment.id: payment
+            for payment in session.execute(select(Payment).where(Payment.id.in_(payment_ids)))
+            .scalars()
+            .all()
+        }
+        if payment_ids
+        else {}
+    )
+    origin_credits = (
+        {
+            credit.source_payment_id: credit
+            for credit in session.execute(
+                select(PartyCredit).where(PartyCredit.source_payment_id.in_(payment_ids))
+            )
+            .scalars()
+            .all()
+            if credit.source_payment_id is not None
+        }
+        if payment_ids
+        else {}
+    )
+    rows: list[SalesInvoiceReceiptAllocationOut] = []
+    for allocation in allocations:
+        credit = credits.get(allocation.party_credit_id) if allocation.party_credit_id else None
+        source_payment_id = (
+            credit.source_payment_id if credit is not None else allocation.payment_id
+        )
+        source_payment = payments.get(source_payment_id) if source_payment_id else None
+        receipt_unallocated = None
+        if source_payment is not None:
+            funding_credit = origin_credits.get(source_payment.id)
+            receipt_unallocated = (
+                funding_credit.remaining_amount
+                if funding_credit is not None
+                else source_payment.unallocated_amount
+            )
+        rows.append(
+            SalesInvoiceReceiptAllocationOut(
+                id=allocation.id,
+                source_payment_id=source_payment.id if source_payment is not None else None,
+                source_document_number=(
+                    source_payment.document_number if source_payment is not None else None
+                ),
+                party_credit_id=allocation.party_credit_id,
+                source_type=allocation.source_type,
+                amount=allocation.amount,
+                status=allocation.status,
+                receipt_amount=source_payment.amount if source_payment is not None else None,
+                receipt_unallocated_amount=receipt_unallocated,
+            )
+        )
+    return rows
+
+
 def _detail_out(invoice: SalesInvoice, session: Session) -> SalesInvoiceOut:
     balance = (
         sales_open_balance(session, invoice) if invoice.invoice_type == "INVOICE" else Decimal("0")
@@ -209,6 +310,7 @@ def _detail_out(invoice: SalesInvoice, session: Session) -> SalesInvoiceOut:
         updated_at=invoice.updated_at,
         lines=[SalesInvoiceLineOut.model_validate(line) for line in invoice.lines],
         charges=[_charge_out(charge) for charge in invoice.charges],
+        receipt_allocations=_receipt_allocations(invoice, session),
     )
 
 
