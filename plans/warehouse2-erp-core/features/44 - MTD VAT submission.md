@@ -1,4 +1,4 @@
-# Feature 41 — Making Tax Digital for VAT submission
+# Feature 44 — Making Tax Digital for VAT submission
 
 **Status:** PROPOSED — research and design for review, 2026-12-27. Docs only:
 no code, no schema, no migration.
