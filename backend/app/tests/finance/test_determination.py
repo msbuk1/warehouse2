@@ -301,6 +301,10 @@ def test_GLD_02_every_role_has_validated_metadata() -> None:
         "WRITE_OFF",
         "FREIGHT_IN",
         "FREIGHT_OUT",
+        # Feature 32 (32B): realised/unrealised exchange differences; both
+        # carry validated metadata like every other role.
+        "FX_REALISED",
+        "FX_UNREALISED",
     }
     for metadata in ROLE_METADATA.values():
         assert metadata.account_types <= {"ASSET", "LIABILITY", "EQUITY", "REVENUE", "EXPENSE"}
