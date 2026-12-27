@@ -202,17 +202,23 @@ def test_enqueue_rejects_invalid_to_address(
 def test_enqueue_rejects_unsupported_document_type(
     admin_client: TestClient, emailing_session: Session
 ) -> None:
-    # SALES_ACKNOWLEDGEMENT is in the check constraint but no provider is
-    # registered in this slice (the acknowledgement PDF is peakej's issue #7).
-    acknowledgement = _enqueue(admin_client, "SALES_ACKNOWLEDGEMENT", uuid.uuid4())
-    assert acknowledgement.status_code == 422, acknowledgement.text
-    details = acknowledgement.json()["error"]["details"]
-    assert details["reason"] == "unsupported_document_type"
-    assert details["document_type"] == "SALES_ACKNOWLEDGEMENT"
-
+    # A genuinely unknown type still stops at the provider seam with 422.
     unknown = _enqueue(admin_client, "PURCHASE_ORDER", uuid.uuid4())
     assert unknown.status_code == 422, unknown.text
-    assert unknown.json()["error"]["details"]["reason"] == "unsupported_document_type"
+    details = unknown.json()["error"]["details"]
+    assert details["reason"] == "unsupported_document_type"
+    assert details["document_type"] == "PURCHASE_ORDER"
+
+    nonsense = _enqueue(admin_client, "NOT_A_DOCUMENT", uuid.uuid4())
+    assert nonsense.status_code == 422, nonsense.text
+    assert nonsense.json()["error"]["details"]["reason"] == "unsupported_document_type"
+
+    # SALES_ACKNOWLEDGEMENT has a provider now, so it gets past that guard and
+    # fails on the missing order instead (404); a real acknowledged order
+    # enqueues in test_email_acknowledgement.py.
+    acknowledgement = _enqueue(admin_client, "SALES_ACKNOWLEDGEMENT", uuid.uuid4())
+    assert acknowledgement.status_code == 404, acknowledgement.text
+    assert acknowledgement.json()["error"]["code"] == "not_found"
 
     assert _outbox_count(emailing_session) == 0
 
