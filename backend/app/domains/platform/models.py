@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import date, datetime
+from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import (
@@ -23,6 +24,7 @@ from sqlalchemy import (
     Index,
     Integer,
     LargeBinary,
+    Numeric,
     String,
     Text,
     UniqueConstraint,
@@ -33,6 +35,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PgUUID
 from sqlalchemy.orm import Mapped, declared_attr, mapped_column
 
+from app.domains.platform.money import RATE_PRECISION, RATE_SCALE
 from app.models.base import Base, TimestampMixin
 
 
@@ -318,6 +321,45 @@ class ImportBatch(Base):
     )
 
 
+class DocumentRateMixin:
+    """Rate columns for headers that replicate ``currency_code`` themselves.
+
+    ``sales_invoice``, ``sales_return``, ``purchase_invoice``,
+    ``purchase_return`` and ``debit_note`` copy the header currency instead of
+    inheriting ``DocumentMixin`` (32B D-B1), so they take the three rate
+    columns through this mixin and add ``document_rate_checks()`` to their own
+    ``__table_args__``.
+    """
+
+    exchange_rate: Mapped[Decimal | None] = mapped_column(
+        Numeric(RATE_PRECISION, RATE_SCALE), nullable=True
+    )
+    rate_source: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    forward_contract_ref: Mapped[str | None] = mapped_column(String(50), nullable=True)
+
+
+def document_rate_checks() -> tuple[CheckConstraint, ...]:
+    """Shared checks for the three rate columns (32B D-B3, section 4.1).
+
+    ``exchange_rate`` is NULL only for base-currency documents and positive
+    otherwise; ``rate_source`` is one of FX-04's three sources or NULL (base
+    currency); ``forward_contract_ref`` appears only with ``FORWARD``.
+    """
+    return (
+        CheckConstraint(
+            "exchange_rate IS NULL OR exchange_rate > 0", name="exchange_rate_positive"
+        ),
+        CheckConstraint(
+            "rate_source IS NULL OR rate_source IN ('FEED', 'MANUAL', 'FORWARD')",
+            name="rate_source_allowed",
+        ),
+        CheckConstraint(
+            "forward_contract_ref IS NULL OR rate_source = 'FORWARD'",
+            name="forward_ref_consistent",
+        ),
+    )
+
+
 class DocumentMixin(TimestampMixin):
     """Shared columns for business document headers.
 
@@ -352,6 +394,14 @@ class DocumentMixin(TimestampMixin):
         default="GBP",
         server_default=text("'GBP'"),
     )
+    # Feature 32 slice 2 (FX-02/FX-04): FC per GBP at full rate precision,
+    # its source, and the optional forward-contract reference. NULL rate and
+    # source mean "base currency, no conversion" (32B D-B3, section 4.1).
+    exchange_rate: Mapped[Decimal | None] = mapped_column(
+        Numeric(RATE_PRECISION, RATE_SCALE), nullable=True
+    )
+    rate_source: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    forward_contract_ref: Mapped[str | None] = mapped_column(String(50), nullable=True)
     source_document_type: Mapped[str | None] = mapped_column(String(40), nullable=True)
     source_document_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     created_by: Mapped[str] = mapped_column(String(100), nullable=False)
@@ -391,5 +441,6 @@ def document_table_args(*extra: Any, table_name: str | None = None) -> tuple[Any
         CheckConstraint("status > 0", name="status_positive"),
         CheckConstraint("version >= 1", name="version_positive"),
         CheckConstraint("currency_code ~ '^[A-Z]{3}$'", name="currency_code_format"),
+        *document_rate_checks(),
         *extra,
     )

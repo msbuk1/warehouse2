@@ -44,6 +44,7 @@ from app.domains.catalog.models import Product, Uom
 from app.domains.charges.document import DocumentChargeService
 from app.domains.charges.models import ChargeDefinition
 from app.domains.charges.service import require_vat_code
+from app.domains.finance.currency.conversion import DocumentCurrencyService
 from app.domains.finance.dimensions.models import common_dimension_map, dimension_map_key
 from app.domains.finance.dimensions.services import DimensionValidationService
 from app.domains.finance.ledger.determination import (
@@ -66,9 +67,12 @@ from app.domains.platform.documents import DocumentNumberService, register_docum
 from app.domains.platform.listing import parse_filter_terms, parse_sort, parse_uuid
 from app.domains.platform.money import (
     ZERO,
+    line_gross,
     line_net,
     line_vat,
+    net_from_gross,
     round_line_money,
+    sum_line_totals,
 )
 from app.domains.platform.outbox import OutboxService
 from app.domains.platform.quantity import QuantityError, validate_quantity_precision
@@ -98,6 +102,10 @@ from app.domains.sales.orders.models import (
     SalesOrderLine,
 )
 from app.domains.sales.orders.services import SalesOrderService
+from app.domains.sales.pricing.service import (
+    PriceListCurrencyMismatchError,
+    effective_price_list,
+)
 
 register_document_prefix("SALES_INVOICE", "SIN")
 register_document_prefix("CREDIT_NOTE", "CN")
@@ -398,6 +406,10 @@ class SalesInvoiceService:
         sales_order_id: uuid.UUID,
         lines: builtins.list[SalesInvoiceLineInput],
         document_date: date | None = None,
+        currency_code: str | None = None,
+        exchange_rate: Decimal | int | str | None = None,
+        rate_source: str | None = None,
+        forward_contract_ref: str | None = None,
         request_id: str | None = None,
         today: date | None = None,
     ) -> SalesInvoice:
@@ -419,13 +431,47 @@ class SalesInvoiceService:
                 "A cancelled sales order cannot be invoiced.",
                 details={"field": "status", "reason": "order_cancelled"},
             )
+        # Feature 32 slice 2: the section 15 gate first — refused before any
+        # exchange_rate row is read — then the document currency, which the
+        # invoice takes from its sales order. Relabelling the order's prices
+        # as another currency is exactly the silent conversion ADR-0048
+        # rejects, so a differing currency_code is refused outright (D-P4).
+        currency_service = DocumentCurrencyService(self._session)
+        requested_currency = (currency_code or order.currency_code or "GBP").strip().upper()
+        currency_service.require_enabled(
+            currency_code=requested_currency,
+            explicit_rate=exchange_rate is not None or rate_source is not None,
+        )
+        if requested_currency != order.currency_code:
+            raise UnprocessableError(
+                "A sales invoice takes its currency from the sales order and "
+                "cannot be issued in another currency.",
+                details={
+                    "field": "currency_code",
+                    "currency_code": requested_currency,
+                    "sales_order_currency_code": order.currency_code,
+                },
+            )
+        minor_units = currency_service.minor_units_for(requested_currency)
+        price_list = effective_price_list(
+            self._session,
+            price_list_id=order.price_list_id,
+            customer_id=order.customer_id,
+        )
+        prices_include_tax = price_list is not None and price_list.prices_include_tax
         prepared = self._prepare_lines(
             lines,
             order=order,
             so_lines=so_lines,
             customer=customer,
             document_date=effective_document_date,
+            minor_units=minor_units,
+            prices_include_tax=prices_include_tax,
         )
+        # Matt's answer 5 (32B D-P4): the order only warned; the invoice
+        # refuses unless every line carries an explicit override price, the
+        # one price known to be denominated in the document's own currency.
+        self._require_invoice_price_currency(order, prepared, price_list)
         resolved_date = FiscalCalendarService(self._session).resolve_accounting_date(
             "AR", effective_document_date, today=resolved_today
         )
@@ -438,12 +484,21 @@ class SalesInvoiceService:
         ar_account = self._resolve_ar_account(customer, document_date=effective_document_date)
         assert ar_account.account is not None
 
-        line_net_total = sum((item.net_amount for item in prepared), ZERO)
-        line_vat_total = sum((item.vat_amount for item in prepared), ZERO)
-        charge_net_total = sum((charge.amount for charge in charges), ZERO)
-        charge_vat_total = sum((charge.vat_amount for charge in charges), ZERO)
-        grand_total = round_line_money(
-            line_net_total + line_vat_total + charge_net_total + charge_vat_total
+        line_net_total = sum_line_totals(
+            (item.net_amount for item in prepared), minor_units=minor_units
+        )
+        line_vat_total = sum_line_totals(
+            (item.vat_amount for item in prepared), minor_units=minor_units
+        )
+        charge_net_total = sum_line_totals(
+            (charge.amount for charge in charges), minor_units=minor_units
+        )
+        charge_vat_total = sum_line_totals(
+            (charge.vat_amount for charge in charges), minor_units=minor_units
+        )
+        grand_total = sum_line_totals(
+            [line_net_total, line_vat_total, charge_net_total, charge_vat_total],
+            minor_units=minor_units,
         )
         shipment_ids = {item.shipment_id for item in prepared if item.shipment_id is not None}
         primary_shipment_id = (
@@ -461,7 +516,7 @@ class SalesInvoiceService:
             document_number=number,
             status="ISSUED",
             version=1,
-            currency_code="GBP",
+            currency_code=requested_currency,
             invoice_type="INVOICE",
             sales_order_id=order.id,
             customer_id=order.customer_id,
@@ -496,6 +551,21 @@ class SalesInvoiceService:
         )
         self._session.add(invoice)
         self._session.flush()
+        # 32B section 5: the one write path for the four rate fields, then
+        # the header's base twins frozen from the same converted components
+        # the journal below posts, so they cannot drift apart.
+        currency_service.apply(
+            actor=actor,
+            document=invoice,
+            currency_code=requested_currency,
+            document_date=effective_document_date,
+            exchange_rate=exchange_rate,
+            rate_source=rate_source,
+            forward_contract_ref=forward_contract_ref,
+            request_id=request_id,
+            audit=self._audit,
+        )
+        self._apply_base_twins(invoice, prepared, charges, currency_service)
         self._insert_lines(invoice, prepared)
         self._insert_charges(invoice, charges)
         self._session.flush()
@@ -655,6 +725,10 @@ class SalesInvoiceService:
         original_invoice_id: uuid.UUID,
         lines: builtins.list[CreditNoteLineInput],
         document_date: date | None = None,
+        currency_code: str | None = None,
+        exchange_rate: Decimal | int | str | None = None,
+        rate_source: str | None = None,
+        forward_contract_ref: str | None = None,
         request_id: str | None = None,
         today: date | None = None,
     ) -> SalesInvoice:
@@ -681,10 +755,40 @@ class SalesInvoiceService:
                 "A void sales invoice cannot be credited.",
                 details={"field": "original_invoice_id", "reason": "original_void"},
             )
-        prepared = self._prepare_credit_lines(lines, original=original)
         credit_order = self._session.get(SalesOrder, original.sales_order_id)
         credit_customer = self._session.get(Customer, original.customer_id)
         assert credit_order is not None and credit_customer is not None
+        # A credit note keeps the original invoice's currency (it reverses
+        # that invoice's amounts); the rate resolves for its own document
+        # date, like every other document (D-B4).
+        currency_service = DocumentCurrencyService(self._session)
+        requested_currency = (currency_code or original.currency_code or "GBP").strip().upper()
+        currency_service.require_enabled(
+            currency_code=requested_currency,
+            explicit_rate=exchange_rate is not None or rate_source is not None,
+        )
+        if requested_currency != original.currency_code:
+            raise UnprocessableError(
+                "A credit note takes its currency from the original invoice "
+                "and cannot be issued in another currency.",
+                details={
+                    "field": "currency_code",
+                    "currency_code": requested_currency,
+                    "original_currency_code": original.currency_code,
+                },
+            )
+        minor_units = currency_service.minor_units_for(requested_currency)
+        price_list = effective_price_list(
+            self._session,
+            price_list_id=credit_order.price_list_id,
+            customer_id=credit_order.customer_id,
+        )
+        prepared = self._prepare_credit_lines(
+            lines,
+            original=original,
+            minor_units=minor_units,
+            prices_include_tax=price_list is not None and price_list.prices_include_tax,
+        )
         self._resolve_line_accounts(
             credit_order,
             credit_customer,
@@ -694,9 +798,13 @@ class SalesInvoiceService:
         resolved_date = FiscalCalendarService(self._session).resolve_accounting_date(
             "AR", effective_document_date, today=resolved_today
         )
-        line_net_total = sum((item.net_amount for item in prepared), ZERO)
-        line_vat_total = sum((item.vat_amount for item in prepared), ZERO)
-        grand_total = round_line_money(line_net_total + line_vat_total)
+        line_net_total = sum_line_totals(
+            (item.net_amount for item in prepared), minor_units=minor_units
+        )
+        line_vat_total = sum_line_totals(
+            (item.vat_amount for item in prepared), minor_units=minor_units
+        )
+        grand_total = sum_line_totals([line_net_total, line_vat_total], minor_units=minor_units)
 
         number = DocumentNumberService(self._session).next_number(
             "CREDIT_NOTE", effective_document_date
@@ -705,15 +813,15 @@ class SalesInvoiceService:
         # before this note exists so derivation cannot count it twice.
         open_before = open_balance(self._session, original)
         applied = min(grand_total, max(open_before, ZERO))
-        applied = round_line_money(applied)
-        unapplied = round_line_money(grand_total - applied)
+        applied = round_line_money(applied, minor_units)
+        unapplied = round_line_money(grand_total - applied, minor_units)
 
         invoice = SalesInvoice(
             document_type="CREDIT_NOTE",
             document_number=number,
             status="ISSUED",
             version=1,
-            currency_code=original.currency_code,
+            currency_code=requested_currency,
             invoice_type="CREDIT_NOTE",
             sales_order_id=original.sales_order_id,
             customer_id=original.customer_id,
@@ -748,6 +856,20 @@ class SalesInvoiceService:
         )
         self._session.add(invoice)
         self._session.flush()
+        # 32B section 5: rate resolution for the credit note's own document
+        # date, then the base twins from the components the journal posts.
+        currency_service.apply(
+            actor=actor,
+            document=invoice,
+            currency_code=requested_currency,
+            document_date=effective_document_date,
+            exchange_rate=exchange_rate,
+            rate_source=rate_source,
+            forward_contract_ref=forward_contract_ref,
+            request_id=request_id,
+            audit=self._audit,
+        )
+        self._apply_base_twins(invoice, prepared, [], currency_service)
         self._insert_lines(invoice, prepared)
 
         party_credit: PartyCredit | None = None
@@ -1022,6 +1144,69 @@ class SalesInvoiceService:
 
     # -- preparation --------------------------------------------------------------------
 
+    def _require_invoice_price_currency(
+        self,
+        order: SalesOrder,
+        prepared: builtins.list[_PreparedLine],
+        price_list: Any,
+    ) -> None:
+        """Refuse issue on a mismatched list currency (32B D-P4, answer 5)."""
+        if price_list is None or price_list.currency_code == order.currency_code:
+            return
+        for index, item in enumerate(prepared, start=1):
+            if item.so_line.is_price_override:
+                continue
+            raise PriceListCurrencyMismatchError(
+                details={
+                    "field": "lines",
+                    "line": index,
+                    "reason": "price_list_currency_mismatch",
+                    "price_list_currency_code": price_list.currency_code,
+                    "document_currency_code": order.currency_code,
+                }
+            )
+
+    @staticmethod
+    def _apply_base_twins(
+        invoice: SalesInvoice,
+        prepared: builtins.list[_PreparedLine],
+        charges: builtins.list[_PreparedCharge],
+        currency_service: DocumentCurrencyService,
+    ) -> None:
+        """Freeze the header's base twins from the posted components (D-B6).
+
+        Each twin is the sum of its converted components rather than an
+        independent conversion of the total, because the journal posts those
+        same components: ``round(sum / r)`` and ``sum(round(x / r))`` differ
+        by a rounding penny and the AR debit must equal ``grand_total_base``
+        exactly. The grand total is the sum of its four siblings.
+        """
+        rate = currency_service.header_rate(invoice)
+        invoice.line_net_total_base = currency_service.base_total(
+            (item.net_amount for item in prepared), rate
+        )
+        invoice.line_vat_total_base = currency_service.base_total(
+            (item.vat_amount for item in prepared), rate
+        )
+        invoice.charge_net_total_base = currency_service.base_total(
+            (charge.amount for charge in charges), rate
+        )
+        invoice.charge_vat_total_base = currency_service.base_total(
+            (charge.vat_amount for charge in charges), rate
+        )
+        currency_service.apply_base_twins(
+            invoice,
+            rate,
+            (),
+            grand_field="grand_total",
+            grand_from=(
+                "line_net_total",
+                "line_vat_total",
+                "charge_net_total",
+                "charge_vat_total",
+            ),
+        )
+
     def _prepare_lines(
         self,
         lines: builtins.list[SalesInvoiceLineInput],
@@ -1030,6 +1215,8 @@ class SalesInvoiceService:
         so_lines: builtins.list[SalesOrderLine],
         customer: Customer,
         document_date: date,
+        minor_units: int = 2,
+        prices_include_tax: bool = False,
     ) -> builtins.list[_PreparedLine]:
         if not lines:
             raise UnprocessableError(
@@ -1149,8 +1336,24 @@ class SalesInvoiceService:
                 document_date=document_date,
                 index=index,
             )
-            net_amount = line_net(quantity, so_line.unit_price, so_line.discount_percent)
-            vat_amount = line_vat(net_amount, vat_rate_pct)
+            # D-P3: a tax-inclusive list stores the gross, so the gross is
+            # the promise and the net is derived at this document's tax
+            # point; the rounding penny stays in VAT. An override price is
+            # always net (the pricing resolver never flags one as gross).
+            amount_from_price = line_net(
+                quantity,
+                so_line.unit_price,
+                so_line.discount_percent,
+                minor_units=minor_units,
+            )
+            if prices_include_tax and not so_line.is_price_override:
+                gross_amount = amount_from_price
+                net_amount = net_from_gross(gross_amount, vat_rate_pct, minor_units=minor_units)
+                vat_amount = round_line_money(gross_amount - net_amount, minor_units)
+            else:
+                net_amount = amount_from_price
+                vat_amount = line_vat(net_amount, vat_rate_pct, minor_units=minor_units)
+                gross_amount = line_gross(net_amount, vat_amount, minor_units=minor_units)
             prepared.append(
                 _PreparedLine(
                     so_line=so_line,
@@ -1163,7 +1366,7 @@ class SalesInvoiceService:
                     vat_rate_pct=vat_rate_pct,
                     net_amount=net_amount,
                     vat_amount=vat_amount,
-                    gross_amount=round_line_money(net_amount + vat_amount),
+                    gross_amount=gross_amount,
                 )
             )
         return prepared
@@ -1173,6 +1376,8 @@ class SalesInvoiceService:
         lines: builtins.list[CreditNoteLineInput],
         *,
         original: SalesInvoice,
+        minor_units: int = 2,
+        prices_include_tax: bool = False,
     ) -> builtins.list[_PreparedLine]:
         if not lines:
             raise UnprocessableError(
@@ -1228,6 +1433,26 @@ class SalesInvoiceService:
                 if original_line.shipment_line_id is not None
                 else None
             )
+            # Same derivation as the original issue: D-P3 gross-first when the
+            # order's list stores gross, minor units throughout (FX-11).
+            amount_from_price = line_net(
+                quantity,
+                original_line.unit_price,
+                original_line.discount_percent,
+                minor_units=minor_units,
+            )
+            if prices_include_tax and not so_line.is_price_override:
+                gross_amount = amount_from_price
+                net_amount = net_from_gross(
+                    gross_amount, original_line.vat_rate_pct, minor_units=minor_units
+                )
+                vat_amount = round_line_money(gross_amount - net_amount, minor_units)
+            else:
+                net_amount = amount_from_price
+                vat_amount = line_vat(
+                    net_amount, original_line.vat_rate_pct, minor_units=minor_units
+                )
+                gross_amount = line_gross(net_amount, vat_amount, minor_units=minor_units)
             prepared.append(
                 _PreparedLine(
                     so_line=so_line,
@@ -1238,30 +1463,9 @@ class SalesInvoiceService:
                     shipment_id=shipment_line.shipment_id if shipment_line else None,
                     vat_code_id=original_line.vat_code_id,
                     vat_rate_pct=original_line.vat_rate_pct,
-                    net_amount=line_net(
-                        quantity, original_line.unit_price, original_line.discount_percent
-                    ),
-                    vat_amount=line_vat(
-                        line_net(
-                            quantity, original_line.unit_price, original_line.discount_percent
-                        ),
-                        original_line.vat_rate_pct,
-                    ),
-                    gross_amount=round_line_money(
-                        line_net(
-                            quantity,
-                            original_line.unit_price,
-                            original_line.discount_percent,
-                        )
-                        + line_vat(
-                            line_net(
-                                quantity,
-                                original_line.unit_price,
-                                original_line.discount_percent,
-                            ),
-                            original_line.vat_rate_pct,
-                        )
-                    ),
+                    net_amount=net_amount,
+                    vat_amount=vat_amount,
+                    gross_amount=gross_amount,
                     original_invoice_line=original_line,
                 )
             )
@@ -1726,28 +1930,46 @@ class SalesInvoiceService:
         charge_dimensions = common_dimension_map(
             [item.so_line.dimension_map() for item in prepared]
         )
+        # FX-01 / ADR-0048 D1: journal lines are base-currency only. Every
+        # amount converts from its own document-currency component, so the
+        # grouped sums are exactly the header's `_base` twins (D-B6) and the
+        # entry balances penny for penny.
+        currency_service = DocumentCurrencyService(self._session)
+        rate = currency_service.header_rate(invoice)
+
+        def base(value: Decimal) -> Decimal:
+            return currency_service.base_amount(value, rate)
+
         for item in prepared:
             item_dimensions = item.so_line.dimension_map()
-            add(ar_account, debit=item.gross_amount, dimensions=item_dimensions)
+            add(
+                ar_account,
+                debit=base(item.net_amount) + base(item.vat_amount),
+                dimensions=item_dimensions,
+            )
             assert item.revenue_account is not None and item.vat_account is not None
-            add(item.revenue_account.account, credit=item.net_amount, dimensions=item_dimensions)
-            add(item.vat_account.account, credit=item.vat_amount, dimensions=item_dimensions)
+            add(
+                item.revenue_account.account,
+                credit=base(item.net_amount),
+                dimensions=item_dimensions,
+            )
+            add(item.vat_account.account, credit=base(item.vat_amount), dimensions=item_dimensions)
         for charge in charges:
             assert charge.resolved_account is not None
             add(
                 ar_account,
-                debit=round_line_money(charge.amount + charge.vat_amount),
+                debit=base(charge.amount) + base(charge.vat_amount),
                 dimensions=charge_dimensions,
             )
             add(
                 charge.resolved_account.account,
-                credit=charge.amount,
+                credit=base(charge.amount),
                 dimensions=charge_dimensions,
             )
             if charge.vat_account is not None:
                 add(
                     charge.vat_account.account,
-                    credit=charge.vat_amount,
+                    credit=base(charge.vat_amount),
                     dimensions=charge_dimensions,
                 )
         return self._post_grouped(
@@ -1783,6 +2005,13 @@ class SalesInvoiceService:
         assert ar_account is not None
         aggregated: dict[tuple[uuid.UUID, str, tuple[tuple[str, str], ...]], list[Any]] = {}
         dimension_validation = DimensionValidationService(self._session)
+        # FX-01: the credit note reverses in base currency too, from the
+        # same components its own header twins are built from.
+        currency_service = DocumentCurrencyService(self._session)
+        rate = currency_service.header_rate(invoice)
+
+        def base(value: Decimal) -> Decimal:
+            return currency_service.base_amount(value, rate)
 
         def add(
             account: Account | None,
@@ -1807,9 +2036,17 @@ class SalesInvoiceService:
         for item in prepared:
             item_dimensions = item.so_line.dimension_map()
             assert item.revenue_account is not None and item.vat_account is not None
-            add(item.revenue_account.account, debit=item.net_amount, dimensions=item_dimensions)
-            add(item.vat_account.account, debit=item.vat_amount, dimensions=item_dimensions)
-            add(ar_account, credit=item.gross_amount, dimensions=item_dimensions)
+            add(
+                item.revenue_account.account,
+                debit=base(item.net_amount),
+                dimensions=item_dimensions,
+            )
+            add(item.vat_account.account, debit=base(item.vat_amount), dimensions=item_dimensions)
+            add(
+                ar_account,
+                credit=base(item.net_amount) + base(item.vat_amount),
+                dimensions=item_dimensions,
+            )
         return self._post_grouped(
             actor,
             aggregated=aggregated,
@@ -1922,6 +2159,10 @@ class CreditNoteService:
         original_invoice_id: uuid.UUID,
         lines: builtins.list[CreditNoteLineInput],
         document_date: date | None = None,
+        currency_code: str | None = None,
+        exchange_rate: Decimal | int | str | None = None,
+        rate_source: str | None = None,
+        forward_contract_ref: str | None = None,
         request_id: str | None = None,
         today: date | None = None,
     ) -> SalesInvoice:
@@ -1930,6 +2171,10 @@ class CreditNoteService:
             original_invoice_id=original_invoice_id,
             lines=lines,
             document_date=document_date,
+            currency_code=currency_code,
+            exchange_rate=exchange_rate,
+            rate_source=rate_source,
+            forward_contract_ref=forward_contract_ref,
             request_id=request_id,
             today=today,
         )

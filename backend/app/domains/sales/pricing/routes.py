@@ -54,6 +54,8 @@ from app.domains.sales.pricing.schemas import (
     PriceListUpdateRequest,
     PricingPreviewOut,
     PricingPreviewRequest,
+    RepriceOut,
+    RepriceRequest,
 )
 from app.domains.sales.pricing.service import (
     DiscountService,
@@ -150,6 +152,8 @@ def create_price_list(
         name=payload.name,
         customer_id=payload.customer_id,
         is_active=payload.is_active,
+        currency_code=payload.currency_code,
+        prices_include_tax=payload.prices_include_tax,
         ranges=[_range_spec(price_range) for price_range in payload.ranges],
         request_id=request_id(request),
     )
@@ -203,6 +207,8 @@ def update_price_list(
         price_list_id=price_list_id,
         name=payload.name,
         is_active=payload.is_active,
+        currency_code=payload.currency_code if "currency_code" in fields else None,
+        prices_include_tax=(payload.prices_include_tax if "prices_include_tax" in fields else None),
         ranges=(
             [_range_spec(price_range) for price_range in payload.ranges]
             if "ranges" in fields and payload.ranges is not None
@@ -244,6 +250,55 @@ def deactivate_price_list(
     )
     result = PriceListOut.model_validate(updated)
     headers = etag_headers(updated.version)
+    idempotency.complete(status_code=200, body=result.model_dump(mode="json"), headers=headers)
+    session.commit()
+    response.headers.update(headers)
+    return result
+
+
+@price_lists_router.post(
+    "/{price_list_id}/reprice",
+    response_model=RepriceOut,
+    summary="Reprice a list from its base-currency counterpart",
+    responses={
+        404: {"description": "Price list not found."},
+        422: {
+            "description": (
+                "No base price list for the scope, no rate on the date, a "
+                "ladder on a trade list, or the multi-currency flag is off."
+            )
+        },
+    },
+)
+def reprice_price_list(
+    price_list_id: uuid.UUID,
+    payload: RepriceRequest,
+    response: Response,
+    request: Request,
+    session: Annotated[Session, Depends(get_db)],
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
+    _permission: Annotated[PermissionScope, Depends(require_permission("sales:pricing:edit"))],
+    idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
+) -> RepriceOut:
+    """Reprice from the base-currency list of the same scope (32B section 8).
+
+    Needs an Idempotency-Key and If-Match on the list's version. A dry run
+    consumes both and writes nothing.
+    """
+    service = PriceListService(session)
+    price_list = service.get(price_list_id)
+    require_if_match(request, price_list.version)
+    outcome = service.reprice(
+        actor=actor.login,
+        price_list_id=price_list_id,
+        rate=payload.rate,
+        rate_date=payload.rate_date,
+        dry_run=payload.dry_run,
+        price_point_rounding=payload.price_point_rounding,
+        request_id=request_id(request),
+    )
+    result = RepriceOut.model_validate(outcome)
+    headers = etag_headers(price_list.version)
     idempotency.complete(status_code=200, body=result.model_dump(mode="json"), headers=headers)
     session.commit()
     response.headers.update(headers)
@@ -447,4 +502,6 @@ def preview_pricing(
         matched_min_qty=resolution.matched_min_qty,
         price_list_id=resolution.price_list_id,
         price_list_name=resolution.price_list_name,
+        price_list_currency_code=resolution.price_list_currency_code,
+        prices_include_tax=resolution.prices_include_tax,
     )

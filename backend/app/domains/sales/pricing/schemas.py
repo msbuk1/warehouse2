@@ -81,6 +81,10 @@ class PriceListOut(BaseModel):
     customer_code: str | None
     customer_name: str | None
     is_active: bool
+    # Feature 32 slice 3 (32B D-P1): one currency per list, and whether the
+    # stored prices are gross (tax-inclusive RRP) or net.
+    currency_code: str
+    prices_include_tax: bool
     ranges: list[PriceListRangeOut]
     version: int
     created_by: str
@@ -130,6 +134,8 @@ class PriceListCreateRequest(BaseModel):
     name: str | None = Field(default=None, max_length=200)
     customer_id: uuid.UUID | None = None
     is_active: bool = True
+    currency_code: str = Field(default="GBP", min_length=3, max_length=3)
+    prices_include_tax: bool = False
     ranges: list[PriceListRangeInput] = Field(default_factory=list)
 
 
@@ -145,6 +151,8 @@ class PriceListUpdateRequest(BaseModel):
 
     name: str | None = Field(default=None, max_length=200)
     is_active: bool | None = None
+    currency_code: str | None = Field(default=None, min_length=3, max_length=3)
+    prices_include_tax: bool | None = None
     ranges: list[PriceListRangeInput] | None = None
 
 
@@ -230,3 +238,43 @@ class PricingPreviewOut(BaseModel):
     matched_min_qty: DecimalString | None
     price_list_id: uuid.UUID | None
     price_list_name: str | None
+    # 32B section 9: the preview is currency- and tax-inclusive-aware so the
+    # caller can warn on a mismatch (D-P4) and derive net/VAT (D-P3).
+    price_list_currency_code: str | None = None
+    prices_include_tax: bool = False
+
+
+class RepriceRequest(BaseModel):
+    """Reprice one list from the base-currency list of the same scope (32B §8).
+
+    ``rate`` omitted resolves from the feed against ``rate_date`` (default
+    today) and 422s with ``missing_exchange_rate`` when no rate exists in
+    the seven-day look-back. ``dry_run`` reports the same numbers and
+    writes nothing. ``price_point_rounding`` is the optional retail ladder
+    from feature 32 answer 1 — a major-unit tail such as ``0.99`` snapped to
+    the nearest price point — and is accepted only on a tax-inclusive (RRP)
+    price list; trade lists round to the currency's minor units.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+    rate: Decimal | None = None
+    rate_date: date | None = None
+    dry_run: bool = False
+    price_point_rounding: str | None = Field(default=None, max_length=10)
+
+
+class RepriceSkippedOut(BaseModel):
+    """One product left untouched because the base list has no matching row."""
+
+    product_id: uuid.UUID
+    reason: str
+
+
+class RepriceOut(BaseModel):
+    """What a reprice did — or would do, when ``dry_run`` is set."""
+
+    updated: int
+    skipped: list[RepriceSkippedOut]
+    rate: DecimalString
+    rate_source: str | None
+    dry_run: bool

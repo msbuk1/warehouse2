@@ -98,6 +98,19 @@ class UnprocessableError(AppError):
     default_message = "The request could not be processed."
 
 
+class MultiCurrencyDisabledError(AppError):
+    """The multi-currency feature flag is off (feature 32, 32B section 15).
+
+    Raised at the two choke points that read the same setting:
+    ``DocumentCurrencyService`` for documents and the price-list save /
+    reprice paths for pricing.
+    """
+
+    status_code = 422
+    code = "multi_currency_disabled"
+    default_message = "Multi-currency is disabled; only the base currency can be used."
+
+
 class ServiceUnavailableError(AppError):
     """A required dependency is currently unavailable."""
 

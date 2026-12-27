@@ -26,6 +26,7 @@ from datetime import date
 from decimal import Decimal
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     Date,
     ForeignKey,
@@ -74,6 +75,18 @@ class PriceList(Base, MasterDataMixin):
         nullable=True,
     )
     name: Mapped[str] = mapped_column(String(200), nullable=False)
+    # Feature 32 slice 3 (FX-10, ADR-0048 D8, 32B D-P1): one currency per
+    # list, and whether stored prices are gross (tax-inclusive) or net.
+    currency_code: Mapped[str] = mapped_column(
+        String(3),
+        ForeignKey("currency.code", ondelete="RESTRICT"),
+        nullable=False,
+        default="GBP",
+        server_default=text("'GBP'"),
+    )
+    prices_include_tax: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
 
     customer: Mapped[Customer | None] = relationship(lazy="joined")
     ranges: Mapped[list[PriceListRange]] = relationship(
@@ -94,7 +107,10 @@ class PriceList(Base, MasterDataMixin):
 
     __table_args__ = master_data_table_args(
         CheckConstraint("length(btrim(name)) BETWEEN 1 AND 200", name="name_present"),
+        CheckConstraint("currency_code ~ '^[A-Z]{3}$'", name="currency_code_format"),
         Index("ix_price_list_customer_id", "customer_id"),
+        # FK column lookup for the reprice-from-base source search (32B 4.3).
+        Index("ix_price_list_currency_code", "currency_code"),
         Index(
             "uq_price_list_general_name",
             "name",

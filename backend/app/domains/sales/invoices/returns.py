@@ -40,6 +40,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.core.errors import ConflictError, NotFoundError, UnprocessableError
 from app.domains.catalog.models import Product, Uom
+from app.domains.finance.currency.conversion import DocumentCurrencyService
 from app.domains.finance.dimensions.models import dimension_map_key
 from app.domains.finance.dimensions.services import DimensionValidationService
 from app.domains.finance.ledger.determination import (
@@ -256,12 +257,19 @@ class SalesReturnService:
             lines, order=order, so_lines=so_lines, sales_invoice_id=sales_invoice_id
         )
         number = DocumentNumberService(self._session).next_number("SALES_RETURN", date.today())
+        # 32B sections 4.1 and 5: sales_return is one of the eight headers, so
+        # its currency comes from the document it opens against (the sales
+        # order) and is written only through DocumentCurrencyService. The table
+        # has no date column, so the rate resolves at the creation date.
+        currency_service = DocumentCurrencyService(self._session)
+        order_currency = (order.currency_code or "GBP").strip().upper()
+        currency_service.require_enabled(currency_code=order_currency)
         sales_return = SalesReturn(
             document_type="SALES_RETURN",
             document_number=number,
             status="OPEN",
             version=1,
-            currency_code="GBP",
+            currency_code=order_currency,
             sales_order_id=order.id,
             sales_invoice_id=sales_invoice_id,
             customer_id=order.customer_id,
@@ -276,6 +284,16 @@ class SalesReturnService:
         )
         self._session.add(sales_return)
         self._session.flush()
+        # 32B section 5: resolve and snapshot the header rate (no-op for the
+        # base currency — NULL rate and source, byte-identical to before).
+        currency_service.apply(
+            actor=login,
+            document=sales_return,
+            currency_code=order_currency,
+            document_date=date.today(),
+            request_id=request_id,
+            audit=self._audit,
+        )
         for index, row in enumerate(prepared, start=1):
             self._session.add(
                 SalesReturnLine(
