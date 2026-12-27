@@ -1,7 +1,7 @@
 """Feature 32 slices 2+3: document currency and pricing (32B).
 
-Revision ID: 20261227_0058
-Revises: 20261226_0057
+Revision ID: 20261227_0059
+Revises: 20261227_0058
 Create Date: 2026-12-27
 
 Adds the three rate columns (``exchange_rate``, ``rate_source``,
@@ -24,8 +24,8 @@ import sqlalchemy as sa
 from alembic import op
 
 # revision identifiers, used by Alembic.
-revision: str = "20261227_0058"
-down_revision: str | None = "20261226_0057"
+revision: str = "20261227_0059"
+down_revision: str | None = "20261227_0058"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

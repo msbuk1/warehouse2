@@ -365,6 +365,7 @@ class SalesReturnOut(BaseModel):
     status: str
     status_label: str
     version: int
+    currency_code: str
     sales_order_id: uuid.UUID
     sales_invoice_id: uuid.UUID | None
     customer_id: uuid.UUID
@@ -384,6 +385,14 @@ class SalesReturnOut(BaseModel):
     created_by: str
     created_at: datetime
     updated_at: datetime
+    # Feature 32 slice 2 (FX-02/FX-04, 32B section 9): the header's four rate
+    # fields. The RMA carries no totals of its own (32B section 4.2), so it has
+    # no ``_base`` twins to return; it has no ``document_date`` either, so the
+    # advisory section 5.3 ``rate_feed_variance_pct`` cannot be computed for it.
+    exchange_rate: Decimal | None = None
+    rate_source: str | None = None
+    forward_contract_ref: str | None = None
+    base_currency_code: str
     lines: list[SalesReturnLineOut] = Field(default_factory=list)
 
 

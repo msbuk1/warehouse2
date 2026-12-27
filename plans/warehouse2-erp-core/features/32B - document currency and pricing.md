@@ -311,8 +311,10 @@ Money serialises as an exact Decimal string throughout (32A convention).
 
 ## 11. Migration and fixtures
 
-- `backend/alembic/versions/20261227_0058_document_currency_and_pricing.py`;
-  `revision = "20261227_0058"`, `down_revision = "20261226_0057"`.
+- `backend/alembic/versions/20261227_0059_document_currency_and_pricing.py`;
+  `revision = "20261227_0059"`, `down_revision = "20261227_0058"` (Jan's
+  feature 38 `20261227_0058` kept its number; this migration was renumbered
+  from `0058` when main moved).
   Adds 24 rate columns, 31 base twin columns and the two `price_list` columns;
   backfills each `_base` twin from its document value (valid: every existing
   row is GBP at rate 1); seeds system accounts `5180` (`FX_REALISED`) and
@@ -379,7 +381,7 @@ set); full suite in CI.
 **New**
 
 - `backend/app/domains/finance/currency/conversion.py`
-- `backend/alembic/versions/20261227_0058_document_currency_and_pricing.py`
+- `backend/alembic/versions/20261227_0059_document_currency_and_pricing.py`
 - `backend/app/tests/finance/test_document_currency.py`
 - `backend/app/tests/pricing/test_currency_pricing.py`
 

@@ -75,6 +75,7 @@ def _debit_note_out(debit: DebitNote, session: Session) -> DebitNoteOut:
         status=debit.status,
         status_label=_status_label(debit.status),
         version=debit.version,
+        currency_code=debit.currency_code,
         purchase_return_id=debit.purchase_return_id,
         purchase_invoice_id=debit.purchase_invoice_id,
         supplier_id=debit.supplier_id,

@@ -122,6 +122,7 @@ class DebitNoteOut(BaseModel):
     status: str
     status_label: str
     version: int
+    currency_code: str
     purchase_return_id: uuid.UUID
     purchase_invoice_id: uuid.UUID
     supplier_id: uuid.UUID

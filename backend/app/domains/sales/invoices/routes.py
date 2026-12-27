@@ -244,7 +244,7 @@ def _list_out(invoice: SalesInvoice, session: Session) -> SalesInvoiceListOut:
     )
 
 
-def _return_detail_out(row: SalesReturn) -> SalesReturnOut:
+def _return_detail_out(row: SalesReturn, session: Session) -> SalesReturnOut:
     return SalesReturnOut(
         id=row.id,
         document_type=row.document_type,
@@ -252,6 +252,7 @@ def _return_detail_out(row: SalesReturn) -> SalesReturnOut:
         status=row.status,
         status_label=RETURN_STATUS_LABELS.get(row.status, row.status),
         version=row.version,
+        currency_code=row.currency_code,
         sales_order_id=row.sales_order_id,
         sales_invoice_id=row.sales_invoice_id,
         customer_id=row.customer_id,
@@ -271,6 +272,10 @@ def _return_detail_out(row: SalesReturn) -> SalesReturnOut:
         created_by=row.created_by,
         created_at=row.created_at,
         updated_at=row.updated_at,
+        exchange_rate=row.exchange_rate,
+        rate_source=row.rate_source,
+        forward_contract_ref=row.forward_contract_ref,
+        base_currency_code=DocumentCurrencyService(session).base_currency_code(),
         lines=[SalesReturnLineOut.model_validate(line) for line in row.lines],
     )
 
@@ -623,7 +628,7 @@ def create_sales_return(
         ],
         request_id=request_id(request),
     )
-    result = _return_detail_out(row)
+    result = _return_detail_out(row, session)
     headers = etag_headers(result.version)
     idempotency.complete(status_code=201, body=result.model_dump(mode="json"), headers=headers)
     session.commit()
@@ -668,7 +673,7 @@ def get_sales_return(
     _permission: Annotated[PermissionScope, Depends(require_permission(_RETURN_VIEW))],
 ) -> SalesReturnOut:
     row = SalesReturnService(session).get(sales_return_id)
-    result = _return_detail_out(row)
+    result = _return_detail_out(row, session)
     response.headers.update(etag_headers(row.version))
     return result
 
@@ -705,7 +710,7 @@ def record_return_receipt(
         ],
         request_id=request_id(request),
     )
-    result = _return_detail_out(row)
+    result = _return_detail_out(row, session)
     headers = etag_headers(result.version)
     idempotency.complete(status_code=200, body=result.model_dump(mode="json"), headers=headers)
     session.commit()
@@ -735,7 +740,7 @@ def issue_return_credit(
         document_date=payload.document_date if payload is not None else None,
         request_id=request_id(request),
     )
-    result = _return_detail_out(row)
+    result = _return_detail_out(row, session)
     headers = etag_headers(result.version)
     idempotency.complete(status_code=200, body=result.model_dump(mode="json"), headers=headers)
     session.commit()
