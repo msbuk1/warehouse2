@@ -110,6 +110,17 @@ def test_INS_05_restricted_field_must_name_a_permission() -> None:
         FieldSpec("email", "Email", permission="partners:customer:view")
 
 
+def test_INS_07_restricted_field_cannot_be_given_a_view_column() -> None:
+    with pytest.raises(ValueError, match="only an Open field"):
+        FieldSpec(
+            "email",
+            "Email",
+            sensitivity=Sensitivity.RESTRICTED,
+            permission="partners:customer:view",
+            view_column="customer_email",
+        )
+
+
 def test_INS_05_only_id_fields_can_link() -> None:
     with pytest.raises(ValueError, match="only an ID field"):
         FieldSpec("currency", "Currency", link=RecordLink("currency", "currency"))
@@ -121,6 +132,7 @@ def test_INS_05_a_field_is_declared_once() -> None:
         RecordTypeSpec(
             key="customer",
             label="Customer",
+            view_name="reporting_customers",
             model=customer.model,
             api_schema=customer.api_schema,
             view_permission=customer.view_permission,

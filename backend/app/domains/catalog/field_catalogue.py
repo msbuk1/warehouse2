@@ -15,13 +15,14 @@ from app.domains.reporting.field_catalogue import (
 PRODUCT_RECORD = RecordTypeSpec(
     key="product",
     label="Product",
+    view_name="reporting_products",
     model=Product,
     api_schema=ProductOut,
     view_permission="catalog:product:view",
     fields=(
-        FieldSpec("id", "Product ID", FieldKind.ID),
-        FieldSpec("sku", "SKU"),
-        FieldSpec("description", "Description"),
+        FieldSpec("id", "Product ID", FieldKind.ID, view_column="product_id"),
+        FieldSpec("sku", "SKU", view_column="product_code"),
+        FieldSpec("description", "Description", view_column="product_name"),
         FieldSpec(
             "category_id",
             "Category",

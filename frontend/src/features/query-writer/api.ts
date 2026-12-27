@@ -257,6 +257,24 @@ export const VIEW_CUBES: Record<string, ViewCube> = {
     description:
       "MOVEMENT JOINED TO STOCK DOCUMENT, PRODUCT, LOCATION, WAREHOUSE AND LOT.",
   },
+  reporting_customers: {
+    title: "Customers",
+    grain: "ONE ROW PER CUSTOMER",
+    description:
+      "GROUP, PAYMENT TERMS, CREDIT, VAT AND AREA. NO CONTACT DETAILS.",
+  },
+  reporting_suppliers: {
+    title: "Suppliers",
+    grain: "ONE ROW PER SUPPLIER",
+    description:
+      "PAYMENT TERMS, LEAD TIME, VAT AND AREA. NO CONTACT DETAILS.",
+  },
+  reporting_products: {
+    title: "Products",
+    grain: "ONE ROW PER PRODUCT",
+    description:
+      "CATEGORY, TYPE, UNITS, PRICE, COST, VAT, WEIGHTS AND TRACKING SETTINGS.",
+  },
 };
 
 export function viewCubeFor(viewName: string): ViewCube {
