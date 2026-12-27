@@ -57,6 +57,14 @@ export const CANCELLABLE_STATUSES: readonly number[] = [10, 20, 30];
 /** Close-short is open at 30/40 (backend _CLOSABLE_STATUSES). */
 export const CLOSABLE_STATUSES: readonly number[] = [30, 40];
 
+/**
+ * The billing address can still be updated here, including at 60 Shipped
+ * (CDA-06, backend _BILLING_ADDRESS_STATUSES).
+ */
+export const BILLING_ADDRESS_STATUSES: readonly number[] = [
+  10, 20, 30, 40, 50, 60,
+];
+
 export function statusLabel(status: number): string {
   return STATUS_LABELS[status] ?? String(status);
 }

@@ -19,6 +19,11 @@ export { setCustomerCreditHold } from "@/features/partners/api";
  */
 
 export interface DeliveryAddressFields {
+  /**
+   * Feature 39: a saved address of the customer. Send either this or the
+   * typed fields, not both; null with typed fields is a one-off (CDA-04).
+   */
+  delivery_address_id?: string | null;
   delivery_address_line1?: string | null;
   delivery_address_line2?: string | null;
   delivery_city?: string | null;
@@ -157,6 +162,8 @@ export interface SalesOrderOut {
   customer_county: string | null;
   customer_postcode: string | null;
   customer_country_code: string | null;
+  delivery_address_id: string | null;
+  delivery_address_name: string | null;
   delivery_address_line1: string | null;
   delivery_address_line2: string | null;
   delivery_city: string | null;
@@ -334,6 +341,16 @@ export function copySalesOrder(
 ): Promise<ApiResult<SalesOrderOut>> {
   return apiMutationWithMeta<SalesOrderOut>(
     `${BASE}/sales-orders/${salesOrderId}/copy`,
+    { method: "POST", body: {} },
+  );
+}
+
+/** Copy the customer's current billing address onto the order (CDA-06). */
+export function updateSalesOrderBillingAddress(
+  salesOrderId: string,
+): Promise<ApiResult<SalesOrderOut>> {
+  return apiMutationWithMeta<SalesOrderOut>(
+    `${BASE}/sales-orders/${salesOrderId}/update-billing-address`,
     { method: "POST", body: {} },
   );
 }

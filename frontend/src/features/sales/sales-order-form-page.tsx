@@ -50,6 +50,7 @@ import {
   vatCodesQueryOptions,
 } from "@/features/ledger/queries";
 import { ReasonDialog } from "@/features/ledger/reason-dialog";
+import type { CustomerDeliveryAddressOut } from "@/features/partners/api";
 import type { ProductRecord } from "@/lib/api/catalog";
 import type { ApiResult } from "@/lib/api/client";
 import {
@@ -60,6 +61,7 @@ import {
 import {
   customerQueryOptions,
   customersQueryOptions,
+  fetchDefaultDeliveryAddress,
   paymentTermsQueryOptions,
 } from "@/features/partners/queries";
 import {
@@ -83,7 +85,9 @@ import {
   statusLabel,
   statusTone,
 } from "./constants";
+import { BillingAddressPanel } from "./billing-address-panel";
 import { CreditPanel, type CreditBlockedInfo } from "./credit-panel";
+import { DeliveryAddressPicker } from "./delivery-address-picker";
 import { apiErrorMessage, detailString, isUnauthenticated } from "./errors";
 import { customerLabel, salesCustomerPickerColumns } from "./picker-columns";
 import {
@@ -293,6 +297,7 @@ interface DetailDraft {
   priceListId: string;
   reference: string;
   delivery: DeliveryDraft;
+  savedAddress: SavedAddressRef | null;
   lines: DraftLine[];
   charges: DocumentChargeSnapshot[];
 }
@@ -306,6 +311,12 @@ interface DeliveryDraft {
   country: string;
 }
 
+/** The saved address behind the delivery fields; null means a one-off (CDA-04). */
+interface SavedAddressRef {
+  id: string;
+  name: string;
+}
+
 const EMPTY_DELIVERY: DeliveryDraft = {
   line1: "",
   line2: "",
@@ -314,6 +325,28 @@ const EMPTY_DELIVERY: DeliveryDraft = {
   postcode: "",
   country: "",
 };
+
+function deliveryFromDetail(detail: SalesOrderOut): DeliveryDraft {
+  return {
+    line1: detail.delivery_address_line1 ?? "",
+    line2: detail.delivery_address_line2 ?? "",
+    city: detail.delivery_city ?? "",
+    county: detail.delivery_county ?? "",
+    postcode: detail.delivery_postcode ?? "",
+    country: detail.delivery_country_code ?? "",
+  };
+}
+
+function deliveryFromAddress(address: CustomerDeliveryAddressOut): DeliveryDraft {
+  return {
+    line1: address.address_line1 ?? "",
+    line2: address.address_line2 ?? "",
+    city: address.city ?? "",
+    county: address.county ?? "",
+    postcode: address.postcode ?? "",
+    country: address.country_code ?? "",
+  };
+}
 
 function draftFromDetail(detail: SalesOrderOut): DetailDraft {
   return {
@@ -324,14 +357,13 @@ function draftFromDetail(detail: SalesOrderOut): DetailDraft {
     paymentTermId: detail.payment_term_id ?? "",
     priceListId: detail.price_list_id ?? "",
     reference: detail.reference ?? "",
-    delivery: {
-      line1: detail.delivery_address_line1 ?? "",
-      line2: detail.delivery_address_line2 ?? "",
-      city: detail.delivery_city ?? "",
-      county: detail.delivery_county ?? "",
-      postcode: detail.delivery_postcode ?? "",
-      country: detail.delivery_country_code ?? "",
-    },
+    delivery: deliveryFromDetail(detail),
+    savedAddress: detail.delivery_address_id
+      ? {
+          id: detail.delivery_address_id,
+          name: detail.delivery_address_name ?? "Saved address",
+        }
+      : null,
     lines: detail.lines.map(draftLineFromServer),
     charges: chargesFromDetail(detail),
   };
@@ -409,6 +441,13 @@ export function SalesOrderFormPage({
   const [priceListId, setPriceListId] = useState("");
   const [reference, setReference] = useState("");
   const [delivery, setDelivery] = useState<DeliveryDraft>(EMPTY_DELIVERY);
+  const [savedAddress, setSavedAddress] = useState<SavedAddressRef | null>(null);
+  // The customer whose default address is still loading. The ref answers a
+  // late response or a save before React has rendered again.
+  const [defaultPending, setDefaultPending] = useState(false);
+  const pendingDefaultRef = useRef<string | null>(null);
+  const [deliveryError, setDeliveryError] = useState<string | null>(null);
+  const [deliveryPickerOpen, setDeliveryPickerOpen] = useState(false);
   const [intendedStatus, setIntendedStatus] = useState<10 | 20>(20);
   const [lines, setLines] = useState<DraftLine[]>(() => [blankLine()]);
   const [charges, setCharges] = useState<DocumentChargeSnapshot[]>([]);
@@ -440,6 +479,18 @@ export function SalesOrderFormPage({
   const termsTouchedRef = useRef(false);
   const requiredTouchedRef = useRef(false);
 
+  /** Settle the delivery fields, dropping any default still on its way. */
+  const settleDelivery = useCallback(
+    (values: DeliveryDraft, saved: SavedAddressRef | null) => {
+      pendingDefaultRef.current = null;
+      setDefaultPending(false);
+      setDeliveryError(null);
+      setDelivery(values);
+      setSavedAddress(saved);
+    },
+    [],
+  );
+
   const applyResult = useCallback(
     (
       result: ApiResult<SalesOrderOut>,
@@ -460,7 +511,7 @@ export function SalesOrderFormPage({
       setPaymentTermId(draft.paymentTermId);
       setPriceListId(draft.priceListId);
       setReference(draft.reference);
-      setDelivery(draft.delivery);
+      settleDelivery(draft.delivery, draft.savedAddress);
       setLines(
         EDITABLE_STATUSES.includes(data.status) && draft.lines.length === 0
           ? [blankLine()]
@@ -469,7 +520,7 @@ export function SalesOrderFormPage({
       setCharges(draft.charges);
       setIsDirty(false);
     },
-    [],
+    [settleDelivery],
   );
 
   useEffect(() => {
@@ -853,7 +904,48 @@ export function SalesOrderFormPage({
         ...(charge.is_overridden ? { is_overridden: true } : {}),
       }));
 
-  const headerPayload = (mode: "strict" | "planned") => ({
+  /**
+   * The values a saved address gives this order. An order keeps the address
+   * it was saved with, so choosing the same one again does not refresh it
+   * (CDA-05).
+   */
+  const deliveryForAddress = (
+    address: CustomerDeliveryAddressOut,
+  ): DeliveryDraft =>
+    detail &&
+    detail.customer_id === address.customer_id &&
+    detail.delivery_address_id === address.id
+      ? deliveryFromDetail(detail)
+      : deliveryFromAddress(address);
+
+  const deliveryPayload = async () => {
+    let saved = savedAddress;
+    let values = delivery;
+    const pendingCustomerId = pendingDefaultRef.current;
+    if (pendingCustomerId) {
+      const address = await fetchDefaultDeliveryAddress(
+        queryClient,
+        pendingCustomerId,
+      );
+      saved = address ? { id: address.id, name: address.name } : null;
+      values = address ? deliveryForAddress(address) : EMPTY_DELIVERY;
+      settleDelivery(values, saved);
+    }
+    if (saved) {
+      return { delivery_address_id: saved.id };
+    }
+    return {
+      delivery_address_id: null,
+      delivery_address_line1: values.line1.trim() || null,
+      delivery_address_line2: values.line2.trim() || null,
+      delivery_city: values.city.trim() || null,
+      delivery_county: values.county.trim() || null,
+      delivery_postcode: values.postcode.trim() || null,
+      delivery_country_code: values.country.trim() || null,
+    };
+  };
+
+  const headerPayload = async (mode: "strict" | "planned") => ({
     customer_id: customerId || null,
     warehouse_id: warehouseId || null,
     order_date: orderDate || null,
@@ -861,12 +953,7 @@ export function SalesOrderFormPage({
     payment_term_id: paymentTermId || null,
     price_list_id: priceListId || null,
     reference: reference.trim() || null,
-    delivery_address_line1: delivery.line1.trim() || null,
-    delivery_address_line2: delivery.line2.trim() || null,
-    delivery_city: delivery.city.trim() || null,
-    delivery_county: delivery.county.trim() || null,
-    delivery_postcode: delivery.postcode.trim() || null,
-    delivery_country_code: delivery.country.trim() || null,
+    ...(await deliveryPayload()),
     lines: buildLinePayloads(mode),
     charges: buildChargePayloads(),
   });
@@ -877,7 +964,7 @@ export function SalesOrderFormPage({
       const mode = intendedStatus === 10 ? "planned" : "strict";
       const result = await createSalesOrderAndInvalidate(queryClient, {
         initial_status: intendedStatus,
-        ...headerPayload(mode),
+        ...(await headerPayload(mode)),
       });
       applyResult(result);
       return result.data;
@@ -889,7 +976,7 @@ export function SalesOrderFormPage({
     const patched = await updateSalesOrderAndInvalidate(
       queryClient,
       detail.id,
-      headerPayload(mode),
+      await headerPayload(mode),
       currentEtag(),
     );
     applyResult(patched);
@@ -982,7 +1069,7 @@ export function SalesOrderFormPage({
         const patched = await updateSalesOrderAndInvalidate(
           queryClient,
           detail.id,
-          headerPayload("planned"),
+          await headerPayload("planned"),
           currentEtag(),
         );
         applyResult(patched);
@@ -1004,13 +1091,15 @@ export function SalesOrderFormPage({
     setBusyAction("PLAN");
     try {
       if (isDirty) {
+        // Built first: the draft is complete before the order changes status.
+        const payload = await headerPayload("planned");
         const planned = await planSalesOrderAndInvalidate(queryClient, detail.id);
         applyResult(planned, { resetDraft: false });
         const patchedEtag = planned.etag ?? `"${planned.data.version}"`;
         const patched = await updateSalesOrderAndInvalidate(
           queryClient,
           detail.id,
-          headerPayload("planned"),
+          payload,
           patchedEtag,
         );
         applyResult(patched);
@@ -1152,8 +1241,44 @@ export function SalesOrderFormPage({
   };
 
   const updateDelivery = (patch: Partial<DeliveryDraft>) => {
-    setDelivery((current) => ({ ...current, ...patch }));
+    // Typing makes it a one-off address for this order only (CDA-04).
+    settleDelivery({ ...delivery, ...patch }, null);
     setIsDirty(true);
+  };
+
+  const handleDeliveryAddressSelect = (address: CustomerDeliveryAddressOut) => {
+    settleDelivery(deliveryForAddress(address), {
+      id: address.id,
+      name: address.name,
+    });
+    setIsDirty(true);
+  };
+
+  const loadDefaultAddress = async (forCustomerId: string) => {
+    settleDelivery(EMPTY_DELIVERY, null);
+    pendingDefaultRef.current = forCustomerId;
+    setDefaultPending(true);
+    try {
+      const address = await fetchDefaultDeliveryAddress(
+        queryClient,
+        forCustomerId,
+      );
+      if (pendingDefaultRef.current !== forCustomerId) return;
+      settleDelivery(
+        address ? deliveryForAddress(address) : EMPTY_DELIVERY,
+        address ? { id: address.id, name: address.name } : null,
+      );
+    } catch (error) {
+      // Still pending: saving tries again, so a one-off is never sent instead.
+      if (pendingDefaultRef.current !== forCustomerId) return;
+      setDefaultPending(false);
+      setDeliveryError(
+        apiErrorMessage(
+          error,
+          "The default delivery address could not be loaded. Pick or type one, or save to try again.",
+        ),
+      );
+    }
   };
 
   const prefillDimensions = useCallback(
@@ -1242,16 +1367,7 @@ export function SalesOrderFormPage({
     if (customer && !termsTouchedRef.current) {
       setPaymentTermId(customer.payment_term_id ?? "");
     }
-    if (customer) {
-      setDelivery({
-        line1: customer.address_line1 ?? "",
-        line2: customer.address_line2 ?? "",
-        city: customer.city ?? "",
-        county: customer.county ?? "",
-        postcode: customer.postcode ?? "",
-        country: customer.country_code ?? "",
-      });
-    }
+    void loadDefaultAddress(customerIdToUse);
     for (const line of lines) {
       if (line.productId && !line.id) {
         const product = productById.get(line.productId);
@@ -1381,6 +1497,12 @@ export function SalesOrderFormPage({
       : customerId && customersQuery.isPending
         ? "Loading…"
         : "";
+  const deliveryAddressDisplay = defaultPending
+    ? "Loading…"
+    : (savedAddress?.name ??
+      (Object.values(delivery).some((value) => value.trim())
+        ? "One-off address"
+        : ""));
   const priceListDisplay = priceListId
     ? (priceListById.get(priceListId)?.name ?? "")
     : "";
@@ -1590,6 +1712,7 @@ export function SalesOrderFormPage({
                   editable
                     ? () => {
                         setCustomerId("");
+                        settleDelivery(EMPTY_DELIVERY, null);
                         setIsDirty(true);
                       }
                     : undefined
@@ -1741,11 +1864,25 @@ export function SalesOrderFormPage({
             </div>
             <div className="panel-body">
               <p className="cell-sub" data-testid="so-delivery-note">
-                Delivery address defaults from the customer postal address and
-                can be edited per order.
+                The customer’s default delivery address is filled in. Pick
+                another saved address, or type over it for this order only.
               </p>
             </div>
             <div className="form-grid">
+              <LookupField
+                id="so-delivery-address"
+                label="Delivery address"
+                className="field--full"
+                value={deliveryAddressDisplay}
+                placeholder={
+                  customerId ? "Select a saved address" : "Select a customer first"
+                }
+                disabled={!editable || !customerId}
+                error={deliveryError ?? undefined}
+                onBrowse={() => setDeliveryPickerOpen(true)}
+                browseLabel="Browse delivery addresses"
+                testId="so-delivery-address"
+              />
               <Field label="Delivery line 1" htmlFor="so-delivery-line1">
                 <Input
                   id="so-delivery-line1"
@@ -2437,6 +2574,18 @@ export function SalesOrderFormPage({
             </PanelBody>
           </Panel>
 
+          {detail && detail.customer_id ? (
+            <BillingAddressPanel
+              order={detail}
+              customer={
+                liveCustomer?.id === detail.customer_id ? liveCustomer : null
+              }
+              canEdit={canEdit}
+              // Unsaved edits stay: only the address and version change.
+              onUpdated={(result) => applyResult(result, { resetDraft: false })}
+            />
+          ) : null}
+
           {detail && detail.status >= 30 && detail.status !== 99 ? (
             <Panel aria-labelledby="so-credit-title">
               <PanelHead title="Credit outcome" id="so-credit-title" meta="At ACK" />
@@ -2562,6 +2711,14 @@ export function SalesOrderFormPage({
         emptyMessage="No active customers"
         onSelect={(row) => handleCustomerSelect(row.id)}
         onClose={() => setCustomerPickerOpen(false)}
+      />
+
+      <DeliveryAddressPicker
+        open={deliveryPickerOpen}
+        customerId={customerId}
+        selectedId={savedAddress?.id ?? null}
+        onSelect={handleDeliveryAddressSelect}
+        onClose={() => setDeliveryPickerOpen(false)}
       />
 
       <EntityPicker

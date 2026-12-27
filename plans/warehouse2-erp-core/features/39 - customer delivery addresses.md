@@ -1,7 +1,7 @@
 # Feature 39 — Customer Billing and Delivery Addresses
 
-**Status:** ACCEPTED by the maintainer 2026-12-26 (PR 9). Slices 1 and 2 (server)
-built; the screens (slices 3 and 4) are not started.
+**Status:** Built. ACCEPTED by the maintainer 2026-12-26 (PR 9). Slices 1 and 2
+(server) merged in PRs 21 and 37; slices 3 and 4 (screens) are one pull request.
 
 **Release:** v1, confirmed by the maintainer 2026-12-27 (issue 33).
 
@@ -127,33 +127,32 @@ saved for the next order.
 3. Customer form.
 4. Sales-order form: address picker and Update billing address.
 
-Slices 3 and 4 wait until feature 38 stage 1 has finished with the customer and
-sales-order screens, so the same screens are never changed by both at once.
-Release slices 3 and 4 together: today's sales-order form fills in the billing
-address itself, so it would ignore a different default.
+Slices 3 and 4 are released together: the earlier sales-order form filled in the
+billing address itself, so it would have ignored a different default.
 
-The generated client (`frontend/openapi.json`) is refreshed with slice 3, the
-first to use it.
+The address picker searches on the server, so `GET
+/customers/{id}/delivery-addresses` also takes `search` (code, name, town or
+postcode).
 
 ## Acceptance Criteria
 
-- [ ] The customer screen shows one billing address and a list of delivery
+- [x] The customer screen shows one billing address and a list of delivery
   addresses with one default.
-- [ ] Ticking Same as billing fills in the billing values, and they follow later
+- [x] Ticking Same as billing fills in the billing values, and they follow later
   changes to the billing address.
-- [ ] A customer cannot have two defaults, no default or an inactive default.
-- [ ] A new order takes the default address, and the picker offers only that
+- [x] A customer cannot have two defaults, no default or an inactive default.
+- [x] A new order takes the default address, and the picker offers only that
   customer's active addresses.
-- [ ] A one-off address can still be typed and is not saved to the customer.
-- [ ] Invoices, credit notes and statements show the billing address whichever
+- [x] A one-off address can still be typed and is not saved to the customer.
+- [x] Invoices, credit notes and statements show the billing address whichever
   delivery address is used.
-- [ ] Editing or deactivating an address changes no existing order or shipment.
-- [ ] An order's billing address can be updated until it is fully invoiced, and
+- [x] Editing or deactivating an address changes no existing order or shipment.
+- [x] An order's billing address can be updated until it is fully invoiced, and
   issued invoices do not change.
-- [ ] After the migration, new orders for existing customers default to the same
+- [x] After the migration, new orders for existing customers default to the same
   address as before.
-- [ ] Address changes are permission-checked and audited.
-- [ ] UI matches `DESIGN.md`; backend and frontend quality gates pass, including
+- [x] Address changes are permission-checked and audited.
+- [x] UI matches `DESIGN.md`; backend and frontend quality gates pass, including
   the migration round trip.
 
 ## Out of scope
