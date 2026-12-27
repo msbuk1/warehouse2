@@ -121,6 +121,13 @@ class PurchaseOrder(Base, DocumentMixin, TimestampMixin):
     grand_total: Mapped[Decimal] = mapped_column(
         Money, nullable=False, default=ZERO, server_default=text("0")
     )
+    # Base-currency twin totals (32B D-B6): frozen on the header, converted
+    # from the document-currency total at the header rate (rule A).
+    line_net_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False)
+    line_vat_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False)
+    charge_net_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False)
+    charge_vat_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False)
+    grand_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False)
     created_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
         PgUUID(as_uuid=True),
         ForeignKey("app_user.id", ondelete="SET NULL"),

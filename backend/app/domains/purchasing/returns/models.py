@@ -40,6 +40,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import UUID as PgUUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app.domains.platform.models import DocumentRateMixin, document_rate_checks
 from app.domains.platform.money import ZERO, Money
 from app.domains.platform.quantity import Quantity
 from app.models.base import Base, TimestampMixin
@@ -56,7 +57,7 @@ STATUS_LABELS: dict[str, str] = {
 }
 
 
-class PurchaseReturn(Base, TimestampMixin):
+class PurchaseReturn(Base, DocumentRateMixin, TimestampMixin):
     """One posted purchase return against a received/invoiced PO (P2P-23)."""
 
     __tablename__ = "purchase_return"
@@ -129,6 +130,14 @@ class PurchaseReturn(Base, TimestampMixin):
     ppv_total: Mapped[Decimal] = mapped_column(
         Money, nullable=False, default=ZERO, server_default=text("0")
     )
+    # Base-currency twin totals (32B D-B6/D-B7): net, VAT and grand total
+    # follow rule A at the return's header rate; inventory and PPV are
+    # stock-valued and keep the receipt rate (rule B, never restated).
+    net_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False)
+    vat_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False)
+    grand_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False)
+    inventory_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False)
+    ppv_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False)
     stock_document_id: Mapped[uuid.UUID | None] = mapped_column(
         PgUUID(as_uuid=True),
         ForeignKey("stock_document.id", ondelete="RESTRICT"),
@@ -172,6 +181,7 @@ class PurchaseReturn(Base, TimestampMixin):
         CheckConstraint(f"status IN ({_return_status_sql})", name="status_allowed"),
         CheckConstraint("version >= 1", name="version_positive"),
         CheckConstraint("currency_code ~ '^[A-Z]{3}$'", name="currency_code_format"),
+        *document_rate_checks(),
         CheckConstraint(
             "reference IS NULL OR length(btrim(reference)) BETWEEN 1 AND 100",
             name="reference_present",
@@ -330,7 +340,7 @@ class PurchaseReturnLine(Base, TimestampMixin):
     )
 
 
-class DebitNote(Base, TimestampMixin):
+class DebitNote(Base, DocumentRateMixin, TimestampMixin):
     """The AP/VAT reduction issued with a purchase return (R2R-26)."""
 
     __tablename__ = "debit_note"
@@ -388,6 +398,14 @@ class DebitNote(Base, TimestampMixin):
     ppv_total: Mapped[Decimal] = mapped_column(
         Money, nullable=False, default=ZERO, server_default=text("0")
     )
+    # Base-currency twin totals (32B D-B6/D-B7): net, VAT and grand total
+    # follow rule A at the return's header rate; inventory and PPV are
+    # stock-valued and keep the receipt rate (rule B, never restated).
+    net_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False)
+    vat_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False)
+    grand_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False)
+    inventory_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False)
+    ppv_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False)
     journal_entry_id: Mapped[uuid.UUID | None] = mapped_column(
         PgUUID(as_uuid=True),
         ForeignKey("journal_entry.id", ondelete="RESTRICT"),
@@ -421,6 +439,7 @@ class DebitNote(Base, TimestampMixin):
         CheckConstraint(f"status IN ({_debit_note_status_sql})", name="status_allowed"),
         CheckConstraint("version >= 1", name="version_positive"),
         CheckConstraint("currency_code ~ '^[A-Z]{3}$'", name="currency_code_format"),
+        *document_rate_checks(),
         CheckConstraint("net_total >= 0", name="net_total_non_negative"),
         CheckConstraint("vat_total >= 0", name="vat_total_non_negative"),
         CheckConstraint("grand_total >= 0", name="grand_total_non_negative"),

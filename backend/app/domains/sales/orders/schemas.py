@@ -74,6 +74,14 @@ class SalesOrderCreateRequest(_DeliveryFields):
     reference: str | None = Field(default=None, max_length=100)
     lines: list[SalesOrderLineRequest] = Field(default_factory=list)
     charges: list[SalesOrderChargeRequest] = Field(default_factory=list)
+    # Feature 32 slice 2 (FX-04): the document currency and, optionally, an
+    # explicit rate. Omitted means "resolve from the feed for the order
+    # date"; an explicit rate needs rate_source MANUAL or FORWARD and the
+    # accounting:currency:edit scope (32B section 5.2).
+    currency_code: str | None = Field(default=None, min_length=3, max_length=3)
+    exchange_rate: Decimal | None = Field(default=None, gt=0, decimal_places=12)
+    rate_source: Literal["MANUAL", "FORWARD"] | None = None
+    forward_contract_ref: str | None = Field(default=None, max_length=50)
 
 
 class SalesOrderUpdateRequest(_DeliveryFields):
@@ -88,6 +96,11 @@ class SalesOrderUpdateRequest(_DeliveryFields):
     reference: str | None = Field(default=None, max_length=100)
     lines: list[SalesOrderLineRequest] | None = None
     charges: list[SalesOrderChargeRequest] | None = None
+    # Omitted = unchanged (32B D-B5: these lock once acknowledged).
+    currency_code: str | None = Field(default=None, min_length=3, max_length=3)
+    exchange_rate: Decimal | None = Field(default=None, gt=0, decimal_places=12)
+    rate_source: Literal["MANUAL", "FORWARD"] | None = None
+    forward_contract_ref: str | None = Field(default=None, max_length=50)
 
 
 class SalesOrderReasonRequest(_StrictModel):
@@ -230,6 +243,21 @@ class SalesOrderOut(BaseModel):
     charge_net_total: Decimal
     charge_vat_total: Decimal
     grand_total: Decimal
+    # Feature 32 slice 2 (FX-02/FX-04): the snapshotted rate and its source
+    # (NULL/NULL means base currency), the base-currency twin totals frozen
+    # on the header, and the base currency itself.
+    exchange_rate: Decimal | None = None
+    rate_source: str | None = None
+    forward_contract_ref: str | None = None
+    line_net_total_base: Decimal
+    line_vat_total_base: Decimal
+    charge_net_total_base: Decimal
+    charge_vat_total_base: Decimal
+    grand_total_base: Decimal
+    base_currency_code: str
+    # FX-10 / 32B D-P4: an advisory warning, never a conversion.
+    currency_mismatch: bool = False
+    price_list_currency_code: str | None = None
     acknowledged_by: str | None
     acknowledged_at: datetime | None
     credit_exposure_at_acknowledgement: Decimal | None

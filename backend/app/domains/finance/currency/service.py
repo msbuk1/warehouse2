@@ -18,7 +18,6 @@ from sqlalchemy.orm import Session
 from app.core.errors import ConflictError, NotFoundError, UnprocessableError
 from app.domains.finance.currency.iso4217 import ISO_4217_CURRENCIES
 from app.domains.finance.currency.models import (
-    RATE_SCALE,
     CompanyCurrencySetting,
     Currency,
     ExchangeRate,
@@ -26,6 +25,7 @@ from app.domains.finance.currency.models import (
 from app.domains.finance.ledger.models import JournalEntry
 from app.domains.platform.audit import AuditService
 from app.domains.platform.listing import parse_bool, parse_filter_terms, parse_sort
+from app.domains.platform.money import RATE_SCALE
 
 _CURRENCY_SORT_COLUMNS: dict[str, Any] = {
     "code": Currency.code,

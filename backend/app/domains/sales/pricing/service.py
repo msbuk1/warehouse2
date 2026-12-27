@@ -24,20 +24,35 @@ import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
-from decimal import Decimal
+from decimal import ROUND_DOWN, Decimal
 from typing import Any, Protocol
 
 from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.core.errors import ConflictError, NotFoundError, UnprocessableError
+from app.core.config import get_settings
+from app.core.errors import (
+    ConflictError,
+    MultiCurrencyDisabledError,
+    NotFoundError,
+    UnprocessableError,
+)
 from app.domains.catalog.models import Product, ProductCategory, ProductType
+from app.domains.finance.currency.conversion import DocumentCurrencyService
 from app.domains.finance.ledger.determination import UNSET, _Unset
 from app.domains.partners.models import Customer, CustomerGroup
 from app.domains.platform.audit import AuditService
 from app.domains.platform.listing import parse_bool, parse_filter_terms, parse_sort, parse_uuid
-from app.domains.platform.money import MoneyError, as_decimal, line_net, to_money
+from app.domains.platform.money import (
+    RATE_SCALE,
+    MoneyError,
+    as_decimal,
+    line_net,
+    minor_unit_quantum,
+    round_line_money,
+    to_money,
+)
 from app.domains.platform.quantity import QUANTITY_QUANTUM
 from app.domains.sales.pricing.models import (
     DISCOUNT_SCOPE_TYPES,
@@ -91,6 +106,11 @@ class PricingResolution:
     matched_min_qty: Decimal | None
     price_list_id: uuid.UUID | None
     price_list_name: str | None
+    # Feature 32 slice 3 (32B section 7): the resolved list's currency and
+    # whether its stored prices are gross, so the caller can warn on a
+    # mismatch (D-P4) and derive net/VAT (D-P3) without a second lookup.
+    price_list_currency_code: str | None = None
+    prices_include_tax: bool = False
 
 
 @dataclass(frozen=True)
@@ -99,6 +119,8 @@ class _ProductPrice:
     matched_min_qty: Decimal
     price_list_id: uuid.UUID
     price_list_name: str
+    currency_code: str | None = None
+    prices_include_tax: bool = False
 
 
 @dataclass
@@ -376,6 +398,128 @@ _DISCOUNT_SORT_COLUMNS: dict[str, Any] = {
 }
 
 
+def _currency_code(value: str | None) -> str:
+    """Normalise and validate an ISO 4217 code (32B section 4.3)."""
+    code = (value or "").strip().upper()
+    if len(code) != 3 or not code.isalpha():
+        raise UnprocessableError(
+            "currency_code must be a three-letter ISO 4217 code.",
+            details={"field": "currency_code"},
+        )
+    return code
+
+
+def _require_pricing_currency_allowed(
+    session: Session, *, currency_code: str, prices_include_tax: bool
+) -> None:
+    """Flag-off choke point for price-list saves (32B section 15).
+
+    While ``multi_currency_enabled`` is off — the default until slice 6
+    revaluation passes — a non-base currency or a tax-inclusive price list
+    is refused with 422 ``multi_currency_disabled`` before anything is
+    written and before any ``exchange_rate`` row is read. With the flag on,
+    32A activation decides which currencies may be used.
+    """
+    currency_service = DocumentCurrencyService(session)
+    if get_settings().multi_currency_enabled:
+        if currency_code != currency_service.base_currency_code():
+            currency_service.ensure_active(currency_code)
+        return
+    base = currency_service.base_currency_code()
+    if currency_code != base or prices_include_tax:
+        raise MultiCurrencyDisabledError(
+            details={
+                "currency_code": currency_code,
+                "base_currency_code": base,
+                "prices_include_tax": prices_include_tax,
+            }
+        )
+
+
+def _price_point_tail(value: str | None, minor_units: int) -> Decimal | None:
+    """Parse the optional retail ladder tail (feature 32, answer 1).
+
+    ``price_point_rounding`` is the price point every repriced shelf price
+    snaps to within its major unit — ``0.99``, ``0.49``, ``0`` for whole
+    units. It is an RRP-lists-only option: the caller supplies it, and
+    :meth:`PriceListService.reprice` refuses it on a list that is not
+    tax-inclusive, because a trade list rounds to minor units.
+    """
+    if value is None or not str(value).strip():
+        return None
+    raw = str(value).strip()
+    try:
+        tail = as_decimal(raw)
+    except MoneyError as exc:
+        raise UnprocessableError(
+            "price_point_rounding must be a decimal tail such as 0.99.",
+            details={"field": "price_point_rounding"},
+        ) from exc
+    if tail < ZERO or tail >= ONE:
+        raise UnprocessableError(
+            "price_point_rounding must be at least 0 and less than 1.",
+            details={"field": "price_point_rounding", "value": raw},
+        )
+    quantum = minor_unit_quantum(minor_units)
+    if tail.quantize(quantum) != tail:
+        raise UnprocessableError(
+            f"price_point_rounding {raw} does not fit a currency with {minor_units} minor units.",
+            details={"field": "price_point_rounding", "value": raw},
+        )
+    return tail
+
+
+def _apply_price_point(price: Decimal, tail: Decimal, minor_units: int) -> Decimal:
+    """Snap ``price`` to its nearest retail price point (32B answer 1).
+
+    The two candidates are the price points immediately below and above the
+    computed price (``floor(price) + tail`` and one major unit higher); the
+    nearer wins, ties going up, and the result is quantised to the
+    currency's minor units. A zero price stays zero.
+    """
+    if price <= ZERO:
+        return round_line_money(ZERO, minor_units)
+    whole = price.to_integral_value(rounding=ROUND_DOWN)
+    below = whole + tail
+    above = below + ONE
+    candidate = below if (price - below) <= (above - price) else above
+    return round_line_money(candidate, minor_units)
+
+
+def _reprice_rate(value: Decimal | int | str) -> Decimal:
+    """Validate an explicitly supplied reprice rate (FX-02 precision)."""
+    try:
+        rate = as_decimal(value)
+    except MoneyError as exc:
+        raise UnprocessableError(
+            "rate must be a positive decimal.", details={"field": "rate"}
+        ) from exc
+    if not rate.is_finite() or rate <= ZERO:
+        raise UnprocessableError("rate must be greater than zero.", details={"field": "rate"})
+    exponent = rate.as_tuple().exponent
+    if not isinstance(exponent, int) or -exponent > RATE_SCALE:
+        raise UnprocessableError(
+            f"rate may have at most {RATE_SCALE} decimal places.",
+            details={"field": "rate"},
+        )
+    return rate
+
+
+def _reprice_value(
+    base_price: Decimal, rate: Decimal, minor_units: int, tail: Decimal | None
+) -> Decimal:
+    """Base price -> target-currency price (D-P5, FX-02).
+
+    Rates are units of FC per GBP, so base -> document currency MULTIPLIES.
+    Rounding is to the target currency's minor units (D-B9), unless the
+    retail ladder was supplied, in which case the price point wins.
+    """
+    raw = base_price * rate
+    if tail is None:
+        return round_line_money(raw, minor_units)
+    return _apply_price_point(raw, tail, minor_units)
+
+
 class PriceListService:
     """General price lists and customer price structures (O2C-07..10)."""
 
@@ -468,9 +612,16 @@ class PriceListService:
         name: str | None = None,
         customer_id: uuid.UUID | None = None,
         is_active: bool = True,
+        currency_code: str = "GBP",
+        prices_include_tax: bool = False,
         ranges: Sequence[PriceListRangeSpec] = (),
         request_id: str | None = None,
     ) -> PriceList:
+        code = _currency_code(currency_code)
+        # Section 15 choke point: refused before any row is written.
+        _require_pricing_currency_allowed(
+            self._session, currency_code=code, prices_include_tax=prices_include_tax
+        )
         clean_ranges = _validate_ranges(self._session, ranges)
         if customer_id is not None:
             customer = _require_customer(self._session, customer_id)
@@ -497,6 +648,8 @@ class PriceListService:
             name=clean_name,
             customer_id=customer_id,
             is_active=is_active,
+            currency_code=code,
+            prices_include_tax=prices_include_tax,
             ranges=[_build_range(clean) for clean in clean_ranges],
             created_by=actor,
             updated_by=actor,
@@ -525,11 +678,25 @@ class PriceListService:
         price_list_id: uuid.UUID,
         name: str | None = None,
         is_active: bool | None = None,
+        currency_code: str | None = None,
+        prices_include_tax: bool | None = None,
         ranges: Sequence[PriceListRangeSpec] | None = None,
         request_id: str | None = None,
     ) -> PriceList:
         price_list = self.get(price_list_id)
         before = self._snapshot(price_list)
+        new_code = _currency_code(currency_code) if currency_code is not None else None
+        new_include_tax = prices_include_tax
+        if new_code is not None or new_include_tax is not None:
+            # Section 15 choke point, evaluated against the values that would
+            # actually be stored (a partial PATCH keeps the omitted field).
+            _require_pricing_currency_allowed(
+                self._session,
+                currency_code=new_code or price_list.currency_code,
+                prices_include_tax=(
+                    price_list.prices_include_tax if new_include_tax is None else new_include_tax
+                ),
+            )
         if name is not None:
             if price_list.customer_id is not None:
                 customer = price_list.customer or _require_customer(
@@ -551,6 +718,13 @@ class PriceListService:
             price_list.name = clean_name
         if is_active is not None:
             price_list.is_active = is_active
+        currency_changed = False
+        if new_code is not None and new_code != price_list.currency_code:
+            price_list.currency_code = new_code
+            currency_changed = True
+        if new_include_tax is not None and new_include_tax != price_list.prices_include_tax:
+            price_list.prices_include_tax = new_include_tax
+            currency_changed = True
         if ranges is not None:
             clean_ranges = _validate_ranges(self._session, ranges)
             for old in list(price_list.ranges):
@@ -576,8 +750,201 @@ class PriceListService:
             after=self._snapshot(price_list),
             request_id=request_id,
         )
+        if currency_changed:
+            # 32B section 10: a currency or tax-inclusive change gets its own
+            # audit action with just those two fields either side.
+            after_fields = {
+                "currency_code": price_list.currency_code,
+                "prices_include_tax": price_list.prices_include_tax,
+            }
+            self._audit.record(
+                actor=actor,
+                action="sales.price_list_currency_changed",
+                entity_type="price_list",
+                entity_id=str(price_list.id),
+                before={
+                    "currency_code": before["currency_code"],
+                    "prices_include_tax": before["prices_include_tax"],
+                },
+                after=after_fields,
+                request_id=request_id,
+            )
         self._session.flush()
         return price_list
+
+    def _base_price_index(
+        self, source: PriceList
+    ) -> tuple[dict[uuid.UUID, Decimal], dict[tuple[uuid.UUID, Decimal], Decimal]]:
+        """Index the base list's product and break prices (32B section 8.3).
+
+        A product can sit in several ranges; the range with the latest
+        ``valid_from`` wins (the same ordering ``_range_product_price``
+        uses), so the index is deterministic.
+        """
+        product_rows = self._session.execute(
+            select(PriceListProduct)
+            .join(PriceListRange, PriceListRange.id == PriceListProduct.range_id)
+            .where(PriceListRange.price_list_id == source.id)
+            .order_by(PriceListRange.valid_from.desc().nulls_last(), PriceListProduct.id)
+        ).scalars()
+        products: dict[uuid.UUID, Decimal] = {}
+        for row in product_rows:
+            products.setdefault(row.product_id, row.unit_price)
+        break_rows = self._session.execute(
+            select(PriceListBreak, PriceListProduct.product_id)
+            .join(PriceListProduct, PriceListProduct.id == PriceListBreak.price_list_product_id)
+            .join(PriceListRange, PriceListRange.id == PriceListProduct.range_id)
+            .where(PriceListRange.price_list_id == source.id)
+            .order_by(
+                PriceListRange.valid_from.desc().nulls_last(),
+                PriceListProduct.id,
+                PriceListBreak.min_qty,
+            )
+        ).all()
+        breaks: dict[tuple[uuid.UUID, Decimal], Decimal] = {}
+        for break_row, product_id in break_rows:
+            breaks.setdefault((product_id, break_row.min_qty), break_row.unit_price)
+        return products, breaks
+
+    def reprice(
+        self,
+        *,
+        actor: str,
+        price_list_id: uuid.UUID,
+        rate: Decimal | int | str | None = None,
+        rate_date: date | None = None,
+        dry_run: bool = False,
+        price_point_rounding: str | None = None,
+        request_id: str | None = None,
+    ) -> dict[str, Any]:
+        """Reprice one list from the base-currency list of the same scope.
+
+        32B section 8 (D-P5, Matt's answers 1/4/6). The source list is the
+        one denominated in the base currency with the same scope (same
+        ``customer_id``, or general when general); ``new_price = base_price
+        x rate`` because rates are units of FC per GBP, rounded to the
+        target currency's minor units. A product or break with no base
+        counterpart is skipped with a reason, never zeroed. ``dry_run``
+        reports the same numbers and writes nothing — it does not even
+        mutate the loaded rows.
+
+        The feature flag is checked first (section 15): reprice is refused
+        with 422 ``multi_currency_disabled`` before any rate row is read.
+        """
+        target = self.get(price_list_id)
+        if not get_settings().multi_currency_enabled:
+            raise MultiCurrencyDisabledError(
+                details={
+                    "price_list_id": str(target.id),
+                    "currency_code": target.currency_code,
+                }
+            )
+        currency_service = DocumentCurrencyService(self._session)
+        minor_units = currency_service.minor_units_for(target.currency_code)
+        tail = _price_point_tail(price_point_rounding, minor_units)
+        if tail is not None and not target.prices_include_tax:
+            raise UnprocessableError(
+                "price_point_rounding applies only to a tax-inclusive (RRP) price "
+                "list; a trade list rounds to the currency's minor units.",
+                details={"field": "price_point_rounding"},
+            )
+        if rate is None:
+            resolved = currency_service.resolve(
+                currency_code=target.currency_code,
+                document_date=rate_date or date.today(),
+            )
+            effective_rate = resolved.rate
+            rate_source = resolved.source or "FEED"
+        else:
+            effective_rate = _reprice_rate(rate)
+            rate_source = "MANUAL"
+        base_code = currency_service.base_currency_code()
+        scope_clause = (
+            PriceList.customer_id == target.customer_id
+            if target.customer_id is not None
+            else PriceList.customer_id.is_(None)
+        )
+        source_list = self._session.execute(
+            select(PriceList)
+            .where(
+                PriceList.currency_code == base_code,
+                PriceList.id != target.id,
+                scope_clause,
+            )
+            .order_by(PriceList.created_at.asc(), PriceList.id.asc())
+            .limit(1)
+        ).scalar_one_or_none()
+        if source_list is None:
+            raise UnprocessableError(
+                "No base-currency price list exists for this scope.",
+                details={"field": "price_list_id", "reason": "no_base_price_list"},
+            )
+        products, breaks = self._base_price_index(source_list)
+        pending: list[tuple[Any, Decimal]] = []
+        skipped: list[dict[str, Any]] = []
+        seen: set[tuple[uuid.UUID, str]] = set()
+
+        def skip(product_id: uuid.UUID, reason: str) -> None:
+            if (product_id, reason) in seen:
+                return
+            seen.add((product_id, reason))
+            skipped.append({"product_id": product_id, "reason": reason})
+
+        for price_range in target.ranges:
+            for row in price_range.products:
+                base_price = products.get(row.product_id)
+                if base_price is None:
+                    skip(row.product_id, "no_base_price")
+                else:
+                    pending.append(
+                        (row, _reprice_value(base_price, effective_rate, minor_units, tail))
+                    )
+                for break_row in row.breaks:
+                    base_break = breaks.get((row.product_id, break_row.min_qty))
+                    if base_break is None:
+                        skip(row.product_id, "no_base_price_break")
+                        continue
+                    pending.append(
+                        (
+                            break_row,
+                            _reprice_value(base_break, effective_rate, minor_units, tail),
+                        )
+                    )
+        if dry_run:
+            return {
+                "updated": len(pending),
+                "skipped": skipped,
+                "rate": effective_rate,
+                "rate_source": rate_source,
+                "dry_run": True,
+            }
+        for target_row, value in pending:
+            target_row.unit_price = value
+        target.version += 1
+        target.updated_by = actor
+        self._audit.record(
+            actor=actor,
+            action="sales.price_list_repriced",
+            entity_type="price_list",
+            entity_id=str(target.id),
+            after={
+                "rate": str(effective_rate),
+                "rate_source": rate_source,
+                "updated": len(pending),
+                "skipped": len(skipped),
+                "price_point_rounding": price_point_rounding,
+                "source_price_list_id": str(source_list.id),
+            },
+            request_id=request_id,
+        )
+        self._session.flush()
+        return {
+            "updated": len(pending),
+            "skipped": skipped,
+            "rate": effective_rate,
+            "rate_source": rate_source,
+            "dry_run": False,
+        }
 
     def deactivate(
         self, *, actor: str, price_list_id: uuid.UUID, request_id: str | None = None
@@ -605,6 +972,8 @@ class PriceListService:
             "name": price_list.name,
             "customer_id": price_list.customer_id,
             "is_active": price_list.is_active,
+            "currency_code": price_list.currency_code,
+            "prices_include_tax": price_list.prices_include_tax,
             "version": price_list.version,
             "ranges": [_range_snapshot(price_range) for price_range in price_list.ranges],
         }
@@ -1005,6 +1374,8 @@ class PricingService:
         matched_min_qty: Decimal | None = None
         price_list_id: uuid.UUID | None = None
         price_list_name: str | None = None
+        price_list_currency_code: str | None = None
+        prices_include_tax = False
         if line_override_price is not None:
             unit_price = _price(line_override_price, field="line_override_price")
             source = "LINE_OVERRIDE"
@@ -1043,6 +1414,8 @@ class PricingService:
                 matched_min_qty = found.matched_min_qty
                 price_list_id = found.price_list_id
                 price_list_name = found.price_list_name
+                price_list_currency_code = found.currency_code
+                prices_include_tax = found.prices_include_tax
         discount = (
             override_discount
             if override_discount is not None
@@ -1060,6 +1433,8 @@ class PricingService:
             matched_min_qty=matched_min_qty,
             price_list_id=price_list_id,
             price_list_name=price_list_name,
+            price_list_currency_code=price_list_currency_code,
+            prices_include_tax=prices_include_tax,
         )
 
     def reprice_lines(
@@ -1216,6 +1591,8 @@ class PricingService:
             matched_min_qty=matched_min_qty,
             price_list_id=price_list.id,
             price_list_name=price_list.name,
+            currency_code=price_list.currency_code,
+            prices_include_tax=price_list.prices_include_tax,
         )
 
     def _list_price(
@@ -1236,6 +1613,8 @@ class PricingService:
             matched_min_qty=matched_min_qty,
             price_list_id=price_list.id,
             price_list_name=price_list.name,
+            currency_code=price_list.currency_code,
+            prices_include_tax=price_list.prices_include_tax,
         )
 
     def _group_default_price(

@@ -127,6 +127,9 @@ class GoodsReceipt(Base, DocumentMixin, TimestampMixin):
     receipt_net_total: Mapped[Decimal] = mapped_column(
         Money, nullable=False, default=ZERO, server_default=text("0")
     )
+    # Base-currency twin (32B D-B6): the receipt accrues at the receipt-date
+    # rate, so this is rule B territory — converted at that same rate.
+    receipt_net_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False)
 
     lines: Mapped[list[GoodsReceiptLine]] = relationship(
         back_populates="goods_receipt",
