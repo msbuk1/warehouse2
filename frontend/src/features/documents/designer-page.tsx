@@ -2064,7 +2064,9 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
     : [...MARGIN_PRESETS, margin].sort((a, b) => Number(a) - Number(b));
 
   const realPreviewUnsupported =
-    documentType === "sales_order_acknowledgement" || documentType === "package_label";
+    documentType === "sales_order_acknowledgement" ||
+    documentType === "sales_invoice" ||
+    documentType === "package_label";
 
   /** Append a new block of ``type`` to the end of ``section`` (one history
    * entry, one debounced resolve, selection moves to the new block). */

@@ -28,6 +28,8 @@ from app.domains.emailing.models import EmailOutbox
 from app.domains.finance.creditcontrol.models import Statement
 from app.domains.platform.attachments.storage import AttachmentStorage
 from app.domains.platform.models import Job
+from app.tests.creditcontrol.test_reminders import _pdf_text
+from app.tests.documents.test_sales_invoice_pdf import _bank_account, _patch_profile
 from app.tests.emailing.conftest import (
     EMAIL_OUTBOX_URL,
     STATEMENT_PDF_BYTES,
@@ -38,6 +40,7 @@ from app.tests.emailing.conftest import (
     make_statement,
     run_worker,
 )
+from app.tests.finance.test_banking import _make_gl_account
 from app.tests.identity.conftest import create_role, create_user, sign_in
 from app.tests.masterdata_helpers import idempotency_headers
 
@@ -432,6 +435,39 @@ def test_sales_invoice_provider_renders_the_designer_pdf_at_queue_time(
     assert outbox is not None
     assert outbox.status == "SENT"
     assert outbox.attachment_sha256 == body["attachment_sha256"]
+
+
+def test_DOC_40_an_emailed_invoice_prints_only_the_chosen_bank_account(
+    admin_client: TestClient,
+    emailing_session: Session,
+    attachment_storage: AttachmentStorage,
+    app: FastAPI,
+) -> None:
+    configure_email_settings(emailing_session)
+    invoice = make_sales_invoice(admin_client, emailing_session)
+    chosen = _bank_account(emailing_session, app, "Invoice Bank", "1100", "12345678")
+    _make_gl_account(emailing_session, "1015", "Second bank")
+    _bank_account(emailing_session, app, "Payroll Bank", "1015", "87654321")
+    chosen_response = _patch_profile(
+        admin_client, company_name="Example Trading Ltd", invoice_bank_account_id=str(chosen.id)
+    )
+    assert chosen_response.status_code == 200, chosen_response.text
+
+    # A closed account stops the email before anything is queued.
+    chosen.is_active = False
+    emailing_session.commit()
+    refused = _enqueue(admin_client, "SALES_INVOICE", invoice.id)
+    assert refused.status_code == 409, refused.text
+    assert "bank_account_inactive" in refused.text
+    assert _outbox_count(emailing_session) == 0
+
+    chosen.is_active = True
+    emailing_session.commit()
+    queued = _enqueue(admin_client, "SALES_INVOICE", invoice.id)
+    assert queued.status_code == 201, queued.text
+    text = _pdf_text(attachment_storage.read(queued.json()["attachment_sha256"]))
+    assert "12345678" in text
+    assert "87654321" not in text
 
 
 # ---------------------------------------------------------------------------

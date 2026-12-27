@@ -231,6 +231,8 @@ class CompanyProfileUpdateRequest(_StrictModel):
     vat_registration_number: str | None = Field(default=None, max_length=20)
     phone: str | None = Field(default=None, max_length=30)
     email: str | None = Field(default=None, max_length=255)
+    # Changing it needs accounting:bank:reveal: it publishes the full number.
+    invoice_bank_account_id: uuid.UUID | None = None
 
     @field_validator("country_code", mode="before")
     @classmethod
@@ -276,6 +278,7 @@ class CompanyProfileOut(BaseModel):
     vat_registration_number: str
     phone: str
     email: str
+    invoice_bank_account_id: uuid.UUID | None
     logo_id: uuid.UUID | None
     has_logo: bool
     logo: LogoMetaOut | None

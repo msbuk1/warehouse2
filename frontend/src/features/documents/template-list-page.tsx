@@ -64,6 +64,9 @@ function defaultBadge(template: TemplateOut): string {
   return template.supplier_id || template.customer_id ? "[ PARTY DEFAULT ]" : "[ DEFAULT ]";
 }
 
+const isCustomerDocument = (type: DocumentType) =>
+  type === "sales_order_acknowledgement" || type === "sales_invoice";
+
 export function TemplateListPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -145,7 +148,7 @@ export function TemplateListPage() {
         name: newName.trim(),
         supplier_id: newType === "purchase_order" && newPartyId ? newPartyId : null,
         customer_id:
-          newType === "sales_order_acknowledgement" && newPartyId ? newPartyId : null,
+          isCustomerDocument(newType) && newPartyId ? newPartyId : null,
         page_width_mm: page.widthMm,
         page_height_mm: page.heightMm,
         margin_mm: page.marginMm,
@@ -181,7 +184,7 @@ export function TemplateListPage() {
   const partyOptions =
     newType === "purchase_order"
       ? (suppliersQuery.data?.data ?? []).filter((row) => row.is_active)
-      : newType === "sales_order_acknowledgement"
+      : isCustomerDocument(newType)
         ? (customersQuery.data?.data ?? []).filter((row) => row.is_active)
         : [];
 
@@ -386,7 +389,7 @@ export function TemplateListPage() {
                   ))}
                 </Select>
               </Field>
-            ) : newType === "sales_order_acknowledgement" ? (
+            ) : isCustomerDocument(newType) ? (
               <Field
                 label="CUSTOMER ASSIGNMENT"
                 htmlFor="new-template-party"

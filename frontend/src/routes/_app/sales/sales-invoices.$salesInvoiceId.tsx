@@ -12,6 +12,7 @@ function SalesInvoiceDetailRoute() {
   return (
     <InvoiceDetailPage
       salesInvoiceId={salesInvoiceId}
+      canEdit={auth.hasPermission(session, "sales:invoice:edit")}
       canVoid={auth.hasPermission(session, "sales:invoice:void")}
       canCredit={auth.hasPermission(session, "sales:creditnote:issue")}
       canWriteoff={auth.hasPermission(session, "sales:invoice:writeoff")}

@@ -25,6 +25,7 @@ export type Position = "left" | "center" | "right";
 export type DocumentType =
   | "purchase_order"
   | "sales_order_acknowledgement"
+  | "sales_invoice"
   | "putaway_label"
   | "package_label";
 
@@ -259,6 +260,7 @@ export interface CompanyProfileOut {
   vat_registration_number: string;
   phone: string;
   email: string;
+  invoice_bank_account_id: string | null;
   logo_id: string | null;
   has_logo: boolean;
   logo: LogoMetaOut | null;
@@ -280,6 +282,7 @@ export interface CompanyProfileUpdateInput {
   vat_registration_number?: string;
   phone?: string;
   email?: string;
+  invoice_bank_account_id?: string | null;
 }
 
 // -- field catalogue ----------------------------------------------------------
@@ -802,7 +805,7 @@ function fld(field: string, width = 100, extra: Partial<FieldBlock> = {}): Field
 }
 
 export function defaultLinesColumns(documentType: DocumentType): TableColumn[] {
-  if (documentType === "sales_order_acknowledgement") {
+  if (documentType === "sales_order_acknowledgement" || documentType === "sales_invoice") {
     return [
       col("product_sku", 12),
       col("product_description", 28),
@@ -823,12 +826,20 @@ export function defaultLinesColumns(documentType: DocumentType): TableColumn[] {
   ];
 }
 
+const ORDER_TYPES: readonly DocumentType[] = [
+  "purchase_order",
+  "sales_order_acknowledgement",
+  "sales_invoice",
+];
+
 export function seedLayoutFor(documentType: DocumentType): TemplateLayout {
   const layout = emptyLayout();
-  if (documentType === "purchase_order" || documentType === "sales_order_acknowledgement") {
+  if (ORDER_TYPES.includes(documentType)) {
     layout.sections.document_header = [
       fld("document_number", 50, { show_label: false, bold: true, size_pt: 12 }),
-      fld("order_date", 50, { format: "uk_long" }),
+      fld(documentType === "sales_invoice" ? "document_date" : "order_date", 50, {
+        format: "uk_long",
+      }),
     ];
     layout.sections.grid = [
       {

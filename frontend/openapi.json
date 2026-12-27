@@ -35620,6 +35620,18 @@
             "type": "string",
             "title": "Email"
           },
+          "invoice_bank_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invoice Bank Account Id"
+          },
           "logo_id": {
             "anyOf": [
               {
@@ -35682,6 +35694,7 @@
           "vat_registration_number",
           "phone",
           "email",
+          "invoice_bank_account_id",
           "logo_id",
           "has_logo",
           "logo",
@@ -35814,6 +35827,18 @@
               }
             ],
             "title": "Email"
+          },
+          "invoice_bank_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invoice Bank Account Id"
           }
         },
         "additionalProperties": false,

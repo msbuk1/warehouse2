@@ -8055,6 +8055,8 @@ export interface components {
             phone: string;
             /** Email */
             email: string;
+            /** Invoice Bank Account Id */
+            invoice_bank_account_id: string | null;
             /** Logo Id */
             logo_id: string | null;
             /** Has Logo */
@@ -8102,6 +8104,8 @@ export interface components {
             phone?: string | null;
             /** Email */
             email?: string | null;
+            /** Invoice Bank Account Id */
+            invoice_bank_account_id?: string | null;
         };
         /**
          * CreditNoteCreateRequest

@@ -212,6 +212,11 @@ sales-order data with the acknowledgement PDF follow-up.
       purchase-order PDF, uses the customer's template when there is one, is
       refused before acknowledgement and after cancellation, and needs
       `sales:order:view` (tests DOC-26…DOC-29 and DOC-36).
+- [x] A sales invoice PDF prints one company bank account, chosen in the
+      company document profile, or no bank details until one is chosen. The
+      company name prints as the account holder. Choosing it needs
+      `accounting:bank:reveal`, a closed account is refused, and a credit note
+      carries no bank details (tests DOC-40 and DOC-41).
 - [x] Design actions require `documents:design:edit`; a purchase-order
       viewer can read document data and generate PDFs but cannot design;
       without `purchasing:order:view` the PO PDF endpoints return 403.
