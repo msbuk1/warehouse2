@@ -1,7 +1,7 @@
 # Feature 40 — Record Inspector and Field Catalogue
 
-**Status:** REWORKED 2026-12-26 after the maintainer's review (PR 16). Not
-started; no code. Number 40 confirmed.
+**Status:** IN PROGRESS. Spec merged 2026-12-26 (PR 16). Slice 1 of 6, the field
+catalogue, is built; nothing shows on screen yet.
 
 **Maintainer decisions (2026-12-26, pull request 16):**
 
@@ -31,8 +31,7 @@ the Salesforce Inspector Reloaded browser extension.
 The views have a second problem: they are written by hand, so a field added to a
 screen can be missing from its view without anyone noticing.
 
-**Decision record:** an ADR for the field catalogue is written with slice 1 and
-takes the next free number. ADR-0009 stands unchanged: user SQL still reads
+**Decision record:** ADR-0051 (field catalogue and generated views). ADR-0009 stands unchanged: user SQL still reads
 approved reporting views only, through the read-only database role.
 
 **Rules:** QRY-01…QRY-09; X-13, X-14, X-16, X-19, X-23; UI-01 (feature 38)
@@ -74,6 +73,12 @@ approved reporting views only, through the read-only database role.
 - **Customers and suppliers:** email, phone and street address lines are
   Restricted. Code, name, town, county, postcode, country, terms, credit and VAT
   fields are Open.
+- **Login names** in `created_by` and `updated_by` are Restricted, behind the
+  record's own view permission.
+- **The default company bank account** on a customer or supplier is Restricted,
+  behind `accounting:bank:view`.
+- **Values the API works out**, such as a product's default supplier, are not
+  stored on the record, so they are listed with a reason and not declared.
 - **Bank details** are held in separate tables, which are not declared in v1. If
   they ever are, they use `partners:banking:view` and the existing masked,
   audited gate (X-16).

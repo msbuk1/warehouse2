@@ -1,0 +1,136 @@
+"""Field declarations shared by reporting views and the record inspector (INS-05; ADR-0051).
+
+A record type declares each of its stored fields once, beside its model: what
+the field is called, what it holds and who may see it. Later slices of feature
+40 build the reporting view and the inspector from the same declaration, so
+the two cannot drift apart. The catalogue describes fields; it never reads
+data and does not draw data entry screens.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from enum import StrEnum
+
+from pydantic import BaseModel
+
+from app.models.base import Base
+
+
+class FieldKind(StrEnum):
+    """What a field holds, which decides how its value is formatted."""
+
+    ID = "id"
+    TEXT = "text"
+    INTEGER = "integer"
+    MONEY = "money"
+    QUANTITY = "quantity"
+    MEASUREMENT = "measurement"
+    BOOLEAN = "boolean"
+    TIMESTAMP = "timestamp"
+
+
+class Sensitivity(StrEnum):
+    """Where a field may appear (INS-05)."""
+
+    OPEN = "open"
+    """In reporting views, exports and the inspector."""
+
+    RESTRICTED = "restricted"
+    """Only in the inspector, and only with the permission named on the field."""
+
+    HIDDEN = "hidden"
+    """Named in the inspector without its value; never in a view."""
+
+
+@dataclass(frozen=True)
+class RecordLink:
+    """The record an ID field points to and the columns that name it (QRY-09)."""
+
+    table: str
+    prefix: str
+    name_column: str = "name"
+    code_column: str | None = "code"
+
+    @property
+    def readable_keys(self) -> tuple[str, ...]:
+        """Return the keys of the readable values shown beside the ID."""
+
+        if self.code_column is None:
+            return (f"{self.prefix}_name",)
+        return (f"{self.prefix}_code", f"{self.prefix}_name")
+
+
+@dataclass(frozen=True)
+class FieldSpec:
+    """One stored field; ``key`` is the column and API name."""
+
+    key: str
+    label: str
+    kind: FieldKind = FieldKind.TEXT
+    sensitivity: Sensitivity = Sensitivity.OPEN
+    permission: str | None = None
+    link: RecordLink | None = None
+
+    def __post_init__(self) -> None:
+        if (self.sensitivity is Sensitivity.RESTRICTED) != (self.permission is not None):
+            raise ValueError(
+                f"{self.key}: a restricted field names a permission and no other field may"
+            )
+        if self.link is not None and self.kind is not FieldKind.ID:
+            raise ValueError(f"{self.key}: only an ID field can link to another record")
+
+
+@dataclass(frozen=True)
+class RecordTypeSpec:
+    """One record type: its model, its own view permission and all its fields.
+
+    ``api_only`` lists values the record's API works out and does not store on
+    the record, each with the reason. They are not part of the catalogue.
+    """
+
+    key: str
+    label: str
+    model: type[Base]
+    api_schema: type[BaseModel]
+    view_permission: str
+    fields: tuple[FieldSpec, ...]
+    api_only: Mapping[str, str] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        keys = [
+            key
+            for spec in self.fields
+            for key in (spec.key, *(spec.link.readable_keys if spec.link else ()))
+        ]
+        repeated = sorted({key for key in keys if keys.count(key) > 1})
+        if repeated:
+            raise ValueError(f"{self.key}: declared more than once: {', '.join(repeated)}")
+
+    def fields_with(self, sensitivity: Sensitivity) -> tuple[FieldSpec, ...]:
+        """Return the fields of one sensitivity, in declared order."""
+
+        return tuple(spec for spec in self.fields if spec.sensitivity is sensitivity)
+
+
+def restricted(key: str, label: str, permission: str) -> FieldSpec:
+    """Declare a text field that only the inspector shows, behind ``permission``."""
+
+    return FieldSpec(key, label, sensitivity=Sensitivity.RESTRICTED, permission=permission)
+
+
+def master_data_fields(view_permission: str) -> tuple[FieldSpec, ...]:
+    """Declare the columns every ``MasterDataMixin`` record shares.
+
+    The two user columns hold login names, so they stay out of bulk views.
+    """
+
+    return (
+        FieldSpec("is_active", "Active", FieldKind.BOOLEAN),
+        FieldSpec("version", "Version", FieldKind.INTEGER),
+        restricted("created_by", "Created by", view_permission),
+        restricted("updated_by", "Updated by", view_permission),
+        FieldSpec("created_at", "Created", FieldKind.TIMESTAMP),
+        FieldSpec("updated_at", "Last updated", FieldKind.TIMESTAMP),
+    )
