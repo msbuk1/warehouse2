@@ -43,8 +43,9 @@ that change on 2026-12-26.
 
 ## Consequences
 
-- A migration moves every saved COBALT or PETROL choice to `standard` and keeps
-  light or dark. An existing user who never chose is set to dark, today's
+- Migration `20261227_0058` moves every saved COBALT or PETROL choice to
+  `standard` and keeps
+  light or dark. An existing user who never chose is set to dark, the earlier
   default. Going back sets every saved theme to
   `cobalt`, so an earlier PETROL choice is not restored.
 - `PATCH /api/v1/auth/preferences` accepts `density`, and the theme names

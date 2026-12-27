@@ -21,7 +21,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
-from app.core.errors import ConflictError, NotFoundError, UnprocessableError
+from app.core.errors import ConflictError, NotFoundError, PermissionDeniedError, UnprocessableError
 from app.core.field_crypto import FieldCipher
 from app.domains.charges.models import DocumentChargeMixin
 from app.domains.documents import fields as fields_mod
@@ -33,6 +33,7 @@ from app.domains.documents.models import (
 from app.domains.documents.render_pdf import render_pdf
 from app.domains.documents.schemas import DEFAULT_COLOUR, TemplateLayout
 from app.domains.finance.banking.models import BankAccount
+from app.domains.finance.banking.services import REVEAL_SCOPE, BankAccountService
 from app.domains.identity.context import ActorContext
 from app.domains.partners.models import Customer, PaymentTerm, Supplier
 from app.domains.platform.attachments.service import AttachmentService
@@ -143,6 +144,14 @@ def _position_of(block: Any) -> str:
     return str(getattr(block, "position", "left") or "left")
 
 
+def _sort_code_text(value: str | None) -> str:
+    """Six digits print as 12-34-56; anything else prints as it was entered."""
+    digits = (value or "").replace("-", "").replace(" ", "")
+    if len(digits) == 6 and digits.isdigit():
+        return f"{digits[:2]}-{digits[2:4]}-{digits[4:]}"
+    return value or ""
+
+
 class DocumentDesignService:
     """Owns every document-designer write/read path (DOC-01..07)."""
 
@@ -188,6 +197,21 @@ class DocumentDesignService:
             )
         before: dict[str, Any] = {}
         after: dict[str, Any] = {}
+        if "invoice_bank_account_id" in fields:
+            chosen = fields["invoice_bank_account_id"]
+            current = profile.invoice_bank_account_id
+            if chosen != current:
+                # Choosing an account publishes its full number on every invoice.
+                if not actor.has_permission(REVEAL_SCOPE):
+                    raise PermissionDeniedError(
+                        "You need permission to reveal bank details to choose the bank "
+                        "account printed on invoices.",
+                        details={"scope": REVEAL_SCOPE},
+                    )
+                self._validate_invoice_bank_account(chosen)
+                profile.invoice_bank_account_id = chosen
+                before["invoice_bank_account_id"] = str(current) if current else None
+                after["invoice_bank_account_id"] = str(chosen) if chosen else None
         for name in _PROFILE_FIELDS:
             if name in fields and fields[name] is not UNSET:
                 before[name] = getattr(profile, name)
@@ -206,6 +230,21 @@ class DocumentDesignService:
             request_id=request_id,
         )
         return profile
+
+    def _validate_invoice_bank_account(self, bank_account_id: uuid.UUID | None) -> None:
+        if bank_account_id is None:
+            return
+        account = self._session.get(BankAccount, bank_account_id)
+        if account is None or not account.is_active:
+            raise UnprocessableError(
+                "Choose an active company bank account for invoices.",
+                details={"field": "invoice_bank_account_id"},
+            )
+        if account.account_number is None or account.sort_code is None:
+            raise UnprocessableError(
+                "The bank account needs a sort code and an account number to print on invoices.",
+                details={"field": "invoice_bank_account_id"},
+            )
 
     def upload_logo(
         self,
@@ -340,29 +379,29 @@ class DocumentDesignService:
             rows.append(f"{rate_text}%: net {net_text}, VAT {vat_text}")
         return "\n".join(rows)
 
-    def _bank_details_text(self) -> str:
-        """Active company bank accounts as multi-line text (decrypted)."""
-        accounts = (
-            self._session.execute(
-                select(BankAccount)
-                .where(BankAccount.is_active.is_(True))
-                .order_by(BankAccount.name, BankAccount.id)
-            )
-            .scalars()
-            .all()
-        )
-        if not accounts:
+    def _bank_details_text(self, profile: CompanyDocumentProfile) -> str:
+        """The account chosen in the company profile; empty when none is chosen.
+
+        The payer's bank checks the account holder's name, so the company name
+        prints rather than our internal name for the account.
+        """
+        if profile.invoice_bank_account_id is None:
             return ""
+        account = self._session.get(BankAccount, profile.invoice_bank_account_id)
+        if account is None or not account.is_active:
+            raise ConflictError(
+                "The bank account chosen for invoices is no longer active. "
+                "Choose another in the company document profile.",
+                details={"field": "invoice_bank_account_id", "reason": "bank_account_inactive"},
+            )
         cipher = self._cipher or FieldCipher.from_settings(get_settings())
-        blocks: list[str] = []
-        for account in accounts:
-            lines = [account.name]
-            if account.sort_code:
-                lines.append(f"Sort code: {cipher.decrypt(account.sort_code)}")
-            if account.account_number:
-                lines.append(f"Account: {cipher.decrypt(account.account_number)}")
-            blocks.append("\n".join(lines))
-        return "\n\n".join(blocks)
+        plain = BankAccountService(self._session, cipher).plain_numbers(account)
+        lines = [
+            profile.company_name,
+            f"Sort code: {_sort_code_text(plain['sort_code'])}",
+            f"Account: {plain['account_number'] or ''}",
+        ]
+        return "\n".join(line for line in lines if line)
 
     # -- template validation helpers --------------------------------------------
 
@@ -1325,7 +1364,10 @@ class DocumentDesignService:
             "warehouse_code": warehouse.code if warehouse is not None else None,
             "warehouse_name": warehouse.name if warehouse is not None else None,
             "vat_by_rate_summary": self._vat_by_rate_summary(invoice),
-            "bank_details": self._bank_details_text(),
+            # A credit note asks for no payment, so it carries no bank details.
+            "bank_details": (
+                self._bank_details_text(profile) if invoice.invoice_type == "INVOICE" else ""
+            ),
         }
         lines = [
             {
@@ -1820,6 +1862,23 @@ class DocumentDesignService:
         )
         return pdf_bytes
 
+    def acknowledgement_data(self, order_id: uuid.UUID) -> tuple[dict[str, Any], SalesOrder]:
+        """Real acknowledgement data for an order that passes the ack-only rule.
+
+        Shared by the acknowledgement PDF route (DOC-27) and the emailing
+        provider (design section 5), so the acknowledged-only rule has exactly
+        one implementation: an order that was never acknowledged, or has been
+        cancelled, is refused here.
+        """
+        data, order = self.sales_order_data(order_id)
+        if order.acknowledged_at is None or order.status == 99:
+            raise ConflictError(
+                "An acknowledgement can only be produced for an acknowledged sales order "
+                f"that is not cancelled; this order is {order.status} ({order.status_label}).",
+                details={"field": "status", "reason": "not_acknowledged"},
+            )
+        return data, order
+
     def generate_sales_order_acknowledgement_pdf(
         self,
         actor: ActorContext,
@@ -1831,15 +1890,10 @@ class DocumentDesignService:
         """Generate, store on the sales order, audit, then return bytes (DOC-06).
 
         An acknowledgement confirms an accepted order, so an order that was
-        never acknowledged, or has been cancelled, is refused.
+        never acknowledged, or has been cancelled, is refused (see
+        ``acknowledgement_data``).
         """
-        data, order = self.sales_order_data(order_id)
-        if order.acknowledged_at is None or order.status == 99:
-            raise ConflictError(
-                "An acknowledgement can only be produced for an acknowledged sales order "
-                f"that is not cancelled; this order is {order.status} ({order.status_label}).",
-                details={"field": "status", "reason": "not_acknowledged"},
-            )
+        data, order = self.acknowledgement_data(order_id)
         template = self.resolve_template(
             "sales_order_acknowledgement",
             template_id=template_id,

@@ -220,7 +220,6 @@ export function AccountBalancePanel({
         ) : balance ? (
           <div className="kpi-strip" data-testid="account-balance-strip">
             <div className="kpi is-primary">
-              <span className="kpi-index">01</span>
               <span className="kpi-label">
                 BALANCE ({balance.normal_side})
               </span>
@@ -232,7 +231,6 @@ export function AccountBalancePanel({
               </div>
             </div>
             <div className="kpi">
-              <span className="kpi-index">02</span>
               <span className="kpi-label">TOTAL DEBIT</span>
               <div className="kpi-value" data-testid="account-total-debit">
                 {formatMoneyGBP(balance.total_debit)}
@@ -240,7 +238,6 @@ export function AccountBalancePanel({
               <div className="kpi-meta">TO {formatDate(balance.as_at)}</div>
             </div>
             <div className="kpi">
-              <span className="kpi-index">03</span>
               <span className="kpi-label">TOTAL CREDIT</span>
               <div className="kpi-value" data-testid="account-total-credit">
                 {formatMoneyGBP(balance.total_credit)}
@@ -248,7 +245,6 @@ export function AccountBalancePanel({
               <div className="kpi-meta">TO {formatDate(balance.as_at)}</div>
             </div>
             <div className="kpi">
-              <span className="kpi-index">04</span>
               <span className="kpi-label">ACCOUNT</span>
               <div className="kpi-value">{balance.account_code}</div>
               <div className="kpi-meta">

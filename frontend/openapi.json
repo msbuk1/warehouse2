@@ -3549,6 +3549,61 @@
         }
       }
     },
+    "/api/v1/documents/templates/{template_id}/resolve-preview": {
+      "post": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Resolve a draft layout for the designer canvas",
+        "operationId": "resolve_template_preview_api_v1_documents_templates__template_id__resolve_preview_post",
+        "parameters": [
+          {
+            "name": "template_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Template Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolvePreviewRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Resolve Template Preview Api V1 Documents Templates  Template Id  Resolve Preview Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/documents/purchase-orders/{po_id}/document-data": {
       "get": {
         "tags": [
@@ -3727,6 +3782,126 @@
         }
       }
     },
+    "/api/v1/documents/sales-invoices/{invoice_id}/document-data": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Resolved sales invoice document data",
+        "operationId": "get_sales_invoice_document_data_api_v1_documents_sales_invoices__invoice_id__document_data_get",
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Invoice Id"
+            }
+          },
+          {
+            "name": "template_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Template Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Sales Invoice Document Data Api V1 Documents Sales Invoices  Invoice Id  Document Data Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/sales-invoices/{invoice_id}/document.pdf": {
+      "post": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Generate a sales invoice PDF",
+        "operationId": "generate_sales_invoice_pdf_api_v1_documents_sales_invoices__invoice_id__document_pdf_post",
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Invoice Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/GeneratePdfRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/documents/putaway-labels/{location_id}/document.pdf": {
       "post": {
         "tags": [
@@ -3829,6 +4004,352 @@
                 "schema": {}
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/email-settings": {
+      "get": {
+        "tags": [
+          "emailing"
+        ],
+        "summary": "Get SMTP email settings",
+        "description": "The singleton settings row; never returns the stored password.",
+        "operationId": "get_email_settings_api_v1_email_settings_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailSettingsOut"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "emailing"
+        ],
+        "summary": "Update SMTP email settings",
+        "description": "Partial update: absent leaves a field, explicit null clears a nullable one.",
+        "operationId": "update_email_settings_api_v1_email_settings_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailSettingsUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailSettingsOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The Idempotency-Key was reused with a different request."
+          },
+          "422": {
+            "description": "Invalid settings value or TLS-mode/port pairing."
+          }
+        }
+      }
+    },
+    "/api/v1/email-settings/test-connection": {
+      "post": {
+        "tags": [
+          "emailing"
+        ],
+        "summary": "Test the SMTP connection",
+        "description": "Perform one bounded SMTP handshake through the transport seam.",
+        "operationId": "test_email_connection_api_v1_email_settings_test_connection_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailTestConnectionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The connection failed; error is a fixed code, never server text."
+          }
+        }
+      }
+    },
+    "/api/v1/email-outbox": {
+      "post": {
+        "tags": [
+          "emailing"
+        ],
+        "summary": "Queue a document email",
+        "description": "Render the PDF now, snapshot the message and queue the send (never inline).",
+        "operationId": "enqueue_email_api_v1_email_outbox_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailOutboxCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailOutboxOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Document not found."
+          },
+          "409": {
+            "description": "The document is already queued for email."
+          },
+          "422": {
+            "description": "Unsupported document type or no recipient email."
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "emailing"
+        ],
+        "summary": "List email outbox",
+        "description": "Outbox rows newest-first, filtered by status and document type.",
+        "operationId": "list_email_outbox_api_v1_email_outbox_get",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "QUEUED",
+                    "SENT",
+                    "FAILED"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "document_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 30
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Document Type"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Page Size"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Filter"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_EmailOutboxOut_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/email-outbox/{outbox_id}": {
+      "get": {
+        "tags": [
+          "emailing"
+        ],
+        "summary": "Email outbox row detail",
+        "description": "One outbox row; the attachment bytes are never returned.",
+        "operationId": "get_email_outbox_row_api_v1_email_outbox__outbox_id__get",
+        "parameters": [
+          {
+            "name": "outbox_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Outbox Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailOutboxOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Email outbox row not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/email-outbox/{outbox_id}/retry": {
+      "post": {
+        "tags": [
+          "emailing"
+        ],
+        "summary": "Retry a failed document email",
+        "description": "Move FAILED to QUEUED, reset attempts to 0 and requeue the linked job.",
+        "operationId": "retry_email_api_v1_email_outbox__outbox_id__retry_post",
+        "parameters": [
+          {
+            "name": "outbox_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Outbox Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailOutboxOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Email outbox row not found."
+          },
+          "409": {
+            "description": "The email was sent or is already queued."
           },
           "422": {
             "description": "Validation Error",
@@ -8547,6 +9068,243 @@
         }
       }
     },
+    "/api/v1/customers/{customer_id}/delivery-addresses": {
+      "get": {
+        "tags": [
+          "partners"
+        ],
+        "summary": "List a customer's delivery addresses",
+        "operationId": "list_customer_delivery_addresses_api_v1_customers__customer_id__delivery_addresses_get",
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Customer Id"
+            }
+          },
+          {
+            "name": "is_active",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Is Active"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Page Size"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Filter"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_CustomerDeliveryAddressOut_"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Customer not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "partners"
+        ],
+        "summary": "Add a delivery address to a customer",
+        "operationId": "create_customer_delivery_address_api_v1_customers__customer_id__delivery_addresses_post",
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Customer Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerDeliveryAddressCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerDeliveryAddressOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Customer not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/customers/{customer_id}/delivery-addresses/{address_id}": {
+      "patch": {
+        "tags": [
+          "partners"
+        ],
+        "summary": "Update, deactivate or make default a customer's delivery address",
+        "operationId": "update_customer_delivery_address_api_v1_customers__customer_id__delivery_addresses__address_id__patch",
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Customer Id"
+            }
+          },
+          {
+            "name": "address_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Address Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerDeliveryAddressUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerDeliveryAddressOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Delivery address not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/customers/{customer_id}/bank-details": {
       "get": {
         "tags": [
@@ -11228,6 +11986,514 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/currencies": {
+      "get": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "List currencies",
+        "operationId": "list_currencies_api_v1_currencies_get",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Search"
+            }
+          },
+          {
+            "name": "is_active",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Is Active"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Page Size"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Filter"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_CurrencyOut_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/currencies/{code}": {
+      "get": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "Get one currency",
+        "operationId": "get_currency_api_v1_currencies__code__get",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Code"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrencyOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Currency not found."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/currencies/{code}/activate": {
+      "post": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "Activate a currency",
+        "operationId": "activate_currency_api_v1_currencies__code__activate_post",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Code"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrencyOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Currency not found."
+          },
+          "422": {
+            "description": "Currency has no minor unit."
+          }
+        }
+      }
+    },
+    "/api/v1/currencies/{code}/deactivate": {
+      "post": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "Deactivate a currency",
+        "operationId": "deactivate_currency_api_v1_currencies__code__deactivate_post",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Code"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrencyOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Currency not found."
+          },
+          "409": {
+            "description": "The base currency cannot be deactivated."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/exchange-rates": {
+      "get": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "List exchange rates",
+        "operationId": "list_exchange_rates_api_v1_exchange_rates_get",
+        "parameters": [
+          {
+            "name": "currency_code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 3
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Currency Code"
+            }
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date From"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date To"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Page Size"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Filter"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_ExchangeRateOut_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "Enter a manual exchange rate",
+        "operationId": "enter_exchange_rate_api_v1_exchange_rates_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExchangeRateCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExchangeRateOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Currency not found."
+          },
+          "422": {
+            "description": "Base currency, inactive currency or invalid rate."
+          }
+        }
+      }
+    },
+    "/api/v1/exchange-rates/fetch": {
+      "post": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "Queue the Bank of England rate fetch",
+        "operationId": "fetch_exchange_rates_api_v1_exchange_rates_fetch_post",
+        "responses": {
+          "202": {
+            "description": "Fetch job queued.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "409": {
+            "description": "A fetch job is already queued or running."
+          }
+        }
+      }
+    },
+    "/api/v1/currency-settings": {
+      "get": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "Get the company base-currency setting",
+        "operationId": "get_currency_setting_api_v1_currency_settings_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrencySettingOut"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "Change the company base currency",
+        "operationId": "update_currency_setting_api_v1_currency_settings_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CurrencySettingUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrencySettingOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Currency not found."
+          },
+          "409": {
+            "description": "Transactions exist; the base currency is immutable."
+          },
+          "422": {
+            "description": "Currency is not active."
           }
         }
       }
@@ -31458,8 +32724,6 @@
               {
                 "type": "string",
                 "enum": [
-                  "cobalt",
-                  "petrol",
                   "standard",
                   "colour-blind"
                 ]
@@ -32951,6 +34215,12 @@
             "title": "Align",
             "default": "left"
           },
+          "colour": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Colour",
+            "default": "#000000"
+          },
           "width_pct": {
             "type": "integer",
             "maximum": 100.0,
@@ -32967,6 +34237,16 @@
             ],
             "title": "Position",
             "default": "left"
+          },
+          "visible_when": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VisibleWhen"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "type": {
             "type": "string",
@@ -34221,6 +35501,16 @@
             "title": "Position",
             "default": "left"
           },
+          "visible_when": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VisibleWhen"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "type": {
             "type": "string",
             "const": "column",
@@ -34249,6 +35539,12 @@
                   "$ref": "#/components/schemas/BarcodeBlock"
                 },
                 {
+                  "$ref": "#/components/schemas/QrBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/RuleBlock"
+                },
+                {
                   "$ref": "#/components/schemas/SpacerBlock"
                 }
               ],
@@ -34258,6 +35554,8 @@
                   "barcode": "#/components/schemas/BarcodeBlock",
                   "field": "#/components/schemas/FieldBlock",
                   "logo": "#/components/schemas/LogoBlock",
+                  "qr": "#/components/schemas/QrBlock",
+                  "rule": "#/components/schemas/RuleBlock",
                   "spacer": "#/components/schemas/SpacerBlock",
                   "table": "#/components/schemas/TableBlock",
                   "text": "#/components/schemas/TextBlock",
@@ -34319,6 +35617,18 @@
           "email": {
             "type": "string",
             "title": "Email"
+          },
+          "invoice_bank_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invoice Bank Account Id"
           },
           "logo_id": {
             "anyOf": [
@@ -34382,6 +35692,7 @@
           "vat_registration_number",
           "phone",
           "email",
+          "invoice_bank_account_id",
           "logo_id",
           "has_logo",
           "logo",
@@ -34514,6 +35825,18 @@
               }
             ],
             "title": "Email"
+          },
+          "invoice_bank_account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invoice Bank Account Id"
           }
         },
         "additionalProperties": false,
@@ -34586,6 +35909,133 @@
         ],
         "title": "CreditNoteLineRequest",
         "description": "One credited line against an original invoice line (X-27)."
+      },
+      "CurrencyOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "minor_units": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minor Units"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "created_by": {
+            "type": "string",
+            "title": "Created By"
+          },
+          "updated_by": {
+            "type": "string",
+            "title": "Updated By"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "symbol",
+          "minor_units",
+          "is_active",
+          "version",
+          "created_by",
+          "updated_by",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "CurrencyOut",
+        "description": "A currency reference row as returned by the API."
+      },
+      "CurrencySettingOut": {
+        "properties": {
+          "base_currency_code": {
+            "type": "string",
+            "title": "Base Currency Code"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "created_by": {
+            "type": "string",
+            "title": "Created By"
+          },
+          "updated_by": {
+            "type": "string",
+            "title": "Updated By"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "base_currency_code",
+          "version",
+          "created_by",
+          "updated_by",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "CurrencySettingOut",
+        "description": "The company base-currency setting."
+      },
+      "CurrencySettingUpdateRequest": {
+        "properties": {
+          "base_currency_code": {
+            "type": "string",
+            "maxLength": 3,
+            "minLength": 3,
+            "pattern": "^[A-Za-z]{3}$",
+            "title": "Base Currency Code"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "base_currency_code"
+        ],
+        "title": "CurrencySettingUpdateRequest",
+        "description": "Change the company base currency (blocked once transactions exist)."
       },
       "CustomerBankDetailsOut": {
         "properties": {
@@ -34927,6 +36377,398 @@
         ],
         "title": "CustomerCreateRequest",
         "description": "Create a customer."
+      },
+      "CustomerDeliveryAddressCreateRequest": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 30,
+            "minLength": 1,
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "same_as_billing": {
+            "type": "boolean",
+            "title": "Same As Billing",
+            "default": false
+          },
+          "is_default": {
+            "type": "boolean",
+            "title": "Is Default",
+            "default": false
+          },
+          "address_line1": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address Line1"
+          },
+          "address_line2": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address Line2"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "county": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "County"
+          },
+          "postcode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Postcode"
+          },
+          "country_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2,
+                "minLength": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Code"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "name"
+        ],
+        "title": "CustomerDeliveryAddressCreateRequest",
+        "description": "Add a delivery address; ``is_default`` replaces the current default."
+      },
+      "CustomerDeliveryAddressOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "customer_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Customer Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "same_as_billing": {
+            "type": "boolean",
+            "title": "Same As Billing"
+          },
+          "is_default": {
+            "type": "boolean",
+            "title": "Is Default"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "address_line1": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address Line1"
+          },
+          "address_line2": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address Line2"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "county": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "County"
+          },
+          "postcode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Postcode"
+          },
+          "country_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Code"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "created_by": {
+            "type": "string",
+            "title": "Created By"
+          },
+          "updated_by": {
+            "type": "string",
+            "title": "Updated By"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "customer_id",
+          "code",
+          "name",
+          "same_as_billing",
+          "is_default",
+          "is_active",
+          "address_line1",
+          "address_line2",
+          "city",
+          "county",
+          "postcode",
+          "country_code",
+          "version",
+          "created_by",
+          "updated_by",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "CustomerDeliveryAddressOut",
+        "description": "A saved delivery address with its effective address values (CDA-02).\n\nWhen ``same_as_billing`` is true the address fields are the customer's\ncurrent billing address (CDA-03)."
+      },
+      "CustomerDeliveryAddressUpdateRequest": {
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 30,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "same_as_billing": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Same As Billing"
+          },
+          "is_default": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Default"
+          },
+          "is_active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Active"
+          },
+          "address_line1": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address Line1"
+          },
+          "address_line2": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address Line2"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "county": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "County"
+          },
+          "postcode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Postcode"
+          },
+          "country_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2,
+                "minLength": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Code"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "CustomerDeliveryAddressUpdateRequest",
+        "description": "Change a delivery address; omitted fields are unchanged.\n\nA supplied null clears an address field. Clearing ``same_as_billing``\nstarts from the billing values, overlaid with any supplied fields."
       },
       "CustomerGroupCreateRequest": {
         "properties": {
@@ -37579,6 +39421,57 @@
         "type": "object",
         "title": "DispatchRequest"
       },
+      "DisplayPreferenceRequest": {
+        "properties": {
+          "theme": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "standard",
+                  "colour-blind"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Theme"
+          },
+          "theme_mode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "light",
+                  "dark"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Theme Mode"
+          },
+          "density": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "comfy",
+                  "compact"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Density"
+          }
+        },
+        "type": "object",
+        "title": "DisplayPreferenceRequest"
+      },
       "DisputeCloseRequest": {
         "properties": {
           "outcome": {
@@ -37967,6 +39860,353 @@
         "title": "EffectiveAccountOut",
         "description": "The effective account for a role/dimension set (GLD-03)."
       },
+      "EmailOutboxCreateRequest": {
+        "properties": {
+          "document_type": {
+            "type": "string",
+            "maxLength": 30,
+            "minLength": 1,
+            "title": "Document Type"
+          },
+          "document_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Document Id"
+          },
+          "to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "document_type",
+          "document_id"
+        ],
+        "title": "EmailOutboxCreateRequest",
+        "description": "Queue one document for email; the worker sends it later."
+      },
+      "EmailOutboxOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "document_type": {
+            "type": "string",
+            "title": "Document Type"
+          },
+          "document_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Document Id"
+          },
+          "partner_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Partner Id"
+          },
+          "to_address": {
+            "type": "string",
+            "title": "To Address"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body"
+          },
+          "attachment_sha256": {
+            "type": "string",
+            "title": "Attachment Sha256"
+          },
+          "attachment_filename": {
+            "type": "string",
+            "title": "Attachment Filename"
+          },
+          "attachment_byte_size": {
+            "type": "integer",
+            "title": "Attachment Byte Size"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "attempts": {
+            "type": "integer",
+            "title": "Attempts"
+          },
+          "next_attempt_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Next Attempt At"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error"
+          },
+          "sent_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent At"
+          },
+          "job_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Job Id"
+          },
+          "created_by": {
+            "type": "string",
+            "title": "Created By"
+          },
+          "updated_by": {
+            "type": "string",
+            "title": "Updated By"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "document_type",
+          "document_id",
+          "partner_id",
+          "to_address",
+          "subject",
+          "body",
+          "attachment_sha256",
+          "attachment_filename",
+          "attachment_byte_size",
+          "status",
+          "attempts",
+          "next_attempt_at",
+          "last_error",
+          "sent_at",
+          "job_id",
+          "created_by",
+          "updated_by",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "EmailOutboxOut",
+        "description": "One email-outbox row (never the attachment bytes)."
+      },
+      "EmailSettingsOut": {
+        "properties": {
+          "host": {
+            "type": "string",
+            "title": "Host"
+          },
+          "port": {
+            "type": "integer",
+            "title": "Port"
+          },
+          "tls_mode": {
+            "type": "string",
+            "title": "Tls Mode"
+          },
+          "username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
+          },
+          "from_address": {
+            "type": "string",
+            "title": "From Address"
+          },
+          "from_name": {
+            "type": "string",
+            "title": "From Name"
+          },
+          "password_set": {
+            "type": "boolean",
+            "title": "Password Set"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "host",
+          "port",
+          "tls_mode",
+          "username",
+          "from_address",
+          "from_name",
+          "password_set",
+          "version"
+        ],
+        "title": "EmailSettingsOut",
+        "description": "The company SMTP settings; the password is never returned."
+      },
+      "EmailSettingsUpdateRequest": {
+        "properties": {
+          "host": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Host"
+          },
+          "port": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 65535.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Port"
+          },
+          "tls_mode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "NONE",
+                  "STARTTLS",
+                  "TLS"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tls Mode"
+          },
+          "username": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
+          },
+          "password": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 512,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Password"
+          },
+          "from_address": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255,
+                "minLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Address"
+          },
+          "from_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "EmailSettingsUpdateRequest",
+        "description": "Partial SMTP settings update.\n\nEvery field is optional and interpreted through ``model_fields_set``:\nabsent leaves the stored value, an explicit ``null`` clears the nullable\ncolumns (``username`` and write-only ``password``) and is rejected for a\nrequired column. ``password`` is write-only: present encrypts and stores,\nabsent leaves it unchanged, explicitly ``null`` clears it."
+      },
+      "EmailTestConnectionOut": {
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "tls_mode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tls Mode"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ok"
+        ],
+        "title": "EmailTestConnectionOut",
+        "description": "A successful SMTP handshake."
+      },
       "ErrorBody": {
         "properties": {
           "code": {
@@ -38021,6 +40261,84 @@
         ],
         "title": "ErrorResponse",
         "description": "Top-level error response returned by the API."
+      },
+      "ExchangeRateCreateRequest": {
+        "properties": {
+          "currency_code": {
+            "type": "string",
+            "maxLength": 3,
+            "minLength": 3,
+            "pattern": "^[A-Za-z]{3}$",
+            "title": "Currency Code"
+          },
+          "rate_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Rate Date"
+          },
+          "rate": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Rate"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "currency_code",
+          "rate_date",
+          "rate"
+        ],
+        "title": "ExchangeRateCreateRequest",
+        "description": "Manual exchange-rate entry for one currency and value date."
+      },
+      "ExchangeRateOut": {
+        "properties": {
+          "currency_code": {
+            "type": "string",
+            "title": "Currency Code"
+          },
+          "rate_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Rate Date"
+          },
+          "rate": {
+            "type": "string",
+            "title": "Rate"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "entered_by": {
+            "type": "string",
+            "title": "Entered By"
+          },
+          "entered_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Entered At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currency_code",
+          "rate_date",
+          "rate",
+          "source",
+          "entered_by",
+          "entered_at"
+        ],
+        "title": "ExchangeRateOut",
+        "description": "An exchange rate: units of foreign currency per \u00a31 (FX-02)."
       },
       "ExcludeRequest": {
         "properties": {
@@ -38096,6 +40414,12 @@
             "title": "Align",
             "default": "left"
           },
+          "colour": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Colour",
+            "default": "#000000"
+          },
           "width_pct": {
             "type": "integer",
             "maximum": 100.0,
@@ -38112,6 +40436,16 @@
             ],
             "title": "Position",
             "default": "left"
+          },
+          "visible_when": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VisibleWhen"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "type": {
             "type": "string",
@@ -41118,6 +43452,12 @@
                   "$ref": "#/components/schemas/BarcodeBlock"
                 },
                 {
+                  "$ref": "#/components/schemas/QrBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/RuleBlock"
+                },
+                {
                   "$ref": "#/components/schemas/SpacerBlock"
                 },
                 {
@@ -41135,6 +43475,8 @@
                   "field": "#/components/schemas/FieldBlock",
                   "logo": "#/components/schemas/LogoBlock",
                   "page_break": "#/components/schemas/PageBreakBlock",
+                  "qr": "#/components/schemas/QrBlock",
+                  "rule": "#/components/schemas/RuleBlock",
                   "spacer": "#/components/schemas/SpacerBlock",
                   "table": "#/components/schemas/TableBlock",
                   "text": "#/components/schemas/TextBlock",
@@ -41167,6 +43509,12 @@
                   "$ref": "#/components/schemas/BarcodeBlock"
                 },
                 {
+                  "$ref": "#/components/schemas/QrBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/RuleBlock"
+                },
+                {
                   "$ref": "#/components/schemas/SpacerBlock"
                 },
                 {
@@ -41184,6 +43532,8 @@
                   "field": "#/components/schemas/FieldBlock",
                   "logo": "#/components/schemas/LogoBlock",
                   "page_break": "#/components/schemas/PageBreakBlock",
+                  "qr": "#/components/schemas/QrBlock",
+                  "rule": "#/components/schemas/RuleBlock",
                   "spacer": "#/components/schemas/SpacerBlock",
                   "table": "#/components/schemas/TableBlock",
                   "text": "#/components/schemas/TextBlock",
@@ -41216,6 +43566,12 @@
                   "$ref": "#/components/schemas/BarcodeBlock"
                 },
                 {
+                  "$ref": "#/components/schemas/QrBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/RuleBlock"
+                },
+                {
                   "$ref": "#/components/schemas/SpacerBlock"
                 },
                 {
@@ -41233,6 +43589,8 @@
                   "field": "#/components/schemas/FieldBlock",
                   "logo": "#/components/schemas/LogoBlock",
                   "page_break": "#/components/schemas/PageBreakBlock",
+                  "qr": "#/components/schemas/QrBlock",
+                  "rule": "#/components/schemas/RuleBlock",
                   "spacer": "#/components/schemas/SpacerBlock",
                   "table": "#/components/schemas/TableBlock",
                   "text": "#/components/schemas/TextBlock",
@@ -41265,6 +43623,12 @@
                   "$ref": "#/components/schemas/BarcodeBlock"
                 },
                 {
+                  "$ref": "#/components/schemas/QrBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/RuleBlock"
+                },
+                {
                   "$ref": "#/components/schemas/SpacerBlock"
                 },
                 {
@@ -41282,6 +43646,8 @@
                   "field": "#/components/schemas/FieldBlock",
                   "logo": "#/components/schemas/LogoBlock",
                   "page_break": "#/components/schemas/PageBreakBlock",
+                  "qr": "#/components/schemas/QrBlock",
+                  "rule": "#/components/schemas/RuleBlock",
                   "spacer": "#/components/schemas/SpacerBlock",
                   "table": "#/components/schemas/TableBlock",
                   "text": "#/components/schemas/TextBlock",
@@ -41314,6 +43680,12 @@
                   "$ref": "#/components/schemas/BarcodeBlock"
                 },
                 {
+                  "$ref": "#/components/schemas/QrBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/RuleBlock"
+                },
+                {
                   "$ref": "#/components/schemas/SpacerBlock"
                 },
                 {
@@ -41331,6 +43703,8 @@
                   "field": "#/components/schemas/FieldBlock",
                   "logo": "#/components/schemas/LogoBlock",
                   "page_break": "#/components/schemas/PageBreakBlock",
+                  "qr": "#/components/schemas/QrBlock",
+                  "rule": "#/components/schemas/RuleBlock",
                   "spacer": "#/components/schemas/SpacerBlock",
                   "table": "#/components/schemas/TableBlock",
                   "text": "#/components/schemas/TextBlock",
@@ -41363,6 +43737,12 @@
                   "$ref": "#/components/schemas/BarcodeBlock"
                 },
                 {
+                  "$ref": "#/components/schemas/QrBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/RuleBlock"
+                },
+                {
                   "$ref": "#/components/schemas/SpacerBlock"
                 },
                 {
@@ -41380,6 +43760,8 @@
                   "field": "#/components/schemas/FieldBlock",
                   "logo": "#/components/schemas/LogoBlock",
                   "page_break": "#/components/schemas/PageBreakBlock",
+                  "qr": "#/components/schemas/QrBlock",
+                  "rule": "#/components/schemas/RuleBlock",
                   "spacer": "#/components/schemas/SpacerBlock",
                   "table": "#/components/schemas/TableBlock",
                   "text": "#/components/schemas/TextBlock",
@@ -41412,6 +43794,12 @@
                   "$ref": "#/components/schemas/BarcodeBlock"
                 },
                 {
+                  "$ref": "#/components/schemas/QrBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/RuleBlock"
+                },
+                {
                   "$ref": "#/components/schemas/SpacerBlock"
                 },
                 {
@@ -41429,6 +43817,8 @@
                   "field": "#/components/schemas/FieldBlock",
                   "logo": "#/components/schemas/LogoBlock",
                   "page_break": "#/components/schemas/PageBreakBlock",
+                  "qr": "#/components/schemas/QrBlock",
+                  "rule": "#/components/schemas/RuleBlock",
                   "spacer": "#/components/schemas/SpacerBlock",
                   "table": "#/components/schemas/TableBlock",
                   "text": "#/components/schemas/TextBlock",
@@ -41899,6 +44289,16 @@
             ],
             "title": "Position",
             "default": "left"
+          },
+          "visible_when": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VisibleWhen"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "type": {
             "type": "string",
@@ -43114,6 +45514,46 @@
         ],
         "title": "Page[ChargeDefinitionOut]"
       },
+      "Page_CurrencyOut_": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/CurrencyOut"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/PageMeta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "pagination"
+        ],
+        "title": "Page[CurrencyOut]"
+      },
+      "Page_CustomerDeliveryAddressOut_": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/CustomerDeliveryAddressOut"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/PageMeta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "pagination"
+        ],
+        "title": "Page[CustomerDeliveryAddressOut]"
+      },
       "Page_CustomerGroupOut_": {
         "properties": {
           "data": {
@@ -43253,6 +45693,46 @@
           "pagination"
         ],
         "title": "Page[DisputeOut]"
+      },
+      "Page_EmailOutboxOut_": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/EmailOutboxOut"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/PageMeta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "pagination"
+        ],
+        "title": "Page[EmailOutboxOut]"
+      },
+      "Page_ExchangeRateOut_": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/ExchangeRateOut"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/PageMeta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "pagination"
+        ],
+        "title": "Page[ExchangeRateOut]"
       },
       "Page_FiscalYearOut_": {
         "properties": {
@@ -53686,6 +56166,55 @@
         "title": "PurchaseReturnReverseRequest",
         "description": "Reverse a posted purchase return; the reason is optional and audited."
       },
+      "QrBlock": {
+        "properties": {
+          "width_pct": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 5.0,
+            "title": "Width Pct",
+            "default": 100
+          },
+          "position": {
+            "type": "string",
+            "enum": [
+              "left",
+              "center",
+              "right"
+            ],
+            "title": "Position",
+            "default": "left"
+          },
+          "visible_when": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VisibleWhen"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "type": {
+            "type": "string",
+            "const": "qr",
+            "title": "Type",
+            "default": "qr"
+          },
+          "field": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Field"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "field"
+        ],
+        "title": "QrBlock",
+        "description": "QR code of a barcode-capable text field (slice 4).\n\nThe module matrix is computed once in ``resolve()`` so both renderers draw\nidentical codes; QR modules stay black regardless of element colour."
+      },
       "QuantityValidationOut": {
         "properties": {
           "value": {
@@ -56282,6 +58811,82 @@
         "title": "ReportExportOut",
         "description": "Reporting-owned export status (export fields + job state)."
       },
+      "ResolvePreviewPage": {
+        "properties": {
+          "width_mm": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Width Mm"
+          },
+          "height_mm": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Height Mm"
+          },
+          "margin_mm": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 200.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Margin Mm"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "width_mm",
+          "height_mm",
+          "margin_mm"
+        ],
+        "title": "ResolvePreviewPage",
+        "description": "Draft page setup override for the resolve-preview endpoint.\n\nSame constraints as template create; all three fields are required inside\nthe override so a partial page cannot silently reset the saved margin."
+      },
+      "ResolvePreviewRequest": {
+        "properties": {
+          "layout": {
+            "$ref": "#/components/schemas/TemplateLayout"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResolvePreviewPage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "layout"
+        ],
+        "title": "ResolvePreviewRequest",
+        "description": "Body for ``POST /templates/{id}/resolve-preview``: draft layout + page."
+      },
       "ReturnLineRequest": {
         "properties": {
           "sales_order_line_id": {
@@ -56675,6 +59280,53 @@
         },
         "type": "object",
         "title": "RoleUpdateRequest"
+      },
+      "RuleBlock": {
+        "properties": {
+          "width_pct": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 5.0,
+            "title": "Width Pct",
+            "default": 100
+          },
+          "position": {
+            "type": "string",
+            "enum": [
+              "left",
+              "center",
+              "right"
+            ],
+            "title": "Position",
+            "default": "left"
+          },
+          "visible_when": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VisibleWhen"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "type": {
+            "type": "string",
+            "const": "rule",
+            "title": "Type",
+            "default": "rule"
+          },
+          "colour": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Colour",
+            "default": "#000000"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "RuleBlock",
+        "description": "Horizontal rule (divider line); fixed 0.5 mm, colour configurable."
       },
       "SalesAnalysisOut": {
         "properties": {
@@ -62724,6 +65376,16 @@
             ],
             "title": "Height Mm",
             "default": "5"
+          },
+          "visible_when": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VisibleWhen"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -66358,6 +69020,16 @@
             "title": "Position",
             "default": "left"
           },
+          "visible_when": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VisibleWhen"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "type": {
             "type": "string",
             "const": "table",
@@ -66429,6 +69101,12 @@
             "title": "Align",
             "default": "left"
           },
+          "colour": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Colour",
+            "default": "#000000"
+          },
           "width_pct": {
             "type": "integer",
             "maximum": 100.0,
@@ -66480,6 +69158,7 @@
             "enum": [
               "purchase_order",
               "sales_order_acknowledgement",
+              "sales_invoice",
               "putaway_label",
               "package_label"
             ],
@@ -66937,6 +69616,12 @@
             "title": "Align",
             "default": "left"
           },
+          "colour": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Colour",
+            "default": "#000000"
+          },
           "width_pct": {
             "type": "integer",
             "maximum": 100.0,
@@ -66953,6 +69638,16 @@
             ],
             "title": "Position",
             "default": "left"
+          },
+          "visible_when": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VisibleWhen"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "type": {
             "type": "string",
@@ -66972,59 +69667,6 @@
           "text"
         ],
         "title": "TextBlock"
-      },
-      "DisplayPreferenceRequest": {
-        "properties": {
-          "theme": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "cobalt",
-                  "petrol",
-                  "standard",
-                  "colour-blind"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Theme"
-          },
-          "theme_mode": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "light",
-                  "dark"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Theme Mode"
-          },
-          "density": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "comfy",
-                  "compact"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Density"
-          }
-        },
-        "type": "object",
-        "title": "DisplayPreferenceRequest"
       },
       "TotalsBlock": {
         "properties": {
@@ -67065,6 +69707,12 @@
             "title": "Align",
             "default": "right"
           },
+          "colour": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Colour",
+            "default": "#000000"
+          },
           "width_pct": {
             "type": "integer",
             "maximum": 100.0,
@@ -67081,6 +69729,16 @@
             ],
             "title": "Position",
             "default": "left"
+          },
+          "visible_when": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VisibleWhen"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "type": {
             "type": "string",
@@ -68085,8 +70743,6 @@
               {
                 "type": "string",
                 "enum": [
-                  "cobalt",
-                  "petrol",
                   "standard",
                   "colour-blind"
                 ]
@@ -68946,6 +71602,45 @@
           "box7_net_raw"
         ],
         "title": "VatReturnOut"
+      },
+      "VisibleWhen": {
+        "properties": {
+          "field": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Field"
+          },
+          "op": {
+            "type": "string",
+            "enum": [
+              "is_set",
+              "is_not_set",
+              "equals",
+              "not_equals"
+            ],
+            "title": "Op",
+            "default": "is_set"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "field"
+        ],
+        "title": "VisibleWhen",
+        "description": "Declarative conditional-visibility rule (DOC-25, slice 4).\n\nPick-list only: a catalogue field (header/page scope, checked semantically\nin ``fields.validate_layout``), one of four fixed operators and an optional\ncomparison value. No expression language exists anywhere in the model."
       },
       "WarehouseCreateRequest": {
         "properties": {

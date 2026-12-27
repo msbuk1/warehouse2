@@ -127,6 +127,12 @@ class CompanyDocumentProfile(Base, TimestampMixin):
         ForeignKey("document_logo.id", ondelete="RESTRICT", name="fk_cdp_logo_id_document_logo"),
         nullable=True,
     )
+    # The one company bank account whose details print on sales invoices.
+    invoice_bank_account_id: Mapped[uuid.UUID | None] = mapped_column(
+        PgUUID(as_uuid=True),
+        ForeignKey("bank_account.id", ondelete="RESTRICT", name="fk_cdp_invoice_bank_account_id"),
+        nullable=True,
+    )
     version: Mapped[int] = mapped_column(
         Integer, nullable=False, default=1, server_default=text("1")
     )
@@ -153,6 +159,7 @@ class CompanyDocumentProfile(Base, TimestampMixin):
         CheckConstraint("length(btrim(created_by)) > 0", name="created_by_present"),
         CheckConstraint("length(btrim(updated_by)) > 0", name="updated_by_present"),
         Index("ix_company_document_profile_logo_id", "logo_id"),
+        Index("ix_company_document_profile_invoice_bank_account_id", "invoice_bank_account_id"),
     )
 
 

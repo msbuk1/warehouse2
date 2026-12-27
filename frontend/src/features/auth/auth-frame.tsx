@@ -20,9 +20,8 @@ export function AuthFrame({
       <div className="auth-frame-inner">
         <div className="auth-brand">
           <span className="wordmark" aria-hidden="true">
-            WAREHOUSE 2<span className="wordmark-cursor" />
+            Warehouse 2
           </span>
-          <span className="brand-tagline">STOCK / PURCHASE / SALES / LEDGER</span>
         </div>
         <section className="auth-panel" aria-labelledby="auth-title">
           <div className="auth-head">

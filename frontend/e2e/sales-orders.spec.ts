@@ -52,8 +52,9 @@ const BASE_USER = {
   roles: ["ADMINISTRATOR"],
   explicitPermissions: [] as string[],
   locationScope: null,
-  theme: "cobalt" as const,
+  theme: "standard" as const,
   themeMode: "dark" as const,
+  density: "comfy" as const,
   breakGlass: [] as never[],
   reauthenticatedUntil: null,
 };
@@ -1686,6 +1687,18 @@ test("list renders KPIs, status labels and required dates, and applies filters",
   await expect(table.getByText("SO-20261205-001")).toHaveCount(0);
 });
 
+test("UI-02 every status has a word and an icon, not only a colour", async ({ page }) => {
+  await setup(page);
+  await page.goto("/sales/sales-orders");
+
+  const pills = page.locator("table .status-pill");
+  await expect(pills.first()).toBeVisible();
+  for (const pill of await pills.all()) {
+    await expect(pill).toHaveText(/\w/);
+    await expect(pill.locator("svg")).toHaveCount(1);
+  }
+});
+
 test("route guard sends a session without the view scope to /denied", async ({
   page,
 }) => {
@@ -2009,6 +2022,70 @@ test("charge override without a reason is blocked in the shared charges panel", 
   await expect(page.getByTestId("charge-override-confirm")).toBeEnabled();
 });
 
+test("acknowledgement PDF downloads once acknowledged and shows server errors", async ({
+  page,
+}) => {
+  await setup(page);
+  const stored: MockRecord[] = [];
+  let fail = false;
+  await page.route(
+    `**/api/v1/documents/sales-orders/${ORDER_A_ID}/acknowledgement.pdf`,
+    async (route) => {
+      expect(route.request().method()).toBe("POST");
+      if (fail) {
+        return json(route, errorBody("No default document template."), 422);
+      }
+      stored.push({
+        id: `00000000-0000-0000-0000-00000000900${stored.length}`,
+        record_type: "sales_order",
+        record_id: ORDER_A_ID,
+        original_filename: "SO-20261205-001.pdf",
+        mime_type: "application/pdf",
+        size_bytes: 1024,
+        sha256: "a".repeat(64),
+        status: "ACTIVE",
+        superseded_by_id: null,
+        uploaded_by: "operator",
+        uploaded_at: "2026-12-05T10:00:00Z",
+      });
+      return route.fulfill({
+        status: 200,
+        contentType: "application/pdf",
+        body: "%PDF-1.4 test",
+      });
+    },
+  );
+  await page.route(
+    `**/api/v1/records/sales_order/${ORDER_A_ID}/attachments*`,
+    (route) => json(route, JSON.parse(pagePayload(stored))),
+  );
+  await page.goto(`/sales/sales-orders/${ORDER_A_ID}`);
+  await expect(
+    page.getByRole("heading", { name: "SO-20261205-001" }),
+  ).toBeVisible();
+  const pdfButton = page.getByRole("button", {
+    name: "[ ACKNOWLEDGEMENT PDF ]",
+  });
+  // Entered orders have nothing to acknowledge yet.
+  await expect(pdfButton).toHaveCount(0);
+
+  await page.getByRole("button", { name: "[ ACKNOWLEDGE ]" }).click();
+  await page.getByTestId("credit-panel-confirm").click();
+  await page.getByTestId("credit-panel-done").click();
+
+  const download = page.waitForEvent("download");
+  await pdfButton.click();
+  expect((await download).suggestedFilename()).toBe("SO-20261205-001.pdf");
+  await expect(page.getByText("SO-20261205-001.pdf")).toBeVisible();
+
+  fail = true;
+  await pdfButton.click();
+  await expect(
+    page.getByRole("alert").filter({ hasText: "No default document template." }),
+  ).toBeVisible();
+  await expect(pdfButton).toBeEnabled();
+});
+
 test("cancel requires a reason; a cancelled order offers no cancel action", async ({
   page,
 }) => {
@@ -2046,6 +2123,9 @@ test("cancel requires a reason; a cancelled order offers no cancel action", asyn
     page.getByRole("heading", { name: "SO-20261130-001" }),
   ).toBeVisible();
   await expect(page.getByRole("button", { name: "[ CANCEL ]" })).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "[ ACKNOWLEDGEMENT PDF ]" }),
+  ).toHaveCount(0);
 });
 
 test("close short at Acknowledged requires a reason and closes the order", async ({
@@ -2234,7 +2314,6 @@ test("hovering a read-only sales order line keeps SKU, type and fulfilment colou
       const b = parseInt(raw.slice(4, 6), 16);
       return `rgb(${r}, ${g}, ${b})`;
     }, name);
-  const reverseInk = await themeRgb("--reverse-ink");
   const paper = await themeRgb("--screen-soft");
 
   await page.mouse.move(1, 1);
@@ -2245,13 +2324,10 @@ test("hovering a read-only sales order line keeps SKU, type and fulfilment colou
   const hovered = await readColors();
 
   // Doc-edit rows keep a transparent/paper background on hover, so their
-  // text must keep its resting colour instead of flipping to reverse-ink.
+  // text must keep its resting colour.
   expect(hovered.sku).toBe(resting.sku);
   expect(hovered.type).toBe(resting.type);
   expect(hovered.fulfilment).toBe(resting.fulfilment);
-  expect(hovered.sku).not.toBe(reverseInk);
-  expect(hovered.type).not.toBe(reverseInk);
-  expect(hovered.fulfilment).not.toBe(reverseInk);
   expect(["rgba(0, 0, 0, 0)", paper]).toContain(hovered.rowBackground);
 });
 

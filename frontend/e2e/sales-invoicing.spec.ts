@@ -93,8 +93,9 @@ const BASE_USER = {
   roles: ["ADMINISTRATOR"],
   explicitPermissions: [] as string[],
   locationScope: null,
-  theme: "cobalt" as const,
+  theme: "standard" as const,
   themeMode: "dark" as const,
+  density: "comfy" as const,
   breakGlass: [] as never[],
   reauthenticatedUntil: null,
 };
@@ -1918,6 +1919,70 @@ test("invoice detail shows AR control, posting journal and open balance", async 
   await expect(page.getByTestId("invoice-journal")).toContainText(JOURNAL_NUMBER);
   await expect(page.getByTestId("invoice-shipments")).toContainText("SHP-20261210-001");
   await expect(page.getByText("[ ISSUED ]").first()).toBeVisible();
+});
+
+test("invoice PDF downloads, shows in attachments and reports a failure", async ({ page }) => {
+  await setup(page);
+  let fail = false;
+  const stored: unknown[] = [];
+  await page.route(`**/api/v1/documents/sales-invoices/${INV1_ID}/document.pdf`, (route) => {
+    if (fail) {
+      return route.fulfill({
+        status: 409,
+        json: { error: { code: "conflict", message: "Choose another bank account." } },
+      });
+    }
+    stored.push({
+      id: "00000000-0000-0000-0000-000000009101",
+      record_type: "sales_invoice",
+      record_id: INV1_ID,
+      original_filename: "stored-invoice.pdf",
+      mime_type: "application/pdf",
+      size_bytes: 100,
+      sha256: "a".repeat(64),
+      status: "ACTIVE",
+      superseded_by_id: null,
+      uploaded_by: "operator",
+      uploaded_at: "2026-12-26T10:00:00Z",
+    });
+    return route.fulfill({ contentType: "application/pdf", body: "%PDF-1.4" });
+  });
+  await page.route(`**/api/v1/records/sales_invoice/${INV1_ID}/attachments*`, (route) =>
+    route.fulfill({
+      json: {
+        data: stored,
+        pagination: { page: 1, page_size: 50, total: stored.length, pages: 1 },
+      },
+    }),
+  );
+  await page.goto(`/sales/sales-invoices/${INV1_ID}`);
+  const pdfButton = page.getByRole("button", { name: "[ INVOICE PDF ]" });
+  const download = page.waitForEvent("download");
+  await pdfButton.click();
+  expect((await download).suggestedFilename()).toMatch(/^SIN-.*\.pdf$/);
+  await expect(page.getByText("stored-invoice.pdf")).toBeVisible();
+
+  fail = true;
+  await pdfButton.click();
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Choose another bank account." }),
+  ).toBeVisible();
+  await expect(pdfButton).toBeEnabled();
+});
+
+test("a credit note has its own PDF button and a void document has none", async ({ page }) => {
+  const state = await setup(page);
+  const invoice = state.invoices.find((row) => row.id === INV1_ID);
+  if (!invoice) throw new Error("The seeded invoice is missing.");
+  invoice.invoice_type = "CREDIT_NOTE";
+  await page.goto(`/sales/sales-invoices/${INV1_ID}`);
+  await expect(page.getByRole("button", { name: "[ CREDIT NOTE PDF ]" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "[ INVOICE PDF ]" })).toHaveCount(0);
+
+  invoice.status = "VOID";
+  await page.reload();
+  await expect(page.getByTestId("invoice-void-notice")).toBeVisible();
+  await expect(page.getByRole("button", { name: /PDF/ })).toHaveCount(0);
 });
 
 test("void succeeds with no allocations and is blocked by a live receipt allocation", async ({

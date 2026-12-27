@@ -315,6 +315,15 @@ export function generatePurchaseOrderPdf(
   );
 }
 
+/** Stored on the sales order; the server picks the customer's template. */
+export function generateSalesOrderAcknowledgementPdf(
+  salesOrderId: string,
+): Promise<Blob> {
+  return postPdfBlob(
+    `${BASE}/sales-orders/${salesOrderId}/acknowledgement.pdf`,
+  );
+}
+
 export function generatePutawayLabelPdf(
   locationId: string,
   templateId?: string,
@@ -334,6 +343,11 @@ export function generatePackageLabelPdf(
     `${BASE}/package-labels/${packageId}/document.pdf`,
     templateId,
   );
+}
+
+/** Stored on the invoice; the server picks the customer's template. */
+export function generateSalesInvoicePdf(salesInvoiceId: string): Promise<Blob> {
+  return postPdfBlob(`${BASE}/sales-invoices/${salesInvoiceId}/document.pdf`);
 }
 
 /** Downloads a blob to the user's disk (same helper shape as attachments). */

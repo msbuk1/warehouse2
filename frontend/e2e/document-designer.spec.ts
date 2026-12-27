@@ -19,6 +19,7 @@ const UOM_EA_ID = "00000000-0000-0000-0000-000000000801";
 const VAT_ID = "00000000-0000-0000-0000-000000000501";
 const PO_ONE_ID = "00000000-0000-0000-0000-000000001001";
 const PO_TWO_ID = "00000000-0000-0000-0000-000000001002";
+const BANK_ID = "00000000-0000-0000-0000-000000009001";
 const LOGO_SHA = "abc123sha";
 
 const T_PO_DEFAULT = "00000000-0000-0000-0000-00000000a001";
@@ -292,7 +293,7 @@ function catalogueFor(documentType: string): JsonRecord {
       sections: [...SECTION_NAMES],
     };
   }
-  if (documentType === "sales_order_acknowledgement") {
+  if (documentType === "sales_order_acknowledgement" || documentType === "sales_invoice") {
     return {
       document_type: documentType,
       fields: PO_CATALOGUE_FIELDS,
@@ -824,6 +825,7 @@ function newState(): MockState {
     vat_registration_number: "GB999888777",
     phone: "0113 496 0100",
     email: "docs@example.co.uk",
+    invoice_bank_account_id: null,
     logo_id: "00000000-0000-0000-0000-000000007001",
     has_logo: true,
     logo: {
@@ -935,7 +937,7 @@ function wireUser(permissions: string[]): JsonRecord {
     permissions,
     explicit_permissions: [],
     location_scope: null,
-    theme: "cobalt",
+    theme: "standard",
     theme_mode: "dark",
     break_glass: [],
     reauthenticated_until: null,
@@ -1182,9 +1184,13 @@ async function mockApi(page: Page, permissions: string[]): Promise<MockState> {
       const docType = url.searchParams.get("document_type");
       const types = docType
         ? [catalogueFor(docType)]
-        : ["purchase_order", "sales_order_acknowledgement", "putaway_label", "package_label"].map(
-            catalogueFor,
-          );
+        : [
+            "purchase_order",
+            "sales_order_acknowledgement",
+            "sales_invoice",
+            "putaway_label",
+            "package_label",
+          ].map(catalogueFor);
       return fulfillJson({ document_types: types });
     }
 
@@ -1772,6 +1778,31 @@ test("company profile saves and shows the logo preview", async ({ page }) => {
     "src",
     new RegExp(`/api/v1/documents/company-profile/logo/content\\?sha=${LOGO_SHA}`),
   );
+});
+
+test("company profile chooses the bank account printed on invoices", async ({ page }) => {
+  const state = await setup(page, [...FULL_PERMISSIONS, "accounting:bank:reveal"]);
+  await page.route("**/api/v1/bank-accounts?*", (route) =>
+    route.fulfill({
+      json: {
+        data: [
+          { id: BANK_ID, name: "Main current account", is_active: true },
+          { id: "00000000-0000-0000-0000-000000009002", name: "Old account", is_active: false },
+        ],
+        pagination: { page: 1, page_size: 100, total: 2, pages: 1 },
+      },
+    }),
+  );
+  await page.goto("/system/settings");
+  const picker = page.getByLabel("Bank account on invoices");
+  await expect(picker.locator("option")).toHaveText([
+    "NONE — NO BANK DETAILS PRINTED",
+    "Main current account",
+  ]);
+  await picker.selectOption(BANK_ID);
+  await page.getByRole("button", { name: "[ SAVE ]", exact: true }).click();
+  await expect.poll(() => state.profilePatchBodies.length).toBe(1);
+  expect(state.profilePatchBodies[0]).toMatchObject({ invoice_bank_account_id: BANK_ID });
 });
 
 test("PO print page renders the designed document without form controls", async ({
@@ -3443,6 +3474,14 @@ async function fitCanvas(page: Page) {
         requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
       }),
   );
+  // Mouse gestures need the blocks on screen and clear of the sticky bar, and the
+  // document can start below the fold: put the first block near the bottom.
+  await page
+    .getByTestId("designer-canvas")
+    .locator('[data-block-path="pre_grid:0"]')
+    .evaluate((node) =>
+      window.scrollBy(0, node.getBoundingClientRect().top - (window.innerHeight - 150)),
+    );
 }
 
 async function boxOf(locator: ReturnType<Page["locator"]>) {

@@ -64,6 +64,9 @@ mode. Migration `20261220_0051` maps existing non-null theme preferences to
 `cobalt` and restricts `ck_app_user_theme_allowed` to NULL, `cobalt` or
 `petrol`. The API schema `Theme` literals are `cobalt` and `petrol`.
 
-Migration `20261226_0053` (feature 38, slice 1) also allows `standard` and
-`colour-blind`, and adds `app_user.density` (NULL, `comfy` or `compact`). The
-screens do not offer these yet.
+## Display preferences addendum (2026-12-27)
+
+Feature 38 (ADR-0050) supersedes the theme addendum above. Theme accepts
+`standard` or `colour-blind`, mode `light` or `dark`, and density `comfy` or
+`compact`; each may be NULL. Migration `20261226_0053` adds `app_user.density`,
+and `20261227_0058` maps COBALT and PETROL to `standard`.

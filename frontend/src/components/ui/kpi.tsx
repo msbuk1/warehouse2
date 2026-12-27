@@ -21,7 +21,6 @@ export function KpiStrip({ items, label = "Summary", className }: KpiStripProps)
     <div className={cn("kpi-strip", className)} aria-label={label}>
       {items.map((item) => (
         <div key={item.index} className={`kpi is-${item.tone}`}>
-          <span className="kpi-index">{item.index}</span>
           <div className="kpi-label">{item.label}</div>
           <div className="kpi-value">{item.value}</div>
           <div className="kpi-meta">{item.meta}</div>
