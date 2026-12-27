@@ -26,6 +26,7 @@ import {
   useUploadAttachment,
 } from "./queries";
 import { apiErrorMessage } from "@/features/master-data/errors";
+import { sentenceCase } from "@/lib/wording";
 
 export const ATTACHMENT_ACCEPT =
   ".pdf,.png,.jpg,.jpeg,.tif,.tiff,.csv,.xlsx,.docx";
@@ -93,16 +94,16 @@ export function AttachmentsPanel({
       return;
     }
     if (file.size > MAX_ATTACHMENT_BYTES) {
-      setUploadError("FILE EXCEEDS THE 20 MB LIMIT.");
+      setUploadError("File exceeds the 20 MB limit.");
       return;
     }
     upload.mutate(
       { file, recordType, recordId },
       {
-        onSuccess: () => showToast("FILE ATTACHED."),
+        onSuccess: () => showToast("File attached."),
         onError: (error) =>
           setUploadError(
-            apiErrorMessage(error, "THE FILE COULD NOT BE ATTACHED."),
+            apiErrorMessage(error, "The file could not be attached."),
           ),
       },
     );
@@ -114,7 +115,7 @@ export function AttachmentsPanel({
     void downloadAttachment(attachment)
       .catch((error: unknown) =>
         setActionError(
-          apiErrorMessage(error, "THE FILE COULD NOT BE DOWNLOADED."),
+          apiErrorMessage(error, "The file could not be downloaded."),
         ),
       )
       .finally(() => setBusyId(null));
@@ -128,7 +129,7 @@ export function AttachmentsPanel({
         setPreview({ attachment, url: URL.createObjectURL(blob) }),
       )
       .catch((error: unknown) =>
-        setActionError(apiErrorMessage(error, "THE FILE COULD NOT BE OPENED.")),
+        setActionError(apiErrorMessage(error, "The file could not be opened.")),
       )
       .finally(() => setBusyId(null));
   };
@@ -155,7 +156,7 @@ export function AttachmentsPanel({
       },
       {
         onSuccess: () => {
-          showToast("FILE SUPERSEDED.");
+          showToast("File superseded.");
           setSupersedeTarget(null);
           setSupersedeFile(null);
           setSupersedeReason("");
@@ -163,7 +164,7 @@ export function AttachmentsPanel({
         },
         onError: (error) =>
           setSupersedeError(
-            apiErrorMessage(error, "THE FILE COULD NOT BE SUPERSEDED."),
+            apiErrorMessage(error, "The file could not be superseded."),
           ),
       },
     );
@@ -174,46 +175,46 @@ export function AttachmentsPanel({
   const columns: DataTableColumn<AttachmentOut>[] = [
     {
       key: "filename",
-      header: "FILENAME",
+      header: "Filename",
       render: (row) => (
         <span style={superseded(row) ? { color: "var(--ink-dim)" } : undefined}>
-          {row.status === "ACTIVE" ? "[ ATTACHED ] " : null}
+          {row.status === "ACTIVE" ? "Attached " : null}
           {row.original_filename}
           {superseded(row) && row.supersede_reason ? (
-            <span className="cell-sub">SUPERSEDED · {row.supersede_reason}</span>
+            <span className="cell-sub">Superseded · {row.supersede_reason}</span>
           ) : null}
         </span>
       ),
     },
     {
       key: "type",
-      header: "TYPE",
+      header: "Type",
       render: (row) => fileTypeLabel(row.mime_type, row.original_filename),
     },
     {
       key: "size",
-      header: "SIZE",
+      header: "Size",
       numeric: true,
       render: (row) => formatByteSize(row.byte_size),
     },
-    { key: "uploader", header: "UPLOADER", render: (row) => row.uploader },
+    { key: "uploader", header: "Uploader", render: (row) => row.uploader },
     {
       key: "date",
-      header: "DATE",
+      header: "Date",
       render: (row) => formatStamp(row.created_at),
     },
     {
       key: "status",
-      header: "STATUS",
+      header: "Status",
       render: (row) => (
         <StatusPill tone={superseded(row) ? "muted" : "default"}>
-          {row.status}
+          {sentenceCase(row.status)}
         </StatusPill>
       ),
     },
     {
       key: "actions",
-      header: "ACTION",
+      header: "Action",
       render: (row) => (
         <span className="row-actions">
           {isPreviewable(row) ? (
@@ -223,7 +224,7 @@ export function AttachmentsPanel({
               disabled={busyId === row.id}
               onClick={() => handlePreview(row)}
             >
-              [ PREVIEW ]
+              Preview
             </button>
           ) : null}
           <button
@@ -232,7 +233,7 @@ export function AttachmentsPanel({
             disabled={busyId === row.id}
             onClick={() => handleDownload(row)}
           >
-            [ DOWNLOAD ]
+            Download
           </button>
           {canUpload && row.status === "ACTIVE" ? (
             <button
@@ -243,7 +244,7 @@ export function AttachmentsPanel({
                 setSupersedeTarget(row);
               }}
             >
-              [ SUPERSEDE ]
+              Supersede
             </button>
           ) : null}
         </span>
@@ -257,8 +258,8 @@ export function AttachmentsPanel({
     <>
       <Panel aria-label="Attachments">
         <PanelHead
-          title="ATTACHMENTS"
-          meta={query.data ? `${query.data.pagination.total} FILES` : "LOADING"}
+          title="Attachments"
+          meta={query.data ? `${query.data.pagination.total} files` : "Loading"}
         />
         <PanelBody>
           {canUpload ? (
@@ -293,9 +294,9 @@ export function AttachmentsPanel({
                 }}
               >
                 <strong>
-                  {isDragOver ? "RELEASE TO UPLOAD" : "DRAG AND DROP A FILE HERE"}
+                  {isDragOver ? "Release to upload" : "Drag and drop a file here"}
                 </strong>
-                OR BROWSE — PDF, PNG, JPEG, TIFF, CSV, XLSX, DOCX · UP TO 20 MB
+                or browse — PDF, PNG, JPEG, TIFF, CSV, XLSX, DOCX · Up to 20 MB
               </label>
               <input
                 ref={fileInputRef}
@@ -313,37 +314,37 @@ export function AttachmentsPanel({
           ) : null}
           {uploadError ? (
             <div className="error-state" role="alert">
-              [!] {uploadError}
+              {uploadError}
             </div>
           ) : null}
           {actionError ? (
             <div className="error-state" role="alert">
-              [!] {actionError}
+              {actionError}
             </div>
           ) : null}
           {query.isPending ? (
             <div className="empty-state">
-              <strong>LOADING ATTACHMENTS</strong>
-              READING THE FILES ATTACHED TO THIS RECORD.
+              <strong>Loading attachments</strong>
+              Reading the files attached to this record.
             </div>
           ) : query.isError ? (
             <>
               <div className="error-state" role="alert">
-                [!]{" "}
+                {" "}
                 {apiErrorMessage(
                   query.error,
-                  "THE ATTACHMENTS COULD NOT BE LOADED.",
+                  "The attachments could not be loaded.",
                 )}
               </div>
               <div className="form-actions">
-                <Button onClick={() => void query.refetch()}>[ RETRY ]</Button>
+                <Button onClick={() => void query.refetch()}>Retry</Button>
               </div>
             </>
           ) : rows.length === 0 ? (
-            <EmptyState title="NO FILES ATTACHED">
+            <EmptyState title="No files attached">
               {canUpload
-                ? "DROP A FILE ABOVE OR BROWSE TO ATTACH THE FIRST FILE."
-                : "NO FILES HAVE BEEN ATTACHED TO THIS RECORD."}
+                ? "Drop a file above or browse to attach the first file."
+                : "No files have been attached to this record."}
             </EmptyState>
           ) : (
             <DataTable
@@ -351,8 +352,8 @@ export function AttachmentsPanel({
               rows={rows}
               getRowKey={(row) => row.id}
               caption="Files attached to this record, with type, size, uploader, date and status."
-              emptyTitle="NO FILES ATTACHED"
-              emptyMessage="NO FILES HAVE BEEN ATTACHED TO THIS RECORD."
+              emptyTitle="No files attached"
+              emptyMessage="No files have been attached to this record."
             />
           )}
         </PanelBody>
@@ -369,7 +370,7 @@ export function AttachmentsPanel({
           <>
             <div className="dialog-head">
               <div className="dialog-head-main">
-                <span className="dialog-eyebrow">PREVIEW</span>
+                <span className="dialog-eyebrow">Preview</span>
                 <h2 className="dialog-title">{preview.attachment.original_filename}</h2>
               </div>
               <IconButton label="Close preview" size="sm" onClick={closePreview}>
@@ -392,7 +393,7 @@ export function AttachmentsPanel({
               )}
             </div>
             <div className="dialog-foot">
-              <Button onClick={closePreview}>[ CLOSE ]</Button>
+              <Button onClick={closePreview}>Close</Button>
             </div>
           </>
         ) : null}
@@ -407,11 +408,11 @@ export function AttachmentsPanel({
           <>
             <div className="dialog-head">
               <div className="dialog-head-main">
-                <span className="dialog-eyebrow">SUPERSEDE</span>
-                <h2 className="dialog-title">SUPERSEDE FILE</h2>
+                <span className="dialog-eyebrow">Supersede</span>
+                <h2 className="dialog-title">Supersede file</h2>
                 <p className="dialog-sub">
-                  {supersedeTarget.original_filename} STAYS RETRIEVABLE. THE
-                  REPLACEMENT AND REASON ARE AUDITED.
+                  {supersedeTarget.original_filename} stays retrievable. The
+                  replacement and reason are audited.
                 </p>
               </div>
               <IconButton label="Close supersede" size="sm" onClick={closeSupersede}>
@@ -421,10 +422,10 @@ export function AttachmentsPanel({
             <div className="dialog-body">
               {supersedeError ? (
                 <div className="error-state" role="alert">
-                  [!] {supersedeError}
+                  {supersedeError}
                 </div>
               ) : null}
-              <Field label="REPLACEMENT FILE" htmlFor="supersede-file-input" required>
+              <Field label="Replacement file" htmlFor="supersede-file-input" required>
                 <Input
                   id="supersede-file-input"
                   type="file"
@@ -432,7 +433,7 @@ export function AttachmentsPanel({
                   onChange={(event) => {
                     const file = event.target.files?.[0];
                     if (file && file.size > MAX_ATTACHMENT_BYTES) {
-                      setSupersedeError("FILE EXCEEDS THE 20 MB LIMIT.");
+                      setSupersedeError("File exceeds the 20 MB limit.");
                       setSupersedeFile(null);
                       return;
                     }
@@ -441,18 +442,18 @@ export function AttachmentsPanel({
                   }}
                 />
               </Field>
-              <Field label="REASON" htmlFor="supersede-reason" required>
+              <Field label="Reason" htmlFor="supersede-reason" required>
                 <Textarea
                   id="supersede-reason"
                   value={supersedeReason}
                   onChange={(event) => setSupersedeReason(event.target.value)}
-                  placeholder="WHY IS THIS FILE BEING REPLACED?"
+                  placeholder="Why is this file being replaced?"
                 />
               </Field>
             </div>
             <div className="dialog-foot">
               <Button onClick={closeSupersede} disabled={supersede.isPending}>
-                [ CANCEL ]
+                Cancel
               </Button>
               <Button
                 variant="primary"
@@ -463,7 +464,7 @@ export function AttachmentsPanel({
                   !supersedeReason.trim()
                 }
               >
-                {supersede.isPending ? "[ WORKING ... ]" : "[ SUPERSEDE ]"}
+                {supersede.isPending ? "Working…" : "Supersede"}
               </Button>
             </div>
           </>

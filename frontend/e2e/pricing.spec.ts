@@ -1183,7 +1183,7 @@ test("editing a price list sends If-Match, handles stale ETag conflict, replaces
   expect(state.priceListDeactivations[0].id).toBe(PRICE_LIST_ID);
   await expect(
     page.getByRole("row", { name: /Group Default/ }),
-  ).toContainText("[ INACTIVE ]");
+  ).toContainText("Inactive");
 });
 
 test("overlapping ranges and invalid breaks block save client-side and server rejection shows a form error", async ({
@@ -1452,7 +1452,7 @@ test("pricing preview shows source, readable price list name and break without G
   await page.getByRole("button", { name: "[ RESOLVE ]" }).click();
 
   await expect(page.getByTestId("pricing-preview-source")).toHaveText(
-    "GROUP DEFAULT LIST",
+    "Group default list",
   );
   await expect(page.getByTestId("pricing-preview-list-name")).toHaveText(
     "Group Default",

@@ -59,7 +59,7 @@ export function Field({
       ) : null}
       {error ? (
         <p className="field-error" id={errorId} role="alert">
-          [!] {error}
+          {error}
         </p>
       ) : null}
     </div>

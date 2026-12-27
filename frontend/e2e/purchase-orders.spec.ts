@@ -1263,8 +1263,8 @@ test("list renders KPIs, status labels and received %, applies filters and pagin
   await expect(page.getByText("00 ORDERS")).toBeVisible();
 
   const table = page.locator(".data-table");
-  await expect(table.getByText("[ CONFIRMED ]").first()).toBeVisible();
-  await expect(table.getByText("[ PART. RECEIVED ]").first()).toBeVisible();
+  await expect(table.getByText("Confirmed").first()).toBeVisible();
+  await expect(table.getByText("Part. Received").first()).toBeVisible();
   await expect(table.getByText("62%")).toBeVisible();
   await expect(page.getByText("SHOWING 01–08 OF 10 PURCHASE ORDERS")).toBeVisible();
   await expect(page.getByText("PAGE 01 / 02")).toBeVisible();
@@ -1282,7 +1282,7 @@ test("list renders KPIs, status labels and received %, applies filters and pagin
   await page.getByRole("button", { name: "ENTERED", exact: true }).click();
   await page.getByRole("button", { name: "[ APPLY ]" }).click();
   await expect(table.getByText("PO-20261202-001")).toBeVisible();
-  await expect(table.getByText("[ ENTERED ]")).toBeVisible();
+  await expect(table.getByText("Entered")).toBeVisible();
   await expect(table.getByText("PO-20261205-001")).toHaveCount(0);
 
   // Warehouse filter.
@@ -1292,9 +1292,9 @@ test("list renders KPIs, status labels and received %, applies filters and pagin
   await expect(table.getByText("PO-20261203-004")).toBeVisible();
   await expect(table.getByText("PO-20261202-001")).toBeVisible();
 
-  await page.getByRole("button", { name: "[ RESET ]" }).click();
-  await page.getByRole("button", { name: "[ NEXT > ]" }).click();
-  await expect(page.getByText("PAGE 02 / 02")).toBeVisible();
+  await page.getByRole("button", { name: "Reset" }).click();
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(page.getByText("Page 02 / 02")).toBeVisible();
   await expect(table.getByText("PO-20261130-002")).toBeVisible();
   await expect(table.getByText("PO-20261129-001")).toBeVisible();
 });
@@ -1334,7 +1334,7 @@ test("new Planned purchase order saves incomplete and lands on the order form", 
   await expect(
     page.getByRole("heading", { name: "PO-20261210-011" }),
   ).toBeVisible();
-  await expect(page.getByText("[ PLANNED ]").first()).toBeVisible();
+  await expect(page.locator(".status-pill", { hasText: "Planned" }).first()).toBeVisible();
 });
 
 test("new Entered purchase order with charge saves with decimal strings and server totals", async ({
@@ -1361,7 +1361,7 @@ test("new Entered purchase order with charge saves with decimal strings and serv
   await expect(page.getByTestId("po-line-total-0")).toHaveText("£43.38");
   await page.locator("#po-line-0-expected").fill("2026-12-20");
 
-  await page.getByRole("button", { name: "[ ADD CHARGE ]" }).click();
+  await page.getByRole("button", { name: "Add charge" }).click();
   const chargeDialog = page.getByRole("dialog");
   await expect(
     chargeDialog.getByRole("heading", { name: "SELECT CHARGE DEFINITION" }),
@@ -1397,7 +1397,7 @@ test("new Entered purchase order with charge saves with decimal strings and serv
   await expect(page.getByTestId("po-charges-net")).toHaveText("£5.00");
   await expect(page.getByTestId("po-charges-vat")).toHaveText("£1.00");
   await expect(page.getByTestId("po-grand-total")).toHaveText("£58.06");
-  await expect(page.getByText("[ ENTERED ]").first()).toBeVisible();
+  await expect(page.locator(".status-pill", { hasText: "Entered" }).first()).toBeVisible();
 });
 
 test("quantity zero shows the row error and the Planned hint, then saves as Planned", async ({
@@ -1424,8 +1424,8 @@ test("quantity zero shows the row error and the Planned hint, then saves as Plan
 
   await page.getByRole("button", { name: "PLANNED", exact: true }).click();
   const logBeforePlannedSave = state.requestLog.length;
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
-  await expect(page.getByText("[ PLANNED ]").first()).toBeVisible();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.locator(".status-pill", { hasText: "Planned" }).first()).toBeVisible();
   expect(state.requestLog.slice(logBeforePlannedSave)).toEqual([
     "PLAN",
     "PATCH",
@@ -1438,14 +1438,14 @@ test("enter flow patches first then enters a planned order", async ({ page }) =>
   await expect(
     page.getByRole("heading", { name: "PO-20261202-002" }),
   ).toBeVisible();
-  await expect(page.getByText("[ PLANNED ]").first()).toBeVisible();
+  await expect(page.locator(".status-pill", { hasText: "Planned" }).first()).toBeVisible();
 
   await page.getByRole("button", { name: "ENTERED", exact: true }).click();
   await page.locator("#po-reference").fill("REQ-ENTER-1");
 
   const logBefore = state.requestLog.length;
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
-  await expect(page.getByText("[ ENTERED ]").first()).toBeVisible();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.locator(".status-pill", { hasText: "Entered" }).first()).toBeVisible();
   expect(state.requestLog.slice(logBefore)).toEqual(["PATCH", "ENTER"]);
 });
 
@@ -1460,8 +1460,8 @@ test("demote flow plans before patching an entered order", async ({ page }) => {
   await page.locator("#po-line-0-quantity").fill("0");
 
   const logBefore = state.requestLog.length;
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
-  await expect(page.getByText("[ PLANNED ]").first()).toBeVisible();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.locator(".status-pill", { hasText: "Planned" }).first()).toBeVisible();
   expect(state.requestLog.slice(logBefore)).toEqual(["PLAN", "PATCH"]);
 });
 
@@ -1479,7 +1479,7 @@ test("confirm saves dirty edits first, then confirms and stays editable with PRI
   await page.locator("#po-reference").fill("CONFIRM-1");
   const logBefore = state.requestLog.length;
   await confirm.click();
-  await expect(page.getByText("[ CONFIRMED ]").first()).toBeVisible();
+  await expect(page.locator(".status-pill", { hasText: "Confirmed" }).first()).toBeVisible();
   expect(state.requestLog.slice(logBefore)).toEqual(["PATCH", "CONFIRM"]);
 
   await expect(
@@ -1499,7 +1499,7 @@ test("editing a confirmed order sends If-Match and stays CONFIRMED", async ({
   await expect(
     page.getByRole("heading", { name: "PO-20261205-001" }),
   ).toBeVisible();
-  await expect(page.getByText("[ CONFIRMED ]").first()).toBeVisible();
+  await expect(page.locator(".status-pill", { hasText: "Confirmed" }).first()).toBeVisible();
 
   await page.locator("#po-line-0-quantity").fill("12");
   await page.getByRole("button", { name: "[ SAVE ]" }).click();
@@ -1509,8 +1509,8 @@ test("editing a confirmed order sends If-Match and stays CONFIRMED", async ({
     .toBeGreaterThan(0);
   const lastPatch = state.patchRequests[state.patchRequests.length - 1];
   expect(lastPatch?.ifMatch).toBe('"3"');
-  await expect(page.getByText("[ CONFIRMED ]").first()).toBeVisible();
-  await expect(page.getByText("[ UNSAVED ]")).toHaveCount(0);
+  await expect(page.locator(".status-pill", { hasText: "Confirmed" }).first()).toBeVisible();
+  await expect(page.getByText("Unsaved")).toHaveCount(0);
 });
 
 test("cancel requires a reason, then renders read-only CANCELLED", async ({
@@ -1539,7 +1539,7 @@ test("cancel requires a reason, then renders read-only CANCELLED", async ({
   await confirmCancel.click();
 
   await expect.poll(() => state.cancelBodies[0]?.reason).toBe("Duplicate order");
-  await expect(page.getByText("[ CANCELLED ]").first()).toBeVisible();
+  await expect(page.locator(".status-pill", { hasText: "Cancelled" }).first()).toBeVisible();
   await expect(
     page.getByRole("button", { name: "[ SAVE ]" }),
   ).toHaveCount(0);
@@ -1649,7 +1649,7 @@ test("copy from the detail page opens a new draft with the same supplier and lin
   await expect(
     page.getByRole("heading", { name: "PO-20261210-901" }),
   ).toBeVisible();
-  await expect(page.getByText("[ PLANNED ]").first()).toBeVisible();
+  await expect(page.locator(".status-pill", { hasText: "Planned" }).first()).toBeVisible();
   await expect(page.locator("#po-supplier")).toHaveValue(
     "NW-001 · Northwind Components",
   );

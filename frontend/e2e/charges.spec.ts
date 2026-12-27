@@ -622,7 +622,7 @@ test("effective account panel shows account and source, CHANGE posts a charge-de
   const panel = page.getByTestId("charge-effective-panel");
   await expect(panel).toBeVisible();
   await expect(panel).toContainText("4100 — Sales Revenue");
-  await expect(panel).toContainText("SET HERE");
+  await expect(panel).toContainText("Set here");
 
   await panel.getByRole("button", { name: "[ CHANGE ]" }).click();
   const dialog = page.getByRole("dialog");
@@ -674,13 +674,13 @@ test("deactivating a charge definition requires confirmation and flips status", 
     .locator(".data-table tr")
     .filter({ hasText: "FR-IN" })
     .first();
-  await expect(row).toContainText("INACTIVE");
+  await expect(row).toContainText("Inactive");
 });
 
 async function addPreviewCharge(page: Page, code: string) {
   const panel = page.getByTestId("document-charges-panel");
   await expect(panel).toBeVisible();
-  await panel.getByRole("button", { name: "[ ADD CHARGE ]" }).click();
+  await panel.getByRole("button", { name: "Add charge" }).click();
   const dialog = page.getByRole("dialog");
   await expect(
     dialog.getByRole("heading", { name: "SELECT CHARGE DEFINITION" }),
@@ -765,7 +765,7 @@ test("preview panel override requires a reason and replaces the amount", async (
   const row = panel.locator("tr").filter({ hasText: "FRTOUT" }).first();
   await expect(row).toContainText("£18.75");
 
-  await row.getByRole("button", { name: "[ OVERRIDE ]" }).click();
+  await row.getByRole("button", { name: "Override" }).click();
   const overrideDialog = page.getByRole("dialog");
   await expect(
     overrideDialog.getByRole("heading", { name: "OVERRIDE CHARGE" }),
@@ -783,7 +783,7 @@ test("preview panel override requires a reason and replaces the amount", async (
   await confirm.click();
 
   await expect(row).toContainText("£20.00");
-  await expect(row).toContainText("OVERRIDDEN");
+  await expect(row).toContainText("overridden");
   await expect(row).toContainText("Agreed freight with carrier");
   await expect(panel.getByTestId("charges-panel-total")).toContainText(
     "£20.00",
@@ -795,5 +795,5 @@ test("preview panel override requires a reason and replaces the amount", async (
     .locator("tr")
     .filter({ hasText: "HANDLING" })
     .first();
-  await expect(handlingRow).toContainText("BILLED ONCE");
+  await expect(handlingRow).toContainText("billed once");
 });

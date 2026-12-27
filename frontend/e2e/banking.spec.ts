@@ -793,7 +793,7 @@ test("reconciliation EXACT suggestion MATCH flips the line to MATCHED", async ({
   await expect(page.getByText(/FUZZY SUGGESTIONS/)).toBeVisible();
   await expect(page.getByText("JE-2026-001").first()).toBeVisible();
   await page.getByTestId(`recon-candidate-match-${JL1_ID}`).click();
-  await expect(page.locator("tr", { hasText: "PAY-001" })).toContainText("[ MATCHED ]");
+  await expect(page.locator("tr", { hasText: "PAY-001" })).toContainText("Matched");
   expect(state.matchBodies[0]).toMatchObject({
     bank_transaction_id: TXN1_ID,
     journal_line_id: JL1_ID,
@@ -814,7 +814,7 @@ test("POST CHARGE with the determination default posts a CHARGE journal", async 
     "DETERMINATION DEFAULT",
   );
   await page.getByTestId("post-charge-submit").click();
-  await expect(page.locator("tr", { hasText: "BANK-FEE" })).toContainText("[ CHARGE ]");
+  await expect(page.locator("tr", { hasText: "BANK-FEE" })).toContainText("Charge");
   await expect(page.getByText("JE-2026-099").first()).toBeVisible();
   expect(state.chargeBodies[0]).toMatchObject({ kind: "CHARGE", account_id: null });
 });
@@ -829,7 +829,7 @@ test("EXCLUDE requires a reason, then flips the line to EXCLUDED", async ({ page
   await page.getByTestId("exclude-reason").fill("DUPLICATE STATEMENT LINE");
   await expect(page.getByTestId("exclude-submit")).toBeEnabled();
   await page.getByTestId("exclude-submit").click();
-  await expect(page.locator("tr", { hasText: "DUPLICATE" })).toContainText("[ EXCLUDED ]");
+  await expect(page.locator("tr", { hasText: "DUPLICATE" })).toContainText("Excluded");
   expect(state.excludeBodies[0]).toMatchObject({
     bank_transaction_id: TXN3_ID,
     reason: "DUPLICATE STATEMENT LINE",
@@ -841,9 +841,9 @@ test("FINALISE confirm locks the session and removes mutation actions", async ({
   await openReconSession(page);
   await page.getByTestId(`recon-line-select-${TXN1_ID}`).click();
   await page.getByTestId("recon-finalise-open").click();
-  await expect(page.getByText(/LOCKS ALL MATCHES PERMANENTLY/)).toBeVisible();
-  await page.getByRole("button", { name: "[ FINALISE ]" }).last().click();
-  await expect(page.getByText("[ FINALISED ]").first()).toBeVisible();
+  await expect(page.getByText(/LOCKS ALL MATCHES PERMANENTLY/i)).toBeVisible();
+  await page.getByRole("button", { name: "Finalise" }).last().click();
+  await expect(page.getByText("Finalised").first()).toBeVisible();
   await expect(page.getByTestId("recon-finalised-note")).toBeVisible();
   await expect(page.getByTestId("recon-post-charge-open")).toHaveCount(0);
   await expect(page.getByTestId("recon-exclude-open")).toHaveCount(0);

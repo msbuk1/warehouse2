@@ -50,9 +50,9 @@ export function maskedBankLabel(
   holder: Pick<SupplierOut, "has_bank_details" | "account_number_masked">,
 ): string {
   if (!holder.has_bank_details) {
-    return "NO BANK DETAILS ON FILE";
+    return "No bank details on file";
   }
-  return holder.account_number_masked ?? "NO BANK DETAILS ON FILE";
+  return holder.account_number_masked ?? "No bank details on file";
 }
 
 export interface SupplierCreateInput {

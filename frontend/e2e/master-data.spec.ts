@@ -461,6 +461,31 @@ async function mockProducts(
         (id === NEW_PRODUCT_ID ? { ...PRODUCT, id: NEW_PRODUCT_ID } : records[0]);
       return json(route, record, 200, `"${record.version}"`);
     }
+    if (
+      request.method() === "PATCH" &&
+      /^\/api\/v1\/products\/[^/]+$/.test(url.pathname)
+    ) {
+      const id = url.pathname.split("/").pop();
+      const record = records.find((row) => row.id === id) ?? records[0];
+      const ifMatch = request.headers()["if-match"];
+      if (ifMatch !== `"${record.version}"`) {
+        return json(
+          route,
+          {
+            error: {
+              code: "conflict",
+              message: `If-Match does not match the current version (${record.version}).`,
+              details: null,
+              request_id: "test-req",
+            },
+          },
+          409,
+        );
+      }
+      const body = request.postDataJSON() as Record<string, unknown>;
+      Object.assign(record, body, { version: record.version + 1 });
+      return json(route, record, 200, `"${record.version}"`);
+    }
     return route.fallback();
   });
 }
@@ -504,8 +529,48 @@ async function mockProductWarehouses(
   records: Array<Record<string, unknown>> = [],
 ) {
   await page.route("**/api/v1/product-warehouses**", async (route) => {
-    if (route.request().method() === "GET") {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (request.method() === "GET") {
       return json(route, JSON.parse(pagePayload(records)));
+    }
+    const detail = url.pathname.match(
+      /^\/api\/v1\/product-warehouses\/([^/]+)$/,
+    );
+    if (detail && request.method() === "PATCH") {
+      const record = records.find((row) => row.id === detail[1]);
+      if (!record) {
+        return json(
+          route,
+          {
+            error: {
+              code: "not_found",
+              message: "Product warehouse link not found.",
+              details: null,
+              request_id: "test-req",
+            },
+          },
+          404,
+        );
+      }
+      const ifMatch = request.headers()["if-match"];
+      if (ifMatch !== `"${String(record.version)}"`) {
+        return json(
+          route,
+          {
+            error: {
+              code: "conflict",
+              message: `If-Match does not match the current version (${String(record.version)}).`,
+              details: null,
+              request_id: "test-req",
+            },
+          },
+          409,
+        );
+      }
+      const body = request.postDataJSON() as Record<string, unknown>;
+      Object.assign(record, body, { version: Number(record.version) + 1 });
+      return json(route, record, 200, `"${String(record.version)}"`);
     }
     return route.fallback();
   });
@@ -581,7 +646,7 @@ test("product list renders its empty state", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "PRODUCTS", exact: true })).toBeVisible();
   await expect(page.getByText("NO PRODUCTS", { exact: true })).toBeVisible();
   await expect(page.getByText("0 RECORDS")).toBeVisible();
-  await expect(page.getByText(/SHOWING 00–00 OF 00 PRODUCTS/)).toBeVisible();
+  await expect(page.getByText(/SHOWING 00–00 OF 00 PRODUCTS/i)).toBeVisible();
 });
 
 test("product list renders populated rows with category and type", async ({
@@ -606,8 +671,8 @@ test("product list renders populated rows with category and type", async ({
   await expect(table.getByText(/FIN · Finished/)).toBeVisible();
   await expect(table.getByText("EA", { exact: true })).toBeVisible();
   await expect(table.getByText(/£6\.95/)).toBeVisible();
-  await expect(table.getByText("[ ACTIVE ]")).toBeVisible();
-  await expect(page.getByRole("link", { name: "[ NEW PRODUCT ]" })).toBeVisible();
+  await expect(table.locator("tbody").getByText("Active")).toBeVisible();
+  await expect(page.getByRole("link", { name: "New product" })).toBeVisible();
 });
 
 test("product create rejects the empty form without posting", async ({ page }) => {
@@ -835,6 +900,81 @@ test("UoM picker selects a unit and lot/serial tracking cannot coexist", async (
   expect(idempotencyKey).toBeTruthy();
 });
 
+test("product save recovers when the record version moved on without losing edits", async ({
+  page,
+}) => {
+  const product = { ...PRODUCT };
+  await mockSession(page, EDIT_PERMISSIONS);
+  await mockProductCategories(page);
+  await mockProductTypes(page);
+  await mockUoms(page);
+  await mockWarehouses(page);
+  await mockProductWarehouses(page);
+  await mockProducts(page, [product]);
+
+  await page.goto(`/inventory/products/${PRODUCT_ID}`);
+  await expect(page.locator("#product-description")).toHaveValue(
+    "Industrial Bearing 6204",
+  );
+
+  // Another user updates the product after this page loaded version 3.
+  product.version = 4;
+  product.description = "Industrial Bearing 6204 (server edit)";
+  await page.locator("#product-description").fill("Industrial Bearing 6204 revised");
+  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+
+  const conflict = page.getByTestId("product-conflict");
+  await expect(conflict).toBeVisible();
+  await expect(conflict).toContainText("IT IS NOW AT VERSION 4.");
+  await expect(conflict).toContainText("YOUR EDITS ARE STILL HERE.");
+  await expect(conflict).not.toContainText("If-Match");
+  await expect(page.locator("#product-description")).toHaveValue(
+    "Industrial Bearing 6204 revised",
+  );
+  expect(product.version).toBe(4);
+
+  // A second Save is the deliberate overwrite of the current version.
+  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await expect.poll(() => product.version).toBe(5);
+  await expect(page.locator("#product-description")).toHaveValue(
+    "Industrial Bearing 6204 revised",
+  );
+  await expect(page.getByTestId("product-conflict")).toHaveCount(0);
+  await expect(page.getByText("PRODUCT UPDATED.")).toBeVisible();
+});
+
+test("product save can discard edits by reloading after a version conflict", async ({
+  page,
+}) => {
+  const product = { ...PRODUCT };
+  await mockSession(page, EDIT_PERMISSIONS);
+  await mockProductCategories(page);
+  await mockProductTypes(page);
+  await mockUoms(page);
+  await mockWarehouses(page);
+  await mockProductWarehouses(page);
+  await mockProducts(page, [product]);
+
+  await page.goto(`/inventory/products/${PRODUCT_ID}`);
+  await expect(page.locator("#product-description")).toHaveValue(
+    "Industrial Bearing 6204",
+  );
+  product.version = 4;
+  product.description = "Industrial Bearing 6204 (server edit)";
+  await page.locator("#product-description").fill("Unsaved local edit");
+  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await expect(page.getByTestId("product-conflict")).toContainText(
+    "IT IS NOW AT VERSION 4.",
+  );
+
+  await page.getByRole("button", { name: "[ RELOAD RECORD ]" }).click();
+  await expect(page.locator("#product-description")).toHaveValue(
+    "Industrial Bearing 6204 (server edit)",
+  );
+  await expect(page.getByTestId("product-conflict")).toHaveCount(0);
+  expect(product.version).toBe(4);
+});
+
 test("product category list renders and create screen posts", async ({ page }) => {
   let postBody: Record<string, unknown> | null = null;
   await mockSession(page, EDIT_PERMISSIONS);
@@ -966,9 +1106,9 @@ test("warehouse and location lists render, including virtual labels", async ({
   const table = page.locator(".data-table");
   await expect(table.getByText("MAIN · Main Warehouse").first()).toBeVisible();
   await expect(table.getByText("A-01-03")).toBeVisible();
-  await expect(table.getByText("[ SELLABLE ]")).toBeVisible();
-  await expect(table.getByText("QA-HOLD")).toBeVisible();
-  await expect(table.getByText("[ VIRTUAL ]")).toBeVisible();
+  await expect(table.locator("tbody").getByText("Sellable")).toBeVisible();
+  await expect(table.getByText("Qa-hold")).toBeVisible();
+  await expect(table.locator("tbody").getByText("Virtual")).toBeVisible();
 });
 
 test("view-only sessions get the no-permission state and read-only screens", async ({
@@ -1072,6 +1212,55 @@ test("product warehouse links show the default location code, never the raw id",
   await expect(rows).toHaveCount(3);
   await expect(rows.nth(2)).toContainText("—");
   await expect(rows.nth(2)).not.toContainText("A-01-03");
+});
+
+test("product warehouse link save recovers when its version moved on", async ({
+  page,
+}) => {
+  const link: Record<string, unknown> = {
+    id: "00000000-0000-0000-0000-000000000701",
+    product_id: PRODUCT_ID,
+    warehouse_id: WAREHOUSE_ID,
+    allow_negative_stock: false,
+    default_location_id: null,
+    default_location_code: null,
+    default_location_name: null,
+    version: 1,
+    created_by: "MSBUK1",
+    updated_by: "MSBUK1",
+    created_at: "2026-01-01T00:00:00Z",
+    updated_at: "2026-01-01T00:00:00Z",
+  };
+  await mockSession(page, EDIT_PERMISSIONS);
+  await mockProductCategories(page);
+  await mockProductTypes(page);
+  await mockUoms(page);
+  await mockWarehouses(page);
+  await mockLocations(page);
+  await mockProducts(page, [{ ...PRODUCT }]);
+  await mockProductWarehouses(page, [link]);
+
+  await page.goto(`/inventory/products/${PRODUCT_ID}`);
+  const section = page.locator("section[aria-labelledby='product-warehouses']");
+  await section.getByRole("button", { name: "[ EDIT ]" }).click();
+  await expect(page.getByTestId("product-warehouse-edit")).toBeVisible();
+  const allowNegative = page.locator("#pw-allow-negative");
+  await expect(allowNegative).not.toBeChecked();
+
+  link.version = 2;
+  await allowNegative.check();
+  await section.getByRole("button", { name: "[ SAVE LINK ]" }).click();
+  const editor = page.getByTestId("product-warehouse-edit");
+  await expect(editor).toContainText("IT IS NOW AT VERSION 2.");
+  await expect(editor).toContainText("YOUR EDITS ARE STILL HERE.");
+  await expect(editor).not.toContainText("If-Match");
+  await expect(allowNegative).toBeChecked();
+  expect(link.version).toBe(2);
+
+  await section.getByRole("button", { name: "[ SAVE LINK ]" }).click();
+  await expect.poll(() => link.version).toBe(3);
+  await expect(page.getByTestId("product-warehouse-edit")).toHaveCount(0);
+  expect(link.allow_negative_stock).toBe(true);
 });
 
 test("product form labels sit above their controls and stay close at compact density", async (

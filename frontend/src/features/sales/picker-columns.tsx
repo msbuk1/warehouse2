@@ -18,31 +18,31 @@ export function salesCustomerPickerColumns(
   return [
     {
       key: "code",
-      header: "CODE",
+      header: "Code",
       render: (row) => <span className="sku">{row.code}</span>,
     },
-    { key: "name", header: "CUSTOMER", render: (row) => row.name },
+    { key: "name", header: "Customer", render: (row) => row.name },
     {
       key: "creditHold",
-      header: "CREDIT",
+      header: "Credit",
       render: (row) =>
         row.credit_hold ? (
-          <span data-testid={`customer-hold-${row.code}`}>[ ON HOLD ]</span>
+          <span data-testid={`customer-hold-${row.code}`}>On hold</span>
         ) : row.credit_warn_only ? (
-          <span>[ WARN ONLY ]</span>
+          <span>Warn only</span>
         ) : (
           "—"
         ),
     },
     {
       key: "terms",
-      header: "TERMS",
+      header: "Terms",
       secondary: true,
       render: (row) => paymentTermLabel(row.payment_term_id),
     },
     {
       key: "location",
-      header: "LOCATION",
+      header: "Location",
       secondary: true,
       render: (row) =>
         [row.city, row.postcode].filter(Boolean).join(" ") || "—",

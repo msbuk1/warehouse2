@@ -3,6 +3,8 @@
 **Status:** APPROVED 2026-12-27 on pull request 32, with the amendments below
 included. Not started on `main`.
 
+**Release:** v1, confirmed by the maintainer 2026-12-27 (issue 33).
+
 **Maintainer decisions (2026-12-26, issue 18):**
 
 1. This is one feature, built in slices. Master data comes first, then printing

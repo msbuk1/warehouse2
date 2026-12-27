@@ -15,11 +15,11 @@ export const productPickerColumns: EntityPickerColumn<ProductRecord>[] = [
     header: "SKU",
     render: (row) => <span className="sku">{row.sku}</span>,
   },
-  { key: "description", header: "PRODUCT", render: (row) => row.description },
+  { key: "description", header: "Product", render: (row) => row.description },
   {
     key: "status",
-    header: "STATUS",
-    render: (row) => (row.is_active ? "ACTIVE" : "INACTIVE"),
+    header: "Status",
+    render: (row) => (row.is_active ? "Active" : "Inactive"),
   },
 ];
 
@@ -30,14 +30,14 @@ export function productLabel(product: ProductRecord): string {
 export const customerPickerColumns: EntityPickerColumn<CustomerOut>[] = [
   {
     key: "code",
-    header: "CODE",
+    header: "Code",
     render: (row) => <span className="sku">{row.code}</span>,
   },
-  { key: "name", header: "CUSTOMER", render: (row) => row.name },
+  { key: "name", header: "Customer", render: (row) => row.name },
   {
     key: "status",
-    header: "STATUS",
-    render: (row) => (row.is_active ? "ACTIVE" : "INACTIVE"),
+    header: "Status",
+    render: (row) => (row.is_active ? "Active" : "Inactive"),
   },
 ];
 
@@ -49,20 +49,20 @@ export const categoryPickerColumns: EntityPickerColumn<ProductCategoryRecord>[] 
   [
     {
       key: "code",
-      header: "CODE",
+      header: "Code",
       render: (row) => <span className="sku">{row.code}</span>,
     },
-    { key: "name", header: "CATEGORY", render: (row) => row.name },
+    { key: "name", header: "Category", render: (row) => row.name },
     {
       key: "description",
-      header: "DESCRIPTION",
+      header: "Description",
       secondary: true,
       render: (row) => row.description ?? "—",
     },
     {
       key: "status",
-      header: "STATUS",
-      render: (row) => (row.is_active ? "ACTIVE" : "INACTIVE"),
+      header: "Status",
+      render: (row) => (row.is_active ? "Active" : "Inactive"),
     },
   ];
 
@@ -74,14 +74,14 @@ export const productTypePickerColumns: EntityPickerColumn<ProductTypeRecord>[] =
   [
     {
       key: "code",
-      header: "CODE",
+      header: "Code",
       render: (row) => <span className="sku">{row.code}</span>,
     },
-    { key: "name", header: "TYPE", render: (row) => row.name },
+    { key: "name", header: "Type", render: (row) => row.name },
     {
       key: "status",
-      header: "STATUS",
-      render: (row) => (row.is_active ? "ACTIVE" : "INACTIVE"),
+      header: "Status",
+      render: (row) => (row.is_active ? "Active" : "Inactive"),
     },
   ];
 
@@ -90,16 +90,16 @@ export function productTypeLabel(productType: ProductTypeRecord): string {
 }
 
 export const priceListPickerColumns: EntityPickerColumn<PriceListOut>[] = [
-  { key: "name", header: "PRICE LIST", render: (row) => row.name },
+  { key: "name", header: "Price list", render: (row) => row.name },
   {
     key: "ranges",
-    header: "RANGES",
+    header: "Ranges",
     numeric: true,
     render: (row) => row.ranges.length,
   },
   {
     key: "products",
-    header: "PRODUCTS",
+    header: "Products",
     numeric: true,
     render: (row) =>
       row.ranges.reduce(
@@ -109,7 +109,7 @@ export const priceListPickerColumns: EntityPickerColumn<PriceListOut>[] = [
   },
   {
     key: "status",
-    header: "STATUS",
-    render: (row) => (row.is_active ? "ACTIVE" : "INACTIVE"),
+    header: "Status",
+    render: (row) => (row.is_active ? "Active" : "Inactive"),
   },
 ];

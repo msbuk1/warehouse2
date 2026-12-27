@@ -254,8 +254,10 @@ Also required when the OpenAPI contract changes: regenerate the client, typechec
 | 27 | Attachments and document files | 01, 02, 03 | — | Done | Content-addressed store, allowlisted links, shared panel, supersede, cleanup, metadata search |
 | 28 | Document designer | 01, 02, 03, 04, 05, 06C, 09, 27 | — | Done | Company profile/logo, structured block templates (sections, drag canvas), browser print + ReportLab PDF, party-scoped defaults; real SO/package data plugs in at 15/16 |
 | 30 | Bulk sales-chain actions | 03, 15, 16, 17 | — | Done | Multi-select bulk acknowledge/allocate/create-shipments on sales orders and dispatch/create-invoices on shipments; per-document savepoint isolation and X-36 results, shared dialog inputs, idempotency; no migration |
+| 38 | Modern interface, themes and custom labels | 02, 03 | — | In progress | Stage 1 (look and personal settings) in slices: 1 to 3 built, wording by area to follow; then custom labels and translation files |
 | 39 | Customer billing and delivery addresses | 05, 15, 16 | — | In progress | Slices 1 and 2 of 4 (server): saved delivery addresses with one default, order default, chosen and one-off addresses, update billing address; screens wait for feature 38 stage 1 |
 | 40 | Record inspector and field catalogue | 03, 21, 22, 38 | — | In progress | Slices 1 and 2 of 6, and the endpoints of slice 3: field declarations for customers, suppliers and products, their three generated reporting views, and read-only requests for one record and its related records; no panel yet |
+| 41 | Supplier items, delivery terms and goods-in instructions | 04, 05, 09, 28 | — | Not started | Supplier item master with purchase price order, Incoterms list, goods-in instructions; master data first, then purchase orders |
 
 Feature 02 is the UI prerequisite for every feature that ships screens. Backend work can start before the shell is finished, but a feature is not done until its screens use the shell and the generated client.
 
