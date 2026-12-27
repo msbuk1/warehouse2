@@ -57,6 +57,8 @@ class FieldDef:
 
 PAGE_NUMBER_FIELD = FieldDef("page_number", "Page", "text", "page", "page", barcode_capable=False)
 PAGE_NUMBER_MARKER = "Page — of —"
+# Tables that print nothing, not bare headings, when they have no rows.
+OPTIONAL_TABLES = ("charges",)
 
 
 def _f(

@@ -1876,6 +1876,43 @@ test("PO print page renders the designed document without form controls", async 
   });
 });
 
+test("DOC-31 PO print page leaves out a charges table with no rows", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  const template = state.templates.find((entry) => entry.id === T_PO_DEFAULT);
+  const sections = (template?.layout as JsonRecord).sections as Record<string, JsonRecord[]>;
+  sections.post_grid?.unshift({
+    type: "table",
+    source: "charges",
+    width_pct: 100,
+    position: "left",
+    columns: [col("definition_name", 50), col("effective_amount", 50)],
+  });
+  const printUrl = `/purchasing/purchase-orders/${PO_ONE_ID}/print?template_id=${T_PO_DEFAULT}`;
+  const documentData = "**/purchase-orders/*/document-data*";
+  const charges = page.locator('[data-doc-section="post_grid"] table');
+
+  const response = page.waitForResponse(documentData);
+  await page.goto(printUrl);
+  await expect(charges).toHaveCount(1, { timeout: 15000 });
+  const resolved = (await (await response).json()) as {
+    sections: Record<string, JsonRecord[]>;
+  };
+
+  for (const block of resolved.sections.post_grid ?? []) {
+    if (block.source === "charges") {
+      block.rows = [];
+    }
+  }
+  await page.route(documentData, (route) => route.fulfill({ json: resolved }));
+  await page.goto(printUrl);
+  await expect(page.locator('[data-doc-section="grid"] table')).toHaveCount(1, {
+    timeout: 15000,
+  });
+  await expect(charges).toHaveCount(0);
+});
+
 test("PO print navigation carries the selected template_id", async ({ page }) => {
   const state = await setup(page);
   await page.goto(`/purchasing/purchase-orders/${PO_ONE_ID}`);
