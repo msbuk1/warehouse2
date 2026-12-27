@@ -254,6 +254,9 @@ restating it (no duplicated detail).
 - The pytest step calls `scripts/run_backend_tests.sh` — full suite,
   now parallel; worker databases `warehouse2_test_gw0..3` are created
   on the Postgres service automatically (service user is superuser).
+- Pull-request vs main/nightly selection, frontend sharding and the summary
+  jobs are specified in `CI-SPEED-DESIGN.md`; on PRs this job now runs
+  `scripts/test_affected.py --base <pr base>` instead of the full suite.
 - Alembic round-trip step unchanged (`warehouse2_test`).
 - `timeout-minutes: 20` stays for this PR. Expected wall clock ~5–7
   minutes; if the measured CI run cannot get under 20 minutes, stop and
