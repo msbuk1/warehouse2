@@ -217,6 +217,13 @@ sales-order data with the acknowledgement PDF follow-up.
       company name prints as the account holder. Choosing it needs
       `accounting:bank:reveal`, a closed account is refused, and a credit note
       carries no bank details (tests DOC-40 and DOC-41).
+- [x] Every document prints in one light style, in the PDF and on the print
+      page: a shaded table header, fine row lines and the grand total on a
+      shaded bar (DOC-38). A page number is level with the text beside it
+      (DOC-45), a table cell can hold two lines (DOC-46), and columns narrower
+      than the page start at the left (DOC-49).
+- [x] Printed documents leave out a charges table that has no rows; the
+      designer preview still shows it (DOC-31).
 - [x] Design actions require `documents:design:edit`; a purchase-order
       viewer can read document data and generate PDFs but cannot design;
       without `purchasing:order:view` the PO PDF endpoints return 403.
