@@ -143,7 +143,7 @@ def upgrade() -> None:
         op.add_column(table, sa.Column("rate_source", sa.String(10), nullable=True))
         op.add_column(table, sa.Column("forward_contract_ref", sa.String(50), nullable=True))
         for name, expression in _RATE_CHECKS:
-            op.create_check_constraint(name, expression, table_name=table)
+            op.create_check_constraint(name, table, expression)
 
     # 2. Base twin totals: add, backfill from the document-currency value
     #    (valid because every existing row is GBP at rate 1), then NOT NULL.
@@ -175,8 +175,8 @@ def upgrade() -> None:
     )
     op.create_check_constraint(
         "currency_code_format",
+        "price_list",
         "currency_code ~ '^[A-Z]{3}$'",
-        table_name="price_list",
     )
     op.create_foreign_key(
         "fk_price_list_currency_code",
@@ -196,16 +196,21 @@ def upgrade() -> None:
     )
     op.create_check_constraint(
         "ck_account_determination_rule_role_allowed",
+        "account_determination_rule",
         f"role IN ({_ROLES_SQL})",
-        table_name="account_determination_rule",
     )
 
     # 5. System accounts and their company-default determination rules.
+    # The binds are cast explicitly: each parameter is used both as a value
+    # and in a comparison, and psycopg leaves both as `unknown`, so the server
+    # would otherwise deduce `text` for one occurrence and `varchar` for the
+    # other and reject the statement (42P18).
     for code, name, _role in _SYSTEM_ACCOUNTS:
         bind.execute(
             sa.text(
                 "INSERT INTO account (id, code, name, account_type, is_control, is_system) "
-                "SELECT gen_random_uuid(), :code, :name, 'EXPENSE', false, true "
+                "SELECT gen_random_uuid(), CAST(:code AS VARCHAR), CAST(:name AS VARCHAR), "
+                "'EXPENSE', false, true "
                 "WHERE NOT EXISTS (SELECT 1 FROM account WHERE code = :code)"
             ),
             {"code": code, "name": name},
@@ -216,7 +221,8 @@ def upgrade() -> None:
                 "INSERT INTO account_determination_rule "
                 "(id, transaction_type, role, account_id, priority, is_active, "
                 " version, created_by, updated_by) "
-                "SELECT gen_random_uuid(), 'GENERIC', :role, a.id, 0, true, 1, 'system', 'system' "
+                "SELECT gen_random_uuid(), 'GENERIC', CAST(:role AS VARCHAR), a.id, "
+                " 0, true, 1, 'system', 'system' "
                 "FROM account a WHERE a.code = :code "
                 "AND NOT EXISTS (SELECT 1 FROM account_determination_rule r "
                 "  WHERE r.transaction_type = 'GENERIC' AND r.role = :role "
@@ -244,7 +250,6 @@ def downgrade() -> None:
             sa.text("DELETE FROM account WHERE code = :code AND is_system = true"),
             {"code": code},
         )
-
     op.drop_constraint(
         "ck_account_determination_rule_role_allowed",
         "account_determination_rule",
@@ -253,8 +258,8 @@ def downgrade() -> None:
     _original_roles = ", ".join(f"'{value}'" for value in _ROLES[:-2])
     op.create_check_constraint(
         "ck_account_determination_rule_role_allowed",
+        "account_determination_rule",
         f"role IN ({_original_roles})",
-        table_name="account_determination_rule",
     )
 
     op.drop_index("ix_price_list_currency_code", table_name="price_list")

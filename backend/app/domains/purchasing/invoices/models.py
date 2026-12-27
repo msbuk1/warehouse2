@@ -142,11 +142,14 @@ class PurchaseInvoice(Base, DocumentRateMixin, TimestampMixin):
     )
     # Base-currency twin totals (32B D-B6): frozen on the header, converted
     # from the document-currency total at the header rate (rule A).
-    line_net_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False)
-    line_vat_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False)
-    charge_net_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False)
-    charge_vat_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False)
-    grand_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False)
+    # ``default=ZERO`` so the header can be flushed before the twins are
+    # populated — the service fills them straight after the first flush, and
+    # without a default the NOT NULL columns reject that INSERT.
+    line_net_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False, default=ZERO)
+    line_vat_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False, default=ZERO)
+    charge_net_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False, default=ZERO)
+    charge_vat_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False, default=ZERO)
+    grand_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False, default=ZERO)
     journal_entry_id: Mapped[uuid.UUID | None] = mapped_column(
         PgUUID(as_uuid=True),
         ForeignKey("journal_entry.id", ondelete="RESTRICT"),

@@ -196,11 +196,14 @@ class SalesInvoice(Base, DocumentRateMixin, TimestampMixin):
     )
     # Base-currency twin totals (32B D-B6): frozen on the header, converted
     # from the document-currency total at the header rate (rule A).
-    line_net_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False)
-    line_vat_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False)
-    charge_net_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False)
-    charge_vat_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False)
-    grand_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False)
+    # ``default=ZERO`` so the header can be flushed before the twins are
+    # populated — the service fills them straight after the first flush, and
+    # without a default the NOT NULL columns reject that INSERT.
+    line_net_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False, default=ZERO)
+    line_vat_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False, default=ZERO)
+    charge_net_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False, default=ZERO)
+    charge_vat_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False, default=ZERO)
+    grand_total_base: Mapped[Decimal] = mapped_column(Money, nullable=False, default=ZERO)
     # Credit notes only (R2R-18/DEC-17): applied to the original invoice
     # first; the excess is held as unapplied customer credit.
     applied_amount: Mapped[Decimal] = mapped_column(
