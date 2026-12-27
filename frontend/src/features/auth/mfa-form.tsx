@@ -51,7 +51,7 @@ export function MfaForm({
     setFormError(null);
     try {
       const session = await auth.verifyMfa(challengeId, values.code);
-      hydrate(session.user.theme, session.user.themeMode);
+      hydrate(session.user);
       await router.invalidate();
       void navigate({ to: "/" });
     } catch (error) {

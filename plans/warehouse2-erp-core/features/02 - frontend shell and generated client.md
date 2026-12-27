@@ -42,3 +42,10 @@
 ## Implementation note (2026-12-20)
 
 COBALT and PETROL replaced MERIDIAN after the user approved both. Each ships in light and dark modes, with COBALT as the default theme, dark as the default mode and `cobalt` as the cookie fallback. The palette picker offers both themes plus a light/dark mode choice. Backend `app_user.theme` accepts only NULL, `cobalt` or `petrol`. Migration `20261220_0051` maps existing non-null theme preferences to `cobalt` and applies the constraint. The earlier AS/400, Classic, Nord, Gruvbox and Solarized themes remain removed.
+
+## Implementation note (2026-12-27)
+
+Feature 38 (ADR-0050) replaces COBALT and PETROL with four themes: light, dark
+and a colour-blind version of each. Light is the default. It also adds comfy and
+compact spacing. Both are chosen in the top bar. Where the text above names COBALT, PETROL or the palette
+picker, `DESIGN.md` now applies.

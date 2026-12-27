@@ -19,7 +19,16 @@ from app.domains.platform.models import AuditEvent
 from app.tests.identity.conftest import create_role, create_user, sign_in
 
 PASSWORD = "password-123456"
-REMOVED_THEMES = ("as400", "classic", "nord", "gruvbox", "solarized", "meridian")
+REMOVED_THEMES = (
+    "as400",
+    "classic",
+    "nord",
+    "gruvbox",
+    "solarized",
+    "meridian",
+    "cobalt",
+    "petrol",
+)
 
 
 def test_UI_01_theme_preferences_accept_current_themes_and_persist(
@@ -37,7 +46,7 @@ def test_UI_01_theme_preferences_accept_current_themes_and_persist(
     user_id = user.id
     sign_in(identity_client, platform_engine, "theme-business", PASSWORD)
 
-    for theme in ("standard", "colour-blind", "cobalt", "petrol"):
+    for theme in ("standard", "colour-blind"):
         updated = identity_client.patch(
             "/api/v1/auth/preferences",
             json={"theme": theme, "theme_mode": "dark"},
@@ -63,7 +72,7 @@ def test_UI_01_theme_preferences_accept_current_themes_and_persist(
         json={"theme_mode": "light"},
     )
     assert mode_only.status_code == 200, mode_only.text
-    assert mode_only.json()["user"]["theme"] == "petrol"
+    assert mode_only.json()["user"]["theme"] == "colour-blind"
     assert mode_only.json()["user"]["theme_mode"] == "light"
 
     for rejected in (*REMOVED_THEMES, "not-a-theme"):
@@ -75,7 +84,7 @@ def test_UI_01_theme_preferences_accept_current_themes_and_persist(
         identity_session.expire_all()
         unchanged = identity_session.get(AppUser, user_id)
         assert unchanged is not None
-        assert unchanged.theme == "petrol"
+        assert unchanged.theme == "colour-blind"
         assert unchanged.theme_mode == "light"
 
 
@@ -83,7 +92,7 @@ def test_set_display_preferences_accepts_current_themes_and_rejects_removed_valu
     seeded_identity: object,
     identity_session: Session,
 ) -> None:
-    assert THEMES == ("cobalt", "petrol", "standard", "colour-blind")
+    assert THEMES == ("standard", "colour-blind")
     create_role(identity_session, code="BASIC", permission_codes=["dashboard:view"])
     user = create_user(
         identity_session,
@@ -99,19 +108,19 @@ def test_set_display_preferences_accepts_current_themes_and_rejects_removed_valu
     )
     service = UserService(identity_session, get_settings())
 
-    for theme, mode in (("standard", "light"), ("colour-blind", "dark"), ("petrol", "dark")):
+    for theme, mode in (("standard", "light"), ("colour-blind", "dark")):
         service.set_display_preferences(actor=actor, user=user, theme=theme, theme_mode=mode)
         assert user.theme == theme
         assert user.theme_mode == mode
 
     service.set_display_preferences(actor=actor, user=user, theme=None, theme_mode="light")
-    assert user.theme == "petrol"
+    assert user.theme == "colour-blind"
     assert user.theme_mode == "light"
 
     for rejected in (*REMOVED_THEMES, "unknown"):
         with pytest.raises(UnprocessableError, match=r"Unknown theme\."):
             service.set_display_preferences(actor=actor, user=user, theme=rejected, theme_mode=None)
-        assert user.theme == "petrol"
+        assert user.theme == "colour-blind"
 
     with pytest.raises(UnprocessableError):
         service.set_display_preferences(actor=actor, user=user, theme=None, theme_mode="sepia")

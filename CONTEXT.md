@@ -15,18 +15,17 @@ Features 01–22, 24–25, 27, 28 and 30 are implemented. The rest of the plan (
   - **01 Platform foundation** — money/quantity primitives, document numbering, idempotency,
     ETags, audit, outbox, jobs and the shared CSV import engine
     (`backend/app/domains/platform/`).
-  - **02 Frontend shell and generated client** — React SPA shell, the COBALT and PETROL themes
-    (COBALT default, light + dark, dark default), navigation and the typed client generated from
-    the OpenAPI contract (`frontend/`).
+  - **02 Frontend shell and generated client** — React SPA shell, four themes (light, dark and
+    a colour-blind version of each) with comfy and compact spacing (ADR-0050), navigation
+    and the typed client generated from the OpenAPI contract (`frontend/`).
   - **03 Identity, permissions and approvals** — users, roles and explicit grants, sessions,
     MFA, re-authentication, break-glass and approval records; role create/update/permission
     saves require `identity:roles:manage` and an authenticated non-break-glass session but
     no fresh re-authentication, while user admin, grants, MFA reset, approvals and other
-    privileged actions keep re-authentication; non-null theme preferences accept only `cobalt`
-    or `petrol` (display labels COBALT and PETROL; backend constraint also allows NULL);
-    migration `20261220_0051` maps existing non-null theme preferences to `cobalt` and restricts
-    `app_user.theme` to NULL, `cobalt` or `petrol`. COBALT and PETROL replaced MERIDIAN on
-    2026-12-20. The earlier AS/400, Classic, Nord, Gruvbox and Solarized themes remain removed
+    privileged actions keep re-authentication; display preferences accept theme
+    `standard` or `colour-blind`, mode `light` or `dark`, and density `comfy` or `compact`, or NULL;
+    migration `20261227_0058` maps COBALT and PETROL to `standard`. The earlier MERIDIAN,
+    AS/400, Classic, Nord, Gruvbox and Solarized themes remain removed
     (`backend/app/domains/identity/`; screens under `frontend/src/features/auth/` and
     `frontend/src/features/identity/`).
   - **04 Product, UoM and warehouse master** — products with category/type masters, units of
@@ -309,6 +308,12 @@ Features 01–22, 24–25, 27, 28 and 30 are implemented. The rest of the plan (
     and the sales order acknowledgement renders the real order, with each PDF
     stored on it
     (`backend/app/domains/documents/`; screens under `frontend/src/features/documents/`).
+  - **40 Record inspector and field catalogue (slice 1 of 6)** — customers,
+    suppliers and products declare every stored field once, with its label, kind,
+    sensitivity and permission (`field_catalogue.py` beside each model, listed in
+    `backend/app/domains/reporting/record_types.py`). **Adding a column to one of
+    these models means declaring it there**, or the tests fail (INS-05, ADR-0051).
+    Nothing reads the catalogue yet: generated views and the panel follow.
   - **30 Bulk sales-chain actions** — multi-select bulk actions on the sales order
     list, allocation worklist and shipment list: acknowledge, allocate and create
     shipments for sales orders; dispatch with shared carrier/tracking/date and
@@ -319,9 +324,8 @@ Features 01–22, 24–25, 27, 28 and 30 are implemented. The rest of the plan (
     no bulk credit override, credit notes/receipts out of scope
     (`backend/app/domains/sales/bulk*.py`; plan
     `plans/warehouse2-erp-core/features/30 - bulk sales-chain actions.md`).
-  - Dev database is at Alembic head `20261220_0051` (COBALT and PETROL theme
-    support; 0051 restricts `app_user.theme` to NULL, `cobalt` or `petrol` and
-    maps existing non-null preferences to `cobalt`; 0048 unified the price-list
+  - Alembic head is `20261227_0058` (0058 replaces COBALT and PETROL with
+    `standard` and `colour-blind`; 0053 adds `app_user.density`; 0048 unified the price-list
     hierarchy for feature 31; 0047 added the reporting document cubes), permission catalogue
     `2026-12-13.15` (unchanged); the read-only reporting login `warehouse2_reporting` exists
     on the dev database (grants applied per `docs/reporting-role.sql` plus

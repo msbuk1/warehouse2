@@ -21,7 +21,8 @@ come from `prototype/`. The backend contract is generated from FastAPI.
   uses native `<dialog>` and native selects, square geometry and no default
   shadcn radius, shadow or sans font. No default shadcn visual survives.
 - Lucide React icons, line only, stroke width 1.75.
-- Geist Mono only, bundled through `@fontsource/geist-mono`.
+- Inter for the interface and Geist Mono for code, both bundled through
+  `@fontsource`.
 
 ## Commands
 
@@ -79,28 +80,27 @@ Dev requests to `/api` are proxied to `http://127.0.0.1:8000` by Vite. For a
 deployed build set `VITE_API_BASE_URL` to the API origin; the default is the
 same origin.
 
-## Themes
+## Themes and spacing
 
-Two palettes ship: COBALT, the default, and PETROL, the alternative. Each has
-light and dark modes, with dark mode as the default. `data-theme="cobalt"` or
-`data-theme="petrol"` is set on `<html>`, plus the `dark` class in dark mode.
+There are four ready-made themes (light, dark and a colour-blind version of
+each) and two spacings (comfy and compact). The default is light and comfy.
 
-- The inline script in `index.html` reads the `theme` and `theme-mode` cookies
-  before first paint. A missing or invalid `theme` falls back to `cobalt`.
-- The palette picker offers COBALT and PETROL plus a light/dark mode choice.
-- The topbar theme switch writes the cookies immediately and persists the
-  preference with `PATCH /api/v1/auth/preferences`.
-- Sign-in hydrates the cookies from the user record (NULL falls back to
-  `cobalt` / `dark`); sign-out leaves them in place.
-- The backend accepts only `NULL`, `cobalt` or `petrol` for the user theme
-  preference. Migration `20261220_0051` maps old palette preferences to
-  `cobalt` and applies the same constraint.
-- Theme, mode and palette tokens live in `src/styles/globals.css`; components
-  consume semantic tokens, never palette hex values.
+- `<html>` carries `data-theme` (`standard` or `colour-blind`), the `dark` class
+  and `data-density` (`comfy` or `compact`).
+- The inline script in `index.html` reads the `theme`, `theme-mode` and
+  `density` cookies before first paint. A missing or invalid value uses the
+  default.
+- The top bar controls write the cookies at once and save the choice with
+  `PATCH /api/v1/auth/preferences`. Sign-in applies the saved choice; sign-out
+  leaves the cookies in place.
+- Colours, sizes and spacing are tokens in `src/styles/globals.css`. Components
+  use the tokens, never palette hex values.
+- New interface text is plain sentence case. Existing screens change one area at a
+  time (feature 38, slice 4).
 
 ## App shell and auth
 
-- Frame: 1500px maximum, 58px topbar, 232px sidebar, 37px status bar.
+- Frame: full width, 58px top bar, 236px sidebar, one-line status bar.
 - The sidebar is a single-open accordion. Every group starts closed, including
   the current page's group; the parent carries the 6px dot and
   `aria-expanded` / `aria-controls`. Stubbed links are non-focusable spans.

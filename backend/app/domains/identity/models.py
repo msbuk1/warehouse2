@@ -31,8 +31,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, TimestampMixin
 
-# COBALT and PETROL retire when the feature 38 themes reach the screens.
-THEMES = ("cobalt", "petrol", "standard", "colour-blind")
+THEMES = ("standard", "colour-blind")
 THEME_MODES = ("light", "dark")
 DENSITIES = ("comfy", "compact")
 SESSION_STATES = ("PENDING_MFA", "ACTIVE", "REVOKED")

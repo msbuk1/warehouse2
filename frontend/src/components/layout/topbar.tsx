@@ -5,7 +5,7 @@ import { X } from "lucide-react";
 import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import type { AuthUser } from "@/features/auth/auth-adapter";
-import { ThemeSwitch } from "./theme-switch";
+import { DisplaySettings } from "./display-settings";
 
 export interface TopbarProps {
   user: AuthUser;
@@ -30,13 +30,12 @@ export function Topbar({
       <div className="topbar-inner">
         <Link className="brand" to="/" aria-label="Warehouse 2 dashboard">
           <span className="wordmark" aria-hidden="true">
-            WAREHOUSE 2<span className="wordmark-cursor" />
+            Warehouse 2
           </span>
-          <span className="brand-tagline">STOCK / PURCHASE / SALES / LEDGER</span>
         </Link>
 
         <div className="topbar-actions">
-          <ThemeSwitch />
+          <DisplaySettings />
           <button
             type="button"
             className="topbar-user"
@@ -44,7 +43,8 @@ export function Topbar({
             aria-expanded={userOpen}
             onClick={() => setUserOpen(true)}
           >
-            <strong>{user.displayName}</strong> / {user.role}
+            <strong>{user.displayName}</strong>
+            <span>{user.role}</span>
           </button>
         </div>
 

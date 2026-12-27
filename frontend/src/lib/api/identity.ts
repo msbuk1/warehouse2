@@ -109,14 +109,13 @@ export function reauthenticateRequest(input: {
 }
 
 export function updatePreferencesRequest(
-  theme: string,
-  themeMode: string,
+  preferences: components["schemas"]["DisplayPreferenceRequest"],
 ): Promise<components["schemas"]["AuthenticatedSessionOut"]> {
   return apiRequest<components["schemas"]["AuthenticatedSessionOut"]>(
     `${BASE}/auth/preferences`,
     {
       method: "PATCH",
-      body: { theme, theme_mode: themeMode },
+      body: preferences,
     },
   );
 }
