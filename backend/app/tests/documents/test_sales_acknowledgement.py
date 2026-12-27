@@ -110,6 +110,8 @@ def test_DOC_36_acknowledgement_resolves_real_order_data(admin_client: TestClien
     charge_columns = [column["field"] for column in charges["columns"]]
     charge = dict(zip(charge_columns, charges["rows"][0], strict=True))
     assert charge["effective_amount"] == "£5.00"
+    # This charge has no name, so its code prints.
+    assert charge["definition_name"] == "ACK-DEL"
 
     totals = {
         row["key"]: row["value"] for row in find_blocks(resolved, "post_grid", "totals")[0]["rows"]

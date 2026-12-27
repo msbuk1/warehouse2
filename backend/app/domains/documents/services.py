@@ -1460,7 +1460,8 @@ class DocumentDesignService:
             rows.append(
                 {
                     "definition_code": charge.definition_code,
-                    "definition_name": charge.definition_name,
+                    # The name is optional; a charge must still say what it is.
+                    "definition_name": charge.definition_name or charge.definition_code,
                     "basis_quantity": charge.basis_quantity,
                     "rate": charge.rate,
                     "amount": charge.amount,
@@ -1546,7 +1547,8 @@ class DocumentDesignService:
             charges.append(
                 {
                     "definition_code": charge.definition_code,
-                    "definition_name": charge.definition_name,
+                    # The name is optional; a charge must still say what it is.
+                    "definition_name": charge.definition_name or charge.definition_code,
                     "basis_quantity": charge.basis_quantity,
                     "rate": charge.rate,
                     "amount": charge.amount,
