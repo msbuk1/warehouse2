@@ -29,7 +29,7 @@ export function WarehouseSelect({
   id,
   label,
   value,
-  allLabel = "ALL WAREHOUSES",
+  allLabel = "All warehouses",
   onChange,
 }: FilterSelectProps) {
   const query = useQuery(warehousesQueryOptions({ pageSize: 100 }));
@@ -52,7 +52,7 @@ export function CategorySelect({
   id,
   label,
   value,
-  allLabel = "ALL CATEGORIES",
+  allLabel = "All categories",
   onChange,
 }: FilterSelectProps) {
   const query = useQuery(productCategoriesQueryOptions({ pageSize: 100 }));
@@ -75,7 +75,7 @@ export function ProductSelect({
   id,
   label,
   value,
-  allLabel = "ALL PRODUCTS",
+  allLabel = "All products",
   onChange,
 }: FilterSelectProps) {
   const query = useQuery(productsQueryOptions({ pageSize: 100 }));
@@ -98,7 +98,7 @@ export function SupplierSelect({
   id,
   label,
   value,
-  allLabel = "ALL SUPPLIERS",
+  allLabel = "All suppliers",
   onChange,
 }: FilterSelectProps) {
   const query = useQuery(suppliersQueryOptions({ pageSize: 100 }));
@@ -121,7 +121,7 @@ export function CustomerSelect({
   id,
   label,
   value,
-  allLabel = "ALL CUSTOMERS",
+  allLabel = "All customers",
   onChange,
 }: FilterSelectProps) {
   const query = useQuery(customersQueryOptions({ pageSize: 100 }));

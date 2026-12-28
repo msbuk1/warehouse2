@@ -35,6 +35,7 @@ import {
   warehousePickerColumns,
 } from "./pickers";
 import { accuracyQueryOptions } from "./queries";
+import { sentenceCase } from "@/lib/wording";
 
 interface AppliedFilters {
   periodType: ForecastPeriodType;
@@ -100,34 +101,34 @@ export function AccuracyPage() {
   const columns: DataTableColumn<AccuracyOut>[] = [
     {
       key: "period",
-      header: "PERIOD",
-      render: (row) => `${row.period_type} · ${row.period_start}`,
+      header: "Period",
+      render: (row) => `${sentenceCase(row.period_type)} · ${row.period_start}`,
     },
     {
       key: "product",
-      header: "PRODUCT",
+      header: "Product",
       render: (row) => <span className="sku">{row.product_code || "—"}</span>,
     },
     {
       key: "warehouse",
-      header: "WAREHOUSE",
+      header: "Warehouse",
       render: (row) => <span className="sku">{row.warehouse_code || "—"}</span>,
     },
     {
       key: "forecast",
-      header: "FORECAST",
+      header: "Forecast",
       numeric: true,
       render: (row) => formatQuantity(row.forecast_quantity),
     },
     {
       key: "actual",
-      header: "ACTUAL SHIPPED",
+      header: "Actual shipped",
       numeric: true,
       render: (row) => formatQuantity(row.actual_quantity),
     },
     {
       key: "accuracy",
-      header: "ACCURACY",
+      header: "Accuracy",
       numeric: true,
       render: (row) => (
         <span data-testid={`accuracy-value-${row.product_id}-${row.warehouse_id}-${row.period_start}`}>
@@ -137,7 +138,7 @@ export function AccuracyPage() {
     },
     {
       key: "variance",
-      header: "VARIANCE",
+      header: "Variance",
       numeric: true,
       render: (row) =>
         formatSignedQuantity(
@@ -149,9 +150,9 @@ export function AccuracyPage() {
   return (
     <>
       <PageHeader
-        title="FORECAST ACCURACY"
-        subtitle="FORECAST QUANTITIES AGAINST SHIPPED ACTUALS BY PERIOD"
-        breadcrumbs={[{ label: "PLANNING" }, { label: "ACCURACY" }]}
+        title="Forecast accuracy"
+        subtitle="Forecast quantities against shipped actuals by period"
+        breadcrumbs={[{ label: "Planning" }, { label: "Accuracy" }]}
       />
       <HorizonBanner />
       <KpiStrip
@@ -159,34 +160,34 @@ export function AccuracyPage() {
         items={[
           {
             index: "01",
-            label: "ROWS",
+            label: "Rows",
             value: query.isPending ? "—" : `${rows.length}`,
-            meta: `${applied.periodType} PERIODS IN VIEW`,
+            meta: `${sentenceCase(applied.periodType)} periods in view`,
             tone: "primary",
           },
           {
             index: "02",
-            label: "AVG ACCURACY",
+            label: "Avg accuracy",
             value: query.isPending ? "—" : averageAccuracyPercent(accuracies),
-            meta: `OVER ${scoredAccuracyCount(accuracies)} SCORED ROWS (ACTUAL > 0)`,
+            meta: `Over ${scoredAccuracyCount(accuracies)} scored rows, actual above 0`,
             tone: "info",
           },
           {
             index: "03",
-            label: "UNSCORED",
+            label: "Unscored",
             value: query.isPending
               ? "—"
               : `${rows.length - scoredAccuracyCount(accuracies)}`,
-            meta: "ACTUAL 0 ROWS SHOW —",
+            meta: "Actual 0 rows show —",
             tone: "warn",
           },
         ]}
       />
       <Panel aria-labelledby="accuracy-title">
         <PanelHead
-          title="ACCURACY BY PERIOD"
+          title="Accuracy by period"
           id="accuracy-title"
-          meta={query.data ? `${query.data.length} RECORDS` : "LOADING"}
+          meta={query.data ? `${query.data.length} records` : "Loading"}
         />
         <form
           className="filter-bar"
@@ -203,12 +204,12 @@ export function AccuracyPage() {
           }}
         >
           <div className="filter-field">
-            <label id="accuracy-period-type-label">PERIOD TYPE</label>
+            <label id="accuracy-period-type-label">Period type</label>
             <SegmentedControl
               label="Accuracy period type"
               options={[
-                { value: "MONTH", label: "MONTH" },
-                { value: "WEEK", label: "WEEK" },
+                { value: "MONTH", label: "Month" },
+                { value: "WEEK", label: "Week" },
               ]}
               value={periodTypeInput}
               onChange={(value) =>
@@ -217,7 +218,7 @@ export function AccuracyPage() {
             />
           </div>
           <div className="filter-field">
-            <label htmlFor="accuracy-period-from">FROM</label>
+            <label htmlFor="accuracy-period-from">From</label>
             <Input
               id="accuracy-period-from"
               aria-label="Accuracy period from"
@@ -227,7 +228,7 @@ export function AccuracyPage() {
             />
           </div>
           <div className="filter-field">
-            <label htmlFor="accuracy-period-to">TO</label>
+            <label htmlFor="accuracy-period-to">To</label>
             <Input
               id="accuracy-period-to"
               aria-label="Accuracy period to"
@@ -238,9 +239,9 @@ export function AccuracyPage() {
           </div>
           <LookupField
             id="accuracy-filter-product"
-            label="PRODUCT"
+            label="Product"
             value={selectedProduct ? productLabel(selectedProduct) : ""}
-            placeholder="ALL PRODUCTS"
+            placeholder="All products"
             onBrowse={() => setProductPickerOpen(true)}
             onClear={productInput ? () => setProductInput("") : undefined}
             browseLabel="Browse accuracy filter products"
@@ -248,18 +249,18 @@ export function AccuracyPage() {
           />
           <LookupField
             id="accuracy-filter-warehouse"
-            label="WAREHOUSE"
+            label="Warehouse"
             value={
               selectedWarehouse ? warehouseLabel(selectedWarehouse) : ""
             }
-            placeholder="ALL WAREHOUSES"
+            placeholder="All warehouses"
             onBrowse={() => setWarehousePickerOpen(true)}
             onClear={warehouseInput ? () => setWarehouseInput("") : undefined}
             browseLabel="Browse accuracy filter warehouses"
             testId="accuracy-filter-warehouse-display"
           />
           <div className="filter-actions">
-            <Button type="submit">[ APPLY ]</Button>
+            <Button type="submit">Apply</Button>
             <Button
               onClick={() => {
                 setPeriodTypeInput("MONTH");
@@ -270,29 +271,28 @@ export function AccuracyPage() {
                 setApplied(EMPTY_FILTERS);
               }}
             >
-              [ RESET ]
+              Reset
             </Button>
           </div>
         </form>
         {query.isPending ? (
           <div className="empty-state">
-            <strong>LOADING ACCURACY</strong>
-            COMPARING FORECASTS WITH SHIPPED ACTUALS.
+            <strong>Loading accuracy</strong>
+            Comparing forecasts with shipped actuals.
           </div>
         ) : query.isError ? (
           <PanelBody>
             <div className="error-state" role="alert">
-              [!]{" "}
               {apiErrorMessage(
                 query.error,
-                "THE ACCURACY TABLE COULD NOT BE LOADED.",
+                "The accuracy table could not be loaded.",
               )}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>[ RETRY ]</Button>
+              <Button onClick={() => void query.refetch()}>Retry</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  [ SIGN IN ]
+                  Sign in
                 </Link>
               ) : null}
             </div>
@@ -305,20 +305,20 @@ export function AccuracyPage() {
               `${row.period_type}-${row.period_start}-${row.product_id}-${row.warehouse_id}`
             }
             caption="Forecast accuracy by period with forecast, actual shipped, accuracy percent and variance."
-            emptyTitle={filterActive ? "NO MATCHING ROWS" : "NO ACCURACY ROWS"}
+            emptyTitle={filterActive ? "No matching rows" : "No accuracy rows"}
             emptyMessage={
               filterActive
-                ? "NO MATCHES FOR THE CURRENT FILTERS."
-                : "NO FORECAST PERIODS WITH ACTUALS YET."
+                ? "No matches for the current filters."
+                : "No forecast periods with actuals yet."
             }
           />
         )}
       </Panel>
       <EntityPicker
         open={productPickerOpen}
-        title="SELECT PRODUCT"
+        title="Select product"
         searchLabel="Search products"
-        searchPlaceholder="SEARCH SKU OR DESCRIPTION"
+        searchPlaceholder="Search SKU or description"
         caption="Products for the accuracy filter."
         records={productsQuery.data?.data ?? []}
         getKey={(row) => row.id}
@@ -327,7 +327,7 @@ export function AccuracyPage() {
         loading={productsQuery.isPending}
         error={
           productsQuery.isError
-            ? apiErrorMessage(productsQuery.error, "THE PRODUCT LIST COULD NOT BE LOADED.")
+            ? apiErrorMessage(productsQuery.error, "The product list could not be loaded.")
             : undefined
         }
         onSelect={(row) => setProductInput(row.id)}
@@ -335,9 +335,9 @@ export function AccuracyPage() {
       />
       <EntityPicker
         open={warehousePickerOpen}
-        title="SELECT WAREHOUSE"
+        title="Select warehouse"
         searchLabel="Search warehouses"
-        searchPlaceholder="SEARCH CODE OR NAME"
+        searchPlaceholder="Search code or name"
         caption="Warehouses for the accuracy filter."
         records={warehousesQuery.data?.data ?? []}
         getKey={(row) => row.id}
@@ -346,7 +346,7 @@ export function AccuracyPage() {
         loading={warehousesQuery.isPending}
         error={
           warehousesQuery.isError
-            ? apiErrorMessage(warehousesQuery.error, "THE WAREHOUSE LIST COULD NOT BE LOADED.")
+            ? apiErrorMessage(warehousesQuery.error, "The warehouse list could not be loaded.")
             : undefined
         }
         onSelect={(row) => setWarehouseInput(row.id)}

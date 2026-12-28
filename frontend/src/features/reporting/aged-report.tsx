@@ -29,13 +29,13 @@ export interface AgedSearch {
 const PAGE_SIZE = 20;
 
 const BUCKET_COLUMNS: { key: keyof AgedBucketFields; header: string }[] = [
-  { key: "current", header: "CURRENT" },
+  { key: "current", header: "Current" },
   { key: "days_1_30", header: "1–30" },
   { key: "days_31_60", header: "31–60" },
   { key: "days_61_90", header: "61–90" },
   { key: "days_91_120", header: "91–120" },
   { key: "over_120", header: "120+" },
-  { key: "total", header: "TOTAL" },
+  { key: "total", header: "Total" },
 ];
 
 export interface AgedReportPageProps extends ReportSearchProps<AgedSearch> {
@@ -56,7 +56,7 @@ export function AgedReportPage({
   canExport,
 }: AgedReportPageProps) {
   const receivables = kind === "receivables";
-  const title = receivables ? "AGED RECEIVABLES" : "AGED PAYABLES";
+  const title = receivables ? "Aged receivables" : "Aged payables";
   const [asOfInput, setAsOfInput] = useState(search.asOf || todayISODate());
 
   const agedParams = {
@@ -85,14 +85,14 @@ export function AgedReportPage({
   const columns: DataTableColumn<AgedRowOut>[] = [
     {
       key: "party",
-      header: receivables ? "CUSTOMER" : "SUPPLIER",
+      header: receivables ? "Customer" : "Supplier",
       render: (row) => (
         <>
           {row.party_code ? <span className="sku">{row.party_code}</span> : null}{" "}
           {row.party_name ?? "—"}
           {row.control_account_code ? (
             <span className="cell-sub">
-              CONTROL {row.control_account_code}
+              Control {row.control_account_code}
               {row.control_account_name ? ` · ${row.control_account_name}` : ""}
             </span>
           ) : null}
@@ -101,12 +101,12 @@ export function AgedReportPage({
     },
     {
       key: "nearest_due",
-      header: "NEAREST DUE",
+      header: "Nearest due",
       render: (row) => formatDate(row.nearest_due_date),
     },
     {
       key: "invoices",
-      header: "INVOICES",
+      header: "Invoices",
       numeric: true,
       render: (row) => String(row.invoice_count),
     },
@@ -128,13 +128,13 @@ export function AgedReportPage({
       title={title}
       subtitle={
         data
-          ? `AS OF ${formatDate(data.meta.as_of)} · DUE-DATE BUCKETS`
-          : "DUE-DATE BUCKETS FROM POSTED INVOICES"
+          ? `As of ${formatDate(data.meta.as_of)} · Due-date buckets`
+          : "Due-date buckets from posted invoices"
       }
       printSummary={
         data
-          ? `AS OF ${formatDate(data.meta.as_of)} · NULL DUE ${data.meta.null_due_count} · NO CONTROL ${data.meta.no_control_count}`
-          : "LOADING"
+          ? `As of ${formatDate(data.meta.as_of)} · Null due ${data.meta.null_due_count} · No control ${data.meta.no_control_count}`
+          : "Loading"
       }
       exportRequest={
         canExport
@@ -158,7 +158,7 @@ export function AgedReportPage({
           >
             <DateField
               id="aged-as-of"
-              label="AS OF"
+              label="As of"
               value={asOfInput}
               onChange={setAsOfInput}
             />
@@ -171,14 +171,14 @@ export function AgedReportPage({
         <PanelHead
           title={title}
           id="aged-title"
-          meta={data ? `${data.pagination.total} PARTIES` : "LOADING"}
+          meta={data ? `${data.pagination.total} parties` : "Loading"}
         />
         {query.isPending ? (
-          <ReportLoading label="READING POSTED INVOICES BY DUE DATE." />
+          <ReportLoading label="Reading posted invoices by due date." />
         ) : query.isError ? (
           <ReportError
             error={query.error}
-            fallback="THE AGED REPORT COULD NOT BE LOADED."
+            fallback="The aged report could not be loaded."
             onRetry={() => void query.refetch()}
           />
         ) : data ? (
@@ -189,15 +189,15 @@ export function AgedReportPage({
               </p>
               <div className="form-actions" aria-label="Aged report footnotes">
                 <span className="cell-sub" data-testid="aged-null-due-count">
-                  NULL DUE DATE INVOICES: {data.meta.null_due_count}
+                  Null due date invoices: {data.meta.null_due_count}
                 </span>
                 <span className="cell-sub" data-testid="aged-no-control-count">
-                  PARTY ROWS WITH NO CONTROL ACCOUNT: {data.meta.no_control_count}
+                  Party rows with no control account: {data.meta.no_control_count}
                 </span>
                 <span className="cell-sub" data-testid="aged-tie-claimed">
                   {data.meta.tie_claimed
-                    ? "RECONCILIATION TO THE TRIAL BALANCE SHOWN BELOW (AS OF TODAY)"
-                    : "RECONCILIATION TO THE TRIAL BALANCE IS ONLY CLAIMED AS OF TODAY"}
+                    ? "Reconciliation to the trial balance shown below, as of today"
+                    : "Reconciliation to the trial balance is only claimed as of today"}
                 </span>
               </div>
             </PanelBody>
@@ -208,8 +208,8 @@ export function AgedReportPage({
                 `${row.control_account_id ?? "none"}:${row.party_id}`
               }
               caption={`${title} by party with due-date buckets current, 1 to 30, 31 to 60, 61 to 90, 91 to 120, over 120 days and total.`}
-              emptyTitle="NO OPEN INVOICES"
-              emptyMessage="NO POSTED OPEN INVOICES AT THIS DATE."
+              emptyTitle="No open invoices"
+              emptyMessage="No posted open invoices at this date."
               tableClassName="aged-table"
             />
             <PanelBody>
@@ -231,8 +231,8 @@ export function AgedReportPage({
                   </caption>
                   <thead>
                     <tr>
-                      <th scope="col">CONTROL ACCOUNT</th>
-                      <th scope="col" className="num">INVOICES</th>
+                      <th scope="col">Control account</th>
+                      <th scope="col" className="num">Invoices</th>
                       {BUCKET_COLUMNS.map((bucket) => (
                         <th key={bucket.key} scope="col" className="num">
                           {bucket.header}
@@ -272,7 +272,7 @@ export function AgedReportPage({
                 onPageChange={(page) =>
                   onSearchChange({ ...search, page })
                 }
-                unit="PARTIES"
+                unit="parties"
               />
             </PanelFoot>
           </>
@@ -282,9 +282,9 @@ export function AgedReportPage({
       {data && tieClaimed && reconciliation ? (
         <Panel aria-labelledby="aged-reconciliation-title">
           <PanelHead
-            title="RECONCILIATION TO TRIAL BALANCE"
+            title="Reconciliation to trial balance"
             id="aged-reconciliation-title"
-            meta={`AS OF ${formatDate(reconciliation.as_of)}`}
+            meta={`As of ${formatDate(reconciliation.as_of)}`}
           />
           <div className="table-scroll" data-testid="aged-reconciliation">
             <table className="data-table">
@@ -295,13 +295,13 @@ export function AgedReportPage({
               </caption>
               <thead>
                 <tr>
-                  <th scope="col">CONTROL ACCOUNT</th>
-                  <th scope="col" className="num">AGED TOTAL</th>
-                  <th scope="col" className="num">TB BALANCE</th>
-                  <th scope="col" className="num">DIFFERENCE</th>
-                  <th scope="col" className="num">UNAPPLIED CREDIT</th>
-                  <th scope="col" className="num">DEBIT NOTES</th>
-                  <th scope="col" className="num">RESIDUAL OTHER</th>
+                  <th scope="col">Control account</th>
+                  <th scope="col" className="num">Aged total</th>
+                  <th scope="col" className="num">TB balance</th>
+                  <th scope="col" className="num">Difference</th>
+                  <th scope="col" className="num">Unapplied credit</th>
+                  <th scope="col" className="num">Debit notes</th>
+                  <th scope="col" className="num">Residual other</th>
                 </tr>
               </thead>
               <tbody>
@@ -323,7 +323,7 @@ export function AgedReportPage({
                 ))}
                 <tr className="gl-row-section-total">
                   <td>
-                    <strong>TOTAL</strong>
+                    <strong>Total</strong>
                   </td>
                   <td className="num">{formatMoneyGBP(reconciliation.grand_aged_total)}</td>
                   <td className="num">{formatMoneyGBP(reconciliation.grand_tb_balance)}</td>

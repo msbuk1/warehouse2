@@ -21,7 +21,8 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import get_settings
 from app.domains.platform.models import AuditEvent
-from app.domains.reporting.querywriter import APPROVED_VIEWS
+from app.domains.reporting.querywriter import APPROVED_VIEWS, introspect_views
+from app.domains.reporting.record_types import RECORD_TYPES
 from app.tests.identity.conftest import create_role, create_user, sign_in
 from app.worker import process_once
 
@@ -185,6 +186,47 @@ def test_QRY_07_query_cannot_write(
     )
     assert response.status_code == 422, response.text
     assert response.json()["error"]["details"]["error_code"] == "NOT_A_SELECT"
+
+
+# --- INS-06: the record inspector's queries ---------------------------------
+
+
+def test_INS_06_panel_query_is_validated_and_audited(
+    reporting_client: TestClient,
+    reporting_session: Session,
+    platform_engine: Engine,
+    reporting_role_grants: str | None,
+) -> None:
+    if reporting_role_grants is None:
+        pytest.skip("no reporting DSN configured")
+    _reporter(reporting_client, reporting_session, platform_engine, "reporter-panel")
+    record_id = str(uuid.uuid4())
+
+    # The starting query for every view that holds the record's ID.
+    views = introspect_views(reporting_session)
+    ran = 0
+    for record_type in RECORD_TYPES:
+        assert f"{record_type}_id" in {c.name for c in views[f"reporting_{record_type}s"]}
+        for view, columns in views.items():
+            for column in {c.name for c in columns} & {f"{record_type}_id", "party_id"}:
+                sql = f"SELECT * FROM {view}\nWHERE {column} = :record_id"
+                body = {"mode": "RAW", "sql": sql, "params": {"record_id": record_id}}
+                response = reporting_client.post(f"{BASE}/run", json=body)
+                assert response.status_code == 200, response.text
+                ran += 1
+
+    refused = reporting_client.post(
+        f"{BASE}/run", json={"mode": "RAW", "sql": "SELECT * FROM customer"}
+    )
+    assert refused.json()["error"]["details"]["error_code"] == "UNAPPROVED_RELATION"
+
+    history = reporting_client.get(f"{BASE}/runs").json()
+    assert sorted({run["outcome"] for run in history}) == ["BLOCKED", "SUCCEEDED"]
+    audited = reporting_session.scalars(
+        select(AuditEvent.action).where(AuditEvent.action.like("query.run_%"))
+    ).all()
+    assert audited.count("query.run_succeeded") == ran
+    assert audited.count("query.run_blocked") == 1
 
 
 # --- QRY-06: owner privacy and sharing -------------------------------------

@@ -63,13 +63,13 @@ export function ProductCategoryListPage({
       void queryClient.invalidateQueries({
         queryKey: ["master-data", "product-category"],
       });
-      showToast("PRODUCT CATEGORY DEACTIVATED. PRODUCTS KEEP THEIR LINK.");
+      showToast("Product category deactivated. Products keep their link.");
       setPendingDeactivate(null);
       setDeactivateError(null);
     },
     onError: (error) => {
       setDeactivateError(
-        apiErrorMessage(error, "THE PRODUCT CATEGORY COULD NOT BE DEACTIVATED."),
+        apiErrorMessage(error, "The product category could not be deactivated."),
       );
     },
   });
@@ -77,12 +77,12 @@ export function ProductCategoryListPage({
   const columns: DataTableColumn<ProductCategoryRecord>[] = [
     {
       key: "code",
-      header: "CODE",
+      header: "Code",
       render: (row) => <span className="sku">{row.code}</span>,
     },
     {
       key: "name",
-      header: "NAME",
+      header: "Name",
       render: (row) => (
         <Link
           className="row-link"
@@ -95,21 +95,21 @@ export function ProductCategoryListPage({
     },
     {
       key: "description",
-      header: "DESCRIPTION",
+      header: "Description",
       render: (row) => row.description ?? "—",
     },
     {
       key: "active",
-      header: "STATUS",
+      header: "Status",
       render: (row) => (
         <StatusPill tone={row.is_active ? "default" : "muted"}>
-          {row.is_active ? "ACTIVE" : "INACTIVE"}
+          {row.is_active ? "Active" : "Inactive"}
         </StatusPill>
       ),
     },
     {
       key: "actions",
-      header: "ACTION",
+      header: "Action",
       render: (row) => (
         <span className="row-actions">
           <Link
@@ -117,7 +117,7 @@ export function ProductCategoryListPage({
             to="/master-data/product-categories/$categoryId"
             params={{ categoryId: row.id }}
           >
-            {canEdit ? "[ EDIT ]" : "[ VIEW ]"}
+            {canEdit ? "Edit" : "View"}
           </Link>
           {canEdit && row.is_active ? (
             <button
@@ -128,7 +128,7 @@ export function ProductCategoryListPage({
                 setPendingDeactivate(row);
               }}
             >
-              [ DEACTIVATE ]
+              Deactivate
             </button>
           ) : null}
         </span>
@@ -141,11 +141,11 @@ export function ProductCategoryListPage({
   return (
     <>
       <PageHeader
-        title="PRODUCT CATEGORIES"
-        subtitle="CODES · NAMES · DISCOUNT RESOLUTION KEYS"
+        title="Product categories"
+        subtitle="Codes · Names · Discount resolution keys"
         breadcrumbs={[
-          { label: "MASTER DATA" },
-          { label: "PRODUCT CATEGORIES" },
+          { label: "Master data" },
+          { label: "Product categories" },
         ]}
         actions={
           canEdit ? (
@@ -153,23 +153,23 @@ export function ProductCategoryListPage({
               className="btn btn-primary"
               to="/master-data/product-categories/new"
             >
-              [ NEW CATEGORY ]
+              New category
             </Link>
           ) : (
             <span
               className="cell-sub"
               data-testid="product-category-list-read-only"
             >
-              READ ONLY · catalog:product:edit REQUIRED
+              Read only · catalog:product:edit required
             </span>
           )
         }
       />
       <Panel aria-labelledby="product-categories-title">
         <PanelHead
-          title="CATEGORY MASTER"
+          title="Category master"
           id="product-categories-title"
-          meta={query.data ? `${query.data.pagination.total} RECORDS` : "LOADING"}
+          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
         />
         <form
           className="filter-bar"
@@ -189,17 +189,17 @@ export function ProductCategoryListPage({
           }}
         >
           <div className="filter-field filter-search">
-            <label htmlFor="product-category-search">SEARCH</label>
+            <label htmlFor="product-category-search">Search</label>
             <Input
               id="product-category-search"
               type="search"
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
-              placeholder="SEARCH CODE, NAME OR DESCRIPTION"
+              placeholder="Search code, name or description"
             />
           </div>
           <div className="filter-field">
-            <label htmlFor="product-category-status">STATUS</label>
+            <label htmlFor="product-category-status">Status</label>
             <Select
               id="product-category-status"
               value={statusInput}
@@ -209,13 +209,13 @@ export function ProductCategoryListPage({
                 )
               }
             >
-              <option value="all">ALL</option>
-              <option value="active">ACTIVE</option>
-              <option value="inactive">INACTIVE</option>
+              <option value="all">All</option>
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
             </Select>
           </div>
           <div className="filter-actions">
-            <Button type="submit">[ APPLY ]</Button>
+            <Button type="submit">Apply</Button>
             <Button
               onClick={() => {
                 setSearchInput("");
@@ -224,29 +224,28 @@ export function ProductCategoryListPage({
                 setPage(1);
               }}
             >
-              [ RESET ]
+              Reset
             </Button>
           </div>
         </form>
         {query.isPending ? (
           <div className="empty-state">
-            <strong>LOADING PRODUCT CATEGORIES</strong>
-            READING THE CATEGORY MASTER.
+            <strong>Loading product categories</strong>
+            Reading the category master.
           </div>
         ) : query.isError ? (
           <div className="panel-body">
             <div className="error-state" role="alert">
-              [!]{" "}
               {apiErrorMessage(
                 query.error,
-                "THE PRODUCT CATEGORY LIST COULD NOT BE LOADED.",
+                "The product category list could not be loaded.",
               )}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>[ RETRY ]</Button>
+              <Button onClick={() => void query.refetch()}>Retry</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  [ SIGN IN ]
+                  Sign in
                 </Link>
               ) : null}
             </div>
@@ -259,13 +258,13 @@ export function ProductCategoryListPage({
             caption="Product categories with code, name, description and active status."
             emptyTitle={
               filterActive
-                ? "NO MATCHING PRODUCT CATEGORIES"
-                : "NO PRODUCT CATEGORIES"
+                ? "No matching product categories"
+                : "No product categories"
             }
             emptyMessage={
               filterActive
-                ? "NO MATCHES FOR THE CURRENT FILTERS."
-                : "NO PRODUCT CATEGORIES HAVE BEEN CREATED YET."
+                ? "No matches for the current filters."
+                : "No product categories have been created yet."
             }
           />
         )}
@@ -276,20 +275,20 @@ export function ProductCategoryListPage({
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="CATEGORIES"
+              unit="categories"
             />
           </PanelFoot>
         ) : null}
       </Panel>
       <ConfirmDialog
         open={pendingDeactivate !== null}
-        title="DEACTIVATE PRODUCT CATEGORY"
+        title="Deactivate product category"
         description={
           pendingDeactivate
-            ? `${pendingDeactivate.code} · ${pendingDeactivate.name}. PRODUCTS KEEP THEIR LINK; NEW RECORDS CANNOT PICK IT.`
+            ? `${pendingDeactivate.code} · ${pendingDeactivate.name}. Products keep their link; new records cannot pick it.`
             : undefined
         }
-        confirmLabel="[ DEACTIVATE ]"
+        confirmLabel="Deactivate"
         busy={deactivate.isPending}
         error={deactivateError}
         onConfirm={() => {

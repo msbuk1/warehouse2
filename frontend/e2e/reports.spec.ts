@@ -666,7 +666,7 @@ test("launcher shows financial links only to a financial session", async ({ page
   await setup(page, FINANCIAL_PERMISSIONS);
   await page.goto("/reports");
   await expect(
-    page.getByRole("heading", { name: "REPORTS", exact: true }),
+    page.getByRole("heading", { name: "Reports", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByTestId("financial-link-trial_balance"),
@@ -716,8 +716,8 @@ test("include closing toggle switches the trial balance to post-closing", async 
   await page.goto("/reports/trial-balance?as_at=2026-12-15");
   await expect(page.getByText("CLOSING SUSPENSE")).toHaveCount(0);
   await page.locator("#tb-include-closing").check();
-  await page.getByRole("button", { name: "[ RUN ]" }).click();
-  await expect(page.locator(".page-sub")).toContainText("POST-CLOSING");
+  await page.getByRole("button", { name: "Run" }).click();
+  await expect(page.locator(".page-sub")).toContainText("Post-closing");
   await expect(page.getByText("CLOSING SUSPENSE")).toBeVisible();
 });
 
@@ -751,10 +751,10 @@ test("profit and loss runs between the chosen start and end dates", async ({ pag
 
   await page.locator("#pl-from").fill("2026-11-01");
   await page.locator("#pl-to").fill("2026-11-30");
-  await page.getByRole("button", { name: "[ RUN ]" }).click();
+  await page.getByRole("button", { name: "Run" }).click();
 
   await expect(page.locator(".page-sub")).toContainText(
-    "2026-11-01 TO 2026-11-30",
+    "2026-11-01 to 2026-11-30",
   );
   await expect(page).toHaveURL(/from_date=2026-11-01/);
   await expect(page).toHaveURL(/to_date=2026-11-30/);
@@ -775,11 +775,11 @@ test("profit and loss refuses a start date after the end date", async ({ page })
 
   await page.locator("#pl-from").fill("2026-12-31");
   await page.locator("#pl-to").fill("2026-12-01");
-  await page.getByRole("button", { name: "[ RUN ]" }).click();
+  await page.getByRole("button", { name: "Run" }).click();
 
   const alert = page.getByTestId("pl-date-error");
   await expect(alert).toBeVisible();
-  await expect(alert).toContainText("FROM DATE MUST BE ON OR BEFORE TO DATE.");
+  await expect(alert).toContainText("From date must be on or before to date.");
   await expect(page.locator("#pl-from")).toHaveAttribute("aria-invalid", "true");
   await expect(page.locator("#pl-to")).toHaveAttribute("aria-invalid", "true");
   await expect(page.locator("#pl-from")).toHaveAttribute(
@@ -806,7 +806,7 @@ test("profit and loss refuses a start date after the end date", async ({ page })
       fullPage: true,
     });
 
-  await page.getByRole("button", { name: "[ RESET ]" }).click();
+  await page.getByRole("button", { name: "Reset" }).click();
   await expect(alert).toHaveCount(0);
   await expect(page.locator("#pl-from")).toHaveValue("");
   await expect(page.locator("#pl-to")).toHaveValue("");
@@ -843,7 +843,7 @@ test("aged receivables render buckets and the reconciliation panel", async ({ pa
   );
   await expect(page.getByTestId("aged-reconciliation")).toBeVisible();
   await expect(page.getByTestId("aged-reconciliation")).toContainText(
-    "TB BALANCE",
+    "TB balance",
   );
   await expect(page.getByTestId("aged-grand-total")).toHaveText("£150.00");
 });
@@ -852,35 +852,35 @@ test("VAT return renders boxes 1-9 with the filing due date", async ({ page }) =
   await setup(page);
   await page.goto("/reports/vat-return");
   await expect(page.getByTestId("vat-box1")).toContainText("£120.00");
-  await expect(page.getByTestId("vat-box5")).toContainText("PAYABLE");
+  await expect(page.getByTestId("vat-box5")).toContainText("payable");
   await expect(page.getByTestId("vat-due-date")).toContainText("2027-01-31");
   await expect(page.getByTestId("vat-breakdown")).toContainText(
-    "SALES OUTPUT VAT",
+    "Sales output VAT",
   );
 });
 
 test("VAT return labels box 5 as a repayment when is_repayment", async ({ page }) => {
   await setup(page, FULL_PERMISSIONS, { vatRepayment: true });
   await page.goto("/reports/vat-return");
-  await expect(page.getByTestId("vat-box5")).toContainText("REPAYMENT");
-  await expect(page.getByText("REPAYMENT DUE TO YOU")).toBeVisible();
+  await expect(page.getByTestId("vat-box5")).toContainText("repayment");
+  await expect(page.getByText("Repayment due to you")).toBeVisible();
 });
 
 test("dashboard KPIs come from the dashboard read model", async ({ page }) => {
   await setup(page);
   await page.goto("/");
-  await expect(page.getByText("CASH AT BANK", { exact: true })).toBeVisible();
+  await expect(page.getByText("Cash at bank", { exact: true })).toBeVisible();
   await expect(page.getByText("£12,345.00").first()).toBeVisible();
-  await expect(page.getByText("AR OVERDUE", { exact: true })).toBeVisible();
-  await expect(page.getByText("REORDER WATCH").first()).toBeVisible();
+  await expect(page.getByText("AR overdue", { exact: true })).toBeVisible();
+  await expect(page.getByText("Reorder watch").first()).toBeVisible();
 });
 
 test("operational-only dashboard omits the financial tiles", async ({ page }) => {
   await setup(page, OPERATIONAL_PERMISSIONS);
   await page.goto("/");
-  await expect(page.getByText("STOCK VALUE", { exact: true })).toBeVisible();
-  await expect(page.getByText("CASH AT BANK")).toHaveCount(0);
-  await expect(page.getByText("AR OVERDUE", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Stock value", { exact: true })).toBeVisible();
+  await expect(page.getByText("Cash at bank")).toHaveCount(0);
+  await expect(page.getByText("AR overdue", { exact: true })).toHaveCount(0);
 });
 
 test("export flow queues, polls to success and downloads the CSV", async ({ page }) => {
@@ -888,7 +888,7 @@ test("export flow queues, polls to success and downloads the CSV", async ({ page
   await page.goto("/reports/trial-balance?as_at=2026-12-15");
   await page.getByTestId("report-export-button").click();
   await expect(page.getByTestId("report-export-status")).toContainText(
-    "EXPORT READY",
+    "Export ready",
   );
   expect(state.exportCreates[0]).toMatchObject({
     report_key: "trial_balance",

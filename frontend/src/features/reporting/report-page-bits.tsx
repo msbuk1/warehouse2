@@ -15,7 +15,7 @@ export interface ReportSearchProps<Search> {
 export function ReportLoading({ label }: { label: string }) {
   return (
     <div className="empty-state" role="status">
-      <strong>LOADING REPORT</strong>
+      <strong>Loading report</strong>
       {label}
     </div>
   );
@@ -33,10 +33,10 @@ export function ReportError({
   return (
     <div className="panel-body">
       <div className="error-state" role="alert">
-        [!] {apiErrorMessage(error, fallback)}
+        {apiErrorMessage(error, fallback)}
       </div>
       <div className="form-actions">
-        <Button onClick={() => void onRetry()}>[ RETRY ]</Button>
+        <Button onClick={() => void onRetry()}>Retry</Button>
       </div>
     </div>
   );
@@ -105,7 +105,7 @@ export function ToggleField({
           checked={checked}
           onChange={(event) => onChange(event.target.checked)}
         />
-        <span>{checked ? "ON" : "OFF"}</span>
+        <span>{checked ? "On" : "Off"}</span>
       </label>
     </div>
   );
@@ -146,7 +146,7 @@ export function NumberField({
 /** APPLY/RUN + RESET actions closing a report parameter form. */
 export function ParamActions({
   onReset,
-  runLabel = "[ RUN ]",
+  runLabel = "Run",
 }: {
   onReset: () => void;
   runLabel?: string;
@@ -157,7 +157,7 @@ export function ParamActions({
         {runLabel}
       </Button>
       <Button type="button" onClick={onReset}>
-        [ RESET ]
+        Reset
       </Button>
     </div>
   );
