@@ -606,7 +606,7 @@ def test_FFM_13_migration_backfills_existing_orders_to_company_default(
     engine = create_engine(test_url)
     try:
         _ = platform_engine
-        command.downgrade(config, "20261228_0064")
+        command.downgrade(config, "20261228_0065")
         command.upgrade(config, "head")
         with engine.connect() as connection:
             row = connection.execute(

@@ -1,7 +1,7 @@
 """Fulfilment method settings object, customer default, order inheritance (feature 47 slice 1).
 
-Revision ID: 20261228_0065
-Revises: 20261228_0063
+Revision ID: 20261228_0066
+Revises: 20261228_0065
 Create Date: 2026-12-28
 
 Creates the ``fulfilment_method`` settings object (with the minimal
@@ -19,8 +19,8 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
-revision: str = "20261228_0065"
-down_revision: str | None = "20261228_0064"
+revision: str = "20261228_0066"
+down_revision: str | None = "20261228_0065"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

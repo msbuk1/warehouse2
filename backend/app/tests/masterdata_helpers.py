@@ -157,7 +157,7 @@ def truncate_master_data(engine: Engine) -> None:
                 "(gen_random_uuid(), 'TRANSFER', 'Transfer')"
             )
         )
-        # Mirror the migration 20261228_0065 fulfilment-method seed (feature 47).
+        # Mirror the migration 20261228_0066 fulfilment-method seed (feature 47).
         connection.execute(
             text(
                 "INSERT INTO fulfilment_method "
