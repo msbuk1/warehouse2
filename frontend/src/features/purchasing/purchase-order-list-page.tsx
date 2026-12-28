@@ -482,7 +482,7 @@ export function PurchaseOrderListPage({ canCreate }: PurchaseOrderListPageProps)
                 setPage(next);
                 setSelectedKeys([]);
               }}
-              unit="Purchase orders"
+              unit="purchase orders"
             />
           </PanelFoot>
         ) : null}

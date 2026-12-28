@@ -254,7 +254,7 @@ export function CustomerGroupListPage({ canEdit }: CustomerGroupListPageProps) {
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="Groups"
+              unit="groups"
             />
           </PanelFoot>
         ) : null}

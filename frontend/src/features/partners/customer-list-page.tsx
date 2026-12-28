@@ -266,7 +266,7 @@ export function CustomerListPage({ canEdit }: CustomerListPageProps) {
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="Customers"
+              unit="customers"
             />
           </PanelFoot>
         ) : null}
