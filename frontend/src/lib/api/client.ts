@@ -137,6 +137,32 @@ export interface ApiResult<T> {
   etag: string | null;
 }
 
+const ETAG_ENCODING_SUFFIX = /-(?:gzip|zstd|br|deflate|identity)$/i;
+
+/**
+ * Normalise an ETag received through a compressing reverse proxy.
+ *
+ * Proxies such as Caddy rewrite `"2"` to `"2-gzip"` or `W/"2-zstd"` when they
+ * encode a response. The API versions aggregates with a strong quoted number
+ * and expects that form back in `If-Match`, so strip the weak prefix, quotes
+ * and encoding suffix once for every caller.
+ */
+export function normaliseEtag(raw: string | null): string | null {
+  if (raw === null) {
+    return null;
+  }
+  let tag = raw.trim();
+  if (tag.slice(0, 2).toLowerCase() === "w/") {
+    tag = tag.slice(2).trim();
+  }
+  tag = tag
+    .replace(/^"+|"+$/g, "")
+    .trim()
+    .replace(ETAG_ENCODING_SUFFIX, "")
+    .trim();
+  return tag ? `"${tag}"` : null;
+}
+
 async function performRequest<T>(
   path: string,
   options: ApiRequestOptions = {},
@@ -182,7 +208,7 @@ async function performRequest<T>(
   }
 
   adoptedIfMatchVersions.delete(key);
-  const etag = response.headers.get("ETag");
+  const etag = normaliseEtag(response.headers.get("ETag"));
   if (response.status === 204) {
     return { data: undefined as T, etag };
   }
