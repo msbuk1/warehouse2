@@ -43,7 +43,7 @@ _FULFILMENT_FIELDS = (
         "fulfilment_despatch_method_id",
         "Despatch method",
         FieldKind.ID,
-        link=RecordLink("despatch_method", "despatch_method", view_permission=_METHOD_VIEW),
+        link=RecordLink("despatch_method", "despatch_method", view_permission=None),
     ),
     FieldSpec(
         "fulfilment_default_warehouse_id",
@@ -181,7 +181,7 @@ SALES_ORDER_RECORD = RecordTypeSpec(
             link=RecordLink(
                 "customer_delivery_address",
                 "delivery_address",
-                view_permission="partners:customer:view",
+                view_permission=None,
             ),
         ),
         *address_fields("delivery", "Delivery", _VIEW),
@@ -207,7 +207,7 @@ SALES_ORDER_RECORD = RecordTypeSpec(
                 "approval",
                 name_column="status",
                 code_column=None,
-                view_permission="approvals:view",
+                view_permission=None,
             ),
         ),
         FieldSpec("cancel_reason", "Cancellation reason"),

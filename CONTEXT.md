@@ -316,7 +316,8 @@ Features 01–22, 24–25, 27, 28 and 30 are implemented. The rest of the plan (
     tests fail (INS-05, ADR-0051). `reporting_customers`, `reporting_suppliers`
     and `reporting_products` are generated from it: an Open field also needs a
     migration written by `python -m app.domains.reporting.view_builder` (INS-07).
-    Documents have no generated view; their hand-written line views carry the header.
+    Documents have no generated view (ADR-0052); their hand-written line views carry
+    part of the header.
     `GET /api/v1/inspector/{record_type}/{record_id}` returns a record's fields
     and the counts of its related records, which `/related/{relation}` lists in
     pages; both come from the same declaration (INS-01, INS-03 to INS-05).
