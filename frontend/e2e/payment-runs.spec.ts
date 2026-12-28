@@ -64,7 +64,6 @@ function wireUser(user: AuthUser) {
     location_scope: user.locationScope,
     theme: user.theme,
     theme_mode: user.themeMode,
-    density: user.density,
     break_glass: [],
     reauthenticated_until: null,
   };
