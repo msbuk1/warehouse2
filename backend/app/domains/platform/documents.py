@@ -163,11 +163,23 @@ def etag_for_version(version: int) -> str:
     return f'"{version}"'
 
 
+_ETAG_ENCODING_SUFFIX = re.compile(r"-(?:gzip|zstd|br|deflate|identity)$", re.IGNORECASE)
+
+
 def _normalise_etag_tag(value: str) -> str:
+    """Return the opaque version tag, ignoring proxy encoding suffixes.
+
+    A compressing reverse proxy such as Caddy rewrites a response ETag from
+    ``"2"`` to ``"2-gzip"`` or ``"2-zstd"``; the client sends that rewritten
+    value back in ``If-Match``, so the encoding suffix must not defeat the
+    version comparison.
+    """
+
     tag = value.strip()
-    if tag.startswith("W/"):
+    if tag[:2].lower() == "w/":
         tag = tag[2:].strip()
-    return tag.strip('"').strip()
+    tag = tag.strip('"').strip()
+    return _ETAG_ENCODING_SUFFIX.sub("", tag).strip()
 
 
 def if_match_matches(header_value: str | None, current_version: int) -> bool:

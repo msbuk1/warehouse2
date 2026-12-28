@@ -810,6 +810,9 @@ interface MockState {
   activeResolveRequests: number;
   profilePatchBodies: JsonRecord[];
   logoUploads: number;
+  templateEtagSuffix: string;
+  templateEtagWeak: boolean;
+  templatePatchIfMatches: string[];
 }
 
 function newState(): MockState {
@@ -931,6 +934,9 @@ function newState(): MockState {
     activeResolveRequests: 0,
     profilePatchBodies: [],
     logoUploads: 0,
+    templateEtagSuffix: "",
+    templateEtagWeak: false,
+    templatePatchIfMatches: [],
   };
 }
 
@@ -1089,12 +1095,18 @@ async function mockApi(page: Page, permissions: string[]): Promise<MockState> {
           );
         }
         if (method === "GET") {
-          return fulfillJson(found, 200, `"${String(found.version)}"`);
+          const quoted = `"${String(found.version)}${state.templateEtagSuffix}"`;
+          return fulfillJson(
+            found,
+            200,
+            state.templateEtagWeak ? `W/${quoted}` : quoted,
+          );
         }
         if (method === "PATCH") {
           // Enforce If-Match like the real API, so a stale ETag is a 409
           // rather than a silent overwrite.
-          const ifMatch = request.headers()["if-match"];
+          const ifMatch = request.headers()["if-match"] ?? "";
+          state.templatePatchIfMatches.push(ifMatch);
           if (ifMatch !== `"${String(found.version)}"`) {
             return fulfillJson(
               {
@@ -1718,6 +1730,27 @@ test("save recovers when the template version moved on after loading", async ({
   const fields = (layoutOf(lastPatch(state)).pre_grid ?? []).map((b) => b.field);
   expect(fields).toEqual(["warehouse_name", "supplier_name", "reference"]);
 });
+
+for (const { suffix, weak } of [
+  { suffix: "-gzip", weak: false },
+  { suffix: "-zstd", weak: true },
+]) {
+  test(`save normalises a ${weak ? "weak " : ""}${suffix} proxy ETag before sending If-Match`, async ({
+    page,
+  }) => {
+    const state = await setup(page);
+    state.templateEtagSuffix = suffix;
+    state.templateEtagWeak = weak;
+    await gotoDesigner(page);
+    const preGrid = page.getByTestId("designer-zone-pre_grid");
+    await selectBlock(preGrid, "warehouse_name");
+    await page.getByRole("button", { name: "Move warehouse_name up" }).click();
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect.poll(() => state.patchBodies.length).toBe(1);
+    expect(state.templatePatchIfMatches).toEqual(['"3"']);
+    await expect(page.getByText("Template saved.")).toBeVisible();
+  });
+}
 
 test("adding a text block with size and bold saves the new block", async ({
   page,
