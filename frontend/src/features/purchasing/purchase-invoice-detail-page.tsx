@@ -43,7 +43,7 @@ import {
   paymentQueryOptions,
   paymentsQueryOptions,
 } from "./payment-queries";
-import { sentenceCase } from "@/lib/wording";
+import { plainCase, sentenceCase } from "@/lib/wording";
 
 export interface PurchaseInvoiceDetailPageProps {
   purchaseInvoiceId: string;
@@ -74,7 +74,7 @@ function chargeSourceLabel(charge: PurchaseInvoiceChargeOut): string {
     return "From purchase order";
   }
   return charge.source_fulfilment_type
-    ? `From ${sentenceCase(charge.source_fulfilment_type)}`
+    ? `From ${plainCase(charge.source_fulfilment_type.replaceAll("_", " "), false)}`
     : "—";
 }
 
@@ -486,7 +486,7 @@ export function PurchaseInvoiceDetailPage({
       header: "Allocation",
       render: (row) => (
         <StatusPill tone={row.allocation.status === "ACTIVE" ? "default" : "danger"}>
-          {sentenceCase(row.allocation.status)}
+          {row.allocation.status}
         </StatusPill>
       ),
     },

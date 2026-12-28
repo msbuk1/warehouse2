@@ -1142,7 +1142,7 @@ export function PurchaseOrderFormPage({
       })),
     );
     // Copying carried values marks the form unsaved exactly as typing them
-    // would; copying a blank line mirrors [ ADD LINE ] and leaves it clean.
+    // would; copying a blank line mirrors Add line and leaves it clean.
     if (
       source &&
       (source.productId ||

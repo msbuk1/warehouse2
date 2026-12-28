@@ -25,7 +25,6 @@ import {
 import { apiErrorMessage, isUnauthenticated } from "./errors";
 import { receivingDiscrepanciesQueryOptions } from "./receiving-queries";
 import { purchaseOrdersQueryOptions } from "./queries";
-import { sentenceCase } from "@/lib/wording";
 
 interface AppliedFilters {
   status: string;
@@ -191,7 +190,7 @@ export function ReceivingDiscrepancyListPage() {
       key: "status",
       header: "Status",
       render: (row) => (
-        <StatusPill tone="warning">{sentenceCase(row.status)}</StatusPill>
+        <StatusPill tone="warning">{row.status}</StatusPill>
       ),
     },
   ];

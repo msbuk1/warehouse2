@@ -83,7 +83,6 @@ function wireUser(user: AuthUser) {
     location_scope: user.locationScope,
     theme: user.theme,
     theme_mode: user.themeMode,
-    density: user.density,
     break_glass: [],
     reauthenticated_until: null,
   };
@@ -1203,7 +1202,7 @@ test("quantity above the remaining received quantity is blocked client-side", as
   // Received 4, already invoiced 1 -> remaining 3.
   await page.locator("#invoice-line-0-quantity").fill("4");
   await expect(page.locator("#invoice-line-0-quantity")).toBeVisible();
-  await expect(page.getByText(/ABOVE REMAINING 3/i)).toBeVisible();
+  await expect(page.getByText(/Above remaining 3/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Record invoice" })).toBeDisabled();
   expect(state.createBodies).toHaveLength(0);
 });
@@ -1237,7 +1236,7 @@ test("leading-dot unit cost posts as a normalized decimal on an EA line", async 
   await unitCost.blur();
   await expect(unitCost).toHaveValue("0.8");
   await expect(unitCost).not.toHaveAttribute("aria-invalid", "true");
-  await expect(page.getByText(/QTY MUST BE > 0/i)).toHaveCount(0);
+  await expect(page.getByText(/Qty must be > 0/)).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Record invoice" })).toBeEnabled();
 
   await page.getByRole("button", { name: "Record invoice" }).click();
@@ -1297,7 +1296,7 @@ test("non-stock-only invoice from a Confirmed PO succeeds and shows the expense 
   await expect(page.getByRole("heading", { name: "New purchase invoice" })).toBeVisible();
   // Stock line blocked at 30 with an explanation.
   await expect(page.locator("#invoice-line-0-quantity")).toBeDisabled();
-  await expect(page.getByText(/STOCK LINES CAN ONLY BE INVOICED ONCE RECEIPT/i).first()).toBeVisible();
+  await expect(page.getByText(/Stock lines can only be invoiced once receipt/).first()).toBeVisible();
   // Service line (index 1): no GRN picker, expense account preview shown.
   await expect(page.locator("#invoice-line-1-grn-line")).toHaveCount(0);
   await expect(page.getByTestId("invoice-expense-account-1")).toContainText("7000");
@@ -1366,7 +1365,7 @@ test("charge override without a reason is blocked, with a reason it posts", asyn
   await page.locator("#invoice-reference").fill("INV-B-400");
   await page.locator("#invoice-line-0-quantity").fill("1");
   await page.locator("#invoice-charge-0-override-amount").fill("30");
-  await expect(page.getByText(/AN OVERRIDE REQUIRES A REASON/i)).toBeVisible();
+  await expect(page.getByText(/An override requires a reason/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Record invoice" })).toBeDisabled();
 
   await page.locator("#invoice-charge-0-override-reason").fill("Supplier actual delivery charge");
@@ -1403,5 +1402,5 @@ test("route guard sends a session without the invoice view scope to /denied", as
   await setup(page, ["dashboard:view", "purchasing:order:view"]);
   await page.goto("/purchasing/purchase-invoices");
   await expect(page).toHaveURL(/\/denied\?scope=purchasing%3Ainvoice%3Aview/);
-  await expect(page.getByRole("heading", { name: "Access denied" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "ACCESS DENIED" })).toBeVisible();
 });

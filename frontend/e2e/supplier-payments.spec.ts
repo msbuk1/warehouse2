@@ -71,7 +71,6 @@ function wireUser(user: AuthUser) {
     location_scope: user.locationScope,
     theme: user.theme,
     theme_mode: user.themeMode,
-    density: user.density,
     break_glass: [],
     reauthenticated_until: null,
   };
@@ -1447,7 +1446,7 @@ test("payment posts allocations across two invoices with an idempotency key", as
   );
   await page.getByRole("button", { name: "Post payment" }).click();
 
-  await expect(page.getByRole("heading", { name: /PAY-20261213-/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /PAY-20261213-/ })).toBeVisible();
   await expect(page.getByTestId("payment-amount-total")).toContainText("£180.00");
   await expect(page.getByText("PIN-20261206-001").first()).toBeVisible();
   await expect(page.getByText("PIN-20261207-001").first()).toBeVisible();
@@ -1483,7 +1482,7 @@ test("partial allocation remainder becomes supplier credit with the explainer", 
   await expect(page.getByTestId("payment-remainder-credit")).toContainText("£30.00");
   await page.getByRole("button", { name: "Post payment" }).click();
 
-  await expect(page.getByRole("heading", { name: /PAY-20261213-/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /PAY-20261213-/ })).toBeVisible();
   await expect(page.getByTestId("payment-credit-created")).toContainText("£30.00");
   await expect(page.getByTestId("payment-unallocated-credit")).toContainText("£30.00");
   expect(state.credits[0]?.remaining_amount).toBe("30.00");
@@ -1505,7 +1504,7 @@ test("amount above open AP plus credit is blocked without prepayment and allowed
   await page.locator("#payment-prepayment").check();
   await expect(page.getByRole("button", { name: "Post payment" })).toBeEnabled();
   await page.getByRole("button", { name: "Post payment" }).click();
-  await expect(page.getByRole("heading", { name: /PAY-20261213-/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /PAY-20261213-/ })).toBeVisible();
   expect(state.paymentBodies[0]).toMatchObject({ amount: "300", is_prepayment: true });
 });
 
@@ -1521,7 +1520,7 @@ test("credit-sourced allocation line draws on a named held credit row", async ({
   await page.locator("#payment-alloc-1-amount").fill("50");
   await page.getByRole("button", { name: "Post payment" }).click();
 
-  await expect(page.getByRole("heading", { name: /PAY-20261213-/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /PAY-20261213-/ })).toBeVisible();
   await expect(
     page.locator("tbody").getByText("Supplier credit", { exact: true }),
   ).toBeVisible();
@@ -1553,7 +1552,7 @@ test("apply-credit flow settles an invoice from held credit", async ({ page }) =
   await amountInput.fill("50");
   await dialog.getByRole("button", { name: "Allocate cash", exact: true }).click();
 
-  await expect(page.getByText(/CASH ALLOCATED/i)).toBeVisible();
+  await expect(page.getByText(/Cash allocated/)).toBeVisible();
   expect(state.creditApplyBodies[0]).toMatchObject({
     purchase_invoice_id: INV_1_ID,
     amount: "50",
@@ -1632,8 +1631,8 @@ test("return entry from the invoice posts with GRN link and location default", a
   await page.locator("#return-reference").fill("RMA-4471");
   await page.getByRole("button", { name: "Post return" }).click();
 
-  await expect(page.getByRole("heading", { name: /PRT-20261213-/i })).toBeVisible();
-  await expect(page.getByTestId("return-debit-note-number")).toContainText(/DBN-20261213-/i);
+  await expect(page.getByRole("heading", { name: /PRT-20261213-/ })).toBeVisible();
+  await expect(page.getByTestId("return-debit-note-number")).toContainText(/DBN-20261213-/);
   await expect(page.getByTestId("return-grand-total")).toContainText("£24.00");
   const body = state.returnBodies[0];
   const lines = body?.lines as Array<Record<string, unknown>>;
@@ -1656,10 +1655,10 @@ test("late return keeps its document date, shows the debit note and reverses", a
   await page.locator("#return-line-0-quantity").fill("1");
   await page.getByRole("button", { name: "Post return" }).click();
 
-  await expect(page.getByRole("heading", { name: /PRT-20261213-/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /PRT-20261213-/ })).toBeVisible();
   await expect(page.getByTestId("return-late-notice")).toContainText("2026-11-15");
   await expect(page.getByTestId("return-late-notice")).toContainText("2026-12-01");
-  await expect(page.getByTestId("return-debit-note-summary")).toContainText(/DBN-20261213-/i);
+  await expect(page.getByTestId("return-debit-note-summary")).toContainText(/DBN-20261213-/);
   await expect(page.getByText("GRN-20261206-001").first()).toBeVisible();
 
   await page.getByRole("button", { name: "Reverse" }).click();
@@ -1754,12 +1753,12 @@ test("route guard sends a session without the payment view scope to /denied", as
   await setup(page, ["dashboard:view", "partners:supplier:view"]);
   await page.goto("/purchasing/supplier-payments");
   await expect(page).toHaveURL(/\/denied\?scope=purchasing%3Apayment%3Aview/);
-  await expect(page.getByRole("heading", { name: "Access denied" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "ACCESS DENIED" })).toBeVisible();
 });
 
 test("route guard sends a session without the return view scope to /denied", async ({ page }) => {
   await setup(page, ["dashboard:view", "partners:supplier:view"]);
   await page.goto("/purchasing/purchase-returns");
   await expect(page).toHaveURL(/\/denied\?scope=purchasing%3Areturn%3Aview/);
-  await expect(page.getByRole("heading", { name: "Access denied" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "ACCESS DENIED" })).toBeVisible();
 });

@@ -70,7 +70,6 @@ function wireUser(user: AuthUser) {
     location_scope: user.locationScope,
     theme: user.theme,
     theme_mode: user.themeMode,
-    density: user.density,
     break_glass: [],
     reauthenticated_until: null,
   };
@@ -921,7 +920,7 @@ async function receiveOverToleranceOnPoB(page: Page) {
   await page.locator("#grn-line-0-quantity").fill("8");
   await page.locator("#grn-line-0-lot-number").fill("LOT-88");
   await page.locator("#grn-line-0-expiry-date").fill("2027-03-31");
-  await expect(page.getByText(/OVER TOLERANCE/i)).toBeVisible();
+  await expect(page.getByText(/Over tolerance/)).toBeVisible();
   await page.getByRole("button", { name: "Post receipt" }).click();
   await expect(page.getByTestId("grn-discrepancies-notice")).toBeVisible();
 }
@@ -947,7 +946,7 @@ test("receive from PO detail posts lot fields, default location and a stock-free
 
   await page.getByRole("button", { name: "Post receipt" }).click();
   await expect(
-    page.getByRole("heading", { name: /GRN-20261213-/i }),
+    page.getByRole("heading", { name: /GRN-20261213-/ }),
   ).toBeVisible();
   await expect(page.locator(".status-pill", { hasText: "Posted" }).first()).toBeVisible();
   await expect(page.getByText("LOT-77")).toBeVisible();
@@ -981,8 +980,8 @@ test("under-receipt leaves the PO partially received with progress and a related
   await page.locator("#grn-line-0-lot-number").fill("LOT-77");
   await page.locator("#grn-line-0-expiry-date").fill("2027-01-31");
   await page.getByRole("button", { name: "Post receipt" }).click();
-  await expect(page.getByRole("heading", { name: /GRN-20261213-/i })).toBeVisible();
-  const grnNumber = await page.getByRole("heading", { name: /GRN-20261213-/i }).textContent();
+  await expect(page.getByRole("heading", { name: /GRN-20261213-/ })).toBeVisible();
+  const grnNumber = await page.getByRole("heading", { name: /GRN-20261213-/ }).textContent();
 
   await page.goto(`/purchasing/purchase-orders/${PO_A_ID}`);
   await expect(page.getByText("Partly received").first()).toBeVisible();
@@ -1010,7 +1009,7 @@ test("over-tolerance receipt posts, raises a QUANTITY discrepancy and shows in t
   await expect(page.locator(".data-table tbody tr")).toHaveCount(1);
   const table = page.locator(".data-table");
   await expect(table.getByText("PO-20261204-003")).toBeVisible();
-  await expect(table.getByText(/GRN-20261213-/i)).toBeVisible();
+  await expect(table.getByText(/GRN-20261213-/)).toBeVisible();
   // The seeded PRICE discrepancy is filtered out.
   await expect(page.getByText("Recorded receipt cost 19.0000 differs").first()).toHaveCount(0);
 });
@@ -1024,7 +1023,7 @@ test("full receipt moves the PO to Received and the receive action disappears", 
   await page.locator("#grn-line-1-quantity").fill("5");
   await page.locator("#grn-line-2-quantity").fill("1");
   await page.getByRole("button", { name: "Post receipt" }).click();
-  await expect(page.getByRole("heading", { name: /GRN-20261213-/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /GRN-20261213-/ })).toBeVisible();
 
   await page.goto(`/purchasing/purchase-orders/${PO_A_ID}`);
   await expect(page.getByText("Received").first()).toBeVisible();
@@ -1127,7 +1126,7 @@ test("EA precision blocks a fractional received quantity inline but allows a tra
   await expect(quantity).not.toHaveAttribute("aria-invalid", "true");
   await expect(page.getByRole("button", { name: "Post receipt" })).toBeEnabled();
   await page.getByRole("button", { name: "Post receipt" }).click();
-  await expect(page.getByRole("heading", { name: /GRN-20261213-/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /GRN-20261213-/ })).toBeVisible();
   const body = state.createBodies[0];
   const lines = body?.lines as Array<Record<string, unknown>>;
   expect(lines).toHaveLength(1);
@@ -1166,5 +1165,5 @@ test("route guard sends a session without the receipt view scope to /denied", as
   await setup(page, ["dashboard:view", "purchasing:order:view"]);
   await page.goto("/purchasing/goods-receipts");
   await expect(page).toHaveURL(/\/denied\?scope=purchasing%3Areceipt%3Aview/);
-  await expect(page.getByRole("heading", { name: "Access denied" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "ACCESS DENIED" })).toBeVisible();
 });

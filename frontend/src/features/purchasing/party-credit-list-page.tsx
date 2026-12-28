@@ -37,7 +37,6 @@ import {
   paymentQueryOptions,
   paymentsQueryOptions,
 } from "./payment-queries";
-import { sentenceCase } from "@/lib/wording";
 
 export interface PartyCreditListPageProps {
   canApply: boolean;
@@ -45,7 +44,7 @@ export interface PartyCreditListPageProps {
 
 /**
  * Held supplier credit (feature 12, DEC-16/17): unapplied payment
- * remainders held on the supplier account. [ APPLY ] settles one open
+ * remainders held on the supplier account. Allocate to invoice settles one open
  * invoice from a named credit row (no journal — the money already left
  * the bank when the credit was created). The credit payload carries no
  * application history lines, so applied amounts are shown as totals.
@@ -204,7 +203,7 @@ export function PartyCreditListPage({ canApply }: PartyCreditListPageProps) {
     {
       key: "status",
       header: "Status",
-      render: (row) => <StatusPill tone={creditStatusTone(row.status)}>{sentenceCase(row.status)}</StatusPill>,
+      render: (row) => <StatusPill tone={creditStatusTone(row.status)}>{row.status}</StatusPill>,
     },
     {
       key: "amount",

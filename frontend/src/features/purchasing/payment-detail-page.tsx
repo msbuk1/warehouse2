@@ -28,7 +28,6 @@ import {
   paymentQueryOptions,
   reversePaymentAndInvalidate,
 } from "./payment-queries";
-import { sentenceCase } from "@/lib/wording";
 
 export interface PaymentDetailPageProps {
   paymentId: string;
@@ -238,7 +237,7 @@ export function PaymentDetailPage({ paymentId, canReverse }: PaymentDetailPagePr
       header: "Status",
       render: (row) => (
         <StatusPill tone={row.status === "ACTIVE" ? "default" : "danger"}>
-          {sentenceCase(row.status)}
+          {row.status}
         </StatusPill>
       ),
     },

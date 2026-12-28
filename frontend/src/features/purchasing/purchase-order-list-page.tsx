@@ -368,7 +368,7 @@ export function PurchaseOrderListPage({ canCreate }: PurchaseOrderListPageProps)
               selectedSupplier
                 ? supplierLabel(selectedSupplier)
                 : supplierInput && suppliersQuery.isPending
-                  ? "LOADING ..."
+                  ? "Loading…"
                   : ""
             }
             placeholder="All suppliers"
