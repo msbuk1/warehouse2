@@ -148,7 +148,6 @@ def _old_layouts() -> dict[str, dict[str, Any]]:
 def _new_layouts() -> dict[str, dict[str, Any]]:
     order = context.script.get_revision("20261228_0065").module
     when_set = order._when_set
-    on_an_invoice = {"field": "invoice_type_label", "op": "equals", "value": "Invoice"}
     not_issued = {"field": "status_label", "op": "not_equals", "value": "Issued"}
     has_bank_details = {"field": "bank_details", "op": "is_set", "value": None}
 
@@ -164,8 +163,8 @@ def _new_layouts() -> dict[str, dict[str, Any]]:
         when_set("original_invoice_number"),
         when_set("reference", label="Your reference"),
         when_set("sales_order_number", label="Our order"),
-        _field("payment_term_code", visible_when=on_an_invoice),
-        _field("due_date", label="Payment due", format="uk_long", visible_when=on_an_invoice),
+        when_set("payment_term_code"),
+        when_set("due_date", label="Payment due", format="uk_long"),
         _field("currency_code"),
         _field("status_label", visible_when=not_issued),
     )
@@ -177,11 +176,11 @@ def _new_layouts() -> dict[str, dict[str, Any]]:
         order._space(8),
         when_set("payment_request", show_label=False, bold=True),
         order._space(2),
-        {"type": "text", "bold": True, "text": "Bank details", "visible_when": has_bank_details},
-        when_set("bank_details", show_label=False),
+        when_set("invoice_terms", show_label=False),
         when_set("payment_note", show_label=False),
         order._space(2),
-        when_set("invoice_terms", show_label=False),
+        {"type": "text", "bold": True, "text": "Bank details", "visible_when": has_bank_details},
+        when_set("bank_details", show_label=False),
         order._space(2),
         _field("contact_line", show_label=False),
     ]

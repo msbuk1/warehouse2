@@ -857,12 +857,6 @@ def _so_layout() -> dict[str, Any]:
     )
 
 
-def _on_an_invoice(field: str, **extra: Any) -> dict[str, Any]:
-    """A field that a credit note leaves out, because it asks for no payment."""
-    rule = {"field": "invoice_type_label", "op": "equals", "value": "Invoice"}
-    return _fld(field, visible_when=rule, **extra)
-
-
 def _si_layout() -> dict[str, Any]:
     """One layout for invoices and credit notes; the data says which it is."""
     return _family_layout(
@@ -881,10 +875,10 @@ def _si_layout() -> dict[str, Any]:
                     _when_set("original_invoice_number"),
                     _when_set("reference", label="Your reference"),
                     _when_set("sales_order_number", label="Our order"),
-                    _on_an_invoice("payment_term_code"),
-                    _on_an_invoice("due_date", label="Payment due", format="uk_long"),
+                    _when_set("payment_term_code"),
+                    _when_set("due_date", label="Payment due", format="uk_long"),
                     _fld("currency_code"),
-                    # Paid, written off or void: worth saying. Issued is not.
+                    # Settled, or part paid and so owing less than the total.
                     _fld(
                         "status_label",
                         visible_when={
@@ -902,15 +896,15 @@ def _si_layout() -> dict[str, Any]:
         footer=[
             _when_set("payment_request", show_label=False, bold=True),
             _space(2),
+            _when_set("invoice_terms", show_label=False),
+            _when_set("payment_note", show_label=False),
+            _space(2),
             _txt(
                 "Bank details",
                 bold=True,
                 visible_when={"field": "bank_details", "op": "is_set"},
             ),
             _when_set("bank_details", show_label=False),
-            _when_set("payment_note", show_label=False),
-            _space(2),
-            _when_set("invoice_terms", show_label=False),
             _space(2),
             _fld("contact_line", show_label=False),
         ],

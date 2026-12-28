@@ -489,28 +489,28 @@ class DocumentDesignService:
             "contact_line": self._contact_line(profile, texts["printed.contact"]),
         }
 
-    def _invoice_text(
-        self,
+    @staticmethod
+    def _payment_fields(
         profile: CompanyDocumentProfile,
         *,
         number: str,
         due_date: date,
-        is_invoice: bool = True,
-        is_owed: bool = True,
+        term_code: str | None,
+        bank_details: str,
     ) -> dict[str, Any]:
-        """The closing wording; a credit note or a settled invoice asks for no payment."""
-        texts = built_in_text()
+        """Everything on an invoice that asks for payment."""
         request = (
-            texts["printed.payment-request"]
+            built_in_text()["printed.payment-request"]
             .replace("{due_date}", fields_mod.format_value("date", "uk_long", due_date))
             .replace("{invoice_number}", number)
         )
-        contact = "printed.invoice-contact" if is_invoice else "printed.credit-note-contact"
         return {
-            "payment_request": request if is_invoice and is_owed else "",
-            "payment_note": profile.payment_note if is_invoice else "",
-            "invoice_terms": profile.invoice_terms if is_invoice else "",
-            "contact_line": self._contact_line(profile, texts[contact]),
+            "due_date": due_date,
+            "payment_term_code": term_code,
+            "payment_request": request,
+            "invoice_terms": profile.invoice_terms,
+            "payment_note": profile.payment_note,
+            "bank_details": bank_details,
         }
 
     @staticmethod
@@ -1597,10 +1597,23 @@ class DocumentDesignService:
         if invoice is None:
             raise NotFoundError("Sales invoice not found.")
         profile = self.get_profile()
-        term_code: str | None = None
-        if invoice.payment_term_id is not None:
-            term = self._session.get(PaymentTerm, invoice.payment_term_id)
-            term_code = term.code if term is not None else None
+        is_invoice = invoice.invoice_type == "INVOICE"
+        payment: dict[str, Any] = {}
+        # DOC-39: a credit note or a settled invoice asks for no payment, so none
+        # of these fields has a value, whichever template prints it.
+        if is_invoice and invoice.status in ("ISSUED", "PARTIALLY_PAID"):
+            term = (
+                self._session.get(PaymentTerm, invoice.payment_term_id)
+                if invoice.payment_term_id is not None
+                else None
+            )
+            payment = self._payment_fields(
+                profile,
+                number=invoice.document_number,
+                due_date=invoice.due_date,
+                term_code=term.code if term is not None else None,
+                bank_details=self._bank_details_text(profile),
+            )
         warehouse = (
             self._session.get(Warehouse, invoice.warehouse_id)
             if invoice.warehouse_id is not None
@@ -1617,25 +1630,18 @@ class DocumentDesignService:
             else None
         )
         customer = self._session.get(Customer, invoice.customer_id)
-        is_invoice = invoice.invoice_type == "INVOICE"
+        contact = "printed.invoice-contact" if is_invoice else "printed.credit-note-contact"
         # A domestic address does not print its own country code; until the
         # company profile names a country, domestic means GB.
         domestic = profile.country_code or "GB"
         flat: dict[str, Any] = {
             **self._company_fields(profile),
-            **self._invoice_text(
-                profile,
-                number=invoice.document_number,
-                due_date=invoice.due_date,
-                is_invoice=is_invoice,
-                is_owed=invoice.status in ("ISSUED", "PARTIALLY_PAID"),
-            ),
+            **payment,
+            "contact_line": self._contact_line(profile, built_in_text()[contact]),
             "document_number": invoice.document_number,
             "document_date": invoice.document_date,
-            "due_date": invoice.due_date,
             "accounting_date": invoice.accounting_date,
             "currency_code": invoice.currency_code,
-            "payment_term_code": term_code,
             "status_label": SALES_INVOICE_STATUS_LABELS.get(invoice.status, str(invoice.status)),
             "invoice_type_label": _INVOICE_TYPE_LABELS.get(
                 invoice.invoice_type, invoice.invoice_type.title()
@@ -1665,8 +1671,6 @@ class DocumentDesignService:
             "warehouse_code": warehouse.code if warehouse is not None else None,
             "warehouse_name": warehouse.name if warehouse is not None else None,
             "vat_by_rate_summary": self._vat_by_rate_summary(invoice),
-            # A credit note asks for no payment, so it carries no bank details.
-            "bank_details": (self._bank_details_text(profile) if is_invoice else ""),
         }
         lines = [
             {
@@ -1887,13 +1891,20 @@ class DocumentDesignService:
         if document_type == "sales_invoice":
             flat = {
                 **company,
-                **self._invoice_text(profile, number="SI-20261211-042", due_date=date(2027, 1, 10)),
+                **self._payment_fields(
+                    profile,
+                    number="SI-20261211-042",
+                    due_date=date(2027, 1, 10),
+                    term_code="30 DAYS FROM INVOICE",
+                    bank_details="Example Bank\nSort code: 12-34-56\nAccount: 12345678",
+                ),
+                "contact_line": self._contact_line(
+                    profile, built_in_text()["printed.invoice-contact"]
+                ),
                 "document_number": "SI-20261211-042",
                 "document_date": sample_date,
-                "due_date": date(2027, 1, 10),
                 "accounting_date": sample_date,
                 "currency_code": "GBP",
-                "payment_term_code": "30 DAYS FROM INVOICE",
                 "status_label": "Issued",
                 "invoice_type_label": "Invoice",
                 "customer_code": "CUS-EXAMPLE-001",
@@ -1915,7 +1926,6 @@ class DocumentDesignService:
                 "vat_by_rate_summary": (
                     "20%: net 989,135.20, VAT 197,827.04\n5%: net 1,000.00, VAT 50.00"
                 ),
-                "bank_details": "Example Bank\nSort code: 12-34-56\nAccount: 12345678",
             }
             lines = [
                 {

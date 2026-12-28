@@ -520,6 +520,17 @@ def test_sales_credit_note_pdf_uses_credit_note_label(
     assert credit["document_number"] in pdf.headers["content-disposition"]
 
 
+# What asks the customer for payment, so only an invoice that is owed prints it.
+_PAYMENT_FIELDS = {
+    "due_date",
+    "payment_term_code",
+    "payment_request",
+    "invoice_terms",
+    "payment_note",
+    "bank_details",
+}
+
+
 def _printed(client: TestClient, invoice_id: str) -> dict[str, str]:
     """Each field that prints on the default layout, inside columns or not."""
     response = client.get(f"/api/v1/documents/sales-invoices/{invoice_id}/document-data")
@@ -570,23 +581,66 @@ def test_DOC_39_credit_note_names_its_invoice_and_asks_for_no_payment(
     assert printed["invoice_type_label"] == "Credit note"
     assert printed["original_invoice_number"] == invoice["document_number"]
     assert printed["contact_line"].endswith("quoting the credit note number.")
-    asks = {"payment_request", "payment_note", "invoice_terms", "bank_details", "due_date"}
-    assert not asks & printed.keys()
+    assert not _PAYMENT_FIELDS & printed.keys()
 
 
-@pytest.mark.parametrize("status", ["PAID", "WRITTEN_OFF", "VOID"])
-def test_DOC_39_an_invoice_that_is_not_owed_prints_its_status(
-    admin_client: TestClient, doc_session: Session, app: Any, status: str
+@pytest.mark.parametrize(
+    ("status", "is_owed"),
+    [("PARTIALLY_PAID", True), ("PAID", False), ("WRITTEN_OFF", False), ("VOID", False)],
+)
+def test_DOC_39_only_an_owed_invoice_prints_payment_details(
+    admin_client: TestClient,
+    doc_session: Session,
+    app: Any,
+    platform_engine: Engine,
+    status: str,
+    is_owed: bool,
 ) -> None:
     _w, _order, invoice, _charge = _single_invoice(admin_client, doc_session)
+    account = _bank_account(doc_session, app, "Main", "1100", "12345678")
+    saved = _patch_profile(
+        admin_client,
+        invoice_bank_account_id=str(account.id),
+        invoice_terms="Payment within 30 days.",
+        payment_note="Pay at example.com/pay",
+    )
+    assert saved.status_code == 200, saved.text
+    assert _printed(admin_client, invoice["id"]).keys() >= _PAYMENT_FIELDS
+
     stored = doc_session.get_one(SalesInvoice, uuid.UUID(invoice["id"]))
     with doc_session.no_autoflush:
         # Only the printed text is under test, so the status is never saved.
         stored.status = status
-        data, _loaded = _service(app, doc_session).invoice_data(stored.id)
-    assert data["fields"]["payment_request"] == ""
-    assert data["fields"]["status_label"] == stored.status_label != "Issued"
+        service = _service(app, doc_session)
+        data, _loaded = service.invoice_data(stored.id)
+        template = service.resolve_template("sales_invoice", customer_id=stored.customer_id)
+        resolved = service.resolve(template, data, sample=False)
+    printed = {
+        block["field"]: block["value"]
+        for section in resolved["sections"].values()
+        for outer in section
+        for block in [outer, *outer.get("blocks", [])]
+        if block["kind"] == "field" and block.get("visible", True)
+    }
+    assert printed.keys() & _PAYMENT_FIELDS == (_PAYMENT_FIELDS if is_owed else set())
+    # A customised template cannot ask for it either.
+    assert is_owed or not any(data["fields"].get(name) for name in _PAYMENT_FIELDS)
+    assert printed["status_label"] == stored.status_label
     doc_session.rollback()
+
+
+def test_DOC_44_terms_and_other_ways_to_pay_print_above_the_bank_details(
+    admin_client: TestClient,
+) -> None:
+    footer = seeded_layout(admin_client, "sales_invoice")["sections"]["document_footer"]
+    order = [block["field"] for block in footer if block["type"] == "field"]
+    assert order == [
+        "payment_request",
+        "invoice_terms",
+        "payment_note",
+        "bank_details",
+        "contact_line",
+    ]
 
 
 def test_DOC_44_invoice_prints_its_terms_customer_vat_number_and_other_ways_to_pay(
