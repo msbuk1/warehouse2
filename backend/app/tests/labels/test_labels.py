@@ -222,6 +222,8 @@ def test_label_text_is_public_and_not_sent_twice(identity_client: TestClient) ->
 def test_built_in_catalogue_is_usable() -> None:
     catalogue.built_in_labels.cache_clear()
     labels = catalogue.built_in_labels()
+    assert labels["layout.sign-out"].english == "Sign out"
+    assert labels["code.partially_paid"].english == "Partially paid"
     assert all(label.english.strip() and len(label.key) <= 200 for label in labels.values())
 
 

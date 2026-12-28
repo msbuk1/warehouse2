@@ -9,11 +9,12 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { AuthError } from "@/features/auth/auth-adapter";
 import { auth } from "@/features/auth";
+import { saveLanguage, t } from "@/lib/labels";
 import { useTheme } from "@/lib/theme-context";
 
 const schema = z.object({
-  login: z.string().trim().min(1, "Login is required."),
-  password: z.string().min(1, "Password is required."),
+  login: z.string().trim().min(1, t("auth.login-is-required", "Login is required.")),
+  password: z.string().min(1, t("auth.password-is-required", "Password is required.")),
 });
 
 type SignInValues = z.infer<typeof schema>;
@@ -43,6 +44,10 @@ export function SignInForm() {
       }
       if (session.status === "authenticated") {
         hydrate(session.user);
+        if (saveLanguage(session.user.language ?? null)) {
+          window.location.assign("/");
+          return;
+        }
         await router.invalidate();
         void navigate({ to: "/" });
       }
@@ -50,7 +55,7 @@ export function SignInForm() {
       if (error instanceof AuthError) {
         setFormError(error.message);
       } else {
-        setFormError("Sign-in failed. Try again.");
+        setFormError(t("auth.sign-in-failed-try-again", "Sign-in failed. Try again."));
       }
     }
   });
@@ -63,7 +68,7 @@ export function SignInForm() {
             {formError}
           </p>
         ) : null}
-        <Field label="Login" htmlFor="login" required error={errors.login?.message}>
+        <Field label={t("common.login", "Login")} htmlFor="login" required error={errors.login?.message}>
           <Input
             id="login"
             autoComplete="username"
@@ -72,7 +77,7 @@ export function SignInForm() {
             {...register("login")}
           />
         </Field>
-        <Field label="Password" htmlFor="password" required error={errors.password?.message}>
+        <Field label={t("auth.password", "Password")} htmlFor="password" required error={errors.password?.message}>
           <Input
             id="password"
             type="password"
@@ -82,16 +87,18 @@ export function SignInForm() {
           />
         </Field>
         <p className="auth-hint">
-          Sessions are server-side and HttpOnly. Administrator and finance accounts require a TOTP
-          code after the password.
+          {t(
+            "auth.sessions-are-server-side-and-http-only-administrator",
+            "Sessions are server-side and HttpOnly. Administrator and finance accounts require a TOTP code after the password.",
+          )}
         </p>
         <Button type="submit" variant="primary" className="btn-block" disabled={isSubmitting}>
-          {isSubmitting ? "Signing in…" : "Sign in"}
+          {isSubmitting ? t("auth.signing-in", "Signing in…") : t("common.sign-in", "Sign in")}
         </Button>
       </div>
       <div className="auth-foot">
-        <span>Single company · GBP</span>
-        <span>Deny by default · Session cookie</span>
+        <span>{t("auth.single-company-gbp", "Single company · GBP")}</span>
+        <span>{t("auth.deny-by-default-session-cookie", "Deny by default · Session cookie")}</span>
       </div>
     </form>
   );

@@ -1686,6 +1686,7 @@ main > .panel + .panel {
 }
 
 .pagination {
+  flex-wrap: wrap;
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -1964,6 +1965,8 @@ html[data-document-rail="hidden"] .document-layout > .rail {
 }
 
 .rail {
+  /* Translated text can hold very long words. */
+  overflow-wrap: anywhere;
   display: grid;
   gap: var(--space-3);
   align-content: start;
@@ -6975,4 +6978,22 @@ dialog.inspector-query {
   .app-frame.has-inspector #main {
     padding-right: 0;
   }
+}
+
+/* Custom labels screen (feature 38) */
+.label-source,
+.label-edit {
+  min-width: 16rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.label-edit {
+  width: 45%;
+}
+
+.label-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }

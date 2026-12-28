@@ -113,6 +113,11 @@ Touch screens use 44px controls and sidebar rows (40px for small controls) in bo
 ## Wording
 
 - Sentence case for labels, buttons, headings, statuses and messages: "New purchase order", "Partially received".
+- Text in converted screens is a label with a fixed key (ADR-0053): `t("sales.new-order", "New order")` from `@/lib/labels`. Use `tn` when the wording depends on a number, and `tx` when part of the sentence is formatted. New screens use labels from the start.
+- Write a whole sentence as one label with `{placeholders}`. Do not join pieces, because word order differs between languages.
+- Never compare a label in code, and never save one. Compare the code or key behind it.
+- Allow for text about 40% longer than English: let labels wrap and avoid fixed widths.
+- After adding or changing a label, run `npm run labels` in `frontend`. `npm run lint` fails if you forget.
 - Keep real codes and abbreviations as they are: SKU, VAT, GRN, `PO-20261210-011`.
 - Status codes from the API arrive in capitals. Show them with `sentenceCase()` from `@/lib/wording`. `StatusPill` does this itself.
 - Feature 38, slice 4 changed every screen built before the new look to plain wording, one area at a time. New screens follow these rules; `node scripts/plain-wording.mjs --check` in `frontend` lists any old wording that is left.

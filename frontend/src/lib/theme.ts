@@ -45,6 +45,20 @@ export function writeCookie(name: string, value: string) {
   document.cookie = `${name}=${encodeURIComponent(value)}; path=/; max-age=${MAX_AGE}; samesite=lax`;
 }
 
+export function readCookie(name: string): string | null {
+  for (const part of document.cookie.split(";")) {
+    const index = part.indexOf("=");
+    if (index > 0 && part.slice(0, index).trim() === name) {
+      try {
+        return decodeURIComponent(part.slice(index + 1).trim());
+      } catch {
+        return null;
+      }
+    }
+  }
+  return null;
+}
+
 /** What the script in index.html applied before first paint. */
 export function readAppliedDisplay(): DisplayPreferences {
   if (typeof document === "undefined") {

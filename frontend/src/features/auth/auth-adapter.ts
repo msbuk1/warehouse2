@@ -23,6 +23,8 @@ export interface AuthUser {
   density: Density | null;
   /** The record inspector switch; the server sends false without the Reporting role. */
   inspectorEnabled?: boolean;
+  /** Null means English. */
+  language?: string | null;
   breakGlass: BreakGlassAccess[];
   reauthenticatedUntil: string | null;
 }
@@ -83,6 +85,7 @@ export interface AuthAdapter {
   reauthenticate(input: ReauthenticateInput): Promise<void>;
   updateDisplayPreferences(preferences: DisplayPreferences): Promise<void>;
   setInspectorEnabled(enabled: boolean): Promise<void>;
+  updateLanguage(language: string): Promise<void>;
   hasPermission(session: AuthSession | null, scope: string): boolean;
   hasAnyPermission(session: AuthSession | null, scopes: string[]): boolean;
 }

@@ -6,13 +6,14 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/ui/toast";
 import { auth } from "@/features/auth";
 import type { AuthUser } from "@/features/auth/auth-adapter";
+import { t } from "@/lib/labels";
 import { applyDisplay, type Density } from "@/lib/theme";
 import { useTheme } from "@/lib/theme-context";
 import { sentenceCase } from "@/lib/wording";
 
 const LAYOUTS: { value: Density; label: string }[] = [
-  { value: "comfy", label: "Comfy" },
-  { value: "compact", label: "Compact" },
+  { value: "comfy", label: t("layout.comfy", "Comfy") },
+  { value: "compact", label: t("layout.compact", "Compact") },
 ];
 
 export interface UserMenuProps {
@@ -115,7 +116,10 @@ export function UserMenu({ user, onSignOut }: UserMenuProps) {
     } catch {
       setSaving(false);
       setPending(null);
-      showToast("Your layout could not be saved, so it has not changed.");
+      showToast(t(
+        "layout.your-layout-could-not-be-saved-so",
+        "Your layout could not be saved, so it has not changed.",
+      ));
       return;
     }
     applyDisplay({ theme, mode, density: value });
@@ -140,7 +144,11 @@ export function UserMenu({ user, onSignOut }: UserMenuProps) {
         ref={buttonRef}
         type="button"
         className="user-menu-button"
-        aria-label={`User menu for ${user.displayName}`}
+        aria-label={t(
+          "layout.user-menu-for-display-name",
+          "User menu for {displayName}",
+          { displayName: user.displayName },
+        )}
         title={user.displayName}
         aria-haspopup="menu"
         aria-expanded={open}
@@ -164,7 +172,7 @@ export function UserMenu({ user, onSignOut }: UserMenuProps) {
             ref={menuRef}
             id={menuId}
             role="menu"
-            aria-label="User menu"
+            aria-label={t("layout.user-menu", "User menu")}
             onKeyDown={onMenuKeyDown}
           >
             <Link
@@ -175,11 +183,11 @@ export function UserMenu({ user, onSignOut }: UserMenuProps) {
               onClick={() => close()}
             >
               <UserRound aria-hidden="true" />
-              User profile
+              {t("layout.user-profile", "User profile")}
             </Link>
             <div role="group" aria-labelledby={layoutLabelId} className="user-menu-group">
               <span className="user-menu-label" id={layoutLabelId}>
-                Layout
+                {t("layout.layout", "Layout")}
               </span>
               {LAYOUTS.map((option) => (
                 <button
@@ -207,17 +215,20 @@ export function UserMenu({ user, onSignOut }: UserMenuProps) {
               }}
             >
               <LogOut aria-hidden="true" />
-              Sign out
+              {t("layout.sign-out", "Sign out")}
             </button>
           </div>
         </div>
       ) : null}
       <ConfirmDialog
         open={pending !== null}
-        title="Reload this page?"
-        description="Changing the layout reloads the page. Any changes you have not saved here will be lost."
-        confirmLabel="Change layout"
-        busyLabel="Saving…"
+        title={t("layout.reload-this-page", "Reload this page?")}
+        description={t(
+          "layout.changing-the-layout-reloads-the-page-any",
+          "Changing the layout reloads the page. Any changes you have not saved here will be lost.",
+        )}
+        confirmLabel={t("layout.change-layout", "Change layout")}
+        busyLabel={t("common.action-saving", "Saving…")}
         busy={saving}
         onConfirm={() => {
           if (pending) {

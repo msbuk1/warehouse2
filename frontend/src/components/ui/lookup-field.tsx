@@ -1,3 +1,4 @@
+import { t } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 import { Button } from "./button";
 import { Input } from "./input";
@@ -26,7 +27,7 @@ export function LookupField({
   id,
   label,
   value,
-  placeholder = "Select with the picker",
+  placeholder = t("common.select-with-the-picker", "Select with the picker"),
   required = false,
   hint,
   error,
@@ -79,20 +80,20 @@ export function LookupField({
             type="button"
             size="sm"
             disabled={disabled}
-            aria-label={browseLabel ?? `Browse ${label.toLowerCase()}`}
+            aria-label={browseLabel ?? t("common.browse-label", "Browse {label}", { label: label.toLowerCase() })}
             onClick={onBrowse}
           >
-            Browse
+            {t("common.action-browse", "Browse")}
           </Button>
           {onClear && value ? (
             <Button
               type="button"
               size="sm"
               disabled={disabled}
-              aria-label={`Clear ${label.toLowerCase()}`}
+              aria-label={t("common.clear-label", "Clear {label}", { label: label.toLowerCase() })}
               onClick={onClear}
             >
-              Clear
+              {t("common.action-clear", "Clear")}
             </Button>
           ) : null}
         </div>

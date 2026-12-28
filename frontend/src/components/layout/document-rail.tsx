@@ -1,6 +1,7 @@
 import { useCallback, useLayoutEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { t } from "@/lib/labels";
 
 const DOCUMENT_RAIL_STORAGE_KEY = "w2.document-rail";
 const DOCUMENT_RAIL_ATTRIBUTE = "data-document-rail";
@@ -72,7 +73,7 @@ export function DocumentRailToggle() {
       aria-expanded={!hidden}
       onClick={toggle}
     >
-      {hidden ? "Show panel" : "Hide panel"}
+      {hidden ? t("layout.show-panel", "Show panel") : t("layout.hide-panel", "Hide panel")}
     </Button>
   );
 }

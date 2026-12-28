@@ -100,6 +100,23 @@ each) and two spacings (comfy and compact). The default is light and comfy.
 - New interface text is plain sentence case. Existing screens change one area at a
   time (feature 38, slice 4).
 
+## Labels and languages
+
+- On-screen text uses `t`, `tn` or `tx` from `src/lib/labels.ts`, with the
+  English beside the key (ADR-0053). That file loads the label text for the
+  `language` cookie before any screen that uses it runs.
+- `npm run labels` rebuilds the catalogue in
+  `backend/app/domains/labels/catalogue.json`. `npm run lint` checks it, and
+  fails on text typed straight into a screen that has been converted. Those are
+  listed in `CONVERTED` in `scripts/labels.mjs`; add each area as it is done.
+- `node scripts/labels.mjs --wrap [file ...]` turns typed text into labels. Use it
+  to convert a screen, or after merging a branch that adds typed text.
+  `--unsure` lists text it left alone. Read its changes before committing.
+- To keep a piece of text out of the labels, put a comment containing
+  "not a label" on its line or the line above.
+- Administrators reword and translate at `/system/labels` (`labels:manage`).
+  Users pick their language on the User profile page.
+
 ## App shell and auth
 
 - Frame: full width, 58px top bar, 236px sidebar, one-line status bar.

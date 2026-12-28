@@ -9,6 +9,7 @@ import {
   type AuthUserRecord,
   type SessionRecord,
 } from "@/lib/api/identity";
+import { t } from "@/lib/labels";
 import type { DisplayPreferences } from "@/lib/theme";
 
 import {
@@ -34,6 +35,7 @@ function toUser(record: AuthUserRecord): AuthUser {
     themeMode: record.theme_mode,
     density: record.density,
     inspectorEnabled: record.inspector_enabled,
+    language: record.language ?? null,
     breakGlass: record.break_glass.map((grant) => ({
       assignmentId: grant.assignment_id,
       roleCode: grant.role_code,
@@ -92,11 +94,11 @@ const adapter: AuthAdapter = {
       const record = await signInRequest(input);
       const session = toSession(record);
       if (!session) {
-        throw new AuthError("sign_in_failed", "Sign-in failed. Try again.");
+        throw new AuthError("sign_in_failed", t("auth.sign-in-failed-try-again", "Sign-in failed. Try again."));
       }
       return session;
     } catch (error) {
-      throw authError(error, "Sign-in failed. Try again.");
+      throw authError(error, t("auth.sign-in-failed-try-again", "Sign-in failed. Try again."));
     }
   },
 
@@ -105,7 +107,7 @@ const adapter: AuthAdapter = {
       const record = await verifyMfaRequest(challengeId, code);
       return { status: "authenticated", user: toUser(record.user) };
     } catch (error) {
-      throw authError(error, "MFA verification failed. Try again.");
+      throw authError(error, t("auth.mfa-verification-failed-try-again", "MFA verification failed. Try again."));
     }
   },
 
@@ -128,7 +130,7 @@ const adapter: AuthAdapter = {
     try {
       await reauthenticateRequest(input);
     } catch (error) {
-      throw authError(error, "Re-authentication failed.");
+      throw authError(error, t("auth.re-authentication-failed", "Re-authentication failed."));
     }
   },
 
@@ -145,6 +147,10 @@ const adapter: AuthAdapter = {
 
   async setInspectorEnabled(enabled: boolean) {
     await updatePreferencesRequest({ inspector_enabled: enabled });
+  },
+
+  async updateLanguage(language: string) {
+    await updatePreferencesRequest({ language });
   },
 
   hasPermission(session: AuthSession | null, scope: string) {

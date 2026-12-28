@@ -10,13 +10,14 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { AuthError } from "@/features/auth/auth-adapter";
 import { auth } from "@/features/auth";
+import { saveLanguage, t } from "@/lib/labels";
 import { useTheme } from "@/lib/theme-context";
 
 const schema = z.object({
   code: z
     .string()
     .trim()
-    .regex(/^\d{6}$/, "Enter the six-digit MFA code."),
+    .regex(/^\d{6}$/, t("auth.enter-the-six-digit-mfa-code", "Enter the six-digit MFA code.")),
 });
 
 type MfaValues = z.infer<typeof schema>;
@@ -52,13 +53,17 @@ export function MfaForm({
     try {
       const session = await auth.verifyMfa(challengeId, values.code);
       hydrate(session.user);
+      if (saveLanguage(session.user.language ?? null)) {
+        window.location.assign("/");
+        return;
+      }
       await router.invalidate();
       void navigate({ to: "/" });
     } catch (error) {
       if (error instanceof AuthError) {
         setFormError(error.message);
       } else {
-        setFormError("MFA verification failed. Try again.");
+        setFormError(t("auth.mfa-verification-failed-try-again", "MFA verification failed. Try again."));
       }
     }
   });
@@ -78,15 +83,17 @@ export function MfaForm({
           </p>
         ) : null}
         <div className="kv">
-          <dt>Login</dt>
+          <dt>{t("common.login", "Login")}</dt>
           <dd>
             <strong>{login}</strong>
           </dd>
         </div>
         {enrollmentRequired ? (
           <div className="auth-hint" role="status">
-            <strong>Enrolment required.</strong> Scan the QR code with your authenticator app,
-            or add the URI manually, then enter the six-digit code.
+            <strong>{t("auth.enrolment-required", "Enrolment required.")}</strong> {t(
+              "auth.scan-the-qr-code-with-your-authenticator",
+              "Scan the QR code with your authenticator app, or add the URI manually, then enter the six-digit code.",
+            )}
             {otpauthUri ? (
               <figure className="mfa-qr">
                 {/* Fixed black on white: scanner contrast must not follow the theme. */}
@@ -98,9 +105,9 @@ export function MfaForm({
                   bgColor="#ffffff"
                   fgColor="#000000"
                   role="img"
-                  aria-label="QR code for authenticator enrolment"
+                  aria-label={t("auth.qr-code-for-authenticator-enrolment", "QR code for authenticator enrolment")}
                 />
-                <figcaption>Scan with your authenticator app</figcaption>
+                <figcaption>{t("auth.scan-with-your-authenticator-app", "Scan with your authenticator app")}</figcaption>
               </figure>
             ) : null}
             {otpauthUri ? (
@@ -111,10 +118,10 @@ export function MfaForm({
           </div>
         ) : null}
         <Field
-          label="Authenticator code"
+          label={t("auth.authenticator-code", "Authenticator code")}
           htmlFor="mfa-code"
           required
-          hint="Six digits · TOTP · 30-second step"
+          hint={t("auth.six-digits-totp-30-second-step", "Six digits · TOTP · 30-second step")}
           error={errors.code?.message}
         >
           <Input
@@ -128,15 +135,15 @@ export function MfaForm({
           />
         </Field>
         <Button type="submit" variant="primary" className="btn-block" disabled={isSubmitting}>
-          {isSubmitting ? "Verifying…" : "Verify"}
+          {isSubmitting ? t("auth.action-verifying", "Verifying…") : t("auth.action-verify", "Verify")}
         </Button>
         <Button className="btn-block" onClick={useAnotherAccount}>
-          Use another account
+          {t("auth.use-another-account", "Use another account")}
         </Button>
       </div>
       <div className="auth-foot">
-        <span>MFA required for admin and finance</span>
-        <span>Challenge {challengeId.slice(-6).toUpperCase()}</span>
+        <span>{t("auth.mfa-required-for-admin-and-finance", "MFA required for admin and finance")}</span>
+        <span>{t("auth.challenge-value", "Challenge {value}", { value: challengeId.slice(-6).toUpperCase() })}</span>
       </div>
     </form>
   );

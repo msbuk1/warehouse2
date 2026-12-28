@@ -11,7 +11,7 @@
 import fs from "node:fs";
 import ts from "typescript";
 
-import { isCapitals, plainCase } from "../src/lib/wording.ts";
+import { isCapitals, plainCase } from "../src/lib/plain-case.ts";
 
 const args = process.argv.slice(2);
 const check = args.includes("--check");
@@ -25,7 +25,7 @@ const files = named.length
       .filter(
         (file) =>
           /\.tsx?$/.test(file) &&
-          !/routeTree\.gen|schema\.d|lib\/(wording|sample-data)\.ts/.test(file),
+          !/routeTree\.gen|schema\.d|lib\/(wording|plain-case|sample-data)\.ts/.test(file),
       );
 
 const K = ts.SyntaxKind;

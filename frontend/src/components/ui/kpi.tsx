@@ -1,3 +1,4 @@
+import { t } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 
 export type KpiTone = "primary" | "info" | "warn" | "success";
@@ -16,7 +17,7 @@ export interface KpiStripProps {
   className?: string;
 }
 
-export function KpiStrip({ items, label = "Summary", className }: KpiStripProps) {
+export function KpiStrip({ items, label = t("common.summary", "Summary"), className }: KpiStripProps) {
   return (
     <div className={cn("kpi-strip", className)} aria-label={label}>
       {items.map((item) => (

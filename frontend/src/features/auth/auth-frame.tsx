@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 
+import { t } from "@/lib/labels";
+
 export interface AuthFrameProps {
   eyebrow: string;
   title: string;
@@ -20,7 +22,7 @@ export function AuthFrame({
       <div className="auth-frame-inner">
         <div className="auth-brand">
           <span className="wordmark" aria-hidden="true">
-            Warehouse 2
+            {t("auth.warehouse-2", "Warehouse 2")}
           </span>
         </div>
         <section className="auth-panel" aria-labelledby="auth-title">

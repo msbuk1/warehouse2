@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { Link } from "@tanstack/react-router";
 
+import { t } from "@/lib/labels";
 import type { NavPath } from "@/lib/navigation";
 import { DocumentRailToggle } from "./document-rail";
 
@@ -16,7 +17,7 @@ export interface BreadcrumbsProps {
 
 export function Breadcrumbs({ items }: BreadcrumbsProps) {
   return (
-    <nav className="breadcrumbs" aria-label="Breadcrumb">
+    <nav className="breadcrumbs" aria-label={t("layout.breadcrumb", "Breadcrumb")}>
       <ol>
         {items.map((item, index) => {
           const current = index === items.length - 1;
@@ -56,7 +57,7 @@ export function PageHeader({
         <div>
           <h1 className="page-title">
             {title}
-            {unsaved ? <span className="unsaved-marker">Unsaved</span> : null}
+            {unsaved ? <span className="unsaved-marker">{t("layout.unsaved", "Unsaved")}</span> : null}
           </h1>
           {subtitle ? <p className="page-sub">{subtitle}</p> : null}
         </div>

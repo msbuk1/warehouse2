@@ -9,6 +9,7 @@ import {
 } from "react";
 
 import type { AuthUser } from "@/features/auth/auth-adapter";
+import { t } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 import { Sidebar } from "./sidebar";
 import { Statusbar } from "./statusbar";
@@ -120,7 +121,7 @@ export function AppShell({ user, onSignOut, children }: AppShellProps) {
       )}
     >
       <a className="skip-link" href="#main">
-        Skip to content
+        {t("layout.skip-to-content", "Skip to content")}
       </a>
       <Topbar
         user={user}
@@ -134,10 +135,14 @@ export function AppShell({ user, onSignOut, children }: AppShellProps) {
         <main id="main" ref={mainRef} tabIndex={-1}>
           {user.breakGlass.length > 0 ? (
             <div className="break-glass-banner" role="status">
-              <span>Break glass active</span>
+              <span>{t("layout.break-glass-active", "Break glass active")}</span>
               {user.breakGlass.map((grant) => (
                 <span key={grant.assignmentId}>
-                  {grant.roleCode} until {new Date(grant.expiresAt).toISOString()}
+                  {t(
+                    "layout.role-code-until-expires-at",
+                    "{roleCode} until {expiresAt}",
+                    { roleCode: grant.roleCode, expiresAt: new Date(grant.expiresAt).toISOString() },
+                  )}
                 </span>
               ))}
             </div>
