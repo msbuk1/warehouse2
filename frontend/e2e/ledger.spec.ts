@@ -786,8 +786,54 @@ test("periods page renders cutoffs and disables out-of-order closes", async ({
   const mayRow = page
     .locator(".data-table tbody tr")
     .filter({ hasText: "2026-05-01 TO 2026-05-31" });
+  await expect(aprilRow.getByText("2026/27-01", { exact: true })).toBeVisible();
   await expect(aprilRow.getByRole("button", { name: "[ CLOSE ]" })).toBeEnabled();
+  await expect(mayRow.getByText("2026/27-02", { exact: true })).toBeVisible();
   await expect(mayRow.getByRole("button", { name: "[ CLOSE ]" })).toBeDisabled();
+  await expect(
+    page
+      .locator(".data-table tbody tr")
+      .last()
+      .getByText("2026/27-12", { exact: true }),
+  ).toBeVisible();
+
+  if (process.env.SCREENSHOT_DIR)
+    await page.screenshot({
+      path: `${process.env.SCREENSHOT_DIR}/01-periods-screen.png`,
+      fullPage: true,
+    });
+
+  await aprilRow.getByRole("button", { name: "[ CLOSE ]" }).click();
+  const closeDialog = page.getByRole("dialog");
+  await expect(
+    closeDialog.getByText(
+      "PERIOD 2026/27-01 · 2026-04-01 TO 2026-04-30. ORDINARY POSTINGS TO THIS PERIOD ARE THEN REJECTED.",
+    ),
+  ).toBeVisible();
+
+  if (process.env.SCREENSHOT_DIR)
+    await page.screenshot({
+      path: `${process.env.SCREENSHOT_DIR}/02-close-period-dialog.png`,
+      fullPage: true,
+    });
+
+  await closeDialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(closeDialog).toBeHidden();
+
+  const juneRow = page
+    .locator(".data-table tbody tr")
+    .filter({ hasText: "2026-06-01 TO 2026-06-30" });
+  await juneRow.getByRole("button", { name: "[ REOPEN ]" }).click();
+  const reopenDialog = page.getByRole("dialog");
+  await expect(
+    reopenDialog.getByText(
+      "PERIOD 2026/27-03 · 2026-06-01 TO 2026-06-30. THE REOPEN IS AUDITED WITH YOUR REASON.",
+    ),
+  ).toBeVisible();
+  await reopenDialog
+    .getByRole("button", { name: "Close reopen confirmation" })
+    .click();
+  await expect(reopenDialog).toBeHidden();
 
   await expect(
     page.getByRole("button", { name: "[ CLOSE FISCAL YEAR ]" }),
