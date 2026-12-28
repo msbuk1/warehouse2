@@ -1,9 +1,9 @@
 # Feature 40 — Record Inspector and Field Catalogue
 
-**Status:** IN PROGRESS. Spec merged 2026-12-26 (PR 16). Slices 1 to 4 of 6 are
+**Status:** IN PROGRESS. Spec merged 2026-12-26 (PR 16). Slices 1 to 5 of 6 are
 built: the field catalogue, the three generated views, the saved setting, the
-inspector endpoints, and the panel with a record's fields and related records.
-The Query tab and exports are not built yet.
+inspector endpoints, the panel with a record's fields and related records, and the
+Query popup with export. Only customers, suppliers and products are covered so far.
 
 **Release:** v1, confirmed by the maintainer 2026-12-27 (issue 33).
 
@@ -131,8 +131,10 @@ approved reporting views only, through the read-only database role.
 - **Panel:** opens from the right over the page without leaving it, so unsaved
   edits stay as they are. It closes with **Close**, `Escape` or the icon, and
   works from the keyboard.
-- **On a record page:** the heading names the record type and number, with
-  **All data** and **Query** tabs.
+- **On a record page:** the heading names the record type and number. Under it a
+  switch changes between **Fields** and **Related records**, which together are
+  All data. Each has its own list, so the counts do not sit below every field.
+  A **Query** button beside the switch opens the query popup.
 - **On a list or other page:** the icon opens the query popup directly, with
   every approved view listed and no record filled in.
 - The panel shows saved values. It says so if the page has unsaved changes.
@@ -142,8 +144,9 @@ approved reporting views only, through the read-only database role.
 - Every permitted stored field of the record: label, field name, type and value,
   including empty fields and those not on the screen, such as IDs, source
   document and created and updated details.
-- A filter that searches field names and values, a choice to hide empty fields,
-  and copy buttons for a value and for the record ID.
+- A filter that searches field names and values, including "Hidden" and "No
+  permission", a choice to hide empty fields, and copy buttons for a value and
+  for the record ID. Copying gives the text shown.
 - Fields that point to another record show its code or name, with a link when
   the user may open it.
 - **Related records:** each related type with its count, such as lines,
@@ -154,7 +157,7 @@ approved reporting views only, through the read-only database role.
 
 ### Query and export
 
-- The **Query** tab opens a larger popup with the existing SQL editor, results
+- The **Query** button opens a larger popup with the existing SQL editor, results
   grid, bound parameters, row limit and truncation notice.
 - **Starting query:** the approved view that best matches the record, filtered
   to it. On a sales order:
@@ -238,7 +241,7 @@ Add `sales_order_id`, `sales_order_number` and `shipment_id` to the hand-written
 3. The saved setting and the inspector endpoints. No screen changes.
 4. The profile switch, icon, panel and All data tab. After feature 38 slice 3,
    which brings the User profile page.
-5. The Query tab and export.
+5. The Query popup and export.
 6. Sales orders, purchase orders and sales invoices, with the invoice link
    columns; then the remaining record types, a few at a time.
 
@@ -260,7 +263,7 @@ Add `sales_order_id`, `sales_order_number` and `shipment_id` to the hand-written
   those not on the screen, and names the hidden ones.
 - [ ] A reporting user who cannot open a record's page cannot inspect it.
 - [ ] Opening and closing the panel loses no unsaved edits.
-- [ ] The Query tab opens with a working query for the current record, offers
+- [ ] The Query popup opens with a working query for the current record, offers
   related views, and exports to CSV.
 - [ ] Raw tables stay unreachable, and every run appears in run history and the
   audit log.

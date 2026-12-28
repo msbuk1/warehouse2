@@ -107,23 +107,23 @@ export function TrialBalancePage({
   };
 
   const dimensionSummary = meta?.dimension_code
-    ? ` · DIMENSION ${meta.dimension_code} (${meta.dimension_mode ?? ""})`
+    ? ` · Dimension ${meta.dimension_code}, ${meta.dimension_mode ?? ""}`
     : "";
   const printSummary = meta
-    ? `AS AT ${formatDate(meta.as_at)} · ${meta.include_closing ? "POST-CLOSING" : "STANDARD"} · ${meta.show_zeros ? "SHOW ZEROS" : "HIDE ZEROS"}${dimensionSummary}`
-    : "LOADING";
+    ? `As at ${formatDate(meta.as_at)} · ${meta.include_closing ? "Post-closing" : "Standard"} · ${meta.show_zeros ? "Show zeros" : "Hide zeros"}${dimensionSummary}`
+    : "Loading";
 
   return (
     <ReportShell
-      title="TRIAL BALANCE"
+      title="Trial balance"
       subtitle={
         meta
-          ? `AS AT ${formatDate(meta.as_at)} · ${
+          ? `As at ${formatDate(meta.as_at)} · ${
               meta.include_closing
-                ? "POST-CLOSING (INCLUDES CLOSING ENTRIES)"
-                : "STANDARD (EXCLUDES CLOSING ENTRIES)"
+                ? "Post-closing, includes closing entries"
+                : "Standard, excludes closing entries"
             }`
-          : "POSTED JOURNALS ONLY"
+          : "Posted journals only"
       }
       printSummary={printSummary}
       exportRequest={
@@ -156,19 +156,19 @@ export function TrialBalancePage({
           >
             <DateField
               id="tb-as-at"
-              label="AS AT"
+              label="As at"
               value={asAtInput}
               onChange={setAsAtInput}
             />
             <ToggleField
               id="tb-include-closing"
-              label="INCLUDE CLOSING ENTRIES"
+              label="Include closing entries"
               checked={includeClosingInput}
               onChange={setIncludeClosingInput}
             />
             <ToggleField
               id="tb-show-zeros"
-              label="SHOW ZERO BALANCES"
+              label="Show zero balances"
               checked={showZerosInput}
               onChange={setShowZerosInput}
             />
@@ -188,26 +188,26 @@ export function TrialBalancePage({
     >
       <Panel aria-labelledby="trial-balance-title">
         <PanelHead
-          title="TRIAL BALANCE"
+          title="Trial balance"
           id="trial-balance-title"
           meta={
             <>
-              {data ? `${data.pagination.total} ROWS` : "LOADING"}
+              {data ? `${data.pagination.total} rows` : "Loading"}
               {meta?.include_closing ? (
                 <>
                   {" "}
-                  <StatusPill tone="warning">POST-CLOSING</StatusPill>
+                  <StatusPill tone="warning">Post-closing</StatusPill>
                 </>
               ) : null}
             </>
           }
         />
         {query.isPending ? (
-          <ReportLoading label="READING POSTED JOURNALS." />
+          <ReportLoading label="Reading posted journals." />
         ) : query.isError ? (
           <ReportError
             error={query.error}
-            fallback="THE TRIAL BALANCE COULD NOT BE LOADED."
+            fallback="The trial balance could not be loaded."
             onRetry={() => void query.refetch()}
           />
         ) : data ? (
@@ -216,17 +216,17 @@ export function TrialBalancePage({
               <TotalsStrip
                 items={[
                   {
-                    label: "TOTAL DEBIT",
+                    label: "Total debit",
                     value: formatMoneyGBP(data.totals.total_debit),
                     testId: "tb-total-debit",
                   },
                   {
-                    label: "TOTAL CREDIT",
+                    label: "Total credit",
                     value: formatMoneyGBP(data.totals.total_credit),
                     testId: "tb-total-credit",
                   },
                   {
-                    label: "DIFFERENCE",
+                    label: "Difference",
                     value: formatMoneyGBP(
                       subtractDecimalStrings(
                         data.totals.total_debit,
@@ -236,13 +236,13 @@ export function TrialBalancePage({
                     testId: "tb-difference",
                   },
                   {
-                    label: "BALANCE CHECK",
+                    label: "Balance check",
                     value: balanced ? (
                       <StatusPill tone="success" done>
-                        BALANCED
+                        Balanced
                       </StatusPill>
                     ) : (
-                      <StatusPill tone="danger">OUT OF BALANCE</StatusPill>
+                      <StatusPill tone="danger">Out of balance</StatusPill>
                     ),
                     testId: "tb-balanced",
                   },
@@ -255,13 +255,13 @@ export function TrialBalancePage({
               columns={[
                 {
                   key: "debit",
-                  header: "DEBIT",
+                  header: "Debit",
                   value: (row) => row.debit,
                   blankZero: true,
                 },
                 {
                   key: "credit",
-                  header: "CREDIT",
+                  header: "Credit",
                   value: (row) => row.credit,
                   blankZero: true,
                 },
@@ -274,8 +274,8 @@ export function TrialBalancePage({
                   filled={{ asAt: meta?.as_at }}
                 />
               )}
-              emptyTitle="NO DATA FOR PERIOD"
-              emptyMessage="NO POSTED JOURNALS UP TO THE AS-AT DATE."
+              emptyTitle="No data for period"
+              emptyMessage="No posted journals up to the as-at date."
             />
             <PanelFoot>
               <Pagination
@@ -285,7 +285,7 @@ export function TrialBalancePage({
                 onPageChange={(page) =>
                   onSearchChange({ ...search, page })
                 }
-                unit="ROWS"
+                unit="rows"
               />
             </PanelFoot>
           </>

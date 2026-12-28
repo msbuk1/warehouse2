@@ -174,6 +174,15 @@ def _detail_out(order: SalesOrder, session: Session) -> SalesOrderOut:
         warehouse_id=order.warehouse_id,
         warehouse_code=order.warehouse_code,
         warehouse_name=order.warehouse_name,
+        fulfilment_method_id=order.fulfilment_method_id,
+        fulfilment_method_code=order.fulfilment_method_code,
+        fulfilment_method_name=order.fulfilment_method_name,
+        fulfilment_allocation_mode=order.fulfilment_allocation_mode,
+        fulfilment_ship_complete=order.fulfilment_ship_complete,
+        fulfilment_non_stock_invoicing=order.fulfilment_non_stock_invoicing,
+        fulfilment_invoice_timing=order.fulfilment_invoice_timing,
+        fulfilment_despatch_method_id=order.fulfilment_despatch_method_id,
+        fulfilment_default_warehouse_id=order.fulfilment_default_warehouse_id,
         order_date=order.order_date,
         required_date=order.required_date,
         due_date=order.due_date,
@@ -384,6 +393,11 @@ def create_sales_order(
         required_date=payload.required_date,
         payment_term_id=payment_term_id,
         price_list_id=price_list_id,
+        fulfilment_method_id=(
+            payload.fulfilment_method_id
+            if "fulfilment_method_id" in payload.model_fields_set
+            else UNSET
+        ),
         reference=payload.reference,
         delivery_address_id=(
             payload.delivery_address_id
@@ -451,6 +465,9 @@ def update_sales_order(
         required_date=payload.required_date if "required_date" in fields else UNSET,
         payment_term_id=payload.payment_term_id if "payment_term_id" in fields else UNSET,
         price_list_id=payload.price_list_id if "price_list_id" in fields else UNSET,
+        fulfilment_method_id=(
+            payload.fulfilment_method_id if "fulfilment_method_id" in fields else UNSET
+        ),
         reference=payload.reference if "reference" in fields else UNSET,
         delivery_address_id=(
             payload.delivery_address_id if "delivery_address_id" in fields else UNSET

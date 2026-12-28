@@ -1882,7 +1882,7 @@ test("invoice from dispatched shipment posts a partial quantity once with an ide
   const state = await setup(page);
   await page.goto(`/sales/shipments/${SHP_ID}`);
   await expect(page.getByTestId("shipment-create-invoice")).toBeVisible();
-  await expect(page.getByTestId(`shipment-invoiced-${SHP_LINE_ID}`)).toContainText("0 OF 10");
+  await expect(page.getByTestId(`shipment-invoiced-${SHP_LINE_ID}`)).toContainText("0 of 10");
   await page.getByTestId("shipment-create-invoice").click();
   await expect(page.getByRole("heading", { name: "New sales invoice" })).toBeVisible();
   await expect(page.getByTestId("invoice-line-remaining-0")).toContainText("10 EA");

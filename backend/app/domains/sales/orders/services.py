@@ -71,6 +71,8 @@ from app.domains.platform.quantity import (
     QuantityError,
     validate_quantity_precision,
 )
+from app.domains.sales.fulfilment_methods.models import FulfilmentMethod
+from app.domains.sales.fulfilment_methods.service import FulfilmentMethodService
 from app.domains.sales.orders.credit import (
     CreditExposurePort,
     CreditService,
@@ -407,6 +409,7 @@ class SalesOrderService:
         required_date: date | None = None,
         payment_term_id: uuid.UUID | _Unset | None = UNSET,
         price_list_id: uuid.UUID | _Unset | None = UNSET,
+        fulfilment_method_id: uuid.UUID | _Unset | None = UNSET,
         reference: str | None = None,
         delivery_address_id: uuid.UUID | _Unset | None = UNSET,
         delivery_address: dict[str, Any] | None = None,
@@ -441,6 +444,9 @@ class SalesOrderService:
             hint=False,
         )
         term_id = self._resolve_payment_term_on_create(payment_term_id, customer, strict=strict)
+        fulfilment_method = self._resolve_new_order_fulfilment_method(
+            fulfilment_method_id, customer
+        )
         price_list = self._load_price_list(
             None if isinstance(price_list_id, _Unset) else price_list_id,
             strict=strict,
@@ -497,6 +503,7 @@ class SalesOrderService:
             updated_by=login,
             created_by_user_id=user_id,
         )
+        self._apply_fulfilment_method(order, fulfilment_method)
         self._snapshot_customer(order, customer)
         self._set_delivery(
             order,
@@ -573,6 +580,7 @@ class SalesOrderService:
 
         login, user_id, _permissions = _actor_parts(self._session, actor)
         source, source_lines, source_charges = self._lock(sales_order_id)
+        fulfilment_method = self._copied_fulfilment_method(source)
         reference_date = today or date.today()
         number = DocumentNumberService(self._session).next_number("SALES_ORDER", reference_date)
         order = SalesOrder(
@@ -610,6 +618,7 @@ class SalesOrderService:
             updated_by=login,
             created_by_user_id=user_id,
         )
+        self._apply_fulfilment_method(order, fulfilment_method)
         self._session.add(order)
         self._session.flush()
         # FX-04: a copy is a NEW document — its rate resolves for its own
@@ -743,6 +752,7 @@ class SalesOrderService:
         required_date: date | _Unset | None = UNSET,
         payment_term_id: uuid.UUID | _Unset | None = UNSET,
         price_list_id: uuid.UUID | _Unset | None = UNSET,
+        fulfilment_method_id: uuid.UUID | _Unset | None = UNSET,
         reference: str | _Unset | None = UNSET,
         delivery_address_id: uuid.UUID | _Unset | None = UNSET,
         delivery_address: dict[str, Any] | _Unset | None = UNSET,
@@ -779,6 +789,33 @@ class SalesOrderService:
         strict = order.status in (20, 30, 40)
         hint = strict
         before = self._snapshot(order, old_lines)
+        method_before = self._method_snapshot(order)
+        new_fulfilment_method: FulfilmentMethod | None = None
+        if not isinstance(fulfilment_method_id, _Unset):
+            if fulfilment_method_id is None:
+                raise UnprocessableError(
+                    self._with_hint(
+                        "A sales order needs a fulfilment method and it cannot be cleared.",
+                        hint,
+                    ),
+                    details={
+                        "field": "fulfilment_method_id",
+                        "reason": "fulfilment_method_required",
+                    },
+                )
+            if fulfilment_method_id != order.fulfilment_method_id:
+                if order.status not in (10, 20, 30):
+                    raise ConflictError(
+                        "The fulfilment method can only be changed while the order is "
+                        "Entered or Acknowledged.",
+                        details={
+                            "field": "fulfilment_method_id",
+                            "reason": "fulfilment_method_locked",
+                        },
+                    )
+                new_fulfilment_method = FulfilmentMethodService(self._session).require_assignable(
+                    fulfilment_method_id
+                )
 
         old_customer_id = order.customer_id
         old_warehouse_id = order.warehouse_id
@@ -894,6 +931,8 @@ class SalesOrderService:
                 )
 
         # Header + snapshots (customer/warehouse/delivery refresh on change).
+        if new_fulfilment_method is not None:
+            self._apply_fulfilment_method(order, new_fulfilment_method)
         order.customer_id = effective_customer_id
         order.warehouse_id = effective_warehouse_id
         order.order_date = effective_date
@@ -1009,6 +1048,16 @@ class SalesOrderService:
             after=self._snapshot(order, line_rows),
             request_id=request_id,
         )
+        if new_fulfilment_method is not None:
+            self._audit.record(
+                actor=login,
+                action="sales_order.fulfilment_method_changed",
+                entity_type="sales_order",
+                entity_id=str(order.id),
+                before=method_before,
+                after=self._method_snapshot(order),
+                request_id=request_id,
+            )
         self._session.flush()
         return self._load(order.id)
 
@@ -2159,6 +2208,78 @@ class SalesOrderService:
                 details={"field": "lines"},
             )
 
+    def _resolve_new_order_fulfilment_method(
+        self,
+        requested: uuid.UUID | _Unset | None,
+        customer: Customer | None,
+    ) -> FulfilmentMethod:
+        """Inherit the customer/company method or validate an explicit pick (FFM-01, FFM-13)."""
+
+        service = FulfilmentMethodService(self._session)
+        if isinstance(requested, _Unset):
+            customer_method_id = customer.fulfilment_method_id if customer is not None else None
+            return service.resolve_for_order(None, customer_method_id=customer_method_id)
+        if requested is None:
+            raise UnprocessableError(
+                "A sales order needs a fulfilment method.",
+                details={
+                    "field": "fulfilment_method_id",
+                    "reason": "fulfilment_method_required",
+                },
+            )
+        return service.require_assignable(requested)
+
+    def _copied_fulfilment_method(self, source: SalesOrder) -> FulfilmentMethod:
+        """Keep the source method when active; else inherit a fresh default."""
+
+        service = FulfilmentMethodService(self._session)
+        source_method = self._session.get(FulfilmentMethod, source.fulfilment_method_id)
+        if source_method is not None and source_method.is_active:
+            return source_method
+        customer = (
+            self._session.get(Customer, source.customer_id)
+            if source.customer_id is not None
+            else None
+        )
+        return service.resolve_for_order(
+            None,
+            customer_method_id=customer.fulfilment_method_id if customer is not None else None,
+        )
+
+    @staticmethod
+    def _apply_fulfilment_method(order: SalesOrder, method: FulfilmentMethod) -> None:
+        """Freeze the method reference and its settings on the order header (FFM-01)."""
+
+        order.fulfilment_method_id = method.id
+        order.fulfilment_method_code = method.code
+        order.fulfilment_method_name = method.name
+        for field_name, value in method.settings_snapshot().items():
+            setattr(order, field_name, value)
+
+    @staticmethod
+    def _method_snapshot(order: SalesOrder) -> dict[str, Any]:
+        """The order's method reference and settings snapshot for audit payloads."""
+
+        return {
+            "fulfilment_method_id": str(order.fulfilment_method_id),
+            "fulfilment_method_code": order.fulfilment_method_code,
+            "fulfilment_method_name": order.fulfilment_method_name,
+            "fulfilment_allocation_mode": order.fulfilment_allocation_mode,
+            "fulfilment_ship_complete": order.fulfilment_ship_complete,
+            "fulfilment_non_stock_invoicing": order.fulfilment_non_stock_invoicing,
+            "fulfilment_invoice_timing": order.fulfilment_invoice_timing,
+            "fulfilment_despatch_method_id": (
+                str(order.fulfilment_despatch_method_id)
+                if order.fulfilment_despatch_method_id is not None
+                else None
+            ),
+            "fulfilment_default_warehouse_id": (
+                str(order.fulfilment_default_warehouse_id)
+                if order.fulfilment_default_warehouse_id is not None
+                else None
+            ),
+        }
+
     def _resolve_payment_term_on_create(
         self,
         payment_term_id: uuid.UUID | _Unset | None,
@@ -3208,6 +3329,7 @@ class SalesOrderService:
             "delivery_address_id": (
                 str(order.delivery_address_id) if order.delivery_address_id else None
             ),
+            **SalesOrderService._method_snapshot(order),
             **{field: getattr(order, field) for field in _DELIVERY_FIELDS},
             "line_net_total": str(order.line_net_total),
             "line_vat_total": str(order.line_vat_total),

@@ -256,7 +256,7 @@ Also required when the OpenAPI contract changes: regenerate the client, typechec
 | 30 | Bulk sales-chain actions | 03, 15, 16, 17 | — | Done | Multi-select bulk acknowledge/allocate/create-shipments on sales orders and dispatch/create-invoices on shipments; per-document savepoint isolation and X-36 results, shared dialog inputs, idempotency; no migration |
 | 38 | Modern interface, themes and custom labels | 02, 03 | — | In progress | Stage 1 (look and personal settings) in slices: 1 to 3 built, wording by area to follow; then custom labels and translation files |
 | 39 | Customer billing and delivery addresses | 05, 15, 16 | — | Done | Saved delivery addresses with one default, same as billing, order default, address picker, one-off addresses, update billing address |
-| 40 | Record inspector and field catalogue | 03, 21, 22, 38 | — | In progress | Slices 1 to 4 of 6: field declarations for customers, suppliers and products, their three generated reporting views, read-only requests for one record and its related records, each user's saved on/off setting, and the panel with a record's fields and related records; no queries or exports from the panel yet |
+| 40 | Record inspector and field catalogue | 03, 21, 22, 38 | — | In progress | Slices 1 to 5 of 6: field declarations for customers, suppliers and products, their three generated reporting views, read-only requests for one record and its related records, each user's saved on/off setting, the panel with a record's fields and related records, and the Query popup with export; customers, suppliers and products only so far |
 | 41 | Supplier items, delivery terms and goods-in instructions | 04, 05, 09, 28 | — | Not started | Supplier item master with purchase price order, Incoterms list, goods-in instructions; master data first, then purchase orders |
 
 Feature 02 is the UI prerequisite for every feature that ships screens. Backend work can start before the shell is finished, but a feature is not done until its screens use the shell and the generated client.
@@ -359,7 +359,7 @@ Safe parallel groups once stage 3a is complete: P2P (09–13) and O2C pricing/or
 | P2I-40 | 04, 07 |
 | GLD-01…GLD-12 | 06A |
 | QRY-01…QRY-09 | 22 |
-| INS-01…INS-05, INS-07 | 40 |
+| INS-01…INS-07 | 40 |
 | DOC-01…DOC-07 | 28 |
 | DEC-01…DEC-31 | Sign-off register above; no rule test needed beyond the feature gates. |
 

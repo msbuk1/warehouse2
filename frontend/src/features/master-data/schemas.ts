@@ -10,11 +10,11 @@ function requiredDecimal(
   return z.string().superRefine((value, ctx) => {
     const text = value.trim();
     if (!text) {
-      ctx.addIssue({ code: "custom", message: `${label} IS REQUIRED.` });
+      ctx.addIssue({ code: "custom", message: `${label} is required.` });
       return;
     }
     if (!DECIMAL_PATTERN.test(text)) {
-      ctx.addIssue({ code: "custom", message: `${label} MUST BE A NUMBER.` });
+      ctx.addIssue({ code: "custom", message: `${label} must be a number.` });
       return;
     }
     if (
@@ -23,7 +23,7 @@ function requiredDecimal(
     ) {
       ctx.addIssue({
         code: "custom",
-        message: `${label} MUST HAVE AT MOST ${options.maxDecimals} DECIMAL PLACES.`,
+        message: `${label} must have at most ${options.maxDecimals} decimal places.`,
       });
       return;
     }
@@ -31,13 +31,13 @@ function requiredDecimal(
     if (options.min !== undefined && numeric < options.min) {
       ctx.addIssue({
         code: "custom",
-        message: `${label} MUST BE AT LEAST ${options.min}.`,
+        message: `${label} must be at least ${options.min}.`,
       });
     }
     if (options.gt !== undefined && numeric <= options.gt) {
       ctx.addIssue({
         code: "custom",
-        message: `${label} MUST BE GREATER THAN ${options.gt}.`,
+        message: `${label} must be greater than ${options.gt}.`,
       });
     }
   });
@@ -68,13 +68,13 @@ function optionalDecimal(label: string) {
       return;
     }
     if (!DECIMAL_PATTERN.test(text)) {
-      ctx.addIssue({ code: "custom", message: `${label} MUST BE A NUMBER.` });
+      ctx.addIssue({ code: "custom", message: `${label} must be a number.` });
       return;
     }
     if (Number(text) < 0) {
       ctx.addIssue({
         code: "custom",
-        message: `${label} MUST NOT BE NEGATIVE.`,
+        message: `${label} must not be negative.`,
       });
     }
   });
@@ -84,20 +84,20 @@ function positiveInteger(label: string) {
   return z.string().superRefine((value, ctx) => {
     const text = value.trim();
     if (!text) {
-      ctx.addIssue({ code: "custom", message: `${label} IS REQUIRED.` });
+      ctx.addIssue({ code: "custom", message: `${label} is required.` });
       return;
     }
     if (!INTEGER_PATTERN.test(text)) {
       ctx.addIssue({
         code: "custom",
-        message: `${label} MUST BE A WHOLE NUMBER.`,
+        message: `${label} must be a whole number.`,
       });
       return;
     }
     if (Number(text) <= 0) {
       ctx.addIssue({
         code: "custom",
-        message: `${label} MUST BE GREATER THAN ZERO.`,
+        message: `${label} must be greater than zero.`,
       });
     }
   });
@@ -107,7 +107,7 @@ const precision = z
   .string()
   .refine(
     (value) => ["0", "1", "2", "3", "4"].includes(value),
-    "PRECISION MUST BE BETWEEN 0 AND 4.",
+    "Precision must be between 0 and 4.",
   );
 
 export const productSchema = z
@@ -115,21 +115,21 @@ export const productSchema = z
     sku: z
       .string()
       .trim()
-      .min(1, "SKU IS REQUIRED.")
-      .max(40, "SKU MUST BE 40 CHARACTERS OR FEWER."),
+      .min(1, "SKU is required.")
+      .max(40, "SKU must be 40 characters or fewer."),
     description: z
       .string()
       .trim()
-      .min(1, "DESCRIPTION IS REQUIRED.")
-      .max(200, "DESCRIPTION MUST BE 200 CHARACTERS OR FEWER."),
-    categoryId: z.string().min(1, "CATEGORY IS REQUIRED."),
-    typeId: z.string().min(1, "TYPE IS REQUIRED."),
-    uomId: z.string().min(1, "BASE UOM IS REQUIRED."),
-    retailPrice: requiredDecimal("RETAIL PRICE", { min: 0 }),
-    leadTimeDays: positiveInteger("LEAD TIME"),
-    netWeightKg: requiredDecimal("NET WEIGHT", { min: 0, maxDecimals: 3 }),
-    grossWeightKg: requiredDecimal("GROSS WEIGHT", { min: 0, maxDecimals: 3 }),
-    unitVolumeM3: requiredDecimal("UNIT VOLUME", { min: 0, maxDecimals: 3 }),
+      .min(1, "Description is required.")
+      .max(200, "Description must be 200 characters or fewer."),
+    categoryId: z.string().min(1, "Category is required."),
+    typeId: z.string().min(1, "Type is required."),
+    uomId: z.string().min(1, "Base UOM is required."),
+    retailPrice: requiredDecimal("Retail price", { min: 0 }),
+    leadTimeDays: positiveInteger("Lead time"),
+    netWeightKg: requiredDecimal("Net weight", { min: 0, maxDecimals: 3 }),
+    grossWeightKg: requiredDecimal("Gross weight", { min: 0, maxDecimals: 3 }),
+    unitVolumeM3: requiredDecimal("Unit volume", { min: 0, maxDecimals: 3 }),
     lotTracked: z.boolean(),
     lotPolicy: z.enum(["", "FEFO", "FIFO"]),
     serialTracked: z.boolean(),
@@ -147,21 +147,21 @@ export const productSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["grossWeightKg"],
-        message: "GROSS WEIGHT MUST BE GREATER THAN OR EQUAL TO NET WEIGHT.",
+        message: "Gross weight must be greater than or equal to net weight.",
       });
     }
     if (values.lotTracked && !values.lotPolicy) {
       ctx.addIssue({
         code: "custom",
         path: ["lotPolicy"],
-        message: "A LOT POLICY IS REQUIRED FOR A LOT-TRACKED PRODUCT.",
+        message: "A lot policy is required for a lot-tracked product.",
       });
     }
     if (!values.lotTracked && values.lotPolicy) {
       ctx.addIssue({
         code: "custom",
         path: ["lotPolicy"],
-        message: "A LOT POLICY IS ONLY ALLOWED ON A LOT-TRACKED PRODUCT.",
+        message: "A lot policy is only allowed on a lot-tracked product.",
       });
     }
     if (values.lotTracked && values.serialTracked) {
@@ -169,7 +169,7 @@ export const productSchema = z
         code: "custom",
         path: ["serialTracked"],
         message:
-          "A PRODUCT CANNOT BE BOTH LOT-TRACKED AND SERIAL-TRACKED.",
+          "A product cannot be both lot-tracked and serial-tracked.",
       });
     }
     // Amendment: sales UoM and its conversion are required together.
@@ -178,14 +178,14 @@ export const productSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["salesUomConversion"],
-        message: "A SALES UOM CONVERSION IS REQUIRED WHEN A SALES UOM IS SET.",
+        message: "A sales UOM conversion is required when a sales UOM is set.",
       });
     }
     if (!values.salesUomId && conversion) {
       ctx.addIssue({
         code: "custom",
         path: ["salesUomConversion"],
-        message: "A SALES UOM CONVERSION REQUIRES A SALES UOM.",
+        message: "A sales UOM conversion requires a sales UOM.",
       });
     }
     if (conversion) {
@@ -193,19 +193,19 @@ export const productSchema = z
         ctx.addIssue({
           code: "custom",
           path: ["salesUomConversion"],
-          message: "SALES UOM CONVERSION MUST BE A NUMBER.",
+          message: "Sales UOM conversion must be a number.",
         });
       } else if (decimalPlaces(conversion) > 4) {
         ctx.addIssue({
           code: "custom",
           path: ["salesUomConversion"],
-          message: "SALES UOM CONVERSION MUST HAVE AT MOST 4 DECIMAL PLACES.",
+          message: "Sales UOM conversion must have at most 4 decimal places.",
         });
       } else if (!isPositiveDecimalString(conversion)) {
         ctx.addIssue({
           code: "custom",
           path: ["salesUomConversion"],
-          message: "SALES UOM CONVERSION MUST BE GREATER THAN ZERO.",
+          message: "Sales UOM conversion must be greater than zero.",
         });
       }
     }
@@ -214,7 +214,7 @@ export const productSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["expiryTracked"],
-        message: "EXPIRY TRACKING REQUIRES LOT TRACKING.",
+        message: "Expiry tracking requires lot tracking.",
       });
     }
   });
@@ -226,16 +226,16 @@ export const uomSchema = z
     code: z
       .string()
       .trim()
-      .min(1, "CODE IS REQUIRED.")
-      .max(20, "CODE MUST BE 20 CHARACTERS OR FEWER."),
+      .min(1, "Code is required.")
+      .max(20, "Code must be 20 characters or fewer."),
     description: z
       .string()
       .trim()
-      .min(1, "DESCRIPTION IS REQUIRED.")
-      .max(200, "DESCRIPTION MUST BE 200 CHARACTERS OR FEWER."),
+      .min(1, "Description is required.")
+      .max(200, "Description must be 200 characters or fewer."),
     precision,
     baseUomId: z.string(),
-    conversionFactor: optionalDecimal("CONVERSION FACTOR"),
+    conversionFactor: optionalDecimal("Conversion factor"),
     isActive: z.boolean(),
   })
   .superRefine((values, ctx) => {
@@ -244,21 +244,21 @@ export const uomSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["conversionFactor"],
-        message: "A CONVERSION FACTOR IS REQUIRED WHEN A BASE UOM IS SET.",
+        message: "A conversion factor is required when a base UOM is set.",
       });
     }
     if (!values.baseUomId && factor) {
       ctx.addIssue({
         code: "custom",
         path: ["conversionFactor"],
-        message: "A CONVERSION FACTOR REQUIRES A BASE UOM.",
+        message: "A conversion factor requires a base UOM.",
       });
     }
     if (values.baseUomId && factor && Number(factor) <= 0) {
       ctx.addIssue({
         code: "custom",
         path: ["conversionFactor"],
-        message: "CONVERSION FACTOR MUST BE GREATER THAN ZERO.",
+        message: "Conversion factor must be greater than zero.",
       });
     }
   });
@@ -269,15 +269,15 @@ export const warehouseSchema = z.object({
   code: z
     .string()
     .trim()
-    .min(1, "CODE IS REQUIRED.")
-    .max(30, "CODE MUST BE 30 CHARACTERS OR FEWER."),
+    .min(1, "Code is required.")
+    .max(30, "Code must be 30 characters or fewer."),
   name: z
     .string()
     .trim()
-    .min(1, "NAME IS REQUIRED.")
-    .max(100, "NAME MUST BE 100 CHARACTERS OR FEWER."),
+    .min(1, "Name is required.")
+    .max(100, "Name must be 100 characters or fewer."),
   // Amendment: optional postal address text (X-33).
-  address: z.string().trim().max(1000, "ADDRESS MUST BE 1000 CHARACTERS OR FEWER."),
+  address: z.string().trim().max(1000, "Address must be 1000 characters or fewer."),
   isActive: z.boolean(),
 });
 
@@ -287,17 +287,17 @@ export const productCategorySchema = z.object({
   code: z
     .string()
     .trim()
-    .min(1, "CODE IS REQUIRED.")
-    .max(10, "CODE MUST BE 10 CHARACTERS OR FEWER."),
+    .min(1, "Code is required.")
+    .max(10, "Code must be 10 characters or fewer."),
   name: z
     .string()
     .trim()
-    .min(1, "NAME IS REQUIRED.")
-    .max(100, "NAME MUST BE 100 CHARACTERS OR FEWER."),
+    .min(1, "Name is required.")
+    .max(100, "Name must be 100 characters or fewer."),
   description: z
     .string()
     .trim()
-    .max(200, "DESCRIPTION MUST BE 200 CHARACTERS OR FEWER."),
+    .max(200, "Description must be 200 characters or fewer."),
   isActive: z.boolean(),
 });
 
@@ -307,13 +307,13 @@ export const productTypeSchema = z.object({
   code: z
     .string()
     .trim()
-    .min(1, "CODE IS REQUIRED.")
-    .max(20, "CODE MUST BE 20 CHARACTERS OR FEWER."),
+    .min(1, "Code is required.")
+    .max(20, "Code must be 20 characters or fewer."),
   name: z
     .string()
     .trim()
-    .min(1, "NAME IS REQUIRED.")
-    .max(100, "NAME MUST BE 100 CHARACTERS OR FEWER."),
+    .min(1, "Name is required.")
+    .max(100, "Name must be 100 characters or fewer."),
   requiresRefrigeration: z.boolean(),
   isActive: z.boolean(),
 });
@@ -321,25 +321,25 @@ export const productTypeSchema = z.object({
 export type ProductTypeFormValues = z.infer<typeof productTypeSchema>;
 
 export const locationSchema = z.object({
-  warehouseId: z.string().min(1, "WAREHOUSE IS REQUIRED."),
+  warehouseId: z.string().min(1, "Warehouse is required."),
   code: z
     .string()
     .trim()
-    .min(1, "CODE IS REQUIRED.")
-    .max(30, "CODE MUST BE 30 CHARACTERS OR FEWER."),
+    .min(1, "Code is required.")
+    .max(30, "Code must be 30 characters or fewer."),
   name: z
     .string()
     .trim()
-    .max(100, "NAME MUST BE 100 CHARACTERS OR FEWER."),
-  zone: z.string().trim().max(20, "ZONE MUST BE 20 CHARACTERS OR FEWER."),
-  rack: z.string().trim().max(20, "RACK MUST BE 20 CHARACTERS OR FEWER."),
-  shelf: z.string().trim().max(20, "SHELF MUST BE 20 CHARACTERS OR FEWER."),
-  capacityWeightKg: optionalDecimal("CAPACITY WEIGHT"),
-  capacityVolumeM3: optionalDecimal("CAPACITY VOLUME"),
+    .max(100, "Name must be 100 characters or fewer."),
+  zone: z.string().trim().max(20, "Zone must be 20 characters or fewer."),
+  rack: z.string().trim().max(20, "Rack must be 20 characters or fewer."),
+  shelf: z.string().trim().max(20, "Shelf must be 20 characters or fewer."),
+  capacityWeightKg: optionalDecimal("Capacity weight"),
+  capacityVolumeM3: optionalDecimal("Capacity volume"),
   // Amendment: location type drives the derived virtual/sellable flag.
   locationType: z.enum(
     ["STANDARD", "BULK", "PICKING", "STAGING", "DAMAGED", "QC_HOLD", "IN_TRANSIT"],
-    { message: "LOCATION TYPE IS REQUIRED." },
+    { message: "Location type is required." },
   ),
   isActive: z.boolean(),
 });
@@ -351,8 +351,8 @@ export const barcodeSchema = z.object({
   barcode: z
     .string()
     .trim()
-    .min(1, "BARCODE IS REQUIRED.")
-    .max(100, "BARCODE MUST BE 100 CHARACTERS OR FEWER."),
+    .min(1, "Barcode is required.")
+    .max(100, "Barcode must be 100 characters or fewer."),
   uomId: z.string(),
   isPrimary: z.boolean(),
 });
@@ -368,7 +368,7 @@ function optionalPositiveDecimal(label: string) {
     if (!DECIMAL_PATTERN.test(text) || !isPositiveDecimalString(text)) {
       ctx.addIssue({
         code: "custom",
-        message: `${label} MUST BE GREATER THAN ZERO.`,
+        message: `${label} must be greater than zero.`,
       });
     }
   });
@@ -383,7 +383,7 @@ function optionalWholeNumber(label: string) {
     if (!INTEGER_PATTERN.test(text) || Number(text) < 0) {
       ctx.addIssue({
         code: "custom",
-        message: `${label} MUST BE A WHOLE NUMBER OF 0 OR MORE.`,
+        message: `${label} must be a whole number of 0 or more.`,
       });
     }
   });
@@ -394,11 +394,11 @@ function optionalWholeNumber(label: string) {
  * multiple are backend Decimal fields, so they stay decimal strings here.
  */
 export const itemSupplierSchema = z.object({
-  supplierId: z.string().min(1, "SUPPLIER IS REQUIRED."),
-  leadTimeDays: optionalWholeNumber("LEAD TIME"),
-  unitCost: optionalDecimal("UNIT COST"),
+  supplierId: z.string().min(1, "Supplier is required."),
+  leadTimeDays: optionalWholeNumber("Lead time"),
+  unitCost: optionalDecimal("Unit cost"),
   moq: optionalDecimal("MOQ"),
-  orderMultiple: optionalPositiveDecimal("ORDER MULTIPLE"),
+  orderMultiple: optionalPositiveDecimal("Order multiple"),
   isDefault: z.boolean(),
 });
 

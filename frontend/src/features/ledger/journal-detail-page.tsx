@@ -14,6 +14,7 @@ import { formatDate, formatMoneyGBP } from "./format";
 import { journalQueryOptions } from "./queries";
 import { ReverseJournalDialog } from "./reverse-journal-dialog";
 import { ScheduledReversalPanel } from "./scheduled-reversal-panel";
+import { sentenceCase } from "@/lib/wording";
 
 export interface JournalDetailPageProps {
   journalId: string;
@@ -50,13 +51,13 @@ export function JournalDetailPage({
       void queryClient.invalidateQueries({
         queryKey: ["ledger", "scheduled-reversals"],
       });
-      showToast("JOURNAL REVERSED.");
+      showToast("Journal reversed.");
       setReverseOpen(false);
       setReverseError(null);
     },
     onError: (error) => {
       setReverseError(
-        apiErrorMessage(error, "THE JOURNAL COULD NOT BE REVERSED."),
+        apiErrorMessage(error, "The journal could not be reversed."),
       );
     },
   });
@@ -65,17 +66,17 @@ export function JournalDetailPage({
     return (
       <>
         <PageHeader
-          title="JOURNAL"
-          subtitle="LOADING JOURNAL"
+          title="Journal"
+          subtitle="Loading journal"
           breadcrumbs={[
-            { label: "FINANCE" },
-            { label: "JOURNALS", to: "/finance/journals" },
-            { label: "JOURNAL" },
+            { label: "Finance" },
+            { label: "Journals", to: "/finance/journals" },
+            { label: "Journal" },
           ]}
         />
         <div className="empty-state">
-          <strong>LOADING JOURNAL</strong>
-          READING THE JOURNAL REGISTER.
+          <strong>Loading journal</strong>
+          Reading the journal register.
         </div>
       </>
     );
@@ -85,30 +86,29 @@ export function JournalDetailPage({
     return (
       <>
         <PageHeader
-          title="JOURNAL"
-          subtitle="THE JOURNAL COULD NOT BE LOADED"
+          title="Journal"
+          subtitle="The journal could not be loaded"
           breadcrumbs={[
-            { label: "FINANCE" },
-            { label: "JOURNALS", to: "/finance/journals" },
-            { label: "JOURNAL" },
+            { label: "Finance" },
+            { label: "Journals", to: "/finance/journals" },
+            { label: "Journal" },
           ]}
         />
         <Panel aria-labelledby="journal-load-error">
-          <PanelHead title="JOURNAL" id="journal-load-error" meta="[!]" />
+          <PanelHead title="Journal" id="journal-load-error" meta="" />
           <PanelBody>
             <div className="error-state" role="alert">
-              [!]{" "}
-              {apiErrorMessage(query.error, "THE JOURNAL COULD NOT BE LOADED.")}
+              {apiErrorMessage(query.error, "The journal could not be loaded.")}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>[ RETRY ]</Button>
+              <Button onClick={() => void query.refetch()}>Retry</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  [ SIGN IN ]
+                  Sign in
                 </Link>
               ) : null}
               <Link className="btn" to="/finance/journals">
-                [ BACK TO JOURNALS ]
+                Back to journals
               </Link>
             </div>
           </PanelBody>
@@ -117,7 +117,7 @@ export function JournalDetailPage({
     );
   }
 
-  const title = journal.journal_number ?? "JOURNAL";
+  const title = journal.journal_number ?? "Journal";
   const canReverseThis =
     canReverse && journal.status === "POSTED" && !journal.is_closing;
 
@@ -126,10 +126,10 @@ export function JournalDetailPage({
       <PageHeader
         documentRail
         title={title}
-        subtitle="POSTED ON ENTRY · CORRECTIONS BY REVERSING JOURNAL"
+        subtitle="Posted on entry · Corrections by reversing journal"
         breadcrumbs={[
-          { label: "FINANCE" },
-          { label: "JOURNALS", to: "/finance/journals" },
+          { label: "Finance" },
+          { label: "Journals", to: "/finance/journals" },
           { label: title },
         ]}
         actions={
@@ -141,7 +141,7 @@ export function JournalDetailPage({
               {journal.status}
             </StatusPill>
             {journal.is_closing ? (
-              <StatusPill tone="warning">CLOSING</StatusPill>
+              <StatusPill tone="warning">Closing</StatusPill>
             ) : null}
           </span>
         }
@@ -149,40 +149,40 @@ export function JournalDetailPage({
       <div className="document-layout">
         <div className="stack">
           <Panel aria-labelledby="journal-meta-title">
-            <PanelHead title="JOURNAL" id="journal-meta-title" meta={journal.status} />
+            <PanelHead title="Journal" id="journal-meta-title" meta={sentenceCase(journal.status) ?? undefined} />
             <div className="doc-meta-grid">
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">JOURNAL</span>
+                <span className="doc-meta-label">Journal</span>
                 <span className="doc-meta-value">
                   {journal.journal_number ?? "—"}
                 </span>
               </div>
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">DOCUMENT DATE</span>
+                <span className="doc-meta-label">Document date</span>
                 <span className="doc-meta-value">
                   {formatDate(journal.document_date)}
                 </span>
               </div>
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">ACCOUNTING DATE</span>
+                <span className="doc-meta-label">Accounting date</span>
                 <span className="doc-meta-value">
                   {formatDate(journal.accounting_date)}
                 </span>
               </div>
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">STATUS</span>
-                <span className="doc-meta-value">{journal.status}</span>
+                <span className="doc-meta-label">Status</span>
+                <span className="doc-meta-value">{sentenceCase(journal.status)}</span>
               </div>
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">DESCRIPTION</span>
+                <span className="doc-meta-label">Description</span>
                 <span className="doc-meta-value is-dim">
                   {journal.description ?? "—"}
                 </span>
               </div>
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">SOURCE</span>
+                <span className="doc-meta-label">Source</span>
                 <span className="doc-meta-value is-dim">
-                  {journal.source_type ?? "—"}
+                  {sentenceCase(journal.source_type) ?? "—"}
                 </span>
               </div>
             </div>
@@ -190,9 +190,9 @@ export function JournalDetailPage({
 
           <Panel aria-labelledby="journal-lines-title">
             <PanelHead
-              title="LINES"
+              title="Lines"
               id="journal-lines-title"
-              meta={`${String(journal.lines.length).padStart(2, "0")} LINES`}
+              meta={`${String(journal.lines.length).padStart(2, "0")} lines`}
             />
             <div className="table-scroll">
               <table className="data-table doc-table journal-lines-table">
@@ -203,17 +203,17 @@ export function JournalDetailPage({
                 <thead>
                   <tr>
                     <th scope="col" className="col-account">
-                      ACCOUNT
+                      Account
                     </th>
-                    <th scope="col">DESCRIPTION</th>
+                    <th scope="col">Description</th>
                     <th scope="col" className="num col-debit">
-                      DEBIT
+                      Debit
                     </th>
                     <th scope="col" className="num col-credit">
-                      CREDIT
+                      Credit
                     </th>
                     <th scope="col" className="col-dimensions">
-                      DIMENSIONS
+                      Dimensions
                     </th>
                   </tr>
                 </thead>
@@ -263,22 +263,22 @@ export function JournalDetailPage({
                   <strong>
                     {String(journal.lines.length).padStart(2, "0")}
                   </strong>{" "}
-                  LINES · POSTED ON ENTRY · CORRECTIONS BY REVERSING JOURNAL
+                  lines · Posted on entry · Corrections by reversing journal
                 </p>
               </div>
               <div className="doc-totals">
                 <dl className="totals-list">
                   <div className="totals-row">
-                    <dt>TOTAL DEBIT</dt>
+                    <dt>Total debit</dt>
                     <dd>{formatMoneyGBP(journal.total_debit)}</dd>
                   </div>
                   <div className="totals-row">
-                    <dt>TOTAL CREDIT</dt>
+                    <dt>Total credit</dt>
                     <dd>{formatMoneyGBP(journal.total_credit)}</dd>
                   </div>
                   <div className="totals-row is-total">
-                    <dt>DIFFERENCE</dt>
-                    <dd className="journal-balanced">[ BALANCED ]</dd>
+                    <dt>Difference</dt>
+                    <dd className="journal-balanced">Balanced</dd>
                   </div>
                 </dl>
               </div>
@@ -293,7 +293,7 @@ export function JournalDetailPage({
 
         <aside className="rail" aria-label="Journal status">
           <Panel aria-labelledby="journal-status-title">
-            <PanelHead title="STATUS" id="journal-status-title" meta="LEDGER" />
+            <PanelHead title="Status" id="journal-status-title" meta="Ledger" />
             <PanelBody>
               <p className="rail-status">
                 <StatusPill
@@ -303,44 +303,44 @@ export function JournalDetailPage({
                   {journal.status}
                 </StatusPill>
                 {journal.is_closing ? (
-                  <StatusPill tone="warning">CLOSING</StatusPill>
+                  <StatusPill tone="warning">Closing</StatusPill>
                 ) : null}
               </p>
               <dl>
                 <div className="kv">
-                  <dt>POSTED</dt>
+                  <dt>Posted</dt>
                   <dd>{formatDate(journal.created_at)}</dd>
                 </div>
                 {journal.is_closing ? (
                   <div className="kv">
-                    <dt>CLOSING YEAR</dt>
+                    <dt>Closing year</dt>
                     <dd>{journal.closing_fiscal_year_id ?? "—"}</dd>
                   </div>
                 ) : null}
                 {journal.reverses_id ? (
                   <div className="kv">
-                    <dt>REVERSES</dt>
+                    <dt>Reverses</dt>
                     <dd>
                       <Link
                         className="row-link"
                         to="/finance/journals/$journalId"
                         params={{ journalId: journal.reverses_id }}
                       >
-                        VIEW ORIGINAL JOURNAL
+                        View original journal
                       </Link>
                     </dd>
                   </div>
                 ) : null}
                 {journal.reversed_by_id ? (
                   <div className="kv">
-                    <dt>REVERSED BY</dt>
+                    <dt>Reversed by</dt>
                     <dd>
                       <Link
                         className="row-link"
                         to="/finance/journals/$journalId"
                         params={{ journalId: journal.reversed_by_id }}
                       >
-                        VIEW REVERSAL JOURNAL
+                        View reversal journal
                       </Link>
                     </dd>
                   </div>
@@ -355,7 +355,7 @@ export function JournalDetailPage({
                     setReverseOpen(true);
                   }}
                 >
-                  [ REVERSE ]
+                  Reverse
                 </Button>
               ) : null}
             </PanelBody>

@@ -580,9 +580,9 @@ async function selectLineAccount(
     .click();
   const dialog = page.getByRole("dialog");
   await expect(
-    dialog.getByRole("heading", { name: "SELECT ACCOUNT" }),
+    dialog.getByRole("heading", { name: "Select account" }),
   ).toBeVisible();
-  await dialog.getByPlaceholder("SEARCH CODE OR NAME").fill(code);
+  await dialog.getByPlaceholder("Search code or name").fill(code);
   await dialog.getByRole("row").filter({ hasText: name }).click();
   await expect(page.locator(`#${idPrefix}-${lineNumber - 1}-account`)).toHaveValue(
     `${code} · ${name}`,
@@ -599,7 +599,7 @@ test("template form gates saving until lines balance and posts decimal strings",
 
   await page.goto("/finance/templates/new");
   await expect(
-    page.getByRole("heading", { name: "NEW TEMPLATE" }),
+    page.getByRole("heading", { name: "New template" }),
   ).toBeVisible();
 
   await page.locator("#template-name").fill("Monthly rent accrual");
@@ -609,16 +609,16 @@ test("template form gates saving until lines balance and posts decimal strings",
   await page.locator("#template-line-0-debit").fill("100.00");
   await page.locator("#template-line-1-credit").fill("50.00");
 
-  await expect(page.getByText(/OUT OF BALANCE/)).toBeVisible();
+  await expect(page.getByText(/Out of balance/)).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "[ SAVE ]" }),
+    page.getByRole("button", { name: "Save" }),
   ).toBeDisabled();
 
   await page.locator("#template-line-1-credit").fill("100.00");
-  await expect(page.getByText("[ BALANCED ]")).toBeVisible();
-  await expect(page.getByRole("button", { name: "[ SAVE ]" })).toBeEnabled();
+  await expect(page.locator(".journal-balanced")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save" })).toBeEnabled();
 
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
 
   await expect.poll(() => state.postBody).not.toBeNull();
   const body = state.postBody as {
@@ -653,7 +653,7 @@ test("recurring form saves frequency, posting day and reversal day", async ({
 
   await page.goto("/finance/recurring/new");
   await expect(
-    page.getByRole("heading", { name: "NEW RECURRING JOURNAL" }),
+    page.getByRole("heading", { name: "New recurring journal" }),
   ).toBeVisible();
 
   await page.locator("#recurring-name").fill("Monthly rent");
@@ -674,10 +674,10 @@ test("recurring form saves frequency, posting day and reversal day", async ({
     page.getByTestId("recurring-line-1-dimension-chip-DEPT"),
   ).toContainText("DEPT=OPS");
 
-  await expect(page.getByText("[ BALANCED ]")).toBeVisible();
-  await expect(page.getByRole("button", { name: "[ SAVE ]" })).toBeEnabled();
+  await expect(page.locator(".journal-balanced")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save" })).toBeEnabled();
 
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
 
   await expect.poll(() => state.postBody).not.toBeNull();
   const body = state.postBody as {
@@ -725,7 +725,7 @@ test("workbench flags overdue, edits then posts a suggestion and skips with a re
 
   await page.goto("/finance/workbench");
   await expect(
-    page.getByRole("heading", { name: "WORKBENCH" }),
+    page.getByRole("heading", { name: "Workbench" }),
   ).toBeVisible();
 
   const overdueRow = page
@@ -738,14 +738,14 @@ test("workbench flags overdue, edits then posts a suggestion and skips with a re
   const subscriptionRow = page
     .locator(".data-table tbody tr")
     .filter({ hasText: "Quarterly Subscription" });
-  await subscriptionRow.getByRole("button", { name: "[ EDIT LINES ]" }).click();
+  await subscriptionRow.getByRole("button", { name: "Edit lines" }).click();
   const editDialog = page.getByRole("dialog");
   await expect(
-    editDialog.getByRole("heading", { name: "EDIT LINES" }),
+    editDialog.getByRole("heading", { name: "Edit lines" }),
   ).toBeVisible();
   await page.locator("#run-line-0-debit").fill("300.00");
   await page.locator("#run-line-1-credit").fill("300.00");
-  await editDialog.getByRole("button", { name: "[ SAVE LINES ]" }).click();
+  await editDialog.getByRole("button", { name: "Save lines" }).click();
   await expect.poll(() => state.patchBody).not.toBeNull();
   const patchBody = state.patchBody as {
     lines: { debit: string; credit: string }[];
@@ -755,28 +755,28 @@ test("workbench flags overdue, edits then posts a suggestion and skips with a re
   await expect(editDialog).toBeHidden();
 
   // Skip requires a reason.
-  await overdueRow.getByRole("button", { name: "[ SKIP ]" }).click();
+  await overdueRow.getByRole("button", { name: "Skip" }).click();
   const skipDialog = page.getByRole("dialog");
   await expect(
-    skipDialog.getByRole("heading", { name: "SKIP RUN" }),
+    skipDialog.getByRole("heading", { name: "Skip run" }),
   ).toBeVisible();
   await expect(
-    skipDialog.getByRole("button", { name: "[ SKIP RUN ]" }),
+    skipDialog.getByRole("button", { name: "Skip run" }),
   ).toBeDisabled();
   await skipDialog
-    .getByPlaceholder("E.G. DUPLICATE OF ANOTHER RUN")
+    .getByPlaceholder("e.g. Duplicate of another run")
     .fill("Duplicate run");
   await expect(
-    skipDialog.getByRole("button", { name: "[ SKIP RUN ]" }),
+    skipDialog.getByRole("button", { name: "Skip run" }),
   ).toBeEnabled();
-  await skipDialog.getByRole("button", { name: "[ SKIP RUN ]" }).click();
+  await skipDialog.getByRole("button", { name: "Skip run" }).click();
   await expect
     .poll(() => state.skip)
     .toEqual({ id: RUN_OVERDUE_ID, reason: "Duplicate run" });
   await expect(skipDialog).toBeHidden();
 
   // Posting calls the endpoint and surfaces the created journal.
-  await subscriptionRow.getByRole("button", { name: "[ POST ]" }).click();
+  await subscriptionRow.getByRole("button", { name: "Post" }).click();
   await expect.poll(() => state.postId).toBe(RUN_SUB_ID);
   await expect(
     page.getByRole("link", { name: "JE-2026-501" }).first(),
@@ -799,7 +799,7 @@ test("workbench cancels a reversal exception with a reason", async ({ page }) =>
 
   await page.goto("/finance/workbench");
   await expect(
-    page.getByRole("heading", { name: "WORKBENCH" }),
+    page.getByRole("heading", { name: "Workbench" }),
   ).toBeVisible();
 
   const exceptionRow = page
@@ -808,27 +808,27 @@ test("workbench cancels a reversal exception with a reason", async ({ page }) =>
   await expect(exceptionRow).toBeVisible();
   await expect(exceptionRow.getByText("Exception")).toBeVisible();
   await expect(
-    page.getByText(/REOPEN THE PERIOD/),
+    page.getByText(/Reopen the period/),
   ).toBeVisible();
 
-  await exceptionRow.getByRole("button", { name: "[ CANCEL ]" }).click();
+  await exceptionRow.getByRole("button", { name: "Cancel" }).click();
   const dialog = page.getByRole("dialog");
   await expect(
-    dialog.getByRole("heading", { name: "CANCEL SCHEDULED REVERSAL" }),
+    dialog.getByRole("heading", { name: "Cancel scheduled reversal" }),
   ).toBeVisible();
   await expect(
-    dialog.getByRole("button", { name: "[ CANCEL REVERSAL ]" }),
+    dialog.getByRole("button", { name: "Cancel reversal" }),
   ).toBeDisabled();
   await dialog
-    .getByPlaceholder("E.G. DUPLICATE OF ANOTHER RUN")
+    .getByPlaceholder("e.g. Duplicate of another run")
     .fill("Period reopened separately");
-  await dialog.getByRole("button", { name: "[ CANCEL REVERSAL ]" }).click();
+  await dialog.getByRole("button", { name: "Cancel reversal" }).click();
 
   await expect
     .poll(() => state.cancel)
     .toEqual({ id: REV_EXCEPTION_ID, reason: "Period reopened separately" });
   await expect(dialog).toBeHidden();
-  await expect(page.getByText("[ EXCEPTION ]", { exact: true })).toHaveCount(
+  await expect(page.getByText("Exception", { exact: true })).toHaveCount(
     0,
   );
 });
@@ -843,7 +843,7 @@ test("journal detail shows the scheduled reversal panel", async ({ page }) => {
     page.getByRole("heading", { name: "JE-2026-001" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "SCHEDULED REVERSAL" }),
+    page.getByRole("heading", { name: "Scheduled reversal" }),
   ).toBeVisible();
   await expect(page.getByText(daysFromNow(5))).toBeVisible();
   await expect(page.getByText("Scheduled").first()).toBeVisible();
@@ -856,6 +856,6 @@ test("templates route denies a session without the view scope", async ({
 
   await page.goto("/finance/templates");
 
-  await expect(page.getByText("NO PERMISSION")).toBeVisible();
+  await expect(page.getByText("No permission")).toBeVisible();
   await expect(page.getByText("accounting:template:view")).toBeVisible();
 });

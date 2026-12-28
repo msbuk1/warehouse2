@@ -71,13 +71,13 @@ export function JournalListPage({ canCreate, canReverse }: JournalListPageProps)
       }),
     onSuccess: () => {
       invalidateJournals();
-      showToast("JOURNAL REVERSED.");
+      showToast("Journal reversed.");
       setPendingReverse(null);
       setReverseError(null);
     },
     onError: (error) => {
       setReverseError(
-        apiErrorMessage(error, "THE JOURNAL COULD NOT BE REVERSED."),
+        apiErrorMessage(error, "The journal could not be reversed."),
       );
     },
   });
@@ -86,7 +86,7 @@ export function JournalListPage({ canCreate, canReverse }: JournalListPageProps)
     mutationFn: (file: File) => importJournalsCsv(file),
     onSuccess: (created) => {
       invalidateJournals();
-      showToast("JOURNAL IMPORTED AND POSTED.");
+      showToast("Journal imported and posted.");
       setImportError(null);
       setImportRows([]);
       void navigate({
@@ -96,7 +96,7 @@ export function JournalListPage({ canCreate, canReverse }: JournalListPageProps)
     },
     onError: (error) => {
       setImportError(
-        apiErrorMessage(error, "THE JOURNAL IMPORT WAS REJECTED."),
+        apiErrorMessage(error, "The journal import was rejected."),
       );
       setImportRows(importRowErrors(error));
     },
@@ -105,7 +105,7 @@ export function JournalListPage({ canCreate, canReverse }: JournalListPageProps)
   const columns: DataTableColumn<JournalOut>[] = [
     {
       key: "number",
-      header: "JOURNAL",
+      header: "Journal",
       render: (row) => (
         <Link
           className="row-link"
@@ -118,7 +118,7 @@ export function JournalListPage({ canCreate, canReverse }: JournalListPageProps)
     },
     {
       key: "dates",
-      header: "DATES",
+      header: "Dates",
       render: (row) => (
         <span>
           {formatDate(row.document_date)} · {formatDate(row.accounting_date)}
@@ -127,24 +127,24 @@ export function JournalListPage({ canCreate, canReverse }: JournalListPageProps)
     },
     {
       key: "description",
-      header: "DESCRIPTION",
+      header: "Description",
       render: (row) => row.description ?? "—",
     },
     {
       key: "totalDebit",
-      header: "DEBIT",
+      header: "Debit",
       numeric: true,
       render: (row) => formatMoneyGBP(row.total_debit),
     },
     {
       key: "totalCredit",
-      header: "CREDIT",
+      header: "Credit",
       numeric: true,
       render: (row) => formatMoneyGBP(row.total_credit),
     },
     {
       key: "status",
-      header: "STATUS",
+      header: "Status",
       render: (row) => (
         <StatusPill
           tone={row.status === "POSTED" ? "success" : "muted"}
@@ -156,17 +156,17 @@ export function JournalListPage({ canCreate, canReverse }: JournalListPageProps)
     },
     {
       key: "flags",
-      header: "FLAGS",
+      header: "Flags",
       render: (row) => (
         <span className="row-flags">
-          {row.is_closing ? <StatusPill tone="warning">CLOSING</StatusPill> : null}
+          {row.is_closing ? <StatusPill tone="warning">Closing</StatusPill> : null}
           {!row.is_closing ? "—" : null}
         </span>
       ),
     },
     {
       key: "actions",
-      header: "ACTION",
+      header: "Action",
       render: (row) => (
         <span className="row-actions">
           <Link
@@ -174,7 +174,7 @@ export function JournalListPage({ canCreate, canReverse }: JournalListPageProps)
             to="/finance/journals/$journalId"
             params={{ journalId: row.id }}
           >
-            [ VIEW ]
+            View
           </Link>
           {row.status === "POSTED" && canReverse && !row.is_closing ? (
             <button
@@ -185,7 +185,7 @@ export function JournalListPage({ canCreate, canReverse }: JournalListPageProps)
                 setPendingReverse(row);
               }}
             >
-              [ REVERSE ]
+              Reverse
             </button>
           ) : null}
           {row.status === "REVERSED" && row.reversed_by_id ? (
@@ -194,7 +194,7 @@ export function JournalListPage({ canCreate, canReverse }: JournalListPageProps)
               to="/finance/journals/$journalId"
               params={{ journalId: row.reversed_by_id }}
             >
-              REVERSED BY »
+              Reversed by »
             </Link>
           ) : null}
         </span>
@@ -207,9 +207,9 @@ export function JournalListPage({ canCreate, canReverse }: JournalListPageProps)
   return (
     <>
       <PageHeader
-        title="JOURNALS"
-        subtitle="POSTED ON ENTRY · CORRECTIONS BY REVERSING JOURNAL"
-        breadcrumbs={[{ label: "FINANCE" }, { label: "JOURNALS" }]}
+        title="Journals"
+        subtitle="Posted on entry · Corrections by reversing journal"
+        breadcrumbs={[{ label: "Finance" }, { label: "Journals" }]}
         actions={
           canCreate ? (
             <>
@@ -233,22 +233,22 @@ export function JournalListPage({ canCreate, canReverse }: JournalListPageProps)
                 disabled={importCsv.isPending}
                 onClick={() => fileInputRef.current?.click()}
               >
-                {importCsv.isPending ? "[ IMPORTING ... ]" : "[ IMPORT CSV ]"}
+                {importCsv.isPending ? "Importing…" : "Import CSV"}
               </Button>
               <Link className="btn btn-primary" to="/finance/journals/new">
-                [ NEW JOURNAL ]
+                New journal
               </Link>
             </>
           ) : (
             <span className="cell-sub" data-testid="journal-list-read-only">
-              READ ONLY · accounting:journal:create REQUIRED
+              Read only · accounting:journal:create required
             </span>
           )
         }
       />
       {importError ? (
         <div className="error-state" role="alert">
-          [!] {importError}
+          {importError}
           {importRows.length > 0 ? (
             <ul>
               {importRows.map((rowError) => (
@@ -260,9 +260,9 @@ export function JournalListPage({ canCreate, canReverse }: JournalListPageProps)
       ) : null}
       <Panel aria-labelledby="journals-title">
         <PanelHead
-          title="JOURNAL REGISTER"
+          title="Journal register"
           id="journals-title"
-          meta={query.data ? `${query.data.pagination.total} RECORDS` : "LOADING"}
+          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
         />
         <form
           className="filter-bar"
@@ -274,17 +274,17 @@ export function JournalListPage({ canCreate, canReverse }: JournalListPageProps)
           }}
         >
           <div className="filter-field filter-search">
-            <label htmlFor="journal-search">SEARCH</label>
+            <label htmlFor="journal-search">Search</label>
             <Input
               id="journal-search"
               type="search"
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
-              placeholder="SEARCH NUMBER OR DESCRIPTION"
+              placeholder="Search number or description"
             />
           </div>
           <div className="filter-field">
-            <label htmlFor="journal-status">STATUS</label>
+            <label htmlFor="journal-status">Status</label>
             <Select
               id="journal-status"
               value={statusInput}
@@ -292,13 +292,13 @@ export function JournalListPage({ canCreate, canReverse }: JournalListPageProps)
                 setStatusInput(event.target.value as JournalStatus | "")
               }
             >
-              <option value="">ALL</option>
-              <option value="POSTED">POSTED</option>
-              <option value="REVERSED">REVERSED</option>
+              <option value="">All</option>
+              <option value="POSTED">Posted</option>
+              <option value="REVERSED">Reversed</option>
             </Select>
           </div>
           <div className="filter-actions">
-            <Button type="submit">[ APPLY ]</Button>
+            <Button type="submit">Apply</Button>
             <Button
               onClick={() => {
                 setSearchInput("");
@@ -307,26 +307,25 @@ export function JournalListPage({ canCreate, canReverse }: JournalListPageProps)
                 setPage(1);
               }}
             >
-              [ RESET ]
+              Reset
             </Button>
           </div>
         </form>
         {query.isPending ? (
           <div className="empty-state">
-            <strong>LOADING JOURNALS</strong>
-            READING THE JOURNAL REGISTER.
+            <strong>Loading journals</strong>
+            Reading the journal register.
           </div>
         ) : query.isError ? (
           <div className="panel-body">
             <div className="error-state" role="alert">
-              [!]{" "}
-              {apiErrorMessage(query.error, "THE JOURNAL LIST COULD NOT BE LOADED.")}
+              {apiErrorMessage(query.error, "The journal list could not be loaded.")}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>[ RETRY ]</Button>
+              <Button onClick={() => void query.refetch()}>Retry</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  [ SIGN IN ]
+                  Sign in
                 </Link>
               ) : null}
             </div>
@@ -337,11 +336,11 @@ export function JournalListPage({ canCreate, canReverse }: JournalListPageProps)
             rows={query.data.data}
             getRowKey={(row) => row.id}
             caption="Posted journals with number, dates, description, totals, status and closing flag."
-            emptyTitle={filterActive ? "NO MATCHING JOURNALS" : "NO JOURNALS"}
+            emptyTitle={filterActive ? "No matching journals" : "No journals"}
             emptyMessage={
               filterActive
-                ? "NO MATCHES FOR THE CURRENT FILTERS."
-                : "NO JOURNALS HAVE BEEN POSTED YET."
+                ? "No matches for the current filters."
+                : "No journals have been posted yet."
             }
           />
         )}
@@ -352,7 +351,7 @@ export function JournalListPage({ canCreate, canReverse }: JournalListPageProps)
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="JOURNALS"
+              unit="journals"
             />
           </PanelFoot>
         ) : null}

@@ -26,6 +26,7 @@ import { apiErrorMessage, conflictField, isConflict } from "./errors";
 import { accountQueryOptions, accountsQueryOptions } from "./queries";
 import { accountSchema, type AccountFormValues } from "./schemas";
 import { AccountBalancePanel } from "./account-balance-panel";
+import { sentenceCase } from "@/lib/wording";
 
 export interface AccountFormPageProps {
   accountId?: string;
@@ -152,14 +153,14 @@ export function AccountFormPage({
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["ledger", "accounts"] });
       void queryClient.invalidateQueries({ queryKey: ["ledger", "account"] });
-      showToast(editing ? "ACCOUNT UPDATED." : "ACCOUNT CREATED.");
+      showToast(editing ? "Account updated." : "Account created.");
       void navigate({ to: "/finance/accounts" });
     },
     onError: (error) => {
       if (isConflict(error)) {
         const field = conflictField(error);
         if (field === "code") {
-          const message = apiErrorMessage(error, "THE CODE ALREADY EXISTS.");
+          const message = apiErrorMessage(error, "The code already exists.");
           setError("code", { type: "server", message });
           setFormError(message);
           return;
@@ -167,13 +168,13 @@ export function AccountFormPage({
         setConflictError(
           apiErrorMessage(
             error,
-            "THE ACCOUNT CHANGED SINCE THIS FORM WAS LOADED.",
+            "The account changed since this form was loaded.",
           ),
         );
         return;
       }
       setFormError(
-        apiErrorMessage(error, "THE ACCOUNT COULD NOT BE SAVED."),
+        apiErrorMessage(error, "The account could not be saved."),
       );
     },
   });
@@ -196,26 +197,26 @@ export function AccountFormPage({
     }
   };
 
-  const title = editing ? (account?.code ?? "EDIT ACCOUNT") : "NEW ACCOUNT";
+  const title = editing ? (account?.code ?? "Edit account") : "New account";
   const subtitle = editing
-    ? `${account?.name ?? "CHART OF ACCOUNTS"} · ${account?.account_type ?? ""}`
-    : "CREATE AN ACCOUNT IN THE CHART";
+    ? `${account?.name ?? "Chart of accounts"} · ${sentenceCase(account?.account_type) ?? ""}`
+    : "Create an account in the chart";
 
   const pickerColumns = [
     {
       key: "code",
-      header: "CODE",
+      header: "Code",
       render: (row: AccountOut) => <span className="sku">{row.code}</span>,
     },
     {
       key: "name",
-      header: "NAME",
+      header: "Name",
       render: (row: AccountOut) => row.name,
     },
     {
       key: "type",
-      header: "TYPE",
-      render: (row: AccountOut) => row.account_type,
+      header: "Type",
+      render: (row: AccountOut) => sentenceCase(row.account_type),
     },
   ];
 
@@ -225,17 +226,17 @@ export function AccountFormPage({
     return (
       <>
         <PageHeader
-          title="EDIT ACCOUNT"
-          subtitle="LOADING ACCOUNT RECORD"
+          title="Edit account"
+          subtitle="Loading account record"
           breadcrumbs={[
-            { label: "FINANCE" },
-            { label: "ACCOUNTS", to: "/finance/accounts" },
-            { label: "EDIT" },
+            { label: "Finance" },
+            { label: "Accounts", to: "/finance/accounts" },
+            { label: "Edit" },
           ]}
         />
         <div className="empty-state">
-          <strong>LOADING ACCOUNT</strong>
-          READING THE CHART OF ACCOUNTS.
+          <strong>Loading account</strong>
+          Reading the chart of accounts.
         </div>
       </>
     );
@@ -245,30 +246,29 @@ export function AccountFormPage({
     return (
       <>
         <PageHeader
-          title="EDIT ACCOUNT"
-          subtitle="THE ACCOUNT COULD NOT BE LOADED"
+          title="Edit account"
+          subtitle="The account could not be loaded"
           breadcrumbs={[
-            { label: "FINANCE" },
-            { label: "ACCOUNTS", to: "/finance/accounts" },
-            { label: "EDIT" },
+            { label: "Finance" },
+            { label: "Accounts", to: "/finance/accounts" },
+            { label: "Edit" },
           ]}
         />
         <Panel aria-labelledby="account-load-error">
-          <PanelHead title="ACCOUNT" id="account-load-error" meta="[!]" />
+          <PanelHead title="Account" id="account-load-error" meta="" />
           <PanelBody>
             <div className="error-state" role="alert">
-              [!]{" "}
               {apiErrorMessage(
                 accountQuery.error,
-                "THE ACCOUNT COULD NOT BE LOADED.",
+                "The account could not be loaded.",
               )}
             </div>
             <div className="form-actions">
               <Button onClick={() => void accountQuery.refetch()}>
-                [ RETRY ]
+                Retry
               </Button>
               <Link className="btn" to="/finance/accounts">
-                [ BACK TO ACCOUNTS ]
+                Back to accounts
               </Link>
             </div>
           </PanelBody>
@@ -283,15 +283,15 @@ export function AccountFormPage({
         title={title}
         subtitle={subtitle}
         breadcrumbs={[
-          { label: "FINANCE" },
-          { label: "ACCOUNTS", to: "/finance/accounts" },
+          { label: "Finance" },
+          { label: "Accounts", to: "/finance/accounts" },
           { label: title },
         ]}
         unsaved={isDirty}
         actions={
           <>
             <Link className="btn" to="/finance/accounts">
-              [ CANCEL ]
+              Cancel
             </Link>
             {canEdit ? (
               <Button
@@ -300,11 +300,11 @@ export function AccountFormPage({
                 form="account-form"
                 disabled={save.isPending}
               >
-                {save.isPending ? "[ SAVING ... ]" : "[ SAVE ]"}
+                {save.isPending ? "Saving…" : "Save"}
               </Button>
             ) : (
               <span className="cell-sub" data-testid="account-read-only">
-                READ ONLY · accounting:account:edit REQUIRED
+                Read only · accounting:account:edit required
               </span>
             )}
           </>
@@ -315,7 +315,7 @@ export function AccountFormPage({
           <div>
             {formError ? (
               <div className="error-state" role="alert">
-                [!] {formError}
+                {formError}
               </div>
             ) : null}
             {conflictError ? (
@@ -324,32 +324,32 @@ export function AccountFormPage({
                 role="alert"
                 data-testid="account-conflict"
               >
-                [!] {conflictError}
+                {conflictError}
                 <div className="form-actions">
                   <Button onClick={() => void reloadRecord()}>
-                    [ RELOAD RECORD ]
+                    Reload record
                   </Button>
                 </div>
               </div>
             ) : null}
             {isSystem ? (
               <div className="error-state" role="alert">
-                [!] SYSTEM ACCOUNT. TYPE AND FLAGS CANNOT BE CHANGED.
+                System account. Type and flags cannot be changed.
               </div>
             ) : null}
 
             <section className="form-section" aria-labelledby="account-identity">
               <div className="form-section-head">
                 <span className="ordinal">01</span>
-                <h2 id="account-identity">IDENTITY</h2>
-                <span className="panel-meta">IMMUTABLE CODE</span>
+                <h2 id="account-identity">Identity</h2>
+                <span className="panel-meta">Immutable code</span>
               </div>
               <div className="form-grid">
                 <Field
-                  label="CODE"
+                  label="Code"
                   htmlFor="account-code"
                   required
-                  hint={editing ? "CODE IS IMMUTABLE" : "E.G. 1190"}
+                  hint={editing ? "Code is immutable" : "e.g. 1190"}
                   error={errors.code?.message}
                 >
                   <Input
@@ -361,7 +361,7 @@ export function AccountFormPage({
                   />
                 </Field>
                 <Field
-                  label="NAME"
+                  label="Name"
                   htmlFor="account-name"
                   required
                   error={errors.name?.message}
@@ -374,10 +374,10 @@ export function AccountFormPage({
                   />
                 </Field>
                 <Field
-                  label="ACCOUNT TYPE"
+                  label="Account type"
                   htmlFor="account-type-input"
                   required
-                  hint={isSystem ? "SYSTEM ACCOUNTS CANNOT BE RE-TYPED" : undefined}
+                  hint={isSystem ? "System accounts cannot be re-typed" : undefined}
                   error={errors.accountType?.message}
                 >
                   <Select
@@ -394,20 +394,20 @@ export function AccountFormPage({
                 </Field>
                 <LookupField
                   id="account-parent"
-                  label="PARENT ACCOUNT"
+                  label="Parent account"
                   value={
                     parent
                       ? `${parent.code} · ${parent.name}`
                       : accountsQuery.isPending
-                        ? "LOADING ..."
+                        ? "Loading…"
                         : ""
                   }
-                  placeholder="NO PARENT"
+                  placeholder="No parent"
                   disabled={!canEdit}
                   hint={
                     isSystem
-                      ? "PARENT CAN CHANGE ON SYSTEM ACCOUNTS"
-                      : "HEADER THE ACCOUNT ROLLS UP INTO"
+                      ? "Parent can change on system accounts"
+                      : "Header the account rolls up into"
                   }
                   onBrowse={() => setPickerOpen(true)}
                   onClear={() =>
@@ -416,9 +416,9 @@ export function AccountFormPage({
                   browseLabel="Browse parent accounts"
                 />
                 <Field
-                  label="DESCRIPTION"
+                  label="Description"
                   htmlFor="account-description"
-                  hint="OPTIONAL · WHAT THIS ACCOUNT IS USED FOR"
+                  hint="Optional · What this account is used for"
                   error={errors.description?.message}
                   className="field--full"
                 >
@@ -436,14 +436,14 @@ export function AccountFormPage({
             <section className="form-section" aria-labelledby="account-flags">
               <div className="form-section-head">
                 <span className="ordinal">02</span>
-                <h2 id="account-flags">POSTING FLAGS</h2>
-                <span className="panel-meta">HEADER ACCOUNTS TAKE NO POSTING</span>
+                <h2 id="account-flags">Posting flags</h2>
+                <span className="panel-meta">Header accounts take no posting</span>
               </div>
               <div className="form-grid">
                 <Field
-                  label="HEADER ACCOUNT"
+                  label="Header account"
                   htmlFor="account-header"
-                  hint="CANNOT BE POSTED TO DIRECTLY"
+                  hint="Cannot be posted to directly"
                 >
                   <label className="check-control" htmlFor="account-header">
                     <input
@@ -452,13 +452,13 @@ export function AccountFormPage({
                       disabled={fieldsDisabled}
                       {...register("isHeader")}
                     />
-                    <span>{isHeader ? "ON" : "OFF"}</span>
+                    <span>{isHeader ? "On" : "Off"}</span>
                   </label>
                 </Field>
                 <Field
-                  label="CONTROL ACCOUNT"
+                  label="Control account"
                   htmlFor="account-control"
-                  hint="POSTED ONLY BY ITS SUBLEDGER"
+                  hint="Posted only by its subledger"
                 >
                   <label className="check-control" htmlFor="account-control">
                     <input
@@ -467,13 +467,13 @@ export function AccountFormPage({
                       disabled={fieldsDisabled}
                       {...register("isControl")}
                     />
-                    <span>{isControl ? "ON" : "OFF"}</span>
+                    <span>{isControl ? "On" : "Off"}</span>
                   </label>
                 </Field>
                 <Field
-                  label="ACTIVE"
+                  label="Active"
                   htmlFor="account-active"
-                  hint="INACTIVE ACCOUNTS CANNOT RECEIVE POSTINGS"
+                  hint="Inactive accounts cannot receive postings"
                 >
                   <label className="check-control" htmlFor="account-active">
                     <input
@@ -482,7 +482,7 @@ export function AccountFormPage({
                       disabled={fieldsDisabled}
                       {...register("isActive")}
                     />
-                    <span>{isActive ? "ON" : "OFF"}</span>
+                    <span>{isActive ? "On" : "Off"}</span>
                   </label>
                 </Field>
               </div>
@@ -491,28 +491,28 @@ export function AccountFormPage({
 
           <aside className="rail" aria-label="Account record rail">
             <Panel aria-labelledby="account-status-title">
-              <PanelHead title="STATUS" id="account-status-title" meta="LEDGER" />
+              <PanelHead title="Status" id="account-status-title" meta="Ledger" />
               <PanelBody>
                 <p className="rail-status">
                   <StatusPill tone={isActive ? "default" : "muted"}>
-                    {isActive ? "ACTIVE" : "INACTIVE"}
+                    {isActive ? "Active" : "Inactive"}
                   </StatusPill>
                   {account?.is_system ? (
-                    <StatusPill tone="default">SYSTEM</StatusPill>
+                    <StatusPill tone="default">System</StatusPill>
                   ) : null}
                 </p>
                 <dl>
                   <div className="kv">
-                    <dt>PARENT</dt>
+                    <dt>Parent</dt>
                     <dd>{parent?.code ?? "—"}</dd>
                   </div>
                   <div className="kv">
-                    <dt>HEADER</dt>
-                    <dd>{isHeader ? "YES" : "NO"}</dd>
+                    <dt>Header</dt>
+                    <dd>{isHeader ? "Yes" : "No"}</dd>
                   </div>
                   <div className="kv">
-                    <dt>CONTROL</dt>
-                    <dd>{isControl ? "YES" : "NO"}</dd>
+                    <dt>Control</dt>
+                    <dd>{isControl ? "Yes" : "No"}</dd>
                   </div>
                 </dl>
               </PanelBody>
@@ -533,9 +533,9 @@ export function AccountFormPage({
 
       <EntityPicker
         open={pickerOpen}
-        title="SELECT PARENT ACCOUNT"
+        title="Select parent account"
         searchLabel="Search accounts"
-        searchPlaceholder="SEARCH CODE OR NAME"
+        searchPlaceholder="Search code or name"
         caption="Accounts that can be used as the parent account."
         records={availableParents}
         getKey={(row) => row.id}
@@ -544,11 +544,11 @@ export function AccountFormPage({
         loading={accountsQuery.isPending}
         error={
           accountsQuery.isError
-            ? "THE CHART OF ACCOUNTS COULD NOT BE LOADED."
+            ? "The chart of accounts could not be loaded."
             : undefined
         }
         addedKeys={parentId ? [parentId] : []}
-        emptyMessage="NO OTHER ACCOUNTS"
+        emptyMessage="No other accounts"
         onSelect={(row) => {
           setValue("parentId", row.id, { shouldValidate: true });
           setPickerOpen(false);

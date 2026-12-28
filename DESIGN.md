@@ -115,7 +115,7 @@ Touch screens use 44px controls and sidebar rows (40px for small controls) in bo
 - Sentence case for labels, buttons, headings, statuses and messages: "New purchase order", "Partially received".
 - Keep real codes and abbreviations as they are: SKU, VAT, GRN, `PO-20261210-011`.
 - Status codes from the API arrive in capitals. Show them with `sentenceCase()` from `@/lib/wording`. `StatusPill` does this itself.
-- Feature 38, slice 4 changes screens built before the new look one area at a time. Done: the shared components, customers, customer groups, sales orders, pricing (price lists, customer prices and discounts), suppliers, purchasing, banking and payment runs. The rest still have capitals and brackets, so do not convert a screen as part of other work. New screens follow these rules now.
+- Feature 38, slice 4 changes screens built before the new look one area at a time. Done: the shared components, customers, customer groups, sales orders, pricing (price lists, customer prices and discounts), suppliers, purchasing, banking, payment runs, sales invoicing, charges, credit control, the ledger, inventory, stock counts, fulfilment and master data. The rest still have capitals and brackets, so do not convert a screen as part of other work. New screens follow these rules now.
 - Error messages say what is wrong and what to do. No "Oops", no exclamation marks, no emoji.
 
 ## Layout
@@ -253,9 +253,10 @@ A4 portrait with 12mm margins, black on white. The sidebar, top bar, actions, fi
 
 - **Data table:** heads in `ink-dim`, 1px dividers, `hover` on the row under the pointer, `reverse-bg` on selected rows. Text is left-aligned, numbers right-aligned.
 - **Dialog:** the native `<dialog>`, at most `min(560px, 100vw - 28px)` wide, with a title, a body and a foot. The primary action is on the right.
+- **Query popup:** the one larger dialog, at most `min(1240px, 100vw - 28px)` wide: views on the left, the SQL editor and results on the right. It closes with Close or `Escape`, and keeps what was written. At 760px and below the views sit above the editor.
 - **Record picker:** search has focus when it opens and filters as the user types. Up and Down move, `Enter` selects, `Escape` closes, and focus returns to the field.
 - **Switch:** a native `<button role="switch">` for a personal setting that is saved at once. The knob's position shows the state, not only the colour. If saving fails, it does not move and a message says so.
-- **Side panel:** at most 480px wide, over the page without blocking it, so the page keeps its edits and scroll position. The head and foot stay and the body scrolls. Focus moves to its heading; `Escape`, Close or the tab closes it, and focus returns to the tab. It does not print.
+- **Side panel:** at most 480px wide with a left border and no shadow, over the page without blocking it, so the page keeps its edits and scroll position. The head and foot stay and the body scrolls. Focus moves to its heading; `Escape`, Close or the tab closes it, and focus returns to the tab. A switch under its heading changes between views of the same record, such as **Fields** and **Related records**. It does not print.
 - **Message (toast):** bottom centre, one at a time. It appears in 140ms.
 - **Empty state:** says what is missing and what to do next. No illustrations.
 - **Focus:** a 2px `ring` outline that is always visible. Never `outline: none` without a replacement.

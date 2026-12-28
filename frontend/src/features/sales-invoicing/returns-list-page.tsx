@@ -239,7 +239,7 @@ export function ReturnsListPage({ canCreate }: ReturnsListPageProps) {
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="Sales returns"
+              unit="sales returns"
             />
           </PanelFoot>
         ) : null}

@@ -24,7 +24,7 @@ export function importRowErrors(error: unknown): string[] {
         const message = record.message ?? record.error;
         if (typeof message === "string") {
           return line !== undefined
-            ? `ROW ${String(line)}: ${message}`
+            ? `Row ${String(line)}: ${message}`
             : message;
         }
       }

@@ -97,12 +97,12 @@ export function StockLogPage({ canPost, canAdjust }: StockLogPageProps) {
   const columns: DataTableColumn<StockLogOut>[] = [
     {
       key: "timestamp",
-      header: "TIMESTAMP",
+      header: "Timestamp",
       render: (row) => formatTimestamp(row.created_at),
     },
     {
       key: "type",
-      header: "TYPE",
+      header: "Type",
       render: (row) => (
         <StatusPill tone={TYPE_TONES[row.movement_type]}>
           {row.movement_type}
@@ -111,7 +111,7 @@ export function StockLogPage({ canPost, canAdjust }: StockLogPageProps) {
     },
     {
       key: "product",
-      header: "PRODUCT",
+      header: "Product",
       render: (row) => {
         const product = productById.get(row.product_id);
         return product
@@ -123,7 +123,7 @@ export function StockLogPage({ canPost, canAdjust }: StockLogPageProps) {
     },
     {
       key: "location",
-      header: "LOCATION",
+      header: "Location",
       render: (row) => {
         const location = locationById.get(row.location_id);
         return location
@@ -135,19 +135,19 @@ export function StockLogPage({ canPost, canAdjust }: StockLogPageProps) {
     },
     {
       key: "quantity",
-      header: "QTY",
+      header: "Qty",
       numeric: true,
       render: (row) => formatSignedQuantity(row.quantity_delta),
     },
     {
       key: "unitCost",
-      header: "UNIT COST",
+      header: "Unit cost",
       numeric: true,
       render: (row) => formatMoneyGBP(row.unit_cost),
     },
     {
       key: "document",
-      header: "DOCUMENT",
+      header: "Document",
       render: (row) => (
         <Link
           className="row-action"
@@ -155,7 +155,7 @@ export function StockLogPage({ canPost, canAdjust }: StockLogPageProps) {
           params={{ documentId: row.stock_document_id }}
           aria-label={`View stock document ${row.stock_document_id}`}
         >
-          [ VIEW ]
+          View
         </Link>
       ),
     },
@@ -175,26 +175,26 @@ export function StockLogPage({ canPost, canAdjust }: StockLogPageProps) {
   return (
     <>
       <PageHeader
-        title="MOVEMENTS"
-        subtitle="APPEND-ONLY STOCK LOG · EVERY QUANTITY CHANGE"
-        breadcrumbs={[{ label: "INVENTORY" }, { label: "MOVEMENTS" }]}
+        title="Movements"
+        subtitle="Append-only stock log · Every quantity change"
+        breadcrumbs={[{ label: "Inventory" }, { label: "Movements" }]}
         actions={
           canPost || canAdjust ? (
             <Link className="btn btn-primary" to="/inventory/movements/new">
-              [ NEW MOVEMENT ]
+              New movement
             </Link>
           ) : (
             <span className="cell-sub" data-testid="stock-log-read-only">
-              READ ONLY · inventory:stock:post OR inventory:stock:adjust REQUIRED
+              Read only · inventory:stock:post or inventory:stock:adjust required
             </span>
           )
         }
       />
       <Panel aria-labelledby="stock-log-title">
         <PanelHead
-          title="STOCK LOG"
+          title="Stock log"
           id="stock-log-title"
-          meta={query.data ? `${query.data.pagination.total} RECORDS` : "LOADING"}
+          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
         />
         <form
           className="filter-bar"
@@ -212,7 +212,7 @@ export function StockLogPage({ canPost, canAdjust }: StockLogPageProps) {
           }}
         >
           <div className="filter-field">
-            <label htmlFor="stock-log-type">TYPE</label>
+            <label htmlFor="stock-log-type">Type</label>
             <Select
               id="stock-log-type"
               value={typeInput}
@@ -220,36 +220,36 @@ export function StockLogPage({ canPost, canAdjust }: StockLogPageProps) {
                 setTypeInput(event.target.value as StockLogMovementType | "")
               }
             >
-              <option value="">ALL</option>
-              <option value="IN">IN</option>
-              <option value="OUT">OUT</option>
-              <option value="MOVE">MOVE</option>
-              <option value="ADJUST">ADJUST</option>
+              <option value="">All</option>
+              <option value="IN">In</option>
+              <option value="OUT">Out</option>
+              <option value="MOVE">Move</option>
+              <option value="ADJUST">Adjust</option>
             </Select>
           </div>
           <LookupField
             id="stock-log-product"
-            label="PRODUCT"
+            label="Product"
             value={
               selectedProduct
                 ? `${selectedProduct.sku} · ${selectedProduct.description}`
                 : productInput && productsQuery.isPending
-                  ? "LOADING ..."
+                  ? "Loading…"
                   : ""
             }
-            placeholder="ALL PRODUCTS"
+            placeholder="All products"
             onBrowse={() => setProductPickerOpen(true)}
             onClear={() => setProductInput("")}
             className="filter-field"
           />
           <div className="filter-field">
-            <label htmlFor="stock-log-location">LOCATION</label>
+            <label htmlFor="stock-log-location">Location</label>
             <Select
               id="stock-log-location"
               value={locationInput}
               onChange={(event) => setLocationInput(event.target.value)}
             >
-              <option value="">ALL</option>
+              <option value="">All</option>
               {locations.map((location) => (
                 <option key={location.id} value={location.id}>
                   {location.code}
@@ -259,7 +259,7 @@ export function StockLogPage({ canPost, canAdjust }: StockLogPageProps) {
             </Select>
           </div>
           <div className="filter-field">
-            <label htmlFor="stock-log-from">FROM</label>
+            <label htmlFor="stock-log-from">From</label>
             <Input
               id="stock-log-from"
               type="date"
@@ -268,7 +268,7 @@ export function StockLogPage({ canPost, canAdjust }: StockLogPageProps) {
             />
           </div>
           <div className="filter-field">
-            <label htmlFor="stock-log-to">TO</label>
+            <label htmlFor="stock-log-to">To</label>
             <Input
               id="stock-log-to"
               type="date"
@@ -277,7 +277,7 @@ export function StockLogPage({ canPost, canAdjust }: StockLogPageProps) {
             />
           </div>
           <div className="filter-actions">
-            <Button type="submit">[ APPLY ]</Button>
+            <Button type="submit">Apply</Button>
             <Button
               onClick={() => {
                 setTypeInput("");
@@ -289,26 +289,25 @@ export function StockLogPage({ canPost, canAdjust }: StockLogPageProps) {
                 setPage(1);
               }}
             >
-              [ RESET ]
+              Reset
             </Button>
           </div>
         </form>
         {query.isPending ? (
           <div className="empty-state">
-            <strong>LOADING MOVEMENTS</strong>
-            READING THE APPEND-ONLY STOCK LOG.
+            <strong>Loading movements</strong>
+            Reading the append-only stock log.
           </div>
         ) : query.isError ? (
           <div className="panel-body">
             <div className="error-state" role="alert">
-              [!]{" "}
-              {apiErrorMessage(query.error, "THE STOCK LOG COULD NOT BE LOADED.")}
+              {apiErrorMessage(query.error, "The stock log could not be loaded.")}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>[ RETRY ]</Button>
+              <Button onClick={() => void query.refetch()}>Retry</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  [ SIGN IN ]
+                  Sign in
                 </Link>
               ) : null}
             </div>
@@ -319,11 +318,11 @@ export function StockLogPage({ canPost, canAdjust }: StockLogPageProps) {
             rows={query.data.data}
             getRowKey={(row) => row.id}
             caption="Stock log rows with timestamp, movement type, product, location, signed quantity delta, unit cost and the posting document."
-            emptyTitle={filterActive ? "NO MATCHING MOVEMENTS" : "NO MOVEMENTS"}
+            emptyTitle={filterActive ? "No matching movements" : "No movements"}
             emptyMessage={
               filterActive
-                ? "NO MATCHES FOR THE CURRENT FILTERS."
-                : "NO STOCK MOVEMENTS HAVE BEEN POSTED YET."
+                ? "No matches for the current filters."
+                : "No stock movements have been posted yet."
             }
           />
         )}
@@ -334,7 +333,7 @@ export function StockLogPage({ canPost, canAdjust }: StockLogPageProps) {
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="LOG ROWS"
+              unit="log rows"
             />
           </PanelFoot>
         ) : null}
@@ -342,9 +341,9 @@ export function StockLogPage({ canPost, canAdjust }: StockLogPageProps) {
 
       <EntityPicker
         open={productPickerOpen}
-        title="SELECT PRODUCT"
+        title="Select product"
         searchLabel="Search products"
-        searchPlaceholder="SEARCH SKU OR DESCRIPTION"
+        searchPlaceholder="Search SKU or description"
         caption="All products that can be filtered on."
         records={products}
         getKey={(row) => row.id}
@@ -357,16 +356,16 @@ export function StockLogPage({ canPost, canAdjust }: StockLogPageProps) {
           },
           {
             key: "description",
-            header: "DESCRIPTION",
+            header: "Description",
             render: (row: ProductRecord) => row.description,
           },
         ]}
         loading={productsQuery.isPending}
         error={
-          productsQuery.isError ? "THE PRODUCT LIST COULD NOT BE LOADED." : undefined
+          productsQuery.isError ? "The product list could not be loaded." : undefined
         }
         addedKeys={productInput ? [productInput] : []}
-        emptyMessage="NO PRODUCTS"
+        emptyMessage="No products"
         onSelect={(row) => setProductInput(row.id)}
         onClose={() => setProductPickerOpen(false)}
       />

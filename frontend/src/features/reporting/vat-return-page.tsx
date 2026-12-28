@@ -15,6 +15,7 @@ import {
 } from "./report-page-bits";
 import { ReportShell } from "./report-shell";
 import { vatReturnQueryOptions } from "./queries";
+import { plainCase, sentenceCase } from "@/lib/wording";
 
 export interface VatReturnSearch {
   fromDate: string;
@@ -22,15 +23,15 @@ export interface VatReturnSearch {
 }
 
 const BOX_LABELS: { key: keyof VatBoxes; label: string }[] = [
-  { key: "box1", label: "BOX 1 — OUTPUT VAT ON SALES" },
-  { key: "box2", label: "BOX 2 — VAT ON EC ACQUISITIONS" },
-  { key: "box3", label: "BOX 3 — TOTAL VAT DUE" },
-  { key: "box4", label: "BOX 4 — INPUT VAT ON PURCHASES" },
-  { key: "box5", label: "BOX 5" },
-  { key: "box6", label: "BOX 6 — NET SALES VALUE" },
-  { key: "box7", label: "BOX 7 — NET PURCHASES VALUE" },
-  { key: "box8", label: "BOX 8 — EC SUPPLIES VALUE" },
-  { key: "box9", label: "BOX 9 — EC ACQUISITIONS VALUE" },
+  { key: "box1", label: "Box 1 — output VAT on sales" },
+  { key: "box2", label: "Box 2 — VAT on EC acquisitions" },
+  { key: "box3", label: "Box 3 — total VAT due" },
+  { key: "box4", label: "Box 4 — input VAT on purchases" },
+  { key: "box5", label: "Box 5" },
+  { key: "box6", label: "Box 6 — net sales value" },
+  { key: "box7", label: "Box 7 — net purchases value" },
+  { key: "box8", label: "Box 8 — EC supplies value" },
+  { key: "box9", label: "Box 9 — EC acquisitions value" },
 ];
 
 type VatBoxes = Pick<
@@ -64,27 +65,27 @@ export function VatReturnPage({
 
   const breakdown: { label: string; value: string }[] = data
     ? [
-        { label: "SALES OUTPUT VAT", value: data.sales_output_vat },
-        { label: "CREDIT NOTE OUTPUT VAT", value: data.credit_note_output_vat },
-        { label: "PURCHASE INPUT VAT", value: data.purchase_input_vat },
-        { label: "DEBIT NOTE INPUT VAT", value: data.debit_note_input_vat },
-        { label: "BOX 6 NET (RAW)", value: data.box6_net_raw },
-        { label: "BOX 7 NET (RAW)", value: data.box7_net_raw },
+        { label: "Sales output VAT", value: data.sales_output_vat },
+        { label: "Credit note output VAT", value: data.credit_note_output_vat },
+        { label: "Purchase input VAT", value: data.purchase_input_vat },
+        { label: "Debit note input VAT", value: data.debit_note_input_vat },
+        { label: "Box 6 net, raw", value: data.box6_net_raw },
+        { label: "Box 7 net, raw", value: data.box7_net_raw },
       ]
     : [];
 
   return (
     <ReportShell
-      title="VAT RETURN"
+      title="VAT return"
       subtitle={
         data
-          ? `${formatDate(data.from_date)} TO ${formatDate(data.to_date)} · FILING DUE ${formatDate(data.due_date)}`
-          : "DEFAULTS TO THE CURRENT FISCAL PERIOD"
+          ? `${formatDate(data.from_date)} to ${formatDate(data.to_date)} · Filing due ${formatDate(data.due_date)}`
+          : "Defaults to the current fiscal period"
       }
       printSummary={
         data
-          ? `${formatDate(data.from_date)} TO ${formatDate(data.to_date)} · DUE ${formatDate(data.due_date)} · BOX 5 ${data.box5_label}`
-          : "LOADING"
+          ? `${formatDate(data.from_date)} to ${formatDate(data.to_date)} · Due ${formatDate(data.due_date)} · Box 5 ${plainCase(data.box5_label, false)}`
+          : "Loading"
       }
       exportRequest={
         canExport
@@ -109,21 +110,21 @@ export function VatReturnPage({
           >
             <DateField
               id="vat-from"
-              label="FROM"
+              label="From"
               value={fromInput}
               onChange={setFromInput}
             />
             <DateField
               id="vat-to"
-              label="TO"
+              label="To"
               value={toInput}
               onChange={setToInput}
             />
             <ParamActions onReset={reset} />
             {canExport ? (
               <span className="cell-sub">
-                THE CSV EXPORT BELOW CARRIES THE SAME PERIOD, DUE DATE,
-                BOXES 1–9 AND BREAKDOWN FOR THE ACCOUNTANT.
+                The CSV export below carries the same period, due date,
+                boxes 1–9 and breakdown for the accountant.
               </span>
             ) : null}
           </form>
@@ -131,13 +132,13 @@ export function VatReturnPage({
       }
     >
       {query.isPending ? (
-        <ReportLoading label="READING POSTED SALES AND PURCHASE INVOICES." />
+        <ReportLoading label="Reading posted sales and purchase invoices." />
       ) : query.isError ? (
         <Panel aria-labelledby="vat-error-title">
-          <PanelHead title="VAT RETURN" id="vat-error-title" meta="ERROR" />
+          <PanelHead title="VAT return" id="vat-error-title" meta="Error" />
           <ReportError
             error={query.error}
-            fallback="THE VAT RETURN COULD NOT BE LOADED."
+            fallback="The VAT return could not be loaded."
             onRetry={() => void query.refetch()}
           />
         </Panel>
@@ -145,14 +146,14 @@ export function VatReturnPage({
         <>
           <Panel aria-labelledby="vat-boxes-title">
             <PanelHead
-              title="VAT RETURN BOXES"
+              title="VAT return boxes"
               id="vat-boxes-title"
-              meta={`DUE ${formatDate(data.due_date)}`}
+              meta={`Due ${formatDate(data.due_date)}`}
               actions={
                 data.is_repayment ? (
-                  <StatusPill tone="warning">REPAYMENT</StatusPill>
+                  <StatusPill tone="warning">Repayment</StatusPill>
                 ) : (
-                  <StatusPill tone="default">PAYABLE</StatusPill>
+                  <StatusPill tone="default">Payable</StatusPill>
                 )
               }
             />
@@ -168,16 +169,14 @@ export function VatReturnPage({
                     >
                       <span className="doc-meta-label">
                         {isBox5
-                          ? `BOX 5 — ${data.box5_label}${
-                              data.is_repayment ? " (REPAYMENT)" : ""
-                            }`
+                          ? `Box 5 — ${plainCase(data.box5_label, false)}`
                           : box.label}
                       </span>
                       <span className="vat-box-value">
                         {formatMoneyGBP(data[box.key])}
                       </span>
                       {isBox5 && data.is_repayment ? (
-                        <span className="cell-sub">REPAYMENT DUE TO YOU</span>
+                        <span className="cell-sub">Repayment due to you</span>
                       ) : null}
                     </div>
                   );
@@ -185,14 +184,14 @@ export function VatReturnPage({
               </div>
               <div className="form-actions">
                 <span className="cell-sub" data-testid="vat-due-date">
-                  FILING DUE DATE: {formatDate(data.due_date)}
+                  Filing due date: {formatDate(data.due_date)}
                 </span>
                 <span className="cell-sub" data-testid="vat-period">
-                  PERIOD: {formatDate(data.from_date)} TO{" "}
+                  Period: {formatDate(data.from_date)} to{" "}
                   {formatDate(data.to_date)}
                 </span>
                 <span className="cell-sub" data-testid="vat-box5-label">
-                  BOX 5: {data.box5_label}
+                  Box 5: {sentenceCase(data.box5_label)}
                 </span>
               </div>
             </PanelBody>
@@ -200,9 +199,9 @@ export function VatReturnPage({
 
           <Panel aria-labelledby="vat-breakdown-title">
             <PanelHead
-              title="FIGURES BEHIND THE BOXES"
+              title="Figures behind the boxes"
               id="vat-breakdown-title"
-              meta="BREAKDOWN"
+              meta="Breakdown"
             />
             <div className="table-scroll">
               <table className="data-table" data-testid="vat-breakdown">
@@ -211,8 +210,8 @@ export function VatReturnPage({
                 </caption>
                 <thead>
                   <tr>
-                    <th scope="col">DESCRIPTION</th>
-                    <th scope="col" className="num">AMOUNT</th>
+                    <th scope="col">Description</th>
+                    <th scope="col" className="num">Amount</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -228,11 +227,11 @@ export function VatReturnPage({
             <PanelBody>
               <div className="form-actions">
                 <Button onClick={() => window.print()} data-testid="vat-print-button">
-                  [ PRINT ]
+                  Print
                 </Button>
                 <span className="cell-sub">
-                  NO HMRC SUBMISSION IN V1 — EXPORT THE CSV FOR THE
-                  ACCOUNTANT OR BRIDGING SOFTWARE.
+                  No HMRC submission in V1 — export the CSV for the
+                  accountant or bridging software.
                 </span>
               </div>
             </PanelBody>

@@ -3,12 +3,12 @@ import type { StockCountStatus } from "./api";
 
 export const STOCK_COUNT_STATUSES: { value: StockCountStatus; label: string }[] =
   [
-    { value: "DRAFT", label: "DRAFT" },
-    { value: "COUNTING", label: "COUNTING" },
-    { value: "SUBMITTED", label: "SUBMITTED" },
-    { value: "APPROVED", label: "APPROVED" },
-    { value: "POSTED", label: "POSTED" },
-    { value: "CANCELLED", label: "CANCELLED" },
+    { value: "DRAFT", label: "Draft" },
+    { value: "COUNTING", label: "Counting" },
+    { value: "SUBMITTED", label: "Submitted" },
+    { value: "APPROVED", label: "Approved" },
+    { value: "POSTED", label: "Posted" },
+    { value: "CANCELLED", label: "Cancelled" },
   ];
 
 const STATUS_TONES: Record<StockCountStatus, StatusPillTone> = {
@@ -36,7 +36,7 @@ export function scopeSummary(session: {
 }): string {
   const products =
     session.scope_product_ids === null
-      ? "ALL PRODUCTS"
-      : `${session.scope_product_ids.length} PRODUCTS`;
-  return `${session.scope_location_ids.length} LOCATIONS · ${products}`;
+      ? "All products"
+      : `${session.scope_product_ids.length} products`;
+  return `${session.scope_location_ids.length} locations · ${products}`;
 }

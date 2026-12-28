@@ -996,7 +996,7 @@ export function ReconciliationPage({ canRun, canFinalise }: ReconciliationPagePr
                                   pageSize={candidatesQuery.data.pagination.page_size}
                                   total={candidatesQuery.data.pagination.total}
                                   onPageChange={setCandidatePage}
-                                  unit="Candidates"
+                                  unit="candidates"
                                 />
                               ) : null}
                             </>

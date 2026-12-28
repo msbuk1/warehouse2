@@ -264,7 +264,7 @@ export function PaymentRunListPage({ canRun }: PaymentRunListPageProps) {
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="Payment runs"
+              unit="payment runs"
             />
           </PanelFoot>
         ) : null}

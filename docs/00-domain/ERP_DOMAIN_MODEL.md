@@ -132,6 +132,7 @@ flowchart LR
 | INS-03 | The inspector shows a record only to a user who may also open that record's own page. Each kind of related record needs its own view permission; without it that kind is left out, not shown as zero. | `POL` |
 | INS-04 | The inspector is read-only. It cannot change a record. | `INV` |
 | INS-05 | Every stored field of a declared record type has one sensitivity: Open, Restricted or Hidden. Open fields may appear in reporting views, exports and the record inspector; Restricted fields only in the inspector, with the permission named on the field; Hidden fields are named without a value. A column that nobody has declared fails the tests and is never shown. | `INV` |
+| INS-06 | Queries and exports from the inspector use Query Writer's requests, so its validation, read-only role, limits, history and audit apply (QRY-03 to QRY-08). There is no second way to run SQL. | `INV` |
 | INS-07 | A generated reporting view holds the Open fields of its record type, with the code and name of each linked record, and nothing else. It is created only by a reviewed migration; the running application never changes a view. | `INV` |
 
 ## 3. Record to Report (R2R)

@@ -264,7 +264,7 @@ export function SupplierListPage({ canEdit }: SupplierListPageProps) {
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="Suppliers"
+              unit="suppliers"
             />
           </PanelFoot>
         ) : null}

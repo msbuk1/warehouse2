@@ -58,6 +58,8 @@ MASTER_DATA_TABLES = (
     "sales_order_charge",
     "sales_order_line",
     "sales_order",
+    "fulfilment_method",
+    "despatch_method",
     "receiving_discrepancy",
     "goods_receipt_charge",
     "goods_receipt_line",
@@ -153,6 +155,20 @@ def truncate_master_data(engine: Engine) -> None:
                 "(gen_random_uuid(), 'CHEQUE', 'Cheque'), "
                 "(gen_random_uuid(), 'CARD', 'Card'), "
                 "(gen_random_uuid(), 'TRANSFER', 'Transfer')"
+            )
+        )
+        # Mirror the migration 20261228_0066 fulfilment-method seed (feature 47).
+        connection.execute(
+            text(
+                "INSERT INTO fulfilment_method "
+                "(id, code, name, allocation_mode, ship_complete, non_stock_invoicing, "
+                "invoice_timing) VALUES "
+                "('119a358a-dbce-5b64-9c19-3a8b3805a239', 'STANDARD', 'Standard', "
+                "'AUTOMATIC', false, 'WITH_GOODS', 'ON_DESPATCH'), "
+                "('204705db-a640-5a94-b676-eadea7cb45a1', 'SERVICE', 'Service', "
+                "'AUTOMATIC', false, 'STRAIGHT_TO_INVOICE', 'ON_ACKNOWLEDGEMENT'), "
+                "('ca1cba46-98f5-50c6-a2e6-22b14fcd08b7', 'MANUAL', 'Manual allocation', "
+                "'MANUAL', false, 'WITH_GOODS', 'ON_DESPATCH')"
             )
         )
         # Mirror the migration 0052 seed for the same reason: `currency` is in

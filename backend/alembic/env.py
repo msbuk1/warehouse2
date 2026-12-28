@@ -36,6 +36,7 @@ from app.domains.purchasing.receiving import models as receiving_models
 from app.domains.purchasing.returns import models as purchase_return_models
 from app.domains.reporting import models as reporting_models
 from app.domains.sales.fulfilment import models as sales_fulfilment_models
+from app.domains.sales.fulfilment_methods import models as fulfilment_method_models
 from app.domains.sales.invoices import models as sales_invoice_models
 from app.domains.sales.orders import models as sales_order_models
 from app.domains.sales.pricing import models as pricing_models
@@ -61,6 +62,7 @@ _ = lot_models
 _ = pricing_models
 _ = purchase_orders_models
 _ = sales_order_models
+_ = fulfilment_method_models
 _ = sales_fulfilment_models
 _ = receiving_models
 _ = purchase_invoice_models

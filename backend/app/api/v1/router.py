@@ -97,6 +97,7 @@ from app.domains.sales.bulk_routes import (
 from app.domains.sales.fulfilment.routes import allocation_actions_router
 from app.domains.sales.fulfilment.routes import allocations_router as sales_allocations_router
 from app.domains.sales.fulfilment.routes import router as shipments_router
+from app.domains.sales.fulfilment_methods.routes import router as fulfilment_methods_router
 from app.domains.sales.invoices.routes import credit_notes_router, writeoffs_router
 from app.domains.sales.invoices.routes import returns_router as sales_returns_router
 from app.domains.sales.invoices.routes import router as sales_invoices_router
@@ -140,6 +141,7 @@ router.include_router(customers_router)
 router.include_router(customer_groups_router)
 router.include_router(payment_terms_router)
 router.include_router(payment_methods_router)
+router.include_router(fulfilment_methods_router)
 router.include_router(accounts_router)
 router.include_router(journals_router)
 router.include_router(fiscal_years_router)

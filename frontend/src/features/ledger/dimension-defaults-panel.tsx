@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
+import { requiredForLabel } from "./constants";
 import type { DimensionOut, DimensionOwnerType } from "./api";
 import { apiErrorMessage } from "./errors";
 import {
@@ -155,7 +156,6 @@ export function DimensionDefaultsPanel({
       ) : loadError ? (
         <div className="panel-body">
           <div className="error-state" role="alert">
-            {" "}
             {apiErrorMessage(loadError, "The dimension defaults could not be loaded.")}
           </div>
           <div className="form-actions">
@@ -219,7 +219,7 @@ export function DimensionDefaultsPanel({
                   hint={
                     dimension.required_for === "NONE"
                       ? undefined
-                      : `Required: ${dimension.required_for}`
+                      : `Required for: ${requiredForLabel(dimension.required_for).toLowerCase()}`
                   }
                 >
                   <Select

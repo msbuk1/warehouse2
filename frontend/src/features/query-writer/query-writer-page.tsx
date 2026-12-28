@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { X } from "lucide-react";
 
@@ -10,31 +10,22 @@ import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
-import { Pagination } from "@/components/ui/pagination";
 import { Panel, PanelBody, PanelHead } from "@/components/ui/panel";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { StatusPill, type StatusPillTone } from "@/components/ui/status-pill";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/toast";
-import { downloadReportExport } from "@/features/reporting/api";
-import { reportExportStatusQueryOptions } from "@/features/reporting/queries";
-import { ApiError } from "@/lib/api/client";
 import {
   viewCubeFor,
-  createQueryExport,
   createSavedQuery,
   deleteSavedQuery,
-  extractPlaceholders,
   queryErrorMessage,
-  runQuery,
   shareSavedQuery,
   updateSavedQuery,
   type BuilderDefinition,
-  type QueryExportCreate,
   type QueryMode,
   type QueryRunCreate,
   type QueryRunHistoryOut,
-  type QueryRunOut,
   type QuerySchemaOut,
   type SavedQueryCreate,
   type SavedQueryOut,
@@ -54,7 +45,11 @@ import {
   queryWriterKeys,
   savedQueriesQueryOptions,
 } from "./queries";
+import { QueryParameters } from "./query-parameters";
+import { QueryResults } from "./query-results";
 import { SqlEditor } from "./sql-editor";
+import { clearHandedOverQuery, readHandedOverQuery } from "./handover";
+import { parseRowLimit, rawRunPayload, useQueryRun } from "./use-query-run";
 
 export interface QueryWriterPageProps {
   canRun: boolean;
@@ -64,8 +59,6 @@ export interface QueryWriterPageProps {
 }
 
 const FALLBACK_LIMITS = { default_limit: 1000, max_limit: 5000, timeout_ms: 30000 };
-const RESULTS_PAGE_SIZE = 50;
-const NUMERIC_CELL = /^-?\d+(\.\d+)?$/;
 
 function formatTimestamp(iso: string): string {
   return iso.replace("T", " ").slice(0, 16);
@@ -79,182 +72,6 @@ function outcomeTone(outcome: string): StatusPillTone {
     return "warning";
   }
   return "danger";
-}
-
-function formatCell(value: unknown): string {
-  if (value === null || value === undefined) {
-    return "—";
-  }
-  if (typeof value === "object") {
-    return JSON.stringify(value);
-  }
-  return String(value);
-}
-
-function isNumericColumn(rows: Record<string, unknown>[], key: string): boolean {
-  let seen = false;
-  for (const row of rows) {
-    const value = row[key];
-    if (value === null || value === undefined) {
-      continue;
-    }
-    seen = true;
-    if (typeof value === "number") {
-      continue;
-    }
-    if (typeof value === "string" && NUMERIC_CELL.test(value)) {
-      continue;
-    }
-    return false;
-  }
-  return seen;
-}
-
-function ResultsGrid({ result }: { result: QueryRunOut }) {
-  const [page, setPage] = useState(1);
-  const numericKeys = new Set(
-    result.columns.filter((key) => isNumericColumn(result.rows, key)),
-  );
-  const columns: DataTableColumn<{
-    __key: string;
-    values: Record<string, unknown>;
-  }>[] = result.columns.map((key) => ({
-    key,
-    header: key,
-    numeric: numericKeys.has(key),
-    render: (row) => formatCell(row.values[key]),
-  }));
-  const start = (page - 1) * RESULTS_PAGE_SIZE;
-  const pageRows = result.rows
-    .slice(start, start + RESULTS_PAGE_SIZE)
-    .map((values, index) => ({ __key: String(start + index), values }));
-  return (
-    <>
-      <div data-testid="qw-results-table">
-        <DataTable
-          columns={columns}
-          rows={pageRows}
-          getRowKey={(row) => row.__key}
-          caption="Query results. Values are read-only; export to CSV for the full result."
-          emptyTitle="NO ROWS"
-          emptyMessage="THE QUERY RETURNED NO ROWS."
-        />
-      </div>
-      <Pagination
-        page={page}
-        pageSize={RESULTS_PAGE_SIZE}
-        total={result.rows.length}
-        onPageChange={setPage}
-        unit="ROWS"
-      />
-    </>
-  );
-}
-
-function QueryExportStatus({ exportId }: { exportId: string }) {
-  const [downloadError, setDownloadError] = useState<string | null>(null);
-  const [downloading, setDownloading] = useState(false);
-  const statusQuery = useQuery(reportExportStatusQueryOptions(exportId));
-  const status = statusQuery.data;
-
-  const onDownload = async () => {
-    setDownloadError(null);
-    setDownloading(true);
-    try {
-      const { blob, filename } = await downloadReportExport(
-        exportId,
-        `custom_query-${exportId}.csv`,
-      );
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = filename;
-      document.body.appendChild(anchor);
-      anchor.click();
-      anchor.remove();
-      URL.revokeObjectURL(url);
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 410) {
-        setDownloadError("THIS EXPORT HAS EXPIRED. RUN THE EXPORT AGAIN.");
-      } else if (error instanceof ApiError && error.status === 409) {
-        setDownloadError("THE EXPORT HAS NOT FINISHED YET.");
-      } else {
-        setDownloadError(
-          queryErrorMessage(error, "THE EXPORT DOWNLOAD FAILED."),
-        );
-      }
-    } finally {
-      setDownloading(false);
-    }
-  };
-
-  if (statusQuery.isError) {
-    return (
-      <div
-        className="error-state"
-        role="alert"
-        data-testid="qw-export-status"
-      >
-        [!]{" "}
-        {queryErrorMessage(
-          statusQuery.error,
-          "THE EXPORT STATUS COULD NOT BE LOADED.",
-        )}
-      </div>
-    );
-  }
-  if (!status) {
-    return (
-      <div className="loading-line" role="status" data-testid="qw-export-status">
-        EXPORT QUEUED
-      </div>
-    );
-  }
-  if (status.status === "FAILED") {
-    return (
-      <div
-        className="error-state"
-        role="alert"
-        data-testid="qw-export-status"
-      >
-        [!] EXPORT FAILED{status.error ? ` — ${status.error}` : "."}
-      </div>
-    );
-  }
-  if (status.status === "SUCCEEDED") {
-    return (
-      <div className="bulk-bar" data-testid="qw-export-status">
-        <span>
-          EXPORT READY (AS AT EXPORT TIME)
-          {status.rows !== null ? ` · ${status.rows} ROWS` : ""}
-          {status.expires_at ? ` · EXPIRES ${status.expires_at.slice(0, 10)}` : ""}
-        </span>
-        <span className="filter-actions">
-          {downloadError ? (
-            <span role="alert" data-testid="qw-download-error">
-              [!] {downloadError}
-            </span>
-          ) : null}
-          <Button
-            size="sm"
-            disabled={downloading}
-            onClick={() => void onDownload()}
-            data-testid="qw-export-download"
-          >
-            {downloading ? "[ DOWNLOADING ... ]" : "[ DOWNLOAD ]"}
-          </Button>
-        </span>
-      </div>
-    );
-  }
-  return (
-    <div className="loading-line" role="status" data-testid="qw-export-status">
-      EXPORT {status.status ?? "QUEUED"}
-      {status.progress !== null && status.progress !== undefined
-        ? ` · ${status.progress}%`
-        : ""}
-    </div>
-  );
 }
 
 type BaseQuery =
@@ -287,18 +104,18 @@ export function QueryWriterPage({
   const limits = schema?.limits ?? FALLBACK_LIMITS;
   const configured = schema?.configured ?? false;
 
-  const [mode, setMode] = useState<QueryMode>("BUILDER");
+  // A query sent here by the record inspector's Open in Query Writer.
+  const [handedOver] = useState(readHandedOverQuery);
+  useEffect(clearHandedOverQuery, []);
+
+  const [mode, setMode] = useState<QueryMode>(handedOver ? "RAW" : "BUILDER");
   const [builder, setBuilder] = useState<BuilderState>(emptyBuilderState(""));
-  const [rawSql, setRawSql] = useState("");
-  const [rawParams, setRawParams] = useState<Record<string, string>>({});
+  const [rawSql, setRawSql] = useState(handedOver?.sql ?? "");
+  const [rawParams, setRawParams] = useState<Record<string, string>>(
+    handedOver?.params ?? {},
+  );
   const [rowLimit, setRowLimit] = useState("");
   const [loadedSaved, setLoadedSaved] = useState<SavedQueryOut | null>(null);
-  const [lastRun, setLastRun] = useState<{
-    payload: QueryRunCreate;
-    result: QueryRunOut;
-  } | null>(null);
-  const [runError, setRunError] = useState<string | null>(null);
-
   const [saveOpen, setSaveOpen] = useState(false);
   const [saveName, setSaveName] = useState("");
   const [saveDescription, setSaveDescription] = useState("");
@@ -309,19 +126,16 @@ export function QueryWriterPage({
   const [historyDetail, setHistoryDetail] = useState<QueryRunHistoryOut | null>(
     null,
   );
-  const [exportId, setExportId] = useState<string | null>(null);
-  const [exportError, setExportError] = useState<string | null>(null);
-
   const effectiveBuilder: BuilderState = builder.view
     ? builder
     : emptyBuilderState(views[0]?.name ?? "");
-  const placeholders = extractPlaceholders(rawSql);
+  const queryRun = useQueryRun({
+    onExportQueued: () => showToast("EXPORT QUEUED IN THE BACKGROUND."),
+  });
+  const { lastRun, setRunError } = queryRun;
 
   const invalidateSaved = () => {
     void queryClient.invalidateQueries({ queryKey: queryWriterKeys.saved() });
-  };
-  const invalidateRuns = () => {
-    void queryClient.invalidateQueries({ queryKey: queryWriterKeys.runs() });
   };
 
   const buildBaseQuery = (): BaseQuery | string => {
@@ -341,34 +155,6 @@ export function QueryWriterPage({
     };
   };
 
-  const parseLimit = (): number | null | string => {
-    if (!rowLimit.trim()) {
-      return null;
-    }
-    const value = Number(rowLimit);
-    if (!Number.isInteger(value) || value < 1) {
-      return "ROW LIMIT MUST BE A WHOLE NUMBER OF AT LEAST 1.";
-    }
-    if (value > limits.max_limit) {
-      return `ROW LIMIT MUST NOT EXCEED ${limits.max_limit}.`;
-    }
-    return value;
-  };
-
-  const runMutation = useMutation({
-    mutationFn: (payload: QueryRunCreate) => runQuery(payload),
-    onSuccess: (result, payload) => {
-      setRunError(null);
-      setLastRun({ payload, result });
-      invalidateRuns();
-    },
-    onError: (error) => {
-      setRunError(queryErrorMessage(error, "THE QUERY COULD NOT BE RUN."));
-      setLastRun(null);
-      invalidateRuns();
-    },
-  });
-
   const handleRun = () => {
     if (!canRun) {
       return;
@@ -382,63 +168,25 @@ export function QueryWriterPage({
       setRunError(base);
       return;
     }
-    const limit = parseLimit();
+    const limit = parseRowLimit(rowLimit, limits.max_limit);
     if (typeof limit === "string") {
       setRunError(limit);
       return;
     }
-    let payload: QueryRunCreate;
-    if (base.mode === "RAW") {
-      const params: Record<string, unknown> = {};
-      for (const name of placeholders) {
-        const value = rawParams[name] ?? "";
-        if (value.trim() === "") {
-          setRunError(`PROVIDE A VALUE FOR :${name}.`);
-          return;
-        }
-        params[name] = value;
-      }
-      payload = {
-        mode: "RAW",
-        sql: base.sql,
-        params,
-        limit,
-        saved_query_id: loadedSaved?.mode === "RAW" ? loadedSaved.id : null,
-      };
-    } else {
-      payload = {
-        mode: "BUILDER",
-        definition: toBuilderDefinition(effectiveBuilder, limit),
-        saved_query_id: loadedSaved?.mode === "BUILDER" ? loadedSaved.id : null,
-      };
-    }
-    setRunError(null);
-    runMutation.mutate(payload);
-  };
-
-  const exportMutation = useMutation({
-    mutationFn: (input: QueryExportCreate) => createQueryExport(input),
-    onSuccess: (created) => {
-      setExportError(null);
-      setExportId(created.export_id);
-      showToast("EXPORT QUEUED IN THE BACKGROUND.");
-    },
-    onError: (error) =>
-      setExportError(queryErrorMessage(error, "THE EXPORT COULD NOT BE STARTED.")),
-  });
-
-  const handleExport = () => {
-    if (!lastRun || !canRun || !configured) {
+    const savedQueryId = loadedSaved?.mode === base.mode ? loadedSaved.id : null;
+    const payload: QueryRunCreate | string =
+      base.mode === "RAW"
+        ? rawRunPayload(base.sql, rawParams, limit, savedQueryId)
+        : {
+            mode: "BUILDER",
+            definition: toBuilderDefinition(effectiveBuilder, limit),
+            saved_query_id: savedQueryId,
+          };
+    if (typeof payload === "string") {
+      setRunError(payload);
       return;
     }
-    const payload = lastRun.payload;
-    const input: QueryExportCreate =
-      payload.mode === "RAW"
-        ? { mode: "RAW", sql: payload.sql ?? "", params: payload.params ?? {} }
-        : { mode: "BUILDER", definition: payload.definition ?? null };
-    setExportId(null);
-    setExportError(null);
-    exportMutation.mutate(input);
+    queryRun.run(payload);
   };
 
   const saveMutation = useMutation({
@@ -699,11 +447,11 @@ export function QueryWriterPage({
                 variant="primary"
                 data-testid="qw-run-button"
                 disabled={
-                  runMutation.isPending || schemaQuery.isLoading || !configured
+                  queryRun.running || schemaQuery.isLoading || !configured
                 }
                 onClick={handleRun}
               >
-                {runMutation.isPending ? "[ RUNNING ... ]" : "[ RUN ]"}
+                {queryRun.running ? "[ RUNNING ... ]" : "[ RUN ]"}
               </Button>
             ) : null}
           </>
@@ -792,33 +540,11 @@ export function QueryWriterPage({
                     onChange={setRawSql}
                     ariaLabel="Raw SQL query"
                   />
-                  {placeholders.length > 0 ? (
-                    <div
-                      className="form-grid qw-params"
-                      data-testid="qw-params-panel"
-                    >
-                      {placeholders.map((name) => (
-                        <Field
-                          key={name}
-                          label={`:${name}`}
-                          htmlFor={`qw-param-${name}`}
-                          hint="BOUND PARAMETER VALUE"
-                        >
-                          <Input
-                            id={`qw-param-${name}`}
-                            data-testid={`qw-param-${name}`}
-                            value={rawParams[name] ?? ""}
-                            onChange={(event) =>
-                              setRawParams((previous) => ({
-                                ...previous,
-                                [name]: event.target.value,
-                              }))
-                            }
-                          />
-                        </Field>
-                      ))}
-                    </div>
-                  ) : null}
+                  <QueryParameters
+                    sql={rawSql}
+                    values={rawParams}
+                    onChange={setRawParams}
+                  />
                 </>
               )}
               <div className="form-grid qw-limit-row">
@@ -854,10 +580,10 @@ export function QueryWriterPage({
                   <Button
                     size="sm"
                     data-testid="qw-export-button"
-                    disabled={!configured || exportMutation.isPending}
-                    onClick={handleExport}
+                    disabled={!configured || queryRun.exporting}
+                    onClick={queryRun.exportLast}
                   >
-                    {exportMutation.isPending
+                    {queryRun.exporting
                       ? "[ EXPORTING ... ]"
                       : "[ EXPORT CSV ]"}
                   </Button>
@@ -865,53 +591,7 @@ export function QueryWriterPage({
               }
             />
             <PanelBody>
-              {exportError ? (
-                <div
-                  className="error-state"
-                  role="alert"
-                  data-testid="qw-export-error"
-                >
-                  [!] {exportError}
-                </div>
-              ) : null}
-              {exportId ? <QueryExportStatus exportId={exportId} /> : null}
-              {runError ? (
-                <div
-                  className="error-state"
-                  role="alert"
-                  data-testid="qw-run-error"
-                >
-                  [!] {runError}
-                </div>
-              ) : null}
-              {lastRun ? (
-                <>
-                  {lastRun.result.truncated ? (
-                    <div
-                      className="bulk-bar qw-truncated"
-                      role="status"
-                      data-testid="qw-truncation-notice"
-                    >
-                      <span className="bulk-count">
-                        [!] TRUNCATED — ONLY THE FIRST{" "}
-                        {lastRun.result.row_count} ROWS ARE SHOWN (ROW CAP HIT)
-                      </span>
-                      <span>
-                        NARROW THE QUERY OR EXPORT CSV FOR THE FULL RESULT.
-                      </span>
-                    </div>
-                  ) : null}
-                  <ResultsGrid
-                    key={lastRun.result.run_id}
-                    result={lastRun.result}
-                  />
-                </>
-              ) : (
-                <div className="empty-state" data-testid="qw-no-results">
-                  <strong>NO RESULTS YET</strong>
-                  BUILD OR WRITE A QUERY, THEN RUN IT.
-                </div>
-              )}
+              <QueryResults queryRun={queryRun} />
             </PanelBody>
           </Panel>
         </div>

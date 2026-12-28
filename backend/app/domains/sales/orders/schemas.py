@@ -75,6 +75,7 @@ class SalesOrderCreateRequest(_DeliveryFields):
     required_date: date | None = None
     payment_term_id: uuid.UUID | None = None
     price_list_id: uuid.UUID | None = None
+    fulfilment_method_id: uuid.UUID | None = None
     reference: str | None = Field(default=None, max_length=100)
     lines: list[SalesOrderLineRequest] = Field(default_factory=list)
     charges: list[SalesOrderChargeRequest] = Field(default_factory=list)
@@ -97,6 +98,8 @@ class SalesOrderUpdateRequest(_DeliveryFields):
     required_date: date | None = None
     payment_term_id: uuid.UUID | None = None
     price_list_id: uuid.UUID | None = None
+    # Omitted keeps the order's method; null is refused (FFM-13).
+    fulfilment_method_id: uuid.UUID | None = None
     reference: str | None = Field(default=None, max_length=100)
     lines: list[SalesOrderLineRequest] | None = None
     charges: list[SalesOrderChargeRequest] | None = None
@@ -238,6 +241,16 @@ class SalesOrderOut(BaseModel):
     warehouse_id: uuid.UUID | None
     warehouse_code: str | None
     warehouse_name: str | None
+    # Feature 47: required method reference and the settings frozen at entry.
+    fulfilment_method_id: uuid.UUID
+    fulfilment_method_code: str
+    fulfilment_method_name: str
+    fulfilment_allocation_mode: str
+    fulfilment_ship_complete: bool
+    fulfilment_non_stock_invoicing: str
+    fulfilment_invoice_timing: str
+    fulfilment_despatch_method_id: uuid.UUID | None = None
+    fulfilment_default_warehouse_id: uuid.UUID | None = None
     order_date: date
     required_date: date | None
     due_date: date | None

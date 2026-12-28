@@ -2,7 +2,7 @@ import { STATUS_LABELS as PURCHASE_ORDER_STATUSES } from "@/features/purchasing/
 import { STATUS_LABELS as SALES_ORDER_STATUSES } from "@/features/sales/constants";
 import { sentenceCase } from "@/lib/wording";
 
-import type { InspectorColumn, InspectorValue } from "./api";
+import type { InspectorColumn, InspectorRecord, InspectorValue } from "./api";
 
 /** Tables that store the status as a number. The same number can mean different things. */
 const STATUS_NUMBERS: Record<string, Record<number, string>> = {
@@ -15,7 +15,7 @@ const STATUS_NUMBERS: Record<string, Record<number, string>> = {
  * Show a stored value as text, or null when the field is empty. Amounts keep
  * every stored digit, because the point is to see what is really held.
  */
-export function valueText(
+function valueText(
   { kind }: InspectorColumn,
   { value }: InspectorValue,
   table?: string,
@@ -37,6 +37,24 @@ export function valueText(
 }
 
 /** The code and name of a linked record, such as "NET30 · Net 30 days". */
-export function linkText({ link }: InspectorValue): string | null {
+function linkText({ link }: InspectorValue): string | null {
   return link ? [link.code, link.name].filter(Boolean).join(" · ") || null : null;
+}
+
+/** The record's own code and name, whatever its type calls them. */
+export function recordHeading(record: InspectorRecord): { code: string; name: string } {
+  const read = (...keys: string[]) => {
+    const field = record.fields.find((item) => keys.includes(item.key));
+    return String(field?.content?.value ?? "");
+  };
+  return { code: read("code", "sku"), name: read("name", "description") };
+}
+
+/** The text the panel shows for a value, or null when the field is empty. */
+export function shownText(
+  column: InspectorColumn,
+  value: InspectorValue,
+  table?: string,
+): string | null {
+  return linkText(value) ?? valueText(column, value, table);
 }
