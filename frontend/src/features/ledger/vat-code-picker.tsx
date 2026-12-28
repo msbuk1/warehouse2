@@ -6,6 +6,7 @@ import {
   type EntityPickerColumn,
 } from "@/components/ui/entity-picker";
 import { LookupField } from "@/components/ui/lookup-field";
+import { sentenceCase } from "@/lib/wording";
 import type { VatCodeOut } from "./api";
 import { vatCodesQueryOptions } from "./queries";
 
@@ -28,7 +29,7 @@ const vatCodePickerColumns: EntityPickerColumn<VatCodeOut>[] = [
   {
     key: "appliesTo",
     header: "Applies to",
-    render: (row) => row.applies_to ?? "Both",
+    render: (row) => sentenceCase(row.applies_to) ?? "Both",
   },
   {
     key: "status",

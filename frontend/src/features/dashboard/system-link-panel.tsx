@@ -6,6 +6,7 @@ import { Panel, PanelBody, PanelFoot, PanelHead } from "@/components/ui/panel";
 import { StatusPill } from "@/components/ui/status-pill";
 import { ApiError } from "@/lib/api/client";
 import { healthQueryOptions } from "@/lib/api/queries";
+import { sentenceCase } from "@/lib/wording";
 
 export function SystemLinkPanel() {
   const [enabled, setEnabled] = useState(false);
@@ -16,7 +17,7 @@ export function SystemLinkPanel() {
   return (
     <Panel aria-labelledby="system-link-title">
       <PanelHead
-        title="SYSTEM LINK"
+        title="System link"
         id="system-link-title"
         meta="GET /api/v1/health"
         actions={
@@ -27,12 +28,12 @@ export function SystemLinkPanel() {
             done={query.isSuccess}
           >
             {notChecked
-              ? "NOT CHECKED"
+              ? "Not checked"
               : query.isError
-                ? "API ERROR"
+                ? "API error"
                 : query.isSuccess
                   ? "API OK"
-                  : "CHECKING"}
+                  : "Checking"}
           </StatusPill>
         }
       />
@@ -40,53 +41,53 @@ export function SystemLinkPanel() {
         {notChecked ? (
           <div className="system-link">
             <div className="empty-state">
-              <strong>NO CALL MADE</strong>
-              CHECK THE API TO EXERCISE THE GENERATED CLIENT.
+              <strong>No call made</strong>
+              Check the API to exercise the generated client.
             </div>
-            <Button onClick={() => setEnabled(true)}>[ CHECK API ]</Button>
+            <Button onClick={() => setEnabled(true)}>Check API</Button>
           </div>
         ) : query.isPending ? (
           <div className="loading-line" role="status">
-            CHECKING API
+            Checking API
           </div>
         ) : query.isError ? (
           <div className="system-link">
             <div className="error-state" role="alert">
-              [!] API UNREACHABLE
+              API unreachable
               <br />
               {query.error instanceof ApiError
-                ? `${query.error.status} ${query.error.code.toUpperCase()} · ${query.error.message}`
-                : "THE REQUEST FAILED."}
+                ? `${query.error.status} ${query.error.code} · ${query.error.message}`
+                : "The request failed."}
             </div>
-            <Button onClick={() => void query.refetch()}>[ RETRY ]</Button>
+            <Button onClick={() => void query.refetch()}>Retry</Button>
           </div>
         ) : (
           <div className="system-link">
             <dl className="system-facts">
               <div className="system-fact">
-                <dt>STATUS</dt>
-                <dd>{query.data.status.toUpperCase()}</dd>
+                <dt>Status</dt>
+                <dd>{sentenceCase(query.data.status.toUpperCase())}</dd>
               </div>
               <div className="system-fact">
-                <dt>SERVICE</dt>
+                <dt>Service</dt>
                 <dd>{query.data.service}</dd>
               </div>
               <div className="system-fact">
-                <dt>VERSION</dt>
+                <dt>Version</dt>
                 <dd>{query.data.version}</dd>
               </div>
               <div className="system-fact">
-                <dt>ENVIRONMENT</dt>
-                <dd>{query.data.environment.toUpperCase()}</dd>
+                <dt>Environment</dt>
+                <dd>{sentenceCase(query.data.environment.toUpperCase())}</dd>
               </div>
             </dl>
-            <Button onClick={() => void query.refetch()}>[ CHECK AGAIN ]</Button>
+            <Button onClick={() => void query.refetch()}>Check again</Button>
           </div>
         )}
       </PanelBody>
       <PanelFoot>
-        <span>GENERATED FROM /openapi.json</span>
-        <span>CREDENTIALS INCLUDE</span>
+        <span>Generated from /openapi.json</span>
+        <span>Credentials include</span>
       </PanelFoot>
     </Panel>
   );

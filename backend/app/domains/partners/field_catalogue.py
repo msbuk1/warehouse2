@@ -50,6 +50,20 @@ _VAT_CODE = FieldSpec(
     FieldKind.ID,
     link=RecordLink("vat_code", "vat_code", view_permission="accounting:vat:view"),
 )
+# Feature 47: the customer's default fulfilment method. Restricted rather
+# than Open so the generated reporting_customers view stays as it was.
+_FULFILMENT_METHOD = FieldSpec(
+    "fulfilment_method_id",
+    "Fulfilment method",
+    FieldKind.ID,
+    Sensitivity.RESTRICTED,
+    "sales:fulfilment-method:view",
+    RecordLink(
+        "fulfilment_method",
+        "fulfilment_method",
+        view_permission="sales:fulfilment-method:view",
+    ),
+)
 # One of our own bank accounts, not the partner's. Only its name is linked, and
 # it needs the permission that already guards the company bank accounts.
 _DEFAULT_BANK_ACCOUNT = FieldSpec(
@@ -225,6 +239,7 @@ CUSTOMER_RECORD = RecordTypeSpec(
             ),
         ),
         _PAYMENT_TERM,
+        _FULFILMENT_METHOD,
         FieldSpec("credit_limit", "Credit limit", FieldKind.MONEY),
         FieldSpec("credit_hold", "On credit hold", FieldKind.BOOLEAN),
         FieldSpec("credit_warn_only", "Warn only over credit limit", FieldKind.BOOLEAN),

@@ -26,9 +26,9 @@ function SettingsRoute() {
   return (
     <>
       <PageHeader
-        title="SETTINGS"
-        subtitle="COMPANY ACCOUNTING SETTINGS"
-        breadcrumbs={[{ label: "SYSTEM" }, { label: "SETTINGS" }]}
+        title="Settings"
+        subtitle="Company accounting settings"
+        breadcrumbs={[{ label: "System" }, { label: "Settings" }]}
       />
       <AccountingSettingsForm
         canEditSettings={auth.hasPermission(

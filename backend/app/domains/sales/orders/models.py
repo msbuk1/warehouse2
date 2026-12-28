@@ -61,6 +61,12 @@ from app.domains.finance.dimensions.models import DimensionedLineMixin
 from app.domains.platform.models import DocumentMixin, document_table_args
 from app.domains.platform.money import ZERO, Money
 from app.domains.platform.quantity import Measurement, Quantity
+from app.domains.sales.fulfilment_methods.models import (
+    ALLOCATION_MODES,
+    INVOICE_TIMINGS,
+    NON_STOCK_INVOICING_MODES,
+    STANDARD_FULFILMENT_METHOD_ID,
+)
 from app.models.base import Base, TimestampMixin
 
 SALES_ORDER_STATUSES = (10, 20, 30, 40, 50, 60, 70, 90, 99)
@@ -76,6 +82,9 @@ LINE_FULFILMENT_STATUSES = (
     "invoiced",
 )
 _fulfilment_sql = ", ".join(f"'{value}'" for value in LINE_FULFILMENT_STATUSES)
+_alloc_sql = ", ".join(f"'{value}'" for value in ALLOCATION_MODES)
+_invoicing_sql = ", ".join(f"'{value}'" for value in NON_STOCK_INVOICING_MODES)
+_timing_sql = ", ".join(f"'{value}'" for value in INVOICE_TIMINGS)
 
 STATUS_LABELS: dict[int, str] = {
     10: "Planned",
@@ -149,6 +158,44 @@ class SalesOrder(Base, DocumentMixin, TimestampMixin):
     # Warehouse snapshot, refreshed only when the warehouse changes.
     warehouse_code: Mapped[str | None] = mapped_column(String(30), nullable=True)
     warehouse_name: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    # Feature 47 (FFM-01, FFM-13): required fulfilment method reference plus
+    # the settings snapshot frozen at entry. Later edits to the method never
+    # re-route an order already entered.
+    fulfilment_method_id: Mapped[uuid.UUID] = mapped_column(
+        PgUUID(as_uuid=True),
+        ForeignKey("fulfilment_method.id", ondelete="RESTRICT"),
+        nullable=False,
+        default=STANDARD_FULFILMENT_METHOD_ID,
+        server_default=text(f"'{STANDARD_FULFILMENT_METHOD_ID}'::uuid"),
+    )
+    fulfilment_method_code: Mapped[str] = mapped_column(
+        String(30), nullable=False, default="STANDARD", server_default=text("'STANDARD'")
+    )
+    fulfilment_method_name: Mapped[str] = mapped_column(
+        String(200), nullable=False, default="Standard", server_default=text("'Standard'")
+    )
+    fulfilment_allocation_mode: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="AUTOMATIC", server_default=text("'AUTOMATIC'")
+    )
+    fulfilment_ship_complete: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    fulfilment_non_stock_invoicing: Mapped[str] = mapped_column(
+        String(30), nullable=False, default="WITH_GOODS", server_default=text("'WITH_GOODS'")
+    )
+    fulfilment_invoice_timing: Mapped[str] = mapped_column(
+        String(30), nullable=False, default="ON_DESPATCH", server_default=text("'ON_DESPATCH'")
+    )
+    fulfilment_despatch_method_id: Mapped[uuid.UUID | None] = mapped_column(
+        PgUUID(as_uuid=True),
+        ForeignKey("despatch_method.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
+    fulfilment_default_warehouse_id: Mapped[uuid.UUID | None] = mapped_column(
+        PgUUID(as_uuid=True),
+        ForeignKey("warehouse.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
     # Server-recomputed totals: sums of the rounded line/charge amounts.
     line_net_total: Mapped[Decimal] = mapped_column(
         Money, nullable=False, default=ZERO, server_default=text("0")
@@ -239,6 +286,26 @@ class SalesOrder(Base, DocumentMixin, TimestampMixin):
             "warehouse_name IS NULL OR length(btrim(warehouse_name)) BETWEEN 1 AND 100",
             name="warehouse_name_present",
         ),
+        CheckConstraint(
+            "length(btrim(fulfilment_method_code)) BETWEEN 1 AND 30",
+            name="fulfilment_method_code_present",
+        ),
+        CheckConstraint(
+            "length(btrim(fulfilment_method_name)) BETWEEN 1 AND 200",
+            name="fulfilment_method_name_present",
+        ),
+        CheckConstraint(
+            f"fulfilment_allocation_mode IN ({_alloc_sql})",
+            name="fulfilment_allocation_mode_allowed",
+        ),
+        CheckConstraint(
+            f"fulfilment_non_stock_invoicing IN ({_invoicing_sql})",
+            name="fulfilment_non_stock_invoicing_allowed",
+        ),
+        CheckConstraint(
+            f"fulfilment_invoice_timing IN ({_timing_sql})",
+            name="fulfilment_invoice_timing_allowed",
+        ),
         CheckConstraint("line_net_total >= 0", name="line_net_total_non_negative"),
         CheckConstraint("line_vat_total >= 0", name="line_vat_total_non_negative"),
         CheckConstraint("charge_net_total >= 0", name="charge_net_total_non_negative"),
@@ -274,6 +341,12 @@ class SalesOrder(Base, DocumentMixin, TimestampMixin):
         Index("ix_sales_order_customer_id", "customer_id"),
         Index("ix_sales_order_delivery_address_id", "delivery_address_id"),
         Index("ix_sales_order_warehouse_id", "warehouse_id"),
+        Index("ix_sales_order_fulfilment_method_id", "fulfilment_method_id"),
+        Index("ix_sales_order_fulfilment_despatch_method_id", "fulfilment_despatch_method_id"),
+        Index(
+            "ix_sales_order_fulfilment_default_warehouse_id",
+            "fulfilment_default_warehouse_id",
+        ),
         Index("ix_sales_order_status", "status"),
         Index("ix_sales_order_order_date", "order_date"),
         Index("ix_sales_order_required_date", "required_date"),

@@ -255,7 +255,7 @@ export function CustomerCreditListPage({ canApply }: CustomerCreditListPageProps
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="Customer cash balances"
+              unit="customer cash balances"
             />
           </PanelFoot>
         ) : null}

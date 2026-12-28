@@ -69,7 +69,7 @@ const accountPickerColumns: EntityPickerColumn<AccountOut>[] = [
     render: (row) => <span className="sku">{row.code}</span>,
   },
   { key: "name", header: "Name", render: (row) => row.name },
-  { key: "type", header: "Type", render: (row) => row.account_type },
+  { key: "type", header: "Type", render: (row) => sentenceCase(row.account_type) },
   {
     key: "control",
     header: "Control",
@@ -334,7 +334,7 @@ export function PostingAccountsPanel(props: PostingAccountsPanelProps) {
           ) : savedRole ? (
             <div className="panel-body">
               <p className="cell-sub" data-testid="posting-accounts-saved">
-                {savedRole} updated for this record.
+                {sentenceCase(savedRole)} updated for this record.
               </p>
             </div>
           ) : null}

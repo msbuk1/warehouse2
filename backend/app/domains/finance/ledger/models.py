@@ -34,6 +34,7 @@ from sqlalchemy.orm import Mapped, mapped_column, object_session, relationship
 from app.domains.finance.dimensions.models import Dimension, DimensionValue, read_dimension_map
 from app.domains.platform.money import Money
 from app.domains.platform.quantity import Quantity
+from app.domains.sales.fulfilment_methods.models import STANDARD_FULFILMENT_METHOD_ID
 from app.models.base import Base, MasterDataMixin, TimestampMixin, master_data_table_args
 
 if TYPE_CHECKING:
@@ -315,6 +316,19 @@ class CompanyAccountingSetting(Base, TimestampMixin):
     payment_run_sun: Mapped[str | None] = mapped_column(String(10), nullable=True)
     originating_sort_code: Mapped[str | None] = mapped_column(String(20), nullable=True)
     originating_account_number: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    # Feature 47 (FFM-01): the method new sales orders inherit when the
+    # customer has none assigned. Seeded to Standard.
+    default_fulfilment_method_id: Mapped[uuid.UUID] = mapped_column(
+        PgUUID(as_uuid=True),
+        ForeignKey(
+            "fulfilment_method.id",
+            ondelete="RESTRICT",
+            name="fk_cas_default_fulfilment_method_id_fulfilment_method",
+        ),
+        nullable=False,
+        default=STANDARD_FULFILMENT_METHOD_ID,
+        server_default=text(f"'{STANDARD_FULFILMENT_METHOD_ID}'::uuid"),
+    )
     version: Mapped[int] = mapped_column(
         Integer, nullable=False, default=1, server_default=text("1")
     )
@@ -361,6 +375,7 @@ class CompanyAccountingSetting(Base, TimestampMixin):
         Index("ix_cas_grni_account_id", "grni_account_id"),
         Index("ix_cas_vat_clearing_account_id", "vat_clearing_account_id"),
         Index("ix_cas_year_end_clearing_account_id", "year_end_clearing_account_id"),
+        Index("ix_cas_default_fulfilment_method_id", "default_fulfilment_method_id"),
     )
 
 

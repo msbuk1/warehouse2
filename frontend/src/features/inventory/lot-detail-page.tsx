@@ -40,6 +40,7 @@ import {
   lotTraceQueryOptions,
   updateLotStatusAndInvalidate,
 } from "./queries";
+import { plainCase, sentenceCase } from "@/lib/wording";
 
 export interface LotDetailPageProps {
   lotId: string;
@@ -94,13 +95,13 @@ export function LotDetailPage({ lotId, canEdit }: LotDetailPageProps) {
 
   const productLabel = (productId: string): string => {
     const product = productById.get(productId);
-    return product ? `${product.sku} · ${product.description}` : "UNKNOWN PRODUCT";
+    return product ? `${product.sku} · ${product.description}` : "Unknown product";
   };
 
   const changeStatus = useMutation({
     mutationFn: async () => {
       if (!statusInput) {
-        throw new Error("SELECT A STATUS FIRST.");
+        throw new Error("Select a status first.");
       }
       return updateLotStatusAndInvalidate(
         queryClient,
@@ -110,14 +111,14 @@ export function LotDetailPage({ lotId, canEdit }: LotDetailPageProps) {
       );
     },
     onSuccess: () => {
-      showToast("LOT STATUS UPDATED.");
+      showToast("Lot status updated.");
       setConfirmOpen(false);
       setStatusInput("");
       setStatusError(null);
     },
     onError: (error) => {
       setStatusError(
-        apiErrorMessage(error, "THE LOT STATUS COULD NOT BE UPDATED."),
+        apiErrorMessage(error, "The lot status could not be updated."),
       );
     },
   });
@@ -125,7 +126,7 @@ export function LotDetailPage({ lotId, canEdit }: LotDetailPageProps) {
   const balanceColumns: DataTableColumn<LotBalanceRecord>[] = [
     {
       key: "warehouse",
-      header: "WAREHOUSE",
+      header: "Warehouse",
       render: (row) =>
         row.warehouse_id
           ? (warehouseById.get(row.warehouse_id) ?? row.warehouse_code ?? "—")
@@ -133,7 +134,7 @@ export function LotDetailPage({ lotId, canEdit }: LotDetailPageProps) {
     },
     {
       key: "location",
-      header: "LOCATION",
+      header: "Location",
       render: (row) => {
         const location = locationById.get(row.location_id);
         return location
@@ -143,7 +144,7 @@ export function LotDetailPage({ lotId, canEdit }: LotDetailPageProps) {
     },
     {
       key: "qty",
-      header: "QUANTITY",
+      header: "Quantity",
       numeric: true,
       render: (row) => formatQuantity(row.qty),
     },
@@ -152,7 +153,7 @@ export function LotDetailPage({ lotId, canEdit }: LotDetailPageProps) {
   const documentColumns: DataTableColumn<TraceDocumentRecord>[] = [
     {
       key: "number",
-      header: "DOCUMENT",
+      header: "Document",
       render: (row) => (
         <Link
           className="row-link"
@@ -165,22 +166,22 @@ export function LotDetailPage({ lotId, canEdit }: LotDetailPageProps) {
     },
     {
       key: "type",
-      header: "TYPE",
-      render: (row) => row.document_type,
+      header: "Type",
+      render: (row) => sentenceCase(row.document_type),
     },
     {
       key: "status",
-      header: "STATUS",
-      render: (row) => row.status,
+      header: "Status",
+      render: (row) => sentenceCase(row.status),
     },
     {
       key: "source",
-      header: "SOURCE",
-      render: (row) => row.source_type ?? "—",
+      header: "Source",
+      render: (row) => sentenceCase(row.source_type) ?? "—",
     },
     {
       key: "created",
-      header: "CREATED",
+      header: "Created",
       render: (row) => formatTimestamp(row.created_at),
     },
   ];
@@ -188,34 +189,34 @@ export function LotDetailPage({ lotId, canEdit }: LotDetailPageProps) {
   const movementColumns: DataTableColumn<TraceMovementRecord>[] = [
     {
       key: "created",
-      header: "TIMESTAMP",
+      header: "Timestamp",
       render: (row) => formatTimestamp(row.created_at),
     },
     {
       key: "type",
-      header: "TYPE",
-      render: (row) => row.movement_type,
+      header: "Type",
+      render: (row) => sentenceCase(row.movement_type),
     },
     {
       key: "document",
-      header: "DOCUMENT",
+      header: "Document",
       render: (row) => row.document_number ?? "—",
     },
     {
       key: "location",
-      header: "LOCATION",
+      header: "Location",
       render: (row) => row.location_code ?? "—",
     },
     {
       key: "delta",
-      header: "DELTA",
+      header: "Delta",
       numeric: true,
       render: (row) => formatSignedQuantity(row.quantity_delta),
     },
     {
       key: "source",
-      header: "SOURCE",
-      render: (row) => row.source_type ?? "—",
+      header: "Source",
+      render: (row) => sentenceCase(row.source_type) ?? "—",
     },
   ];
 
@@ -223,17 +224,17 @@ export function LotDetailPage({ lotId, canEdit }: LotDetailPageProps) {
     return (
       <>
         <PageHeader
-          title="LOT"
-          subtitle="LOADING LOT"
+          title="Lot"
+          subtitle="Loading lot"
           breadcrumbs={[
-            { label: "INVENTORY" },
-            { label: "LOTS", to: "/inventory/lots" },
-            { label: "LOT" },
+            { label: "Inventory" },
+            { label: "Lots", to: "/inventory/lots" },
+            { label: "Lot" },
           ]}
         />
         <div className="empty-state">
-          <strong>LOADING LOT</strong>
-          READING THE LOT AND ITS LOCATION BALANCES.
+          <strong>Loading lot</strong>
+          Reading the lot and its location balances.
         </div>
       </>
     );
@@ -243,29 +244,29 @@ export function LotDetailPage({ lotId, canEdit }: LotDetailPageProps) {
     return (
       <>
         <PageHeader
-          title="LOT"
-          subtitle="THE LOT COULD NOT BE LOADED"
+          title="Lot"
+          subtitle="The lot could not be loaded"
           breadcrumbs={[
-            { label: "INVENTORY" },
-            { label: "LOTS", to: "/inventory/lots" },
-            { label: "LOT" },
+            { label: "Inventory" },
+            { label: "Lots", to: "/inventory/lots" },
+            { label: "Lot" },
           ]}
         />
         <Panel aria-labelledby="lot-load-error">
-          <PanelHead title="LOT" id="lot-load-error" meta="[!]" />
+          <PanelHead title="Lot" id="lot-load-error" meta="" />
           <PanelBody>
             <div className="error-state" role="alert">
-              [!] {apiErrorMessage(query.error, "THE LOT COULD NOT BE LOADED.")}
+              {apiErrorMessage(query.error, "The lot could not be loaded.")}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>[ RETRY ]</Button>
+              <Button onClick={() => void query.refetch()}>Retry</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  [ SIGN IN ]
+                  Sign in
                 </Link>
               ) : null}
               <Link className="btn" to="/inventory/lots">
-                [ BACK TO LOTS ]
+                Back to lots
               </Link>
             </div>
           </PanelBody>
@@ -281,30 +282,30 @@ export function LotDetailPage({ lotId, canEdit }: LotDetailPageProps) {
   const expiryMarker = !lot.expiry_date
     ? null
     : isExpiredLot(lot)
-      ? "EXPIRED"
+      ? "Expired"
       : isExpiringSoon(lot)
-        ? "EXPIRING SOON"
+        ? "Expiring soon"
         : null;
 
   const metaCells: { label: string; value: string }[] = [
-    { label: "PRODUCT", value: productLabel(lot.product_id) },
-    { label: isSerial ? "SERIAL" : "LOT NUMBER", value: displayNumber },
+    { label: "Product", value: productLabel(lot.product_id) },
+    { label: isSerial ? "Serial" : "Lot number", value: displayNumber },
     {
-      label: "EXPIRY",
+      label: "Expiry",
       value: lot.expiry_date
         ? `${formatDate(lot.expiry_date)}${expiryMarker ? ` · ${expiryMarker}` : ""}`
         : "—",
     },
     {
-      label: "SUPPLIER",
+      label: "Supplier",
       value: lot.supplier_id
-        ? (supplierById.get(lot.supplier_id) ?? "UNKNOWN SUPPLIER")
+        ? (supplierById.get(lot.supplier_id) ?? "Unknown supplier")
         : "—",
     },
-    { label: "RECEIVED", value: formatDate(lot.received_date) },
-    { label: "STATUS", value: lotStatusLabel(lot.status) },
-    { label: "TOTAL QTY", value: formatQuantity(totalQty) },
-    { label: "UPDATED", value: formatTimestamp(lot.updated_at) },
+    { label: "Received", value: formatDate(lot.received_date) },
+    { label: "Status", value: lotStatusLabel(lot.status) },
+    { label: "Total qty", value: formatQuantity(totalQty) },
+    { label: "Updated", value: formatTimestamp(lot.updated_at) },
   ];
 
   return (
@@ -312,10 +313,10 @@ export function LotDetailPage({ lotId, canEdit }: LotDetailPageProps) {
       <PageHeader
         documentRail
         title={displayNumber}
-        subtitle={`${isSerial ? "SERIAL" : "LOT"} · ${productLabel(lot.product_id)}`}
+        subtitle={`${isSerial ? "Serial" : "Lot"} · ${productLabel(lot.product_id)}`}
         breadcrumbs={[
-          { label: "INVENTORY" },
-          { label: "LOTS", to: "/inventory/lots" },
+          { label: "Inventory" },
+          { label: "Lots", to: "/inventory/lots" },
           { label: displayNumber },
         ]}
         actions={
@@ -330,7 +331,7 @@ export function LotDetailPage({ lotId, canEdit }: LotDetailPageProps) {
         <div className="stack">
           <Panel aria-labelledby="lot-facts-title">
             <PanelHead
-              title={isSerial ? "SERIAL" : "LOT"}
+              title={isSerial ? "Serial" : "Lot"}
               id="lot-facts-title"
               meta={lotStatusLabel(lot.status)}
             />
@@ -346,49 +347,48 @@ export function LotDetailPage({ lotId, canEdit }: LotDetailPageProps) {
 
           <Panel aria-labelledby="lot-balances-title">
             <PanelHead
-              title="BALANCES BY LOCATION"
+              title="Balances by location"
               id="lot-balances-title"
-              meta={`${balances.length} LOCATIONS`}
+              meta={`${balances.length} locations`}
             />
             <DataTable
               columns={balanceColumns}
               rows={balances}
               getRowKey={(row) => row.id}
               caption="Quantity of this lot at each warehouse location."
-              emptyTitle="NO BALANCE"
-              emptyMessage="THIS LOT HAS NO QUANTITY AT ANY LOCATION."
+              emptyTitle="No balance"
+              emptyMessage="This lot has no quantity at any location."
             />
           </Panel>
 
           <Panel aria-labelledby="lot-trace-title">
             <PanelHead
-              title="TRACEABILITY"
+              title="Traceability"
               id="lot-trace-title"
-              meta="RECEIPT TO CURRENT LOCATION"
+              meta="Receipt to current location"
             />
             <PanelBody>
               <p className="cell-sub" id="lot-trace">
-                ORIGIN DOCUMENTS FIRST · MOVEMENTS IN POSTING ORDER. OUT AND
-                MOVE MOVEMENTS CARRY THEIR SOURCE (FOR EXAMPLE A SHIPMENT).
+                Origin documents first · Movements in posting order. Out and
+                move movements carry their source (for example a shipment).
               </p>
             </PanelBody>
             {traceQuery.isPending ? (
               <div className="empty-state">
-                <strong>LOADING TRACE</strong>
-                READING THE DOCUMENTS AND MOVEMENTS FOR THIS LOT.
+                <strong>Loading trace</strong>
+                Reading the documents and movements for this lot.
               </div>
             ) : traceQuery.isError ? (
               <PanelBody>
                 <div className="error-state" role="alert">
-                  [!]{" "}
                   {apiErrorMessage(
                     traceQuery.error,
-                    "THE TRACE COULD NOT BE LOADED.",
+                    "The trace could not be loaded.",
                   )}
                 </div>
                 <div className="form-actions">
                   <Button onClick={() => void traceQuery.refetch()}>
-                    [ RETRY ]
+                    Retry
                   </Button>
                 </div>
               </PanelBody>
@@ -399,16 +399,16 @@ export function LotDetailPage({ lotId, canEdit }: LotDetailPageProps) {
                   rows={traceQuery.data.documents}
                   getRowKey={(row) => row.id}
                   caption="Stock documents that moved this lot, oldest first. IN documents are the receipt origin."
-                  emptyTitle="NO DOCUMENTS"
-                  emptyMessage="NO STOCK DOCUMENT HAS MOVED THIS LOT YET."
+                  emptyTitle="No documents"
+                  emptyMessage="No stock document has moved this lot yet."
                 />
                 <DataTable
                   columns={movementColumns}
                   rows={traceQuery.data.movements}
                   getRowKey={(row) => row.id}
                   caption="Stock log movements for this lot in posting order, with signed quantity deltas and sources."
-                  emptyTitle="NO MOVEMENTS"
-                  emptyMessage="NO MOVEMENTS RECORDED FOR THIS LOT YET."
+                  emptyTitle="No movements"
+                  emptyMessage="No movements recorded for this lot yet."
                 />
               </>
             )}
@@ -417,7 +417,7 @@ export function LotDetailPage({ lotId, canEdit }: LotDetailPageProps) {
 
         <aside className="rail" aria-label="Lot status">
           <Panel aria-labelledby="lot-status-title">
-            <PanelHead title="STATUS" id="lot-status-title" meta="LOT" />
+            <PanelHead title="Status" id="lot-status-title" meta="Lot" />
             <PanelBody>
               <p className="rail-status">
                 <StatusPill tone={lotStatusTone(lot.status)}>
@@ -426,18 +426,18 @@ export function LotDetailPage({ lotId, canEdit }: LotDetailPageProps) {
               </p>
               <dl>
                 <div className="kv">
-                  <dt>CREATED BY</dt>
+                  <dt>Created by</dt>
                   <dd>{lot.created_by}</dd>
                 </div>
                 <div className="kv">
-                  <dt>UPDATED BY</dt>
+                  <dt>Updated by</dt>
                   <dd>{lot.updated_by}</dd>
                 </div>
               </dl>
               {canEdit ? (
                 <div className="stack">
                   <div className="field">
-                    <label htmlFor="lot-new-status">NEW STATUS</label>
+                    <label htmlFor="lot-new-status">New status</label>
                     <div className="field-control">
                       <Select
                         id="lot-new-status"
@@ -447,7 +447,7 @@ export function LotDetailPage({ lotId, canEdit }: LotDetailPageProps) {
                           setStatusInput(event.target.value as LotStatus)
                         }
                       >
-                        <option value="">SELECT STATUS</option>
+                        <option value="">Select status</option>
                         {LOT_STATUSES.filter(
                           (status) => status.value !== lot.status,
                         ).map((status) => (
@@ -467,12 +467,12 @@ export function LotDetailPage({ lotId, canEdit }: LotDetailPageProps) {
                       setConfirmOpen(true);
                     }}
                   >
-                    [ CHANGE STATUS ]
+                    Change status
                   </Button>
                 </div>
               ) : (
                 <p className="cell-sub" data-testid="lot-status-read-only">
-                  inventory:lot:edit IS REQUIRED TO CHANGE THIS STATUS.
+                  inventory:lot:edit is required to change this status.
                 </p>
               )}
             </PanelBody>
@@ -482,9 +482,9 @@ export function LotDetailPage({ lotId, canEdit }: LotDetailPageProps) {
 
       <ConfirmDialog
         open={confirmOpen}
-        title="CHANGE LOT STATUS"
-        description={`${displayNumber}: ${lotStatusLabel(lot.status)} TO ${statusInput ? lotStatusLabel(statusInput) : "—"}. EXPIRED AND QC-HELD LOTS ARE NOT SELLABLE.`}
-        confirmLabel="[ CHANGE STATUS ]"
+        title="Change lot status"
+        description={`${displayNumber}: ${plainCase(lot.status.replaceAll("_", " "), false)} to ${statusInput ? plainCase(statusInput.replaceAll("_", " "), false) : "—"}. Expired and QC-held lots are not sellable.`}
+        confirmLabel="Change status"
         busy={changeStatus.isPending}
         error={statusError}
         onConfirm={() => changeStatus.mutate()}

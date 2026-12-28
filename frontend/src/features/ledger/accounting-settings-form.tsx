@@ -98,12 +98,12 @@ export function AccountingSettingsForm({
       updateAccountingSettings(input),
     onSuccess: () => {
       invalidateCalendar();
-      showToast("ACCOUNTING SETTINGS SAVED.");
+      showToast("Accounting settings saved.");
       setSettingsError(null);
     },
     onError: (error) => {
       setSettingsError(
-        apiErrorMessage(error, "THE SETTINGS COULD NOT BE SAVED."),
+        apiErrorMessage(error, "The settings could not be saved."),
       );
     },
   });
@@ -113,26 +113,26 @@ export function AccountingSettingsForm({
     const month = wholeNumber(startMonth);
     const days = wholeNumber(apCutoffDays);
     if (month === null || month < 1 || month > 12) {
-      setSettingsError("FISCAL YEAR START MONTH MUST BE BETWEEN 1 AND 12.");
+      setSettingsError("Fiscal year start month must be between 1 and 12.");
       return;
     }
     if (days === null) {
-      setSettingsError("AP CUTOFF DAYS MUST BE ZERO OR MORE.");
+      setSettingsError("AP cutoff days must be zero or more.");
       return;
     }
     if (paymentRunSun.trim().length > 10) {
-      setSettingsError("PAYMENT RUN SUN MUST BE 10 CHARACTERS OR FEWER.");
+      setSettingsError("Payment run SUN must be 10 characters or fewer.");
       return;
     }
     if (originatingSortCode.trim().length > 20) {
       setSettingsError(
-        "ORIGINATING SORT CODE MUST BE 20 CHARACTERS OR FEWER.",
+        "Originating sort code must be 20 characters or fewer.",
       );
       return;
     }
     if (originatingAccountNumber.trim().length > 30) {
       setSettingsError(
-        "ORIGINATING ACCOUNT NUMBER MUST BE 30 CHARACTERS OR FEWER.",
+        "Originating account number must be 30 characters or fewer.",
       );
       return;
     }
@@ -151,34 +151,33 @@ export function AccountingSettingsForm({
 
   return (
     <Panel aria-labelledby="settings-title">
-      <PanelHead title="ACCOUNTING SETTINGS" id="settings-title" meta="COMPANY" />
+      <PanelHead title="Accounting settings" id="settings-title" meta="Company" />
       <PanelBody>
         {settingsQuery.isPending ? (
-          <p className="cell-sub">LOADING SETTINGS ...</p>
+          <p className="cell-sub">Loading settings…</p>
         ) : settingsQuery.isError ? (
           <div className="error-state" role="alert">
-            [!]{" "}
             {apiErrorMessage(
               settingsQuery.error,
-              "THE SETTINGS COULD NOT BE LOADED.",
+              "The settings could not be loaded.",
             )}
             {isUnauthenticated(settingsQuery.error)
-              ? " SIGN IN AND TRY AGAIN."
+              ? " Sign in and try again."
               : ""}
           </div>
         ) : (
           <>
             {settingsError ? (
               <div className="error-state" role="alert">
-                [!] {settingsError}
+                {settingsError}
               </div>
             ) : null}
             <div className="form-grid">
               <Field
-                label="FISCAL YEAR START MONTH"
+                label="Fiscal year start month"
                 htmlFor="settings-start-month"
                 required
-                hint="APPLIES TO NEW FISCAL YEARS"
+                hint="Applies to new fiscal years"
               >
                 <Select
                   id="settings-start-month"
@@ -196,10 +195,10 @@ export function AccountingSettingsForm({
                 </Select>
               </Field>
               <Field
-                label="AP CUTOFF DAYS"
+                label="AP cutoff days"
                 htmlFor="settings-ap-days"
                 required
-                hint="CALENDAR DAYS AFTER PERIOD END · ZERO OR MORE"
+                hint="Calendar days after period end · Zero or more"
               >
                 <Input
                   id="settings-ap-days"
@@ -213,44 +212,44 @@ export function AccountingSettingsForm({
               </Field>
               <AccountLookupField
                 id="settings-grni-account"
-                label="GRNI ACCOUNT"
+                label="GRNI account"
                 value={grniAccountId}
                 role="GRNI"
                 disabled={!canEditSettings}
-                placeholder="NO GRNI ACCOUNT"
-                hint="COMPANY-LEVEL ONLY · LIABILITY CONTROL ACCOUNT"
+                placeholder="No GRNI account"
+                hint="Company-level only · Liability control account"
                 browseLabel="Browse GRNI account"
                 testId="settings-grni-account-display"
                 onChange={setGrniOverride}
               />
               <AccountLookupField
                 id="settings-vat-clearing-account"
-                label="VAT CLEARING ACCOUNT"
+                label="VAT clearing account"
                 value={vatClearingAccountId}
                 role="VAT_CLEARING"
                 disabled={!canEditSettings}
-                placeholder="NO VAT CLEARING ACCOUNT"
-                hint="COMPANY-LEVEL ONLY · LIABILITY OR ASSET ACCOUNT"
+                placeholder="No VAT clearing account"
+                hint="Company-level only · Liability or asset account"
                 browseLabel="Browse VAT clearing account"
                 testId="settings-vat-clearing-account-display"
                 onChange={setVatClearingOverride}
               />
               <AccountLookupField
                 id="settings-year-end-account"
-                label="YEAR-END CLEARING ACCOUNT"
+                label="Year-end clearing account"
                 value={yearEndAccountId}
                 role="YEAR_END_CLEARING"
                 disabled={!canEditSettings}
-                placeholder="NO YEAR-END CLEARING ACCOUNT"
-                hint="COMPANY-LEVEL ONLY · EQUITY ACCOUNT"
+                placeholder="No year-end clearing account"
+                hint="Company-level only · Equity account"
                 browseLabel="Browse year-end clearing account"
                 testId="settings-year-end-account-display"
                 onChange={setYearEndOverride}
               />
               <Field
-                label="PAYMENT RUN SUN"
+                label="Payment run SUN"
                 htmlFor="settings-payment-run-sun"
-                hint="OPTIONAL · UP TO 10 CHARACTERS · USED BY PAYMENT RUNS"
+                hint="Optional · Up to 10 characters · Used by payment runs"
               >
                 <Input
                   id="settings-payment-run-sun"
@@ -264,9 +263,9 @@ export function AccountingSettingsForm({
                 />
               </Field>
               <Field
-                label="ORIGINATING SORT CODE"
+                label="Originating sort code"
                 htmlFor="settings-originating-sort-code"
-                hint="OPTIONAL · UP TO 20 CHARACTERS"
+                hint="Optional · Up to 20 characters"
               >
                 <Input
                   id="settings-originating-sort-code"
@@ -280,9 +279,9 @@ export function AccountingSettingsForm({
                 />
               </Field>
               <Field
-                label="ORIGINATING ACCOUNT NUMBER"
+                label="Originating account number"
                 htmlFor="settings-originating-account-number"
-                hint="OPTIONAL · UP TO 30 CHARACTERS"
+                hint="Optional · Up to 30 characters"
               >
                 <Input
                   id="settings-originating-account-number"
@@ -304,13 +303,13 @@ export function AccountingSettingsForm({
                   onClick={onSaveSettings}
                 >
                   {saveSettings.isPending
-                    ? "[ SAVING ... ]"
-                    : "[ SAVE SETTINGS ]"}
+                    ? "Saving…"
+                    : "Save settings"}
                 </Button>
               </div>
             ) : (
               <p className="cell-sub">
-                READ ONLY · accounting:settings:edit REQUIRED TO CHANGE.
+                Read only · accounting:settings:edit required to change.
               </p>
             )}
           </>

@@ -345,7 +345,7 @@ export function PaymentListPage({ canCreate }: PaymentListPageProps) {
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="Supplier payments"
+              unit="supplier payments"
             />
           </PanelFoot>
         ) : null}

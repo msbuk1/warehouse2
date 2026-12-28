@@ -47,6 +47,7 @@ import {
   journalTemplateQueryOptions,
   journalTemplatesQueryOptions,
 } from "./queries";
+import { sentenceCase } from "@/lib/wording";
 
 export interface JournalEntryPageProps {
   canPost: boolean;
@@ -201,9 +202,9 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
   const dimensionSummary = (line: DraftLine) => {
     const setCount = Object.values(line.dimensions).filter(Boolean).length;
     if (setCount === 0) {
-      return "NO DIMENSIONS SET";
+      return "No dimensions set";
     }
-    return `${setCount} DIMENSION${setCount === 1 ? "" : "S"} SET`;
+    return `${setCount} ${setCount === 1 ? "dimension" : "dimensions"} set`;
   };
 
   const dimensionHints: DimensionLineHint[] = [];
@@ -219,7 +220,7 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
         dimensionHints.push({
           lineIndex,
           dimension,
-          message: `LINE ${lineIndex + 1}: ${dimension.code} (${dimension.name}) APPLIES HERE BUT IS NOT SET; THE DIMENSION DEFAULT WILL BE USED WHERE CONFIGURED.`,
+          message: `Line ${lineIndex + 1}: ${dimension.code} (${dimension.name}) applies here but is not set; the dimension default will be used where configured.`,
         });
       }
     }
@@ -263,30 +264,30 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
 
   const checks: JournalCheck[] = [
     {
-      label: "BALANCED",
+      label: "Balanced",
       value: isBalanced
-        ? "BALANCED"
-        : `DIFF ${formatMoneyGBP(absDifferenceDecimal(totalDebit, totalCredit))}`,
+        ? "Balanced"
+        : `Diff ${formatMoneyGBP(absDifferenceDecimal(totalDebit, totalCredit))}`,
       ok: isBalanced,
     },
     {
-      label: "TWO OR MORE LINES",
+      label: "Two or more lines",
       value: String(lines.length).padStart(2, "0"),
       ok: lines.length >= 2,
     },
     {
-      label: "ONE-SIDED LINES",
-      value: everyLineOneSided ? "YES" : "NO",
+      label: "One-sided lines",
+      value: everyLineOneSided ? "Yes" : "No",
       ok: everyLineOneSided,
     },
     {
-      label: "ACCOUNTS POSTABLE",
-      value: accountsPostable ? "YES" : "NO",
+      label: "Accounts postable",
+      value: accountsPostable ? "Yes" : "No",
       ok: accountsPostable,
     },
     {
-      label: "AMOUNTS VALID",
-      value: amountsValid ? "YES" : "NO",
+      label: "Amounts valid",
+      value: amountsValid ? "Yes" : "No",
       ok: amountsValid,
     },
   ];
@@ -375,7 +376,7 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
       applyTemplateLines(template);
     } catch (error) {
       setFormError(
-        apiErrorMessage(error, "THE TEMPLATE COULD NOT BE LOADED."),
+        apiErrorMessage(error, "The template could not be loaded."),
       );
     } finally {
       setTemplateLoadPending(false);
@@ -418,7 +419,7 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
     onSuccess: (created) => {
       void queryClient.invalidateQueries({ queryKey: ["ledger", "journals"] });
       void queryClient.invalidateQueries({ queryKey: ["ledger", "journal"] });
-      showToast("JOURNAL POSTED.");
+      showToast("Journal posted.");
       void navigate({
         to: "/finance/journals/$journalId",
         params: { journalId: created.id },
@@ -426,7 +427,7 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
     },
     onError: (error) => {
       setFormError(
-        apiErrorMessage(error, "THE JOURNAL COULD NOT BE POSTED."),
+        apiErrorMessage(error, "The journal could not be posted."),
       );
     },
   });
@@ -434,35 +435,35 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
   const pickerColumns = [
     {
       key: "code",
-      header: "CODE",
+      header: "Code",
       render: (row: AccountOut) => <span className="sku">{row.code}</span>,
     },
     {
       key: "name",
-      header: "NAME",
+      header: "Name",
       render: (row: AccountOut) => row.name,
     },
     {
       key: "type",
-      header: "TYPE",
-      render: (row: AccountOut) => row.account_type,
+      header: "Type",
+      render: (row: AccountOut) => sentenceCase(row.account_type),
     },
   ];
 
   const templatePickerColumns = [
     {
       key: "name",
-      header: "TEMPLATE",
+      header: "Template",
       render: (row: JournalTemplateOut) => row.name,
     },
     {
       key: "description",
-      header: "DESCRIPTION",
+      header: "Description",
       render: (row: JournalTemplateOut) => row.description ?? "—",
     },
     {
       key: "lines",
-      header: "LINES",
+      header: "Lines",
       numeric: true,
       render: (row: JournalTemplateOut) => String(row.lines.length),
     },
@@ -526,37 +527,37 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
     <>
       <PageHeader
         documentRail
-        title="NEW JOURNAL"
-        subtitle="POSTS ON ENTRY · THERE IS NO DRAFT STATE"
+        title="New journal"
+        subtitle="Posts on entry · There is no draft state"
         breadcrumbs={[
-          { label: "FINANCE" },
-          { label: "JOURNALS", to: "/finance/journals" },
-          { label: "NEW JOURNAL" },
+          { label: "Finance" },
+          { label: "Journals", to: "/finance/journals" },
+          { label: "New journal" },
         ]}
         unsaved={isDirty}
         actions={
           <Link className="btn" to="/finance/journals">
-            [ CANCEL ]
+            Cancel
           </Link>
         }
       />
       {formError ? (
         <div className="error-state" role="alert">
-          [!] {formError}
+          {formError}
         </div>
       ) : null}
       {!canPost ? (
         <div className="error-state" role="alert">
-          [!] accounting:journal:post IS REQUIRED TO POST A JOURNAL.
+          accounting:journal:post is required to post a journal.
         </div>
       ) : null}
       <div className="document-layout">
         <div className="stack">
           <Panel aria-labelledby="journal-entry-meta-title">
-            <PanelHead title="JOURNAL" id="journal-entry-meta-title" meta="ENTRY" />
+            <PanelHead title="Journal" id="journal-entry-meta-title" meta="Entry" />
             <div className="doc-meta-grid">
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">DOCUMENT DATE</span>
+                <span className="doc-meta-label">Document date</span>
                 <Input
                   id="journal-document-date"
                   type="date"
@@ -566,19 +567,19 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
                 />
               </div>
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">ACCOUNTING DATE</span>
+                <span className="doc-meta-label">Accounting date</span>
                 <span className="doc-meta-value is-dim">
-                  RESOLVED BY THE SERVER
+                  Resolved by the server
                 </span>
               </div>
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">DESCRIPTION</span>
+                <span className="doc-meta-label">Description</span>
                 <Input
                   id="journal-description"
                   aria-label="Journal description"
                   value={description}
                   autoComplete="off"
-                  placeholder="E.G. MONTH END ACCRUAL"
+                  placeholder="e.g. Month end accrual"
                   onChange={(event) => setDescription(event.target.value)}
                 />
               </div>
@@ -587,9 +588,9 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
 
           <Panel aria-labelledby="journal-entry-lines-title">
             <PanelHead
-              title="LINES"
+              title="Lines"
               id="journal-entry-lines-title"
-              meta={`${String(lines.length).padStart(2, "0")} LINES`}
+              meta={`${String(lines.length).padStart(2, "0")} lines`}
               actions={
                 canPost ? (
                   <Button
@@ -597,7 +598,7 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
                     disabled={templateLoadPending}
                     onClick={() => setTemplatePickerOpen(true)}
                   >
-                    [ LOAD TEMPLATE ]
+                    Load template
                   </Button>
                 ) : undefined
               }
@@ -611,20 +612,20 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
                 <thead>
                   <tr>
                     <th scope="col" className="col-account">
-                      ACCOUNT
+                      Account
                     </th>
-                    <th scope="col">DESCRIPTION</th>
+                    <th scope="col">Description</th>
                     <th scope="col" className="num col-debit">
-                      DEBIT
+                      Debit
                     </th>
                     <th scope="col" className="num col-credit">
-                      CREDIT
+                      Credit
                     </th>
                     <th scope="col" className="col-dimensions">
-                      DIMENSIONS
+                      Dimensions
                     </th>
                     <th scope="col" className="col-remove">
-                      LINE
+                      Line
                     </th>
                   </tr>
                 </thead>
@@ -645,10 +646,10 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
                                 account
                                   ? `${account.code} · ${account.name}`
                                   : accountsQuery.isPending
-                                    ? "LOADING ..."
+                                    ? "Loading…"
                                     : ""
                               }
-                              placeholder="SELECT ACCOUNT"
+                              placeholder="Select account"
                               onClick={() => setPickerLineIndex(index)}
                             />
                             <Button
@@ -657,7 +658,7 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
                               aria-label={`Browse account for line ${index + 1}`}
                               onClick={() => setPickerLineIndex(index)}
                             >
-                              [ ... ]
+                              Browse
                             </Button>
                           </div>
                         </td>
@@ -720,7 +721,7 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
                                 aria-label={`Dimensions for line ${index + 1}: ${dimensionSummary(line)}`}
                                 onClick={() => openDimensionModal(index)}
                               >
-                                [ {dimensionSummary(line)} ]
+                                {dimensionSummary(line)}
                               </Button>
                               {dimensionsForAccount(account).map(
                                 (dimension) => {
@@ -749,7 +750,7 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
                                       ) : null}
                                       {hintHere ? (
                                         <span className="cell-sub dimension-hint">
-                                          [i] {hintHere.message}
+                                          {hintHere.message}
                                         </span>
                                       ) : null}
                                     </Fragment>
@@ -768,7 +769,7 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
                               aria-label={`Copy line ${index + 1}`}
                               onClick={() => copyLine(index)}
                             >
-                              [ COPY ]
+                              Copy
                             </Button>
                             <Button
                               type="button"
@@ -781,7 +782,7 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
                                 )
                               }
                             >
-                              [ X ]
+                              ×
                             </Button>
                           </span>
                         </td>
@@ -797,7 +798,7 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
                 role="note"
                 data-testid="journal-dimension-hints"
               >
-                [i] {dimensionHints.map((entry) => entry.message).join(" ")}
+                {dimensionHints.map((entry) => entry.message).join(" ")}
               </div>
             ) : null}
             <div className="doc-summary">
@@ -806,29 +807,29 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
                   type="button"
                   onClick={() => setLines((current) => [...current, blankLine()])}
                 >
-                  [ ADD LINE ]
+                  Add line
                 </Button>
               </div>
               <div className="doc-totals">
                 <dl className="totals-list">
                   <div className="totals-row">
-                    <dt>TOTAL DEBIT</dt>
+                    <dt>Total debit</dt>
                     <dd>{formatMoneyGBP(totalDebit)}</dd>
                   </div>
                   <div className="totals-row">
-                    <dt>TOTAL CREDIT</dt>
+                    <dt>Total credit</dt>
                     <dd>{formatMoneyGBP(totalCredit)}</dd>
                   </div>
                   <div className="totals-row is-total">
-                    <dt>DIFFERENCE</dt>
+                    <dt>Difference</dt>
                     <dd
                       className={
                         isBalanced ? "journal-balanced" : "journal-unbalanced"
                       }
                     >
                       {isBalanced
-                        ? "[ BALANCED ]"
-                        : `OUT OF BALANCE [ ${formatMoneyGBP(absDifferenceDecimal(totalDebit, totalCredit))} ]`}
+                        ? "Balanced"
+                        : `Out of balance ${formatMoneyGBP(absDifferenceDecimal(totalDebit, totalCredit))}`}
                     </dd>
                   </div>
                 </dl>
@@ -840,9 +841,9 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
         <aside className="rail" aria-label="Journal checks">
           <Panel aria-labelledby="journal-entry-checks-title">
             <PanelHead
-              title="CHECKS"
+              title="Checks"
               id="journal-entry-checks-title"
-              meta="BEFORE POSTING"
+              meta="Before posting"
             />
             <PanelBody>
               <ul className="checks-list">
@@ -858,7 +859,7 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
                 ))}
               </ul>
               <p className="checks-note">
-                A JOURNAL POSTS ON ENTRY. THERE IS NO DRAFT STATE.
+                A journal posts on entry. There is no draft state.
               </p>
             </PanelBody>
             <PanelFoot>
@@ -871,7 +872,7 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
                   save.mutate();
                 }}
               >
-                {save.isPending ? "[ POSTING ... ]" : "[ POST ]"}
+                {save.isPending ? "Posting…" : "Post"}
               </Button>
             </PanelFoot>
           </Panel>
@@ -880,9 +881,9 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
 
       <EntityPicker
         open={pickerLineIndex !== null}
-        title="SELECT ACCOUNT"
+        title="Select account"
         searchLabel="Search accounts"
-        searchPlaceholder="SEARCH CODE OR NAME"
+        searchPlaceholder="Search code or name"
         caption="Active accounts that can be posted to."
         records={postableAccounts}
         getKey={(row) => row.id}
@@ -891,7 +892,7 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
         loading={accountsQuery.isPending}
         error={
           accountsQuery.isError
-            ? "THE CHART OF ACCOUNTS COULD NOT BE LOADED."
+            ? "The chart of accounts could not be loaded."
             : undefined
         }
         addedKeys={
@@ -899,7 +900,7 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
             ? [lines[pickerLineIndex].accountId]
             : []
         }
-        emptyMessage="NO POSTABLE ACCOUNTS"
+        emptyMessage="No postable accounts"
         onSelect={(row) => {
           if (pickerLineIndex !== null) {
             const line = lines[pickerLineIndex];
@@ -942,9 +943,9 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
 
       <EntityPicker
         open={templatePickerOpen}
-        title="SELECT TEMPLATE"
+        title="Select template"
         searchLabel="Search templates"
-        searchPlaceholder="SEARCH NAME OR DESCRIPTION"
+        searchPlaceholder="Search name or description"
         caption="Active journal templates that can prefill a manual journal."
         records={activeTemplates}
         getKey={(row) => row.id}
@@ -953,10 +954,10 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
         loading={templatesQuery.isPending}
         error={
           templatesQuery.isError
-            ? "THE TEMPLATES COULD NOT BE LOADED."
+            ? "The templates could not be loaded."
             : undefined
         }
-        emptyMessage="NO ACTIVE TEMPLATES"
+        emptyMessage="No active templates"
         onSelect={handleTemplateSelect}
         onClose={() => setTemplatePickerOpen(false)}
       />
@@ -971,16 +972,16 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
           <div className="dialog-head-main">
             <span className="dialog-eyebrow">
               {dimensionsLineIndex !== null
-                ? `LINE ${dimensionsLineIndex + 1}`
+                ? `Line ${dimensionsLineIndex + 1}`
                 : ""}
             </span>
             <h2 id={dimensionsTitleId} className="dialog-title">
-              DIMENSIONS
+              Dimensions
             </h2>
             <p className="dialog-sub">
               {modalAccount ? `${modalAccount.code} · ${modalAccount.name} · ` : ""}
-              SET OR CLEAR THE DIMENSIONS FOR THIS LINE. CONFIRM KEEPS YOUR
-              CHANGES; CANCEL LEAVES THE LINE AS IT WAS.
+              Set or clear the dimensions for this line. Confirm keeps your
+              changes; Cancel leaves the line as it was.
             </p>
           </div>
           <IconButton
@@ -995,8 +996,8 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
           {modalRows.length === 0 ? (
             <p className="dialog-sub">
               {activeDimensions.length === 0
-                ? "NO DIMENSIONS ARE SET UP YET."
-                : "NO DIMENSIONS APPLY TO THIS LINE."}
+                ? "No dimensions are set up yet."
+                : "No dimensions apply to this line."}
             </p>
           ) : (
             modalRows.map((dimension, rowIndex) => {
@@ -1041,10 +1042,10 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
                       }))
                     }
                   >
-                    <option value="">NOT SET</option>
+                    <option value="">Not set</option>
                     {selectedValue && !selectedValue.is_active ? (
                       <option value={selectedValue.id}>
-                        {selectedValue.code} · {selectedValue.name} (INACTIVE)
+                        {selectedValue.code} · {selectedValue.name} (inactive)
                       </option>
                     ) : null}
                     {activeValues.map((row) => (
@@ -1065,22 +1066,22 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
             data-testid="journal-line-dimensions-confirm"
             onClick={confirmDimensionModal}
           >
-            [ CONFIRM ]
+            Confirm
           </Button>
         </div>
       </Dialog>
 
       <ConfirmDialog
         open={pendingTemplate !== null}
-        title="REPLACE LINES"
+        title="Replace lines"
         description={
           pendingTemplate
-            ? `LOAD "${pendingTemplate.name}"? THE CURRENT LINES WILL BE REPLACED WITH THE TEMPLATE LINES.`
+            ? `Load "${pendingTemplate.name}"? The current lines will be replaced with the template lines.`
             : undefined
         }
-        confirmLabel="[ REPLACE LINES ]"
+        confirmLabel="Replace lines"
         busy={templateLoadPending}
-        busyLabel="[ LOADING TEMPLATE ... ]"
+        busyLabel="Loading template…"
         onConfirm={() => {
           if (pendingTemplate) {
             void loadTemplate(pendingTemplate);

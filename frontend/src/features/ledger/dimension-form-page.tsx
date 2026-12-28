@@ -20,7 +20,7 @@ import { Select } from "@/components/ui/select";
 import { StatusPill } from "@/components/ui/status-pill";
 import { useToast } from "@/components/ui/toast";
 import type { DimensionValueOut } from "./api";
-import { DIMENSION_REQUIRED_FOR } from "./constants";
+import { DIMENSION_REQUIRED_FOR, requiredForLabel } from "./constants";
 import { apiErrorMessage, conflictField, isConflict } from "./errors";
 import {
   createDimensionAndInvalidate,
@@ -80,14 +80,14 @@ function toFormValues(dimension: {
 const valuePickerColumns: EntityPickerColumn<DimensionValueOut>[] = [
   {
     key: "code",
-    header: "CODE",
+    header: "Code",
     render: (row) => <span className="sku">{row.code}</span>,
   },
-  { key: "name", header: "NAME", render: (row) => row.name },
+  { key: "name", header: "Name", render: (row) => row.name },
   {
     key: "status",
-    header: "STATUS",
-    render: (row) => (row.is_active ? "ACTIVE" : "INACTIVE"),
+    header: "Status",
+    render: (row) => (row.is_active ? "Active" : "Inactive"),
   },
 ];
 
@@ -195,7 +195,7 @@ export function DimensionFormPage({
       });
     },
     onSuccess: (saved) => {
-      showToast(editing ? "DIMENSION UPDATED." : "DIMENSION CREATED.");
+      showToast(editing ? "Dimension updated." : "Dimension created.");
       if (editing) {
         void navigate({ to: "/finance/dimensions" });
       } else {
@@ -211,7 +211,7 @@ export function DimensionFormPage({
       if (isConflict(error)) {
         const field = conflictField(error);
         if (field === "code") {
-          const message = apiErrorMessage(error, "THE CODE ALREADY EXISTS.");
+          const message = apiErrorMessage(error, "The code already exists.");
           setError("code", { type: "server", message });
           setFormError(message);
           return;
@@ -219,13 +219,13 @@ export function DimensionFormPage({
         setConflictError(
           apiErrorMessage(
             error,
-            "THE DIMENSION CHANGED SINCE THIS FORM WAS LOADED.",
+            "The dimension changed since this form was loaded.",
           ),
         );
         return;
       }
       setFormError(
-        apiErrorMessage(error, "THE DIMENSION COULD NOT BE SAVED."),
+        apiErrorMessage(error, "The dimension could not be saved."),
       );
     },
   });
@@ -233,7 +233,7 @@ export function DimensionFormPage({
   const saveValue = useMutation({
     mutationFn: (form: DimensionValueFormValues) => {
       if (!dimensionId) {
-        throw new Error("NO DIMENSION SELECTED.");
+        throw new Error("No dimension selected.");
       }
       if (editingValueId) {
         return updateDimensionValueAndInvalidate(
@@ -250,14 +250,14 @@ export function DimensionFormPage({
       });
     },
     onSuccess: () => {
-      showToast(editingValueId ? "DIMENSION VALUE UPDATED." : "DIMENSION VALUE ADDED.");
+      showToast(editingValueId ? "Dimension value updated." : "Dimension value added.");
       resetValue(EMPTY_VALUE);
       setEditingValueId(null);
       setFormError(null);
     },
     onError: (error) => {
       setFormError(
-        apiErrorMessage(error, "THE DIMENSION VALUE COULD NOT BE SAVED."),
+        apiErrorMessage(error, "The dimension value could not be saved."),
       );
     },
   });
@@ -265,7 +265,7 @@ export function DimensionFormPage({
   const deactivateValue = useMutation({
     mutationFn: (value: DimensionValueOut) => {
       if (!dimensionId) {
-        throw new Error("NO DIMENSION SELECTED.");
+        throw new Error("No dimension selected.");
       }
       return deactivateDimensionValueAndInvalidate(
         queryClient,
@@ -274,13 +274,13 @@ export function DimensionFormPage({
       );
     },
     onSuccess: () => {
-      showToast("DIMENSION VALUE DEACTIVATED.");
+      showToast("Dimension value deactivated.");
       setPendingDeactivate(null);
       setDeactivateError(null);
     },
     onError: (error) => {
       setDeactivateError(
-        apiErrorMessage(error, "THE DIMENSION VALUE COULD NOT BE DEACTIVATED."),
+        apiErrorMessage(error, "The dimension value could not be deactivated."),
       );
     },
   });
@@ -313,30 +313,30 @@ export function DimensionFormPage({
     }
   };
 
-  const title = editing ? (dimension?.code ?? "EDIT DIMENSION") : "NEW DIMENSION";
+  const title = editing ? (dimension?.code ?? "Edit dimension") : "New dimension";
   const subtitle = editing
-    ? `${dimension?.name ?? "DIMENSION REGISTRY"} · ${dimension?.required_for ?? ""}`
-    : "CREATE A DIMENSION FOR POSTING-LINE ANALYSIS";
+    ? `${dimension?.name ?? "Dimension registry"} · ${requiredForLabel(dimension?.required_for)}`
+    : "Create a dimension for posting-line analysis";
 
   const valueColumns: DataTableColumn<DimensionValueOut>[] = [
     {
       key: "code",
-      header: "CODE",
+      header: "Code",
       render: (row) => <span className="sku">{row.code}</span>,
     },
-    { key: "name", header: "NAME", render: (row) => row.name },
+    { key: "name", header: "Name", render: (row) => row.name },
     {
       key: "active",
-      header: "STATUS",
+      header: "Status",
       render: (row) => (
         <StatusPill tone={row.is_active ? "default" : "muted"}>
-          {row.is_active ? "ACTIVE" : "INACTIVE"}
+          {row.is_active ? "Active" : "Inactive"}
         </StatusPill>
       ),
     },
     {
       key: "actions",
-      header: "ACTION",
+      header: "Action",
       render: (row) =>
         canEditValues ? (
           <span className="row-actions">
@@ -353,7 +353,7 @@ export function DimensionFormPage({
                 });
               }}
             >
-              [ EDIT ]
+              Edit
             </button>
             {row.is_active ? (
               <button
@@ -365,7 +365,7 @@ export function DimensionFormPage({
                   setPendingDeactivate(row);
                 }}
               >
-                [ DEACTIVATE ]
+                Deactivate
               </button>
             ) : null}
           </span>
@@ -379,17 +379,17 @@ export function DimensionFormPage({
     return (
       <>
         <PageHeader
-          title="EDIT DIMENSION"
-          subtitle="LOADING DIMENSION RECORD"
+          title="Edit dimension"
+          subtitle="Loading dimension record"
           breadcrumbs={[
-            { label: "FINANCE" },
-            { label: "DIMENSIONS", to: "/finance/dimensions" },
-            { label: "EDIT" },
+            { label: "Finance" },
+            { label: "Dimensions", to: "/finance/dimensions" },
+            { label: "Edit" },
           ]}
         />
         <div className="empty-state">
-          <strong>LOADING DIMENSION</strong>
-          READING THE DIMENSION REGISTRY.
+          <strong>Loading dimension</strong>
+          Reading the dimension registry.
         </div>
       </>
     );
@@ -399,30 +399,29 @@ export function DimensionFormPage({
     return (
       <>
         <PageHeader
-          title="EDIT DIMENSION"
-          subtitle="THE DIMENSION COULD NOT BE LOADED"
+          title="Edit dimension"
+          subtitle="The dimension could not be loaded"
           breadcrumbs={[
-            { label: "FINANCE" },
-            { label: "DIMENSIONS", to: "/finance/dimensions" },
-            { label: "EDIT" },
+            { label: "Finance" },
+            { label: "Dimensions", to: "/finance/dimensions" },
+            { label: "Edit" },
           ]}
         />
         <Panel aria-labelledby="dimension-load-error">
-          <PanelHead title="DIMENSION" id="dimension-load-error" meta="[!]" />
+          <PanelHead title="Dimension" id="dimension-load-error" meta="" />
           <PanelBody>
             <div className="error-state" role="alert">
-              [!]{" "}
               {apiErrorMessage(
                 dimensionQuery.error,
-                "THE DIMENSION COULD NOT BE LOADED.",
+                "The dimension could not be loaded.",
               )}
             </div>
             <div className="form-actions">
               <Button onClick={() => void dimensionQuery.refetch()}>
-                [ RETRY ]
+                Retry
               </Button>
               <Link className="btn" to="/finance/dimensions">
-                [ BACK TO DIMENSIONS ]
+                Back to dimensions
               </Link>
             </div>
           </PanelBody>
@@ -437,15 +436,15 @@ export function DimensionFormPage({
         title={title}
         subtitle={subtitle}
         breadcrumbs={[
-          { label: "FINANCE" },
-          { label: "DIMENSIONS", to: "/finance/dimensions" },
+          { label: "Finance" },
+          { label: "Dimensions", to: "/finance/dimensions" },
           { label: title },
         ]}
         unsaved={isDirty}
         actions={
           <>
             <Link className="btn" to="/finance/dimensions">
-              [ CANCEL ]
+              Cancel
             </Link>
             {canEdit ? (
               <Button
@@ -454,11 +453,11 @@ export function DimensionFormPage({
                 form="dimension-form"
                 disabled={save.isPending}
               >
-                {save.isPending ? "[ SAVING ... ]" : "[ SAVE ]"}
+                {save.isPending ? "Saving…" : "Save"}
               </Button>
             ) : (
               <span className="cell-sub" data-testid="dimension-read-only">
-                READ ONLY · accounting:dimension:edit REQUIRED
+                Read only · accounting:dimension:edit required
               </span>
             )}
           </>
@@ -469,7 +468,7 @@ export function DimensionFormPage({
           <div>
             {formError ? (
               <div className="error-state" role="alert">
-                [!] {formError}
+                {formError}
               </div>
             ) : null}
             {conflictError ? (
@@ -478,10 +477,10 @@ export function DimensionFormPage({
                 role="alert"
                 data-testid="dimension-conflict"
               >
-                [!] {conflictError}
+                {conflictError}
                 <div className="form-actions">
                   <Button type="button" onClick={() => void reloadRecord()}>
-                    [ RELOAD RECORD ]
+                    Reload record
                   </Button>
                 </div>
               </div>
@@ -490,15 +489,15 @@ export function DimensionFormPage({
             <section className="form-section" aria-labelledby="dimension-identity">
               <div className="form-section-head">
                 <span className="ordinal">01</span>
-                <h2 id="dimension-identity">IDENTITY</h2>
-                <span className="panel-meta">IMMUTABLE CODE</span>
+                <h2 id="dimension-identity">Identity</h2>
+                <span className="panel-meta">Immutable code</span>
               </div>
               <div className="form-grid">
                 <Field
-                  label="CODE"
+                  label="Code"
                   htmlFor="dimension-code"
                   required
-                  hint={editing ? "CODE IS IMMUTABLE" : "E.G. DEPT, PROJECT"}
+                  hint={editing ? "Code is immutable" : "e.g. DEPT, PROJECT"}
                   error={errors.code?.message}
                 >
                   <Input
@@ -510,7 +509,7 @@ export function DimensionFormPage({
                   />
                 </Field>
                 <Field
-                  label="NAME"
+                  label="Name"
                   htmlFor="dimension-name"
                   required
                   error={errors.name?.message}
@@ -523,10 +522,10 @@ export function DimensionFormPage({
                   />
                 </Field>
                 <Field
-                  label="REQUIRED FOR"
+                  label="Required for"
                   htmlFor="dimension-required-for"
                   required
-                  hint="PL_ONLY APPLIES TO REVENUE AND EXPENSE LINES; ALL TO EVERY LINE"
+                  hint="Which posting lines this dimension applies to"
                   error={errors.requiredFor?.message}
                 >
                   <Select
@@ -542,9 +541,9 @@ export function DimensionFormPage({
                   </Select>
                 </Field>
                 <Field
-                  label="ACTIVE"
+                  label="Active"
                   htmlFor="dimension-active"
-                  hint="INACTIVE DIMENSIONS CANNOT BE USED ON NEW POSTINGS"
+                  hint="Inactive dimensions cannot be used on new postings"
                 >
                   <label className="check-control" htmlFor="dimension-active">
                     <input
@@ -553,7 +552,7 @@ export function DimensionFormPage({
                       disabled={!canEdit}
                       {...register("isActive")}
                     />
-                    <span>{isActive ? "ON" : "OFF"}</span>
+                    <span>{isActive ? "On" : "Off"}</span>
                   </label>
                 </Field>
               </div>
@@ -562,32 +561,32 @@ export function DimensionFormPage({
             <section className="form-section" aria-labelledby="dimension-default">
               <div className="form-section-head">
                 <span className="ordinal">02</span>
-                <h2 id="dimension-default">DEFAULT VALUE</h2>
-                <span className="panel-meta">LAST RESOLUTION STEP</span>
+                <h2 id="dimension-default">Default value</h2>
+                <span className="panel-meta">Last resolution step</span>
               </div>
               <div className="form-grid">
                 <LookupField
                   id="dimension-default-value"
-                  label="DEFAULT VALUE"
+                  label="Default value"
                   value={
                     selectedDefault
                       ? `${selectedDefault.code} · ${selectedDefault.name}`
                       : valuesQuery.isPending && editing && canViewValues
-                        ? "LOADING ..."
+                        ? "Loading…"
                         : ""
                   }
-                  placeholder="NO DEFAULT VALUE"
+                  placeholder="No default value"
                   disabled={!canEdit || !editing || !canViewValues}
                   hint={
                     !editing
-                      ? "SET AFTER THE DIMENSION IS SAVED AND VALUES ARE ADDED BELOW"
+                      ? "Set after the dimension is saved and values are added below"
                       : !canViewValues
-                        ? "VALUES REQUIRE accounting:dimension:value:view."
-                        : "USED WHEN NO LINE, SOURCE OR MASTER VALUE APPLIES"
+                        ? "Values require accounting:dimension:value:view."
+                        : "Used when no line, source or master value applies"
                   }
                   error={
                     canViewValues && valuesQuery.isError
-                      ? "THE DIMENSION VALUES COULD NOT BE LOADED."
+                      ? "The dimension values could not be loaded."
                       : undefined
                   }
                   onBrowse={() => setDefaultPickerOpen(true)}
@@ -603,8 +602,8 @@ export function DimensionFormPage({
               <section className="form-section" aria-labelledby="dimension-values">
                 <div className="form-section-head">
                   <span className="ordinal">03</span>
-                  <h2 id="dimension-values">VALUES</h2>
-                  <span className="panel-meta">FLAT LIST · DEACTIVATE, NEVER DELETE</span>
+                  <h2 id="dimension-values">Values</h2>
+                  <span className="panel-meta">Flat list · Deactivate, never delete</span>
                 </div>
                 {!canViewValues ? (
                   <div className="panel-body">
@@ -612,21 +611,20 @@ export function DimensionFormPage({
                       className="empty-state"
                       data-testid="dimension-values-scope"
                     >
-                      VALUES REQUIRE accounting:dimension:value:view.
+                      Values require accounting:dimension:value:view.
                     </div>
                   </div>
                 ) : valuesQuery.isError ? (
                   <div className="panel-body">
                     <div className="error-state" role="alert">
-                      [!]{" "}
                       {apiErrorMessage(
                         valuesQuery.error,
-                        "THE DIMENSION VALUES COULD NOT BE LOADED.",
+                        "The dimension values could not be loaded.",
                       )}
                     </div>
                     <div className="form-actions">
                       <Button type="button" onClick={() => void valuesQuery.refetch()}>
-                        [ RETRY ]
+                        Retry
                       </Button>
                     </div>
                   </div>
@@ -637,20 +635,20 @@ export function DimensionFormPage({
                       rows={values}
                       getRowKey={(row) => row.id}
                       caption="Values of this dimension with active status."
-                      emptyTitle="NO VALUES"
-                      emptyMessage="NO VALUES HAVE BEEN ADDED TO THIS DIMENSION."
+                      emptyTitle="No values"
+                      emptyMessage="No values have been added to this dimension."
                     />
                     {canEditValues ? (
                       <div>
                         <div className="form-grid">
                           <Field
-                            label="VALUE CODE"
+                            label="Value code"
                             htmlFor="dimension-value-code"
                             required
                             hint={
                               editingValueId
-                                ? "CODE IS IMMUTABLE"
-                                : "UNIQUE WITHIN THIS DIMENSION"
+                                ? "Code is immutable"
+                                : "Unique within this dimension"
                             }
                             error={valueErrors.code?.message}
                           >
@@ -665,7 +663,7 @@ export function DimensionFormPage({
                             />
                           </Field>
                           <Field
-                            label="VALUE NAME"
+                            label="Value name"
                             htmlFor="dimension-value-name"
                             required
                             error={valueErrors.name?.message}
@@ -678,9 +676,9 @@ export function DimensionFormPage({
                             />
                           </Field>
                           <Field
-                            label="ACTIVE"
+                            label="Active"
                             htmlFor="dimension-value-active"
-                            hint="INACTIVE VALUES CANNOT BE USED ON NEW LINES"
+                            hint="Inactive values cannot be used on new lines"
                           >
                             <label
                               className="check-control"
@@ -692,7 +690,7 @@ export function DimensionFormPage({
                                 disabled={saveValue.isPending}
                                 {...registerValue("isActive")}
                               />
-                              <span>{valueIsActive ? "ON" : "OFF"}</span>
+                              <span>{valueIsActive ? "On" : "Off"}</span>
                             </label>
                           </Field>
                         </div>
@@ -704,10 +702,10 @@ export function DimensionFormPage({
                             onClick={() => void submitValueForm()}
                           >
                             {saveValue.isPending
-                              ? "[ SAVING ... ]"
+                              ? "Saving…"
                               : editingValueId
-                                ? "[ SAVE VALUE ]"
-                                : "[ ADD VALUE ]"}
+                                ? "Save value"
+                                : "Add value"}
                           </Button>
                           {editingValueId ? (
                             <Button
@@ -717,7 +715,7 @@ export function DimensionFormPage({
                                 resetValue(EMPTY_VALUE);
                               }}
                             >
-                              [ CANCEL EDIT ]
+                              Cancel edit
                             </Button>
                           ) : null}
                         </div>
@@ -725,8 +723,8 @@ export function DimensionFormPage({
                     ) : (
                       <div className="panel-body">
                         <p className="cell-sub">
-                          READ ONLY · accounting:dimension:value:edit REQUIRED
-                          TO CHANGE VALUES.
+                          Read only · accounting:dimension:value:edit required
+                          to change values.
                         </p>
                       </div>
                     )}
@@ -738,28 +736,28 @@ export function DimensionFormPage({
 
           <aside className="rail" aria-label="Dimension record rail">
             <Panel aria-labelledby="dimension-status-title">
-              <PanelHead title="STATUS" id="dimension-status-title" meta="LEDGER" />
+              <PanelHead title="Status" id="dimension-status-title" meta="Ledger" />
               <PanelBody>
                 <p className="rail-status">
                   <StatusPill tone={isActive ? "default" : "muted"}>
-                    {isActive ? "ACTIVE" : "INACTIVE"}
+                    {isActive ? "Active" : "Inactive"}
                   </StatusPill>
                 </p>
                 <dl>
                   <div className="kv">
-                    <dt>REQUIRED FOR</dt>
-                    <dd>{requiredFor ?? "NONE"}</dd>
+                    <dt>Required for</dt>
+                    <dd>{requiredForLabel(requiredFor)}</dd>
                   </div>
                   <div className="kv">
-                    <dt>DEFAULT VALUE</dt>
+                    <dt>Default value</dt>
                     <dd>
                       {selectedDefault
                         ? `${selectedDefault.code} · ${selectedDefault.name}`
-                        : "NOT SET"}
+                        : "Not set"}
                     </dd>
                   </div>
                   <div className="kv">
-                    <dt>VALUES</dt>
+                    <dt>Values</dt>
                     <dd>{String(values.length).padStart(2, "0")}</dd>
                   </div>
                 </dl>
@@ -771,9 +769,9 @@ export function DimensionFormPage({
 
       <EntityPicker
         open={defaultPickerOpen}
-        title="SELECT DEFAULT VALUE"
+        title="Select default value"
         searchLabel="Search dimension values"
-        searchPlaceholder="SEARCH CODE OR NAME"
+        searchPlaceholder="Search code or name"
         caption="Active values of this dimension that can be the default."
         records={defaultPickerRecords}
         getKey={(row) => row.id}
@@ -782,11 +780,11 @@ export function DimensionFormPage({
         loading={valuesQuery.isPending}
         error={
           valuesQuery.isError
-            ? "THE DIMENSION VALUES COULD NOT BE LOADED."
+            ? "The dimension values could not be loaded."
             : undefined
         }
         addedKeys={defaultValueId ? [defaultValueId] : []}
-        emptyMessage="NO ACTIVE VALUES"
+        emptyMessage="No active values"
         onSelect={(row) => {
           setValue("defaultValueId", row.id, { shouldValidate: true });
           setDefaultPickerOpen(false);
@@ -796,13 +794,13 @@ export function DimensionFormPage({
 
       <ConfirmDialog
         open={pendingDeactivate !== null}
-        title="DEACTIVATE DIMENSION VALUE"
+        title="Deactivate dimension value"
         description={
           pendingDeactivate
-            ? `${pendingDeactivate.code} · ${pendingDeactivate.name}. THE VALUE STAYS ON HISTORICAL POSTINGS BUT CANNOT BE USED ON NEW LINES.`
+            ? `${pendingDeactivate.code} · ${pendingDeactivate.name}. The value stays on historical postings but cannot be used on new lines.`
             : undefined
         }
-        confirmLabel="[ DEACTIVATE ]"
+        confirmLabel="Deactivate"
         busy={deactivateValue.isPending}
         error={deactivateError}
         onConfirm={() => {

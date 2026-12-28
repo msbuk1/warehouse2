@@ -158,10 +158,10 @@ export function LocationFormPage({
         blob,
         `putaway-${location?.code ?? "label"}.pdf`,
       );
-      showToast("PUTAWAY LABEL PDF GENERATED.");
+      showToast("Putaway label PDF generated.");
     } catch (error) {
       setLabelError(
-        apiErrorMessage(error, "THE PUTAWAY LABEL PDF COULD NOT BE GENERATED."),
+        apiErrorMessage(error, "The putaway label PDF could not be generated."),
       );
     } finally {
       setLabelBusy(false);
@@ -215,7 +215,7 @@ export function LocationFormPage({
         const currentEtag = locationQuery.data?.etag;
         if (!currentEtag) {
           throw new Error(
-            "THE RECORD ETAG IS NOT AVAILABLE. RELOAD THE RECORD AND TRY AGAIN.",
+            "The record ETag is not available. Reload the record and try again.",
           );
         }
         return updateLocation(
@@ -257,7 +257,7 @@ export function LocationFormPage({
       void queryClient.invalidateQueries({
         queryKey: ["master-data", "location"],
       });
-      showToast(editing ? "LOCATION UPDATED." : "LOCATION CREATED.");
+      showToast(editing ? "Location updated." : "Location created.");
       void navigate({ to: "/master-data/locations" });
     },
     onError: (error) => {
@@ -270,7 +270,7 @@ export function LocationFormPage({
         if (field === "code" || field === "warehouse_id") {
           const message = apiErrorMessage(
             error,
-            "THE LOCATION CODE ALREADY EXISTS IN THIS WAREHOUSE.",
+            "The location code already exists in this warehouse.",
           );
           if (field === "code") {
             setError("code", { type: "server", message });
@@ -283,13 +283,13 @@ export function LocationFormPage({
         setConflictError(
           apiErrorMessage(
             error,
-            "THE LOCATION CHANGED SINCE THIS FORM WAS LOADED.",
+            "The location changed since this form was loaded.",
           ),
         );
         return;
       }
       setFormError(
-        apiErrorMessage(error, "THE LOCATION COULD NOT BE SAVED."),
+        apiErrorMessage(error, "The location could not be saved."),
       );
     },
   });
@@ -297,7 +297,7 @@ export function LocationFormPage({
   const deactivate = useMutation({
     mutationFn: () => {
       if (!locationId) {
-        throw new Error("NO LOCATION SELECTED.");
+        throw new Error("No location selected.");
       }
       return deactivateLocation(locationId);
     },
@@ -305,13 +305,13 @@ export function LocationFormPage({
       void queryClient.invalidateQueries({
         queryKey: ["master-data", "locations"],
       });
-      showToast("LOCATION DEACTIVATED. STOCK AND HISTORY REMAIN.");
+      showToast("Location deactivated. Stock and history remain.");
       setDeactivateOpen(false);
       void navigate({ to: "/master-data/locations" });
     },
     onError: (error) => {
       setDeactivateError(
-        apiErrorMessage(error, "THE LOCATION COULD NOT BE DEACTIVATED."),
+        apiErrorMessage(error, "The location could not be deactivated."),
       );
     },
   });
@@ -334,20 +334,20 @@ export function LocationFormPage({
     }
   };
 
-  const title = editing ? (location?.code ?? "EDIT LOCATION") : "NEW LOCATION";
+  const title = editing ? (location?.code ?? "Edit location") : "New location";
   const subtitle = editing
-    ? `${warehouse ? `${warehouse.code} · ${warehouse.name}` : "WAREHOUSE LOCATION"} · LAST UPDATED ${formatStamp(location?.updated_at)}`
-    : "CREATE A LOCATION INSIDE A WAREHOUSE";
+    ? `${warehouse ? `${warehouse.code} · ${warehouse.name}` : "Warehouse location"} · Last updated ${formatStamp(location?.updated_at)}`
+    : "Create a location inside a warehouse";
 
   const pickerColumns = [
     {
       key: "code",
-      header: "CODE",
+      header: "Code",
       render: (row: WarehouseRecord) => <span className="sku">{row.code}</span>,
     },
     {
       key: "name",
-      header: "WAREHOUSE",
+      header: "Warehouse",
       render: (row: WarehouseRecord) => row.name,
     },
   ];
@@ -356,17 +356,17 @@ export function LocationFormPage({
     return (
       <>
         <PageHeader
-          title="EDIT LOCATION"
-          subtitle="LOADING LOCATION RECORD"
+          title="Edit location"
+          subtitle="Loading location record"
           breadcrumbs={[
-            { label: "MASTER DATA" },
-            { label: "LOCATIONS", to: "/master-data/locations" },
-            { label: "EDIT" },
+            { label: "Master data" },
+            { label: "Locations", to: "/master-data/locations" },
+            { label: "Edit" },
           ]}
         />
         <div className="empty-state">
-          <strong>LOADING LOCATION</strong>
-          READING THE LOCATION MASTER.
+          <strong>Loading location</strong>
+          Reading the location master.
         </div>
       </>
     );
@@ -376,30 +376,29 @@ export function LocationFormPage({
     return (
       <>
         <PageHeader
-          title="EDIT LOCATION"
-          subtitle="THE LOCATION COULD NOT BE LOADED"
+          title="Edit location"
+          subtitle="The location could not be loaded"
           breadcrumbs={[
-            { label: "MASTER DATA" },
-            { label: "LOCATIONS", to: "/master-data/locations" },
-            { label: "EDIT" },
+            { label: "Master data" },
+            { label: "Locations", to: "/master-data/locations" },
+            { label: "Edit" },
           ]}
         />
         <Panel aria-labelledby="location-load-error">
-          <PanelHead title="LOCATION" id="location-load-error" meta="[!]" />
+          <PanelHead title="Location" id="location-load-error" />
           <PanelBody>
             <div className="error-state" role="alert">
-              [!]{" "}
               {apiErrorMessage(
                 locationQuery.error,
-                "THE LOCATION COULD NOT BE LOADED.",
+                "The location could not be loaded.",
               )}
             </div>
             <div className="form-actions">
               <Button onClick={() => void locationQuery.refetch()}>
-                [ RETRY ]
+                Retry
               </Button>
               <Link className="btn" to="/master-data/locations">
-                [ BACK TO LOCATIONS ]
+                Back to locations
               </Link>
             </div>
           </PanelBody>
@@ -414,15 +413,15 @@ export function LocationFormPage({
         title={title}
         subtitle={subtitle}
         breadcrumbs={[
-          { label: "MASTER DATA" },
-          { label: "LOCATIONS", to: "/master-data/locations" },
+          { label: "Master data" },
+          { label: "Locations", to: "/master-data/locations" },
           { label: title },
         ]}
         unsaved={isDirty}
         actions={
           <>
             <Link className="btn" to="/master-data/locations">
-              [ CANCEL ]
+              Cancel
             </Link>
             {canEdit ? (
               <Button
@@ -431,11 +430,11 @@ export function LocationFormPage({
                 form="location-form"
                 disabled={save.isPending}
               >
-                {save.isPending ? "[ SAVING ... ]" : "[ SAVE ]"}
+                {save.isPending ? "Saving…" : "Save"}
               </Button>
             ) : (
               <span className="cell-sub" data-testid="location-read-only">
-                READ ONLY · warehouse:location:edit REQUIRED
+                Read only · warehouse:location:edit required
               </span>
             )}
           </>
@@ -446,7 +445,7 @@ export function LocationFormPage({
           <div>
             {formError ? (
               <div className="error-state" role="alert">
-                [!] {formError}
+                {formError}
               </div>
             ) : null}
             {conflictError ? (
@@ -455,10 +454,10 @@ export function LocationFormPage({
                 role="alert"
                 data-testid="location-conflict"
               >
-                [!] {conflictError}
+                {conflictError}
                 <div className="form-actions">
                   <Button onClick={() => void reloadRecord()}>
-                    [ RELOAD RECORD ]
+                    Reload record
                   </Button>
                 </div>
               </div>
@@ -467,13 +466,13 @@ export function LocationFormPage({
             <section className="form-section" aria-labelledby="location-identity">
               <div className="form-section-head">
                 <span className="ordinal">01</span>
-                <h2 id="location-identity">IDENTITY</h2>
-                <span className="panel-meta">WAREHOUSE KEY</span>
+                <h2 id="location-identity">Identity</h2>
+                <span className="panel-meta">Warehouse key</span>
               </div>
               <div className="form-grid">
                 <LookupField
                   id="location-warehouse"
-                  label="WAREHOUSE"
+                  label="Warehouse"
                   required
                   value={
                     warehouse
@@ -482,18 +481,18 @@ export function LocationFormPage({
                         ? "LOADING ..."
                         : ""
                   }
-                  placeholder="OPEN THE RECORD PICKER"
+                  placeholder="Open the record picker"
                   disabled={!canEdit || editing}
-                  hint="THE WAREHOUSE IS FIXED AFTER CREATION"
+                  hint="The warehouse is fixed after creation"
                   error={errors.warehouseId?.message}
                   onBrowse={() => setPickerOpen(true)}
                   browseLabel="Browse warehouses"
                 />
                 <Field
-                  label="CODE"
+                  label="Code"
                   htmlFor="location-code"
                   required
-                  hint={editing ? "CODE IS IMMUTABLE" : "E.G. A-01-03"}
+                  hint={editing ? "Code is immutable" : "e.g. A-01-03"}
                   error={errors.code?.message}
                 >
                   <Input
@@ -505,9 +504,9 @@ export function LocationFormPage({
                   />
                 </Field>
                 <Field
-                  label="NAME"
+                  label="Name"
                   htmlFor="location-name"
-                  hint="OPTIONAL DISPLAY NAME"
+                  hint="Optional display name"
                   error={errors.name?.message}
                 >
                   <Input
@@ -526,12 +525,12 @@ export function LocationFormPage({
             >
               <div className="form-section-head">
                 <span className="ordinal">02</span>
-                <h2 id="location-ordering">STORAGE ORDER</h2>
-                <span className="panel-meta">ZONE / RACK / SHELF</span>
+                <h2 id="location-ordering">Storage order</h2>
+                <span className="panel-meta">Zone / rack / shelf</span>
               </div>
               <div className="form-grid">
                 <Field
-                  label="ZONE"
+                  label="Zone"
                   htmlFor="location-zone"
                   error={errors.zone?.message}
                 >
@@ -543,7 +542,7 @@ export function LocationFormPage({
                   />
                 </Field>
                 <Field
-                  label="RACK"
+                  label="Rack"
                   htmlFor="location-rack"
                   error={errors.rack?.message}
                 >
@@ -555,7 +554,7 @@ export function LocationFormPage({
                   />
                 </Field>
                 <Field
-                  label="SHELF"
+                  label="Shelf"
                   htmlFor="location-shelf"
                   error={errors.shelf?.message}
                 >
@@ -575,17 +574,17 @@ export function LocationFormPage({
             >
               <div className="form-section-head">
                 <span className="ordinal">03</span>
-                <h2 id="location-capacity">CAPACITY &amp; TYPE</h2>
-                <span className="panel-meta">OPTIONAL LIMITS</span>
+                <h2 id="location-capacity">Capacity &amp; type</h2>
+                <span className="panel-meta">Optional limits</span>
               </div>
               <div className="form-grid">
                 <Field
-                  label="CAPACITY WEIGHT (KG)"
+                  label="Capacity weight, kg"
                   htmlFor="location-capacity-weight"
                   hint={
                     editing
-                      ? "LEAVE BLANK TO KEEP THE CURRENT VALUE"
-                      : "OPTIONAL · NON-NEGATIVE"
+                      ? "Leave blank to keep the current value"
+                      : "Optional · Non-negative"
                   }
                   error={errors.capacityWeightKg?.message}
                 >
@@ -597,12 +596,12 @@ export function LocationFormPage({
                   />
                 </Field>
                 <Field
-                  label="CAPACITY VOLUME (M³)"
+                  label="Capacity volume, m³"
                   htmlFor="location-capacity-volume"
                   hint={
                     editing
-                      ? "LEAVE BLANK TO KEEP THE CURRENT VALUE"
-                      : "OPTIONAL · NON-NEGATIVE"
+                      ? "Leave blank to keep the current value"
+                      : "Optional · Non-negative"
                   }
                   error={errors.capacityVolumeM3?.message}
                 >
@@ -614,10 +613,10 @@ export function LocationFormPage({
                   />
                 </Field>
                 <Field
-                  label="LOCATION TYPE"
+                  label="Location type"
                   htmlFor="location-type"
                   required
-                  hint="DAMAGED, QC HOLD AND IN TRANSIT ARE VIRTUAL AND EXCLUDED FROM SELLABLE STOCK"
+                  hint="Damaged, QC hold and in transit are virtual and excluded from sellable stock"
                   error={errors.locationType?.message}
                 >
                   <Select
@@ -633,9 +632,9 @@ export function LocationFormPage({
                   </Select>
                 </Field>
                 <Field
-                  label="ACTIVE"
+                  label="Active"
                   htmlFor="location-active"
-                  hint="INACTIVE LOCATIONS ARE EXCLUDED FROM PICKING"
+                  hint="Inactive locations are excluded from picking"
                 >
                   <label className="check-control" htmlFor="location-active">
                     <input
@@ -644,7 +643,7 @@ export function LocationFormPage({
                       disabled={!canEdit}
                       {...register("isActive")}
                     />
-                    <span>{isActive ? "ON" : "OFF"}</span>
+                    <span>{isActive ? "On" : "Off"}</span>
                   </label>
                 </Field>
               </div>
@@ -654,42 +653,42 @@ export function LocationFormPage({
           <aside className="rail" aria-label="Location record rail">
             <Panel aria-labelledby="location-status-title">
               <PanelHead
-                title="STATUS"
+                title="Status"
                 id="location-status-title"
-                meta="MASTER DATA"
+                meta="Master data"
               />
               <PanelBody>
                 <p className="rail-status">
                   <StatusPill tone={isActive ? "default" : "muted"}>
-                    {isActive ? "ACTIVE" : "INACTIVE"}
+                    {isActive ? "Active" : "Inactive"}
                   </StatusPill>
                 </p>
                 <dl>
                   <div className="kv">
-                    <dt>TYPE</dt>
+                    <dt>Type</dt>
                     <dd>
                       {locationTypes.find((entry) => entry.value === locationType)?.label ??
                         locationType}
                       {isVirtual ? (
                         <>
                           {" "}
-                          <strong>[ VIRTUAL ]</strong>
+                          <strong>Virtual</strong>
                         </>
                       ) : (
-                        " [ SELLABLE ]"
+                        " sellable"
                       )}
                     </dd>
                   </div>
                   <div className="kv">
-                    <dt>WAREHOUSE</dt>
+                    <dt>Warehouse</dt>
                     <dd>{warehouse?.code ?? "—"}</dd>
                   </div>
                   <div className="kv">
-                    <dt>CREATED</dt>
+                    <dt>Created</dt>
                     <dd>{formatStamp(location?.created_at)}</dd>
                   </div>
                   <div className="kv">
-                    <dt>UPDATED</dt>
+                    <dt>Updated</dt>
                     <dd>{formatStamp(location?.updated_at)}</dd>
                   </div>
                 </dl>
@@ -698,32 +697,32 @@ export function LocationFormPage({
 
             <Panel aria-labelledby="location-flags-title">
               <PanelHead
-                title="FLAGS"
+                title="Flags"
                 id="location-flags-title"
-                meta="SELLABLE"
+                meta="Sellable"
               />
               <PanelBody>
                 <ul className="flag-list">
                   <li>
-                    <span>VIRTUAL</span>
+                    <span>Virtual</span>
                     <span className={isVirtual ? "flag-on" : "flag-off"}>
-                      {isVirtual ? "[ ON ]" : "[ OFF ]"}
+                      {isVirtual ? "On" : "Off"}
                     </span>
                   </li>
                   <li>
-                    <span>ACTIVE</span>
+                    <span>Active</span>
                     <span className={isActive ? "flag-on" : "flag-off"}>
-                      {isActive ? "[ ON ]" : "[ OFF ]"}
+                      {isActive ? "On" : "Off"}
                     </span>
                   </li>
                   <li>
-                    <span>SELLABLE PICKING</span>
+                    <span>Sellable picking</span>
                     <span
                       className={
                         isVirtual || !isActive ? "flag-off" : "flag-on"
                       }
                     >
-                      {isVirtual || !isActive ? "[ EXCLUDED ]" : "[ INCLUDED ]"}
+                      {isVirtual || !isActive ? "Excluded" : "Included"}
                     </span>
                   </li>
                 </ul>
@@ -733,15 +732,15 @@ export function LocationFormPage({
             {editing && canViewLocation ? (
               <Panel aria-labelledby="location-label-title">
                 <PanelHead
-                  title="PUTAWAY LABEL"
+                  title="Putaway label"
                   id="location-label-title"
                   meta="PDF"
                 />
                 <PanelBody>
                   <Field
-                    label="LABEL TEMPLATE"
+                    label="Label template"
                     htmlFor="location-label-template"
-                    hint="PDF AT EXACT LABEL SIZE — DOWNLOAD ONLY, NEVER STORED."
+                    hint="PDF at exact label size — download only, never stored."
                     error={labelError ?? undefined}
                   >
                     <Select
@@ -752,7 +751,7 @@ export function LocationFormPage({
                       onChange={(event) => setLabelTemplateChoice(event.target.value)}
                     >
                       {labelTemplates.length === 0 ? (
-                        <option value="">NO ACTIVE TEMPLATE</option>
+                        <option value="">No active template</option>
                       ) : null}
                       {labelTemplates.map((template) => (
                         <option key={template.id} value={template.id}>
@@ -767,7 +766,7 @@ export function LocationFormPage({
                       disabled={labelBusy || labelTemplates.length === 0}
                       onClick={() => void downloadLabelPdf()}
                     >
-                      {labelBusy ? "[ LABEL PDF ... ]" : "[ LABEL PDF ]"}
+                      {labelBusy ? "Label PDF…" : "Label PDF"}
                     </Button>
                   </div>
                 </PanelBody>
@@ -777,14 +776,14 @@ export function LocationFormPage({
             {editing && canEdit && location?.is_active ? (
               <Panel aria-labelledby="location-danger-title">
                 <PanelHead
-                  title="DANGER ZONE"
+                  title="Danger zone"
                   id="location-danger-title"
-                  meta="AUDITED"
+                  meta="Audited"
                 />
                 <div className="danger-zone">
                   <p>
-                    DEACTIVATION REMOVES THE LOCATION FROM PICKING. STOCK AND
-                    HISTORY REMAIN.
+                    Deactivation removes the location from picking. Stock and
+                    history remain.
                   </p>
                   <Button
                     variant="danger"
@@ -794,7 +793,7 @@ export function LocationFormPage({
                       setDeactivateOpen(true);
                     }}
                   >
-                    [ DEACTIVATE ]
+                    Deactivate
                   </Button>
                 </div>
               </Panel>
@@ -805,9 +804,9 @@ export function LocationFormPage({
 
       <EntityPicker
         open={pickerOpen}
-        title="SELECT WAREHOUSE"
+        title="Select warehouse"
         searchLabel="Search warehouses"
-        searchPlaceholder="SEARCH CODE OR NAME"
+        searchPlaceholder="Search code or name"
         caption="Active warehouses that can own this location."
         records={availableWarehouses}
         getKey={(row) => row.id}
@@ -816,10 +815,10 @@ export function LocationFormPage({
         loading={warehousesQuery.isPending}
         error={
           warehousesQuery.isError
-            ? "THE WAREHOUSE CATALOGUE COULD NOT BE LOADED."
+            ? "The warehouse catalogue could not be loaded."
             : undefined
         }
-        emptyMessage="NO ACTIVE WAREHOUSES"
+        emptyMessage="No active warehouses"
         onSelect={(row) => {
           setValue("warehouseId", row.id, { shouldValidate: true });
           setPickerOpen(false);
@@ -829,13 +828,13 @@ export function LocationFormPage({
 
       <ConfirmDialog
         open={deactivateOpen}
-        title="DEACTIVATE LOCATION"
+        title="Deactivate location"
         description={
           location
-            ? `${location.code}${location.name ? ` · ${location.name}` : ""}. STOCK AND HISTORY REMAIN.`
+            ? `${location.code}${location.name ? ` · ${location.name}` : ""}. Stock and history remain.`
             : undefined
         }
-        confirmLabel="[ DEACTIVATE ]"
+        confirmLabel="Deactivate"
         busy={deactivate.isPending}
         error={deactivateError}
         onConfirm={() => deactivate.mutate()}

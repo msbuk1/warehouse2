@@ -1,6 +1,6 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 
-/** Record inspector (feature 40, slice 4): the switch, the edge tab and the All data panel. */
+/** Record inspector (feature 40): the switch, the edge tab, the panel and the Query popup. */
 
 const CUSTOMER_ID = "00000000-0000-0000-0000-000000000801";
 const TERM_ID = "00000000-0000-0000-0000-000000000901";
@@ -13,6 +13,8 @@ const REPORTING = [
   "partners:customer:view",
   "partners:customer:edit",
   "reports:query:view",
+  "reports:query:run",
+  "reports:query:save",
 ];
 
 const CUSTOMER = {
@@ -111,15 +113,41 @@ interface Mock {
   preferences: unknown[];
   preferencesFail: boolean;
   recordRequests: number;
+  configured: boolean;
+  runs: Record<string, unknown>[];
+  exports: unknown[];
+  saves: unknown[];
 }
 
-async function setUp(page: Page, options: Partial<Mock> = {}): Promise<Mock> {
+/** A reporting view as the schema request describes it. */
+const view = (name: string, ...columns: string[]) => ({
+  name,
+  columns: columns.map((column) => ({
+    name: column,
+    category: "text",
+    data_type: "text",
+    is_key: column.endsWith("_id"),
+  })),
+});
+
+const VIEWS = [
+  view("reporting_allocations", "party_id", "amount"),
+  view("reporting_stock_balances", "product_id", "on_hand"),
+  view("reporting_sales_order_lines", "sales_order_id", "customer_id", "product_id"),
+  view("reporting_customers", "customer_id", "customer_code", "credit_limit"),
+];
+
+async function setUp(page: Pick<Page, "route">, options: Partial<Mock> = {}): Promise<Mock> {
   const mock: Mock = {
     enabled: true,
     permissions: REPORTING,
     preferences: [],
     preferencesFail: false,
     recordRequests: 0,
+    configured: true,
+    runs: [],
+    exports: [],
+    saves: [],
     ...options,
   };
   const json = (route: Route, body: unknown, status = 200) =>
@@ -169,6 +197,42 @@ async function setUp(page: Page, options: Partial<Mock> = {}): Promise<Mock> {
       mock.recordRequests += 1;
       return json(route, RECORD);
     }
+    if (path === "/api/v1/reports/query/schema") {
+      const limits = { default_limit: 1000, max_limit: 5000, timeout_ms: 30000 };
+      return json(route, { views: VIEWS, limits, configured: mock.configured });
+    }
+    if (path === "/api/v1/reports/query/run") {
+      const body = route.request().postDataJSON() as Record<string, unknown>;
+      mock.runs.push(body);
+      if (String(body.sql).includes("app_user")) {
+        const message = "Only approved reporting views can be queried.";
+        const details = { error_code: "UNAPPROVED_RELATION" };
+        return json(route, { error: { code: "unprocessable", message, details } }, 422);
+      }
+      return json(route, {
+        run_id: "run-1",
+        mode: "RAW",
+        outcome: "SUCCEEDED",
+        columns: ["customer_code", "credit_limit"],
+        rows: [{ customer_code: "NOR-001", credit_limit: "10000.0000" }],
+        truncated: true,
+        row_count: 1,
+        duration_ms: 4,
+      });
+    }
+    if (path === "/api/v1/reports/query/export") {
+      mock.exports.push(route.request().postDataJSON());
+      return json(route, { export_id: "export-1", job_id: "job-1", status: "QUEUED" }, 202);
+    }
+    if (path === "/api/v1/reports/exports/export-1") {
+      return json(route, { id: "export-1", status: "SUCCEEDED", rows: 1, progress: 100 });
+    }
+    if (path === "/api/v1/reports/query/saved" && route.request().method() === "POST") {
+      const body = route.request().postDataJSON() as Record<string, unknown>;
+      mock.saves.push(body);
+      return json(route, { id: "saved-1", name: body.name }, 201);
+    }
+    if (/^\/api\/v1\/reports\/query\/(saved|runs)$/.test(path)) return json(route, []);
     if (path === `${RECORD_PATH}/related/sales_orders`) {
       return json(route, relatedPage(Number(url.searchParams.get("page"))));
     }
@@ -193,7 +257,7 @@ async function openPanel(page: Page) {
 test("INS-01 the switch is only for people with the Reporting role", async ({ page }) => {
   await setUp(page, {
     enabled: false,
-    permissions: REPORTING.filter((code) => code !== "reports:query:view"),
+    permissions: REPORTING.filter((code) => !code.startsWith("reports:")),
   });
   await page.goto("/profile");
   await expect(page.getByRole("heading", { name: "Theme" })).toBeVisible();
@@ -258,6 +322,12 @@ test("the filter, hide empty and copy work", async ({ page, context }) => {
   await search.fill("net 30");
   await expect(rows).toHaveCount(1);
   await expect(panel(page).getByText("1 of 11 fields")).toBeVisible();
+  await search.fill("hidden");
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText("Tax status");
+  await search.fill("no permission");
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText("Default company bank account");
   await search.fill("nothing like this");
   await expect(panel(page).getByText("No fields match")).toBeVisible();
   await search.fill("");
@@ -266,7 +336,19 @@ test("the filter, hide empty and copy work", async ({ page, context }) => {
 
   await panel(page).getByRole("button", { name: "Copy Customer ID" }).click();
   await expect(page.getByText("Customer ID copied.")).toBeVisible();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(CUSTOMER_ID);
+  const clipboard = () => page.evaluate(() => navigator.clipboard.readText());
+  expect(await clipboard()).toBe(CUSTOMER_ID);
+  // Every value copies as it is shown.
+  for (const [label, text] of [
+    ["Payment terms", "30D · Net 30"],
+    ["On credit hold", "No"],
+    ["Credit limit", "10000.0000"],
+    ["Created", "2026-01-01 09:30:05 UTC"],
+  ]) {
+    await panel(page).getByRole("button", { name: `Copy ${label}`, exact: true }).click();
+    await expect(page.getByText(`${label} copied.`)).toBeVisible();
+    expect(await clipboard()).toBe(text);
+  }
 });
 
 test("INS-03 related records open in pages and link to their own page", async ({ page }) => {
@@ -293,7 +375,9 @@ test("INS-04 opening the panel keeps unsaved edits and says so", async ({ page }
   await openTab(page).click();
   await expect(panel(page).getByText("This page has unsaved changes")).toBeVisible();
   await expect(panel(page).locator('[data-field="name"]')).toContainText("Northwind Traders");
-  await expect(panel(page).getByRole("link", { name: /30D/ })).toHaveAttribute("target", "_blank");
+  const link = panel(page).getByRole("link", { name: /30D/ });
+  await expect(link).toHaveAttribute("target", "_blank");
+  await expect(link).toHaveAttribute("rel", "noopener noreferrer");
   await page.keyboard.press("Escape");
   await expect(name).toHaveValue("Edited name");
 });
@@ -315,12 +399,126 @@ test("the panel works from the keyboard", async ({ page }) => {
   await expect(openTab(page)).toBeFocused();
 });
 
-test("a page without a record says what to open", async ({ page }) => {
+const popup = (page: Page) => page.getByRole("dialog", { name: /^Query/ });
+
+async function openQuery(page: Page) {
+  await openPanel(page);
+  await panel(page).getByRole("button", { name: "Query" }).click();
+  await expect(popup(page).getByRole("heading", { name: "Query NOR-001" })).toBeVisible();
+}
+
+test("INS-06 the popup starts on the record and runs through Query Writer", async ({ page }) => {
+  const mock = await setUp(page);
+  await openQuery(page);
+  const views = popup(page).getByRole("navigation").getByRole("button");
+  // Only views that hold the customer's ID, its own view first.
+  await expect(views.locator("code")).toHaveText([
+    "reporting_customers",
+    "reporting_allocations",
+    "reporting_sales_order_lines",
+  ]);
+  await expect(popup(page).getByLabel(":record_id")).toHaveValue(CUSTOMER_ID);
+
+  await popup(page).getByLabel("Row limit").fill("10");
+  await popup(page).getByRole("button", { name: "Run" }).click();
+  await expect(popup(page).getByRole("table")).toContainText("10000.0000");
+  await expect(popup(page).getByText("Only the first 1 row is shown.")).toBeVisible();
+  expect(mock.runs).toEqual([
+    {
+      mode: "RAW",
+      sql: "SELECT * FROM reporting_customers\nWHERE customer_id = :record_id",
+      params: { record_id: CUSTOMER_ID },
+      limit: 10,
+      saved_query_id: null,
+    },
+  ]);
+
+  await popup(page).getByRole("button", { name: "Export to CSV" }).click();
+  await expect(popup(page).getByText("Export ready")).toBeVisible();
+  expect(mock.exports).toEqual([
+    { mode: "RAW", sql: mock.runs[0].sql, params: { record_id: CUSTOMER_ID } },
+  ]);
+
+  await views.filter({ hasText: "reporting_allocations" }).click();
+  await expect(popup(page).getByLabel("SQL query")).toContainText("WHERE party_id = :record_id");
+});
+
+test("INS-06 a refused query shows the server's reason", async ({ page }) => {
+  await setUp(page);
+  await openQuery(page);
+  await popup(page).getByLabel("SQL query").fill("SELECT * FROM app_user");
+  await popup(page).getByRole("button", { name: "Run" }).click();
+  await expect(popup(page).getByRole("alert")).toContainText("UNAPPROVED_RELATION");
+  await expect(popup(page).getByRole("button", { name: "Export to CSV" })).toBeDisabled();
+});
+
+test("the editor suggests names, and Escape closes one layer at a time", async ({ page }) => {
+  await setUp(page);
+  await openQuery(page);
+  const editor = popup(page).getByLabel("SQL query");
+  await editor.click();
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.type("SELECT * FROM reporting_cu");
+  const suggestions = page.locator(".cm-tooltip-autocomplete");
+  await expect(suggestions).toContainText("reporting_customers");
+  await page.keyboard.type("stomers WHERE credit");
+  await expect(editor.locator(".cm-line")).toHaveText("SELECT * FROM reporting_customers WHERE credit");
+  await expect(suggestions).toContainText("credit_limit");
+  await page.keyboard.press("Escape");
+  await expect(suggestions).toHaveCount(0);
+  await expect(popup(page)).toBeVisible();
+  // Tab leaves the editor.
+  await page.keyboard.press("Tab");
+  await expect(editor).not.toBeFocused();
+
+  await page.keyboard.press("Escape");
+  await expect(popup(page)).toHaveCount(0);
+  await expect(panel(page).getByRole("button", { name: "Query" })).toBeFocused();
+  // What was written is still there.
+  await page.keyboard.press("Enter");
+  await expect(popup(page).getByLabel("SQL query")).toContainText("reporting_cu");
+});
+
+test("a query can be saved, and opened in Query Writer in a new tab", async ({ page, context }) => {
+  // On the context, so the new tab gets the same replies.
+  const mock = await setUp(context);
+  await openQuery(page);
+  await popup(page).getByRole("button", { name: "Save" }).click();
+  await popup(page).getByLabel("Query name").fill("One customer");
+  await page.keyboard.press("Enter");
+  await expect(popup(page).getByText("Saved as “One customer”")).toBeVisible();
+  const sql = "SELECT * FROM reporting_customers\nWHERE customer_id = :record_id";
+  expect(mock.saves).toEqual([{ name: "One customer", mode: "RAW", sql_text: sql }]);
+
+  const opened = context.waitForEvent("page");
+  await popup(page).getByRole("button", { name: "Open in Query Writer" }).click();
+  const tab = await opened;
+  await expect(tab.getByLabel("Raw SQL query")).toContainText("customer_id = :record_id");
+  await expect(tab.getByTestId("qw-param-record_id")).toHaveValue(CUSTOMER_ID);
+  await expect(popup(page)).toBeVisible();
+});
+
+test("a page without a record opens the popup with every view", async ({ page }) => {
   const mock = await setUp(page);
   await page.goto("/master-data/customers");
   await openTab(page).click();
-  await expect(panel(page).getByText("No record on this page")).toBeVisible();
+  await expect(popup(page).getByRole("navigation").getByRole("button")).toHaveCount(VIEWS.length);
+  await popup(page).getByRole("button", { name: "Run" }).click();
+  await expect(popup(page).getByRole("alert")).toContainText("Choose a view");
+  await popup(page).getByRole("button", { name: /reporting_stock_balances/ }).click();
+  await popup(page).getByRole("button", { name: "Run" }).click();
+  await expect(popup(page).getByRole("table")).toBeVisible();
+  expect(mock.runs.map((run) => run.sql)).toEqual(["SELECT * FROM reporting_stock_balances"]);
   expect(mock.recordRequests).toBe(0);
+});
+
+test("without the reporting login the popup says so and the panel still works", async ({ page }) => {
+  await setUp(page, { configured: false });
+  await openPanel(page);
+  await panel(page).getByRole("button", { name: "Query" }).click();
+  await expect(popup(page).getByRole("alert")).toContainText("Queries are not set up");
+  await popup(page).getByRole("button", { name: "Close query" }).click();
+  await expect(panel(page).locator("[data-field]")).toHaveCount(FIELDS.length);
 });
 
 test("the tab covers no control, fits the screen and does not print", async ({ page }) => {

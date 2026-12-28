@@ -310,7 +310,7 @@ export function ReceiptListPage({ canCreate }: ReceiptListPageProps) {
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="Customer receipts"
+              unit="customer receipts"
             />
           </PanelFoot>
         ) : null}

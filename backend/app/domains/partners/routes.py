@@ -476,6 +476,7 @@ def create_customer(
         vat_registration_number=payload.vat_registration_number,
         tax_status=payload.tax_status,
         customer_group_id=payload.customer_group_id,
+        fulfilment_method_id=payload.fulfilment_method_id,
         credit_hold=payload.credit_hold,
         credit_warn_only=payload.credit_warn_only,
         email=payload.email,
@@ -548,6 +549,11 @@ def update_customer(
         vat_registration_number=payload.vat_registration_number,
         tax_status=payload.tax_status,
         customer_group_id=payload.customer_group_id,
+        fulfilment_method_id=(
+            payload.fulfilment_method_id
+            if "fulfilment_method_id" in payload.model_fields_set
+            else UNSET
+        ),
         credit_hold=payload.credit_hold,
         credit_warn_only=payload.credit_warn_only,
         email=payload.email,

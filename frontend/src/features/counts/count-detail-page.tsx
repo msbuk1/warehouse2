@@ -57,6 +57,7 @@ import {
   submitCountAndInvalidate,
 } from "./queries";
 import { isBlankCountedText, isSavableCountedQuantity } from "./schemas";
+import { sentenceCase } from "@/lib/wording";
 
 export interface CountDetailPageProps {
   sessionId: string;
@@ -112,7 +113,7 @@ function CountedQuantityCell({
       return;
     }
     if (!isSavableCountedQuantity(text)) {
-      setLocalError("ENTER A NUMBER OF 0 OR MORE (AT MOST 4 DECIMAL PLACES).");
+      setLocalError("Enter a number of 0 or more (at most 4 decimal places).");
       return;
     }
     setLocalError(null);
@@ -136,7 +137,7 @@ function CountedQuantityCell({
         style={{ textAlign: "right" }}
         value={value}
         autoComplete="off"
-        placeholder="NOT COUNTED"
+        placeholder="Not counted"
         disabled={disabled || saving}
         aria-invalid={localError || error ? true : undefined}
         onFocus={() => {
@@ -151,10 +152,10 @@ function CountedQuantityCell({
           }
         }}
       />
-      {saving ? <span className="cell-sub">SAVING ...</span> : null}
+      {saving ? <span className="cell-sub">Saving…</span> : null}
       {localError || error ? (
         <span className="field-error" role="alert">
-          [!] {localError ?? error}
+          {localError ?? error}
         </span>
       ) : null}
     </span>
@@ -297,7 +298,7 @@ export function CountDetailPage({
         ...current,
         [variables.lineId]: apiErrorMessage(
           error,
-          "THE COUNTED QUANTITY COULD NOT BE SAVED.",
+          "The counted quantity could not be saved.",
         ),
       }));
     },
@@ -315,7 +316,7 @@ export function CountDetailPage({
       });
     },
     onSuccess: () => {
-      showToast("COUNT LINE ADDED.");
+      showToast("Count line added.");
       setAddOpen(false);
       setAddProductId("");
       setAddLocationId("");
@@ -326,19 +327,19 @@ export function CountDetailPage({
       invalidateLinesAndSession();
     },
     onError: (error) => {
-      setAddError(apiErrorMessage(error, "THE LINE COULD NOT BE ADDED."));
+      setAddError(apiErrorMessage(error, "The line could not be added."));
     },
   });
 
   const start = useMutation({
     mutationFn: () => startCountAndInvalidate(queryClient, sessionId),
     onSuccess: () => {
-      showToast("COUNTING STARTED. SNAPSHOT TAKEN.");
+      showToast("Counting started. Snapshot taken.");
       setStartOpen(false);
       setStartError(null);
     },
     onError: (error) => {
-      setStartError(apiErrorMessage(error, "THE COUNT COULD NOT BE STARTED."));
+      setStartError(apiErrorMessage(error, "The count could not be started."));
     },
   });
 
@@ -347,14 +348,14 @@ export function CountDetailPage({
     onSuccess: (result) => {
       showToast(
         result.data.status === "APPROVED"
-          ? "STOCK COUNT SUBMITTED AND APPROVED."
-          : "STOCK COUNT SUBMITTED FOR APPROVAL.",
+          ? "Stock count submitted and approved."
+          : "Stock count submitted for approval.",
       );
       setSubmitOpen(false);
       setSubmitError(null);
     },
     onError: (error) => {
-      setSubmitError(apiErrorMessage(error, "THE COUNT COULD NOT BE SUBMITTED."));
+      setSubmitError(apiErrorMessage(error, "The count could not be submitted."));
     },
   });
 
@@ -368,7 +369,7 @@ export function CountDetailPage({
       });
     },
     onSuccess: () => {
-      showToast("STOCK COUNT DECISION RECORDED.");
+      showToast("Stock count decision recorded.");
       setDecisionKind(null);
       setDecisionReason("");
       setDecisionError(null);
@@ -379,7 +380,7 @@ export function CountDetailPage({
         return;
       }
       setDecisionError(
-        apiErrorMessage(error, "THE DECISION COULD NOT BE RECORDED."),
+        apiErrorMessage(error, "The decision could not be recorded."),
       );
     },
   });
@@ -387,13 +388,13 @@ export function CountDetailPage({
   const cancel = useMutation({
     mutationFn: () => cancelCountAndInvalidate(queryClient, sessionId, cancelReason),
     onSuccess: () => {
-      showToast("STOCK COUNT CANCELLED.");
+      showToast("Stock count cancelled.");
       setCancelOpen(false);
       setCancelReason("");
       setCancelError(null);
     },
     onError: (error) => {
-      setCancelError(apiErrorMessage(error, "THE STOCK COUNT COULD NOT BE CANCELLED."));
+      setCancelError(apiErrorMessage(error, "The stock count could not be cancelled."));
     },
   });
 
@@ -401,12 +402,12 @@ export function CountDetailPage({
     mutationFn: () => postCountAndInvalidate(queryClient, sessionId, postReason),
     onSuccess: (result) => {
       setPostSkippedBlanks(result.data.skipped_blank_line_ids.length);
-      showToast("STOCK COUNT VARIANCE POSTED.");
+      showToast("Stock count variance posted.");
       setPostOpen(false);
       setPostError(null);
     },
     onError: (error) => {
-      setPostError(apiErrorMessage(error, "THE VARIANCE COULD NOT BE POSTED."));
+      setPostError(apiErrorMessage(error, "The variance could not be posted."));
     },
   });
 
@@ -480,35 +481,34 @@ export function CountDetailPage({
       return (
         <>
           <PageHeader
-            title="STOCK COUNT"
-            subtitle="THE STOCK COUNT COULD NOT BE LOADED"
+            title="Stock count"
+            subtitle="The stock count could not be loaded"
             breadcrumbs={[
-              { label: "INVENTORY" },
-              { label: "COUNTS", to: "/inventory/counts" },
-              { label: "STOCK COUNT" },
+              { label: "Inventory" },
+              { label: "Counts", to: "/inventory/counts" },
+              { label: "Stock count" },
             ]}
           />
           <Panel aria-labelledby="count-load-error">
-            <PanelHead title="STOCK COUNT" id="count-load-error" meta="[!]" />
+            <PanelHead title="Stock count" id="count-load-error" meta="" />
             <PanelBody>
               <div className="error-state" role="alert">
-                [!]{" "}
                 {apiErrorMessage(
                   sessionQuery.error,
-                  "THE STOCK COUNT COULD NOT BE LOADED.",
+                  "The stock count could not be loaded.",
                 )}
               </div>
               <div className="form-actions">
                 <Button onClick={() => void sessionQuery.refetch()}>
-                  [ RETRY ]
+                  Retry
                 </Button>
                 {isUnauthenticated(sessionQuery.error) ? (
                   <Link className="btn" to="/login">
-                    [ SIGN IN ]
+                    Sign in
                   </Link>
                 ) : null}
                 <Link className="btn" to="/inventory/counts">
-                  [ BACK TO COUNTS ]
+                  Back to counts
                 </Link>
               </div>
             </PanelBody>
@@ -519,17 +519,17 @@ export function CountDetailPage({
     return (
       <>
         <PageHeader
-          title="STOCK COUNT"
-          subtitle="LOADING STOCK COUNT"
+          title="Stock count"
+          subtitle="Loading stock count"
           breadcrumbs={[
-            { label: "INVENTORY" },
-            { label: "COUNTS", to: "/inventory/counts" },
-            { label: "STOCK COUNT" },
+            { label: "Inventory" },
+            { label: "Counts", to: "/inventory/counts" },
+            { label: "Stock count" },
           ]}
         />
         <div className="empty-state">
-          <strong>LOADING STOCK COUNT</strong>
-          READING THE COUNT SESSION AND ITS LINES.
+          <strong>Loading stock count</strong>
+          Reading the count session and its lines.
         </div>
       </>
     );
@@ -547,7 +547,7 @@ export function CountDetailPage({
   const approvalColumns: DataTableColumn<ApprovalRecord>[] = [
     {
       key: "status",
-      header: "STATUS",
+      header: "Status",
       render: (row) => (
         <StatusPill
           tone={
@@ -564,23 +564,23 @@ export function CountDetailPage({
     },
     {
       key: "reason",
-      header: "REASON",
+      header: "Reason",
       render: (row) => row.decision_reason ?? row.reason ?? "—",
     },
     {
       key: "decider",
-      header: "DECIDER",
+      header: "Decider",
       render: (row) => row.decided_by ?? "—",
     },
     {
       key: "time",
-      header: "TIME",
+      header: "Time",
       render: (row) =>
         formatTimestamp(row.decided_at ?? row.requested_at),
     },
     {
       key: "requested",
-      header: "REQUESTED BY",
+      header: "Requested by",
       render: (row) => (
         <>
           {row.requested_by}
@@ -597,10 +597,10 @@ export function CountDetailPage({
     const ariaLabel = `Counted quantity for ${line.product_sku ?? line.product_id}`;
     if (!editable) {
       if (line.counted_quantity === null) {
-        return <span className="cell-sub">NOT COUNTED</span>;
+        return <span className="cell-sub">Not counted</span>;
       }
       if (isSerialLine(line)) {
-        return serialFound(line) ? "FOUND" : "NOT FOUND";
+        return serialFound(line) ? "Found" : "Not found";
       }
       return formatQuantity(line.counted_quantity);
     }
@@ -611,10 +611,10 @@ export function CountDetailPage({
           <SegmentedControl
             label={ariaLabel}
             options={[
-              { value: "FOUND", label: "FOUND" },
-              { value: "NOT FOUND", label: "NOT FOUND" },
+              { value: "FOUND", label: "Found" },
+              { value: "NOT_FOUND", label: "Not found" },
             ]}
-            value={found === null ? "" : found ? "FOUND" : "NOT FOUND"}
+            value={found === null ? "" : found ? "FOUND" : "NOT_FOUND"}
             onChange={(value) =>
               saveLine.mutate({
                 lineId: line.id,
@@ -622,10 +622,10 @@ export function CountDetailPage({
               })
             }
           />
-          {saving ? <span className="cell-sub">SAVING ...</span> : null}
+          {saving ? <span className="cell-sub">Saving…</span> : null}
           {lineErrors[line.id] ? (
             <span className="field-error" role="alert">
-              [!] {lineErrors[line.id]}
+              {lineErrors[line.id]}
             </span>
           ) : null}
         </span>
@@ -659,7 +659,7 @@ export function CountDetailPage({
           {line.allocated_exceeds_counted ? (
             <>
               <br />
-              <StatusPill tone="warning">ALLOCATED EXCEEDS COUNTED</StatusPill>
+              <StatusPill tone="warning">Allocated exceeds counted</StatusPill>
             </>
           ) : null}
         </td>
@@ -707,22 +707,22 @@ export function CountDetailPage({
   };
 
   const metaCells: { label: string; value: React.ReactNode }[] = [
-    { label: "NUMBER", value: session.document_number },
-    { label: "WAREHOUSE", value: warehouseLabel },
-    { label: "STATUS", value: session.status },
-    { label: "SNAPSHOT", value: formatTimestamp(session.snapshot_at) },
-    { label: "SUBMITTED", value: formatTimestamp(session.submitted_at) },
+    { label: "Number", value: session.document_number },
+    { label: "Warehouse", value: warehouseLabel },
+    { label: "Status", value: sentenceCase(session.status) },
+    { label: "Snapshot", value: formatTimestamp(session.snapshot_at) },
+    { label: "Submitted", value: formatTimestamp(session.submitted_at) },
     {
-      label: "COUNTED",
-      value: `${session.counted_line_count} COUNTED · ${session.blank_line_count} BLANK`,
+      label: "Counted",
+      value: `${session.counted_line_count} counted · ${session.blank_line_count} blank`,
     },
     {
-      label: "VARIANCE VALUE",
+      label: "Variance value",
       value: formatMoneyGBP(session.variance_value_at_submit),
     },
-    { label: "SCOPE", value: scopeSummary(session) },
+    { label: "Scope", value: scopeSummary(session) },
     {
-      label: "CREATED BY",
+      label: "Created by",
       value: `${session.created_by} · ${formatTimestamp(session.created_at)}`,
     },
   ];
@@ -732,10 +732,10 @@ export function CountDetailPage({
       <PageHeader
         documentRail
         title={session.document_number}
-        subtitle={`${warehouseLabel} · COUNT SHEET`}
+        subtitle={`${warehouseLabel} · Count sheet`}
         breadcrumbs={[
-          { label: "INVENTORY" },
-          { label: "COUNTS", to: "/inventory/counts" },
+          { label: "Inventory" },
+          { label: "Counts", to: "/inventory/counts" },
           { label: session.document_number },
         ]}
         actions={
@@ -752,17 +752,17 @@ export function CountDetailPage({
 
       {status === "POSTED" && postSkippedBlanks !== null && postSkippedBlanks > 0 ? (
         <div className="empty-state" role="status">
-          <strong>POSTED</strong>
-          {postSkippedBlanks} BLANK{" "}
-          {postSkippedBlanks === 1 ? "LINE WAS" : "LINES WERE"} SKIPPED AT
-          POSTING — BLANK IS NEVER COUNTED AS ZERO.
+          <strong>Posted</strong>
+          {postSkippedBlanks} blank{" "}
+          {postSkippedBlanks === 1 ? "line was" : "lines were"} skipped at
+          posting — blank is never counted as zero.
         </div>
       ) : null}
 
       <div className="document-layout">
         <div className="stack">
           <Panel aria-labelledby="count-meta-title">
-            <PanelHead title="SESSION" id="count-meta-title" meta={status} />
+            <PanelHead title="Session" id="count-meta-title" meta={sentenceCase(status)} />
             <div className="doc-meta-grid">
               {metaCells.map((cell) => (
                 <div className="doc-meta-cell" key={cell.label}>
@@ -771,7 +771,7 @@ export function CountDetailPage({
                 </div>
               ))}
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">POSTED DOCUMENT</span>
+                <span className="doc-meta-label">Posted document</span>
                 <span className="doc-meta-value">
                   {session.stock_document_id ? (
                     <Link
@@ -779,10 +779,10 @@ export function CountDetailPage({
                       to="/inventory/documents/$documentId"
                       params={{ documentId: session.stock_document_id }}
                     >
-                      VIEW ADJUSTMENT DOCUMENT
+                      View adjustment document
                     </Link>
                   ) : status === "POSTED" ? (
-                    "NO VARIANCE — NO ADJUSTMENT DOCUMENT"
+                    "No variance — no adjustment document"
                   ) : (
                     "—"
                   )}
@@ -790,7 +790,7 @@ export function CountDetailPage({
               </div>
               {session.cancellation_reason ? (
                 <div className="doc-meta-cell">
-                  <span className="doc-meta-label">CANCELLED</span>
+                  <span className="doc-meta-label">Cancelled</span>
                   <span className="doc-meta-value">
                     {session.cancellation_reason} ·{" "}
                     {formatTimestamp(session.cancelled_at)}
@@ -802,24 +802,24 @@ export function CountDetailPage({
 
           {status === "COUNTING" && !snapshotVisible ? (
             <p className="cell-sub" role="status">
-              BLIND COUNTING — SNAPSHOT QUANTITIES ARE HIDDEN UNTIL THIS COUNT
-              IS SUBMITTED.
+              Blind counting — snapshot quantities are hidden until this count
+              is submitted.
             </p>
           ) : null}
           {status === "COUNTING" && !canExecute ? (
             <p className="cell-sub" role="status" data-testid="count-read-only">
-              READ ONLY · inventory:count:execute REQUIRED TO COUNT
+              Read only · inventory:count:execute required to count
             </p>
           ) : null}
 
           <Panel aria-labelledby="count-sheet-title">
             <PanelHead
-              title="COUNT SHEET"
+              title="Count sheet"
               id="count-sheet-title"
               meta={
                 linesPending
-                  ? "LOADING"
-                  : `${loadedLines.length} OF ${linesTotal} LINES LOADED`
+                  ? "Loading"
+                  : `${loadedLines.length} of ${linesTotal} lines loaded`
               }
               actions={
                 <>
@@ -832,7 +832,7 @@ export function CountDetailPage({
                         setAddOpen(true);
                       }}
                     >
-                      [ ADD LINE ]
+                      Add line
                     </Button>
                   ) : null}
                   <Button
@@ -840,27 +840,27 @@ export function CountDetailPage({
                     size="sm"
                     onClick={() => window.print()}
                   >
-                    [ PRINT SHEET ]
+                    Print sheet
                   </Button>
                 </>
               }
             />
             {status === "DRAFT" ? (
               <div className="empty-state">
-                <strong>NOT STARTED</strong>
-                START COUNTING TO TAKE THE IMMUTABLE SNAPSHOT AND OPEN THE
-                COUNT SHEET.
+                <strong>Not started</strong>
+                Start counting to take the immutable snapshot and open the
+                count sheet.
               </div>
             ) : linesPending && loadedLines.length === 0 ? (
               <div className="empty-state">
-                <strong>LOADING LINES</strong>
-                READING THE COUNT SHEET.
+                <strong>Loading lines</strong>
+                Reading the count sheet.
               </div>
             ) : loadedLines.length === 0 ? (
               <div className="empty-state">
-                <strong>NO LINES</strong>
-                NO STOCK WAS FOUND IN SCOPE AT THE SNAPSHOT. ADD A FOUND-STOCK
-                LINE WHILE COUNTING.
+                <strong>No lines</strong>
+                No stock was found in scope at the snapshot. Add a found-stock
+                line while counting.
               </div>
             ) : (
               <>
@@ -872,30 +872,30 @@ export function CountDetailPage({
                     </caption>
                     <thead>
                       <tr>
-                        <th scope="col">PRODUCT</th>
-                        <th scope="col">LOT / SERIAL</th>
+                        <th scope="col">Product</th>
+                        <th scope="col">Lot / serial</th>
                         {snapshotVisible ? (
                           <th scope="col" className="num">
-                            SNAPSHOT
+                            Snapshot
                           </th>
                         ) : null}
                         <th scope="col" className="num">
-                          COUNTED
+                          Counted
                         </th>
                         {varianceVisible ? (
                           <>
                             <th scope="col" className="num">
-                              EXPECTED
+                              Expected
                             </th>
                             <th scope="col" className="num">
-                              VARIANCE
+                              Variance
                             </th>
                             <th scope="col" className="num">
-                              VALUE
+                              Value
                             </th>
                           </>
                         ) : null}
-                        <th scope="col">COUNTER</th>
+                        <th scope="col">Counter</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -914,7 +914,7 @@ export function CountDetailPage({
                               </strong>{" "}
                               {location?.name ? `· ${location.name}` : ""}{" "}
                               <span className="cell-sub">
-                                {countedInGroup}/{group.lines.length} COUNTED
+                                {countedInGroup}/{group.lines.length} counted
                               </span>
                             </td>
                           </tr>,
@@ -933,8 +933,8 @@ export function CountDetailPage({
                         onClick={() => setLoadedPages((current) => current + 1)}
                       >
                         {linesPending
-                          ? "[ LOADING LINES ... ]"
-                          : "[ LOAD MORE LINES ]"}
+                          ? "Loading lines…"
+                          : "Load more lines"}
                       </Button>
                     </div>
                   </div>
@@ -946,19 +946,19 @@ export function CountDetailPage({
           {status === "SUBMITTED" || status === "APPROVED" || status === "POSTED" ? (
             <Panel aria-labelledby="count-review-title">
               <PanelHead
-                title="REVIEW"
+                title="Review"
                 id="count-review-title"
-                meta={`VARIANCE ${formatMoneyGBP(session.variance_value_at_submit)}`}
+                meta={`Variance ${formatMoneyGBP(session.variance_value_at_submit)}`}
               />
               <PanelBody>
                 <p className="cell-sub">
-                  VARIANCE VALUE AT SUBMIT {formatMoneyGBP(session.variance_value_at_submit)}{" "}
-                  · {session.counted_line_count} COUNTED ·{" "}
-                  {session.blank_line_count} NOT COUNTED
+                  Variance value at submit {formatMoneyGBP(session.variance_value_at_submit)}{" "}
+                  · {session.counted_line_count} counted ·{" "}
+                  {session.blank_line_count} not counted
                 </p>
-                <p className="mini-label">NOT COUNTED LINES (LOADED)</p>
+                <p className="mini-label">Loaded lines not counted</p>
                 {blankLoadedLines.length === 0 ? (
-                  <p className="cell-sub">NONE AMONG LOADED LINES.</p>
+                  <p className="cell-sub">None among loaded lines.</p>
                 ) : (
                   <div className="dimension-list">
                     {blankLoadedLines.map((line) => (
@@ -969,16 +969,16 @@ export function CountDetailPage({
                     ))}
                   </div>
                 )}
-                <p className="mini-label">ALLOCATED WARNINGS</p>
+                <p className="mini-label">Allocated warnings</p>
                 {allocatedWarningLines.length === 0 ? (
-                  <p className="cell-sub">NONE.</p>
+                  <p className="cell-sub">None.</p>
                 ) : (
                   <div className="dimension-list">
                     {allocatedWarningLines.map((line) => (
                       <span key={line.id} className="cell-sub">
                         {line.product_sku ?? line.product_id.slice(0, 8)} ·{" "}
                         {line.location_code ?? line.location_id.slice(0, 8)} ·
-                        ALLOCATED EXCEEDS COUNTED
+                        allocated exceeds counted
                       </span>
                     ))}
                   </div>
@@ -994,7 +994,7 @@ export function CountDetailPage({
                           setDecisionError(null);
                         }}
                       >
-                        [ APPROVE ]
+                        Approve
                       </Button>
                       <Button
                         variant="danger"
@@ -1004,19 +1004,19 @@ export function CountDetailPage({
                           setDecisionError(null);
                         }}
                       >
-                        [ REJECT ]
+                        Reject
                       </Button>
                     </div>
                   ) : (
                     <p className="cell-sub" role="status">
-                      READ ONLY · inventory:count:approve REQUIRED TO DECIDE
+                      Read only · inventory:count:approve required to decide
                     </p>
                   )
                 ) : null}
               </PanelBody>
               <PanelFoot>
                 <p className="cell-sub">
-                  {countedLoaded} COUNTED OF {loadedLines.length} LOADED LINES
+                  {countedLoaded} counted of {loadedLines.length} loaded lines
                 </p>
               </PanelFoot>
             </Panel>
@@ -1025,26 +1025,25 @@ export function CountDetailPage({
           {showApprovals ? (
             <Panel aria-labelledby="count-approvals-title">
               <PanelHead
-                title="APPROVALS"
+                title="Approvals"
                 id="count-approvals-title"
                 meta={
                   approvalsQuery.data
-                    ? `${approvalsQuery.data.pagination.total} RECORDS`
-                    : "LOADING"
+                    ? `${approvalsQuery.data.pagination.total} records`
+                    : "Loading"
                 }
               />
               {approvalsQuery.isPending ? (
                 <div className="empty-state">
-                  <strong>LOADING APPROVALS</strong>
-                  READING THE APPROVAL HISTORY.
+                  <strong>Loading approvals</strong>
+                  Reading the approval history.
                 </div>
               ) : approvalsQuery.isError ? (
                 <PanelBody>
                   <div className="error-state" role="alert">
-                    [!]{" "}
                     {apiErrorMessage(
                       approvalsQuery.error,
-                      "THE APPROVAL HISTORY COULD NOT BE LOADED.",
+                      "The approval history could not be loaded.",
                     )}
                   </div>
                 </PanelBody>
@@ -1054,8 +1053,8 @@ export function CountDetailPage({
                   rows={approvalsQuery.data.data}
                   getRowKey={(row) => row.id}
                   caption="Approval history for this stock count with status, reason, decider and time."
-                  emptyTitle="NO APPROVALS"
-                  emptyMessage="NO APPROVAL HAS BEEN REQUESTED FOR THIS COUNT YET."
+                  emptyTitle="No approvals"
+                  emptyMessage="No approval has been requested for this count yet."
                 />
               )}
             </Panel>
@@ -1070,7 +1069,7 @@ export function CountDetailPage({
 
         <aside className="rail" aria-label="Stock count actions">
           <Panel aria-labelledby="count-actions-title">
-            <PanelHead title="ACTIONS" id="count-actions-title" meta={status} />
+            <PanelHead title="Actions" id="count-actions-title" meta={sentenceCase(status)} />
             <PanelBody>
               {status === "DRAFT" ? (
                 canExecute ? (
@@ -1082,11 +1081,11 @@ export function CountDetailPage({
                       setStartOpen(true);
                     }}
                   >
-                    [ START COUNTING ]
+                    Start counting
                   </Button>
                 ) : (
                   <p className="cell-sub" role="status">
-                    READ ONLY · inventory:count:execute REQUIRED TO START
+                    Read only · inventory:count:execute required to start
                   </p>
                 )
               ) : null}
@@ -1100,17 +1099,17 @@ export function CountDetailPage({
                       setSubmitOpen(true);
                     }}
                   >
-                    [ SUBMIT FOR APPROVAL ]
+                    Submit for approval
                   </Button>
                 ) : (
                   <p className="cell-sub" role="status">
-                    READ ONLY · inventory:count:execute REQUIRED TO SUBMIT
+                    Read only · inventory:count:execute required to submit
                   </p>
                 )
               ) : null}
               {status === "SUBMITTED" ? (
                 <p className="cell-sub" role="status">
-                  AWAITING APPROVAL DECISION — SEE THE REVIEW PANEL.
+                  Awaiting approval decision — see the review panel.
                 </p>
               ) : null}
               {status === "APPROVED" ? (
@@ -1124,23 +1123,23 @@ export function CountDetailPage({
                       setPostOpen(true);
                     }}
                   >
-                    [ POST VARIANCE ]
+                    Post variance
                   </Button>
                 ) : (
                   <p className="cell-sub" role="status">
-                    READ ONLY · inventory:count:execute REQUIRED TO POST
+                    Read only · inventory:count:execute required to post
                   </p>
                 )
               ) : null}
               {status === "POSTED" ? (
                 <p className="cell-sub" role="status">
-                  POSTED AND IMMUTABLE. CORRECTIONS USE A NEW COUNT OR A
-                  REVERSAL.
+                  Posted and immutable. Corrections use a new count or a
+                  reversal.
                 </p>
               ) : null}
               {status === "CANCELLED" ? (
                 <p className="cell-sub" role="status">
-                  CANCELLED{session.cancellation_reason ? ` — ${session.cancellation_reason}` : ""}
+                  Cancelled{session.cancellation_reason ? ` — ${session.cancellation_reason}` : ""}
                 </p>
               ) : null}
             </PanelBody>
@@ -1156,11 +1155,11 @@ export function CountDetailPage({
                       setCancelOpen(true);
                     }}
                   >
-                    [ CANCEL COUNT ]
+                    Cancel count
                   </Button>
                 ) : (
                   <p className="cell-sub" role="status">
-                    READ ONLY · inventory:count:cancel REQUIRED TO CANCEL
+                    Read only · inventory:count:cancel required to cancel
                   </p>
                 )}
               </PanelFoot>
@@ -1168,11 +1167,11 @@ export function CountDetailPage({
           </Panel>
 
           <Panel aria-labelledby="count-status-title">
-            <PanelHead title="STATUS" id="count-status-title" meta="SESSION" />
+            <PanelHead title="Status" id="count-status-title" meta="Session" />
             <PanelBody>
               <dl>
                 <div className="kv">
-                  <dt>STATUS</dt>
+                  <dt>Status</dt>
                   <dd>
                     <StatusPill
                       tone={stockCountStatusTone(status)}
@@ -1183,42 +1182,42 @@ export function CountDetailPage({
                   </dd>
                 </div>
                 <div className="kv">
-                  <dt>SNAPSHOT</dt>
+                  <dt>Snapshot</dt>
                   <dd>{formatTimestamp(session.snapshot_at)}</dd>
                 </div>
                 <div className="kv">
-                  <dt>SUBMITTED</dt>
+                  <dt>Submitted</dt>
                   <dd>{formatTimestamp(session.submitted_at)}</dd>
                 </div>
                 <div className="kv">
-                  <dt>WAREHOUSE</dt>
+                  <dt>Warehouse</dt>
                   <dd>{warehouseLabel}</dd>
                 </div>
                 <div className="kv">
-                  <dt>SCOPE</dt>
+                  <dt>Scope</dt>
                   <dd>{scopeSummary(session)}</dd>
                 </div>
                 <div className="kv">
-                  <dt>VARIANCE VALUE</dt>
+                  <dt>Variance value</dt>
                   <dd>{formatMoneyGBP(session.variance_value_at_submit)}</dd>
                 </div>
                 {session.stock_document_id ? (
                   <div className="kv">
-                    <dt>ADJUSTMENT</dt>
+                    <dt>Adjustment</dt>
                     <dd>
                       <Link
                         className="row-link"
                         to="/inventory/documents/$documentId"
                         params={{ documentId: session.stock_document_id }}
                       >
-                        VIEW ADJUSTMENT DOCUMENT
+                        View adjustment document
                       </Link>
                     </dd>
                   </div>
                 ) : status === "POSTED" ? (
                   <div className="kv">
-                    <dt>ADJUSTMENT</dt>
-                    <dd>NO VARIANCE — NO ADJUSTMENT DOCUMENT</dd>
+                    <dt>Adjustment</dt>
+                    <dd>No variance — no adjustment document</dd>
                   </div>
                 ) : null}
               </dl>
@@ -1229,11 +1228,11 @@ export function CountDetailPage({
 
       <ConfirmDialog
         open={startOpen}
-        title="START COUNTING"
-        description={`${session.document_number}. STARTING TAKES AN IMMUTABLE SNAPSHOT OF SYSTEM QUANTITIES IN SCOPE. COUNTERS WITHOUT APPROVAL ACCESS COUNT BLIND.`}
-        confirmLabel="[ START COUNTING ]"
+        title="Start counting"
+        description={`${session.document_number}. Starting takes an immutable snapshot of system quantities in scope. Counters without approval access count blind.`}
+        confirmLabel="Start counting"
         busy={start.isPending}
-        busyLabel="[ STARTING ... ]"
+        busyLabel="Starting…"
         error={startError}
         onConfirm={() => start.mutate()}
         onClose={() => {
@@ -1245,11 +1244,11 @@ export function CountDetailPage({
 
       <ConfirmDialog
         open={submitOpen}
-        title="SUBMIT FOR APPROVAL"
-        description={`${session.counted_line_count} COUNTED · ${session.blank_line_count} BLANK (NOT COUNTED — NEVER ZERO). SUBMITTING FREEZES THE VARIANCES FOR APPROVAL.`}
-        confirmLabel="[ SUBMIT FOR APPROVAL ]"
+        title="Submit for approval"
+        description={`${session.counted_line_count} counted · ${session.blank_line_count} blank (not counted — never zero). Submitting freezes the variances for approval.`}
+        confirmLabel="Submit for approval"
         busy={submit.isPending}
-        busyLabel="[ SUBMITTING ... ]"
+        busyLabel="Submitting…"
         error={submitError}
         onConfirm={() => submit.mutate()}
         onClose={() => {
@@ -1270,29 +1269,29 @@ export function CountDetailPage({
       >
         <div className="dialog-head">
           <div className="dialog-head-main">
-            <span className="dialog-eyebrow">CANCEL</span>
+            <span className="dialog-eyebrow">Cancel</span>
             <h2 className="dialog-title" id="count-cancel-title">
-              CANCEL STOCK COUNT
+              Cancel stock count
             </h2>
             <p className="dialog-sub">
-              {session.document_number}. CANCELLING BEFORE POSTING RECORDS THE
-              ACTOR, TIME AND REASON.
+              {session.document_number}. Cancelling before posting records the
+              actor, time and reason.
             </p>
           </div>
         </div>
         <div className="dialog-body">
           {cancelError ? (
             <p className="auth-error" role="alert">
-              [!] {cancelError}
+              {cancelError}
             </p>
           ) : null}
-          <Field label="REASON" htmlFor="count-cancel-reason" required>
+          <Field label="Reason" htmlFor="count-cancel-reason" required>
             <Textarea
               id="count-cancel-reason"
               rows={3}
               value={cancelReason}
               onChange={(event) => setCancelReason(event.target.value)}
-              placeholder="WHY IS THIS COUNT BEING CANCELLED?"
+              placeholder="Why is this count being cancelled?"
             />
           </Field>
         </div>
@@ -1301,14 +1300,14 @@ export function CountDetailPage({
             onClick={() => setCancelOpen(false)}
             disabled={cancel.isPending}
           >
-            [ BACK ]
+            Back
           </Button>
           <Button
             variant="danger"
             disabled={cancel.isPending || cancelReason.trim() === ""}
             onClick={() => cancel.mutate()}
           >
-            {cancel.isPending ? "[ CANCELLING ... ]" : "[ CANCEL COUNT ]"}
+            {cancel.isPending ? "Cancelling…" : "Cancel count"}
           </Button>
         </div>
       </Dialog>
@@ -1324,12 +1323,12 @@ export function CountDetailPage({
       >
         <div className="dialog-head">
           <div className="dialog-head-main">
-            <span className="dialog-eyebrow">APPROVAL</span>
+            <span className="dialog-eyebrow">Approval</span>
             <h2 className="dialog-title" id="count-decision-title">
-              {decisionKind === "APPROVED" ? "APPROVE COUNT" : "REJECT COUNT"}
+              {decisionKind === "APPROVED" ? "Approve count" : "Reject count"}
             </h2>
             <p className="dialog-sub">
-              {session.document_number} · VARIANCE{" "}
+              {session.document_number} · Variance{" "}
               {formatMoneyGBP(session.variance_value_at_submit)}
             </p>
           </div>
@@ -1337,22 +1336,22 @@ export function CountDetailPage({
         <div className="dialog-body">
           {decisionError ? (
             <p className="auth-error" role="alert">
-              [!] {decisionError}
+              {decisionError}
             </p>
           ) : null}
-          <Field label="REASON" htmlFor="count-decision-reason" required>
+          <Field label="Reason" htmlFor="count-decision-reason" required>
             <Textarea
               id="count-decision-reason"
               rows={3}
               value={decisionReason}
               onChange={(event) => setDecisionReason(event.target.value)}
-              placeholder="AT LEAST 3 CHARACTERS"
+              placeholder="At least 3 characters"
             />
           </Field>
           <p className="auth-hint">
             {decisionKind === "APPROVED"
-              ? "APPROVING UNLOCKS POSTING. THE COUNTER CANNOT APPROVE THEIR OWN COUNT."
-              : "REJECTING RETURNS THIS COUNT TO COUNTING FOR A RECOUNT."}
+              ? "Approving unlocks posting. The counter cannot approve their own count."
+              : "Rejecting returns this count to counting for a recount."}
           </p>
         </div>
         <div className="dialog-foot">
@@ -1360,7 +1359,7 @@ export function CountDetailPage({
             onClick={() => setDecisionKind(null)}
             disabled={decide.isPending}
           >
-            [ BACK ]
+            Back
           </Button>
           <Button
             variant={decisionKind === "APPROVED" ? "primary" : "danger"}
@@ -1368,10 +1367,10 @@ export function CountDetailPage({
             onClick={() => decide.mutate()}
           >
             {decide.isPending
-              ? "[ RECORDING ... ]"
+              ? "Recording…"
               : decisionKind === "APPROVED"
-                ? "[ APPROVE ]"
-                : "[ REJECT ]"}
+                ? "Approve"
+                : "Reject"}
           </Button>
         </div>
       </Dialog>
@@ -1387,26 +1386,26 @@ export function CountDetailPage({
       >
         <div className="dialog-head">
           <div className="dialog-head-main">
-            <span className="dialog-eyebrow">POSTING</span>
+            <span className="dialog-eyebrow">Posting</span>
             <h2 className="dialog-title" id="count-post-title">
-              POST VARIANCE
+              Post variance
             </h2>
             <p className="dialog-sub">
-              {session.document_number} · EXPECTED IS RECOMPUTED AT POSTING ·
-              VARIANCE AT SUBMIT {formatMoneyGBP(session.variance_value_at_submit)}
+              {session.document_number} · Expected is recomputed at posting ·
+              variance at submit {formatMoneyGBP(session.variance_value_at_submit)}
             </p>
           </div>
         </div>
         <div className="dialog-body">
           {postError ? (
             <p className="auth-error" role="alert">
-              [!] {postError}
+              {postError}
             </p>
           ) : null}
           <Field
-            label="REASON"
+            label="Reason"
             htmlFor="count-post-reason"
-            hint="AT MOST 255 CHARACTERS · RECORDED ON THE ADJUSTMENT DOCUMENT"
+            hint="At most 255 characters · Recorded on the adjustment document"
           >
             <Input
               id="count-post-reason"
@@ -1417,20 +1416,20 @@ export function CountDetailPage({
             />
           </Field>
           <p className="auth-hint">
-            POSTING CREATES THE LINKED ADJUSTMENT DOCUMENT THROUGH THE STOCK
-            ENGINE. BLANK LINES ARE SKIPPED, NEVER COUNTED AS ZERO.
+            Posting creates the linked adjustment document through the stock
+            engine. Blank lines are skipped, never counted as zero.
           </p>
         </div>
         <div className="dialog-foot">
           <Button onClick={() => setPostOpen(false)} disabled={post.isPending}>
-            [ BACK ]
+            Back
           </Button>
           <Button
             variant="primary"
             disabled={post.isPending || postReason.trim().length > 255}
             onClick={() => post.mutate()}
           >
-            {post.isPending ? "[ POSTING ... ]" : "[ POST VARIANCE ]"}
+            {post.isPending ? "Posting…" : "Post variance"}
           </Button>
         </div>
       </Dialog>
@@ -1446,44 +1445,44 @@ export function CountDetailPage({
       >
         <div className="dialog-head">
           <div className="dialog-head-main">
-            <span className="dialog-eyebrow">COUNTING</span>
+            <span className="dialog-eyebrow">Counting</span>
             <h2 className="dialog-title" id="count-add-line-title">
-              ADD LINE
+              Add line
             </h2>
             <p className="dialog-sub">
-              FOUND STOCK AT SNAPSHOT ZERO. A LOT OR SERIAL IS REQUIRED FOR
-              TRACKED PRODUCTS.
+              Found stock at snapshot zero. A lot or serial is required for
+              tracked products.
             </p>
           </div>
         </div>
         <div className="dialog-body">
           {addError ? (
             <p className="auth-error" role="alert">
-              [!] {addError}
+              {addError}
             </p>
           ) : null}
           <LookupField
             id="count-add-product"
-            label="PRODUCT"
+            label="Product"
             required
             value={
               addProduct ? `${addProduct.sku} · ${addProduct.description}` : ""
             }
-            placeholder="SELECT PRODUCT"
+            placeholder="Select product"
             onBrowse={() => setAddProductPickerOpen(true)}
             onClear={() => {
               setAddProductId("");
               setAddLotId("");
             }}
           />
-          <Field label="LOCATION" htmlFor="count-add-location" required>
+          <Field label="Location" htmlFor="count-add-location" required>
             <Select
               id="count-add-location"
               aria-label="Location"
               value={addLocationId}
               onChange={(event) => setAddLocationId(event.target.value)}
             >
-              <option value="">SELECT LOCATION IN SCOPE</option>
+              <option value="">Select location in scope</option>
               {(scopeLocationsForAdd.length > 0
                 ? scopeLocationsForAdd
                 : session.scope_location_ids.map((id) => locationById.get(id)).filter(Boolean)
@@ -1499,7 +1498,7 @@ export function CountDetailPage({
           </Field>
           {addProductTracked ? (
             <Field
-              label={addProduct?.serial_tracked ? "SERIAL" : "LOT"}
+              label={addProduct?.serial_tracked ? "Serial" : "Lot"}
               htmlFor="count-add-lot"
               required
             >
@@ -1509,7 +1508,7 @@ export function CountDetailPage({
                 value={addLotId}
                 onChange={(event) => setAddLotId(event.target.value)}
               >
-                <option value="">SELECT LOT</option>
+                <option value="">Select lot</option>
                 {(addLotsQuery.data?.data ?? []).map((lot) => (
                   <option key={lot.id} value={lot.id}>
                     {lot.serial_number ?? lot.lot_number ?? lot.id.slice(0, 8)}
@@ -1519,9 +1518,9 @@ export function CountDetailPage({
             </Field>
           ) : null}
           <Field
-            label="COUNTED QUANTITY"
+            label="Counted quantity"
             htmlFor="count-add-counted"
-            hint="OPTIONAL · LEAVE BLANK TO COUNT IT ON THE SHEET"
+            hint="Optional · Leave blank to count it on the sheet"
           >
             <Input
               id="count-add-counted"
@@ -1529,7 +1528,7 @@ export function CountDetailPage({
               style={{ textAlign: "right" }}
               value={addCounted}
               autoComplete="off"
-              placeholder="NOT COUNTED"
+              placeholder="Not counted"
               aria-invalid={
                 !isBlankCountedText(addCounted) &&
                 !isSavableCountedQuantity(addCounted)
@@ -1539,7 +1538,7 @@ export function CountDetailPage({
               onChange={(event) => setAddCounted(event.target.value)}
             />
           </Field>
-          <Field label="NOTE" htmlFor="count-add-note">
+          <Field label="Note" htmlFor="count-add-note">
             <Input
               id="count-add-note"
               value={addNote}
@@ -1551,7 +1550,7 @@ export function CountDetailPage({
         </div>
         <div className="dialog-foot">
           <Button onClick={() => setAddOpen(false)} disabled={addLine.isPending}>
-            [ BACK ]
+            Back
           </Button>
           <Button
             variant="primary"
@@ -1565,16 +1564,16 @@ export function CountDetailPage({
             }
             onClick={() => addLine.mutate()}
           >
-            {addLine.isPending ? "[ ADDING ... ]" : "[ ADD LINE ]"}
+            {addLine.isPending ? "Adding…" : "Add line"}
           </Button>
         </div>
       </Dialog>
 
       <EntityPicker
         open={addProductPickerOpen}
-        title="SELECT PRODUCT"
+        title="Select product"
         searchLabel="Search products"
-        searchPlaceholder="SEARCH SKU OR DESCRIPTION"
+        searchPlaceholder="Search SKU or description"
         caption="Active products that can be added to this count."
         records={products}
         getKey={(row) => row.id}
@@ -1589,18 +1588,18 @@ export function CountDetailPage({
           },
           {
             key: "description",
-            header: "DESCRIPTION",
+            header: "Description",
             render: (row: ProductRecord) => row.description,
           },
         ]}
         loading={productsQuery.isPending}
         error={
           productsQuery.isError
-            ? "THE PRODUCT LIST COULD NOT BE LOADED."
+            ? "The product list could not be loaded."
             : undefined
         }
         addedKeys={addProductId ? [addProductId] : []}
-        emptyMessage="NO ACTIVE PRODUCTS"
+        emptyMessage="No active products"
         onSelect={(row) => {
           setAddProductId(row.id);
           setAddLotId("");
@@ -1613,7 +1612,7 @@ export function CountDetailPage({
         open={reauthOpen}
         onClose={() => setReauthOpen(false)}
         onAuthenticated={() =>
-          showToast("RE-AUTHENTICATED. RECORD THE DECISION AGAIN.")
+          showToast("Re-authenticated. Record the decision again.")
         }
       />
     </>

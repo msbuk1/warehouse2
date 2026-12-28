@@ -29,6 +29,7 @@ import {
   dimensionsQueryOptions,
   dimensionValuesQueryOptions,
 } from "./queries";
+import { sentenceCase } from "@/lib/wording";
 
 /**
  * Shared editable journal-line set for templates, recurring schedules and
@@ -125,18 +126,18 @@ export function JournalLineEditor({
   const pickerColumns = [
     {
       key: "code",
-      header: "CODE",
+      header: "Code",
       render: (row: AccountOut) => <span className="sku">{row.code}</span>,
     },
     {
       key: "name",
-      header: "NAME",
+      header: "Name",
       render: (row: AccountOut) => row.name,
     },
     {
       key: "type",
-      header: "TYPE",
-      render: (row: AccountOut) => row.account_type,
+      header: "Type",
+      render: (row: AccountOut) => sentenceCase(row.account_type),
     },
   ];
 
@@ -148,20 +149,20 @@ export function JournalLineEditor({
           <thead>
             <tr>
               <th scope="col" className="col-account">
-                ACCOUNT
+                Account
               </th>
-              <th scope="col">DESCRIPTION</th>
+              <th scope="col">Description</th>
               <th scope="col" className="num col-debit">
-                DEBIT
+                Debit
               </th>
               <th scope="col" className="num col-credit">
-                CREDIT
+                Credit
               </th>
               <th scope="col" className="col-dimensions">
-                DIMENSIONS
+                Dimensions
               </th>
               <th scope="col" className="col-remove">
-                LINE
+                Line
               </th>
             </tr>
           </thead>
@@ -175,7 +176,7 @@ export function JournalLineEditor({
                 : line.accountId && line.accountCode
                   ? `${line.accountCode} · ${line.accountName ?? ""}`
                   : accountsLoading
-                    ? "LOADING ..."
+                    ? "Loading…"
                     : "";
               return (
                 <tr key={line.key}>
@@ -187,7 +188,7 @@ export function JournalLineEditor({
                         readOnly
                         disabled={disabled}
                         value={accountLabel}
-                        placeholder="SELECT ACCOUNT"
+                        placeholder="Select account"
                         onClick={() => setPickerLineIndex(index)}
                       />
                       <Button
@@ -197,7 +198,7 @@ export function JournalLineEditor({
                         aria-label={`Browse account for line ${index + 1}`}
                         onClick={() => setPickerLineIndex(index)}
                       >
-                        [ ... ]
+                        Browse
                       </Button>
                     </div>
                   </td>
@@ -301,11 +302,11 @@ export function JournalLineEditor({
                                     )
                                   }
                                 >
-                                  <option value="">NOT SET</option>
+                                  <option value="">Not set</option>
                                   {selectedValue && !selectedValue.is_active ? (
                                     <option value={selectedValue.id}>
                                       {selectedValue.code} · {selectedValue.name}{" "}
-                                      (INACTIVE)
+                                      (inactive)
                                     </option>
                                   ) : null}
                                   {activeValues.map((row) => (
@@ -347,7 +348,7 @@ export function JournalLineEditor({
                         onChange(lines.filter((_, i) => i !== index))
                       }
                     >
-                      [ X ]
+                      ×
                     </Button>
                   </td>
                 </tr>
@@ -363,21 +364,21 @@ export function JournalLineEditor({
             disabled={disabled}
             onClick={() => onChange([...lines, blankDraftLine()])}
           >
-            [ ADD LINE ]
+            Add line
           </Button>
         </div>
         <div className="doc-totals">
           <dl className="totals-list">
             <div className="totals-row">
-              <dt>TOTAL DEBIT</dt>
+              <dt>Total debit</dt>
               <dd>{formatMoneyGBP(assessment.totalDebit)}</dd>
             </div>
             <div className="totals-row">
-              <dt>TOTAL CREDIT</dt>
+              <dt>Total credit</dt>
               <dd>{formatMoneyGBP(assessment.totalCredit)}</dd>
             </div>
             <div className="totals-row is-total">
-              <dt>DIFFERENCE</dt>
+              <dt>Difference</dt>
               <dd
                 className={
                   assessment.isBalanced
@@ -386,8 +387,8 @@ export function JournalLineEditor({
                 }
               >
                 {assessment.isBalanced
-                  ? "[ BALANCED ]"
-                  : `OUT OF BALANCE [ ${formatMoneyGBP(absDifferenceDecimal(assessment.totalDebit, assessment.totalCredit))} ]`}
+                  ? "Balanced"
+                  : `Out of balance ${formatMoneyGBP(absDifferenceDecimal(assessment.totalDebit, assessment.totalCredit))}`}
               </dd>
             </div>
           </dl>
@@ -396,9 +397,9 @@ export function JournalLineEditor({
 
       <EntityPicker
         open={pickerLineIndex !== null}
-        title="SELECT ACCOUNT"
+        title="Select account"
         searchLabel="Search accounts"
-        searchPlaceholder="SEARCH CODE OR NAME"
+        searchPlaceholder="Search code or name"
         caption="Active accounts that can be posted to."
         records={postableAccounts}
         getKey={(row) => row.id}
@@ -407,7 +408,7 @@ export function JournalLineEditor({
         loading={accountsLoading}
         error={
           accountsError
-            ? "THE CHART OF ACCOUNTS COULD NOT BE LOADED."
+            ? "The chart of accounts could not be loaded."
             : undefined
         }
         addedKeys={
@@ -415,7 +416,7 @@ export function JournalLineEditor({
             ? [lines[pickerLineIndex].accountId]
             : []
         }
-        emptyMessage="NO POSTABLE ACCOUNTS"
+        emptyMessage="No postable accounts"
         onSelect={(row) => {
           if (pickerLineIndex !== null) {
             const line = lines[pickerLineIndex];
@@ -460,17 +461,17 @@ export function TemplateLinesReadOnly({
           <thead>
             <tr>
               <th scope="col" className="col-account">
-                ACCOUNT
+                Account
               </th>
-              <th scope="col">DESCRIPTION</th>
+              <th scope="col">Description</th>
               <th scope="col" className="num col-debit">
-                DEBIT
+                Debit
               </th>
               <th scope="col" className="num col-credit">
-                CREDIT
+                Credit
               </th>
               <th scope="col" className="col-dimensions">
-                DIMENSIONS
+                Dimensions
               </th>
             </tr>
           </thead>
@@ -516,29 +517,29 @@ export function TemplateLinesReadOnly({
       <div className="doc-summary">
         <div className="doc-summary-left">
           <p className="doc-summary-note">
-            SNAPSHOT · CHANGES TO THE TEMPLATE DO NOT CHANGE THIS SCHEDULE.
+            Snapshot · Changes to the template do not change this schedule.
           </p>
         </div>
         <div className="doc-totals">
           <dl className="totals-list">
             <div className="totals-row">
-              <dt>TOTAL DEBIT</dt>
+              <dt>Total debit</dt>
               <dd>{formatMoneyGBP(totalDebit)}</dd>
             </div>
             <div className="totals-row">
-              <dt>TOTAL CREDIT</dt>
+              <dt>Total credit</dt>
               <dd>{formatMoneyGBP(totalCredit)}</dd>
             </div>
             <div className="totals-row is-total">
-              <dt>DIFFERENCE</dt>
+              <dt>Difference</dt>
               <dd
                 className={
                   isBalanced ? "journal-balanced" : "journal-unbalanced"
                 }
               >
                 {isBalanced
-                  ? "[ BALANCED ]"
-                  : `OUT OF BALANCE [ ${formatMoneyGBP(absDifferenceDecimal(totalDebit, totalCredit))} ]`}
+                  ? "Balanced"
+                  : `Out of balance ${formatMoneyGBP(absDifferenceDecimal(totalDebit, totalCredit))}`}
               </dd>
             </div>
           </dl>

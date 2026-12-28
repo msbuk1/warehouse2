@@ -1267,15 +1267,15 @@ async function dispatchShipment(
   await page.goto(`/sales/shipments/${shipmentId}`);
   await page.getByLabel("Carrier", { exact: true }).fill(carrier);
   await page.getByLabel("Tracking number", { exact: true }).fill(tracking);
-  await page.getByRole("button", { name: "[ DISPATCH ]" }).click();
+  await page.getByRole("button", { name: "Dispatch" }).click();
   const dialog = page.getByRole("dialog");
   await expect(
-    dialog.getByRole("heading", { name: "DISPATCH SHIPMENT" }),
+    dialog.getByRole("heading", { name: "Dispatch shipment" }),
   ).toBeVisible();
-  await dialog.getByRole("button", { name: "[ DISPATCH ]" }).click();
+  await dialog.getByRole("button", { name: "Dispatch" }).click();
   await expect(
     page.getByTestId("shipment-status-display"),
-  ).toHaveText("DISPATCHED");
+  ).toHaveText("Dispatched");
 }
 
 test("allocation worklist shows shortfalls and allocate posts and refreshes", async ({
@@ -1284,7 +1284,7 @@ test("allocation worklist shows shortfalls and allocate posts and refreshes", as
   const state = await setup(page);
   await page.goto("/sales/allocations");
   await expect(
-    page.getByRole("heading", { name: "ALLOCATIONS" }),
+    page.getByRole("heading", { name: "Allocations" }),
   ).toBeVisible();
   await expect(page.getByText("SO-20261205-001")).toBeVisible();
   await page
@@ -1504,7 +1504,7 @@ test("release flow releases an active allocation back to available", async ({
   await releaseButton.click();
   const dialog = page.getByRole("dialog");
   await expect(
-    dialog.getByRole("heading", { name: "RELEASE ALLOCATION" }),
+    dialog.getByRole("heading", { name: "Release allocation" }),
   ).toBeVisible();
   await dialog.getByRole("button", { name: "Release" }).click();
   await expect.poll(() => state.releaseIds).toContain(ALLOC_A1_ID);
@@ -1531,13 +1531,13 @@ test("allocation, pick and dispatch actions are permission gated", async ({
   await page.goto(`/sales/shipments/${SHP_1_ID}`);
   await expect(page.getByText("SHP-20261210-001").first()).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "[ RECORD PICK ]" }),
+    page.getByRole("button", { name: "Record pick" }),
   ).toHaveCount(0);
   await expect(
-    page.getByRole("button", { name: "[ ADD PACKAGE ]" }),
+    page.getByRole("button", { name: "Add package" }),
   ).toHaveCount(0);
   await expect(
-    page.getByRole("button", { name: "[ DISPATCH ]" }),
+    page.getByRole("button", { name: "Dispatch" }),
   ).toHaveCount(0);
   await expect(page.getByText("warehouse:pick:execute").first()).toBeVisible();
 });
@@ -1550,7 +1550,7 @@ test("create shipment from allocations makes one shipment per warehouse", async 
   await page.getByRole("button", { name: "Create shipment" }).click();
   const dialog = page.getByRole("dialog");
   await expect(
-    dialog.getByRole("heading", { name: "CREATE SHIPMENT" }),
+    dialog.getByRole("heading", { name: "Create shipment" }),
   ).toBeVisible();
   await dialog.getByRole("button", { name: "Create shipment" }).click();
   const created = page.getByTestId("created-shipments");
@@ -1578,21 +1578,21 @@ test("pick with a short pick needs a reason and records the barcode", async ({
     .getByLabel("Picked quantity for STK-001 line 1")
     .fill("4");
   await page.getByLabel("Barcode for STK-001 line 1").fill("BC-9001");
-  await page.getByRole("button", { name: "[ RECORD PICK ]" }).click();
-  await expect(page.getByText("SHORT-PICK REASON REQUIRED")).toBeVisible();
+  await page.getByRole("button", { name: "Record pick" }).click();
+  await expect(page.getByText("Short-pick reason required")).toBeVisible();
   expect(state.pickBodies).toHaveLength(0);
 
   await page
     .getByLabel("Short-pick reason for STK-001 line 1")
     .fill("BIN EMPTY");
-  await page.getByRole("button", { name: "[ RECORD PICK ]" }).click();
+  await page.getByRole("button", { name: "Record pick" }).click();
   await expect.poll(() => state.pickBodies.length).toBe(1);
   const body = state.pickBodies[0];
   const lines = body.lines as MockRecord[];
   expect(lines[0].quantity_picked).toBe("4");
   expect(lines[0].short_pick_reason).toBe("BIN EMPTY");
   expect(lines[0].barcode).toBe("BC-9001");
-  await expect(page.getByText("BIN EMPTY").first()).toBeVisible();
+  await expect(page.getByText("Bin empty").first()).toBeVisible();
 });
 
 test("pack station adds a package and offers the label download", async ({
@@ -1609,7 +1609,7 @@ test("pack station adds a package and offers the label download", async ({
   await page.getByLabel("Package length m").fill("0.4000");
   await page.getByLabel("Package width m").fill("0.3000");
   await page.getByLabel("Package height m").fill("0.2000");
-  await page.getByRole("button", { name: "[ ADD PACKAGE ]" }).click();
+  await page.getByRole("button", { name: "Add package" }).click();
   await expect.poll(() => state.packageBodies.length).toBe(1);
   await expect(
     page.getByRole("button", {
@@ -1629,20 +1629,20 @@ test("dispatch records carrier and tracking and flips invoiceable with the COGS 
   const state = await setup(page);
   await page.goto(`/sales/shipments/${SHP_1_ID}`);
   await expect(page.getByTestId("shipment-invoiceable-display")).toHaveText(
-    "NO",
+    "No",
   );
   await page.getByLabel("Carrier", { exact: true }).fill("DPD");
   await page.getByLabel("Tracking number", { exact: true }).fill("TRK-999");
-  await page.getByRole("button", { name: "[ DISPATCH ]" }).click();
+  await page.getByRole("button", { name: "Dispatch" }).click();
   const dialog = page.getByRole("dialog");
   await expect(
-    dialog.getByRole("heading", { name: "DISPATCH SHIPMENT" }),
+    dialog.getByRole("heading", { name: "Dispatch shipment" }),
   ).toBeVisible();
   await expect(dialog).toContainText("TRK-999");
-  await dialog.getByRole("button", { name: "[ DISPATCH ]" }).click();
+  await dialog.getByRole("button", { name: "Dispatch" }).click();
 
   await expect(page.getByTestId("shipment-status-display")).toHaveText(
-    "DISPATCHED",
+    "Dispatched",
   );
   await expect.poll(() => state.dispatchBodies.length).toBe(1);
   expect(state.dispatchBodies[0].carrier).toBe("DPD");
@@ -1655,7 +1655,7 @@ test("dispatch records carrier and tracking and flips invoiceable with the COGS 
     "TRK-999",
   );
   await expect(page.getByTestId("shipment-invoiceable-display")).toHaveText(
-    "YES",
+    "Yes",
   );
   await expect(page.getByTestId("shipment-cogs-journal")).toContainText(
     JOURNAL_NUMBER,
@@ -1663,7 +1663,7 @@ test("dispatch records carrier and tracking and flips invoiceable with the COGS 
   await expect(page.getByText("Outbound freight")).toBeVisible();
   await expect(page.getByText("£12.50").first()).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "[ DISPATCH ]" }),
+    page.getByRole("button", { name: "Dispatch" }),
   ).toHaveCount(0);
 });
 
@@ -1697,7 +1697,7 @@ test("shipments list shows invoiceable state and opens a shipment", async ({
     new RegExp(`/sales/shipments/${SHP_1_ID}$`),
   );
   await expect(
-    page.getByRole("heading", { name: "SHIPMENT LINES" }),
+    page.getByRole("heading", { name: "Shipment lines" }),
   ).toBeVisible();
 });
 

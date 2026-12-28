@@ -19,6 +19,7 @@ import {
 } from "./report-page-bits";
 import { ReportShell } from "./report-shell";
 import { dormantStockQueryOptions } from "./queries";
+import { sentenceCase } from "@/lib/wording";
 
 export interface DormantStockSearch {
   /** "" means the server default window. */
@@ -62,7 +63,7 @@ export function DormantStockPage({
   const columns: DataTableColumn<DormantStockRowOut>[] = [
     {
       key: "product",
-      header: "PRODUCT",
+      header: "Product",
       render: (row) => (
         <>
           <span className="sku">{row.product_code}</span> {row.product_name}
@@ -71,22 +72,22 @@ export function DormantStockPage({
     },
     {
       key: "warehouse",
-      header: "WAREHOUSE",
+      header: "Warehouse",
       render: (row) => row.warehouse_code,
     },
     {
       key: "location",
-      header: "LOCATION",
+      header: "Location",
       render: (row) => (
         <>
           {row.location_code}{" "}
-          <span className="cell-sub">{row.location_type.replaceAll("_", " ")}</span>
+          <span className="cell-sub">{sentenceCase(row.location_type)}</span>
         </>
       ),
     },
     {
       key: "qty",
-      header: "QTY ON HAND",
+      header: "Qty on hand",
       numeric: true,
       render: (row) => formatQuantity(row.qty_on_hand),
     },
@@ -98,29 +99,29 @@ export function DormantStockPage({
     },
     {
       key: "value",
-      header: "VALUE",
+      header: "Value",
       numeric: true,
       render: (row) => formatMoneyGBP(row.value),
     },
     {
       key: "last",
-      header: "LAST MOVEMENT",
+      header: "Last movement",
       render: (row) => formatTimestamp(row.last_movement_at),
     },
   ];
 
   return (
     <ReportShell
-      title="DORMANT STOCK"
+      title="Dormant stock"
       subtitle={
         data
-          ? `NO MOVEMENT FOR ${data.meta.days} DAYS · SINCE ${formatDate(data.meta.cutoff)}`
-          : "READ-ONLY · NEVER DEACTIVATES ANYTHING"
+          ? `No movement for ${data.meta.days} days · Since ${formatDate(data.meta.cutoff)}`
+          : "Read-only · Never deactivates anything"
       }
       printSummary={
         data
-          ? `${data.meta.days} DAYS · CUTOFF ${formatDate(data.meta.cutoff)} · ${data.pagination.total} ROWS`
-          : "LOADING"
+          ? `${data.meta.days} days · Cutoff ${formatDate(data.meta.cutoff)} · ${data.pagination.total} rows`
+          : "Loading"
       }
       exportRequest={
         canExport
@@ -145,15 +146,15 @@ export function DormantStockPage({
           >
             <NumberField
               id="dormant-days"
-              label="DAYS WITHOUT MOVEMENT"
+              label="Days without movement"
               value={daysInput}
               min={1}
-              placeholder="SERVER DEFAULT"
+              placeholder="Server default"
               onChange={setDaysInput}
             />
             <WarehouseSelect
               id="dormant-warehouse"
-              label="WAREHOUSE"
+              label="Warehouse"
               value={warehouseInput}
               onChange={setWarehouseInput}
             />
@@ -164,16 +165,16 @@ export function DormantStockPage({
     >
       <Panel aria-labelledby="dormant-title">
         <PanelHead
-          title="DORMANT STOCK"
+          title="Dormant stock"
           id="dormant-title"
-          meta={data ? `${data.pagination.total} ROWS` : "LOADING"}
+          meta={data ? `${data.pagination.total} rows` : "Loading"}
         />
         {query.isPending ? (
-          <ReportLoading label="READING STOCK WITH NO RECENT MOVEMENT." />
+          <ReportLoading label="Reading stock with no recent movement." />
         ) : query.isError ? (
           <ReportError
             error={query.error}
-            fallback="THE DORMANT STOCK REPORT COULD NOT BE LOADED."
+            fallback="The dormant stock report could not be loaded."
             onRetry={() => void query.refetch()}
           />
         ) : data ? (
@@ -182,21 +183,21 @@ export function DormantStockPage({
               <TotalsStrip
                 items={[
                   {
-                    label: "DAYS WITHOUT MOVEMENT",
+                    label: "Days without movement",
                     value: String(data.meta.days),
                     testId: "dormant-days-meta",
                   },
                   {
-                    label: "CUTOFF DATE",
+                    label: "Cutoff date",
                     value: formatDate(data.meta.cutoff),
                     testId: "dormant-cutoff",
                   },
                   {
-                    label: "AS OF",
+                    label: "As of",
                     value: formatDate(data.meta.as_of),
                   },
                   {
-                    label: "ROWS",
+                    label: "Rows",
                     value: String(data.pagination.total),
                   },
                 ]}
@@ -209,8 +210,8 @@ export function DormantStockPage({
                 `${row.product_id}:${row.warehouse_id}:${row.location_id}`
               }
               caption="Stock with no movement inside the window, with quantity, WAC, value and last movement."
-              emptyTitle="NO DORMANT STOCK"
-              emptyMessage="EVERY STOCK ROW MOVED INSIDE THE WINDOW."
+              emptyTitle="No dormant stock"
+              emptyMessage="Every stock row moved inside the window."
             />
             <PanelFoot>
               <Pagination
@@ -220,7 +221,7 @@ export function DormantStockPage({
                 onPageChange={(page) =>
                   onSearchChange({ ...search, page })
                 }
-                unit="ROWS"
+                unit="rows"
               />
             </PanelFoot>
           </>

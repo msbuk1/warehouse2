@@ -435,6 +435,18 @@ PERMISSION_CATALOGUE: tuple[PermissionDefinition, ...] = (
     PermissionDefinition("partners:supplier:edit", "partners", "Edit suppliers", "Edit suppliers."),
     PermissionDefinition("sales:order:view", "sales", "View sales orders", "Read sales orders."),
     PermissionDefinition("sales:order:edit", "sales", "Edit sales orders", "Edit sales orders."),
+    PermissionDefinition(
+        "sales:fulfilment-method:view",
+        "sales",
+        "View fulfilment methods",
+        "Read fulfilment method settings (feature 47).",
+    ),
+    PermissionDefinition(
+        "sales:fulfilment-method:edit",
+        "sales",
+        "Edit fulfilment methods",
+        "Create, update, deactivate and delete fulfilment methods and pick the default.",
+    ),
     PermissionDefinition("sales:shipment:view", "sales", "View shipments", "Read shipments."),
     PermissionDefinition("sales:shipment:edit", "sales", "Edit shipments", "Edit shipments."),
     PermissionDefinition(
@@ -1209,6 +1221,7 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "charges:definition:edit",
             "sales:pricing:view",
             "sales:pricing:edit",
+            "sales:fulfilment-method:view",
             "sales:order:view",
             "sales:credit:override",
             "partners:customer:hold",
@@ -1323,6 +1336,8 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "sales:order:view",
             "sales:order:create",
             "sales:order:edit",
+            "sales:fulfilment-method:view",
+            "sales:fulfilment-method:edit",
             "sales:order:confirm",
             "sales:order:acknowledge",
             "sales:order:cancel",
@@ -1418,6 +1433,7 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "purchasing:planned_po:release",
             "sales:view",
             "sales:order:view",
+            "sales:fulfilment-method:view",
             "sales:pricing:view",
             "partners:view",
             "partners:supplier:view",
@@ -1468,6 +1484,7 @@ _ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "purchasing:performance:view",
             "sales:view",
             "sales:order:view",
+            "sales:fulfilment-method:view",
             "sales:invoice:view",
             "sales:return:view",
             "finance:receipt:view",
@@ -1568,7 +1585,7 @@ ROLE_DEFINITIONS: tuple[dict[str, object], ...] = (
 
 ROLE_PERMISSION_BUNDLES: dict[str, frozenset[str]] = _ROLE_PERMISSIONS
 
-PERMISSION_CATALOGUE_VERSION = "2026-12-26.17"
+PERMISSION_CATALOGUE_VERSION = "2026-12-28.18"
 
 assert {definition.code for definition in PERMISSION_CATALOGUE} >= BREAK_GLASS_WITHHELD_PERMISSIONS
 

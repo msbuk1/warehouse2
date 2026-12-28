@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
 import type { InspectorColumn, InspectorValue } from "./api";
-import { linkText, valueText } from "./format";
+import { shownText } from "./format";
 import { recordPage } from "./record-links";
 
 /**
@@ -27,7 +27,11 @@ export function RecordLink({
     return <>{children}</>;
   }
   return (
-    <Link {...page} target={newTab ? "_blank" : undefined}>
+    <Link
+      {...page}
+      target={newTab ? "_blank" : undefined}
+      rel={newTab ? "noopener noreferrer" : undefined}
+    >
       {children}
       {newTab ? <span className="sr-only"> (opens in a new tab)</span> : null}
     </Link>
@@ -47,7 +51,7 @@ export function LinkedValue({
   newTab: boolean;
 }) {
   const { link } = value;
-  const text = linkText(value) ?? valueText(column, value, table);
+  const text = shownText(column, value, table);
   if (text === null) {
     return <span className="inspector-empty">Empty</span>;
   }

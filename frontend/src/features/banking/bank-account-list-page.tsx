@@ -293,7 +293,7 @@ export function BankAccountListPage({
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="Bank accounts"
+              unit="bank accounts"
             />
           </PanelFoot>
         ) : null}

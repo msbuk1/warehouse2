@@ -448,7 +448,7 @@ export function SalesOrderListPage({
                 setPage(next);
                 setSelectedIds([]);
               }}
-              unit="Sales orders"
+              unit="sales orders"
             />
           </PanelFoot>
         ) : null}

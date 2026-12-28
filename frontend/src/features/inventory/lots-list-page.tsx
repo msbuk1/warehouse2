@@ -133,7 +133,7 @@ export function LotsListPage({ canEdit }: LotsListPageProps) {
   );
   const productLabel = (productId: string): string => {
     const product = productById.get(productId);
-    return product ? `${product.sku} · ${product.description}` : "UNKNOWN PRODUCT";
+    return product ? `${product.sku} · ${product.description}` : "Unknown product";
   };
 
   const filteredBulk = useMemo(() => {
@@ -201,14 +201,14 @@ export function LotsListPage({ canEdit }: LotsListPageProps) {
     }
     const days = daysUntil(lot.expiry_date);
     const marker = isExpiredLot(lot)
-      ? " · EXPIRED"
+      ? "Expired"
       : isExpiringSoon(lot)
-        ? ` · ${days}D`
+        ? `${days} ${days === 1 ? "day" : "days"} left`
         : "";
     return (
       <span className="row-flags">
         <span>{formatDate(lot.expiry_date)}</span>
-        {marker ? <StatusPill tone="warning">{marker.trim()}</StatusPill> : null}
+        {marker ? <StatusPill tone="warning">{marker}</StatusPill> : null}
       </span>
     );
   };
@@ -216,12 +216,12 @@ export function LotsListPage({ canEdit }: LotsListPageProps) {
   const columns: DataTableColumn<LotRecord>[] = [
     {
       key: "product",
-      header: "PRODUCT",
+      header: "Product",
       render: (row) => productLabel(row.product_id),
     },
     {
       key: "lot",
-      header: "LOT / SERIAL",
+      header: "Lot / serial",
       render: (row) => (
         <Link
           className="row-link"
@@ -235,12 +235,12 @@ export function LotsListPage({ canEdit }: LotsListPageProps) {
     },
     {
       key: "expiry",
-      header: "EXPIRY",
+      header: "Expiry",
       render: expiryCell,
     },
     {
       key: "status",
-      header: "STATUS",
+      header: "Status",
       render: (row) => (
         <StatusPill tone={lotStatusTone(row.status)}>
           {lotStatusLabel(row.status)}
@@ -249,12 +249,12 @@ export function LotsListPage({ canEdit }: LotsListPageProps) {
     },
     {
       key: "received",
-      header: "RECEIVED",
+      header: "Received",
       render: (row) => formatDate(row.received_date),
     },
     {
       key: "totalQty",
-      header: "TOTAL QTY",
+      header: "Total qty",
       numeric: true,
       render: (row) => formatQuantity(totalByLotId.get(row.id)),
     },
@@ -268,24 +268,24 @@ export function LotsListPage({ canEdit }: LotsListPageProps) {
     },
     {
       key: "location",
-      header: "LOCATION",
+      header: "Location",
       render: (row) => row.location_code,
     },
     {
       key: "inventory",
-      header: "INVENTORY QTY",
+      header: "Inventory qty",
       numeric: true,
       render: (row) => formatQuantity(row.inventory_on_hand),
     },
     {
       key: "lot",
-      header: "LOT QTY",
+      header: "Lot qty",
       numeric: true,
       render: (row) => formatQuantity(row.lot_on_hand),
     },
     {
       key: "difference",
-      header: "DIFFERENCE",
+      header: "Difference",
       numeric: true,
       render: (row) => formatSignedQuantity(row.difference),
     },
@@ -315,12 +315,12 @@ export function LotsListPage({ canEdit }: LotsListPageProps) {
   return (
     <>
       <PageHeader
-        title="LOTS"
-        subtitle="LOT AND SERIAL BALANCES BY LOCATION · FEFO / FIFO"
-        breadcrumbs={[{ label: "INVENTORY" }, { label: "LOTS" }]}
+        title="Lots"
+        subtitle="Lot and serial balances by location · FEFO / FIFO"
+        breadcrumbs={[{ label: "Inventory" }, { label: "Lots" }]}
         actions={
           <Link className="btn" to="/inventory/serials">
-            [ SERIAL LOOKUP ]
+            Serial lookup
           </Link>
         }
       />
@@ -329,39 +329,39 @@ export function LotsListPage({ canEdit }: LotsListPageProps) {
         items={[
           {
             index: "01",
-            label: "LOTS",
+            label: "Lots",
             value: activeQuery.isPending
               ? "—"
               : String(visibleTotal),
-            meta: "MATCHING CURRENT FILTERS",
+            meta: "Matching current filters",
             tone: "primary",
           },
           {
             index: "02",
-            label: "EXPIRED",
+            label: "Expired",
             value: expiredQuery.isPending
               ? "—"
               : String(expiredQuery.data?.pagination.total ?? 0),
-            meta: "STATUS EXPIRED · NOT SELLABLE",
+            meta: "Status expired · Not sellable",
             tone: "warn",
           },
           {
             index: "03",
-            label: "EXPIRING SOON",
+            label: "Expiring soon",
             value: bulkQuery.isPending ? "—" : String(expiringSoonCount),
-            meta: `EXPIRY WITHIN ${EXPIRY_WARNING_DAYS} DAYS`,
+            meta: `Expiry within ${EXPIRY_WARNING_DAYS} days`,
             tone: "info",
           },
           {
             index: "04",
-            label: "RECONCILIATION",
+            label: "Reconciliation",
             value: reconciliationQuery.isPending
               ? "—"
               : String(reconciliationQuery.data?.mismatches ?? 0),
             meta:
               reconciliationQuery.data && reconciliationQuery.data.mismatches === 0
-                ? "NO MISMATCHES"
-                : "LOT VS INVENTORY MISMATCHES",
+                ? "No mismatches"
+                : "Lot vs inventory mismatches",
             tone: "success",
           },
         ]}
@@ -369,17 +369,17 @@ export function LotsListPage({ canEdit }: LotsListPageProps) {
 
       <Panel aria-labelledby="lot-expiry-title">
         <PanelHead
-          title="EXPIRY WARNINGS"
+          title="Expiry warnings"
           id="lot-expiry-title"
-          meta={`EXPIRING WITHIN ${EXPIRY_WARNING_DAYS} DAYS FIRST`}
+          meta={`Expiring within ${EXPIRY_WARNING_DAYS} days first`}
         />
         <PanelBody>
           <div data-testid="expiry-warning-panel">
             {expiredQuery.isPending || bulkQuery.isPending ? (
-              <p className="cell-sub">LOADING EXPIRY WARNINGS.</p>
+              <p className="cell-sub">Loading expiry warnings.</p>
             ) : expiredLots.length === 0 && expiringSoonLots.length === 0 ? (
               <p className="cell-sub" data-testid="expiry-panel-empty">
-                NO EXPIRED OR SOON-TO-EXPIRE LOTS.
+                No expired or soon-to-expire lots.
               </p>
             ) : (
               <div className="table-scroll">
@@ -390,10 +390,10 @@ export function LotsListPage({ canEdit }: LotsListPageProps) {
                   </caption>
                   <thead>
                     <tr>
-                      <th scope="col">PRODUCT</th>
-                      <th scope="col">LOT / SERIAL</th>
-                      <th scope="col">EXPIRY</th>
-                      <th scope="col">STATUS</th>
+                      <th scope="col">Product</th>
+                      <th scope="col">Lot / serial</th>
+                      <th scope="col">Expiry</th>
+                      <th scope="col">Status</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -409,9 +409,9 @@ export function LotsListPage({ canEdit }: LotsListPageProps) {
 
       <Panel aria-labelledby="lots-title">
         <PanelHead
-          title="LOTS AND SERIALS"
+          title="Lots and serials"
           id="lots-title"
-          meta={activeQuery.data ? `${visibleTotal} RECORDS` : "LOADING"}
+          meta={activeQuery.data ? `${visibleTotal} records` : "Loading"}
         />
         <form
           className="filter-bar"
@@ -429,21 +429,21 @@ export function LotsListPage({ canEdit }: LotsListPageProps) {
         >
           <LookupField
             id="lots-filter-product"
-            label="PRODUCT"
+            label="Product"
             value={
               selectedProduct
                 ? `${selectedProduct.sku} · ${selectedProduct.description}`
                 : productInput && productsQuery.isPending
-                  ? "LOADING ..."
+                  ? "Loading…"
                   : ""
             }
-            placeholder="ALL PRODUCTS"
+            placeholder="All products"
             onBrowse={() => setProductPickerOpen(true)}
             onClear={() => setProductInput("")}
             className="filter-field"
           />
           <div className="filter-field">
-            <label htmlFor="lots-filter-status">STATUS</label>
+            <label htmlFor="lots-filter-status">Status</label>
             <Select
               id="lots-filter-status"
               value={statusInput}
@@ -451,7 +451,7 @@ export function LotsListPage({ canEdit }: LotsListPageProps) {
                 setStatusInput(event.target.value as LotStatus | "")
               }
             >
-              <option value="">ALL</option>
+              <option value="">All</option>
               {LOT_STATUSES.map((status) => (
                 <option key={status.value} value={status.value}>
                   {status.label}
@@ -460,17 +460,17 @@ export function LotsListPage({ canEdit }: LotsListPageProps) {
             </Select>
           </div>
           <div className="filter-field">
-            <label htmlFor="lots-filter-number">LOT / SERIAL</label>
+            <label htmlFor="lots-filter-number">Lot / serial</label>
             <Input
               id="lots-filter-number"
               value={lotTextInput}
               autoComplete="off"
-              placeholder="LOT OR SERIAL NUMBER"
+              placeholder="Lot or serial number"
               onChange={(event) => setLotTextInput(event.target.value)}
             />
           </div>
           <div className="filter-field">
-            <label htmlFor="lots-filter-expiry">EXPIRY</label>
+            <label htmlFor="lots-filter-expiry">Expiry</label>
             <Select
               id="lots-filter-expiry"
               value={expiryInput}
@@ -478,14 +478,14 @@ export function LotsListPage({ canEdit }: LotsListPageProps) {
                 setExpiryInput(event.target.value as ExpiryFilter)
               }
             >
-              <option value="">ALL EXPIRY</option>
-              <option value="SOON">EXPIRING IN {EXPIRY_WARNING_DAYS} DAYS</option>
-              <option value="EXPIRED">EXPIRED</option>
-              <option value="NONE">NO EXPIRY DATE</option>
+              <option value="">All expiry</option>
+              <option value="SOON">Expiring in {EXPIRY_WARNING_DAYS} days</option>
+              <option value="EXPIRED">Expired</option>
+              <option value="NONE">No expiry date</option>
             </Select>
           </div>
           <div className="filter-actions">
-            <Button type="submit">[ APPLY ]</Button>
+            <Button type="submit">Apply</Button>
             <Button
               onClick={() => {
                 setProductInput("");
@@ -496,33 +496,32 @@ export function LotsListPage({ canEdit }: LotsListPageProps) {
                 setPage(1);
               }}
             >
-              [ RESET ]
+              Reset
             </Button>
           </div>
         </form>
         {clientFiltered ? (
           <p className="cell-sub" data-testid="lots-client-filter-note">
-            LOT NUMBER AND EXPIRY FILTERS APPLY OVER THE FIRST {BULK_SIZE} LOTS
-            MATCHING PRODUCT AND STATUS — THE API HAS NO SERVER-SIDE SEARCH FOR
-            THEM.
+            Lot number and expiry filters apply over the first {BULK_SIZE} lots
+            matching product and status — the API has no server-side search for
+            them.
           </p>
         ) : null}
         {activeQuery.isPending ? (
           <div className="empty-state">
-            <strong>LOADING LOTS</strong>
-            READING LOT AND SERIAL RECORDS.
+            <strong>Loading lots</strong>
+            Reading lot and serial records.
           </div>
         ) : activeQuery.isError ? (
           <div className="panel-body">
             <div className="error-state" role="alert">
-              [!]{" "}
-              {apiErrorMessage(activeQuery.error, "THE LOTS COULD NOT BE LOADED.")}
+              {apiErrorMessage(activeQuery.error, "The lots could not be loaded.")}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void activeQuery.refetch()}>[ RETRY ]</Button>
+              <Button onClick={() => void activeQuery.refetch()}>Retry</Button>
               {isUnauthenticated(activeQuery.error) ? (
                 <Link className="btn" to="/login">
-                  [ SIGN IN ]
+                  Sign in
                 </Link>
               ) : null}
             </div>
@@ -533,11 +532,11 @@ export function LotsListPage({ canEdit }: LotsListPageProps) {
             rows={visibleLots}
             getRowKey={(row) => row.id}
             caption="Lots and serials with product, lot or serial number, expiry, status, received date and total quantity across locations."
-            emptyTitle={filterActive ? "NO MATCHING LOTS" : "NO LOTS"}
+            emptyTitle={filterActive ? "No matching lots" : "No lots"}
             emptyMessage={
               filterActive
-                ? "NO MATCHES FOR THE CURRENT FILTERS."
-                : "NO LOTS HAVE BEEN RECEIVED YET."
+                ? "No matches for the current filters."
+                : "No lots have been received yet."
             }
             onRowClick={(row) =>
               void navigate({
@@ -554,7 +553,7 @@ export function LotsListPage({ canEdit }: LotsListPageProps) {
               pageSize={PAGE_SIZE}
               total={visibleTotal}
               onPageChange={setPage}
-              unit="LOTS"
+              unit="lots"
             />
           </PanelFoot>
         ) : null}
@@ -562,26 +561,25 @@ export function LotsListPage({ canEdit }: LotsListPageProps) {
 
       <Panel aria-labelledby="lot-reconciliation-title">
         <PanelHead
-          title="LOT RECONCILIATION"
+          title="Lot reconciliation"
           id="lot-reconciliation-title"
           meta={
             reconciliationQuery.data
-              ? `${reconciliationQuery.data.checked} CHECKED · ${reconciliationQuery.data.mismatches} MISMATCHES`
-              : "LOADING"
+              ? `${reconciliationQuery.data.checked} checked · ${reconciliationQuery.data.mismatches} mismatches`
+              : "Loading"
           }
         />
         {reconciliationQuery.isPending ? (
           <div className="empty-state">
-            <strong>LOADING RECONCILIATION</strong>
-            COMPARING LOT BALANCES TO INVENTORY BALANCES.
+            <strong>Loading reconciliation</strong>
+            Comparing lot balances to inventory balances.
           </div>
         ) : reconciliationQuery.isError ? (
           <PanelBody>
             <div className="error-state" role="alert">
-              [!]{" "}
               {apiErrorMessage(
                 reconciliationQuery.error,
-                "THE RECONCILIATION COULD NOT BE LOADED.",
+                "The reconciliation could not be loaded.",
               )}
             </div>
           </PanelBody>
@@ -591,17 +589,17 @@ export function LotsListPage({ canEdit }: LotsListPageProps) {
             rows={reconciliationQuery.data.rows}
             getRowKey={(row) => `${row.product_id}:${row.location_id}`}
             caption="Product and location pairs where the lot balance total disagrees with the inventory balance."
-            emptyTitle="NO MISMATCHES"
-            emptyMessage="LOT BALANCES AGREE WITH INVENTORY BALANCES."
+            emptyTitle="No mismatches"
+            emptyMessage="Lot balances agree with inventory balances."
           />
         )}
       </Panel>
 
       <EntityPicker
         open={productPickerOpen}
-        title="SELECT PRODUCT"
+        title="Select product"
         searchLabel="Search products"
-        searchPlaceholder="SEARCH SKU OR DESCRIPTION"
+        searchPlaceholder="Search SKU or description"
         caption="All products that can be filtered on."
         records={products}
         getKey={(row) => row.id}
@@ -614,22 +612,22 @@ export function LotsListPage({ canEdit }: LotsListPageProps) {
           },
           {
             key: "description",
-            header: "DESCRIPTION",
+            header: "Description",
             render: (row: ProductRecord) => row.description,
           },
         ]}
         loading={productsQuery.isPending}
         error={
-          productsQuery.isError ? "THE PRODUCT LIST COULD NOT BE LOADED." : undefined
+          productsQuery.isError ? "The product list could not be loaded." : undefined
         }
         addedKeys={productInput ? [productInput] : []}
-        emptyMessage="NO PRODUCTS"
+        emptyMessage="No products"
         onSelect={(row) => setProductInput(row.id)}
         onClose={() => setProductPickerOpen(false)}
       />
       {canEdit ? null : (
         <span className="cell-sub" data-testid="lots-read-only">
-          READ ONLY · inventory:lot:edit REQUIRED TO CHANGE A LOT STATUS
+          Read only · inventory:lot:edit required to change a lot status
         </span>
       )}
     </>

@@ -287,6 +287,7 @@ class CustomerOut(BaseModel):
     customer_group_id: uuid.UUID | None
     credit_hold: bool
     credit_warn_only: bool = False
+    fulfilment_method_id: uuid.UUID | None = None
     email: str | None
     phone: str | None
     address_line1: str | None
@@ -323,6 +324,7 @@ class CustomerCreateRequest(BaseModel):
     customer_group_id: uuid.UUID | None = None
     credit_hold: bool = False
     credit_warn_only: bool = False
+    fulfilment_method_id: uuid.UUID | None = None
     email: str | None = Field(default=None, max_length=255)
     phone: str | None = Field(default=None, max_length=50)
     address_line1: str | None = _ADDRESS_LINE1
@@ -349,6 +351,8 @@ class CustomerUpdateRequest(BaseModel):
     vat_registration_number: str | None = Field(default=None, max_length=50)
     tax_status: str | None = Field(default=None, max_length=50)
     customer_group_id: uuid.UUID | None = None
+    # Supplied null clears the customer's fulfilment method; omitted leaves it.
+    fulfilment_method_id: uuid.UUID | None = None
     credit_hold: bool | None = None
     credit_warn_only: bool | None = None
     email: str | None = Field(default=None, max_length=255)

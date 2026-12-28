@@ -76,7 +76,7 @@ export function PurchaseOrderStatusPage({
   const columns: DataTableColumn<PurchaseOrderStatusRowOut>[] = [
     {
       key: "document",
-      header: "PURCHASE ORDER",
+      header: "Purchase order",
       render: (row) => (
         <Link
           className="row-link"
@@ -89,7 +89,7 @@ export function PurchaseOrderStatusPage({
     },
     {
       key: "supplier",
-      header: "SUPPLIER",
+      header: "Supplier",
       render: (row) =>
         row.supplier_name
           ? `${row.supplier_code ?? ""} · ${row.supplier_name}`
@@ -97,40 +97,40 @@ export function PurchaseOrderStatusPage({
     },
     {
       key: "warehouse",
-      header: "WAREHOUSE",
+      header: "Warehouse",
       render: (row) => row.warehouse_code ?? "—",
     },
     {
       key: "date",
-      header: "ORDER DATE",
+      header: "Order date",
       render: (row) => formatDate(row.order_date),
     },
     {
       key: "status",
-      header: "STATUS",
+      header: "Status",
       render: (row) => <StatusPill>{row.status_label}</StatusPill>,
     },
     {
       key: "total",
-      header: "TOTAL",
+      header: "Total",
       numeric: true,
       render: (row) => formatMoneyGBP(row.total),
     },
     {
       key: "received",
-      header: "RECEIVED %",
+      header: "Received %",
       numeric: true,
       render: (row) => formatReceivedPercent(row.received_pct).label,
     },
     {
       key: "open",
-      header: "OPEN QUANTITY",
+      header: "Open quantity",
       numeric: true,
       render: (row) => formatQuantity(row.open_quantity_total),
     },
     {
       key: "lines",
-      header: "LINES",
+      header: "Lines",
       numeric: true,
       render: (row) => String(row.line_count),
     },
@@ -138,10 +138,10 @@ export function PurchaseOrderStatusPage({
 
   return (
     <ReportShell
-      title="PURCHASE ORDER STATUS"
-      subtitle="OPEN ORDERS AND RECEIVED PROGRESS"
+      title="Purchase order status"
+      subtitle="Open orders and received progress"
       printSummary={
-        data ? `${data.pagination.total} PURCHASE ORDERS` : "LOADING"
+        data ? `${data.pagination.total} purchase orders` : "Loading"
       }
       exportRequest={
         canExport
@@ -167,20 +167,20 @@ export function PurchaseOrderStatusPage({
           >
             <NumberField
               id="po-status-code"
-              label="STATUS CODE"
+              label="Status code"
               value={statusInput}
-              placeholder="ANY"
+              placeholder="Any"
               onChange={setStatusInput}
             />
             <SupplierSelect
               id="po-status-supplier"
-              label="SUPPLIER"
+              label="Supplier"
               value={supplierInput}
               onChange={setSupplierInput}
             />
             <WarehouseSelect
               id="po-status-warehouse"
-              label="WAREHOUSE"
+              label="Warehouse"
               value={warehouseInput}
               onChange={setWarehouseInput}
             />
@@ -191,16 +191,16 @@ export function PurchaseOrderStatusPage({
     >
       <Panel aria-labelledby="po-status-title">
         <PanelHead
-          title="PURCHASE ORDER STATUS"
+          title="Purchase order status"
           id="po-status-title"
-          meta={data ? `${data.pagination.total} ORDERS` : "LOADING"}
+          meta={data ? `${data.pagination.total} orders` : "Loading"}
         />
         {query.isPending ? (
-          <ReportLoading label="READING PURCHASE ORDERS." />
+          <ReportLoading label="Reading purchase orders." />
         ) : query.isError ? (
           <ReportError
             error={query.error}
-            fallback="THE PURCHASE ORDER STATUS REPORT COULD NOT BE LOADED."
+            fallback="The purchase order status report could not be loaded."
             onRetry={() => void query.refetch()}
           />
         ) : data ? (
@@ -210,8 +210,8 @@ export function PurchaseOrderStatusPage({
               rows={data.data}
               getRowKey={(row) => row.purchase_order_id}
               caption="Purchase order status with supplier, warehouse, order date, status, total, received percent, open quantity and line count."
-              emptyTitle="NO PURCHASE ORDERS"
-              emptyMessage="NO PURCHASE ORDERS FOR THE CURRENT FILTERS."
+              emptyTitle="No purchase orders"
+              emptyMessage="No purchase orders for the current filters."
             />
             <PanelFoot>
               <Pagination
@@ -221,7 +221,7 @@ export function PurchaseOrderStatusPage({
                 onPageChange={(page) =>
                   onSearchChange({ ...search, page })
                 }
-                unit="ORDERS"
+                unit="orders"
               />
             </PanelFoot>
           </>

@@ -3,7 +3,7 @@
 **Status:** ACCEPTED IN PRINCIPLE by the maintainer, 2026-12-26. Stage 1 is
 arriving in slices (see Delivery); slices 1 to 3, saved preferences, the look
 and personal settings, are built. Slice 4, the wording, has started: customers,
-sales orders, pricing, suppliers, purchasing, banking and payment runs are done. All of stage 1 has been built as a working example on
+sales orders, pricing, suppliers, purchasing, banking, payment runs, sales invoicing, charges, credit control, the ledger, inventory, stock counts, fulfilment and master data are done. All of stage 1 has been built as a working example on
 [`feature/modern-ui-and-labels`](https://github.com/peakej/warehouse2/tree/feature/modern-ui-and-labels).
 [Before and after](../../../docs/02-reviews/images/feature-38-before-after.png).
 
