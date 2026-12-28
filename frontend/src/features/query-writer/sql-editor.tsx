@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { autocompletion, type CompletionSource } from "@codemirror/autocomplete";
 import { history, historyKeymap, indentWithTab } from "@codemirror/commands";
 import { PostgreSQL, sql } from "@codemirror/lang-sql";
 import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
@@ -46,6 +47,15 @@ const editorTheme = EditorView.theme({
   ".cm-activeLine": {
     backgroundColor: "var(--screen-soft)",
   },
+  ".cm-tooltip": {
+    backgroundColor: "var(--screen-soft)",
+    color: "var(--ink)",
+    border: "1px solid var(--line)",
+  },
+  ".cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected]": {
+    backgroundColor: "var(--reverse-bg)",
+    color: "var(--reverse-ink)",
+  },
   ".cm-activeLineGutter": {
     backgroundColor: "var(--screen-soft)",
     color: "var(--ink)",
@@ -66,27 +76,53 @@ const baseExtensions = [
   lineNumbers(),
   highlightActiveLine(),
   history(),
-  keymap.of([indentWithTab, ...historyKeymap]),
-  sql({ dialect: PostgreSQL }),
+  keymap.of(historyKeymap),
   syntaxHighlighting(sqlHighlightStyle),
   editorTheme,
 ];
+
+/** Suggest the columns of the views that the query names, above the keywords. */
+function columnCompletions(columnsByView: Record<string, string[]>): CompletionSource {
+  return (context) => {
+    const word = context.matchBefore(/\w+/);
+    if (!word || context.state.sliceDoc(word.from - 1, word.from) === ":") {
+      return null;
+    }
+    const names = new Set(context.state.doc.toString().toLowerCase().match(/\w+/g));
+    const columns = Object.keys(columnsByView)
+      .filter((view) => names.has(view))
+      .flatMap((view) => columnsByView[view]);
+    return {
+      from: word.from,
+      options: [...new Set(columns)].map((label) => ({ label, type: "property", boost: 1 })),
+      validFor: /^\w*$/,
+    };
+  };
+}
 
 export interface SqlEditorProps {
   value: string;
   onChange: (value: string) => void;
   ariaLabel?: string;
+  /**
+   * Column names by view. Suggests them while typing, and leaves Tab to move
+   * out of the editor. Keep the object the same between renders.
+   */
+  completions?: Record<string, string[]>;
 }
 
 export function SqlEditor({
   value,
   onChange,
   ariaLabel = "SQL query editor",
+  completions,
 }: SqlEditorProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const onChangeRef = useRef(onChange);
   const initialValueRef = useRef(value);
+  // Text sent to the parent that has not come back as the value yet.
+  const sentRef = useRef<string[]>([]);
 
   useEffect(() => {
     onChangeRef.current = onChange;
@@ -101,13 +137,22 @@ export function SqlEditor({
       doc: initialValueRef.current,
       extensions: [
         ...baseExtensions,
+        completions
+          ? [
+              sql({ dialect: PostgreSQL, schema: completions, upperCaseKeywords: true }),
+              PostgreSQL.language.data.of({ autocomplete: columnCompletions(completions) }),
+              autocompletion({ icons: false }),
+            ]
+          : [sql({ dialect: PostgreSQL }), keymap.of([indentWithTab])],
         EditorView.contentAttributes.of({
           "aria-label": ariaLabel,
           spellcheck: "false",
         }),
         EditorView.updateListener.of((update) => {
           if (update.docChanged) {
-            onChangeRef.current(update.state.doc.toString());
+            const text = update.state.doc.toString();
+            sentRef.current.push(text);
+            onChangeRef.current(text);
           }
         }),
       ],
@@ -118,13 +163,21 @@ export function SqlEditor({
       view.destroy();
       viewRef.current = null;
     };
-  }, [ariaLabel]);
+  }, [ariaLabel, completions]);
 
   // Keep the editor in step with external value changes (loading a saved
   // query or switching back to raw mode).
   useEffect(() => {
     const view = viewRef.current;
-    if (view && view.state.doc.toString() !== value) {
+    if (!view) {
+      return;
+    }
+    // While someone types quickly, the value can be a few characters behind.
+    // Putting it back would drop what they have just typed.
+    const sent = sentRef.current.lastIndexOf(value);
+    sentRef.current = sentRef.current.slice(sent + 1);
+    if (sent === -1 && view.state.doc.toString() !== value) {
+      sentRef.current = [];
       view.dispatch({
         changes: { from: 0, to: view.state.doc.length, insert: value },
       });

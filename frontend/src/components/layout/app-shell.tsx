@@ -148,7 +148,7 @@ export function AppShell({ user, onSignOut, children }: AppShellProps) {
       <Statusbar user={user} />
       {user.inspectorEnabled ? (
         <Suspense fallback={null}>
-          <Inspector />
+          <Inspector permissions={user.permissions} />
         </Suspense>
       ) : null}
       <div
