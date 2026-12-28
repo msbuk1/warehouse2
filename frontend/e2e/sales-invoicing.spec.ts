@@ -1884,12 +1884,12 @@ test("invoice from dispatched shipment posts a partial quantity once with an ide
   await expect(page.getByTestId("shipment-create-invoice")).toBeVisible();
   await expect(page.getByTestId(`shipment-invoiced-${SHP_LINE_ID}`)).toContainText("0 OF 10");
   await page.getByTestId("shipment-create-invoice").click();
-  await expect(page.getByRole("heading", { name: "NEW SALES INVOICE" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "New sales invoice" })).toBeVisible();
   await expect(page.getByTestId("invoice-line-remaining-0")).toContainText("10 EA");
 
   // Above remaining is blocked client-side: no POST, submit disabled.
   await page.getByLabel("Invoice quantity for STK-001").fill("999");
-  await expect(page.getByTestId("invoice-line-error-0")).toContainText("ABOVE REMAINING");
+  await expect(page.getByTestId("invoice-line-error-0")).toContainText("Above remaining");
   await expect(page.getByTestId("invoice-issue-submit")).toBeDisabled();
   expect(state.invoiceBodies).toHaveLength(0);
 
@@ -1915,7 +1915,7 @@ test("non-stock invoice from an acknowledged sales order", async ({ page }) => {
   await expect(page.getByTestId("so-create-invoice")).toBeVisible();
   await expect(page.getByTestId(`so-invoiced-${SO_LINE_SERVICE_ID}`)).toContainText("0 of 2");
   await page.getByTestId("so-create-invoice").click();
-  await expect(page.getByRole("heading", { name: "NEW SALES INVOICE" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "New sales invoice" })).toBeVisible();
   await expect(page.getByTestId("invoice-line-remaining-0")).toContainText("2 EA");
   await page.getByLabel("Invoice quantity for SVC-001").fill("1");
   await page.getByTestId("invoice-issue-submit").click();
@@ -1962,14 +1962,14 @@ test("invoice receipts section shows a credit-funded receipt and its unallocated
   ];
 
   await page.goto(`/sales/sales-invoices/${INV2_ID}`);
-  await expect(page.getByText("RECEIPTS RECEIVED")).toBeVisible();
+  await expect(page.getByText("Receipts received")).toBeVisible();
   const receiptLink = page.getByRole("link", { name: "RCP-20261220-001" });
   await expect(receiptLink).toHaveAttribute(
     "href",
     "/sales/customer-receipts/receipt-funded-by-credit",
   );
   await expect(page.getByRole("row", { name: /RCP-20261220-001/ })).toContainText(
-    "CUSTOMER CREDIT",
+    "Customer credit",
   );
   await expect(page.getByTestId("invoice-receipt-amount-credit-funded-alloc-1")).toHaveText(
     "£60.00",
@@ -1977,7 +1977,7 @@ test("invoice receipts section shows a credit-funded receipt and its unallocated
   await expect(page.getByTestId("invoice-receipt-unallocated-credit-funded-alloc-1")).toHaveText(
     "£40.00",
   );
-  await expect(page.getByText("NO RECEIPT ALLOCATIONS")).toHaveCount(0);
+  await expect(page.getByText("No receipt allocations")).toHaveCount(0);
 });
 
 test("invoice PDF downloads, shows in attachments and reports a failure", async ({ page }) => {
@@ -2015,7 +2015,7 @@ test("invoice PDF downloads, shows in attachments and reports a failure", async 
     }),
   );
   await page.goto(`/sales/sales-invoices/${INV1_ID}`);
-  const pdfButton = page.getByRole("button", { name: "[ INVOICE PDF ]" });
+  const pdfButton = page.getByRole("button", { name: "Invoice PDF" });
   const download = page.waitForEvent("download");
   await pdfButton.click();
   expect((await download).suggestedFilename()).toMatch(/^SIN-.*\.pdf$/);
@@ -2035,8 +2035,8 @@ test("a credit note has its own PDF button and a void document has none", async 
   if (!invoice) throw new Error("The seeded invoice is missing.");
   invoice.invoice_type = "CREDIT_NOTE";
   await page.goto(`/sales/sales-invoices/${INV1_ID}`);
-  await expect(page.getByRole("button", { name: "[ CREDIT NOTE PDF ]" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "[ INVOICE PDF ]" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Credit note PDF" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Invoice PDF" })).toHaveCount(0);
 
   invoice.status = "VOID";
   await page.reload();
@@ -2050,18 +2050,18 @@ test("void succeeds with no allocations and is blocked by a live receipt allocat
   const state = await setup(page);
   // Blocked: INV2 has a live seed receipt allocation.
   await page.goto(`/sales/sales-invoices/${INV2_ID}`);
-  await page.getByRole("button", { name: "[ VOID ]" }).click();
+  await page.getByRole("button", { name: "Void" }).click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByRole("button", { name: "[ VOID ]" }).click();
+  await dialog.getByRole("button", { name: "Void" }).click();
   await expect(dialog).toContainText("live receipt allocations");
   await dialog.getByRole("button", { name: "Cancel" }).click();
 
   // Success: INV3 has no allocation.
   await page.goto(`/sales/sales-invoices/${INV3_ID}`);
-  await page.getByRole("button", { name: "[ VOID ]" }).click();
+  await page.getByRole("button", { name: "Void" }).click();
   const dialog2 = page.getByRole("dialog");
-  await dialog2.getByRole("button", { name: "[ VOID ]" }).click();
-  await expect(page.getByTestId("invoice-void-notice")).toContainText("VOIDED");
+  await dialog2.getByRole("button", { name: "Void" }).click();
+  await expect(page.getByTestId("invoice-void-notice")).toContainText("voided");
   expect(state.voidIds).toContain(INV3_ID);
 });
 
@@ -2070,12 +2070,12 @@ test("credit note caps at remaining creditable and shows applied vs excess split
 }) => {
   const state = await setup(page);
   await page.goto(`/sales/sales-invoices/${INV2_ID}`);
-  await page.getByRole("link", { name: "[ CREDIT NOTE ]" }).click();
-  await expect(page.getByRole("heading", { name: "NEW CREDIT NOTE" })).toBeVisible();
-  await expect(page.getByTestId("credit-note-original-context")).toContainText("OPEN BALANCE £60.00");
+  await page.getByRole("link", { name: "Credit note" }).click();
+  await expect(page.getByRole("heading", { name: "New credit note" })).toBeVisible();
+  await expect(page.getByTestId("credit-note-original-context")).toContainText("Open balance £60.00");
 
   await page.getByLabel("Credit quantity for STK-001").fill("999");
-  await expect(page.getByTestId("credit-line-error-0")).toContainText("ABOVE REMAINING CREDITABLE");
+  await expect(page.getByTestId("credit-line-error-0")).toContainText("Above remaining creditable");
   await expect(page.getByTestId("credit-note-submit")).toBeDisabled();
   expect(state.creditNoteBodies).toHaveLength(0);
 
@@ -2104,11 +2104,11 @@ test("receipt allocates across two invoices, draws held credit and holds the rem
     .getByLabel("Held credit row for SIN-20261212-002")
     .selectOption(CREDIT_SEED_ID);
   await page.getByLabel("Allocation amount for SIN-20261212-002").fill("30.00");
-  await expect(page.getByTestId("receipt-remainder-credit")).toContainText("CUSTOMER CREDIT");
+  await expect(page.getByTestId("receipt-remainder-credit")).toContainText("customer credit");
   await page.getByTestId("receipt-post-submit").click();
 
   await expect(page.getByTestId("receipt-unallocated-credit")).toContainText("£100.00");
-  await expect(page.getByTestId("receipt-credit-created")).toContainText("CUSTOMER CREDIT");
+  await expect(page.getByTestId("receipt-credit-created")).toContainText("customer credit");
   await expect.poll(() => state.paymentBodies.length).toBe(1);
   const body = state.paymentBodies[0];
   expect(body.payment_type).toBe("RECEIPT");
@@ -2128,10 +2128,10 @@ test("reversing a receipt reopens the invoice", async ({ page }) => {
   await page.getByTestId("receipt-post-submit").click();
   await expect(page.getByTestId("receipt-amount-total")).toContainText("£120.00");
 
-  await page.getByRole("button", { name: "[ REVERSE ]" }).click();
+  await page.getByRole("button", { name: "Reverse" }).click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByRole("button", { name: "[ REVERSE RECEIPT ]" }).click();
-  await expect(page.getByTestId("receipt-reversed-notice")).toContainText("REVERSED");
+  await dialog.getByRole("button", { name: "Reverse receipt" }).click();
+  await expect(page.getByTestId("receipt-reversed-notice")).toContainText("reversed");
   expect(state.reverseIds).toHaveLength(1);
 
   await page.goto(`/sales/sales-invoices/${INV1_ID}`);
@@ -2171,15 +2171,15 @@ test("receipt auto-allocates oldest document date first, keeps amounts editable 
   await page.getByLabel("Payment method", { exact: true }).selectOption(METHOD_BACS_ID);
 
   await expect(page.getByTestId("receipt-balance-to-allocate")).toHaveText(
-    "ENTER RECEIPT AMOUNT",
+    "Enter receipt amount",
   );
   await page.getByLabel("Receipt amount", { exact: true }).fill("600.00");
   await expect(page.getByTestId("receipt-allocation-table")).toBeVisible();
   await expect(page.getByTestId("receipt-allocation-help")).toContainText(
-    "ALLOCATE COLUMN",
+    "allocate column",
   );
   await expect(page.getByTestId("receipt-allocation-help")).toContainText(
-    "CUSTOMER CREDIT",
+    "customer credit",
   );
   await expect(page.getByTestId("receipt-balance-to-allocate")).toHaveText(
     "£600.00",
@@ -2233,7 +2233,7 @@ test("receipt auto-allocates oldest document date first, keeps amounts editable 
     "£50.00",
   );
   await expect(page.getByTestId("receipt-credit-created")).toContainText(
-    "CUSTOMER CREDIT",
+    "customer credit",
   );
 });
 
@@ -2328,9 +2328,9 @@ test("receipt detail applies held credit oldest first, refreshes remaining credi
   );
   const openApply = page.getByTestId("receipt-apply-credit-open");
   await expect(openApply).toBeVisible();
-  await expect(openApply).toHaveText("[ APPLY CREDIT TO OPEN INVOICES ]");
+  await expect(openApply).toHaveText("Apply credit to open invoices");
   await expect(
-    page.getByRole("link", { name: "[ VIEW CUSTOMER CASH ALLOCATION ]" }),
+    page.getByRole("link", { name: "View customer cash allocation" }),
   ).toBeVisible();
   await openApply.click();
 
@@ -2352,25 +2352,25 @@ test("receipt detail applies held credit oldest first, refreshes remaining credi
     "data-testid",
     "apply-credit-preview-SIN-20261201-001",
   );
-  await expect(previewItems.nth(0)).toContainText("ALLOCATE £50.00");
+  await expect(previewItems.nth(0)).toContainText("Allocate £50.00");
   await expect(previewItems.nth(1)).toHaveAttribute(
     "data-testid",
     "apply-credit-preview-SIN-20261201-002",
   );
-  await expect(previewItems.nth(1)).toContainText("ALLOCATE £100.00");
+  await expect(previewItems.nth(1)).toContainText("Allocate £100.00");
   await expect(previewItems.nth(2)).toHaveAttribute(
     "data-testid",
     "apply-credit-preview-SIN-20261210-001",
   );
-  await expect(previewItems.nth(2)).toContainText("ALLOCATE £200.00");
+  await expect(previewItems.nth(2)).toContainText("Allocate £200.00");
 
   // More than open AR is allowed up to the credit remaining: excess stays credit.
   await oldestAmount.fill("380.00");
   await expect(dialog.getByTestId("apply-credit-excess-hint")).toContainText(
-    "REMAINING AFTER ALLOCATION £20.00",
+    "remaining after allocation £20.00",
   );
   await expect(dialog.getByTestId("apply-credit-excess-hint")).toContainText(
-    "HELD AS CASH ON ACCOUNT",
+    "held as cash on account",
   );
   await oldestAmount.fill("280.00");
   await expect(dialog.getByTestId("apply-credit-remaining-after")).toHaveText(
@@ -2382,15 +2382,15 @@ test("receipt detail applies held credit oldest first, refreshes remaining credi
   expect(state.oldestFirstBodies[0]).toEqual({ amount: "280.00" });
   expect(state.oldestFirstKeys[0]).toBeTruthy();
   await expect(dialog.getByTestId("apply-credit-result-summary")).toContainText(
-    "ALLOCATED £280.00 ACROSS 3 INVOICES",
+    "Allocated £280.00 across 3 invoices",
   );
   await expect(dialog.getByTestId("apply-credit-result-summary")).toContainText(
-    "REMAINING CASH £120.00",
+    "Remaining cash £120.00",
   );
   await expect(
     dialog.getByTestId("apply-credit-result-SIN-20261210-001"),
   ).toContainText("£130.00");
-  await expect(page.getByText("CASH ALLOCATED").first()).toBeVisible();
+  await expect(page.getByText("Cash allocated").first()).toBeVisible();
   await dialog.getByTestId("apply-credit-close-result").click();
   await expect(dialog).toHaveCount(0);
   await expect(page.getByTestId("receipt-credit-remaining")).toContainText(
@@ -2403,13 +2403,13 @@ test("receipt detail applies held credit oldest first, refreshes remaining credi
   await expect(
     manualDialog.getByTestId("apply-credit-credit-balance"),
   ).toContainText("£120.00");
-  await manualDialog.getByRole("button", { name: "MANUAL INVOICE" }).click();
+  await manualDialog.getByRole("button", { name: "Manual invoice" }).click();
   await manualDialog
     .getByLabel("Target sales invoice")
     .selectOption("apply-inv-c");
   await manualDialog.getByLabel("Amount to allocate").fill("25.00");
   await manualDialog
-    .getByRole("button", { name: "[ ALLOCATE CASH ]" })
+    .getByRole("button", { name: "Allocate cash", exact: true })
     .click();
   await expect.poll(() => state.creditBodies.length).toBe(1);
   expect(state.creditBodies[0].sales_invoice_id).toBe("apply-inv-c");
@@ -2468,22 +2468,22 @@ test("receipt detail oldest-first default normalizes 4-decimal credit and invoic
     "data-testid",
     "apply-credit-preview-SIN-20261201-001",
   );
-  await expect(previewItems.nth(0)).toContainText("ALLOCATE £359.70");
+  await expect(previewItems.nth(0)).toContainText("Allocate £359.70");
   await expect(previewItems.nth(1)).toHaveAttribute(
     "data-testid",
     "apply-credit-preview-SIN-20261201-002",
   );
-  await expect(previewItems.nth(1)).toContainText("ALLOCATE £240.30");
+  await expect(previewItems.nth(1)).toContainText("Allocate £240.30");
 
   await applyButton.click();
   await expect.poll(() => state.oldestFirstBodies.length).toBe(1);
   expect(state.oldestFirstBodies[0]).toEqual({ amount: "600.00" });
   expect(state.oldestFirstKeys[0]).toBeTruthy();
   await expect(dialog.getByTestId("apply-credit-result-summary")).toContainText(
-    "ALLOCATED £600.00 ACROSS 2 INVOICES",
+    "Allocated £600.00 across 2 invoices",
   );
   await expect(dialog.getByTestId("apply-credit-result-summary")).toContainText(
-    "REMAINING CASH £0.00",
+    "Remaining cash £0.00",
   );
 });
 
@@ -2507,7 +2507,7 @@ test("receipt detail held credit hides the apply action without finance:receipt:
   );
   await expect(page.getByTestId("receipt-apply-credit-open")).toHaveCount(0);
   await expect(
-    page.getByRole("link", { name: "[ VIEW CUSTOMER CASH ALLOCATION ]" }),
+    page.getByRole("link", { name: "View customer cash allocation" }),
   ).toBeVisible();
   await expect(page.getByText(/finance:receipt:post/)).toBeVisible();
 });
@@ -2555,8 +2555,8 @@ test("RMA create with disposition, record receipt needs the lot for a tracked it
   await page.getByLabel("Untraceable reason for STK-001").fill("LABEL LOST IN TRANSIT");
   await page.getByTestId("return-create-submit").click();
 
-  await expect(page.getByTestId("return-stock-state")).toContainText("PENDING");
-  await expect(page.getByTestId("return-credit-state")).toContainText("PENDING");
+  await expect(page.getByTestId("return-stock-state")).toContainText("Pending");
+  await expect(page.getByTestId("return-credit-state")).toContainText("Pending");
   await expect.poll(() => state.returnBodies.length).toBe(1);
   const createdLines = state.returnBodies[0].lines as MockRecord[];
   expect(createdLines[0].disposition).toBe("RESTOCK");
@@ -2564,19 +2564,19 @@ test("RMA create with disposition, record receipt needs the lot for a tracked it
 
   // Lot is required for the tracked product at receipt.
   await page.getByLabel("Receipt lot number for STK-001").fill("");
-  await expect(page.getByTestId("return-receipt-line-error-0")).toContainText("LOT OR SERIAL");
+  await expect(page.getByTestId("return-receipt-line-error-0")).toContainText("lot or serial");
   await expect(page.getByTestId("return-record-receipt-submit")).toBeDisabled();
   expect(state.receiptBodies).toHaveLength(0);
 
   await page.getByLabel("Receipt lot number for STK-001").fill("LOT-1001");
   await page.getByTestId("return-record-receipt-submit").click();
-  await expect(page.getByTestId("return-stock-state")).toContainText("RECORDED ✓");
-  await expect(page.getByTestId("return-credit-state")).toContainText("PENDING");
+  await expect(page.getByTestId("return-stock-state")).toContainText("Recorded ✓");
+  await expect(page.getByTestId("return-credit-state")).toContainText("Pending");
 
   await page.getByTestId("return-issue-credit-open").click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByRole("button", { name: "[ ISSUE CREDIT NOTE ]" }).click();
-  await expect(page.getByTestId("return-complete-state")).toContainText("COMPLETE ✓");
+  await dialog.getByRole("button", { name: "Issue credit note" }).click();
+  await expect(page.getByTestId("return-complete-state")).toContainText("Complete ✓");
   await expect(page.getByTestId("return-credit-state")).toContainText("SCN-20261214-");
 });
 
@@ -2594,7 +2594,7 @@ test("applying held customer credit settles an open invoice", async ({ page }) =
   const state = await setup(page);
   await page.goto("/sales/customer-credits");
   const applyButton = page.getByRole("button", { name: /Allocate cash of/ });
-  await expect(applyButton).toContainText("[ ALLOCATE TO INVOICE ]");
+  await expect(applyButton).toContainText("Allocate to invoice");
   await applyButton.click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByTestId("apply-credit-credit-balance")).toContainText(
@@ -2609,13 +2609,13 @@ test("applying held customer credit settles an open invoice", async ({ page }) =
   await expect(
     dialog.getByTestId("apply-credit-preview-SIN-20261212-001"),
   ).toBeVisible();
-  await dialog.getByRole("button", { name: "MANUAL INVOICE" }).click();
+  await dialog.getByRole("button", { name: "Manual invoice" }).click();
   await dialog.getByLabel("Target sales invoice").selectOption(INV1_ID);
   await dialog.getByLabel("Amount to allocate").fill("30.00");
-  await dialog.getByRole("button", { name: "[ ALLOCATE CASH ]" }).click();
+  await dialog.getByRole("button", { name: "Allocate cash", exact: true }).click();
   await expect.poll(() => state.creditBodies.length).toBe(1);
   expect(state.creditBodies[0].sales_invoice_id).toBe(INV1_ID);
-  await expect(page.getByText("CASH ALLOCATED")).toBeVisible();
+  await expect(page.getByText("Cash allocated")).toBeVisible();
 });
 
 test("invoice and receipt actions are permission gated", async ({ page }) => {
@@ -2626,15 +2626,15 @@ test("invoice and receipt actions are permission gated", async ({ page }) => {
 
   await page.goto(`/sales/sales-invoices/${INV1_ID}`);
   await expect(page.getByTestId("invoice-open-balance")).toContainText("£120.00");
-  await expect(page.getByRole("button", { name: "[ VOID ]" })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "[ CREDIT NOTE ]" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Void" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Credit note" })).toHaveCount(0);
   await expect(page.getByTestId("invoice-writeoff-open")).toHaveCount(0);
 
   await page.goto("/sales/customer-receipts");
-  await expect(page.getByRole("link", { name: "[ NEW RECEIPT ]" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "New receipt" })).toHaveCount(0);
 
   await page.goto(`/sales/sales-returns/${RETURN_SEED_ID}`);
-  await expect(page.getByTestId("return-stock-state")).toContainText("PENDING");
+  await expect(page.getByTestId("return-stock-state")).toContainText("Pending");
   await expect(page.getByTestId("return-record-receipt-submit")).toHaveCount(0);
   await expect(page.getByTestId("return-issue-credit-open")).toHaveCount(0);
 });

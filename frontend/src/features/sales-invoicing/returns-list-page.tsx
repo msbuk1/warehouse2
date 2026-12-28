@@ -62,24 +62,24 @@ export function ReturnsListPage({ canCreate }: ReturnsListPageProps) {
       header: "RMA #",
       render: (row) => <span className="sku">{row.document_number}</span>,
     },
-    { key: "rmaReference", header: "RMA REFERENCE", render: (row) => row.rma_reference },
+    { key: "rmaReference", header: "RMA reference", render: (row) => row.rma_reference },
     {
       key: "salesOrder",
-      header: "SALES ORDER",
+      header: "Sales order",
       render: (row) => orderNumberById.get(row.sales_order_id) ?? "—",
     },
     {
       key: "customer",
-      header: "CUSTOMER",
+      header: "Customer",
       render: (row) => {
         const customer = customerById.get(row.customer_id);
         return customer ? `${customer.code} · ${customer.name}` : "—";
       },
     },
-    { key: "reason", header: "REASON CODE", render: (row) => row.reason_code },
+    { key: "reason", header: "Reason code", render: (row) => row.reason_code },
     {
       key: "status",
-      header: "STATUS",
+      header: "Status",
       render: (row) => (
         <StatusPill tone={returnStatusTone(row.status)}>
           {returnStatusLabel(row.status)}
@@ -88,27 +88,27 @@ export function ReturnsListPage({ canCreate }: ReturnsListPageProps) {
     },
     {
       key: "stock",
-      header: "STOCK",
+      header: "Stock",
       render: (row) =>
         row.stock_document_id ? (
-          <span data-testid={`return-stock-done-${row.id}`}>STOCK ✓</span>
+          <span data-testid={`return-stock-done-${row.id}`}>Stock ✓</span>
         ) : (
-          <span>STOCK …</span>
+          <span>Stock …</span>
         ),
     },
     {
       key: "credit",
-      header: "CREDIT",
+      header: "Credit",
       render: (row) =>
         row.credit_note_id ? (
-          <span data-testid={`return-credit-done-${row.id}`}>CREDIT ✓</span>
+          <span data-testid={`return-credit-done-${row.id}`}>Credit ✓</span>
         ) : (
-          <span>CREDIT …</span>
+          <span>Credit …</span>
         ),
     },
     {
       key: "actions",
-      header: "ACTIONS",
+      header: "Actions",
       render: (row) => (
         <Link
           className="row-link"
@@ -116,7 +116,7 @@ export function ReturnsListPage({ canCreate }: ReturnsListPageProps) {
           params={{ salesReturnId: row.id }}
           aria-label={`Open ${row.document_number}`}
         >
-          [ OPEN ]
+          Open
         </Link>
       ),
     },
@@ -127,22 +127,22 @@ export function ReturnsListPage({ canCreate }: ReturnsListPageProps) {
   return (
     <>
       <PageHeader
-        title="SALES RETURNS"
-        subtitle="ORDER TO CASH · RMAS WITH STOCK AND CREDIT RECORDED SEPARATELY"
-        breadcrumbs={[{ label: "SALES" }, { label: "SALES RETURNS" }]}
+        title="Sales returns"
+        subtitle="Order to cash · RMAs with stock and credit recorded separately"
+        breadcrumbs={[{ label: "Sales" }, { label: "Sales returns" }]}
         actions={
           canCreate ? (
             <Link className="btn btn-primary" to="/sales/sales-returns/new">
-              [ NEW RMA ]
+              New RMA
             </Link>
           ) : null
         }
       />
       <Panel aria-labelledby="sales-return-list-title">
         <PanelHead
-          title="RMA WORKLIST"
+          title="RMA worklist"
           id="sales-return-list-title"
-          meta={query.data ? `${query.data.pagination.total} RECORDS` : "LOADING"}
+          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
         />
         <form
           className="filter-bar"
@@ -164,14 +164,14 @@ export function ReturnsListPage({ canCreate }: ReturnsListPageProps) {
               <Input
                 id="return-list-search"
                 type="search"
-                placeholder="SEARCH RMA NUMBER OR REFERENCE"
+                placeholder="Search RMA number or reference"
                 value={searchInput}
                 onChange={(event) => setSearchInput(event.target.value)}
               />
             </span>
           </div>
           <div className="filter-field">
-            <label htmlFor="return-list-status">STATUS</label>
+            <label htmlFor="return-list-status">Status</label>
             <Select
               id="return-list-status"
               aria-label="Return status"
@@ -186,7 +186,7 @@ export function ReturnsListPage({ canCreate }: ReturnsListPageProps) {
             </Select>
           </div>
           <div className="filter-actions">
-            <Button type="submit">[ APPLY ]</Button>
+            <Button type="submit">Apply</Button>
             <Button
               onClick={() => {
                 setSearchInput("");
@@ -195,25 +195,25 @@ export function ReturnsListPage({ canCreate }: ReturnsListPageProps) {
                 setPage(1);
               }}
             >
-              [ RESET ]
+              Reset
             </Button>
           </div>
         </form>
         {query.isPending ? (
           <div className="empty-state">
-            <strong>LOADING SALES RETURNS</strong>
-            READING THE RMA WORKLIST.
+            <strong>Loading sales returns</strong>
+            Reading the RMA worklist.
           </div>
         ) : query.isError ? (
           <PanelBody>
             <div className="error-state" role="alert">
-              [!] {apiErrorMessage(query.error, "THE SALES RETURN LIST COULD NOT BE LOADED.")}
+              {apiErrorMessage(query.error, "The sales return list could not be loaded.")}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>[ RETRY ]</Button>
+              <Button onClick={() => void query.refetch()}>Retry</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  [ SIGN IN ]
+                  Sign in
                 </Link>
               ) : null}
             </div>
@@ -224,11 +224,11 @@ export function ReturnsListPage({ canCreate }: ReturnsListPageProps) {
             rows={query.data.data}
             getRowKey={(row) => row.id}
             caption="Sales returns with RMA number and reference, sales order, customer, reason code, status and stock and credit completion states."
-            emptyTitle={filterActive ? "NO MATCHING RETURNS" : "NO SALES RETURNS"}
+            emptyTitle={filterActive ? "No matching returns" : "No sales returns"}
             emptyMessage={
               filterActive
-                ? "NO MATCHES FOR THE CURRENT FILTERS."
-                : "OPEN RMAS APPEAR HERE."
+                ? "No matches for the current filters."
+                : "Open RMAs appear here."
             }
           />
         )}
@@ -239,7 +239,7 @@ export function ReturnsListPage({ canCreate }: ReturnsListPageProps) {
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="SALES RETURNS"
+              unit="Sales returns"
             />
           </PanelFoot>
         ) : null}

@@ -218,7 +218,7 @@ export function InvoiceEntryPage({ shipmentId, salesOrderId, canIssue }: Invoice
         description: soLine.product_description,
         productTypeCode: soLine.product_type_code,
         uomCode: soLine.uom_code,
-        shippedLabel: "NON-STOCK — NO SHIPMENT",
+        shippedLabel: "Non-stock — no shipment",
         invoicedBeforeLabel: `${formatQuantity(soLine.quantity_invoiced)} ${soLine.uom_code}`,
         remainingLabel: `${formatQuantity(clamped)} ${soLine.uom_code}`,
         remaining: clamped,
@@ -249,10 +249,10 @@ export function InvoiceEntryPage({ shipmentId, salesOrderId, canIssue }: Invoice
   const lineError = (line: DraftLine): string | null => {
     const qty = line.quantity.trim();
     if (qty === "") return null;
-    if (!isValidQuantityText(qty)) return "QUANTITY MUST BE A NUMBER";
-    if (compareDecimalStrings(qty, "0") < 0) return "QUANTITY MUST BE 0 OR MORE";
+    if (!isValidQuantityText(qty)) return "Quantity must be a number";
+    if (compareDecimalStrings(qty, "0") < 0) return "Quantity must be 0 or more";
     if (compareDecimalStrings(qty, line.remaining) > 0) {
-      return `ABOVE REMAINING ${line.remainingLabel} — SHIPPED LESS ALREADY INVOICED`;
+      return `Above remaining ${line.remainingLabel} — shipped less already invoiced`;
     }
     return null;
   };
@@ -272,14 +272,14 @@ export function InvoiceEntryPage({ shipmentId, salesOrderId, canIssue }: Invoice
     for (const charge of so?.charges ?? []) {
       rows.push({
         label: charge.definition_name ?? charge.definition_code,
-        source: "ORDER — COPIED ONCE, ON THE FIRST INVOICE",
+        source: "Order — copied once, on the first invoice",
         amount: charge.amount,
       });
     }
     for (const charge of shipment?.charges ?? []) {
       rows.push({
         label: charge.definition_name ?? charge.definition_code,
-        source: "SHIPMENT — RECALCULATED AT DISPATCH",
+        source: "Shipment — recalculated at dispatch",
         amount: charge.amount,
       });
     }
@@ -306,7 +306,7 @@ export function InvoiceEntryPage({ shipmentId, salesOrderId, canIssue }: Invoice
         params: { salesInvoiceId: created.data.id },
       });
     } catch (error) {
-      setFormError(apiErrorMessage(error, "THE SALES INVOICE COULD NOT BE ISSUED."));
+      setFormError(apiErrorMessage(error, "The sales invoice could not be issued."));
     } finally {
       setBusy(false);
     }
@@ -316,92 +316,92 @@ export function InvoiceEntryPage({ shipmentId, salesOrderId, canIssue }: Invoice
   const loading = soQuery.isPending || (shipmentId ? shipmentQuery.isPending : false);
 
   const checks = [
-    { label: "PERMISSION", value: canIssue ? "ISSUE" : "DENIED", ok: canIssue },
+    { label: "Permission", value: canIssue ? "Issue" : "Denied", ok: canIssue },
     {
-      label: "DISPATCHED",
-      value: shipment ? (shipmentDispatched ? "DISPATCHED" : shipment.status) : "N/A",
+      label: "Dispatched",
+      value: shipment ? (shipmentDispatched ? "Dispatched" : shipment.status) : "N/A",
       ok: shipmentDispatched,
     },
     {
-      label: "LINES",
-      value: included.length > 0 && !anyLineError ? `${included.length} LINES` : "INVALID",
+      label: "Lines",
+      value: included.length > 0 && !anyLineError ? `${included.length} lines` : "Invalid",
       ok: included.length > 0 && !anyLineError,
     },
-    { label: "DOCUMENT DATE", value: dateValid ? documentDate : "NOT SET", ok: dateValid },
+    { label: "Document date", value: dateValid ? documentDate : "Not set", ok: dateValid },
   ];
 
   return (
     <>
       <PageHeader
         documentRail
-        title="NEW SALES INVOICE"
+        title="New sales invoice"
         subtitle={
           shipment
-            ? `FROM ${shipment.document_number} · ${so?.document_number ?? ""}`
-            : `FROM ${so?.document_number ?? "SALES ORDER"} · NON-STOCK LINES`
+            ? `From ${shipment.document_number} · ${so?.document_number ?? ""}`
+            : `From ${so?.document_number ?? "sales order"} · Non-stock lines`
         }
         breadcrumbs={[
-          { label: "SALES" },
-          { label: "SALES INVOICES", to: "/sales/sales-invoices" },
-          { label: "NEW INVOICE" },
+          { label: "Sales" },
+          { label: "Sales invoices", to: "/sales/sales-invoices" },
+          { label: "New invoice" },
         ]}
         actions={
           shipment ? (
             <Link className="btn" to="/sales/shipments/$shipmentId" params={{ shipmentId: shipment.id }}>
-              [ BACK TO SHIPMENT ]
+              Back to shipment
             </Link>
           ) : so ? (
             <Link className="btn" to="/sales/sales-orders/$salesOrderId" params={{ salesOrderId: so.id }}>
-              [ BACK TO ORDER ]
+              Back to order
             </Link>
           ) : (
             <Link className="btn" to="/sales/sales-invoices">
-              [ CANCEL ]
+              Cancel
             </Link>
           )
         }
       />
       {formError ? (
         <div className="error-state" role="alert" data-testid="invoice-form-error">
-          [!] {formError}
+          {formError}
         </div>
       ) : null}
       {!canIssue ? (
         <div className="error-state" role="alert">
-          [!] sales:invoice:issue IS REQUIRED TO ISSUE A SALES INVOICE.
+          sales:invoice:issue is required to issue a sales invoice.
         </div>
       ) : null}
       {shipment && !shipmentDispatched ? (
         <div className="error-state" role="alert" data-testid="invoice-not-dispatched">
-          [!] THIS SHIPMENT IS NOT DISPATCHED — ONLY DISPATCHED QUANTITY CAN
-          BE INVOICED.
+          This shipment is not dispatched — only dispatched quantity can
+          be invoiced.
         </div>
       ) : null}
 
       <Panel aria-labelledby="invoice-entry-meta-title">
-        <PanelHead title="INVOICE" id="invoice-entry-meta-title" meta="ISSUES ON ENTRY" />
+        <PanelHead title="Invoice" id="invoice-entry-meta-title" meta="Issues on entry" />
         <div className="doc-meta-grid">
           <div className="doc-meta-cell">
-            <span className="doc-meta-label">SALES ORDER</span>
+            <span className="doc-meta-label">Sales order</span>
             <span className="doc-meta-value" data-testid="invoice-entry-so">
               {so?.document_number ?? "—"}
             </span>
           </div>
           <div className="doc-meta-cell">
-            <span className="doc-meta-label">CUSTOMER</span>
+            <span className="doc-meta-label">Customer</span>
             <span className="doc-meta-value">
               {[so?.customer_code, so?.customer_name].filter(Boolean).join(" · ") || "—"}
             </span>
           </div>
           <div className="doc-meta-cell">
-            <span className="doc-meta-label">SHIPMENT</span>
+            <span className="doc-meta-label">Shipment</span>
             <span className="doc-meta-value">
-              {shipment ? shipment.document_number : "— NON-STOCK ONLY"}
+              {shipment ? shipment.document_number : "— non-stock only"}
             </span>
           </div>
           <div className="doc-meta-cell">
             <label className="doc-meta-label" htmlFor="invoice-document-date">
-              DOCUMENT DATE *
+              Document date *
             </label>
             <Input
               id="invoice-document-date"
@@ -412,8 +412,8 @@ export function InvoiceEntryPage({ shipmentId, salesOrderId, canIssue }: Invoice
               onChange={(event) => setDocumentDate(event.target.value)}
             />
             <p className="field-hint">
-              DOCUMENT DATE = ACCOUNTING DATE (TAX POINT). AR CUTOFF:
-              PRIOR-PERIOD DATES ARE REJECTED AFTER MONTH END.
+              Document date = accounting date (tax point). AR cutoff:
+              prior-period dates are rejected after month end.
             </p>
           </div>
         </div>
@@ -422,23 +422,23 @@ export function InvoiceEntryPage({ shipmentId, salesOrderId, canIssue }: Invoice
       <div className="document-layout">
         <div className="stack">
           <Panel aria-labelledby="invoice-entry-lines-title">
-            <PanelHead title="LINES" id="invoice-entry-lines-title" meta="EDITABLE DOWN ONLY" />
+            <PanelHead title="Lines" id="invoice-entry-lines-title" meta="Editable down only" />
             {loading ? (
               <div className="empty-state">
-                <strong>LOADING LINES</strong>
-                READING SHIPPED AND INVOICED QUANTITIES.
+                <strong>Loading lines</strong>
+                Reading shipped and invoiced quantities.
               </div>
             ) : soQuery.isError ? (
               <PanelBody>
                 <div className="error-state" role="alert">
-                  [!] {apiErrorMessage(soQuery.error, "THE SALES ORDER COULD NOT BE LOADED.")}
+                  {apiErrorMessage(soQuery.error, "The sales order could not be loaded.")}
                 </div>
               </PanelBody>
             ) : lines.length === 0 ? (
               <div className="empty-state">
-                <strong>NO INVOICEABLE LINES</strong>
-                NO DISPATCHED STOCK QUANTITY REMAINS, AND NO NON-STOCK LINE
-                HAS AN UNINVOICED BALANCE.
+                <strong>No invoiceable lines</strong>
+                No dispatched stock quantity remains, and no non-stock line
+                has an uninvoiced balance.
               </div>
             ) : (
               <div className="table-scroll">
@@ -451,13 +451,13 @@ export function InvoiceEntryPage({ shipmentId, salesOrderId, canIssue }: Invoice
                   <thead>
                     <tr>
                       <th scope="col">SKU</th>
-                      <th scope="col">SHIPPED</th>
-                      <th scope="col">INVOICED SO FAR</th>
-                      <th scope="col">REMAINING</th>
-                      <th scope="col" className="num">UNIT PRICE</th>
-                      <th scope="col" className="num">DISC %</th>
+                      <th scope="col">Shipped</th>
+                      <th scope="col">Invoiced SO far</th>
+                      <th scope="col">Remaining</th>
+                      <th scope="col" className="num">Unit price</th>
+                      <th scope="col" className="num">Disc %</th>
                       <th scope="col">VAT</th>
-                      <th scope="col" className="num">INVOICE QTY</th>
+                      <th scope="col" className="num">Invoice qty</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -495,7 +495,7 @@ export function InvoiceEntryPage({ shipmentId, salesOrderId, canIssue }: Invoice
                                 }))
                               }
                             >
-                              <option value="">ORDER SNAPSHOT</option>
+                              <option value="">Order snapshot</option>
                               {(vatCodesQuery.data?.data ?? []).map((code) => (
                                 <option key={code.id} value={code.id}>
                                   {code.code} · {code.name}
@@ -528,10 +528,10 @@ export function InvoiceEntryPage({ shipmentId, salesOrderId, canIssue }: Invoice
                             />
                             {error ? (
                               <p className="field-error" data-testid={`invoice-line-error-${index}`}>
-                                [!] {error}
+                                {error}
                               </p>
                             ) : (
-                              <p className="field-hint">0 = LEAVE THIS LINE OUT</p>
+                              <p className="field-hint">0 = leave this line out</p>
                             )}
                           </td>
                         </tr>
@@ -544,10 +544,10 @@ export function InvoiceEntryPage({ shipmentId, salesOrderId, canIssue }: Invoice
           </Panel>
 
           <Panel aria-labelledby="invoice-entry-charges-title">
-            <PanelHead title="CHARGES COPIED AT ISSUE" id="invoice-entry-charges-title" meta="READ ONLY" />
+            <PanelHead title="Charges copied at issue" id="invoice-entry-charges-title" meta="Read only" />
             <PanelBody>
               {charges.length === 0 ? (
-                <p className="doc-summary-note">NO ORDER OR SHIPMENT CHARGES TO COPY.</p>
+                <p className="doc-summary-note">No order or shipment charges to copy.</p>
               ) : (
                 <ul className="checks-list">
                   {charges.map((charge, index) => (
@@ -561,10 +561,10 @@ export function InvoiceEntryPage({ shipmentId, salesOrderId, canIssue }: Invoice
                 </ul>
               )}
               <p className="checks-note">
-                CHARGES ARE COPIED SERVER-SIDE AT ISSUE: ORDER CHARGES ONCE,
-                SHIPMENT CHARGES FROM THE DISPATCHED SHIPMENT. DUE DATE IS
-                SET FROM THE CUSTOMER PAYMENT TERMS AND SHOWN ON THE ISSUED
-                INVOICE.
+                Charges are copied server-side at issue: order charges once,
+                shipment charges from the dispatched shipment. Due date is
+                set from the customer payment terms and shown on the issued
+                invoice.
               </p>
             </PanelBody>
           </Panel>
@@ -572,7 +572,7 @@ export function InvoiceEntryPage({ shipmentId, salesOrderId, canIssue }: Invoice
 
         <aside className="rail" aria-label="Invoice checks">
           <Panel aria-labelledby="invoice-entry-checks-title">
-            <PanelHead title="CHECKS" id="invoice-entry-checks-title" meta="BEFORE ISSUE" />
+            <PanelHead title="Checks" id="invoice-entry-checks-title" meta="Before issue" />
             <PanelBody>
               <ul className="checks-list">
                 {checks.map((check) => (
@@ -584,8 +584,8 @@ export function InvoiceEntryPage({ shipmentId, salesOrderId, canIssue }: Invoice
                 ))}
               </ul>
               <p className="checks-note">
-                ISSUING POSTS DR AR / CR REVENUE AND VAT IN ONE JOURNAL. COGS
-                IS NEVER POSTED AGAIN. AN ISSUED INVOICE IS FROZEN.
+                Issuing posts Dr AR / Cr revenue and VAT in one journal. COGS
+                is never posted again. An issued invoice is frozen.
               </p>
             </PanelBody>
             <PanelFoot>
@@ -596,7 +596,7 @@ export function InvoiceEntryPage({ shipmentId, salesOrderId, canIssue }: Invoice
                 data-testid="invoice-issue-submit"
                 onClick={() => void handleSubmit()}
               >
-                {busy ? "[ ISSUING ... ]" : "[ ISSUE INVOICE ]"}
+                {busy ? "Issuing…" : "Issue invoice"}
               </Button>
             </PanelFoot>
           </Panel>
