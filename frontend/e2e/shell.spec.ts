@@ -222,11 +222,11 @@ test("shell renders the frame, navigation and page furniture", async ({ page }) 
   await page.goto("/");
 
   await expect(page).toHaveTitle(/Warehouse 2/);
-  await expect(page.getByRole("heading", { name: "DASHBOARD" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
   await expect(page.locator("#sidebar")).toBeAttached();
   await expect(page.locator(".kpi")).toHaveCount(4);
-  await expect(page.getByText("REORDER WATCH")).toBeVisible();
-  await expect(page.getByText("SYSTEM LINK")).toBeVisible();
+  await expect(page.getByText("Reorder watch")).toBeVisible();
+  await expect(page.getByText("System link")).toBeVisible();
 
   const width = page.viewportSize()?.width ?? 0;
   const topbar = await page.locator(".topbar").boundingBox();
@@ -653,14 +653,14 @@ test("generated client renders a mocked API response with loading and success st
   const errors = watchConsole(page);
   await page.goto("/");
 
-  const check = page.getByRole("button", { name: /CHECK API/ });
-  await expect(page.getByText("NO CALL MADE")).toBeVisible();
+  const check = page.getByRole("button", { name: /Check API/ });
+  await expect(page.getByText("No call made")).toBeVisible();
   await check.click();
 
   await expect(page.getByText("API OK")).toBeVisible();
   await expect(page.getByText(HEALTH_PAYLOAD.service)).toBeVisible();
   await expect(page.getByText(HEALTH_PAYLOAD.version)).toBeVisible();
-  await expect(page.getByText("TEST", { exact: true })).toBeVisible();
+  await expect(page.getByText("Test", { exact: true })).toBeVisible();
 
   expect(errors).toEqual([]);
 });
@@ -913,7 +913,7 @@ test("UI-01 sign-in with null display preferences fall back to light and comfy",
   await page.getByRole("button", { name: "Sign in" }).click();
 
   await page.waitForURL((url) => url.pathname === "/");
-  await expect(page.getByRole("heading", { name: "DASHBOARD" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "standard");
   await expect
     .poll(() => page.evaluate(() => document.documentElement.classList.contains("dark")))
@@ -976,7 +976,7 @@ test("sign-in with MFA reaches the dashboard", async ({ page }) => {
   await page.getByLabel("Authenticator code").fill("123456");
   await page.getByRole("button", { name: "Verify" }).click();
 
-  await expect(page.getByRole("heading", { name: "DASHBOARD" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
   if ((page.viewportSize()?.width ?? 0) > 1180) {
     await expect(page.getByRole("button", { name: /MSBUK1/ })).toBeVisible();
   }

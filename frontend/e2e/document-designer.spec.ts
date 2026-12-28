@@ -1985,11 +1985,11 @@ test("putaway label PDF posts the location and downloads the label", async ({
   const state = await setup(page);
   await page.goto(`/master-data/locations/${LOCATION_ONE_ID}`);
   await expect(
-    page.getByRole("heading", { name: "PUTAWAY LABEL" }),
+    page.getByRole("heading", { name: "Putaway label" }),
   ).toBeVisible();
   await expect(page.locator("#location-label-template")).toBeVisible();
   const downloadPromise = page.waitForEvent("download");
-  await page.getByRole("button", { name: "[ LABEL PDF ]" }).click();
+  await page.getByRole("button", { name: "Label PDF" }).click();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toBe("putaway-A-01-01.pdf");
   await expect.poll(() => state.pdfRequests.length).toBe(1);

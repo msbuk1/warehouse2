@@ -81,7 +81,7 @@ function ReportingTools({ enabled }: { enabled: boolean }) {
             <strong id="inspector-switch-label">Record inspector</strong>
             <p id="inspector-switch-hint">
               Adds a small tab to the right-hand edge of every page. Use it to see all the
-              data behind a customer, supplier or product.
+              data behind a customer, supplier or product, and to query or export it.
             </p>
           </div>
           <button

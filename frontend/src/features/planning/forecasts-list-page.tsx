@@ -39,6 +39,7 @@ import {
   warehousePickerColumns,
 } from "./pickers";
 import { forecastsQueryOptions, importForecastsAndInvalidate } from "./queries";
+import { sentenceCase } from "@/lib/wording";
 
 export interface ForecastsListPageProps {
   canEdit: boolean;
@@ -138,12 +139,12 @@ export function ForecastsListPage({ canEdit, canImport }: ForecastsListPageProps
       setImportResult(result);
       setImportError(null);
       setImportRows([]);
-      showToast("FORECASTS IMPORTED.");
+      showToast("Forecasts imported.");
     },
     onError: (error) => {
       setImportResult(null);
       setImportError(
-        apiErrorMessage(error, "THE FORECAST IMPORT WAS REJECTED."),
+        apiErrorMessage(error, "The forecast import was rejected."),
       );
       setImportRows(importRowErrors(error));
     },
@@ -162,7 +163,7 @@ export function ForecastsListPage({ canEdit, canImport }: ForecastsListPageProps
   const columns: DataTableColumn<ForecastOut>[] = [
     {
       key: "product",
-      header: "PRODUCT",
+      header: "Product",
       render: (row) => {
         const product = productById.get(row.product_id);
         return product ? (
@@ -176,7 +177,7 @@ export function ForecastsListPage({ canEdit, canImport }: ForecastsListPageProps
     },
     {
       key: "warehouse",
-      header: "WAREHOUSE",
+      header: "Warehouse",
       render: (row) => {
         const warehouse = warehouseById.get(row.warehouse_id);
         return warehouse ? (
@@ -188,40 +189,40 @@ export function ForecastsListPage({ canEdit, canImport }: ForecastsListPageProps
         );
       },
     },
-    { key: "periodType", header: "PERIOD TYPE", render: (row) => row.period_type },
-    { key: "periodStart", header: "PERIOD", render: (row) => row.period_start },
+    { key: "periodType", header: "Period type", render: (row) => sentenceCase(row.period_type) },
+    { key: "periodStart", header: "Period", render: (row) => row.period_start },
     {
       key: "quantity",
-      header: "QUANTITY",
+      header: "Quantity",
       numeric: true,
       render: (row) => formatQuantity(row.quantity),
     },
     {
       key: "confidence",
-      header: "CONFIDENCE",
+      header: "Confidence",
       numeric: true,
       render: (row) => (row.confidence === null ? "—" : `${row.confidence}%`),
     },
     {
       key: "source",
-      header: "SOURCE",
+      header: "Source",
       render: (row) => (
         <StatusPill tone={forecastSourceTone(row.source)}>{row.source}</StatusPill>
       ),
     },
     {
       key: "version",
-      header: "VER",
+      header: "Ver",
       numeric: true,
       render: (row) => `${row.version}`,
     },
     {
       key: "actions",
-      header: "ACTION",
+      header: "Action",
       render: (row) =>
         canEdit ? (
           <button type="button" className="row-action" onClick={() => openEdit(row)}>
-            [ EDIT ]
+            Edit
           </button>
         ) : null,
     },
@@ -232,9 +233,9 @@ export function ForecastsListPage({ canEdit, canImport }: ForecastsListPageProps
   return (
     <>
       <PageHeader
-        title="FORECASTS"
-        subtitle="DEMAND FORECASTS BY PRODUCT, WAREHOUSE AND PERIOD"
-        breadcrumbs={[{ label: "PLANNING" }, { label: "FORECASTS" }]}
+        title="Forecasts"
+        subtitle="Demand forecasts by product, warehouse and period"
+        breadcrumbs={[{ label: "Planning" }, { label: "Forecasts" }]}
         actions={
           <>
             {canImport ? (
@@ -260,22 +261,22 @@ export function ForecastsListPage({ canEdit, canImport }: ForecastsListPageProps
                   disabled={importCsv.isPending}
                   onClick={() => fileInputRef.current?.click()}
                 >
-                  {importCsv.isPending ? "[ IMPORTING ... ]" : "[ IMPORT CSV ]"}
+                  {importCsv.isPending ? "Importing…" : "Import CSV"}
                 </Button>
-                <Button onClick={downloadTemplate}>[ DOWNLOAD TEMPLATE ]</Button>
+                <Button onClick={downloadTemplate}>Download template</Button>
               </>
             ) : canEdit ? (
               <span className="cell-sub" data-testid="forecast-import-read-only">
-                READ ONLY · {FORECAST_IMPORT_PERMISSION} REQUIRED TO IMPORT
+                Read only · {FORECAST_IMPORT_PERMISSION} required to import
               </span>
             ) : (
               <span className="cell-sub" data-testid="forecast-list-read-only">
-                READ ONLY · planning:forecast:edit REQUIRED TO CHANGE FORECASTS
+                Read only · planning:forecast:edit required to change forecasts
               </span>
             )}
             {canEdit ? (
               <Button variant="primary" onClick={openCreate}>
-                [ NEW FORECAST ]
+                New forecast
               </Button>
             ) : null}
           </>
@@ -285,10 +286,10 @@ export function ForecastsListPage({ canEdit, canImport }: ForecastsListPageProps
       {importResult ? (
         <div className="panel-body" data-testid="forecast-import-result">
           <p className="doc-summary-note">
-            IMPORT COMPLETE: {importResult.created} CREATED ·{" "}
-            {importResult.updated} UPDATED · {importResult.unchanged} UNCHANGED
+            Import complete: {importResult.created} created ·{" "}
+            {importResult.updated} updated · {importResult.unchanged} unchanged
             {importResult.rejected.length > 0
-              ? ` · ${importResult.rejected.length} REJECTED`
+              ? ` · ${importResult.rejected.length} rejected`
               : ""}
             .
           </p>
@@ -296,7 +297,7 @@ export function ForecastsListPage({ canEdit, canImport }: ForecastsListPageProps
             <ul>
               {importResult.rejected.map((rejected) => (
                 <li key={`${rejected.row}-${rejected.message}`}>
-                  ROW {rejected.row}: {"[!]"} {rejected.message}
+                  Row {rejected.row}: {rejected.message}
                 </li>
               ))}
             </ul>
@@ -305,7 +306,7 @@ export function ForecastsListPage({ canEdit, canImport }: ForecastsListPageProps
       ) : null}
       {importError ? (
         <div className="error-state" role="alert" data-testid="forecast-import-error">
-          [!] {importError}
+          {importError}
           {importRows.length > 0 ? (
             <ul>
               {importRows.map((rowError) => (
@@ -317,9 +318,9 @@ export function ForecastsListPage({ canEdit, canImport }: ForecastsListPageProps
       ) : null}
       <Panel aria-labelledby="forecasts-title">
         <PanelHead
-          title="DEMAND FORECASTS"
+          title="Demand forecasts"
           id="forecasts-title"
-          meta={query.data ? `${query.data.pagination.total} RECORDS` : "LOADING"}
+          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
         />
         <form
           className="filter-bar"
@@ -338,9 +339,9 @@ export function ForecastsListPage({ canEdit, canImport }: ForecastsListPageProps
         >
           <LookupField
             id="forecast-filter-product"
-            label="PRODUCT"
+            label="Product"
             value={selectedProductInput ? productLabel(selectedProductInput) : ""}
-            placeholder="ALL PRODUCTS"
+            placeholder="All products"
             onBrowse={() => setProductPickerOpen(true)}
             onClear={productInput ? () => setProductInput("") : undefined}
             browseLabel="Browse filter products"
@@ -348,18 +349,18 @@ export function ForecastsListPage({ canEdit, canImport }: ForecastsListPageProps
           />
           <LookupField
             id="forecast-filter-warehouse"
-            label="WAREHOUSE"
+            label="Warehouse"
             value={
               selectedWarehouseInput ? warehouseLabel(selectedWarehouseInput) : ""
             }
-            placeholder="ALL WAREHOUSES"
+            placeholder="All warehouses"
             onBrowse={() => setWarehousePickerOpen(true)}
             onClear={warehouseInput ? () => setWarehouseInput("") : undefined}
             browseLabel="Browse filter warehouses"
             testId="forecast-filter-warehouse-display"
           />
           <div className="filter-field">
-            <label htmlFor="forecast-filter-period-type">PERIOD TYPE</label>
+            <label htmlFor="forecast-filter-period-type">Period type</label>
             <Select
               id="forecast-filter-period-type"
               aria-label="Forecast period type filter"
@@ -376,7 +377,7 @@ export function ForecastsListPage({ canEdit, canImport }: ForecastsListPageProps
             </Select>
           </div>
           <div className="filter-field">
-            <label htmlFor="forecast-filter-period-from">PERIOD FROM</label>
+            <label htmlFor="forecast-filter-period-from">Period from</label>
             <Input
               id="forecast-filter-period-from"
               aria-label="Forecast period from"
@@ -386,7 +387,7 @@ export function ForecastsListPage({ canEdit, canImport }: ForecastsListPageProps
             />
           </div>
           <div className="filter-field">
-            <label htmlFor="forecast-filter-period-to">PERIOD TO</label>
+            <label htmlFor="forecast-filter-period-to">Period to</label>
             <Input
               id="forecast-filter-period-to"
               aria-label="Forecast period to"
@@ -396,7 +397,7 @@ export function ForecastsListPage({ canEdit, canImport }: ForecastsListPageProps
             />
           </div>
           <div className="filter-actions">
-            <Button type="submit">[ APPLY ]</Button>
+            <Button type="submit">Apply</Button>
             <Button
               onClick={() => {
                 setProductInput("");
@@ -408,26 +409,25 @@ export function ForecastsListPage({ canEdit, canImport }: ForecastsListPageProps
                 setPage(1);
               }}
             >
-              [ RESET ]
+              Reset
             </Button>
           </div>
         </form>
         {query.isPending ? (
           <div className="empty-state">
-            <strong>LOADING FORECASTS</strong>
-            READING THE FORECAST REGISTER.
+            <strong>Loading forecasts</strong>
+            Reading the forecast register.
           </div>
         ) : query.isError ? (
           <PanelBody>
             <div className="error-state" role="alert">
-              [!]{" "}
-              {apiErrorMessage(query.error, "THE FORECAST LIST COULD NOT BE LOADED.")}
+              {apiErrorMessage(query.error, "The forecast list could not be loaded.")}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>[ RETRY ]</Button>
+              <Button onClick={() => void query.refetch()}>Retry</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  [ SIGN IN ]
+                  Sign in
                 </Link>
               ) : null}
             </div>
@@ -438,11 +438,11 @@ export function ForecastsListPage({ canEdit, canImport }: ForecastsListPageProps
             rows={query.data.data}
             getRowKey={(row) => row.id}
             caption="Demand forecasts with product, warehouse, period, quantity, confidence, source and version."
-            emptyTitle={filterActive ? "NO MATCHING FORECASTS" : "NO FORECASTS"}
+            emptyTitle={filterActive ? "No matching forecasts" : "No forecasts"}
             emptyMessage={
               filterActive
-                ? "NO MATCHES FOR THE CURRENT FILTERS."
-                : "NO FORECASTS HAVE BEEN RECORDED YET."
+                ? "No matches for the current filters."
+                : "No forecasts have been recorded yet."
             }
           />
         )}
@@ -453,7 +453,7 @@ export function ForecastsListPage({ canEdit, canImport }: ForecastsListPageProps
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="FORECASTS"
+              unit="forecasts"
             />
           </PanelFoot>
         ) : null}
@@ -469,9 +469,9 @@ export function ForecastsListPage({ canEdit, canImport }: ForecastsListPageProps
       />
       <EntityPicker
         open={productPickerOpen}
-        title="SELECT PRODUCT"
+        title="Select product"
         searchLabel="Search products"
-        searchPlaceholder="SEARCH SKU OR DESCRIPTION"
+        searchPlaceholder="Search SKU or description"
         caption="Products for the forecast filter."
         records={productsQuery.data?.data ?? []}
         getKey={(row) => row.id}
@@ -480,7 +480,7 @@ export function ForecastsListPage({ canEdit, canImport }: ForecastsListPageProps
         loading={productsQuery.isPending}
         error={
           productsQuery.isError
-            ? apiErrorMessage(productsQuery.error, "THE PRODUCT LIST COULD NOT BE LOADED.")
+            ? apiErrorMessage(productsQuery.error, "The product list could not be loaded.")
             : undefined
         }
         onSelect={(row) => setProductInput(row.id)}
@@ -488,9 +488,9 @@ export function ForecastsListPage({ canEdit, canImport }: ForecastsListPageProps
       />
       <EntityPicker
         open={warehousePickerOpen}
-        title="SELECT WAREHOUSE"
+        title="Select warehouse"
         searchLabel="Search warehouses"
-        searchPlaceholder="SEARCH CODE OR NAME"
+        searchPlaceholder="Search code or name"
         caption="Warehouses for the forecast filter."
         records={warehousesQuery.data?.data ?? []}
         getKey={(row) => row.id}
@@ -499,7 +499,7 @@ export function ForecastsListPage({ canEdit, canImport }: ForecastsListPageProps
         loading={warehousesQuery.isPending}
         error={
           warehousesQuery.isError
-            ? apiErrorMessage(warehousesQuery.error, "THE WAREHOUSE LIST COULD NOT BE LOADED.")
+            ? apiErrorMessage(warehousesQuery.error, "The warehouse list could not be loaded.")
             : undefined
         }
         onSelect={(row) => setWarehouseInput(row.id)}

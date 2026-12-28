@@ -43,7 +43,7 @@ export function DimensionControls({
   return (
     <>
       <div className="filter-field">
-        <label htmlFor={`${idPrefix}-dimension`}>DIMENSION</label>
+        <label htmlFor={`${idPrefix}-dimension`}>Dimension</label>
         <Select
           id={`${idPrefix}-dimension`}
           value={dimensionId}
@@ -53,7 +53,7 @@ export function DimensionControls({
             onValueChange("");
           }}
         >
-          <option value="">NONE</option>
+          <option value="">None</option>
           {dimensions.map((dimension) => (
             <option key={dimension.id} value={dimension.id}>
               {dimension.code} · {dimension.name}
@@ -62,7 +62,7 @@ export function DimensionControls({
         </Select>
       </div>
       <div className="filter-field">
-        <label htmlFor={`${idPrefix}-dimension-mode`}>DIMENSION MODE</label>
+        <label htmlFor={`${idPrefix}-dimension-mode`}>Dimension mode</label>
         <Select
           id={`${idPrefix}-dimension-mode`}
           value={mode}
@@ -73,20 +73,20 @@ export function DimensionControls({
           }}
         >
           <option value="">—</option>
-          <option value="group">GROUP BY</option>
-          <option value="filter">FILTER TO VALUE</option>
+          <option value="group">Group by</option>
+          <option value="filter">Filter to value</option>
         </Select>
       </div>
       {mode === "filter" ? (
         <div className="filter-field">
-          <label htmlFor={`${idPrefix}-dimension-value`}>DIMENSION VALUE</label>
+          <label htmlFor={`${idPrefix}-dimension-value`}>Dimension value</label>
           <Select
             id={`${idPrefix}-dimension-value`}
             value={valueId}
             disabled={!dimensionId || valuesQuery.isPending}
             onChange={(event) => onValueChange(event.target.value)}
           >
-            <option value="">ALL VALUES</option>
+            <option value="">All values</option>
             {values.map((entry) => (
               <option key={entry.id} value={entry.id}>
                 {entry.code} · {entry.name}

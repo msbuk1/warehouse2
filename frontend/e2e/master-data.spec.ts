@@ -591,10 +591,10 @@ async function selectProductCategory(
     .click();
   const dialog = page.getByRole("dialog");
   await expect(
-    dialog.getByRole("heading", { name: "SELECT PRODUCT CATEGORY" }),
+    dialog.getByRole("heading", { name: "Select product category" }),
   ).toBeVisible();
   await dialog
-    .getByPlaceholder("SEARCH CODE, NAME OR DESCRIPTION")
+    .getByPlaceholder("Search code, name or description")
     .fill(code);
   await dialog.getByRole("row").filter({ hasText: name }).click();
   await expect(page.getByTestId("product-category-display")).toHaveValue(
@@ -606,9 +606,9 @@ async function selectProductType(page: Page, code: string, name: string) {
   await page.getByRole("button", { name: "Browse product types" }).click();
   const dialog = page.getByRole("dialog");
   await expect(
-    dialog.getByRole("heading", { name: "SELECT PRODUCT TYPE" }),
+    dialog.getByRole("heading", { name: "Select product type" }),
   ).toBeVisible();
-  await dialog.getByPlaceholder("SEARCH CODE OR NAME").fill(code);
+  await dialog.getByPlaceholder("Search code or name").fill(code);
   await dialog.getByRole("row").filter({ hasText: name }).click();
   await expect(page.getByTestId("product-type-display")).toHaveValue(
     `${code} · ${name}`,
@@ -619,9 +619,9 @@ async function selectUom(page: Page, code: string, description: string) {
   await page.getByRole("button", { name: "Browse units of measure" }).click();
   const dialog = page.getByRole("dialog");
   await expect(
-    dialog.getByRole("heading", { name: "SELECT UNIT OF MEASURE" }),
+    dialog.getByRole("heading", { name: "Select unit of measure" }),
   ).toBeVisible();
-  await dialog.getByPlaceholder("SEARCH CODE OR DESCRIPTION").fill(code);
+  await dialog.getByPlaceholder("Search code or description").fill(code);
   await dialog.getByRole("row").filter({ hasText: description }).click();
   await expect(page.getByTestId("product-uom-display")).toHaveValue(
     `${code} · ${description}`,
@@ -643,9 +643,9 @@ test("product list renders its empty state", async ({ page }) => {
 
   await page.goto("/inventory/products");
 
-  await expect(page.getByRole("heading", { name: "PRODUCTS", exact: true })).toBeVisible();
-  await expect(page.getByText("NO PRODUCTS", { exact: true })).toBeVisible();
-  await expect(page.getByText("0 RECORDS")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Products", exact: true })).toBeVisible();
+  await expect(page.getByText("No products", { exact: true })).toBeVisible();
+  await expect(page.getByText("0 records")).toBeVisible();
   await expect(page.getByText(/SHOWING 00–00 OF 00 PRODUCTS/i)).toBeVisible();
 });
 
@@ -686,13 +686,13 @@ test("product create rejects the empty form without posting", async ({ page }) =
   });
 
   await page.goto("/inventory/products/new");
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
 
-  await expect(page.getByText(/SKU IS REQUIRED/)).toBeVisible();
-  await expect(page.getByText(/DESCRIPTION IS REQUIRED/)).toBeVisible();
-  await expect(page.getByText(/CATEGORY IS REQUIRED/)).toBeVisible();
-  await expect(page.getByText(/TYPE IS REQUIRED/)).toBeVisible();
-  await expect(page.getByText(/BASE UOM IS REQUIRED/)).toBeVisible();
+  await expect(page.getByText(/SKU is required/)).toBeVisible();
+  await expect(page.getByText(/Description is required/)).toBeVisible();
+  await expect(page.getByText(/Category is required/)).toBeVisible();
+  await expect(page.getByText(/Type is required/)).toBeVisible();
+  await expect(page.getByText(/Base UOM is required/)).toBeVisible();
   expect(postCount).toBe(0);
 });
 
@@ -715,17 +715,17 @@ test("product weight and volume reject four decimal places without posting", asy
   await page.locator("#product-net-weight").fill("1.2345");
   await page.locator("#product-gross-weight").fill("1.300");
   await page.locator("#product-volume").fill("0.500");
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
   await expect(
-    page.getByText(/NET WEIGHT MUST HAVE AT MOST 3 DECIMAL PLACES/),
+    page.getByText(/Net weight must have at most 3 decimal places/),
   ).toBeVisible();
   expect(postCount).toBe(0);
 
   await page.locator("#product-net-weight").fill("1.234");
   await page.locator("#product-volume").fill("0.5005");
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
   await expect(
-    page.getByText(/UNIT VOLUME MUST HAVE AT MOST 3 DECIMAL PLACES/),
+    page.getByText(/Unit volume must have at most 3 decimal places/),
   ).toBeVisible();
   expect(postCount).toBe(0);
 });
@@ -749,10 +749,10 @@ test("gross weight below net weight shows a field error without posting", async 
   await page.locator("#product-net-weight").fill("2.000");
   await page.locator("#product-gross-weight").fill("1.999");
   await page.locator("#product-volume").fill("0.100");
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
 
   await expect(
-    page.getByText(/GROSS WEIGHT MUST BE GREATER THAN OR EQUAL TO NET WEIGHT/),
+    page.getByText(/Gross weight must be greater than or equal to net weight/),
   ).toBeVisible();
   expect(postCount).toBe(0);
 });
@@ -820,7 +820,7 @@ test("category and type pickers filter and select without free text", async ({
     .click();
   const categoryDialog = page.getByRole("dialog");
   await categoryDialog
-    .getByPlaceholder("SEARCH CODE, NAME OR DESCRIPTION")
+    .getByPlaceholder("Search code, name or description")
     .fill("PKG");
   await expect(
     categoryDialog.getByRole("row").filter({ hasText: "Packaging" }),
@@ -835,7 +835,7 @@ test("category and type pickers filter and select without free text", async ({
 
   await page.getByRole("button", { name: "Browse product types" }).click();
   const typeDialog = page.getByRole("dialog");
-  await typeDialog.getByPlaceholder("SEARCH CODE OR NAME").fill("CHILLED");
+  await typeDialog.getByPlaceholder("Search code or name").fill("CHILLED");
   await expect(
     typeDialog.getByRole("row").filter({ hasText: "Chilled" }),
   ).toBeVisible();
@@ -873,15 +873,15 @@ test("UoM picker selects a unit and lot/serial tracking cannot coexist", async (
   await page.locator("#product-lot").check();
   await page.locator("#product-lot-policy").selectOption("FEFO");
   await page.locator("#product-serial").check();
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
 
   await expect(
-    page.getByText(/BOTH LOT-TRACKED AND SERIAL-TRACKED/),
+    page.getByText(/both lot-tracked and serial-tracked/),
   ).toBeVisible();
   expect(postBody).toBeNull();
 
   await page.locator("#product-serial").uncheck();
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
 
   await expect(page).toHaveURL(new RegExp(`/inventory/products/${NEW_PRODUCT_ID}`));
   expect(postBody).not.toBeNull();
@@ -921,12 +921,12 @@ test("product save recovers when the record version moved on without losing edit
   product.version = 4;
   product.description = "Industrial Bearing 6204 (server edit)";
   await page.locator("#product-description").fill("Industrial Bearing 6204 revised");
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
 
   const conflict = page.getByTestId("product-conflict");
   await expect(conflict).toBeVisible();
-  await expect(conflict).toContainText("IT IS NOW AT VERSION 4.");
-  await expect(conflict).toContainText("YOUR EDITS ARE STILL HERE.");
+  await expect(conflict).toContainText("It is now at version 4.");
+  await expect(conflict).toContainText("Your edits are still here.");
   await expect(conflict).not.toContainText("If-Match");
   await expect(page.locator("#product-description")).toHaveValue(
     "Industrial Bearing 6204 revised",
@@ -934,13 +934,13 @@ test("product save recovers when the record version moved on without losing edit
   expect(product.version).toBe(4);
 
   // A second Save is the deliberate overwrite of the current version.
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
   await expect.poll(() => product.version).toBe(5);
   await expect(page.locator("#product-description")).toHaveValue(
     "Industrial Bearing 6204 revised",
   );
   await expect(page.getByTestId("product-conflict")).toHaveCount(0);
-  await expect(page.getByText("PRODUCT UPDATED.")).toBeVisible();
+  await expect(page.getByText("Product updated.")).toBeVisible();
 });
 
 test("product save can discard edits by reloading after a version conflict", async ({
@@ -962,12 +962,12 @@ test("product save can discard edits by reloading after a version conflict", asy
   product.version = 4;
   product.description = "Industrial Bearing 6204 (server edit)";
   await page.locator("#product-description").fill("Unsaved local edit");
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByTestId("product-conflict")).toContainText(
-    "IT IS NOW AT VERSION 4.",
+    "It is now at version 4.",
   );
 
-  await page.getByRole("button", { name: "[ RELOAD RECORD ]" }).click();
+  await page.getByRole("button", { name: "Reload record" }).click();
   await expect(page.locator("#product-description")).toHaveValue(
     "Industrial Bearing 6204 (server edit)",
   );
@@ -986,20 +986,20 @@ test("product category list renders and create screen posts", async ({ page }) =
 
   await page.goto("/master-data/product-categories");
   await expect(
-    page.getByRole("heading", { name: "PRODUCT CATEGORIES", exact: true }),
+    page.getByRole("heading", { name: "Product categories", exact: true }),
   ).toBeVisible();
   const table = page.locator(".data-table");
   await expect(table.getByText("BEA", { exact: true })).toBeVisible();
   await expect(table.getByText("Bearings", { exact: true })).toBeVisible();
   await expect(table.getByText("Rolling and plain bearings")).toBeVisible();
 
-  await page.getByRole("link", { name: "[ NEW CATEGORY ]" }).click();
+  await page.getByRole("link", { name: "New category" }).click();
   await page.locator("#product-category-code").fill("newcat");
   await page.locator("#product-category-name").fill("New Category");
   await page
     .locator("#product-category-description")
     .fill("Created from the Playwright suite");
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
 
   await expect
     .poll(() => postBody)
@@ -1026,20 +1026,20 @@ test("product type list renders and create screen posts refrigeration flag", asy
 
   await page.goto("/master-data/product-types");
   await expect(
-    page.getByRole("heading", { name: "PRODUCT TYPES", exact: true }),
+    page.getByRole("heading", { name: "Product types", exact: true }),
   ).toBeVisible();
   const table = page.locator(".data-table");
   await expect(table.getByText("FIN", { exact: true })).toBeVisible();
   await expect(table.getByText("Finished", { exact: true })).toBeVisible();
   await expect(table.getByText("COLD", { exact: true })).toBeVisible();
-  await expect(table.getByText("[ YES ]", { exact: true })).toBeVisible();
-  await expect(table.getByText("[ NO ]", { exact: true }).first()).toBeVisible();
+  await expect(table.getByText("Yes", { exact: true })).toBeVisible();
+  await expect(table.getByText("No", { exact: true }).first()).toBeVisible();
 
-  await page.getByRole("link", { name: "[ NEW TYPE ]" }).click();
+  await page.getByRole("link", { name: "New type" }).click();
   await page.locator("#product-type-code").fill("newtype");
   await page.locator("#product-type-name").fill("New Type");
   await page.locator("#product-type-refrigeration").check();
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
 
   await expect
     .poll(() => postBody)
@@ -1078,7 +1078,7 @@ test("immutable category code conflict is surfaced without losing the form", asy
     `/master-data/product-categories/${CATEGORY_BEARINGS_ID}`,
   );
   await page.locator("#product-category-code").fill("BEAR");
-  await page.getByRole("button", { name: "[ SAVE ]" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
 
   await expect(page.getByTestId("product-category-form-error")).toContainText(
     /IMMUTABLE AFTER USE/i,
@@ -1099,8 +1099,8 @@ test("warehouse and location lists render, including virtual labels", async ({
   await page.goto("/master-data/warehouses");
   await expect(page.getByText("MAIN", { exact: true })).toBeVisible();
   await expect(page.getByText("Main Warehouse")).toBeVisible();
-  await expect(page.getByRole("link", { name: "[ VIEW ]" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "[ NEW WAREHOUSE ]" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "View" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "New warehouse" })).toHaveCount(0);
 
   await page.goto("/master-data/locations");
   const table = page.locator(".data-table");
@@ -1128,34 +1128,34 @@ test("view-only sessions get the no-permission state and read-only screens", asy
 
   await page.goto("/inventory/products");
   await expect(page.getByTestId("product-list-read-only")).toBeVisible();
-  await expect(page.getByRole("link", { name: "[ NEW PRODUCT ]" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "New product" })).toHaveCount(0);
 
   await page.goto(`/inventory/products/${PRODUCT_ID}`);
   await expect(page.getByTestId("product-read-only")).toBeVisible();
   await expect(page.locator("#product-sku")).toBeDisabled();
-  await expect(page.getByRole("button", { name: "[ SAVE ]" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Save" })).toHaveCount(0);
 
   await page.goto("/master-data/product-categories");
   await expect(
     page.getByTestId("product-category-list-read-only"),
   ).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "[ NEW CATEGORY ]" }),
+    page.getByRole("link", { name: "New category" }),
   ).toHaveCount(0);
 
   await page.goto(`/master-data/product-categories/${CATEGORY_BEARINGS_ID}`);
   await expect(page.getByTestId("product-category-read-only")).toBeVisible();
   await expect(page.locator("#product-category-code")).toBeDisabled();
-  await expect(page.getByRole("button", { name: "[ SAVE ]" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Save" })).toHaveCount(0);
 
   await page.goto("/master-data/product-types");
   await expect(page.getByTestId("product-type-list-read-only")).toBeVisible();
-  await expect(page.getByRole("link", { name: "[ NEW TYPE ]" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "New type" })).toHaveCount(0);
 
   await page.goto(`/master-data/product-types/${TYPE_FINISHED_ID}`);
   await expect(page.getByTestId("product-type-read-only")).toBeVisible();
   await expect(page.locator("#product-type-code")).toBeDisabled();
-  await expect(page.getByRole("button", { name: "[ SAVE ]" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Save" })).toHaveCount(0);
 });
 
 test("product warehouse links show the default location code, never the raw id", async ({
@@ -1202,7 +1202,7 @@ test("product warehouse links show the default location code, never the raw id",
 
   const warehouses = page.locator("section[aria-labelledby='product-warehouses']");
   await expect(
-    warehouses.getByText("DEFAULT LOCATION", { exact: true }),
+    warehouses.getByText("Default location", { exact: true }),
   ).toBeVisible();
   await expect(warehouses.getByText("A-01-03 · Picking bay")).toBeVisible();
   await expect(warehouses.getByText(LOCATION_SELLABLE_ID)).toHaveCount(0);
@@ -1242,22 +1242,22 @@ test("product warehouse link save recovers when its version moved on", async ({
 
   await page.goto(`/inventory/products/${PRODUCT_ID}`);
   const section = page.locator("section[aria-labelledby='product-warehouses']");
-  await section.getByRole("button", { name: "[ EDIT ]" }).click();
+  await section.getByRole("button", { name: "Edit" }).click();
   await expect(page.getByTestId("product-warehouse-edit")).toBeVisible();
   const allowNegative = page.locator("#pw-allow-negative");
   await expect(allowNegative).not.toBeChecked();
 
   link.version = 2;
   await allowNegative.check();
-  await section.getByRole("button", { name: "[ SAVE LINK ]" }).click();
+  await section.getByRole("button", { name: "Save link" }).click();
   const editor = page.getByTestId("product-warehouse-edit");
-  await expect(editor).toContainText("IT IS NOW AT VERSION 2.");
-  await expect(editor).toContainText("YOUR EDITS ARE STILL HERE.");
+  await expect(editor).toContainText("It is now at version 2.");
+  await expect(editor).toContainText("Your edits are still here.");
   await expect(editor).not.toContainText("If-Match");
   await expect(allowNegative).toBeChecked();
   expect(link.version).toBe(2);
 
-  await section.getByRole("button", { name: "[ SAVE LINK ]" }).click();
+  await section.getByRole("button", { name: "Save link" }).click();
   await expect.poll(() => link.version).toBe(3);
   await expect(page.getByTestId("product-warehouse-edit")).toHaveCount(0);
   expect(link.allow_negative_stock).toBe(true);
