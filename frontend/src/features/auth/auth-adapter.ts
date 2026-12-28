@@ -21,6 +21,8 @@ export interface AuthUser {
   theme: Theme | null;
   themeMode: ThemeMode | null;
   density: Density | null;
+  /** The record inspector switch; the server sends false without the Reporting role. */
+  inspectorEnabled?: boolean;
   breakGlass: BreakGlassAccess[];
   reauthenticatedUntil: string | null;
 }
@@ -80,6 +82,7 @@ export interface AuthAdapter {
   expireSession(): Promise<void>;
   reauthenticate(input: ReauthenticateInput): Promise<void>;
   updateDisplayPreferences(preferences: DisplayPreferences): Promise<void>;
+  setInspectorEnabled(enabled: boolean): Promise<void>;
   hasPermission(session: AuthSession | null, scope: string): boolean;
   hasAnyPermission(session: AuthSession | null, scopes: string[]): boolean;
 }

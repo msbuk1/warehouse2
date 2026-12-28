@@ -1,4 +1,6 @@
 import {
+  lazy,
+  Suspense,
   useCallback,
   useEffect,
   useRef,
@@ -11,6 +13,9 @@ import { cn } from "@/lib/utils";
 import { Sidebar } from "./sidebar";
 import { Statusbar } from "./statusbar";
 import { Topbar } from "./topbar";
+
+// Loaded only for users who have turned the inspector on (INS-02).
+const Inspector = lazy(() => import("@/features/inspector/inspector"));
 
 const MOBILE_QUERY = "(max-width: 980px)";
 
@@ -107,7 +112,13 @@ export function AppShell({ user, onSignOut, children }: AppShellProps) {
   }, [navOpen, closeNav]);
 
   return (
-    <div className={cn("app-frame", navOpen && "nav-open")}>
+    <div
+      className={cn(
+        "app-frame",
+        navOpen && "nav-open",
+        user.inspectorEnabled && "has-inspector",
+      )}
+    >
       <a className="skip-link" href="#main">
         Skip to content
       </a>
@@ -135,6 +146,11 @@ export function AppShell({ user, onSignOut, children }: AppShellProps) {
         </main>
       </div>
       <Statusbar user={user} />
+      {user.inspectorEnabled ? (
+        <Suspense fallback={null}>
+          <Inspector />
+        </Suspense>
+      ) : null}
       <div
         className="drawer-backdrop"
         hidden={!navOpen}

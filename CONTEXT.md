@@ -308,7 +308,7 @@ Features 01–22, 24–25, 27, 28 and 30 are implemented. The rest of the plan (
     and the sales order acknowledgement renders the real order, with each PDF
     stored on it
     (`backend/app/domains/documents/`; screens under `frontend/src/features/documents/`).
-  - **40 Record inspector and field catalogue (slices 1 to 3 of 6)** — customers,
+  - **40 Record inspector and field catalogue (slices 1 to 4 of 6)** — customers,
     suppliers and products declare every stored field once, with its label, kind,
     sensitivity and permission (`field_catalogue.py` beside each model, listed in
     `backend/app/domains/reporting/record_types.py`). **Adding a column to one of
@@ -320,7 +320,10 @@ Features 01–22, 24–25, 27, 28 and 30 are implemented. The rest of the plan (
     and the counts of its related records, which `/related/{relation}` lists in
     pages; both come from the same declaration (INS-01, INS-03 to INS-05).
     `inspector_enabled` in the display preferences is each user's own switch, off
-    by default (INS-02). The panel follows.
+    by default (INS-02). The User profile page shows the switch to reporting
+    users, and `frontend/src/features/inspector/` holds the edge tab and panel,
+    loaded only while it is on. `inspector.tsx` reads the record from the route's
+    parameters. The Query tab and exports follow.
   - **30 Bulk sales-chain actions** — multi-select bulk actions on the sales order
     list, allocation worklist and shipment list: acknowledge, allocate and create
     shipments for sales orders; dispatch with shared carrier/tracking/date and
