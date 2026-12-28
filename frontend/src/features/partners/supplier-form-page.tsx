@@ -637,7 +637,7 @@ export function SupplierFormPage({
                   />
                 </Field>
                 <Field
-                  label="Lead time (days)"
+                  label="Lead time, days"
                   htmlFor="supplier-lead-time"
                   hint="Whole days · Leave blank if unknown"
                   error={errors.leadTimeDays?.message}

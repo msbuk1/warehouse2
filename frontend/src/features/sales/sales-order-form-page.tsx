@@ -108,7 +108,7 @@ import {
   multiplyDecimalStrings,
   vatAmount,
 } from "@/features/purchasing/schemas";
-import { sentenceCase } from "@/lib/wording";
+import { codeLabel } from "@/lib/wording";
 import {
   acknowledgeSalesOrderAndInvalidate,
   cancelSalesOrderAndInvalidate,
@@ -2189,7 +2189,7 @@ export function SalesOrderFormPage({
                               className="cell-sub"
                               data-testid={`so-line-type-${index}`}
                             >
-                              {sentenceCase(typeCode.toUpperCase())}
+                              {codeLabel(typeCode)}
                             </span>
                           ) : (
                             "—"

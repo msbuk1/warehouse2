@@ -741,6 +741,8 @@ test("role permission search filters rows and per-domain select-all updates sele
     "permission-domain-toggle-purchasing",
   );
   await expect(purchasingToggle).toHaveText("Select all");
+  await expect(purchasingToggle).toHaveAccessibleName("Select all Purchasing permissions");
+  await expect(picker.getByRole("heading", { name: "Purchasing", exact: true })).toBeVisible();
   await purchasingToggle.click();
   await expect(
     picker.getByRole("checkbox", {
@@ -1042,7 +1044,7 @@ test("role save errors show in the normal error banner instead of a reauth dialo
   );
   await expect(page.getByRole("dialog")).toHaveCount(0);
   expect(state.reauthRequests).toBe(0);
-  await expect(page.getByText("Re-authenticate")).toHaveCount(0);
+  await expect(page.getByText("RE-AUTHENTICATE")).toHaveCount(0);
 });
 
 test("user form roles and direct permissions render as wide grouped grids with select-all and submit payload", async ({
@@ -1264,7 +1266,7 @@ test("user edit still opens the reauth dialog when user administration requires 
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
   await expect(
-    dialog.getByRole("heading", { name: "Re-authenticate" }),
+    dialog.getByRole("heading", { name: "RE-AUTHENTICATE" }),
   ).toBeVisible();
   expect(state.reauthRequests).toBe(0);
 });

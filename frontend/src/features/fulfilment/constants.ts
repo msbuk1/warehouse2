@@ -7,7 +7,7 @@ import {
   sumDecimalStrings,
 } from "@/features/ledger/format";
 import { subtractDecimalStrings } from "@/features/inventory/format";
-import { sentenceCase } from "@/lib/wording";
+import { codeLabel, sentenceCase } from "@/lib/wording";
 
 /**
  * Fulfilment vocabulary (feature 16). Permission scopes mirror the
@@ -35,7 +35,7 @@ export const ALLOCATABLE_STATUSES: readonly number[] = [30, 40];
 export type ShipmentStatus = "PACKED" | "DISPATCHED";
 
 export function shipmentStatusLabel(status: string): string {
-  return sentenceCase(status.toUpperCase());
+  return codeLabel(status);
 }
 
 export function shipmentStatusTone(status: string): StatusPillTone {
