@@ -784,7 +784,7 @@ export function PaymentRunDetailPage({
                   ) : null}
                 </PanelBody>
                 <div className="table-scroll">
-                  <table className="data-table doc-table doc-edit-table">
+                  <table className="data-table doc-table doc-edit-table payment-run-lines-table">
                     <caption className="sr-only">
                       {`Proposed invoice lines for ${supplierLabel(supplier.supplier_id)} with debit-note, credit and cash splits.`}
                     </caption>
