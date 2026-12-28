@@ -20,6 +20,7 @@ import { Panel, PanelBody, PanelFoot, PanelHead } from "@/components/ui/panel";
 import { Select } from "@/components/ui/select";
 import { StatusDot } from "@/components/ui/status-dot";
 import { useToast } from "@/components/ui/toast";
+import { duplicateLineAt } from "@/lib/copy-line";
 import {
   createJournal,
   type AccountOut,
@@ -63,10 +64,15 @@ interface DraftLine {
 
 let lineCounter = 0;
 
-function blankLine(): DraftLine {
+/** Fresh draft-line identity; every line key and every copy gets its own. */
+function nextLineKey(): string {
   lineCounter += 1;
+  return `line-${lineCounter}`;
+}
+
+function blankLine(): DraftLine {
   return {
-    key: `line-${lineCounter}`,
+    key: nextLineKey(),
     accountId: "",
     debit: "",
     credit: "",
@@ -289,6 +295,21 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
   const updateLine = (index: number, patch: Partial<DraftLine>) => {
     setLines((current) =>
       current.map((line, i) => (i === index ? { ...line, ...patch } : line)),
+    );
+  };
+
+  // Issue 63: copy a line through the shared behaviour — the duplicate lands
+  // straight after the original, carries every value (amounts, description,
+  // dimensions) and takes a fresh line key. From there it is an ordinary
+  // draft: same validation, same permission to post, same unsaved-changes
+  // flag, ready to edit before the journal is posted.
+  const copyLine = (index: number) => {
+    setLines((current) =>
+      duplicateLineAt(current, index, (line) => ({
+        ...line,
+        key: nextLineKey(),
+        dimensions: { ...line.dimensions },
+      })),
     );
   };
 
@@ -739,19 +760,30 @@ export function JournalEntryPage({ canPost }: JournalEntryPageProps) {
                           )}
                         </td>
                         <td className="col-remove">
-                          <Button
-                            type="button"
-                            size="sm"
-                            aria-label={`Remove line ${index + 1}`}
-                            disabled={lines.length <= 1}
-                            onClick={() =>
-                              setLines((current) =>
-                                current.filter((_, i) => i !== index),
-                              )
-                            }
-                          >
-                            [ X ]
-                          </Button>
+                          <span className="row-actions">
+                            <Button
+                              type="button"
+                              size="sm"
+                              data-testid={`journal-line-${index}-copy`}
+                              aria-label={`Copy line ${index + 1}`}
+                              onClick={() => copyLine(index)}
+                            >
+                              [ COPY ]
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              aria-label={`Remove line ${index + 1}`}
+                              disabled={lines.length <= 1}
+                              onClick={() =>
+                                setLines((current) =>
+                                  current.filter((_, i) => i !== index),
+                                )
+                              }
+                            >
+                              [ X ]
+                            </Button>
+                          </span>
                         </td>
                       </tr>
                     );

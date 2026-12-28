@@ -1265,3 +1265,194 @@ test("journal template load warns before replacing typed lines", async ({
   await expect(page.locator("#journal-line-1-credit")).toHaveValue("5000.00");
 });
 
+test("journal line copy duplicates values and dimensions after the original (issue 63)", async ({
+  page,
+}) => {
+  const state: JournalMockState = { postBody: null, reverseId: null };
+  await mockSession(page, FULL_PERMISSIONS);
+  await mockAccounts(page);
+  await mockJournals(page, state);
+  await mockDimRegistry(page);
+
+  await page.goto("/finance/journals/new");
+  await expect(
+    page.getByRole("heading", { name: "NEW JOURNAL" }),
+  ).toBeVisible();
+
+  // Line 1: expense account, amount, a typed description and a dimension.
+  await selectLineAccount(page, 1, "5100", "Cost of Sales");
+  await page.locator("#journal-line-0-debit").fill("100.00");
+  await page.locator("#journal-line-0-description").fill("Copy source");
+  const sourceDimensions = page.getByTestId("journal-line-0-dimensions-button");
+  await sourceDimensions.click();
+  const dialog = page.getByRole("dialog");
+  await dialog
+    .getByLabel("Department (DEPT) for line 1")
+    .selectOption(OPS_VALUE_ID);
+  await dialog.getByRole("button", { name: "[ CONFIRM ]" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(sourceDimensions).toContainText("1 DIMENSION SET");
+
+  // Line 2 balances the journal (an asset line, so no dimension hint).
+  await selectLineAccount(page, 2, "1100", "Cash at Bank");
+  await page.locator("#journal-line-1-credit").fill("100.00");
+  await expect(page.getByText("[ BALANCED ]")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Copy line 1" })).toBeVisible();
+
+  // Copy line 1: the duplicate lands directly after it and carries every
+  // value, including the dimension.
+  await page.getByTestId("journal-line-0-copy").click();
+  await expect(
+    page.locator(".journal-lines-table tbody tr"),
+  ).toHaveCount(3);
+  await expect(page.locator("#journal-line-1-account")).toHaveValue(
+    "5100 · Cost of Sales",
+  );
+  await expect(page.locator("#journal-line-1-debit")).toHaveValue("100.00");
+  await expect(page.locator("#journal-line-1-description")).toHaveValue(
+    "Copy source",
+  );
+  const copyDimensions = page.getByTestId("journal-line-1-dimensions-button");
+  await expect(copyDimensions).toContainText("1 DIMENSION SET");
+  await expect(
+    page.getByTestId("journal-line-1-dimension-chip-DEPT"),
+  ).toContainText("DEPT=OPS");
+  // The original is untouched and the old line 2 moved down to line 3.
+  await expect(page.locator("#journal-line-0-debit")).toHaveValue("100.00");
+  await expect(page.locator("#journal-line-2-credit")).toHaveValue("100.00");
+
+  // Screenshot 1: the copy action and the inserted duplicate, values carried.
+  if (process.env.SCREENSHOT_DIR)
+    await page.screenshot({
+      path: `${process.env.SCREENSHOT_DIR}/01-journal-line-copy.png`,
+      fullPage: true,
+    });
+
+  // Fresh identity: editing the copy never touches the original, and the
+  // copy goes through the same balance validation as a manual line.
+  await page.locator("#journal-line-1-debit").fill("60.00");
+  await expect(page.locator("#journal-line-0-debit")).toHaveValue("100.00");
+  await expect(page.getByText(/OUT OF BALANCE/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "[ POST ]" })).toBeDisabled();
+
+  await page.locator("#journal-line-2-credit").fill("160.00");
+  await expect(page.getByText("[ BALANCED ]")).toBeVisible();
+  await expect(page.getByRole("button", { name: "[ POST ]" })).toBeEnabled();
+
+  // Screenshot 2: the edited copy balanced and ready to post.
+  if (process.env.SCREENSHOT_DIR)
+    await page.screenshot({
+      path: `${process.env.SCREENSHOT_DIR}/02-journal-line-copy-balanced.png`,
+      fullPage: true,
+    });
+
+  await page.getByRole("button", { name: "[ POST ]" }).click();
+  await expect.poll(() => state.postBody).not.toBeNull();
+  const body = state.postBody as {
+    lines: {
+      account_id: string;
+      debit: string;
+      credit: string;
+      description: string | null;
+      dimensions?: { dimension_id: string; value_id: string }[];
+    }[];
+  };
+  expect(body.lines).toHaveLength(3);
+  expect(body.lines[0]).toMatchObject({
+    account_id: ACCOUNT_COGS_ID,
+    debit: "100.00",
+    credit: "0.00",
+    description: "Copy source",
+  });
+  expect(body.lines[0]?.dimensions).toEqual([
+    { dimension_id: DEPT_DIM_ID, value_id: OPS_VALUE_ID },
+  ]);
+  expect(body.lines[1]).toMatchObject({
+    account_id: ACCOUNT_COGS_ID,
+    debit: "60.00",
+    credit: "0.00",
+    description: "Copy source",
+  });
+  expect(body.lines[1]?.dimensions).toEqual([
+    { dimension_id: DEPT_DIM_ID, value_id: OPS_VALUE_ID },
+  ]);
+  expect(body.lines[2]).toMatchObject({
+    account_id: ACCOUNT_CASH_ID,
+    credit: "160.00",
+  });
+  await expect(page).toHaveURL(
+    new RegExp(`/finance/journals/${NEW_JOURNAL_ID}$`),
+  );
+});
+
+test("journal line copy works without the post permission and posting stays disabled (issue 63)", async ({
+  page,
+}) => {
+  const state: JournalMockState = { postBody: null, reverseId: null };
+  const createOnly = FULL_PERMISSIONS.filter(
+    (permission) => permission !== "accounting:journal:post",
+  );
+  await mockSession(page, createOnly);
+  await mockAccounts(page);
+  await mockJournals(page, state);
+
+  await page.goto("/finance/journals/new");
+  await expect(
+    page.getByText("accounting:journal:post IS REQUIRED TO POST A JOURNAL."),
+  ).toBeVisible();
+
+  await selectLineAccount(page, 1, "1100", "Cash at Bank");
+  await page.locator("#journal-line-0-debit").fill("40.00");
+  await page.getByTestId("journal-line-0-copy").click();
+  await expect(page.locator("#journal-line-1-account")).toHaveValue(
+    "1100 · Cash at Bank",
+  );
+  await expect(page.locator("#journal-line-1-debit")).toHaveValue("40.00");
+
+  // Editing the copy leaves the original alone; the unsaved-changes marker
+  // follows the copied values just as it does a manually typed line.
+  await page.locator("#journal-line-1-debit").fill("10.00");
+  await expect(page.locator("#journal-line-0-debit")).toHaveValue("40.00");
+  await expect(page.getByText("Unsaved", { exact: true })).toBeVisible();
+
+  // Balance the journal on the leftover blank line: still no posting.
+  await selectLineAccount(page, 3, "4100", "Sales Revenue");
+  await page.locator("#journal-line-2-credit").fill("50.00");
+  await expect(page.getByText("[ BALANCED ]")).toBeVisible();
+  await expect(page.getByRole("button", { name: "[ POST ]" })).toBeDisabled();
+  expect(state.postBody).toBeNull();
+});
+
+test("a copied blank line counts as changed for template replacement (issue 63)", async ({
+  page,
+}) => {
+  const state: JournalMockState = { postBody: null, reverseId: null };
+  await mockSession(page, FULL_PERMISSIONS);
+  await mockAccounts(page);
+  await mockJournals(page, state);
+  await mockJournalTemplates(page);
+
+  await page.goto("/finance/journals/new");
+  await expect(
+    page.getByRole("heading", { name: "NEW JOURNAL" }),
+  ).toBeVisible();
+
+  // Copying a blank line is treated exactly like adding one: the form is no
+  // longer the pristine pair, so loading a template must confirm first.
+  await page.getByTestId("journal-line-0-copy").click();
+  await expect(page.locator(".journal-lines-table tbody tr")).toHaveCount(3);
+  await page.getByRole("button", { name: "[ LOAD TEMPLATE ]" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog
+    .getByRole("row")
+    .filter({ hasText: "Month End Accrual" })
+    .click();
+  const confirm = page.getByRole("dialog");
+  await expect(
+    confirm.getByRole("heading", { name: "REPLACE LINES" }),
+  ).toBeVisible();
+  await confirm.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.locator(".journal-lines-table tbody tr")).toHaveCount(3);
+});
+
