@@ -1300,7 +1300,7 @@ test("raw SQL run binds parameters from the parameter panel", async ({ page }) =
   await expect(page.getByTestId("qw-params-panel")).toBeVisible();
   await page.getByTestId("qw-run-button").click();
   await expect(page.getByTestId("qw-run-error")).toContainText(
-    "PROVIDE A VALUE FOR :code.",
+    "Enter a value for :code.",
   );
   expect(state.runBodies).toHaveLength(0);
   await page.getByTestId("qw-param-code").fill("4000");
@@ -1334,9 +1334,7 @@ test("row cap hit shows the truncation notice beside the results", async ({ page
   await page.getByTestId("qw-run-button").click();
   const notice = page.getByTestId("qw-truncation-notice");
   await expect(notice).toBeVisible();
-  await expect(notice).toContainText("TRUNCATED");
-  await expect(notice).toContainText("FIRST 3 ROWS");
-  await expect(notice).toContainText("ROW CAP HIT");
+  await expect(notice).toContainText("Only the first 3 rows are shown.");
   await expect(page.getByTestId("qw-results-table")).toContainText("C");
 });
 
@@ -1484,7 +1482,7 @@ test("export queues a background job and downloads the CSV", async ({ page }) =>
   );
   await page.getByTestId("qw-export-button").click();
   await expect(page.getByTestId("qw-export-status")).toContainText(
-    "EXPORT READY (AS AT EXPORT TIME)",
+    "Export ready",
   );
   expect(state.exportCreates[0]).toMatchObject({
     mode: "RAW",

@@ -1,9 +1,9 @@
 # Feature 40 — Record Inspector and Field Catalogue
 
-**Status:** IN PROGRESS. Spec merged 2026-12-26 (PR 16). Slices 1 to 4 of 6 are
+**Status:** IN PROGRESS. Spec merged 2026-12-26 (PR 16). Slices 1 to 5 of 6 are
 built: the field catalogue, the three generated views, the saved setting, the
-inspector endpoints, and the panel with a record's fields and related records.
-The Query tab and exports are not built yet.
+inspector endpoints, the panel with a record's fields and related records, and the
+Query popup with export. Only customers, suppliers and products are covered so far.
 
 **Release:** v1, confirmed by the maintainer 2026-12-27 (issue 33).
 

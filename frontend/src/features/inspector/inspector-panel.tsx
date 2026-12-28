@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { RefreshCw, TriangleAlert, X } from "lucide-react";
+import { RefreshCw, SquareTerminal, TriangleAlert, X } from "lucide-react";
 
-import { EmptyState } from "@/components/ui/empty-state";
+import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { formatApiErrorMessage } from "@/lib/api/client";
 
-import { inspectorRecordQuery, type InspectorRecord, type RecordRef } from "./api";
+import { inspectorRecordQuery, type RecordRef } from "./api";
 import { FieldList } from "./field-list";
+import { recordHeading } from "./format";
 import { RelatedRecords } from "./related-records";
 
 const VIEWS = [
@@ -35,59 +36,14 @@ function usePageUnsaved(): boolean {
   return unsaved;
 }
 
-/** The record's own code and name, whatever its type calls them. */
-function recordHeading(record: InspectorRecord): { code: string; name: string } {
-  const read = (...keys: string[]) => {
-    const field = record.fields.find((item) => keys.includes(item.key));
-    return String(field?.content?.value ?? "");
-  };
-  return { code: read("code", "sku"), name: read("name", "description") };
-}
-
 export interface InspectorPanelProps {
-  record: RecordRef | null;
-  onClose: () => void;
-}
-
-export function InspectorPanel({ record, onClose }: InspectorPanelProps) {
-  const headingRef = useRef<HTMLHeadingElement>(null);
-
-  useEffect(() => headingRef.current?.focus(), []);
-
-  return (
-    <section id="inspector-panel" className="inspector-panel" aria-labelledby="inspector-title">
-      {record ? (
-        <RecordData record={record} headingRef={headingRef} onClose={onClose} />
-      ) : (
-        <>
-          <header className="inspector-head">
-            <h2 id="inspector-title" ref={headingRef} tabIndex={-1}>
-              Record inspector
-            </h2>
-            <IconButton label="Close" onClick={onClose}>
-              <X aria-hidden="true" />
-            </IconButton>
-          </header>
-          <div className="inspector-body inspector-message">
-            <EmptyState title="No record on this page">
-              Open a saved customer, supplier or product to see all its data here.
-            </EmptyState>
-          </div>
-        </>
-      )}
-    </section>
-  );
-}
-
-function RecordData({
-  record,
-  headingRef,
-  onClose,
-}: {
   record: RecordRef;
-  headingRef: React.RefObject<HTMLHeadingElement | null>;
+  onQuery: () => void;
   onClose: () => void;
-}) {
+}
+
+export function InspectorPanel({ record, onQuery, onClose }: InspectorPanelProps) {
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const queryClient = useQueryClient();
   const unsaved = usePageUnsaved();
   const wasUnsaved = useRef(unsaved);
@@ -96,6 +52,8 @@ function RecordData({
   const { data } = query;
   const heading = data ? recordHeading(data) : null;
   const { type, id } = record;
+
+  useEffect(() => headingRef.current?.focus(), []);
 
   // The marker goes when the page saves, so the values here are out of date.
   useEffect(() => {
@@ -106,7 +64,7 @@ function RecordData({
   }, [unsaved, queryClient, type, id]);
 
   return (
-    <>
+    <section id="inspector-panel" className="inspector-panel" aria-labelledby="inspector-title">
       <header className="inspector-head">
         <div>
           <span>{data?.label ?? "Record inspector"}</span>
@@ -142,6 +100,10 @@ function RecordData({
               value={view}
               onChange={setView}
             />
+            <Button aria-haspopup="dialog" onClick={onQuery}>
+              <SquareTerminal aria-hidden="true" />
+              Query
+            </Button>
           </div>
           {view === "fields" ? (
             <FieldList fields={data.fields} newTab={unsaved} />
@@ -161,6 +123,6 @@ function RecordData({
         </div>
       )}
       <footer className="inspector-foot">Read only</footer>
-    </>
+    </section>
   );
 }
