@@ -1628,28 +1628,28 @@ export function PurchaseOrderFormPage({
               meta={`${String(assessment.pickedCount).padStart(2, "0")} lines`}
             />
             <div className="table-scroll">
-              <table className="data-table doc-table doc-edit-table order-lines-table">
+              <table className="data-table doc-table doc-edit-table order-lines-table po-lines-table">
                 <caption className="sr-only">
                   Purchase order lines with SKU, description, quantity, unit
                   cost, discount, line total, expected date and VAT.
                 </caption>
                 <thead>
                   <tr>
-                    <th scope="col" className="col-sku">SKU</th>
-                    <th scope="col">Description</th>
+                    <th scope="col" className={readOnly ? "col-sku-text" : "col-sku"}>SKU</th>
+                    <th scope="col" className="col-desc">Description</th>
                     <th scope="col" className="num col-qty">Qty</th>
                     <th scope="col" className="col-uom">UOM</th>
                     <th scope="col" className="num col-unit">Unit cost</th>
                     <th scope="col" className="num col-disc">Disc %</th>
                     <th scope="col" className="num col-total">Line total</th>
-                    <th scope="col">Expected</th>
-                    <th scope="col">VAT</th>
+                    <th scope="col" className={readOnly ? "col-expected-text" : "col-expected"}>Expected</th>
+                    <th scope="col" className="col-vat">VAT</th>
                     {readOnly ? (
                       <>
-                        <th scope="col" className="num">Received</th>
-                        <th scope="col" className="num">Invoiced</th>
-                        <th scope="col" className="num">Closed</th>
-                        <th scope="col" className="num">Open</th>
+                        <th scope="col" className="num col-progress">Received</th>
+                        <th scope="col" className="num col-progress">Invoiced</th>
+                        <th scope="col" className="num col-progress">Closed</th>
+                        <th scope="col" className="num col-progress">Open</th>
                       </>
                     ) : null}
                     {showLineCloseAction ? (
