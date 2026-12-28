@@ -104,6 +104,7 @@ def create_warehouse(
         code=payload.code,
         name=payload.name,
         address=payload.address,
+        goods_in_instructions=payload.goods_in_instructions,
         is_active=payload.is_active,
         request_id=request_id(request),
     )
@@ -161,6 +162,10 @@ def update_warehouse(
         code=payload.code,
         name=payload.name,
         address=payload.address,
+        # Null clears it, and leaving it out keeps it.
+        goods_in_instructions=(payload.goods_in_instructions or "")
+        if "goods_in_instructions" in payload.model_fields_set
+        else None,
         is_active=payload.is_active,
         request_id=request_id(request),
     )

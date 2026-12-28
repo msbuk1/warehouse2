@@ -39,6 +39,24 @@ def test_warehouse_address_roundtrip(admin_client: TestClient) -> None:
     assert plain["address"] is None
 
 
+def test_goods_in_instructions_are_kept_cleared_and_limited(admin_client: TestClient) -> None:
+    text = "Goods in 08:00 to 15:30.\nBook a slot first."
+    warehouse = create_warehouse(admin_client, code="WH-GOODS", goods_in_instructions=f" {text}\n")
+    assert warehouse["goods_in_instructions"] == text
+    url = f"/api/v1/warehouses/{warehouse['id']}"
+
+    def patch(**fields: Any) -> Any:
+        version = admin_client.get(url).json()["version"]
+        headers = {**idempotency_headers(), "If-Match": f'"{version}"'}
+        return admin_client.patch(url, json=fields, headers=headers)
+
+    assert patch(name="Renamed").json()["goods_in_instructions"] == text
+    assert patch(goods_in_instructions="x" * 501).status_code == 422
+    for blank in (None, "  "):
+        assert patch(goods_in_instructions=text).json()["goods_in_instructions"] == text
+        assert patch(goods_in_instructions=blank).json()["goods_in_instructions"] is None
+
+
 def test_P2I_40_location_type_derives_is_virtual(admin_client: TestClient) -> None:
     warehouse = create_warehouse(admin_client, code="WH-TYPES")
 

@@ -1,4 +1,4 @@
-"""Delivery terms from the Incoterms list (feature 41, slice 2, SIT-06).
+"""Delivery terms and goods-in instructions (feature 41, slices 2 and 3, SIT-06).
 
 Revision ID: 20261228_0070
 Revises: 20261228_0068
@@ -7,9 +7,11 @@ Create Date: 2026-12-28
 Adds the ``incoterm`` table with the 11 rules of Incoterms 2020, and the three
 delivery term columns to ``supplier`` and ``item_supplier``. The supplier's
 terms also go at the end of ``reporting_suppliers``, written by
-``python -m app.domains.reporting.view_builder``.
+``python -m app.domains.reporting.view_builder``. ``warehouse`` gains
+``goods_in_instructions``.
 
-The downgrade removes the terms held on suppliers and supplier items. It drops
+The downgrade removes the terms held on suppliers and supplier items, and the
+instructions held on warehouses. It drops
 and creates the view again, so re-run ``docs/reporting-role.sql`` afterwards.
 """
 
@@ -139,9 +141,19 @@ def upgrade() -> None:
         'the field catalogue; do not edit by hand.'
         """
     )
+    op.add_column("warehouse", sa.Column("goods_in_instructions", sa.String(500), nullable=True))
+    op.create_check_constraint(
+        op.f("ck_warehouse_goods_in_instructions_present"),
+        "warehouse",
+        "goods_in_instructions IS NULL OR length(btrim(goods_in_instructions)) >= 1",
+    )
 
 
 def downgrade() -> None:
+    op.drop_constraint(
+        op.f("ck_warehouse_goods_in_instructions_present"), "warehouse", type_="check"
+    )
+    op.drop_column("warehouse", "goods_in_instructions")
     op.execute("DROP VIEW IF EXISTS reporting_suppliers")
     op.execute(
         """

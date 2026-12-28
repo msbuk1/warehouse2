@@ -1089,6 +1089,47 @@ test("immutable category code conflict is surfaced without losing the form", asy
   );
 });
 
+test("a warehouse's goods-in instructions are saved, limited and cleared", async ({
+  page,
+}) => {
+  let warehouse: Record<string, unknown> = {
+    ...WAREHOUSE,
+    goods_in_instructions: "Use bay 2.",
+  };
+  const bodies: Record<string, unknown>[] = [];
+  await mockSession(page, EDIT_PERMISSIONS);
+  await mockWarehouses(page);
+  await page.route(`**/api/v1/warehouses/${WAREHOUSE_ID}`, async (route) => {
+    if (route.request().method() === "PATCH") {
+      const body = route.request().postDataJSON() as Record<string, unknown>;
+      bodies.push(body);
+      warehouse = { ...warehouse, ...body };
+    }
+    return json(route, warehouse, 200, '"1"');
+  });
+
+  const instructions = page.getByLabel("Goods-in instructions");
+  const save = page.getByRole("button", { name: "Save", exact: true });
+  await page.goto(`/master-data/warehouses/${WAREHOUSE_ID}`);
+  await expect(instructions).toHaveValue("Use bay 2.");
+  await instructions.fill("x".repeat(501));
+  await save.click();
+  await expect(
+    page.getByText("Goods-in instructions must be 500 characters or fewer."),
+  ).toBeVisible();
+  await instructions.fill("Book a slot first.\nUse bay 3.");
+  await save.click();
+  await expect.poll(() => bodies.length).toBe(1);
+  expect(bodies[0]?.goods_in_instructions).toBe("Book a slot first.\nUse bay 3.");
+
+  await page.goto(`/master-data/warehouses/${WAREHOUSE_ID}`);
+  await expect(instructions).toHaveValue("Book a slot first.\nUse bay 3.");
+  await instructions.fill("");
+  await save.click();
+  await expect.poll(() => bodies.length).toBe(2);
+  expect(bodies[1]?.goods_in_instructions).toBeNull();
+});
+
 test("warehouse and location lists render, including virtual labels", async ({
   page,
 }) => {

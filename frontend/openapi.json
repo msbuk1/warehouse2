@@ -76290,6 +76290,18 @@
             ],
             "title": "Address"
           },
+          "goods_in_instructions": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goods In Instructions"
+          },
           "is_active": {
             "type": "boolean",
             "title": "Is Active",
@@ -76330,6 +76342,17 @@
             ],
             "title": "Address"
           },
+          "goods_in_instructions": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goods In Instructions"
+          },
           "is_active": {
             "type": "boolean",
             "title": "Is Active"
@@ -76363,6 +76386,7 @@
           "code",
           "name",
           "address",
+          "goods_in_instructions",
           "is_active",
           "version",
           "created_by",
@@ -76412,6 +76436,18 @@
               }
             ],
             "title": "Address"
+          },
+          "goods_in_instructions": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goods In Instructions"
           },
           "is_active": {
             "anyOf": [
