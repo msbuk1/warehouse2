@@ -1452,7 +1452,7 @@ test("general price list saves effective ranges, then adds products, edits base 
   await page.getByTestId("price-list-range-0-valid-to").fill("2026-06-30");
   await page.getByTestId("price-list-add-range").click();
   await page.getByTestId("price-list-range-1-valid-from").fill("2026-07-01");
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
 
   await expect.poll(() => state.priceListPostBodies.length).toBe(1);
   const body = state.priceListPostBodies[0];
@@ -1603,7 +1603,7 @@ test("editing a price list expands ranges, handles stale ETag, edits cells and b
 
   state.forceEtagConflict = true;
   await page.locator("#price-list-name").fill("Changed Name");
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByTestId("price-list-conflict")).toBeVisible();
   await expect(page.getByTestId("price-list-conflict")).toContainText(
     "The price list changed since this form was loaded. It is now at version 3. Your edits are still here.",
@@ -1710,7 +1710,7 @@ test("overlapping ranges and invalid cells or breaks block client-side and serve
   await page.getByTestId("price-list-add-range").click();
   await page.getByTestId("price-list-range-1-valid-from").fill("2026-06-01");
   await page.getByTestId("price-list-range-1-valid-to").fill("2026-12-31");
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByTestId("price-list-ranges-error")).toContainText(
     "Effective ranges must not overlap.",
   );
@@ -1722,7 +1722,7 @@ test("overlapping ranges and invalid cells or breaks block client-side and serve
     message: "Price-list ranges must not overlap.",
     details: { field: "ranges", reason: "overlapping_ranges" },
   };
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect.poll(() => state.priceListPostBodies.length).toBe(1);
   await expect(page.getByTestId("price-list-form-error")).toContainText(
     "Price-list ranges must not overlap.",
@@ -1880,7 +1880,7 @@ test("customer price structures list, create in two steps and edit the grid with
   await page.getByTestId("price-list-add-range").click();
   await page.getByTestId("price-list-range-0-valid-from").fill("2026-01-01");
 
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect.poll(() => state.priceListPostBodies.length).toBe(1);
   await expect(page.getByTestId("price-list-form-error")).toContainText(
     "already exists for customer",
@@ -1897,7 +1897,7 @@ test("customer price structures list, create in two steps and edit the grid with
   await expect(
     page.getByTestId("customer-price-customer-display"),
   ).toHaveValue("CUST-001 · Acme Distribution");
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect.poll(() => state.priceListPostBodies.length).toBe(2);
   const customerCreate = state.priceListPostBodies[1];
   expect(customerCreate).toMatchObject({
@@ -2032,7 +2032,7 @@ test("range grid is server paged and searched, keeps whole-range totals and edit
     range0.getByRole("row").filter({ hasText: "ZZ-GRID-18" }),
   ).toHaveCount(0);
 
-  await range0.getByLabel("Search products").fill("GRID-25");
+  await range0.getByTestId("price-list-range-0-search").fill("GRID-25");
   await range0.getByTestId("price-list-range-0-search-apply").click();
   await expect
     .poll(() =>
@@ -2202,7 +2202,7 @@ test("discount scope switch swaps the picker and posts null scope targets", asyn
   );
 
   await page.locator("#discount-pct").fill("12.5");
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
 
   await expect.poll(() => state.discountPostBody).not.toBeNull();
   expect(state.discountPostBody).toMatchObject({
