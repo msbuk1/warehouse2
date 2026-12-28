@@ -55,6 +55,7 @@ from app.domains.platform.imports.reader import CsvReader
 from app.domains.platform.listing import parse_bool, parse_filter_terms, parse_sort, parse_uuid
 from app.domains.platform.money import MoneyError, as_decimal
 from app.domains.platform.outbox import OutboxService
+from app.domains.sales.fulfilment_methods.models import STANDARD_FULFILMENT_METHOD_ID
 
 if TYPE_CHECKING:
     from app.domains.finance.ledger.determination import ResolvedAccount
@@ -276,6 +277,7 @@ def seed_ledger_defaults(session: Session) -> None:
                 id=1,
                 fiscal_year_start_month=4,
                 ap_cutoff_days=5,
+                default_fulfilment_method_id=STANDARD_FULFILMENT_METHOD_ID,
                 created_by="system",
                 updated_by="system",
             )
@@ -977,6 +979,7 @@ class FiscalCalendarService:
                 id=1,
                 fiscal_year_start_month=4,
                 ap_cutoff_days=5,
+                default_fulfilment_method_id=STANDARD_FULFILMENT_METHOD_ID,
                 created_by="system",
                 updated_by="system",
             )
@@ -1116,6 +1119,53 @@ class FiscalCalendarService:
                 "over_receipt_tolerance_quantity": str(row.over_receipt_tolerance_quantity),
                 "invoice_price_tolerance_percent": str(row.invoice_price_tolerance_percent),
                 "sales_leadtime_days": row.sales_leadtime_days,
+                "version": row.version,
+            },
+            request_id=request_id,
+        )
+        self._session.flush()
+        return row
+
+    def set_default_fulfilment_method(
+        self,
+        *,
+        actor: str,
+        method_id: uuid.UUID,
+        request_id: str | None = None,
+    ) -> CompanyAccountingSetting:
+        """Point new sales orders at this company default method (FFM-01)."""
+
+        from app.domains.sales.fulfilment_methods.models import FulfilmentMethod
+
+        method = self._session.get(FulfilmentMethod, method_id)
+        if method is None:
+            raise UnprocessableError(
+                "Fulfilment method does not exist.", details={"field": "fulfilment_method_id"}
+            )
+        if not method.is_active:
+            raise UnprocessableError(
+                f"Fulfilment method {method.code!r} is inactive and cannot be the company default.",
+                details={
+                    "field": "fulfilment_method_id",
+                    "reason": "inactive_fulfilment_method",
+                },
+            )
+        row = self.get_settings_row()
+        before = {
+            "default_fulfilment_method_id": row.default_fulfilment_method_id,
+            "version": row.version,
+        }
+        row.default_fulfilment_method_id = method_id
+        row.version += 1
+        row.updated_by = actor
+        self._audit.record(
+            actor=actor,
+            action="sales.fulfilment_method_default_changed",
+            entity_type="company_accounting_setting",
+            entity_id=str(row.id),
+            before=before,
+            after={
+                "default_fulfilment_method_id": row.default_fulfilment_method_id,
                 "version": row.version,
             },
             request_id=request_id,

@@ -300,6 +300,13 @@ class Customer(Base, MasterDataMixin):
         ForeignKey("customer_group.id", ondelete="RESTRICT"),
         nullable=True,
     )
+    # Feature 47: optional default fulfilment method; new orders inherit it
+    # or the company default when blank.
+    fulfilment_method_id: Mapped[uuid.UUID | None] = mapped_column(
+        PgUUID(as_uuid=True),
+        ForeignKey("fulfilment_method.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
     credit_hold: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=text("false")
     )
@@ -385,6 +392,7 @@ class Customer(Base, MasterDataMixin):
         Index("ix_customer_vat_code_id", "vat_code_id"),
         Index("ix_customer_default_bank_account_id", "default_bank_account_id"),
         Index("ix_customer_customer_group_id", "customer_group_id"),
+        Index("ix_customer_fulfilment_method_id", "fulfilment_method_id"),
         Index("ix_customer_credit_hold", "credit_hold", postgresql_where=text("credit_hold")),
     )
 

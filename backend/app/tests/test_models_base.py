@@ -54,6 +54,8 @@ def test_metadata_contains_the_platform_tables() -> None:
         "email_outbox",
         "exchange_rate",
         "fiscal_year",
+        "fulfilment_method",
+        "despatch_method",
         "goods_receipt",
         "goods_receipt_charge",
         "goods_receipt_line",
