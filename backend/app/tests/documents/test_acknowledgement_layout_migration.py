@@ -35,7 +35,7 @@ def _layouts(engine: Engine) -> dict[str, Any]:
     [
         ("20261228_0063", _ACKNOWLEDGEMENT_ID, {_ACKNOWLEDGEMENT_ID, _LABEL_ID}),
         ("20261228_0065", _ORDER_ID, {_ORDER_ID}),
-        ("20261228_0066", _INVOICE_ID, {_INVOICE_ID}),
+        ("20261228_0067", _INVOICE_ID, {_INVOICE_ID}),
     ],
 )
 def test_DOC_32_layout_migration_keeps_an_edited_template(

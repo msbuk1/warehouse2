@@ -1,7 +1,7 @@
 """Invoice terms, other ways to pay and default invoice layout (feature 28).
 
-Revision ID: 20261228_0066
-Revises: 20261228_0065
+Revision ID: 20261228_0067
+Revises: 20261228_0066
 Create Date: 2026-12-28
 
 Adds the terms and the other ways to pay that print on invoices to the company
@@ -24,8 +24,8 @@ import sqlalchemy as sa
 from alembic import context, op
 
 # revision identifiers, used by Alembic.
-revision: str = "20261228_0066"
-down_revision: str | None = "20261228_0065"
+revision: str = "20261228_0067"
+down_revision: str | None = "20261228_0066"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

@@ -257,7 +257,7 @@ sales-order data with the acknowledgement PDF follow-up.
       pay that the company document profile holds. Changing the other ways to
       pay needs `accounting:bank:reveal`, as choosing the bank account does
       (DOC-44).
-- [x] Migration `20261228_0066` updates the sales invoice default only where
+- [x] Migration `20261228_0067` updates the sales invoice default only where
       nobody has edited it (DOC-32).
 - [x] Amounts print in the document's own currency: a pound sign for GBP and the
       currency code for any other, and the grand total names it (DOC-50).
