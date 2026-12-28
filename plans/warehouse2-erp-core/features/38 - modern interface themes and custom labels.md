@@ -2,8 +2,8 @@
 
 **Status:** ACCEPTED IN PRINCIPLE by the maintainer, 2026-12-26. Stage 1 is
 arriving in slices (see Delivery); slices 1 to 3, saved preferences, the look
-and personal settings, are built. Slice 4, the wording, has started: customers,
-sales orders, pricing, suppliers, purchasing, banking, payment runs, sales invoicing, charges, credit control, the ledger, inventory, stock counts, fulfilment, master data, planning, reports, the dashboard, the document designer and the company document profile are done. All of stage 1 has been built as a working example on
+and personal settings, are built. Slice 4, the wording, is done on
+every screen. All of stage 1 has been built as a working example on
 [`feature/modern-ui-and-labels`](https://github.com/peakej/warehouse2/tree/feature/modern-ui-and-labels).
 [Before and after](../../../docs/02-reviews/images/feature-38-before-after.png).
 
@@ -44,7 +44,7 @@ COBALT chart colours stay.
 
 | Stage | Delivers | State |
 |---|---|---|
-| 1. New look and personal settings | Themes, spacing, plain wording, user menu, User profile page | Slices 1 to 3 built, slice 4 started; the rest of the wording is a working example on the fork |
+| 1. New look and personal settings | Themes, spacing, plain wording, user menu, User profile page | Slices 1 to 3 built; slice 4, the wording, done on every screen |
 | 2. Custom labels | Label store, Labels screen, user language, every screen switched to labels | Label store built; nothing changes on screen yet |
 | 3. Translation files | XLIFF export and checked import | Not started |
 

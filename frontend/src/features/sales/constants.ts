@@ -1,5 +1,5 @@
 import type { StatusPillTone } from "@/components/ui/status-pill";
-import { sentenceCase } from "@/lib/wording";
+import { codeLabel } from "@/lib/wording";
 
 /**
  * Sales-order vocabulary (feature 15). Status codes are shared with
@@ -126,5 +126,5 @@ export function lineFulfilmentLabel(status: string | null | undefined): string {
   if (!status) {
     return "Unfulfilled";
   }
-  return LINE_FULFILMENT_LABELS[status] ?? sentenceCase(status.replace(/-/g, " ").toUpperCase());
+  return LINE_FULFILMENT_LABELS[status] ?? codeLabel(status.replace(/-/g, " "));
 }

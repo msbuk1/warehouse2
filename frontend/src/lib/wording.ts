@@ -64,6 +64,16 @@ export function plainCase(text: string, startsSentence = true): string {
     : plain;
 }
 
+/**
+ * A stored value shown as a label, whichever case it is stored in: both
+ * "sales_order" and "SALES_ORDER" become "Sales order".
+ */
+export function codeLabel(code: string): string;
+export function codeLabel(code: string | null | undefined): string | null | undefined;
+export function codeLabel(code: string | null | undefined): string | null | undefined {
+  return sentenceCase(code?.toUpperCase());
+}
+
 export function sentenceCase(text: string): string;
 export function sentenceCase(text: string | null | undefined): string | null | undefined;
 export function sentenceCase(text: string | null | undefined): string | null | undefined {

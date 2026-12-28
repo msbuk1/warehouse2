@@ -1,4 +1,3 @@
-import { isCapitals } from "@/lib/wording";
 
 import type { components } from "./schema";
 
@@ -51,9 +50,7 @@ export function staleVersionConflict(error: unknown): number | null {
 export function formatApiErrorMessage(error: unknown, fallback: string): string {
   const version = staleVersionConflict(error);
   if (version !== null) {
-    const recovery = `It is now at version ${version}. Your edits are still here. Press Save again to save them over the current version, or reload the record to discard them.`;
-    // Screens not yet on the plain wording (feature 38, slice 4) pass capitals.
-    return `${fallback} ${isCapitals(fallback) ? recovery.toUpperCase() : recovery}`;
+    return `${fallback} It is now at version ${version}. Your edits are still here. Press Save again to save them over the current version, or reload the record to discard them.`;
   }
   return error instanceof ApiError ? error.message : fallback;
 }

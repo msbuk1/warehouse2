@@ -38,7 +38,7 @@ import {
   releaseAllocationAndInvalidate,
   shipmentsForOrderQueryOptions,
 } from "./queries";
-import { sentenceCase } from "@/lib/wording";
+import { codeLabel } from "@/lib/wording";
 
 export interface AllocationSectionProps {
   salesOrderId: string;
@@ -413,7 +413,7 @@ export function AllocationSection({
       render: (row) => (
         <span className="cell-sub">
           {row.line_allocation_state
-            ? sentenceCase(row.line_allocation_state.toUpperCase())
+            ? codeLabel(row.line_allocation_state)
             : "—"}
         </span>
       ),

@@ -22,7 +22,7 @@ import {
 } from "@/features/identity/queries";
 import { isReauthenticationRequired } from "@/features/identity/errors";
 import { ReauthDialog } from "@/features/identity/reauth-dialog";
-import { sentenceCase } from "@/lib/wording";
+import { codeLabel } from "@/lib/wording";
 
 const STATUS_TONE: Record<ApprovalRecord["status"], StatusPillTone> = {
   PENDING: "warning",
@@ -89,7 +89,7 @@ export function ApprovalsPage({ canDecide }: ApprovalsPageProps) {
       render: (row) => (
         <>
           <span className="sku">{row.document_id}</span>{" "}
-          <span className="cell-sub">{sentenceCase(row.document_type.toUpperCase())}</span>
+          <span className="cell-sub">{codeLabel(row.document_type)}</span>
         </>
       ),
     },
@@ -237,7 +237,7 @@ export function ApprovalsPage({ canDecide }: ApprovalsPageProps) {
               {selected?.document_id}
             </h2>
             <p className="dialog-sub">
-              {sentenceCase(selected?.document_type.toUpperCase())} ·{" "}
+              {codeLabel(selected?.document_type)} ·{" "}
               {selected ? money(selected.value) : ""} · Threshold{" "}
               {selected ? money(selected.threshold) : ""}
             </p>
