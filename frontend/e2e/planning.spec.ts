@@ -841,7 +841,7 @@ test("product form policy panel shows flags and the read-only hint without polic
   ).toBeVisible();
   await page
     .locator('section[aria-labelledby="product-warehouses"]')
-    .getByRole("button", { name: "[ EDIT ]" })
+    .getByRole("button", { name: "Edit" })
     .first()
     .click();
 

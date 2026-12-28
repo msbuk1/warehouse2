@@ -61,13 +61,13 @@ export function WarehouseListPage({ canEdit }: WarehouseListPageProps) {
       void queryClient.invalidateQueries({
         queryKey: ["master-data", "warehouse"],
       });
-      showToast("WAREHOUSE DEACTIVATED. LOCATIONS AND HISTORY REMAIN.");
+      showToast("Warehouse deactivated. Locations and history remain.");
       setPendingDeactivate(null);
       setDeactivateError(null);
     },
     onError: (error) => {
       setDeactivateError(
-        apiErrorMessage(error, "THE WAREHOUSE COULD NOT BE DEACTIVATED."),
+        apiErrorMessage(error, "The warehouse could not be deactivated."),
       );
     },
   });
@@ -75,12 +75,12 @@ export function WarehouseListPage({ canEdit }: WarehouseListPageProps) {
   const columns: DataTableColumn<WarehouseRecord>[] = [
     {
       key: "code",
-      header: "CODE",
+      header: "Code",
       render: (row) => <span className="sku">{row.code}</span>,
     },
     {
       key: "name",
-      header: "NAME",
+      header: "Name",
       render: (row) => (
         <Link
           className="row-link"
@@ -93,16 +93,16 @@ export function WarehouseListPage({ canEdit }: WarehouseListPageProps) {
     },
     {
       key: "active",
-      header: "STATUS",
+      header: "Status",
       render: (row) => (
         <StatusPill tone={row.is_active ? "default" : "muted"}>
-          {row.is_active ? "ACTIVE" : "INACTIVE"}
+          {row.is_active ? "Active" : "Inactive"}
         </StatusPill>
       ),
     },
     {
       key: "actions",
-      header: "ACTION",
+      header: "Action",
       render: (row) => (
         <span className="row-actions">
           <Link
@@ -110,7 +110,7 @@ export function WarehouseListPage({ canEdit }: WarehouseListPageProps) {
             to="/master-data/warehouses/$warehouseId"
             params={{ warehouseId: row.id }}
           >
-            {canEdit ? "[ EDIT ]" : "[ VIEW ]"}
+            {canEdit ? "Edit" : "View"}
           </Link>
           {canEdit && row.is_active ? (
             <button
@@ -121,7 +121,7 @@ export function WarehouseListPage({ canEdit }: WarehouseListPageProps) {
                 setPendingDeactivate(row);
               }}
             >
-              [ DEACTIVATE ]
+              Deactivate
             </button>
           ) : null}
         </span>
@@ -134,26 +134,26 @@ export function WarehouseListPage({ canEdit }: WarehouseListPageProps) {
   return (
     <>
       <PageHeader
-        title="WAREHOUSES"
-        subtitle="SITES · CODES · ACTIVE STATE"
-        breadcrumbs={[{ label: "MASTER DATA" }, { label: "WAREHOUSES" }]}
+        title="Warehouses"
+        subtitle="Sites · Codes · Active state"
+        breadcrumbs={[{ label: "Master data" }, { label: "Warehouses" }]}
         actions={
           canEdit ? (
             <Link className="btn btn-primary" to="/master-data/warehouses/new">
-              [ NEW WAREHOUSE ]
+              New warehouse
             </Link>
           ) : (
             <span className="cell-sub" data-testid="warehouse-list-read-only">
-              READ ONLY · warehouse:warehouse:edit REQUIRED
+              Read only · warehouse:warehouse:edit required
             </span>
           )
         }
       />
       <Panel aria-labelledby="warehouses-title">
         <PanelHead
-          title="WAREHOUSE MASTER"
+          title="Warehouse master"
           id="warehouses-title"
-          meta={query.data ? `${query.data.pagination.total} RECORDS` : "LOADING"}
+          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
         />
         <form
           className="filter-bar"
@@ -173,17 +173,17 @@ export function WarehouseListPage({ canEdit }: WarehouseListPageProps) {
           }}
         >
           <div className="filter-field filter-search">
-            <label htmlFor="warehouse-search">SEARCH</label>
+            <label htmlFor="warehouse-search">Search</label>
             <Input
               id="warehouse-search"
               type="search"
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
-              placeholder="SEARCH CODE OR NAME"
+              placeholder="Search code or name"
             />
           </div>
           <div className="filter-field">
-            <label htmlFor="warehouse-status">STATUS</label>
+            <label htmlFor="warehouse-status">Status</label>
             <Select
               id="warehouse-status"
               value={statusInput}
@@ -193,13 +193,13 @@ export function WarehouseListPage({ canEdit }: WarehouseListPageProps) {
                 )
               }
             >
-              <option value="all">ALL</option>
-              <option value="active">ACTIVE</option>
-              <option value="inactive">INACTIVE</option>
+              <option value="all">All</option>
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
             </Select>
           </div>
           <div className="filter-actions">
-            <Button type="submit">[ APPLY ]</Button>
+            <Button type="submit">Apply</Button>
             <Button
               onClick={() => {
                 setSearchInput("");
@@ -208,29 +208,28 @@ export function WarehouseListPage({ canEdit }: WarehouseListPageProps) {
                 setPage(1);
               }}
             >
-              [ RESET ]
+              Reset
             </Button>
           </div>
         </form>
         {query.isPending ? (
           <div className="empty-state">
-            <strong>LOADING WAREHOUSES</strong>
-            READING THE WAREHOUSE MASTER.
+            <strong>Loading warehouses</strong>
+            Reading the warehouse master.
           </div>
         ) : query.isError ? (
           <div className="panel-body">
             <div className="error-state" role="alert">
-              [!]{" "}
               {apiErrorMessage(
                 query.error,
-                "THE WAREHOUSE LIST COULD NOT BE LOADED.",
+                "The warehouse list could not be loaded.",
               )}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>[ RETRY ]</Button>
+              <Button onClick={() => void query.refetch()}>Retry</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  [ SIGN IN ]
+                  Sign in
                 </Link>
               ) : null}
             </div>
@@ -241,11 +240,11 @@ export function WarehouseListPage({ canEdit }: WarehouseListPageProps) {
             rows={query.data.data}
             getRowKey={(row) => row.id}
             caption="Warehouses with code, name and active status."
-            emptyTitle={filterActive ? "NO MATCHING WAREHOUSES" : "NO WAREHOUSES"}
+            emptyTitle={filterActive ? "No matching warehouses" : "No warehouses"}
             emptyMessage={
               filterActive
-                ? "NO MATCHES FOR THE CURRENT FILTERS."
-                : "NO WAREHOUSES HAVE BEEN CREATED YET."
+                ? "No matches for the current filters."
+                : "No warehouses have been created yet."
             }
           />
         )}
@@ -256,20 +255,20 @@ export function WarehouseListPage({ canEdit }: WarehouseListPageProps) {
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="WAREHOUSES"
+              unit="warehouses"
             />
           </PanelFoot>
         ) : null}
       </Panel>
       <ConfirmDialog
         open={pendingDeactivate !== null}
-        title="DEACTIVATE WAREHOUSE"
+        title="Deactivate warehouse"
         description={
           pendingDeactivate
-            ? `${pendingDeactivate.code} · ${pendingDeactivate.name}. LOCATIONS AND STOCK HISTORY REMAIN.`
+            ? `${pendingDeactivate.code} · ${pendingDeactivate.name}. Locations and stock history remain.`
             : undefined
         }
-        confirmLabel="[ DEACTIVATE ]"
+        confirmLabel="Deactivate"
         busy={deactivate.isPending}
         error={deactivateError}
         onConfirm={() => {

@@ -86,6 +86,7 @@ import {
   type ItemSupplierFormValues,
   type ProductFormValues,
 } from "@/features/master-data/schemas";
+import { sentenceCase } from "@/lib/wording";
 
 export interface ProductFormPageProps {
   productId?: string;
@@ -416,14 +417,14 @@ export function ProductFormPage({
     : product && product.category_id === selectedCategoryId
       ? `${product.category_code} · ${product.category_name}`
       : categoriesQuery.isPending
-        ? "LOADING ..."
+        ? "Loading…"
         : "";
   const typeDisplay = selectedType
     ? `${selectedType.code} · ${selectedType.name}`
     : product && product.type_id === selectedTypeId
       ? `${product.type_code} · ${product.type_name}`
       : productTypesQuery.isPending
-        ? "LOADING ..."
+        ? "Loading…"
         : "";
 
   useEffect(() => {
@@ -481,7 +482,7 @@ export function ProductFormPage({
         const currentEtag = productQuery.data?.etag;
         if (!currentEtag) {
           throw new Error(
-            "THE RECORD ETAG IS NOT AVAILABLE. RELOAD THE RECORD AND TRY AGAIN.",
+            "The record ETag is not available. Reload the record and try again.",
           );
         }
         const result = await updateProduct(
@@ -499,7 +500,7 @@ export function ProductFormPage({
         void queryClient.invalidateQueries({
           queryKey: ["master-data", "products"],
         });
-        showToast("PRODUCT CREATED. LINK WAREHOUSES BELOW.");
+        showToast("Product created. Link warehouses below.");
         void navigate({
           to: "/inventory/products/$productId",
           params: { productId: outcome.record.id },
@@ -518,7 +519,7 @@ export function ProductFormPage({
       void queryClient.invalidateQueries({
         queryKey: ["master-data", "products"],
       });
-      showToast("PRODUCT UPDATED.");
+      showToast("Product updated.");
     },
     onError: (error) => {
       if (error instanceof Error && !("status" in error)) {
@@ -528,7 +529,7 @@ export function ProductFormPage({
       if (isConflict(error)) {
         const field = conflictField(error);
         if (field === "sku") {
-          const message = apiErrorMessage(error, "THE SKU ALREADY EXISTS.");
+          const message = apiErrorMessage(error, "The SKU already exists.");
           setError("sku", { type: "server", message });
           setFormError(message);
           return;
@@ -536,13 +537,13 @@ export function ProductFormPage({
         setConflictError(
           apiErrorMessage(
             error,
-            "THE PRODUCT CHANGED SINCE THIS FORM WAS LOADED.",
+            "The product changed since this form was loaded.",
           ),
         );
         return;
       }
       setFormError(
-        apiErrorMessage(error, "THE PRODUCT COULD NOT BE SAVED."),
+        apiErrorMessage(error, "The product could not be saved."),
       );
     },
   });
@@ -550,7 +551,7 @@ export function ProductFormPage({
   const linkWarehouse = useMutation({
     mutationFn: (warehouse: WarehouseRecord) => {
       if (!productId) {
-        throw new Error("SAVE THE PRODUCT BEFORE LINKING A WAREHOUSE.");
+        throw new Error("Save the product before linking a warehouse.");
       }
       return createProductWarehouse({
         product_id: productId,
@@ -561,12 +562,12 @@ export function ProductFormPage({
       void queryClient.invalidateQueries({
         queryKey: ["master-data", "product-warehouses"],
       });
-      showToast("PRODUCT LINKED TO WAREHOUSE.");
+      showToast("Product linked to warehouse.");
       setWarehousePickerOpen(false);
     },
     onError: (error) => {
       setFormError(
-        apiErrorMessage(error, "THE WAREHOUSE LINK COULD NOT BE SAVED."),
+        apiErrorMessage(error, "The warehouse link could not be saved."),
       );
     },
   });
@@ -574,7 +575,7 @@ export function ProductFormPage({
   const addBarcode = useMutation({
     mutationFn: (values: BarcodeFormValues) => {
       if (!productId) {
-        throw new Error("SAVE THE PRODUCT BEFORE ADDING A BARCODE.");
+        throw new Error("Save the product before adding a barcode.");
       }
       return createProductBarcode(productId, {
         barcode: values.barcode.trim(),
@@ -586,20 +587,20 @@ export function ProductFormPage({
       void queryClient.invalidateQueries({
         queryKey: ["master-data", "product-barcodes"],
       });
-      showToast("BARCODE ADDED.");
+      showToast("Barcode added.");
       resetBarcode({ barcode: "", uomId: "", isPrimary: false });
       setBarcodeUomId("");
       setBarcodeError(null);
     },
     onError: (error) => {
-      setBarcodeError(apiErrorMessage(error, "THE BARCODE COULD NOT BE ADDED."));
+      setBarcodeError(apiErrorMessage(error, "The barcode could not be added."));
     },
   });
 
   const removeBarcode = useMutation({
     mutationFn: (barcode: ProductBarcodeRecord) => {
       if (!productId) {
-        throw new Error("NO PRODUCT SELECTED.");
+        throw new Error("No product selected.");
       }
       return deleteProductBarcode(productId, barcode.id);
     },
@@ -607,12 +608,12 @@ export function ProductFormPage({
       void queryClient.invalidateQueries({
         queryKey: ["master-data", "product-barcodes"],
       });
-      showToast("BARCODE REMOVED.");
+      showToast("Barcode removed.");
       setBarcodeError(null);
     },
     onError: (error) => {
       setBarcodeError(
-        apiErrorMessage(error, "THE BARCODE COULD NOT BE REMOVED."),
+        apiErrorMessage(error, "The barcode could not be removed."),
       );
     },
   });
@@ -620,7 +621,7 @@ export function ProductFormPage({
   const saveItemSupplier = useMutation({
     mutationFn: (values: ItemSupplierFormValues) => {
       if (!productId) {
-        throw new Error("SAVE THE PRODUCT BEFORE LINKING A SUPPLIER.");
+        throw new Error("Save the product before linking a supplier.");
       }
       const fields = {
         lead_time_days: values.leadTimeDays.trim()
@@ -656,7 +657,7 @@ export function ProductFormPage({
         queryKey: ["master-data", "products"],
       });
       showToast(
-        editingItemSupplierId ? "SUPPLIER LINK UPDATED." : "SUPPLIER LINKED.",
+        editingItemSupplierId ? "Supplier link updated." : "Supplier linked.",
       );
       setEditingItemSupplierId(null);
       setEditingItemSupplierVersion(undefined);
@@ -672,7 +673,7 @@ export function ProductFormPage({
     },
     onError: (error) => {
       setItemSupplierError(
-        apiErrorMessage(error, "THE SUPPLIER LINK COULD NOT BE SAVED."),
+        apiErrorMessage(error, "The supplier link could not be saved."),
       );
     },
   });
@@ -680,7 +681,7 @@ export function ProductFormPage({
   const deactivateItemSupplierRow = useMutation({
     mutationFn: (row: ItemSupplierRecord) => {
       if (!productId) {
-        throw new Error("NO PRODUCT SELECTED.");
+        throw new Error("No product selected.");
       }
       return deactivateItemSupplier(productId, row.id);
     },
@@ -691,12 +692,12 @@ export function ProductFormPage({
       void queryClient.invalidateQueries({
         queryKey: ["master-data", "product"],
       });
-      showToast("SUPPLIER LINK DEACTIVATED.");
+      showToast("Supplier link deactivated.");
       setItemSupplierError(null);
     },
     onError: (error) => {
       setItemSupplierError(
-        apiErrorMessage(error, "THE SUPPLIER LINK COULD NOT BE DEACTIVATED."),
+        apiErrorMessage(error, "The supplier link could not be deactivated."),
       );
     },
   });
@@ -704,7 +705,7 @@ export function ProductFormPage({
   const saveProductWarehouseSettings = useMutation({
     mutationFn: () => {
       if (!pwEditLink) {
-        throw new Error("NO WAREHOUSE LINK SELECTED.");
+        throw new Error("No warehouse link selected.");
       }
       return updateProductWarehouse(
         pwEditLink.id,
@@ -719,13 +720,13 @@ export function ProductFormPage({
       void queryClient.invalidateQueries({
         queryKey: ["master-data", "product-warehouses"],
       });
-      showToast("WAREHOUSE LINK UPDATED.");
+      showToast("Warehouse link updated.");
       setPwEditLink(null);
       setPwError(null);
     },
     onError: (error) => {
       setPwError(
-        apiErrorMessage(error, "THE WAREHOUSE LINK COULD NOT BE UPDATED."),
+        apiErrorMessage(error, "The warehouse link could not be updated."),
       );
     },
   });
@@ -733,7 +734,7 @@ export function ProductFormPage({
   const savePlanningPolicy = useMutation({
     mutationFn: () => {
       if (!pwEditLink || !pwPolicy) {
-        throw new Error("NO PLANNING POLICY SELECTED.");
+        throw new Error("No planning policy selected.");
       }
       const reorderPoint = policyDraft.reorderPoint.trim();
       const safetyStock = policyDraft.safetyStock.trim();
@@ -760,7 +761,7 @@ export function ProductFormPage({
       void queryClient.invalidateQueries({
         queryKey: ["master-data", "product-warehouses"],
       });
-      showToast("PLANNING POLICY UPDATED.");
+      showToast("Planning policy updated.");
       setPwPolicyError(null);
     },
     onError: (error) => {
@@ -768,13 +769,13 @@ export function ProductFormPage({
         setPwPolicyError(
           apiErrorMessage(
             error,
-            "THE PLANNING POLICY CHANGED SINCE THIS PANEL WAS LOADED.",
+            "The planning policy changed since this panel was loaded.",
           ),
         );
         return;
       }
       setPwPolicyError(
-        apiErrorMessage(error, "THE PLANNING POLICY COULD NOT BE SAVED."),
+        apiErrorMessage(error, "The planning policy could not be saved."),
       );
     },
   });
@@ -782,33 +783,33 @@ export function ProductFormPage({
   const handleSavePlanningPolicy = () => {
     setPwPolicyError(null);
     if (!canEditPlanningPolicy) {
-      setPwPolicyError("planning:policy:edit IS REQUIRED TO CHANGE PLANNING VALUES.");
+      setPwPolicyError("planning:policy:edit is required to change planning values.");
       return;
     }
     const checks: Array<[string, string]> = [
-      ["REORDER POINT", policyDraft.reorderPoint],
-      ["SAFETY STOCK", policyDraft.safetyStock],
+      ["Reorder point", policyDraft.reorderPoint],
+      ["Safety stock", policyDraft.safetyStock],
       ["MOQ", policyDraft.moq],
-      ["ORDER MULTIPLE", policyDraft.orderMultiple],
+      ["Order multiple", policyDraft.orderMultiple],
     ];
     for (const [label, value] of checks) {
-      const isNullable = label === "REORDER POINT" || label === "ORDER MULTIPLE";
+      const isNullable = label === "Reorder point" || label === "Order multiple";
       const trimmed = value.trim();
       if (trimmed === "") {
         if (!isNullable) {
-          setPwPolicyError(`${label} IS REQUIRED.`);
+          setPwPolicyError(`${label} is required.`);
           return;
         }
         continue;
       }
       if (!isValidUnsignedDecimal(trimmed, 4)) {
-        setPwPolicyError(`${label} MUST BE A NUMBER WITH AT MOST 4 DECIMALS.`);
+        setPwPolicyError(`${label} must be a number with at most 4 decimals.`);
         return;
       }
     }
     const leadTime = policyDraft.leadTimeDays.trim();
     if (leadTime !== "" && !/^\d+$/.test(leadTime)) {
-      setPwPolicyError("LEAD TIME (DAYS) MUST BE A WHOLE NUMBER OR BLANK.");
+      setPwPolicyError("Lead time, days, must be a whole number or blank.");
       return;
     }
     savePlanningPolicy.mutate();
@@ -817,7 +818,7 @@ export function ProductFormPage({
   const deactivate = useMutation({
     mutationFn: () => {
       if (!productId) {
-        throw new Error("NO PRODUCT SELECTED.");
+        throw new Error("No product selected.");
       }
       return deactivateProduct(productId);
     },
@@ -828,13 +829,13 @@ export function ProductFormPage({
       void queryClient.invalidateQueries({
         queryKey: ["master-data", "product"],
       });
-      showToast("PRODUCT DEACTIVATED. HISTORY AND STOCK REMAIN.");
+      showToast("Product deactivated. History and stock remain.");
       setDeactivateOpen(false);
       void navigate({ to: "/inventory/products" });
     },
     onError: (error) => {
       setDeactivateError(
-        apiErrorMessage(error, "THE PRODUCT COULD NOT BE DEACTIVATED."),
+        apiErrorMessage(error, "The product could not be deactivated."),
       );
     },
   });
@@ -846,7 +847,7 @@ export function ProductFormPage({
       return;
     }
     if (!canViewUoms) {
-      setFormError("THE UNIT CATALOGUE REQUIRES catalog:uom:view.");
+      setFormError("The unit catalogue requires catalog:uom:view.");
       return;
     }
     save.mutate(values);
@@ -861,15 +862,15 @@ export function ProductFormPage({
     }
   };
 
-  const title = editing ? (product?.sku ?? "EDIT PRODUCT") : "NEW PRODUCT";
+  const title = editing ? (product?.sku ?? "Edit product") : "New product";
   const subtitle = editing
-    ? `${product?.description ?? "PRODUCT MASTER"} · LAST UPDATED ${formatStamp(product?.updated_at)}`
-    : "CREATE A PRODUCT MASTER RECORD";
+    ? `${product?.description ?? "Product master"} · Last updated ${formatStamp(product?.updated_at)}`
+    : "Create a product master record";
 
   const linkColumns: DataTableColumn<ProductWarehouseRecord>[] = [
     {
       key: "warehouse",
-      header: "WAREHOUSE",
+      header: "Warehouse",
       render: (link) => {
         const warehouse = warehouseNames.get(link.warehouse_id);
         return warehouse ? (
@@ -883,17 +884,17 @@ export function ProductFormPage({
     },
     {
       key: "allowNegative",
-      header: "NEGATIVE STOCK",
+      header: "Negative stock",
       render: (link) =>
         link.allow_negative_stock ? (
-          <StatusPill tone="warning">ALLOWED</StatusPill>
+          <StatusPill tone="warning">Allowed</StatusPill>
         ) : (
-          <StatusPill tone="muted">BLOCKED</StatusPill>
+          <StatusPill tone="muted">Blocked</StatusPill>
         ),
     },
     {
       key: "defaultLocation",
-      header: "DEFAULT LOCATION",
+      header: "Default location",
       render: (link) => {
         if (!link.default_location_id || !link.default_location_code) {
           return "—";
@@ -905,17 +906,17 @@ export function ProductFormPage({
     },
     {
       key: "created",
-      header: "LINKED",
+      header: "Linked",
       render: (link) => formatStamp(link.created_at),
     },
     {
       key: "createdBy",
-      header: "BY",
+      header: "By",
       render: (link) => link.created_by,
     },
     {
       key: "actions",
-      header: "ACTION",
+      header: "Action",
       render: (link) =>
         canEdit ? (
           <button
@@ -931,7 +932,7 @@ export function ProductFormPage({
               setPwPolicyError(null);
             }}
           >
-            [ EDIT ]
+            Edit
           </button>
         ) : null,
     },
@@ -940,7 +941,7 @@ export function ProductFormPage({
   const barcodeColumns: DataTableColumn<ProductBarcodeRecord>[] = [
     {
       key: "barcode",
-      header: "BARCODE",
+      header: "Barcode",
       render: (row) => <span className="sku">{row.barcode}</span>,
     },
     {
@@ -958,17 +959,17 @@ export function ProductFormPage({
     },
     {
       key: "primary",
-      header: "PRIMARY",
+      header: "Primary",
       render: (row) =>
         row.is_primary ? (
-          <StatusPill tone="default">PRIMARY</StatusPill>
+          <StatusPill tone="default">Primary</StatusPill>
         ) : (
           "—"
         ),
     },
     {
       key: "actions",
-      header: "ACTION",
+      header: "Action",
       render: (row) =>
         canEdit ? (
           <button
@@ -977,7 +978,7 @@ export function ProductFormPage({
             disabled={removeBarcode.isPending}
             onClick={() => removeBarcode.mutate(row)}
           >
-            [ REMOVE ]
+            Remove
           </button>
         ) : null,
     },
@@ -986,7 +987,7 @@ export function ProductFormPage({
   const itemSupplierColumns: DataTableColumn<ItemSupplierRecord>[] = [
     {
       key: "supplier",
-      header: "SUPPLIER",
+      header: "Supplier",
       render: (row) => {
         const supplier = supplierById.get(row.supplier_id);
         if (supplier) {
@@ -1006,13 +1007,13 @@ export function ProductFormPage({
     },
     {
       key: "leadTime",
-      header: "LEAD (DAYS)",
+      header: "Lead, days",
       numeric: true,
       render: (row) => (row.lead_time_days === null ? "—" : `${row.lead_time_days}`),
     },
     {
       key: "unitCost",
-      header: "UNIT COST",
+      header: "Unit cost",
       numeric: true,
       render: (row) => row.unit_cost ?? "—",
     },
@@ -1024,29 +1025,29 @@ export function ProductFormPage({
     },
     {
       key: "multiple",
-      header: "ORDER MULTIPLE",
+      header: "Order multiple",
       numeric: true,
       render: (row) =>
         row.order_multiple === null ? "—" : `${row.order_multiple}`,
     },
     {
       key: "default",
-      header: "DEFAULT",
+      header: "Default",
       render: (row) =>
-        row.is_default ? <StatusPill tone="default">DEFAULT</StatusPill> : "—",
+        row.is_default ? <StatusPill tone="default">Default</StatusPill> : "—",
     },
     {
       key: "status",
-      header: "STATUS",
+      header: "Status",
       render: (row) => (
         <StatusPill tone={row.is_active ? "default" : "muted"}>
-          {row.is_active ? "ACTIVE" : "INACTIVE"}
+          {row.is_active ? "Active" : "Inactive"}
         </StatusPill>
       ),
     },
     {
       key: "actions",
-      header: "ACTION",
+      header: "Action",
       render: (row) => (
         <span className="row-actions">
           {canEdit ? (
@@ -1069,7 +1070,7 @@ export function ProductFormPage({
                 setItemSupplierError(null);
               }}
             >
-              [ EDIT ]
+              Edit
             </button>
           ) : null}
           {canEdit && row.is_active ? (
@@ -1079,7 +1080,7 @@ export function ProductFormPage({
               disabled={deactivateItemSupplierRow.isPending}
               onClick={() => deactivateItemSupplierRow.mutate(row)}
             >
-              [ DEACTIVATE ]
+              Deactivate
             </button>
           ) : null}
         </span>
@@ -1090,93 +1091,93 @@ export function ProductFormPage({
   const uomPickerColumns = [
     {
       key: "code",
-      header: "CODE",
+      header: "Code",
       render: (uom: UomRecord) => <span className="sku">{uom.code}</span>,
     },
     {
       key: "description",
-      header: "DESCRIPTION",
+      header: "Description",
       render: (uom: UomRecord) => uom.description,
     },
     {
       key: "precision",
-      header: "PRECISION",
+      header: "Precision",
       numeric: true,
-      render: (uom: UomRecord) => `${uom.precision} DP`,
+      render: (uom: UomRecord) => `${uom.precision} dp`,
     },
     {
       key: "status",
-      header: "STATUS",
+      header: "Status",
       render: (uom: UomRecord) =>
-        uom.is_active ? "ACTIVE" : "INACTIVE",
+        uom.is_active ? "Active" : "Inactive",
     },
   ];
 
   const categoryPickerColumns: EntityPickerColumn<ProductCategoryRecord>[] = [
     {
       key: "code",
-      header: "CODE",
+      header: "Code",
       render: (category) => <span className="sku">{category.code}</span>,
     },
     {
       key: "name",
-      header: "CATEGORY",
+      header: "Category",
       render: (category) => category.name,
     },
     {
       key: "description",
-      header: "DESCRIPTION",
+      header: "Description",
       render: (category) => category.description ?? "—",
     },
     {
       key: "status",
-      header: "STATUS",
-      render: (category) => (category.is_active ? "ACTIVE" : "INACTIVE"),
+      header: "Status",
+      render: (category) => (category.is_active ? "Active" : "Inactive"),
     },
   ];
 
   const typePickerColumns: EntityPickerColumn<ProductTypeRecord>[] = [
     {
       key: "code",
-      header: "CODE",
+      header: "Code",
       render: (productType) => <span className="sku">{productType.code}</span>,
     },
     {
       key: "name",
-      header: "TYPE",
+      header: "Type",
       render: (productType) => productType.name,
     },
     {
       key: "refrigeration",
-      header: "REFRIGERATION",
+      header: "Refrigeration",
       render: (productType) =>
-        productType.requires_refrigeration ? "[ YES ]" : "[ NO ]",
+        productType.requires_refrigeration ? "Yes" : "No",
     },
     {
       key: "status",
-      header: "STATUS",
-      render: (productType) => (productType.is_active ? "ACTIVE" : "INACTIVE"),
+      header: "Status",
+      render: (productType) => (productType.is_active ? "Active" : "Inactive"),
     },
   ];
 
   const warehousePickerColumns = [
     {
       key: "code",
-      header: "CODE",
+      header: "Code",
       render: (warehouse: WarehouseRecord) => (
         <span className="sku">{warehouse.code}</span>
       ),
     },
     {
       key: "name",
-      header: "WAREHOUSE",
+      header: "Warehouse",
       render: (warehouse: WarehouseRecord) => warehouse.name,
     },
     {
       key: "status",
-      header: "STATUS",
+      header: "Status",
       render: (warehouse: WarehouseRecord) =>
-        warehouse.is_active ? "ACTIVE" : "INACTIVE",
+        warehouse.is_active ? "Active" : "Inactive",
     },
   ];
 
@@ -1184,17 +1185,17 @@ export function ProductFormPage({
     return (
       <>
         <PageHeader
-          title="EDIT PRODUCT"
-          subtitle="LOADING PRODUCT MASTER RECORD"
+          title="Edit product"
+          subtitle="Loading product master record"
           breadcrumbs={[
-            { label: "INVENTORY" },
-            { label: "PRODUCTS", to: "/inventory/products" },
-            { label: "EDIT" },
+            { label: "Inventory" },
+            { label: "Products", to: "/inventory/products" },
+            { label: "Edit" },
           ]}
         />
         <div className="empty-state">
-          <strong>LOADING PRODUCT</strong>
-          READING THE PRODUCT MASTER.
+          <strong>Loading product</strong>
+          Reading the product master.
         </div>
       </>
     );
@@ -1204,30 +1205,29 @@ export function ProductFormPage({
     return (
       <>
         <PageHeader
-          title="EDIT PRODUCT"
-          subtitle="THE PRODUCT COULD NOT BE LOADED"
+          title="Edit product"
+          subtitle="The product could not be loaded"
           breadcrumbs={[
-            { label: "INVENTORY" },
-            { label: "PRODUCTS", to: "/inventory/products" },
-            { label: "EDIT" },
+            { label: "Inventory" },
+            { label: "Products", to: "/inventory/products" },
+            { label: "Edit" },
           ]}
         />
         <Panel aria-labelledby="product-load-error">
-          <PanelHead title="PRODUCT" id="product-load-error" meta="[!]" />
+          <PanelHead title="Product" id="product-load-error" />
           <PanelBody>
             <div className="error-state" role="alert">
-              [!]{" "}
               {apiErrorMessage(
                 productQuery.error,
-                "THE PRODUCT COULD NOT BE LOADED.",
+                "The product could not be loaded.",
               )}
             </div>
             <div className="form-actions">
               <Button onClick={() => void productQuery.refetch()}>
-                [ RETRY ]
+                Retry
               </Button>
               <Link className="btn" to="/inventory/products">
-                [ BACK TO PRODUCTS ]
+                Back to products
               </Link>
             </div>
           </PanelBody>
@@ -1242,15 +1242,15 @@ export function ProductFormPage({
         title={title}
         subtitle={subtitle}
         breadcrumbs={[
-          { label: "INVENTORY" },
-          { label: "PRODUCTS", to: "/inventory/products" },
+          { label: "Inventory" },
+          { label: "Products", to: "/inventory/products" },
           { label: title },
         ]}
         unsaved={isDirty}
         actions={
           <>
             <Link className="btn" to="/inventory/products">
-              [ CANCEL ]
+              Cancel
             </Link>
             {canEdit ? (
               <Button
@@ -1259,11 +1259,11 @@ export function ProductFormPage({
                 form="product-form"
                 disabled={save.isPending}
               >
-                {save.isPending ? "[ SAVING ... ]" : "[ SAVE ]"}
+                {save.isPending ? "Saving…" : "Save"}
               </Button>
             ) : (
               <span className="cell-sub" data-testid="product-read-only">
-                READ ONLY · catalog:product:edit REQUIRED
+                Read only · catalog:product:edit required
               </span>
             )}
           </>
@@ -1274,7 +1274,7 @@ export function ProductFormPage({
           <div>
             {formError ? (
               <div className="error-state" role="alert">
-                [!] {formError}
+                {formError}
               </div>
             ) : null}
             {conflictError ? (
@@ -1283,10 +1283,10 @@ export function ProductFormPage({
                 role="alert"
                 data-testid="product-conflict"
               >
-                [!] {conflictError}
+                {conflictError}
                 <div className="form-actions">
                   <Button onClick={() => void reloadRecord()}>
-                    [ RELOAD RECORD ]
+                    Reload record
                   </Button>
                 </div>
               </div>
@@ -1295,15 +1295,15 @@ export function ProductFormPage({
             <section className="form-section" aria-labelledby="product-identity">
               <div className="form-section-head">
                 <span className="ordinal">01</span>
-                <h2 id="product-identity">IDENTITY</h2>
-                <span className="panel-meta">MASTER KEYS</span>
+                <h2 id="product-identity">Identity</h2>
+                <span className="panel-meta">Master keys</span>
               </div>
               <div className="form-grid">
                 <Field
                   label="SKU"
                   htmlFor="product-sku"
                   required
-                  hint="IMMUTABLE AFTER FIRST USE"
+                  hint="Immutable after first use"
                   error={errors.sku?.message}
                 >
                   <Input
@@ -1314,7 +1314,7 @@ export function ProductFormPage({
                   />
                 </Field>
                 <Field
-                  label="DESCRIPTION"
+                  label="Description"
                   htmlFor="product-description"
                   required
                   error={errors.description?.message}
@@ -1328,16 +1328,16 @@ export function ProductFormPage({
                 </Field>
                 <LookupField
                   id="product-category"
-                  label="CATEGORY"
+                  label="Category"
                   required
                   value={categoryDisplay}
-                  placeholder="OPEN THE RECORD PICKER"
+                  placeholder="Open the record picker"
                   disabled={!canEdit}
-                  hint="REQUIRED · USED BY DISCOUNT RESOLUTION · CODES ARE IMMUTABLE ONCE A PRODUCT USES THEM."
+                  hint="Required · Used by discount resolution · Codes are immutable once a product uses them."
                   error={
                     errors.categoryId?.message ??
                     (categoriesQuery.isError
-                      ? "THE CATEGORY CATALOGUE COULD NOT BE LOADED."
+                      ? "The category catalogue could not be loaded."
                       : undefined)
                   }
                   onBrowse={() => setCategoryPickerOpen(true)}
@@ -1346,16 +1346,16 @@ export function ProductFormPage({
                 />
                 <LookupField
                   id="product-type"
-                  label="TYPE"
+                  label="Type"
                   required
                   value={typeDisplay}
-                  placeholder="OPEN THE RECORD PICKER"
+                  placeholder="Open the record picker"
                   disabled={!canEdit}
-                  hint="REQUIRED · USED BY DISCOUNT RESOLUTION · REFRIGERATION COMES FROM THE TYPE."
+                  hint="Required · Used by discount resolution · Refrigeration comes from the type."
                   error={
                     errors.typeId?.message ??
                     (productTypesQuery.isError
-                      ? "THE PRODUCT TYPE CATALOGUE COULD NOT BE LOADED."
+                      ? "The product type catalogue could not be loaded."
                       : undefined)
                   }
                   onBrowse={() => setTypePickerOpen(true)}
@@ -1363,9 +1363,9 @@ export function ProductFormPage({
                   testId="product-type-display"
                 />
                 <Field
-                  label="ACTIVE"
+                  label="Active"
                   htmlFor="product-active"
-                  hint="INACTIVE PRODUCTS BLOCK NEW LINES"
+                  hint="Inactive products block new lines"
                 >
                   <label className="check-control" htmlFor="product-active">
                     <input
@@ -1374,7 +1374,7 @@ export function ProductFormPage({
                       disabled={!canEdit}
                       {...register("isActive")}
                     />
-                    <span>{isActive ? "ON" : "OFF"}</span>
+                    <span>{isActive ? "On" : "Off"}</span>
                   </label>
                 </Field>
               </div>
@@ -1383,13 +1383,13 @@ export function ProductFormPage({
             <section className="form-section" aria-labelledby="product-units">
               <div className="form-section-head">
                 <span className="ordinal">02</span>
-                <h2 id="product-units">UNITS &amp; VALUATION</h2>
-                <span className="panel-meta">DECIMAL QUANTITIES</span>
+                <h2 id="product-units">Units &amp; valuation</h2>
+                <span className="panel-meta">Decimal quantities</span>
               </div>
               <div className="form-grid">
                 <LookupField
                   id="product-uom"
-                  label="BASE UNIT OF MEASURE"
+                  label="Base unit of measure"
                   required
                   value={
                     selectedUom
@@ -1398,40 +1398,40 @@ export function ProductFormPage({
                         ? "LOADING ..."
                         : ""
                   }
-                  placeholder="OPEN THE RECORD PICKER"
+                  placeholder="Open the record picker"
                   disabled={!canEdit || !canViewUoms}
                   hint={
                     selectedUom
-                      ? `PRECISION ${selectedUom.precision} DECIMAL PLACES`
-                      : "FOREIGN KEYS ARE PICKED, NEVER TYPED."
+                      ? `Precision ${selectedUom.precision} decimal places`
+                      : "Foreign keys are picked, never typed."
                   }
                   error={
                     errors.uomId?.message ??
                     (canViewUoms
                       ? undefined
-                      : "THE UNIT CATALOGUE REQUIRES catalog:uom:view.")
+                      : "The unit catalogue requires catalog:uom:view.")
                   }
                   onBrowse={() => setUomPickerOpen(true)}
                   browseLabel="Browse units of measure"
                   testId="product-uom-display"
                 />
                 <Field
-                  label="QUANTITY PRECISION"
+                  label="Quantity precision"
                   htmlFor="product-precision"
-                  hint="READ FROM THE BASE UOM"
+                  hint="Read from the base UOM"
                 >
                   <Input
                     id="product-precision"
                     readOnly
                     disabled
                     value={
-                      selectedUom ? `${selectedUom.precision} DP` : "—"
+                      selectedUom ? `${selectedUom.precision} dp` : "—"
                     }
                   />
                 </Field>
                 <LookupField
                   id="product-sales-uom"
-                  label="SALES UNIT OF MEASURE"
+                  label="Sales unit of measure"
                   value={
                     selectedSalesUom
                       ? `${selectedSalesUom.code} · ${selectedSalesUom.description}`
@@ -1442,9 +1442,9 @@ export function ProductFormPage({
                           ? "LOADING ..."
                           : ""
                   }
-                  placeholder="NO SALES UOM"
+                  placeholder="No sales UOM"
                   disabled={!canEdit || !canViewUoms}
-                  hint="OPTIONAL · REQUIRES A CONVERSION TOGETHER"
+                  hint="Optional · Requires a conversion together"
                   error={errors.salesUomId?.message}
                   onBrowse={() => setSalesUomPickerOpen(true)}
                   onClear={
@@ -1457,9 +1457,9 @@ export function ProductFormPage({
                   testId="product-sales-uom-display"
                 />
                 <Field
-                  label="SALES UOM CONVERSION"
+                  label="Sales UOM conversion"
                   htmlFor="product-sales-uom-conversion"
-                  hint="BASE UNITS PER 1 SALES UOM · REQUIRED TOGETHER WITH THE SALES UOM · GREATER THAN ZERO"
+                  hint="Base units per 1 sales UOM · Required together with the sales UOM · Greater than zero"
                   error={errors.salesUomConversion?.message}
                 >
                   <Input
@@ -1472,14 +1472,14 @@ export function ProductFormPage({
                 </Field>
                 <VatCodePicker
                   id="product-vat-code"
-                  label="VAT CODE"
+                  label="VAT code"
                   value={selectedVatCodeId}
                   onChange={(id) =>
                     setValue("vatCodeId", id, { shouldValidate: true })
                   }
                   canViewVatCodes={canViewVatCodes}
                   disabled={!canEdit}
-                  placeholder="NO VAT CODE"
+                  placeholder="No VAT code"
                   fallbackLabel={
                     selectedVatCodeId && product?.vat_code_id === selectedVatCodeId
                       ? selectedVatCodeId
@@ -1490,7 +1490,7 @@ export function ProductFormPage({
                   testId="product-vat-code-display"
                 />
                 <Field
-                  label="RETAIL PRICE (GBP)"
+                  label="Retail price, GBP"
                   htmlFor="product-retail"
                   required
                   error={errors.retailPrice?.message}
@@ -1503,9 +1503,9 @@ export function ProductFormPage({
                   />
                 </Field>
                 <Field
-                  label="WEIGHTED AVERAGE COST"
+                  label="Weighted average cost"
                   htmlFor="product-wac"
-                  hint="CALCULATED AT GOODS RECEIPT"
+                  hint="Calculated at goods receipt"
                 >
                   <Input
                     id="product-wac"
@@ -1515,10 +1515,10 @@ export function ProductFormPage({
                   />
                 </Field>
                 <Field
-                  label="LEAD TIME (DAYS)"
+                  label="Lead time, days"
                   htmlFor="product-lead"
                   required
-                  hint="GREATER THAN ZERO"
+                  hint="Greater than zero"
                   error={errors.leadTimeDays?.message}
                 >
                   <Input
@@ -1531,10 +1531,10 @@ export function ProductFormPage({
                   />
                 </Field>
                 <Field
-                  label="NET WEIGHT (KG)"
+                  label="Net weight, kg"
                   htmlFor="product-net-weight"
                   required
-                  hint="PER STOCKING UOM · UP TO 3 DECIMAL PLACES"
+                  hint="Per stocking UOM · Up to 3 decimal places"
                   error={errors.netWeightKg?.message}
                 >
                   <Input
@@ -1548,10 +1548,10 @@ export function ProductFormPage({
                   />
                 </Field>
                 <Field
-                  label="GROSS WEIGHT (KG)"
+                  label="Gross weight, kg"
                   htmlFor="product-gross-weight"
                   required
-                  hint="PER STOCKING UOM · GREATER THAN OR EQUAL TO NET"
+                  hint="Per stocking UOM · Greater than or equal to net"
                   error={errors.grossWeightKg?.message}
                 >
                   <Input
@@ -1565,10 +1565,10 @@ export function ProductFormPage({
                   />
                 </Field>
                 <Field
-                  label="UNIT VOLUME (M³)"
+                  label="Unit volume, m³"
                   htmlFor="product-volume"
                   required
-                  hint="PER STOCKING UOM · UP TO 3 DECIMAL PLACES"
+                  hint="Per stocking UOM · Up to 3 decimal places"
                   error={errors.unitVolumeM3?.message}
                 >
                   <Input
@@ -1587,14 +1587,14 @@ export function ProductFormPage({
             <section className="form-section" aria-labelledby="product-tracking">
               <div className="form-section-head">
                 <span className="ordinal">03</span>
-                <h2 id="product-tracking">TRACKING</h2>
-                <span className="panel-meta">STOCK IDENTITY</span>
+                <h2 id="product-tracking">Tracking</h2>
+                <span className="panel-meta">Stock identity</span>
               </div>
               <div className="form-grid">
                 <Field
-                  label="LOT TRACKING"
+                  label="Lot tracking"
                   htmlFor="product-lot"
-                  hint="LOT MASTER REQUIRED FOR RECEIPTS"
+                  hint="Lot master required for receipts"
                   error={errors.lotTracked?.message}
                 >
                   <label className="check-control" htmlFor="product-lot">
@@ -1604,14 +1604,14 @@ export function ProductFormPage({
                       disabled={!canEdit}
                       {...register("lotTracked")}
                     />
-                    <span>{lotTracked ? "TRACK LOT" : "NOT LOT TRACKED"}</span>
+                    <span>{lotTracked ? "Track lot" : "Not lot tracked"}</span>
                   </label>
                 </Field>
                 <Field
-                  label="LOT POLICY"
+                  label="Lot policy"
                   htmlFor="product-lot-policy"
                   required={lotTracked}
-                  hint="ONLY ALLOWED ON A LOT-TRACKED PRODUCT"
+                  hint="Only allowed on a lot-tracked product"
                   error={errors.lotPolicy?.message}
                 >
                   <Select
@@ -1619,7 +1619,7 @@ export function ProductFormPage({
                     disabled={!canEdit || !lotTracked}
                     {...register("lotPolicy")}
                   >
-                    <option value="">NONE</option>
+                    <option value="">None</option>
                     {lotPolicies.map((policy) => (
                       <option key={policy.value} value={policy.value}>
                         {policy.label}
@@ -1628,9 +1628,9 @@ export function ProductFormPage({
                   </Select>
                 </Field>
                 <Field
-                  label="SERIAL TRACKING"
+                  label="Serial tracking"
                   htmlFor="product-serial"
-                  hint="ONE SERIAL PER UNIT · NOT WITH LOT TRACKING"
+                  hint="One serial per unit · Not with lot tracking"
                   error={errors.serialTracked?.message}
                 >
                   <label className="check-control" htmlFor="product-serial">
@@ -1641,14 +1641,14 @@ export function ProductFormPage({
                       {...register("serialTracked")}
                     />
                     <span>
-                      {serialTracked ? "TRACK SERIALS" : "NOT SERIAL TRACKED"}
+                      {serialTracked ? "Track serials" : "Not serial tracked"}
                     </span>
                   </label>
                 </Field>
                 <Field
-                  label="EXPIRY TRACKING"
+                  label="Expiry tracking"
                   htmlFor="product-expiry"
-                  hint="REQUIRES LOT TRACKING · FEFO PICKS BY EXPIRY"
+                  hint="Requires lot tracking · FEFO picks by expiry"
                   error={errors.expiryTracked?.message}
                 >
                   <label className="check-control" htmlFor="product-expiry">
@@ -1659,7 +1659,7 @@ export function ProductFormPage({
                       {...register("expiryTracked")}
                     />
                     <span>
-                      {expiryTracked ? "TRACK EXPIRY" : "NOT EXPIRY TRACKED"}
+                      {expiryTracked ? "Track expiry" : "Not expiry tracked"}
                     </span>
                   </label>
                 </Field>
@@ -1669,38 +1669,37 @@ export function ProductFormPage({
             <section className="form-section" aria-labelledby="product-warehouses">
               <div className="form-section-head">
                 <span className="ordinal">04</span>
-                <h2 id="product-warehouses">WAREHOUSES</h2>
-                <span className="panel-meta">PLANNING KEYS</span>
+                <h2 id="product-warehouses">Warehouses</h2>
+                <span className="panel-meta">Planning keys</span>
               </div>
               {!editing ? (
                 <div className="panel-body">
                   <div className="empty-state">
-                    <strong>SAVE THE PRODUCT FIRST</strong>
-                    WAREHOUSE LINKS BECOME AVAILABLE ONCE THE PRODUCT EXISTS.
+                    <strong>Save the product first</strong>
+                    Warehouse links become available once the product exists.
                   </div>
                 </div>
               ) : !canViewWarehouses ? (
                 <div className="panel-body">
                   <div className="empty-state" data-testid="warehouse-link-scope">
-                    THE WAREHOUSE CATALOGUE REQUIRES warehouse:warehouse:view.
+                    The warehouse catalogue requires warehouse:warehouse:view.
                   </div>
                 </div>
               ) : linksQuery.isPending ? (
                 <div className="panel-body">
-                  <div className="empty-state">LOADING WAREHOUSE LINKS ...</div>
+                  <div className="empty-state">Loading warehouse links…</div>
                 </div>
               ) : linksQuery.isError ? (
                 <div className="panel-body">
                   <div className="error-state" role="alert">
-                    [!]{" "}
                     {apiErrorMessage(
                       linksQuery.error,
-                      "THE WAREHOUSE LINKS COULD NOT BE LOADED.",
+                      "The warehouse links could not be loaded.",
                     )}
                   </div>
                   <div className="form-actions">
                     <Button onClick={() => void linksQuery.refetch()}>
-                      [ RETRY ]
+                      Retry
                     </Button>
                   </div>
                 </div>
@@ -1711,11 +1710,11 @@ export function ProductFormPage({
                     rows={linkedWarehouses}
                     getRowKey={(link) => link.id}
                     caption="Warehouses linked to this product. Planning values are edited per warehouse link below."
-                    emptyTitle="NO WAREHOUSE LINKS"
-                    emptyMessage="LINK A WAREHOUSE TO CREATE THE PLANNING KEY."
+                    emptyTitle="No warehouse links"
+                    emptyMessage="Link a warehouse to create the planning key."
                   />
                   <PanelFoot>
-                    <span>{linkedWarehouses.length} LINKED</span>
+                    <span>{linkedWarehouses.length} linked</span>
                     {canEdit ? (
                       <Button
                         disabled={
@@ -1724,7 +1723,7 @@ export function ProductFormPage({
                         }
                         onClick={() => setWarehousePickerOpen(true)}
                       >
-                        [ LINK WAREHOUSE ]
+                        Link warehouse
                       </Button>
                     ) : null}
                   </PanelFoot>
@@ -1732,14 +1731,14 @@ export function ProductFormPage({
                     <div className="panel-body" data-testid="product-warehouse-edit">
                       {pwError ? (
                         <div className="error-state" role="alert">
-                          [!] {pwError}
+                          {pwError}
                         </div>
                       ) : null}
                       <div className="form-grid">
                         <Field
-                          label="ALLOW NEGATIVE STOCK"
+                          label="Allow negative stock"
                           htmlFor="pw-allow-negative"
-                          hint="THIS WAREHOUSE LINK ONLY"
+                          hint="This warehouse link only"
                         >
                           <label className="check-control" htmlFor="pw-allow-negative">
                             <input
@@ -1751,12 +1750,12 @@ export function ProductFormPage({
                                 setPwAllowNegative(event.target.checked)
                               }
                             />
-                            <span>{pwAllowNegative ? "ALLOWED" : "BLOCKED"}</span>
+                            <span>{pwAllowNegative ? "Allowed" : "Blocked"}</span>
                           </label>
                         </Field>
                         <LookupField
                           id="pw-default-location"
-                          label="DEFAULT LOCATION"
+                          label="Default location"
                           value={
                             pwDefaultLocationId
                               ? (() => {
@@ -1769,9 +1768,9 @@ export function ProductFormPage({
                                 })()
                               : ""
                           }
-                          placeholder="NO DEFAULT LOCATION"
+                          placeholder="No default location"
                           disabled={!canEdit || !canViewWarehouses}
-                          hint={`SCOPED TO ${warehouseNames.get(pwEditLink.warehouse_id)?.code ?? "THIS WAREHOUSE"}`}
+                          hint={`Scoped to ${warehouseNames.get(pwEditLink.warehouse_id)?.code ?? "this warehouse"}`}
                           onBrowse={() => setPwLocationPickerOpen(true)}
                           onClear={
                             pwDefaultLocationId
@@ -1784,22 +1783,21 @@ export function ProductFormPage({
                       </div>
                       {!canViewPlanningPolicy ? (
                         <div className="empty-state" data-testid="policy-scope">
-                          PLANNING VALUES REQUIRE planning:policy:view.
+                          Planning values require planning:policy:view.
                         </div>
                       ) : pwPolicyQuery.isPending ? (
                         <div className="empty-state">
-                          LOADING PLANNING VALUES ...
+                          Loading planning values…
                         </div>
                       ) : pwPolicyQuery.isError ? (
                         <div className="error-state" role="alert">
-                          [!]{" "}
                           {apiErrorMessage(
                             pwPolicyQuery.error,
-                            "THE PLANNING VALUES COULD NOT BE LOADED.",
+                            "The planning values could not be loaded.",
                           )}
                           <div className="form-actions">
                             <Button onClick={() => void pwPolicyQuery.refetch()}>
-                              [ RETRY ]
+                              Retry
                             </Button>
                           </div>
                         </div>
@@ -1807,14 +1805,14 @@ export function ProductFormPage({
                         <div data-testid="policy-panel">
                           {pwPolicyError ? (
                             <div className="error-state" role="alert" data-testid="policy-error">
-                              [!] {pwPolicyError}
+                              {pwPolicyError}
                             </div>
                           ) : null}
                           <div className="form-grid">
                             <Field
-                              label="REORDER POINT"
+                              label="Reorder point"
                               htmlFor="pw-reorder-point"
-                              hint="BLANK = NONE · IN PRODUCT UOM"
+                              hint="Blank = none · In product UOM"
                             >
                               <Input
                                 id="pw-reorder-point"
@@ -1827,10 +1825,10 @@ export function ProductFormPage({
                               />
                             </Field>
                             <Field
-                              label="SAFETY STOCK"
+                              label="Safety stock"
                               htmlFor="pw-safety-stock"
                               required
-                              hint="IN PRODUCT UOM"
+                              hint="In product UOM"
                             >
                               <Input
                                 id="pw-safety-stock"
@@ -1846,7 +1844,7 @@ export function ProductFormPage({
                               label="MOQ"
                               htmlFor="pw-moq"
                               required
-                              hint="MINIMUM ORDER QUANTITY"
+                              hint="Minimum order quantity"
                             >
                               <Input
                                 id="pw-moq"
@@ -1859,9 +1857,9 @@ export function ProductFormPage({
                               />
                             </Field>
                             <Field
-                              label="ORDER MULTIPLE"
+                              label="Order multiple"
                               htmlFor="pw-order-multiple"
-                              hint="BLANK = NONE"
+                              hint="Blank = none"
                             >
                               <Input
                                 id="pw-order-multiple"
@@ -1874,9 +1872,9 @@ export function ProductFormPage({
                               />
                             </Field>
                             <Field
-                              label="LEAD TIME (DAYS)"
+                              label="Lead time, days"
                               htmlFor="pw-lead-time-days"
-                              hint="BLANK = NONE"
+                              hint="Blank = none"
                             >
                               <Input
                                 id="pw-lead-time-days"
@@ -1889,15 +1887,15 @@ export function ProductFormPage({
                               />
                             </Field>
                             <Field
-                              label="PLANNING METHOD"
+                              label="Planning method"
                               htmlFor="pw-planning-method"
-                              hint="MANUAL USES THE REORDER POINT ABOVE"
+                              hint="Manual uses the reorder point above"
                             >
                               <SegmentedControl
                                 label="Planning method"
                                 options={[
-                                  { value: "MANUAL", label: "MANUAL" },
-                                  { value: "CALCULATED", label: "CALCULATED" },
+                                  { value: "MANUAL", label: "Manual" },
+                                  { value: "CALCULATED", label: "Calculated" },
                                 ]}
                                 value={policyDraft.planningMethod}
                                 onChange={(value) =>
@@ -1907,9 +1905,9 @@ export function ProductFormPage({
                             </Field>
                           </div>
                           <p className="field-hint" data-testid="policy-derived">
-                            EFFECTIVE ROP{" "}
+                            Effective ROP{" "}
                             {formatQuantity(pwPolicy.effective_reorder_point)} ·
-                            ACTUAL LEAD TIME{" "}
+                            actual lead time{" "}
                             {formatQuantity(pwPolicy.actual_lead_time_days)}
                           </p>
                           <span data-testid="policy-rop-flags">
@@ -1919,13 +1917,13 @@ export function ProductFormPage({
                               </StatusPill>
                             ))}
                             {pwPolicy.is_incomplete ? (
-                              <StatusPill tone="muted">INCOMPLETE</StatusPill>
+                              <StatusPill tone="muted">Incomplete</StatusPill>
                             ) : null}
                           </span>
                           {!canEditPlanningPolicy ? (
                             <span className="cell-sub" data-testid="policy-read-only-hint">
-                              READ ONLY · planning:policy:edit REQUIRED TO CHANGE
-                              PLANNING VALUES
+                              Read only · planning:policy:edit required to change
+                              planning values
                             </span>
                           ) : null}
                         </div>
@@ -1938,8 +1936,8 @@ export function ProductFormPage({
                           onClick={() => saveProductWarehouseSettings.mutate()}
                         >
                           {saveProductWarehouseSettings.isPending
-                            ? "[ SAVING ... ]"
-                            : "[ SAVE LINK ]"}
+                            ? "Saving…"
+                            : "Save link"}
                         </Button>
                         <Button
                           type="button"
@@ -1951,14 +1949,14 @@ export function ProductFormPage({
                           onClick={handleSavePlanningPolicy}
                         >
                           {savePlanningPolicy.isPending
-                            ? "[ SAVING ... ]"
-                            : "[ SAVE PLANNING ]"}
+                            ? "Saving…"
+                            : "Save planning"}
                         </Button>
                         <Button
                           type="button"
                           onClick={() => setPwEditLink(null)}
                         >
-                          [ CANCEL ]
+                          Cancel
                         </Button>
                       </div>
                     </div>
@@ -1970,32 +1968,31 @@ export function ProductFormPage({
             <section className="form-section" aria-labelledby="product-barcodes">
               <div className="form-section-head">
                 <span className="ordinal">05</span>
-                <h2 id="product-barcodes">BARCODES</h2>
-                <span className="panel-meta">LOOKUP KEYS</span>
+                <h2 id="product-barcodes">Barcodes</h2>
+                <span className="panel-meta">Lookup keys</span>
               </div>
               {!editing ? (
                 <div className="panel-body">
                   <div className="empty-state">
-                    <strong>SAVE THE PRODUCT FIRST</strong>
-                    BARCODES BECOME AVAILABLE ONCE THE PRODUCT EXISTS.
+                    <strong>Save the product first</strong>
+                    Barcodes become available once the product exists.
                   </div>
                 </div>
               ) : barcodesQuery.isPending ? (
                 <div className="panel-body">
-                  <div className="empty-state">LOADING BARCODES ...</div>
+                  <div className="empty-state">Loading barcodes…</div>
                 </div>
               ) : barcodesQuery.isError ? (
                 <div className="panel-body">
                   <div className="error-state" role="alert">
-                    [!]{" "}
                     {apiErrorMessage(
                       barcodesQuery.error,
-                      "THE BARCODES COULD NOT BE LOADED.",
+                      "The barcodes could not be loaded.",
                     )}
                   </div>
                   <div className="form-actions">
                     <Button onClick={() => void barcodesQuery.refetch()}>
-                      [ RETRY ]
+                      Retry
                     </Button>
                   </div>
                 </div>
@@ -2006,13 +2003,13 @@ export function ProductFormPage({
                     rows={barcodesQuery.data?.data ?? []}
                     getRowKey={(row) => row.id}
                     caption="Barcodes for this product, with optional unit of measure and primary flag."
-                    emptyTitle="NO BARCODES"
-                    emptyMessage="ADD A BARCODE SO SCANNING RESOLVES TO THIS PRODUCT."
+                    emptyTitle="No barcodes"
+                    emptyMessage="Add a barcode so scanning resolves to this product."
                   />
                   {barcodeError ? (
                     <div className="panel-body">
                       <div className="error-state" role="alert">
-                        [!] {barcodeError}
+                        {barcodeError}
                       </div>
                     </div>
                   ) : null}
@@ -2022,7 +2019,7 @@ export function ProductFormPage({
                     <div>
                       <div className="form-grid">
                         <Field
-                          label="BARCODE"
+                          label="Barcode"
                           htmlFor="product-barcode-value"
                           required
                           error={barcodeErrors.barcode?.message}
@@ -2036,18 +2033,18 @@ export function ProductFormPage({
                         </Field>
                         <LookupField
                           id="product-barcode-uom"
-                          label="BARCODE UOM"
+                          label="Barcode UOM"
                           value={
                             barcodeUom
                               ? `${barcodeUom.code} · ${barcodeUom.description}`
                               : barcodeUomId || ""
                           }
-                          placeholder="NO UOM"
+                          placeholder="No UOM"
                           disabled={!canViewUoms || addBarcode.isPending}
                           hint={
                             canViewUoms
-                              ? "OPTIONAL · THE UNIT THIS BARCODE IS SCANNED IN"
-                              : "THE UNIT CATALOGUE REQUIRES catalog:uom:view."
+                              ? "Optional · The unit this barcode is scanned in"
+                              : "The unit catalogue requires catalog:uom:view."
                           }
                           onBrowse={() => setBarcodeUomPickerOpen(true)}
                           onClear={
@@ -2059,9 +2056,9 @@ export function ProductFormPage({
                           testId="product-barcode-uom-display"
                         />
                         <Field
-                          label="PRIMARY BARCODE"
+                          label="Primary barcode"
                           htmlFor="product-barcode-primary"
-                          hint="THE DEFAULT SCAN CODE FOR THIS PRODUCT"
+                          hint="The default scan code for this product"
                         >
                           <label className="check-control" htmlFor="product-barcode-primary">
                             <input
@@ -2070,7 +2067,7 @@ export function ProductFormPage({
                               disabled={addBarcode.isPending}
                               {...registerBarcode("isPrimary")}
                             />
-                            <span>PRIMARY</span>
+                            <span>Primary</span>
                           </label>
                         </Field>
                       </div>
@@ -2085,7 +2082,7 @@ export function ProductFormPage({
                             )()
                           }
                         >
-                          {addBarcode.isPending ? "[ ADDING ... ]" : "[ ADD BARCODE ]"}
+                          {addBarcode.isPending ? "Adding…" : "Add barcode"}
                         </Button>
                       </div>
                     </div>
@@ -2097,38 +2094,37 @@ export function ProductFormPage({
             <section className="form-section" aria-labelledby="product-item-suppliers">
               <div className="form-section-head">
                 <span className="ordinal">06</span>
-                <h2 id="product-item-suppliers">SUPPLIERS</h2>
-                <span className="panel-meta">DEFAULT {defaultSupplierLabel !== "—" ? `· ${defaultSupplierLabel}` : ""}</span>
+                <h2 id="product-item-suppliers">Suppliers</h2>
+                <span className="panel-meta">Default {defaultSupplierLabel !== "—" ? `· ${defaultSupplierLabel}` : ""}</span>
               </div>
               {!editing ? (
                 <div className="panel-body">
                   <div className="empty-state">
-                    <strong>SAVE THE PRODUCT FIRST</strong>
-                    SUPPLIER LINKS BECOME AVAILABLE ONCE THE PRODUCT EXISTS.
+                    <strong>Save the product first</strong>
+                    Supplier links become available once the product exists.
                   </div>
                 </div>
               ) : !canViewSuppliers ? (
                 <div className="panel-body">
                   <div className="empty-state" data-testid="item-supplier-scope">
-                    THE SUPPLIER CATALOGUE REQUIRES partners:supplier:view.
+                    The supplier catalogue requires partners:supplier:view.
                   </div>
                 </div>
               ) : itemSuppliersQuery.isPending ? (
                 <div className="panel-body">
-                  <div className="empty-state">LOADING SUPPLIER LINKS ...</div>
+                  <div className="empty-state">Loading supplier links…</div>
                 </div>
               ) : itemSuppliersQuery.isError ? (
                 <div className="panel-body">
                   <div className="error-state" role="alert">
-                    [!]{" "}
                     {apiErrorMessage(
                       itemSuppliersQuery.error,
-                      "THE SUPPLIER LINKS COULD NOT BE LOADED.",
+                      "The supplier links could not be loaded.",
                     )}
                   </div>
                   <div className="form-actions">
                     <Button onClick={() => void itemSuppliersQuery.refetch()}>
-                      [ RETRY ]
+                      Retry
                     </Button>
                   </div>
                 </div>
@@ -2139,13 +2135,13 @@ export function ProductFormPage({
                     rows={itemSuppliersQuery.data?.data ?? []}
                     getRowKey={(row) => row.id}
                     caption="Suppliers linked to this product, with lead time, unit cost, minimum order quantity, order multiple and default flag."
-                    emptyTitle="NO SUPPLIER LINKS"
-                    emptyMessage="LINK A SUPPLIER TO RECORD LEAD TIME AND COST."
+                    emptyTitle="No supplier links"
+                    emptyMessage="Link a supplier to record lead time and cost."
                   />
                   {itemSupplierError ? (
                     <div className="panel-body">
                       <div className="error-state" role="alert">
-                        [!] {itemSupplierError}
+                        {itemSupplierError}
                       </div>
                     </div>
                   ) : null}
@@ -2155,25 +2151,25 @@ export function ProductFormPage({
                       <div className="form-grid">
                         <LookupField
                           id="item-supplier-supplier"
-                          label="SUPPLIER"
+                          label="Supplier"
                           required
                           value={
                             selectedItemSupplier
                               ? `${selectedItemSupplier.code} · ${selectedItemSupplier.name}`
                               : selectedItemSupplierId || ""
                           }
-                          placeholder="OPEN THE RECORD PICKER"
+                          placeholder="Open the record picker"
                           disabled={saveItemSupplier.isPending}
-                          hint="FOREIGN KEYS ARE PICKED, NEVER TYPED."
+                          hint="Foreign keys are picked, never typed."
                           error={itemSupplierErrors.supplierId?.message}
                           onBrowse={() => setItemSupplierPickerOpen(true)}
                           browseLabel="Browse suppliers"
                           testId="item-supplier-display"
                         />
                         <Field
-                          label="LEAD TIME (DAYS)"
+                          label="Lead time, days"
                           htmlFor="item-supplier-lead"
-                          hint="OPTIONAL · WHOLE DAYS"
+                          hint="Optional · Whole days"
                           error={itemSupplierErrors.leadTimeDays?.message}
                         >
                           <Input
@@ -2186,9 +2182,9 @@ export function ProductFormPage({
                           />
                         </Field>
                         <Field
-                          label="UNIT COST (GBP)"
+                          label="Unit cost, GBP"
                           htmlFor="item-supplier-cost"
-                          hint="OPTIONAL · DECIMAL STRING, NEVER A FLOAT"
+                          hint="Optional · Decimal string, never a float"
                           error={itemSupplierErrors.unitCost?.message}
                         >
                           <Input
@@ -2202,7 +2198,7 @@ export function ProductFormPage({
                         <Field
                           label="MOQ"
                           htmlFor="item-supplier-moq"
-                          hint="OPTIONAL · MINIMUM ORDER QUANTITY · DECIMAL STRING"
+                          hint="Optional · Minimum order quantity · Decimal string"
                           error={itemSupplierErrors.moq?.message}
                         >
                           <Input
@@ -2214,9 +2210,9 @@ export function ProductFormPage({
                           />
                         </Field>
                         <Field
-                          label="ORDER MULTIPLE"
+                          label="Order multiple"
                           htmlFor="item-supplier-multiple"
-                          hint="OPTIONAL · ORDER IN MULTIPLES OF · GREATER THAN ZERO"
+                          hint="Optional · Order in multiples of · Greater than zero"
                           error={itemSupplierErrors.orderMultiple?.message}
                         >
                           <Input
@@ -2228,9 +2224,9 @@ export function ProductFormPage({
                           />
                         </Field>
                         <Field
-                          label="DEFAULT SUPPLIER"
+                          label="Default supplier"
                           htmlFor="item-supplier-default"
-                          hint="AT MOST ONE DEFAULT PER PRODUCT"
+                          hint="At most one default per product"
                         >
                           <label className="check-control" htmlFor="item-supplier-default">
                             <input
@@ -2239,7 +2235,7 @@ export function ProductFormPage({
                               disabled={saveItemSupplier.isPending}
                               {...registerItemSupplier("isDefault")}
                             />
-                            <span>DEFAULT</span>
+                            <span>Default</span>
                           </label>
                         </Field>
                       </div>
@@ -2255,10 +2251,10 @@ export function ProductFormPage({
                           }
                         >
                           {saveItemSupplier.isPending
-                            ? "[ SAVING ... ]"
+                            ? "Saving…"
                             : editingItemSupplierId
-                              ? "[ SAVE SUPPLIER LINK ]"
-                              : "[ ADD SUPPLIER ]"}
+                              ? "Save supplier link"
+                              : "Add supplier"}
                         </Button>
                         {editingItemSupplierId ? (
                           <Button
@@ -2276,7 +2272,7 @@ export function ProductFormPage({
                               });
                             }}
                           >
-                            [ CANCEL EDIT ]
+                            Cancel edit
                           </Button>
                         ) : null}
                       </div>
@@ -2305,45 +2301,45 @@ export function ProductFormPage({
           <aside className="rail" aria-label="Product record rail">
             <Panel aria-labelledby="product-status-title">
               <PanelHead
-                title="STATUS"
+                title="Status"
                 id="product-status-title"
-                meta="MASTER DATA"
+                meta="Master data"
               />
               <PanelBody>
                 <p className="rail-status">
                   <StatusPill tone={isActive ? "default" : "muted"}>
-                    {isActive ? "ACTIVE" : "INACTIVE"}
+                    {isActive ? "Active" : "Inactive"}
                   </StatusPill>
                 </p>
                 <dl>
                   <div className="kv">
                     <dt>SKU</dt>
-                    <dd>{product?.sku ?? "NEW"}</dd>
+                    <dd>{product?.sku ?? "New"}</dd>
                   </div>
                   <div className="kv">
-                    <dt>BASE UOM</dt>
+                    <dt>Base UOM</dt>
                     <dd>{selectedUom?.code ?? "—"}</dd>
                   </div>
                   <div className="kv">
-                    <dt>CATEGORY</dt>
+                    <dt>Category</dt>
                     <dd>{categoryDisplay || "—"}</dd>
                   </div>
                   <div className="kv">
-                    <dt>TYPE</dt>
+                    <dt>Type</dt>
                     <dd>{typeDisplay || "—"}</dd>
                   </div>
                   <div className="kv">
-                    <dt>DEFAULT SUPPLIER</dt>
+                    <dt>Default supplier</dt>
                     <dd data-testid="product-default-supplier">
                       {defaultSupplierLabel}
                     </dd>
                   </div>
                   <div className="kv">
-                    <dt>CREATED</dt>
+                    <dt>Created</dt>
                     <dd>{formatStamp(product?.created_at)}</dd>
                   </div>
                   <div className="kv">
-                    <dt>UPDATED</dt>
+                    <dt>Updated</dt>
                     <dd>{formatStamp(product?.updated_at)}</dd>
                   </div>
                 </dl>
@@ -2352,34 +2348,34 @@ export function ProductFormPage({
 
             <Panel aria-labelledby="product-flags-title">
               <PanelHead
-                title="FLAGS"
+                title="Flags"
                 id="product-flags-title"
-                meta="TRACKING"
+                meta="Tracking"
               />
               <PanelBody>
                 <ul className="flag-list">
                   <li>
-                    <span>LOT / LOT POLICY</span>
+                    <span>Lot / lot policy</span>
                     <span className={lotTracked ? "flag-on" : "flag-off"}>
                       {lotTracked
-                        ? `[ ${lotPolicy || "FEFO"} ]`
-                        : "[ OFF ]"}
+                        ? `${lotPolicy || "FEFO"}`
+                        : "Off"}
                     </span>
                   </li>
                   <li>
-                    <span>SERIAL</span>
+                    <span>Serial</span>
                     <span className={serialTracked ? "flag-on" : "flag-off"}>
-                      {serialTracked ? "[ ON ]" : "[ OFF ]"}
+                      {serialTracked ? "On" : "Off"}
                     </span>
                   </li>
                   <li>
-                    <span>EXPIRY</span>
+                    <span>Expiry</span>
                     <span className={expiryTracked ? "flag-on" : "flag-off"}>
-                      {expiryTracked ? "[ ON ]" : "[ OFF ]"}
+                      {expiryTracked ? "On" : "Off"}
                     </span>
                   </li>
                   <li>
-                    <span>NEGATIVE STOCK</span>
+                    <span>Negative stock</span>
                     <span
                       className={
                         linkedWarehouses.some(
@@ -2392,8 +2388,8 @@ export function ProductFormPage({
                       {linkedWarehouses.some(
                         (link) => link.allow_negative_stock,
                       )
-                        ? "[ ANY LINK ]"
-                        : "[ OFF ]"}
+                        ? "Any link"
+                        : "Off"}
                     </span>
                   </li>
                 </ul>
@@ -2403,14 +2399,14 @@ export function ProductFormPage({
             {editing && canEdit && product?.is_active ? (
               <Panel aria-labelledby="product-danger-title">
                 <PanelHead
-                  title="DANGER ZONE"
+                  title="Danger zone"
                   id="product-danger-title"
-                  meta="AUDITED"
+                  meta="Audited"
                 />
                 <div className="danger-zone">
                   <p>
-                    DEACTIVATION BLOCKS NEW PO AND SO LINES. STOCK AND HISTORY
-                    REMAIN.
+                    Deactivation blocks new PO and SO lines. Stock and history
+                    remain.
                   </p>
                   <Button
                     variant="danger"
@@ -2420,7 +2416,7 @@ export function ProductFormPage({
                       setDeactivateOpen(true);
                     }}
                   >
-                    [ DEACTIVATE ]
+                    Deactivate
                   </Button>
                 </div>
               </Panel>
@@ -2431,9 +2427,9 @@ export function ProductFormPage({
 
       <EntityPicker
         open={uomPickerOpen}
-        title="SELECT UNIT OF MEASURE"
+        title="Select unit of measure"
         searchLabel="Search units of measure"
-        searchPlaceholder="SEARCH CODE OR DESCRIPTION"
+        searchPlaceholder="Search code or description"
         caption="Units of measure with code, description, precision and status."
         records={uomsQuery.data?.data ?? []}
         getKey={(uom) => uom.id}
@@ -2442,7 +2438,7 @@ export function ProductFormPage({
         loading={uomsQuery.isPending}
         error={
           uomsQuery.isError
-            ? "THE UNIT CATALOGUE COULD NOT BE LOADED."
+            ? "The unit catalogue could not be loaded."
             : undefined
         }
         addedKeys={selectedUomId ? [selectedUomId] : []}
@@ -2455,9 +2451,9 @@ export function ProductFormPage({
 
       <EntityPicker
         open={categoryPickerOpen}
-        title="SELECT PRODUCT CATEGORY"
+        title="Select product category"
         searchLabel="Search product categories"
-        searchPlaceholder="SEARCH CODE, NAME OR DESCRIPTION"
+        searchPlaceholder="Search code, name or description"
         caption="Product categories with code, name, description and status."
         records={categoriesQuery.data?.data ?? []}
         getKey={(category) => category.id}
@@ -2468,7 +2464,7 @@ export function ProductFormPage({
         loading={categoriesQuery.isPending}
         error={
           categoriesQuery.isError
-            ? "THE CATEGORY CATALOGUE COULD NOT BE LOADED."
+            ? "The category catalogue could not be loaded."
             : undefined
         }
         addedKeys={selectedCategoryId ? [selectedCategoryId] : []}
@@ -2481,9 +2477,9 @@ export function ProductFormPage({
 
       <EntityPicker
         open={typePickerOpen}
-        title="SELECT PRODUCT TYPE"
+        title="Select product type"
         searchLabel="Search product types"
-        searchPlaceholder="SEARCH CODE OR NAME"
+        searchPlaceholder="Search code or name"
         caption="Product types with code, name, refrigeration requirement and status."
         records={productTypesQuery.data?.data ?? []}
         getKey={(productType) => productType.id}
@@ -2494,7 +2490,7 @@ export function ProductFormPage({
         loading={productTypesQuery.isPending}
         error={
           productTypesQuery.isError
-            ? "THE PRODUCT TYPE CATALOGUE COULD NOT BE LOADED."
+            ? "The product type catalogue could not be loaded."
             : undefined
         }
         addedKeys={selectedTypeId ? [selectedTypeId] : []}
@@ -2507,9 +2503,9 @@ export function ProductFormPage({
 
       <EntityPicker
         open={warehousePickerOpen}
-        title="SELECT WAREHOUSE"
+        title="Select warehouse"
         searchLabel="Search warehouses"
-        searchPlaceholder="SEARCH CODE OR NAME"
+        searchPlaceholder="Search code or name"
         caption="Warehouses that can be linked to this product."
         records={availableWarehouses}
         getKey={(warehouse) => warehouse.id}
@@ -2518,13 +2514,13 @@ export function ProductFormPage({
         loading={warehousesQuery.isPending}
         error={
           warehousesQuery.isError
-            ? "THE WAREHOUSE CATALOGUE COULD NOT BE LOADED."
+            ? "The warehouse catalogue could not be loaded."
             : undefined
         }
         emptyMessage={
           (warehousesQuery.data?.data.length ?? 0) > 0
-            ? "ALL WAREHOUSES ARE LINKED"
-            : "NO MATCHES"
+            ? "All warehouses are linked"
+            : "No matches"
         }
         onSelect={(warehouse) => linkWarehouse.mutate(warehouse)}
         onClose={() => setWarehousePickerOpen(false)}
@@ -2532,9 +2528,9 @@ export function ProductFormPage({
 
       <EntityPicker
         open={salesUomPickerOpen}
-        title="SELECT SALES UNIT OF MEASURE"
+        title="Select sales unit of measure"
         searchLabel="Search sales units of measure"
-        searchPlaceholder="SEARCH CODE OR DESCRIPTION"
+        searchPlaceholder="Search code or description"
         caption="Units of measure that can be used as the sales unit."
         records={uomsQuery.data?.data ?? []}
         getKey={(uom) => uom.id}
@@ -2543,7 +2539,7 @@ export function ProductFormPage({
         loading={uomsQuery.isPending}
         error={
           uomsQuery.isError
-            ? "THE UNIT CATALOGUE COULD NOT BE LOADED."
+            ? "The unit catalogue could not be loaded."
             : undefined
         }
         addedKeys={selectedSalesUomId ? [selectedSalesUomId] : []}
@@ -2556,9 +2552,9 @@ export function ProductFormPage({
 
       <EntityPicker
         open={barcodeUomPickerOpen}
-        title="SELECT BARCODE UNIT OF MEASURE"
+        title="Select barcode unit of measure"
         searchLabel="Search barcode units of measure"
-        searchPlaceholder="SEARCH CODE OR DESCRIPTION"
+        searchPlaceholder="Search code or description"
         caption="Units of measure that can be stamped on a barcode."
         records={uomsQuery.data?.data ?? []}
         getKey={(uom) => uom.id}
@@ -2567,7 +2563,7 @@ export function ProductFormPage({
         loading={uomsQuery.isPending}
         error={
           uomsQuery.isError
-            ? "THE UNIT CATALOGUE COULD NOT BE LOADED."
+            ? "The unit catalogue could not be loaded."
             : undefined
         }
         addedKeys={barcodeUomId ? [barcodeUomId] : []}
@@ -2580,9 +2576,9 @@ export function ProductFormPage({
 
       <EntityPicker<SupplierOut>
         open={itemSupplierPickerOpen}
-        title="SELECT SUPPLIER"
+        title="Select supplier"
         searchLabel="Search suppliers"
-        searchPlaceholder="SEARCH CODE OR NAME"
+        searchPlaceholder="Search code or name"
         caption="Suppliers that can be linked to this product."
         records={suppliersQuery.data?.data ?? []}
         getKey={(supplier) => supplier.id}
@@ -2590,25 +2586,25 @@ export function ProductFormPage({
         columns={[
           {
             key: "code",
-            header: "CODE",
+            header: "Code",
             render: (supplier) => <span className="sku">{supplier.code}</span>,
           },
           {
             key: "name",
-            header: "SUPPLIER",
+            header: "Supplier",
             render: (supplier) => supplier.name,
           },
           {
             key: "status",
-            header: "STATUS",
+            header: "Status",
             render: (supplier) =>
-              supplier.is_active ? "ACTIVE" : "INACTIVE",
+              supplier.is_active ? "Active" : "Inactive",
           },
         ]}
         loading={suppliersQuery.isPending}
         error={
           suppliersQuery.isError
-            ? "THE SUPPLIER CATALOGUE COULD NOT BE LOADED."
+            ? "The supplier catalogue could not be loaded."
             : undefined
         }
         addedKeys={selectedItemSupplierId ? [selectedItemSupplierId] : []}
@@ -2623,9 +2619,9 @@ export function ProductFormPage({
 
       <EntityPicker
         open={pwLocationPickerOpen}
-        title="SELECT DEFAULT LOCATION"
+        title="Select default location"
         searchLabel="Search locations"
-        searchPlaceholder="SEARCH CODE OR NAME"
+        searchPlaceholder="Search code or name"
         caption="Locations in the linked warehouse that can be the default location."
         records={pwLocationsQuery.data?.data ?? []}
         getKey={(location) => location.id}
@@ -2635,29 +2631,29 @@ export function ProductFormPage({
         columns={[
           {
             key: "code",
-            header: "CODE",
+            header: "Code",
             render: (location) => <span className="sku">{location.code}</span>,
           },
           {
             key: "name",
-            header: "LOCATION",
+            header: "Location",
             render: (location) => location.name ?? "—",
           },
           {
             key: "type",
-            header: "TYPE",
+            header: "Type",
             render: (location) =>
               location.location_type
-                ? location.location_type.replaceAll("_", " ")
+                ? sentenceCase(location.location_type)
                 : location.is_virtual
-                  ? "VIRTUAL"
-                  : "SELLABLE",
+                  ? "Virtual"
+                  : "Sellable",
           },
         ]}
         loading={pwLocationsQuery.isPending && Boolean(pwEditLink)}
         error={
           pwLocationsQuery.isError
-            ? "THE LOCATION CATALOGUE COULD NOT BE LOADED."
+            ? "The location catalogue could not be loaded."
             : undefined
         }
         addedKeys={pwDefaultLocationId ? [pwDefaultLocationId] : []}
@@ -2670,13 +2666,13 @@ export function ProductFormPage({
 
       <ConfirmDialog
         open={deactivateOpen}
-        title="DEACTIVATE PRODUCT"
+        title="Deactivate product"
         description={
           product
-            ? `${product.sku} · ${product.description}. STOCK AND HISTORY REMAIN.`
+            ? `${product.sku} · ${product.description}. Stock and history remain.`
             : undefined
         }
-        confirmLabel="[ DEACTIVATE ]"
+        confirmLabel="Deactivate"
         busy={deactivate.isPending}
         error={deactivateError}
         onConfirm={() => deactivate.mutate()}

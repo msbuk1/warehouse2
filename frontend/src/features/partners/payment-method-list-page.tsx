@@ -56,13 +56,13 @@ export function PaymentMethodListPage({ canEdit }: PaymentMethodListPageProps) {
       void queryClient.invalidateQueries({
         queryKey: ["partners", "payment-method"],
       });
-      showToast("PAYMENT METHOD DEACTIVATED. DOCUMENTS KEEP THEIR METHOD.");
+      showToast("Payment method deactivated. Documents keep their method.");
       setPendingDeactivate(null);
       setDeactivateError(null);
     },
     onError: (error) => {
       setDeactivateError(
-        apiErrorMessage(error, "THE PAYMENT METHOD COULD NOT BE DEACTIVATED."),
+        apiErrorMessage(error, "The payment method could not be deactivated."),
       );
     },
   });
@@ -70,12 +70,12 @@ export function PaymentMethodListPage({ canEdit }: PaymentMethodListPageProps) {
   const columns: DataTableColumn<PaymentMethodOut>[] = [
     {
       key: "code",
-      header: "CODE",
+      header: "Code",
       render: (row) => <span className="sku">{row.code}</span>,
     },
     {
       key: "name",
-      header: "NAME",
+      header: "Name",
       render: (row) => (
         <Link
           className="row-link"
@@ -88,16 +88,16 @@ export function PaymentMethodListPage({ canEdit }: PaymentMethodListPageProps) {
     },
     {
       key: "active",
-      header: "STATUS",
+      header: "Status",
       render: (row) => (
         <StatusPill tone={row.is_active ? "default" : "muted"}>
-          {row.is_active ? "ACTIVE" : "INACTIVE"}
+          {row.is_active ? "Active" : "Inactive"}
         </StatusPill>
       ),
     },
     {
       key: "actions",
-      header: "ACTION",
+      header: "Action",
       render: (row) => (
         <span className="row-actions">
           <Link
@@ -105,7 +105,7 @@ export function PaymentMethodListPage({ canEdit }: PaymentMethodListPageProps) {
             to="/master-data/payment-methods/$paymentMethodId"
             params={{ paymentMethodId: row.id }}
           >
-            {canEdit ? "[ EDIT ]" : "[ VIEW ]"}
+            {canEdit ? "Edit" : "View"}
           </Link>
           {canEdit && row.is_active ? (
             <button
@@ -116,7 +116,7 @@ export function PaymentMethodListPage({ canEdit }: PaymentMethodListPageProps) {
                 setPendingDeactivate(row);
               }}
             >
-              [ DEACTIVATE ]
+              Deactivate
             </button>
           ) : null}
         </span>
@@ -129,26 +129,26 @@ export function PaymentMethodListPage({ canEdit }: PaymentMethodListPageProps) {
   return (
     <>
       <PageHeader
-        title="PAYMENT METHODS"
-        subtitle="BANK-SETTLED METHODS · BACS, CHEQUE, CARD, TRANSFER"
-        breadcrumbs={[{ label: "MASTER DATA" }, { label: "PAYMENT METHODS" }]}
+        title="Payment methods"
+        subtitle="Bank-settled methods · BACS, cheque, card, transfer"
+        breadcrumbs={[{ label: "Master data" }, { label: "Payment methods" }]}
         actions={
           canEdit ? (
             <Link className="btn btn-primary" to="/master-data/payment-methods/new">
-              [ NEW METHOD ]
+              New method
             </Link>
           ) : (
             <span className="cell-sub" data-testid="payment-method-list-read-only">
-              READ ONLY · partners:payment-method:edit REQUIRED
+              Read only · partners:payment-method:edit required
             </span>
           )
         }
       />
       <Panel aria-labelledby="payment-methods-title">
         <PanelHead
-          title="PAYMENT METHOD MASTER"
+          title="Payment method master"
           id="payment-methods-title"
-          meta={query.data ? `${query.data.pagination.total} RECORDS` : "LOADING"}
+          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
         />
         <form
           className="filter-bar"
@@ -168,17 +168,17 @@ export function PaymentMethodListPage({ canEdit }: PaymentMethodListPageProps) {
           }}
         >
           <div className="filter-field filter-search">
-            <label htmlFor="payment-method-search">SEARCH</label>
+            <label htmlFor="payment-method-search">Search</label>
             <Input
               id="payment-method-search"
               type="search"
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
-              placeholder="SEARCH CODE OR NAME"
+              placeholder="Search code or name"
             />
           </div>
           <div className="filter-field">
-            <label htmlFor="payment-method-status">STATUS</label>
+            <label htmlFor="payment-method-status">Status</label>
             <Select
               id="payment-method-status"
               value={statusInput}
@@ -188,13 +188,13 @@ export function PaymentMethodListPage({ canEdit }: PaymentMethodListPageProps) {
                 )
               }
             >
-              <option value="">ALL</option>
-              <option value="active">ACTIVE</option>
-              <option value="inactive">INACTIVE</option>
+              <option value="">All</option>
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
             </Select>
           </div>
           <div className="filter-actions">
-            <Button type="submit">[ APPLY ]</Button>
+            <Button type="submit">Apply</Button>
             <Button
               onClick={() => {
                 setSearchInput("");
@@ -203,29 +203,28 @@ export function PaymentMethodListPage({ canEdit }: PaymentMethodListPageProps) {
                 setPage(1);
               }}
             >
-              [ RESET ]
+              Reset
             </Button>
           </div>
         </form>
         {query.isPending ? (
           <div className="empty-state">
-            <strong>LOADING PAYMENT METHODS</strong>
-            READING THE PAYMENT METHOD MASTER.
+            <strong>Loading payment methods</strong>
+            Reading the payment method master.
           </div>
         ) : query.isError ? (
           <div className="panel-body">
             <div className="error-state" role="alert">
-              [!]{" "}
               {apiErrorMessage(
                 query.error,
-                "THE PAYMENT METHOD LIST COULD NOT BE LOADED.",
+                "The payment method list could not be loaded.",
               )}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>[ RETRY ]</Button>
+              <Button onClick={() => void query.refetch()}>Retry</Button>
               {isUnauthenticated(query.error) ? (
                 <Link className="btn" to="/login">
-                  [ SIGN IN ]
+                  Sign in
                 </Link>
               ) : null}
             </div>
@@ -236,11 +235,11 @@ export function PaymentMethodListPage({ canEdit }: PaymentMethodListPageProps) {
             rows={query.data.data}
             getRowKey={(row) => row.id}
             caption="Payment methods with code, name and active status."
-            emptyTitle={filterActive ? "NO MATCHING METHODS" : "NO PAYMENT METHODS"}
+            emptyTitle={filterActive ? "No matching methods" : "No payment methods"}
             emptyMessage={
               filterActive
-                ? "NO MATCHES FOR THE CURRENT FILTERS."
-                : "NO PAYMENT METHODS HAVE BEEN CREATED YET."
+                ? "No matches for the current filters."
+                : "No payment methods have been created yet."
             }
           />
         )}
@@ -251,20 +250,20 @@ export function PaymentMethodListPage({ canEdit }: PaymentMethodListPageProps) {
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="METHODS"
+              unit="methods"
             />
           </PanelFoot>
         ) : null}
       </Panel>
       <ConfirmDialog
         open={pendingDeactivate !== null}
-        title="DEACTIVATE PAYMENT METHOD"
+        title="Deactivate payment method"
         description={
           pendingDeactivate
-            ? `${pendingDeactivate.code} · ${pendingDeactivate.name}. DOCUMENTS KEEP THEIR METHOD; NEW RECORDS CANNOT PICK IT.`
+            ? `${pendingDeactivate.code} · ${pendingDeactivate.name}. Documents keep their method; new records cannot pick it.`
             : undefined
         }
-        confirmLabel="[ DEACTIVATE ]"
+        confirmLabel="Deactivate"
         busy={deactivate.isPending}
         error={deactivateError}
         onConfirm={() => {

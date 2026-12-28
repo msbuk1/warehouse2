@@ -106,7 +106,7 @@ export function PaymentMethodFormPage({
       void queryClient.invalidateQueries({
         queryKey: ["partners", "payment-method"],
       });
-      showToast(editing ? "PAYMENT METHOD UPDATED." : "PAYMENT METHOD CREATED.");
+      showToast(editing ? "Payment method updated." : "Payment method created.");
       void navigate({ to: "/master-data/payment-methods" });
     },
     onError: (error) => {
@@ -117,7 +117,7 @@ export function PaymentMethodFormPage({
       if (isConflict(error)) {
         const field = conflictField(error);
         if (field === "code") {
-          const message = apiErrorMessage(error, "THE CODE ALREADY EXISTS.");
+          const message = apiErrorMessage(error, "The code already exists.");
           setError("code", { type: "server", message });
           setFormError(message);
           return;
@@ -125,13 +125,13 @@ export function PaymentMethodFormPage({
         setConflictError(
           apiErrorMessage(
             error,
-            "THE PAYMENT METHOD CHANGED SINCE THIS FORM WAS LOADED.",
+            "The payment method changed since this form was loaded.",
           ),
         );
         return;
       }
       setFormError(
-        apiErrorMessage(error, "THE PAYMENT METHOD COULD NOT BE SAVED."),
+        apiErrorMessage(error, "The payment method could not be saved."),
       );
     },
   });
@@ -139,7 +139,7 @@ export function PaymentMethodFormPage({
   const deactivate = useMutation({
     mutationFn: () => {
       if (!paymentMethodId) {
-        throw new Error("NO PAYMENT METHOD SELECTED.");
+        throw new Error("No payment method selected.");
       }
       return deactivatePaymentMethod(paymentMethodId);
     },
@@ -147,13 +147,13 @@ export function PaymentMethodFormPage({
       void queryClient.invalidateQueries({
         queryKey: ["partners", "payment-methods"],
       });
-      showToast("PAYMENT METHOD DEACTIVATED. DOCUMENTS KEEP THEIR METHOD.");
+      showToast("Payment method deactivated. Documents keep their method.");
       setDeactivateOpen(false);
       void navigate({ to: "/master-data/payment-methods" });
     },
     onError: (error) => {
       setDeactivateError(
-        apiErrorMessage(error, "THE PAYMENT METHOD COULD NOT BE DEACTIVATED."),
+        apiErrorMessage(error, "The payment method could not be deactivated."),
       );
     },
   });
@@ -177,27 +177,27 @@ export function PaymentMethodFormPage({
   };
 
   const title = editing
-    ? (method?.code ?? "EDIT PAYMENT METHOD")
-    : "NEW PAYMENT METHOD";
+    ? (method?.code ?? "Edit payment method")
+    : "New payment method";
   const subtitle = editing
-    ? `${method?.name ?? "PAYMENT METHOD MASTER"}`
-    : "CREATE A PAYMENT METHOD FOR PURCHASE AND SALES DOCUMENTS";
+    ? `${method?.name ?? "Payment method master"}`
+    : "Create a payment method for purchase and sales documents";
 
   if (editing && methodQuery.isPending) {
     return (
       <>
         <PageHeader
-          title="EDIT PAYMENT METHOD"
-          subtitle="LOADING PAYMENT METHOD RECORD"
+          title="Edit payment method"
+          subtitle="Loading payment method record"
           breadcrumbs={[
-            { label: "MASTER DATA" },
-            { label: "PAYMENT METHODS", to: "/master-data/payment-methods" },
-            { label: "EDIT" },
+            { label: "Master data" },
+            { label: "Payment methods", to: "/master-data/payment-methods" },
+            { label: "Edit" },
           ]}
         />
         <div className="empty-state">
-          <strong>LOADING PAYMENT METHOD</strong>
-          READING THE PAYMENT METHOD MASTER.
+          <strong>Loading payment method</strong>
+          Reading the payment method master.
         </div>
       </>
     );
@@ -207,28 +207,27 @@ export function PaymentMethodFormPage({
     return (
       <>
         <PageHeader
-          title="EDIT PAYMENT METHOD"
-          subtitle="THE PAYMENT METHOD COULD NOT BE LOADED"
+          title="Edit payment method"
+          subtitle="The payment method could not be loaded"
           breadcrumbs={[
-            { label: "MASTER DATA" },
-            { label: "PAYMENT METHODS", to: "/master-data/payment-methods" },
-            { label: "EDIT" },
+            { label: "Master data" },
+            { label: "Payment methods", to: "/master-data/payment-methods" },
+            { label: "Edit" },
           ]}
         />
         <Panel aria-labelledby="payment-method-load-error">
-          <PanelHead title="PAYMENT METHOD" id="payment-method-load-error" meta="[ ! ]" />
+          <PanelHead title="Payment method" id="payment-method-load-error" />
           <PanelBody>
             <div className="error-state" role="alert">
-              [!]{" "}
               {apiErrorMessage(
                 methodQuery.error,
-                "THE PAYMENT METHOD COULD NOT BE LOADED.",
+                "The payment method could not be loaded.",
               )}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void methodQuery.refetch()}>[ RETRY ]</Button>
+              <Button onClick={() => void methodQuery.refetch()}>Retry</Button>
               <Link className="btn" to="/master-data/payment-methods">
-                [ BACK TO METHODS ]
+                Back to methods
               </Link>
             </div>
           </PanelBody>
@@ -243,15 +242,15 @@ export function PaymentMethodFormPage({
         title={title}
         subtitle={subtitle}
         breadcrumbs={[
-          { label: "MASTER DATA" },
-          { label: "PAYMENT METHODS", to: "/master-data/payment-methods" },
+          { label: "Master data" },
+          { label: "Payment methods", to: "/master-data/payment-methods" },
           { label: title },
         ]}
         unsaved={isDirty}
         actions={
           <>
             <Link className="btn" to="/master-data/payment-methods">
-              [ CANCEL ]
+              Cancel
             </Link>
             {canEdit ? (
               <Button
@@ -260,11 +259,11 @@ export function PaymentMethodFormPage({
                 form="payment-method-form"
                 disabled={save.isPending}
               >
-                {save.isPending ? "[ SAVING ... ]" : "[ SAVE ]"}
+                {save.isPending ? "Saving…" : "Save"}
               </Button>
             ) : (
               <span className="cell-sub" data-testid="payment-method-read-only">
-                READ ONLY · partners:payment-method:edit REQUIRED
+                Read only · partners:payment-method:edit required
               </span>
             )}
           </>
@@ -275,7 +274,7 @@ export function PaymentMethodFormPage({
           <div>
             {formError ? (
               <div className="error-state" role="alert">
-                [!] {formError}
+                {formError}
               </div>
             ) : null}
             {conflictError ? (
@@ -284,10 +283,10 @@ export function PaymentMethodFormPage({
                 role="alert"
                 data-testid="payment-method-conflict"
               >
-                [!] {conflictError}
+                {conflictError}
                 <div className="form-actions">
                   <Button onClick={() => void reloadRecord()}>
-                    [ RELOAD RECORD ]
+                    Reload record
                   </Button>
                 </div>
               </div>
@@ -299,15 +298,15 @@ export function PaymentMethodFormPage({
             >
               <div className="form-section-head">
                 <span className="ordinal">01</span>
-                <h2 id="payment-method-identity">IDENTITY</h2>
-                <span className="panel-meta">METHOD MASTER</span>
+                <h2 id="payment-method-identity">Identity</h2>
+                <span className="panel-meta">Method master</span>
               </div>
               <div className="form-grid">
                 <Field
-                  label="CODE"
+                  label="Code"
                   htmlFor="payment-method-code"
                   required
-                  hint={editing ? "IMMUTABLE AFTER USE" : "E.G. BACS, CARD"}
+                  hint={editing ? "Immutable after use" : "e.g. BACS, CARD"}
                   error={errors.code?.message}
                 >
                   <Input
@@ -318,7 +317,7 @@ export function PaymentMethodFormPage({
                   />
                 </Field>
                 <Field
-                  label="NAME"
+                  label="Name"
                   htmlFor="payment-method-name"
                   required
                   error={errors.name?.message}
@@ -331,9 +330,9 @@ export function PaymentMethodFormPage({
                   />
                 </Field>
                 <Field
-                  label="ACTIVE"
+                  label="Active"
                   htmlFor="payment-method-active"
-                  hint="INACTIVE METHODS CANNOT BE PICKED FOR NEW RECORDS"
+                  hint="Inactive methods cannot be picked for new records"
                 >
                   <label className="check-control" htmlFor="payment-method-active">
                     <input
@@ -342,7 +341,7 @@ export function PaymentMethodFormPage({
                       disabled={!canEdit}
                       {...register("isActive")}
                     />
-                    <span>{isActive ? "ON" : "OFF"}</span>
+                    <span>{isActive ? "On" : "Off"}</span>
                   </label>
                 </Field>
               </div>
@@ -351,17 +350,17 @@ export function PaymentMethodFormPage({
 
           <aside className="rail" aria-label="Payment method record rail">
             <Panel aria-labelledby="payment-method-status-title">
-              <PanelHead title="STATUS" id="payment-method-status-title" meta="MASTER DATA" />
+              <PanelHead title="Status" id="payment-method-status-title" meta="Master data" />
               <PanelBody>
                 <p className="rail-status">
                   <StatusPill tone={isActive ? "default" : "muted"}>
-                    {isActive ? "ACTIVE" : "INACTIVE"}
+                    {isActive ? "Active" : "Inactive"}
                   </StatusPill>
                 </p>
                 <dl>
                   <div className="kv">
-                    <dt>CODE</dt>
-                    <dd>{method?.code ?? "NEW"}</dd>
+                    <dt>Code</dt>
+                    <dd>{method?.code ?? "New"}</dd>
                   </div>
                 </dl>
               </PanelBody>
@@ -370,14 +369,14 @@ export function PaymentMethodFormPage({
             {editing && canEdit && method?.is_active ? (
               <Panel aria-labelledby="payment-method-danger-title">
                 <PanelHead
-                  title="DANGER ZONE"
+                  title="Danger zone"
                   id="payment-method-danger-title"
-                  meta="AUDITED"
+                  meta="Audited"
                 />
                 <div className="danger-zone">
                   <p>
-                    DEACTIVATION BLOCKS NEW PICKS. DOCUMENTS KEEP THEIR METHOD
-                    AND HISTORY REMAINS.
+                    Deactivation blocks new picks. Documents keep their method
+                    and history remains.
                   </p>
                   <Button
                     variant="danger"
@@ -387,7 +386,7 @@ export function PaymentMethodFormPage({
                       setDeactivateOpen(true);
                     }}
                   >
-                    [ DEACTIVATE ]
+                    Deactivate
                   </Button>
                 </div>
               </Panel>
@@ -398,11 +397,11 @@ export function PaymentMethodFormPage({
 
       <ConfirmDialog
         open={deactivateOpen}
-        title="DEACTIVATE PAYMENT METHOD"
+        title="Deactivate payment method"
         description={
-          method ? `${method.code} · ${method.name}. DOCUMENTS KEEP THEIR METHOD.` : undefined
+          method ? `${method.code} · ${method.name}. Documents keep their method.` : undefined
         }
-        confirmLabel="[ DEACTIVATE ]"
+        confirmLabel="Deactivate"
         busy={deactivate.isPending}
         error={deactivateError}
         onConfirm={() => deactivate.mutate()}
