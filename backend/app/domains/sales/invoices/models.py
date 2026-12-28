@@ -212,9 +212,9 @@ class SalesInvoice(Base, DocumentRateMixin, TimestampMixin):
     unapplied_amount: Mapped[Decimal] = mapped_column(
         Money, nullable=False, default=ZERO, server_default=text("0")
     )
-    # 32C D-C8: the base twins of the credit note's applied/unapplied split.
-    # Frozen at issue so an applied portion releases the original invoice's
-    # booked base and the unapplied remainder keeps its own base value.
+    # 32C D-C8: the credit note's applied/unapplied bases. The applied twin
+    # stores the original invoice's booked base released (remainder-ruled);
+    # the unapplied twin stores the note-rate base held as customer credit.
     applied_amount_base: Mapped[Decimal] = mapped_column(
         Money, nullable=False, default=ZERO, server_default=text("0")
     )
