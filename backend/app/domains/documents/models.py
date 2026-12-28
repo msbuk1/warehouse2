@@ -131,6 +131,13 @@ class CompanyDocumentProfile(Base, TimestampMixin):
     email: Mapped[str] = mapped_column(
         String(255), nullable=False, default="", server_default=text("''")
     )
+    # Printed on purchase orders: where invoices go and where the terms are.
+    accounts_payable_email: Mapped[str] = mapped_column(
+        String(255), nullable=False, default="", server_default=text("''")
+    )
+    purchase_terms_location: Mapped[str] = mapped_column(
+        String(300), nullable=False, default="", server_default=text("''")
+    )
     logo_id: Mapped[uuid.UUID | None] = mapped_column(
         PgUUID(as_uuid=True),
         ForeignKey("document_logo.id", ondelete="RESTRICT", name="fk_cdp_logo_id_document_logo"),

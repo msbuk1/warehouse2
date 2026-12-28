@@ -37,6 +37,7 @@ from app.domains.documents.schemas import DEFAULT_COLOUR, TemplateLayout
 from app.domains.finance.banking.models import BankAccount
 from app.domains.finance.banking.services import REVEAL_SCOPE, BankAccountService
 from app.domains.identity.context import ActorContext
+from app.domains.identity.models import AppUser
 from app.domains.partners.models import Customer, PaymentTerm, Supplier
 from app.domains.platform.attachments.service import AttachmentService
 from app.domains.platform.attachments.storage import (
@@ -73,6 +74,8 @@ _PROFILE_FIELDS = (
     "vat_registration_number",
     "phone",
     "email",
+    "accounts_payable_email",
+    "purchase_terms_location",
 )
 
 _LOCATION_TYPE_LABELS = {
@@ -214,6 +217,16 @@ def _address_text(*parts: str | None) -> str:
     """
     address = "\n".join(part.strip() for part in parts if part and part.strip())
     return _POSTCODE_SPACE.sub("\\1\u00a0\\2", address)
+
+
+def _address_parts(address: str | None) -> list[str]:
+    """The parts of an address typed as one text, so it prints like the others.
+
+    An address typed on one line is split at its commas. One typed over several
+    lines keeps them, without the comma at the end of each.
+    """
+    text = (address or "").strip()
+    return [part.strip(" ,") for part in (text.splitlines() if "\n" in text else text.split(","))]
 
 
 def _registration_line(profile: CompanyDocumentProfile) -> str:
@@ -460,12 +473,13 @@ class DocumentDesignService:
 
     @staticmethod
     def _printed_text(profile: CompanyDocumentProfile) -> dict[str, Any]:
-        """The next-steps wording; no contact line until there is a contact."""
+        """The closing wording; no contact line until there is a contact."""
         texts = built_in_text()
         contact = " or ".join(part for part in (profile.phone, profile.email) if part)
         return {
             "next_steps_heading": texts["printed.next-steps-heading"],
             "next_steps": texts["printed.next-steps"],
+            "closing_note": texts["printed.purchase-order-note"],
             "contact_line": texts["printed.contact"].replace("{contact}", contact)
             if contact
             else "",
@@ -1301,6 +1315,36 @@ class DocumentDesignService:
 
     # -- data assembly ---------------------------------------------------------------
 
+    def _buyer_fields(self, order: PurchaseOrder) -> dict[str, Any]:
+        """Who raised the order, and who confirmed it once it is confirmed."""
+
+        def user(user_id: uuid.UUID | None) -> AppUser | None:
+            return self._session.get(AppUser, user_id) if user_id is not None else None
+
+        buyer = user(order.created_by_user_id)
+        authorised = ""
+        if order.confirmed_at is not None:
+            confirmer = user(order.confirmed_by_user_id)
+            authorised = (
+                built_in_text()["printed.purchase-order-authorised"]
+                .replace(
+                    "{name}", confirmer.display_name if confirmer else order.confirmed_by or ""
+                )
+                .replace("{date}", fields_mod.format_value("date", "uk_long", order.confirmed_at))
+            )
+        return {
+            "buyer_name": buyer.display_name if buyer else order.created_by,
+            "buyer_email": buyer.email if buyer else None,
+            "authorised_line": authorised,
+        }
+
+    @staticmethod
+    def _terms_line(profile: CompanyDocumentProfile) -> str:
+        if not profile.purchase_terms_location:
+            return ""
+        wording = built_in_text()["printed.purchase-order-terms"]
+        return wording.replace("{location}", profile.purchase_terms_location)
+
     def po_data(self, po_id: uuid.UUID) -> tuple[dict[str, Any], PurchaseOrder]:
         order = self._session.get(PurchaseOrder, po_id)
         if order is None:
@@ -1310,8 +1354,18 @@ class DocumentDesignService:
         if order.payment_term_id is not None:
             term = self._session.get(PaymentTerm, order.payment_term_id)
             term_code = term.code if term is not None else None
+        # The warehouse keeps its address on its own record, not on the order.
+        warehouse = (
+            self._session.get(Warehouse, order.warehouse_id)
+            if order.warehouse_id is not None
+            else None
+        )
+        # A domestic address does not print its own country code; until the
+        # company profile names a country, domestic means GB.
+        domestic = profile.country_code or "GB"
         flat: dict[str, Any] = {
             **self._company_fields(profile),
+            **self._printed_text(profile),
             "document_number": order.document_number,
             "order_date": order.order_date,
             "reference": order.reference,
@@ -1320,8 +1374,19 @@ class DocumentDesignService:
             "confirmed_by": order.confirmed_by,
             "confirmed_at": order.confirmed_at,
             "status_label": STATUS_LABELS.get(order.status, str(order.status)),
+            **self._buyer_fields(order),
+            "accounts_payable_email": profile.accounts_payable_email,
+            "terms_line": self._terms_line(profile),
             "supplier_code": order.supplier_code,
             "supplier_name": order.supplier_name,
+            "supplier_address": _address_text(
+                order.supplier_address_line1,
+                order.supplier_address_line2,
+                order.supplier_city,
+                order.supplier_county,
+                order.supplier_postcode,
+                order.supplier_country_code if order.supplier_country_code != domestic else None,
+            ),
             "supplier_address_line1": order.supplier_address_line1,
             "supplier_address_line2": order.supplier_address_line2,
             "supplier_city": order.supplier_city,
@@ -1330,6 +1395,9 @@ class DocumentDesignService:
             "supplier_country_code": order.supplier_country_code,
             "warehouse_code": order.warehouse_code,
             "warehouse_name": order.warehouse_name,
+            "warehouse_address": _address_text(*_address_parts(warehouse.address))
+            if warehouse is not None
+            else None,
         }
         lines = [
             {
@@ -1662,6 +1730,7 @@ class DocumentDesignService:
         if document_type == "purchase_order":
             flat = {
                 **company,
+                **self._printed_text(profile),
                 "document_number": "PO-20261211-042",
                 "order_date": sample_date,
                 "reference": "REF-EXAMPLE-LONG-REFERENCE-001",
@@ -1670,8 +1739,19 @@ class DocumentDesignService:
                 "confirmed_by": "example.buyer-with-a-long-login-name",
                 "confirmed_at": sample_date,
                 "status_label": "Confirmed",
+                "buyer_name": "Example Buyer With A Long Name",
+                "buyer_email": "buyer@example.com",
+                "accounts_payable_email": profile.accounts_payable_email or "accounts@example.com",
+                "authorised_line": built_in_text()["printed.purchase-order-authorised"]
+                .replace("{name}", "Example Buyer With A Long Name")
+                .replace("{date}", "11 Dec 2026"),
+                "terms_line": built_in_text()["printed.purchase-order-terms"].replace(
+                    "{location}", profile.purchase_terms_location or "www.example.com"
+                ),
                 "supplier_code": "SUP-EXAMPLE-001",
                 "supplier_name": "Example Supplier With A Particularly Long Trading Name Limited",
+                "supplier_address": "Unit 12 Example Industrial Estate\nExample Road\n"
+                "Exampleton\nExampleshire\nEX1 2AM",
                 "supplier_address_line1": "Unit 12 Example Industrial Estate",
                 "supplier_address_line2": "Example Road",
                 "supplier_city": "Exampleton",
@@ -1680,6 +1760,7 @@ class DocumentDesignService:
                 "supplier_country_code": "GB",
                 "warehouse_code": "MAIN-WAREHOUSE-01",
                 "warehouse_name": "Main Warehouse (Example) Limited",
+                "warehouse_address": "Example Distribution Park\nExampleton\nEX1 3AA",
             }
             lines = [
                 {
