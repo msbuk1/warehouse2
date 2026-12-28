@@ -10,14 +10,20 @@ and types share the product permission scopes (ADR 0024).
 from __future__ import annotations
 
 import uuid
+from collections.abc import Mapping, Sequence
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import Row, Select, and_, func, or_, select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
-from app.core.errors import ConflictError, NotFoundError, UnprocessableError
+from app.core.errors import (
+    ConflictError,
+    NotFoundError,
+    PermissionDeniedError,
+    UnprocessableError,
+)
 from app.domains.catalog.models import (
     ItemSupplier,
     Product,
@@ -41,6 +47,10 @@ from app.domains.platform.quantity import (
 from app.domains.warehouse.models import ProductWarehouse
 
 LOT_POLICIES = frozenset({"FEFO", "FIFO"})
+SUPPLIER_PRICE_PERMISSION = "catalog:supplier-price:edit"
+
+# A supplier item, then its product's SKU and description and its supplier's code and name.
+type SupplierItemRow = tuple[ItemSupplier, str, str, str, str]
 
 _UOM_SORT_COLUMNS: dict[str, Any] = {
     "code": Uom.code,
@@ -70,6 +80,16 @@ _PRODUCT_SORT_COLUMNS: dict[str, Any] = {
     "retail_price": Product.retail_price,
     "lead_time_days": Product.lead_time_days,
     "created_at": Product.created_at,
+}
+_SUPPLIER_ITEM_SORT_COLUMNS: dict[str, Any] = {
+    "supplier_code": Supplier.code,
+    "supplier_name": Supplier.name,
+    "product_sku": Product.sku,
+    "product_description": Product.description,
+    "supplier_part_number": ItemSupplier.supplier_part_number,
+    "unit_cost": ItemSupplier.unit_cost,
+    "lead_time_days": ItemSupplier.lead_time_days,
+    "created_at": ItemSupplier.created_at,
 }
 _PRODUCT_FILTER_FIELDS = frozenset(
     {
@@ -1374,7 +1394,7 @@ class ProductBarcodeService:
 
 
 class ItemSupplierService:
-    """Product/supplier links with at most one default per product (P2I-36)."""
+    """Supplier items: one per supplier and product, one default per product (P2I-36, SIT-01)."""
 
     def __init__(self, session: Session) -> None:
         self._session = session
@@ -1397,6 +1417,95 @@ class ItemSupplierService:
             .scalars()
             .all()
         )
+
+    def search_items(
+        self,
+        *,
+        offset: int,
+        limit: int,
+        search: str | None = None,
+        supplier_id: uuid.UUID | None = None,
+        product_id: uuid.UUID | None = None,
+        is_active: bool | None = None,
+        sort: str | None = None,
+    ) -> tuple[Sequence[Row[SupplierItemRow]], int]:
+        """Supplier items with their names, searched by supplier, product or part number."""
+
+        filters: list[Any] = []
+        if search and search.strip():
+            filters.append(
+                or_(
+                    *(
+                        column.icontains(search.strip(), autoescape=True)
+                        for column in (
+                            ItemSupplier.supplier_part_number,
+                            Product.sku,
+                            Product.description,
+                            Supplier.code,
+                            Supplier.name,
+                        )
+                    )
+                )
+            )
+        if supplier_id is not None:
+            filters.append(ItemSupplier.supplier_id == supplier_id)
+        if product_id is not None:
+            filters.append(ItemSupplier.product_id == product_id)
+        if is_active is not None:
+            filters.append(ItemSupplier.is_active.is_(is_active))
+        query = self._with_names().where(*filters)
+        total = self._session.execute(
+            select(func.count()).select_from(query.order_by(None).subquery())
+        ).scalar_one()
+        ordering = parse_sort(
+            sort, _SUPPLIER_ITEM_SORT_COLUMNS, default=[Supplier.code.asc(), Product.sku.asc()]
+        )
+        rows = self._session.execute(
+            query.order_by(*ordering, ItemSupplier.id).offset(offset).limit(limit)
+        ).all()
+        return rows, int(total)
+
+    def get_with_names(self, link_id: uuid.UUID) -> Row[SupplierItemRow]:
+        row = self._session.execute(
+            self._with_names().where(ItemSupplier.id == link_id)
+        ).one_or_none()
+        if row is None:
+            raise NotFoundError("Supplier item not found.")
+        return row
+
+    @staticmethod
+    def _with_names() -> Select[SupplierItemRow]:
+        return (
+            select(ItemSupplier, Product.sku, Product.description, Supplier.code, Supplier.name)
+            .join(Product, Product.id == ItemSupplier.product_id)
+            .join(Supplier, Supplier.id == ItemSupplier.supplier_id)
+        )
+
+    def repeated_part_numbers(self, items: Sequence[ItemSupplier]) -> dict[uuid.UUID, list[str]]:
+        """SKUs that the same supplier sells us under the same part number."""
+
+        ids = [item.id for item in items if item.supplier_part_number]
+        if not ids:
+            return {}
+        other = aliased(ItemSupplier)
+        repeats: dict[uuid.UUID, list[str]] = {}
+        for item_id, sku in self._session.execute(
+            select(ItemSupplier.id, Product.sku)
+            .join(
+                other,
+                and_(
+                    other.supplier_id == ItemSupplier.supplier_id,
+                    other.id != ItemSupplier.id,
+                    func.lower(other.supplier_part_number)
+                    == func.lower(ItemSupplier.supplier_part_number),
+                ),
+            )
+            .join(Product, Product.id == other.product_id)
+            .where(ItemSupplier.id.in_(ids))
+            .order_by(Product.sku)
+        ):
+            repeats.setdefault(item_id, []).append(sku)
+        return repeats
 
     def default_supplier_id(self, product_id: uuid.UUID) -> uuid.UUID | None:
         """The derived default supplier for API responses (no stored column)."""
@@ -1426,19 +1535,24 @@ class ItemSupplierService:
         actor: str,
         product_id: uuid.UUID,
         supplier_id: uuid.UUID,
+        supplier_part_number: str | None = None,
         lead_time_days: int | None = None,
         unit_cost: Decimal | int | str | None = None,
         moq: Decimal | int | str | None = None,
         order_multiple: Decimal | int | str | None = None,
         is_default: bool = False,
         is_active: bool = True,
+        can_edit_price: bool,
         request_id: str | None = None,
     ) -> ItemSupplier:
         ProductService(self._session).get(product_id)
         if self._session.get(Supplier, supplier_id) is None:
             raise UnprocessableError("Supplier does not exist.", details={"field": "supplier_id"})
         clean_lead = self._validate_lead_time(lead_time_days)
+        clean_part = self._clean_part_number(supplier_part_number)
         clean_cost = self._validate_unit_cost(unit_cost)
+        if clean_cost is not None:
+            self._require_price_permission(can_edit_price)
         clean_moq = self._validate_moq(moq)
         clean_multiple = self._validate_order_multiple(order_multiple)
         existing = self._session.execute(
@@ -1453,10 +1567,12 @@ class ItemSupplierService:
                 details={"field": "supplier_id"},
             )
         if is_default:
+            self._require_active_default(is_active)
             self._clear_default(product_id, actor=actor)
         row = ItemSupplier(
             product_id=product_id,
             supplier_id=supplier_id,
+            supplier_part_number=clean_part,
             lead_time_days=clean_lead,
             unit_cost=clean_cost,
             moq=clean_moq,
@@ -1490,35 +1606,40 @@ class ItemSupplierService:
         self,
         *,
         actor: str,
-        product_id: uuid.UUID,
         link_id: uuid.UUID,
-        lead_time_days: int | None = None,
-        unit_cost: Decimal | int | str | None = None,
-        moq: Decimal | int | str | None = None,
-        order_multiple: Decimal | int | str | None = None,
-        is_default: bool | None = None,
-        is_active: bool | None = None,
+        changes: Mapping[str, Any],
+        can_edit_price: bool,
+        product_id: uuid.UUID | None = None,
         request_id: str | None = None,
     ) -> ItemSupplier:
+        """Apply ``changes``: a null clears an optional field (SIT-02)."""
+
         row = self.get(link_id)
-        if row.product_id != product_id:
+        if product_id is not None and row.product_id != product_id:
             raise NotFoundError("Item supplier not found.")
         before = self._snapshot(row)
-        if lead_time_days is not None:
-            row.lead_time_days = self._validate_lead_time(lead_time_days)
-        if unit_cost is not None:
-            row.unit_cost = self._validate_unit_cost(unit_cost)
-        if moq is not None:
-            row.moq = self._validate_moq(moq)
-        if order_multiple is not None:
-            row.order_multiple = self._validate_order_multiple(order_multiple)
+        if "supplier_part_number" in changes:
+            row.supplier_part_number = self._clean_part_number(changes["supplier_part_number"])
+        if "lead_time_days" in changes:
+            row.lead_time_days = self._validate_lead_time(changes["lead_time_days"])
+        if "unit_cost" in changes:
+            unit_cost = self._validate_unit_cost(changes["unit_cost"])
+            if unit_cost != row.unit_cost:
+                self._require_price_permission(can_edit_price)
+                row.unit_cost = unit_cost
+        if "moq" in changes:
+            row.moq = self._validate_moq(changes["moq"])
+        if "order_multiple" in changes:
+            row.order_multiple = self._validate_order_multiple(changes["order_multiple"])
+        is_active, is_default = changes.get("is_active"), changes.get("is_default")
         if is_active is not None:
             row.is_active = is_active
-            if not is_active and row.is_default:
+            if not is_active:
                 row.is_default = False
         if is_default is not None:
-            if is_default and row.id is not None:
-                self._clear_default(product_id, actor=actor, exclude_id=row.id)
+            if is_default:
+                self._require_active_default(row.is_active)
+                self._clear_default(row.product_id, actor=actor, exclude_id=row.id)
             row.is_default = is_default
         row.version += 1
         row.updated_by = actor
@@ -1580,6 +1701,28 @@ class ItemSupplierService:
             self._session.flush()
 
     @staticmethod
+    def _require_price_permission(can_edit_price: bool) -> None:
+        """SIT-07: editing products is not enough to change an agreed price."""
+
+        if not can_edit_price:
+            raise PermissionDeniedError(
+                "You do not have permission to change an agreed purchase price.",
+                details={"required_scope": SUPPLIER_PRICE_PERMISSION, "field": "unit_cost"},
+            )
+
+    @staticmethod
+    def _require_active_default(is_active: bool) -> None:
+        if not is_active:
+            raise UnprocessableError(
+                "An inactive supplier item cannot be the default.",
+                details={"field": "is_default"},
+            )
+
+    @staticmethod
+    def _clean_part_number(value: str | None) -> str | None:
+        return (value or "").strip() or None
+
+    @staticmethod
     def _validate_lead_time(lead_time_days: int | None) -> int | None:
         if lead_time_days is not None and lead_time_days < 0:
             raise UnprocessableError(
@@ -1625,8 +1768,10 @@ class ItemSupplierService:
         return {
             "product_id": row.product_id,
             "supplier_id": row.supplier_id,
+            "supplier_part_number": row.supplier_part_number,
             "lead_time_days": row.lead_time_days,
             "unit_cost": row.unit_cost,
+            "currency_code": row.currency_code,
             "moq": row.moq,
             "order_multiple": row.order_multiple,
             "is_default": row.is_default,

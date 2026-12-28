@@ -27,6 +27,8 @@ SCOPED_ROUTES = (
     ("catalog:product:edit", "post", "/api/v1/product-types"),
     ("catalog:product:view", "get", "/api/v1/product-warehouses"),
     ("catalog:product:edit", "post", "/api/v1/product-warehouses"),
+    ("catalog:product:view", "get", "/api/v1/supplier-items"),
+    ("catalog:product:edit", "post", "/api/v1/supplier-items"),
     ("warehouse:warehouse:view", "get", "/api/v1/warehouses"),
     ("warehouse:warehouse:edit", "post", "/api/v1/warehouses"),
     ("warehouse:location:view", "get", "/api/v1/locations"),
@@ -45,6 +47,8 @@ def _payload(scope: str, suffix: str, path: str) -> dict[str, Any]:
             "name": f"Type {suffix}",
             "requires_refrigeration": False,
         }
+    if path.endswith("supplier-items"):
+        return {"product_id": str(uuid.uuid4()), "supplier_id": str(uuid.uuid4())}
     if scope == "catalog:product:edit":
         if path.endswith("product-warehouses"):
             return {

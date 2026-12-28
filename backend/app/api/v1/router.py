@@ -9,6 +9,7 @@ from app.domains.catalog.routes import (
     product_categories_router,
     product_types_router,
     products_router,
+    supplier_items_router,
     uoms_router,
 )
 from app.domains.charges.routes import router as charge_definitions_router
@@ -128,6 +129,7 @@ router.include_router(uoms_router)
 router.include_router(product_categories_router)
 router.include_router(product_types_router)
 router.include_router(products_router)
+router.include_router(supplier_items_router)
 router.include_router(warehouses_router)
 router.include_router(locations_router)
 router.include_router(product_warehouses_router)

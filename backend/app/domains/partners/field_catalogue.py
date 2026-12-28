@@ -170,6 +170,7 @@ _SUPPLIER_RELATIONS = (
                     view_permission="catalog:product:view",
                 ),
             ),
+            FieldSpec("supplier_part_number", "Supplier part number"),
             FieldSpec("unit_cost", "Unit cost", FieldKind.MONEY),
             FieldSpec("lead_time_days", "Lead time (days)", FieldKind.INTEGER),
             FieldSpec("is_default", "Default supplier", FieldKind.BOOLEAN),

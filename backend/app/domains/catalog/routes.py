@@ -8,9 +8,11 @@ ADR 0024 records the decision.
 from __future__ import annotations
 
 import uuid
+from collections.abc import Sequence
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Request, Response
+from sqlalchemy import Row
 from sqlalchemy.orm import Session
 
 from app.api.deps import (
@@ -48,16 +50,20 @@ from app.domains.catalog.schemas import (
     ProductUpdateRequest,
     QuantityValidationOut,
     QuantityValidationRequest,
+    SupplierItemCreateRequest,
+    SupplierItemOut,
     UomCreateRequest,
     UomOut,
     UomUpdateRequest,
 )
 from app.domains.catalog.service import (
+    SUPPLIER_PRICE_PERMISSION,
     ItemSupplierService,
     ProductBarcodeService,
     ProductCategoryService,
     ProductService,
     ProductTypeService,
+    SupplierItemRow,
     UomService,
 )
 
@@ -65,6 +71,7 @@ uoms_router = APIRouter(prefix="/uoms", tags=["catalog"])
 product_categories_router = APIRouter(prefix="/product-categories", tags=["catalog"])
 product_types_router = APIRouter(prefix="/product-types", tags=["catalog"])
 products_router = APIRouter(prefix="/products", tags=["catalog"])
+supplier_items_router = APIRouter(prefix="/supplier-items", tags=["catalog"])
 
 
 def _page[T](data: list[T], paging: PaginationParams, total: int) -> Page[T]:
@@ -721,13 +728,8 @@ def create_item_supplier(
     row = ItemSupplierService(session).create(
         actor=actor.login,
         product_id=product_id,
-        supplier_id=payload.supplier_id,
-        lead_time_days=payload.lead_time_days,
-        unit_cost=payload.unit_cost,
-        moq=payload.moq,
-        order_multiple=payload.order_multiple,
-        is_default=payload.is_default,
-        is_active=payload.is_active,
+        **payload.model_dump(),
+        can_edit_price=actor.has_permission(SUPPLIER_PRICE_PERMISSION),
         request_id=request_id(request),
     )
     result = ItemSupplierOut.model_validate(row)
@@ -762,12 +764,8 @@ def update_item_supplier(
         actor=actor.login,
         product_id=product_id,
         link_id=link_id,
-        lead_time_days=payload.lead_time_days,
-        unit_cost=payload.unit_cost,
-        moq=payload.moq,
-        order_multiple=payload.order_multiple,
-        is_default=payload.is_default,
-        is_active=payload.is_active,
+        changes=payload.model_dump(exclude_unset=True),
+        can_edit_price=actor.has_permission(SUPPLIER_PRICE_PERMISSION),
         request_id=request_id(request),
     )
     result = ItemSupplierOut.model_validate(row)
@@ -804,6 +802,131 @@ def deactivate_item_supplier(
         request_id=request_id(request),
     )
     result = ItemSupplierOut.model_validate(row)
+    headers = etag_headers(row.version)
+    idempotency.complete(status_code=200, body=result.model_dump(mode="json"), headers=headers)
+    session.commit()
+    response.headers.update(headers)
+    return result
+
+
+# --------------------------------------------------------------------------
+# Supplier items (SIT-01): the same records, for every product and supplier
+# --------------------------------------------------------------------------
+
+
+def _supplier_items_out(
+    service: ItemSupplierService, rows: Sequence[Row[SupplierItemRow]]
+) -> list[SupplierItemOut]:
+    repeats = service.repeated_part_numbers([row[0] for row in rows])
+    return [
+        SupplierItemOut(
+            **ItemSupplierOut.model_validate(item).model_dump(),
+            product_sku=sku,
+            product_description=description,
+            supplier_code=code,
+            supplier_name=name,
+            repeated_part_number_skus=repeats.get(item.id, []),
+        )
+        for item, sku, description, code, name in rows
+    ]
+
+
+@supplier_items_router.get(
+    "", response_model=Page[SupplierItemOut], summary="List and search supplier items"
+)
+def list_supplier_items(
+    session: Annotated[Session, Depends(get_db)],
+    paging: Annotated[PaginationParams, Depends(pagination)],
+    _permission: Annotated[PermissionScope, Depends(require_permission("catalog:product:view"))],
+    search: Annotated[str | None, Query(max_length=100)] = None,
+    supplier_id: Annotated[uuid.UUID | None, Query()] = None,
+    product_id: Annotated[uuid.UUID | None, Query()] = None,
+    is_active: Annotated[bool | None, Query()] = None,
+) -> Page[SupplierItemOut]:
+    service = ItemSupplierService(session)
+    rows, total = service.search_items(
+        offset=paging.offset,
+        limit=paging.limit,
+        search=search,
+        supplier_id=supplier_id,
+        product_id=product_id,
+        is_active=is_active,
+        sort=paging.sort,
+    )
+    return _page(_supplier_items_out(service, rows), paging, total)
+
+
+@supplier_items_router.get(
+    "/{item_id}",
+    response_model=SupplierItemOut,
+    summary="Read one supplier item",
+    responses={404: {"description": "Supplier item not found."}},
+)
+def get_supplier_item(
+    item_id: uuid.UUID,
+    response: Response,
+    session: Annotated[Session, Depends(get_db)],
+    _permission: Annotated[PermissionScope, Depends(require_permission("catalog:product:view"))],
+) -> SupplierItemOut:
+    service = ItemSupplierService(session)
+    result = _supplier_items_out(service, [service.get_with_names(item_id)])[0]
+    response.headers.update(etag_headers(result.version))
+    return result
+
+
+@supplier_items_router.post(
+    "", response_model=SupplierItemOut, status_code=201, summary="Create a supplier item"
+)
+def create_supplier_item(
+    payload: SupplierItemCreateRequest,
+    response: Response,
+    request: Request,
+    session: Annotated[Session, Depends(get_db)],
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
+    _permission: Annotated[PermissionScope, Depends(require_permission("catalog:product:edit"))],
+    idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
+) -> SupplierItemOut:
+    service = ItemSupplierService(session)
+    row = service.create(
+        actor=actor.login,
+        **payload.model_dump(),
+        can_edit_price=actor.has_permission(SUPPLIER_PRICE_PERMISSION),
+        request_id=request_id(request),
+    )
+    result = _supplier_items_out(service, [service.get_with_names(row.id)])[0]
+    headers = etag_headers(row.version)
+    idempotency.complete(status_code=201, body=result.model_dump(mode="json"), headers=headers)
+    session.commit()
+    response.headers.update(headers)
+    return result
+
+
+@supplier_items_router.patch(
+    "/{item_id}",
+    response_model=SupplierItemOut,
+    summary="Update a supplier item",
+    responses={404: {"description": "Supplier item not found."}},
+)
+def update_supplier_item(
+    item_id: uuid.UUID,
+    payload: ItemSupplierUpdateRequest,
+    response: Response,
+    request: Request,
+    session: Annotated[Session, Depends(get_db)],
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
+    _permission: Annotated[PermissionScope, Depends(require_permission("catalog:product:edit"))],
+    idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
+) -> SupplierItemOut:
+    service = ItemSupplierService(session)
+    require_if_match(request, service.get(item_id).version)
+    row = service.update(
+        actor=actor.login,
+        link_id=item_id,
+        changes=payload.model_dump(exclude_unset=True),
+        can_edit_price=actor.has_permission(SUPPLIER_PRICE_PERMISSION),
+        request_id=request_id(request),
+    )
+    result = _supplier_items_out(service, [service.get_with_names(row.id)])[0]
     headers = etag_headers(row.version)
     idempotency.complete(status_code=200, body=result.model_dump(mode="json"), headers=headers)
     session.commit()
