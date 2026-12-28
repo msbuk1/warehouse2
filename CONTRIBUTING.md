@@ -100,8 +100,9 @@ may use them. Rules:
   frontend linter + `tsc --noEmit` + production build, migrations
   from empty database. CI must be green; docs-only changes skip CI
   by design.
-- Keep PRs under ~500 changed lines where possible; split by slice
-  (schema → service → API → UI) for large features.
+- Size PRs for review: split large features by slice
+  (schema → service → API → UI) where practical. Larger PRs are fine
+  when the work belongs together — say why in the PR description.
 - No drive-by refactors in a feature PR. Separate PR, separate
   discussion.
 

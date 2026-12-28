@@ -346,7 +346,7 @@ test("panel renders its empty state for a record with no files", async ({
   await page.goto("/files");
   await page.getByRole("button", { name: "Open", exact: true }).first().click();
 
-  await expect(page.getByText("No files attached")).toBeVisible();
+  await expect(page.getByText("NO FILES ATTACHED")).toBeVisible();
 });
 
 test("user without attachment view sees the denied screen", async ({ page }) => {

@@ -579,7 +579,7 @@ export function InvoiceDetailPage({
 
       {pdfError ? (
         <div className="error-state" role="alert">
-          [!] {pdfError}
+          {pdfError}
         </div>
       ) : null}
 

@@ -11,7 +11,7 @@ import {
 } from "./api";
 import { DocumentRenderer } from "./document-renderer";
 import { poDocumentDataQueryOptions } from "./queries";
-import { sentenceCase } from "@/lib/wording";
+import { codeLabel } from "@/lib/wording";
 
 export interface PurchaseOrderPrintPageProps {
   purchaseOrderId: string;
@@ -122,7 +122,7 @@ export function PurchaseOrderPrintPage({
       <div className="no-print">
         <PageHeader
           title={data.template_name}
-          subtitle={`${sentenceCase(data.document_type.toUpperCase())} · Version ${data.template_version}`}
+          subtitle={`${codeLabel(data.document_type)} · Version ${data.template_version}`}
           breadcrumbs={[
             { label: "Purchasing" },
             { label: "Purchase orders", to: "/purchasing/purchase-orders" },

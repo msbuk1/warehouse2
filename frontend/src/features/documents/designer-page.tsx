@@ -80,7 +80,7 @@ import {
   type TableColumn,
   type VisibleWhen,
 } from "./schemas";
-import { sentenceCase } from "@/lib/wording";
+import { codeLabel } from "@/lib/wording";
 
 function nextBid(): string {
   const cryptoObject = globalThis.crypto;
@@ -670,7 +670,7 @@ function FontControls({ value, onPatch, idPrefix }: FontControlsProps) {
         >
           {ALIGNS.map((align) => (
             <option key={align} value={align}>
-              {sentenceCase(align.toUpperCase())}
+              {codeLabel(align)}
             </option>
           ))}
         </Select>
@@ -2276,7 +2276,7 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
           >
             <option value="">Always show</option>
             {groupedHeaderFields.map(([group, entries]) => (
-              <optgroup key={group} label={sentenceCase(group.toUpperCase())}>
+              <optgroup key={group} label={codeLabel(group)}>
                 {entries.map((entry) => (
                   <option key={entry.key} value={entry.key}>
                     {entry.label} ({entry.key})
@@ -2363,7 +2363,7 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
             >
               {POSITIONS.map((position) => (
                 <option key={position} value={position}>
-                  {sentenceCase(position.toUpperCase())}
+                  {codeLabel(position)}
                 </option>
               ))}
             </Select>
@@ -2423,7 +2423,7 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
                 }
               >
                 {groupedHeaderFields.map(([group, entries]) => (
-                  <optgroup key={group} label={sentenceCase(group.toUpperCase())}>
+                  <optgroup key={group} label={codeLabel(group)}>
                     {entries.map((entry) => (
                       <option key={entry.key} value={entry.key}>
                         {entry.label} ({entry.key})
@@ -2575,7 +2575,7 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
           <Field label="Height, mm" htmlFor="block-spacer-height">
             <Input
               id="block-spacer-height"
-              aria-label="Spacer height (mm)"
+              aria-label="Spacer height, mm"
               type="number"
               min={0}
               step="0.5"
@@ -2613,7 +2613,7 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
             >
               {ALIGNS.map((align) => (
                 <option key={align} value={align}>
-                  {sentenceCase(align.toUpperCase())}
+                  {codeLabel(align)}
                 </option>
               ))}
             </Select>
@@ -2636,7 +2636,7 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
             >
               {POSITIONS.map((position) => (
                 <option key={position} value={position}>
-                  {sentenceCase(position.toUpperCase())}
+                  {codeLabel(position)}
                 </option>
               ))}
             </Select>
@@ -2942,7 +2942,7 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
             <Field label="Width, mm" htmlFor="designer-width-mm" required>
               <Input
                 id="designer-width-mm"
-                aria-label="Page width (mm)"
+                aria-label="Page width, mm"
                 type="number"
                 min={1}
                 max={1000}
@@ -2954,7 +2954,7 @@ export function DesignerPage({ templateId }: DesignerPageProps) {
             <Field label="Height, mm" htmlFor="designer-height-mm" required>
               <Input
                 id="designer-height-mm"
-                aria-label="Page height (mm)"
+                aria-label="Page height, mm"
                 type="number"
                 min={1}
                 max={1000}
@@ -3629,7 +3629,7 @@ function TableEditor({
           {(allowedSources.length > 0 ? allowedSources : ["lines", "charges", "vat_summary"]).map(
             (source) => (
               <option key={source} value={source}>
-                {sentenceCase(source.toUpperCase())}
+                {codeLabel(source)}
               </option>
             ),
           )}
@@ -3732,7 +3732,7 @@ function TableEditor({
                 >
                   {ALIGNS.map((align) => (
                     <option key={align} value={align}>
-                      {sentenceCase(align.toUpperCase())}
+                      {codeLabel(align)}
                     </option>
                   ))}
                 </Select>

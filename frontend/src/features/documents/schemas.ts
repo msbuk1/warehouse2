@@ -8,7 +8,7 @@ import {
   SECTION_ORDER,
   sectionName,
 } from "./constants";
-import { plainCase, sentenceCase } from "@/lib/wording";
+import { codeLabel, plainCase } from "@/lib/wording";
 
 /**
  * Types mirror `backend/app/domains/documents/schemas.py` exactly. Money-free
@@ -1154,7 +1154,7 @@ export function blockSummary(block: Block): string {
     case "field":
       return block.field;
     case "table":
-      return `${sentenceCase(block.source.toUpperCase())} · ${block.columns.length} columns`;
+      return `${codeLabel(block.source)} · ${block.columns.length} columns`;
     case "totals":
       return `${block.rows.length} rows`;
     case "barcode":
