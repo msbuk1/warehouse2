@@ -622,6 +622,7 @@ def list_customer_delivery_addresses(
     session: Annotated[Session, Depends(get_db)],
     paging: Annotated[PaginationParams, Depends(pagination)],
     _permission: Annotated[PermissionScope, Depends(require_permission("partners:customer:view"))],
+    search: Annotated[str | None, Query(max_length=100)] = None,
     is_active: Annotated[bool | None, Query()] = None,
 ) -> Page[CustomerDeliveryAddressOut]:
     customer = CustomerService(session).get(customer_id)
@@ -629,6 +630,7 @@ def list_customer_delivery_addresses(
         customer_id,
         offset=paging.offset,
         limit=paging.limit,
+        search=search,
         is_active=is_active,
         sort=paging.sort,
         filter=paging.filter,

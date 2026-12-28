@@ -32,6 +32,13 @@ export interface EntityPickerProps<T> {
   loading?: boolean;
   error?: string;
   addedKeys?: readonly string[];
+  /**
+   * Set when the server does the searching: `records` already holds the
+   * matches, so the picker does not filter them again.
+   */
+  onSearchChange?: (query: string) => void;
+  /** Says when the list is capped and how to narrow it (DESIGN.md). */
+  capNote?: string;
 }
 
 /**
@@ -82,6 +89,8 @@ function EntityPickerBody<T>({
   loading = false,
   error,
   addedKeys = [],
+  onSearchChange,
+  capNote,
   titleId,
 }: EntityPickerBodyProps<T>) {
   const searchId = useId();
@@ -90,13 +99,13 @@ function EntityPickerBody<T>({
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    if (!needle) {
+    if (!needle || onSearchChange) {
       return records;
     }
     return records.filter((record) =>
       getSearchText(record).toLowerCase().includes(needle),
     );
-  }, [getSearchText, query, records]);
+  }, [getSearchText, onSearchChange, query, records]);
 
   const activeIndex =
     filtered.length === 0 ? -1 : Math.min(selectedIndex, filtered.length - 1);
@@ -151,6 +160,7 @@ function EntityPickerBody<T>({
           onChange={(event) => {
             setQuery(event.target.value);
             setSelectedIndex(0);
+            onSearchChange?.(event.target.value);
           }}
           onKeyDown={onSearchKeyDown}
           placeholder={searchPlaceholder}
@@ -219,6 +229,11 @@ function EntityPickerBody<T>({
           </tbody>
         </table>
       </div>
+      {capNote ? (
+        <div className="picker-note" role="status">
+          {capNote}
+        </div>
+      ) : null}
       <div className="picker-note">
         <StatusDot tone="faint" /> Up / down moves · Enter selects · Esc closes
         · Single select

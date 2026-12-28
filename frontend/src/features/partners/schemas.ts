@@ -184,6 +184,40 @@ export const customerSchema = z.object({
 
 export type CustomerFormValues = z.infer<typeof customerSchema>;
 
+/** Feature 39: line 1 is needed unless the address is the same as billing. */
+export const deliveryAddressSchema = z
+  .object({
+    code: codeField(30),
+    name: z
+      .string()
+      .trim()
+      .min(1, "Name is required.")
+      .max(200, "Name must be 200 characters or fewer."),
+    sameAsBilling: z.boolean(),
+    isDefault: z.boolean(),
+    isActive: z.boolean(),
+    ...postalAddressFields,
+  })
+  .superRefine((values, ctx) => {
+    if (!values.sameAsBilling && !values.addressLine1) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["addressLine1"],
+        message: "Address line 1 is required unless it is the same as billing.",
+      });
+    }
+    if (values.isDefault && !values.isActive) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["isActive"],
+        message:
+          "The default address must stay active. Make another address the default first.",
+      });
+    }
+  });
+
+export type DeliveryAddressFormValues = z.infer<typeof deliveryAddressSchema>;
+
 export const customerGroupSchema = z.object({
   code: codeField(20),
   name: nameField(),

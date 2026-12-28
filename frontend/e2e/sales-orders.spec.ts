@@ -456,8 +456,70 @@ const CHARGE_DEF = {
   updated_at: "2026-01-01T00:00:00Z",
 };
 
+interface DeliveryAddressRow {
+  id: string;
+  customer_id: string;
+  code: string;
+  name: string;
+  same_as_billing: boolean;
+  is_default: boolean;
+  is_active: boolean;
+  version: number;
+  address_line1: string | null;
+  address_line2: string | null;
+  city: string | null;
+  county: string | null;
+  postcode: string | null;
+  country_code: string | null;
+}
+
+const ACME_MAIN_ADDRESS_ID = "00000000-0000-0000-0000-000000000d01";
+const ACME_CREWE_ADDRESS_ID = "00000000-0000-0000-0000-000000000d02";
+
+/** Every customer has MAIN, the same as billing; Acme also has a depot. */
+function seedDeliveryAddresses(customers: CustomerRow[]): DeliveryAddressRow[] {
+  const main = customers.map((customer, index) => ({
+    id: index === 0 ? ACME_MAIN_ADDRESS_ID : `${customer.id.slice(0, -3)}e0${index}`,
+    customer_id: customer.id,
+    code: "MAIN",
+    name: "Main address",
+    same_as_billing: true,
+    is_default: true,
+    is_active: true,
+    version: 1,
+    address_line1: customer.address_line1,
+    address_line2: customer.address_line2,
+    city: customer.city,
+    county: customer.county,
+    postcode: customer.postcode,
+    country_code: customer.country_code,
+  }));
+  const depot = {
+    ...main[0]!,
+    id: ACME_CREWE_ADDRESS_ID,
+    code: "CREWE",
+    name: "Crewe depot",
+    same_as_billing: false,
+    is_default: false,
+    address_line1: "Unit 9",
+    address_line2: null,
+    city: "Crewe",
+    county: "Cheshire",
+    postcode: "CW1 2AB",
+  };
+  const closed = {
+    ...depot,
+    id: "00000000-0000-0000-0000-000000000d03",
+    code: "OLD",
+    name: "Closed depot",
+    is_active: false,
+  };
+  return [...main, depot, closed];
+}
+
 interface SoMockState {
   customers: CustomerRow[];
+  deliveryAddresses: DeliveryAddressRow[];
   orders: MockRecord[];
   createdCount: number;
   createBodies: Array<Record<string, unknown>>;
@@ -513,6 +575,23 @@ async function mockShared(page: Page, state: SoMockState) {
       state.requestLog.push(holdMatch[2] === "hold" ? "HOLD" : "UNHOLD");
       customer.credit_hold = holdMatch[2] === "hold";
       return json(route, customer, 200, `"${2}"`);
+    }
+    const addressesMatch = url.pathname.match(
+      /^\/api\/v1\/customers\/([^/]+)\/delivery-addresses$/,
+    );
+    if (request.method() === "GET" && addressesMatch) {
+      const search = (url.searchParams.get("search") ?? "").toLowerCase();
+      const rows = state.deliveryAddresses
+        .filter(
+          (row) =>
+            row.customer_id === addressesMatch[1] &&
+            (url.searchParams.get("is_active") !== "true" || row.is_active) &&
+            `${row.code} ${row.name} ${row.city ?? ""} ${row.postcode ?? ""}`
+              .toLowerCase()
+              .includes(search),
+        )
+        .sort((a, b) => Number(b.is_default) - Number(a.is_default));
+      return json(route, JSON.parse(pagePayload(rows)));
     }
     const detailMatch = url.pathname.match(/^\/api\/v1\/customers\/([^/]+)$/);
     if (request.method() === "GET" && detailMatch) {
@@ -924,6 +1003,9 @@ interface SeedOptions {
 
 function seedOrder(state: SoMockState, opts: SeedOptions): MockRecord {
   const customer = customerById(state, opts.customerId);
+  const address = state.deliveryAddresses.find(
+    (row) => row.customer_id === opts.customerId && row.is_default,
+  );
   const warehouse = warehouseById(opts.warehouseId);
   const lines = opts.lines.map((line, index) =>
     computeLine(
@@ -951,6 +1033,8 @@ function seedOrder(state: SoMockState, opts: SeedOptions): MockRecord {
     customer_county: customer?.county ?? null,
     customer_postcode: customer?.postcode ?? null,
     customer_country_code: customer?.country_code ?? null,
+    delivery_address_id: address?.id ?? null,
+    delivery_address_name: address?.name ?? null,
     delivery_address_line1: customer?.address_line1 ?? null,
     delivery_address_line2: customer?.address_line2 ?? null,
     delivery_city: customer?.city ?? null,
@@ -992,8 +1076,10 @@ function seedOrder(state: SoMockState, opts: SeedOptions): MockRecord {
 }
 
 function newSoState(): SoMockState {
+  const customers = seedCustomers();
   const state: SoMockState = {
-    customers: seedCustomers(),
+    customers,
+    deliveryAddresses: seedDeliveryAddresses(customers),
     orders: [],
     createdCount: 0,
     createBodies: [],
@@ -1110,6 +1196,24 @@ function strictValidationError(
   return null;
 }
 
+/** The order's address fields for a saved or typed address (CDA-04, CDA-05). */
+function deliveryFields(state: SoMockState, body: Record<string, unknown>) {
+  const saved = state.deliveryAddresses.find(
+    (row) => row.id === body.delivery_address_id,
+  );
+  const typed = (key: string) => (body[key] as string | null | undefined) ?? null;
+  return {
+    delivery_address_id: saved?.id ?? null,
+    delivery_address_name: saved?.name ?? null,
+    delivery_address_line1: saved ? saved.address_line1 : typed("delivery_address_line1"),
+    delivery_address_line2: saved ? saved.address_line2 : typed("delivery_address_line2"),
+    delivery_city: saved ? saved.city : typed("delivery_city"),
+    delivery_county: saved ? saved.county : typed("delivery_county"),
+    delivery_postcode: saved ? saved.postcode : typed("delivery_postcode"),
+    delivery_country_code: saved ? saved.country_code : typed("delivery_country_code"),
+  };
+}
+
 function applyBodyToOrder(
   state: SoMockState,
   order: MockRecord,
@@ -1149,18 +1253,13 @@ function applyBodyToOrder(
     order.price_list_id = (body.price_list_id as string | null) ?? null;
   }
   if ("reference" in body) order.reference = (body.reference as string | null) ?? null;
-  const deliveryMap: Array<[string, string]> = [
-    ["delivery_address_line1", "delivery_address_line1"],
-    ["delivery_address_line2", "delivery_address_line2"],
-    ["delivery_city", "delivery_city"],
-    ["delivery_county", "delivery_county"],
-    ["delivery_postcode", "delivery_postcode"],
-    ["delivery_country_code", "delivery_country_code"],
-  ];
-  for (const [bodyKey, orderKey] of deliveryMap) {
-    if (bodyKey in body) {
-      order[orderKey] = (body[bodyKey] as string | null) ?? null;
-    }
+  // Sending back the saved address the order already has changes nothing.
+  if (
+    "delivery_address_id" in body &&
+    (body.delivery_address_id === null ||
+      body.delivery_address_id !== order.delivery_address_id)
+  ) {
+    Object.assign(order, deliveryFields(state, body));
   }
 
   let lines: MockRecord[] = [];
@@ -1292,23 +1391,7 @@ async function mockSalesOrders(page: Page, state: SoMockState) {
         customer_county: customer?.county ?? null,
         customer_postcode: customer?.postcode ?? null,
         customer_country_code: customer?.country_code ?? null,
-        delivery_address_line1:
-          (body.delivery_address_line1 as string | null) ??
-          customer?.address_line1 ??
-          null,
-        delivery_address_line2:
-          (body.delivery_address_line2 as string | null) ??
-          customer?.address_line2 ??
-          null,
-        delivery_city: (body.delivery_city as string | null) ?? customer?.city ?? null,
-        delivery_county:
-          (body.delivery_county as string | null) ?? customer?.county ?? null,
-        delivery_postcode:
-          (body.delivery_postcode as string | null) ?? customer?.postcode ?? null,
-        delivery_country_code:
-          (body.delivery_country_code as string | null) ??
-          customer?.country_code ??
-          null,
+        ...deliveryFields(state, body),
         warehouse_id: warehouse?.id ?? body.warehouse_id ?? null,
         warehouse_code: warehouse?.code ?? null,
         warehouse_name: warehouse?.name ?? null,
@@ -1342,6 +1425,23 @@ async function mockSalesOrders(page: Page, state: SoMockState) {
       };
       state.orders = [order, ...state.orders];
       return json(route, order, 201, '"1"');
+    }
+
+    const billingMatch = path.match(/^\/([^/]+)\/update-billing-address$/);
+    if (method === "POST" && billingMatch) {
+      const order = state.orders.find((row) => row.id === billingMatch[1])!;
+      const customer = customerById(state, String(order.customer_id))!;
+      Object.assign(order, {
+        customer_address_line1: customer.address_line1,
+        customer_address_line2: customer.address_line2,
+        customer_city: customer.city,
+        customer_county: customer.county,
+        customer_postcode: customer.postcode,
+        customer_country_code: customer.country_code,
+        version: Number(order.version) + 1,
+      });
+      state.requestLog.push("UPDATE_BILLING_ADDRESS");
+      return json(route, order, 200, `"${String(order.version)}"`);
     }
 
     const copyMatch = path.match(/^\/([^/]+)\/copy$/);
@@ -1740,7 +1840,8 @@ test("new Entered sales order posts snapshot lines with resolved pricing and del
   ).toHaveAttribute("aria-pressed", "true");
 
   await pickCustomer(page, "Acme Manufacturing");
-  // Delivery defaults from the customer postal address.
+  // CDA-04: the customer's default delivery address is filled in.
+  await expect(page.locator("#so-delivery-address")).toHaveValue("Main address");
   await expect(page.locator("#so-delivery-city")).toHaveValue("Leeds");
   await expect(page.locator("#so-delivery-postcode")).toHaveValue("LS1 1AA");
 
@@ -1762,9 +1863,10 @@ test("new Entered sales order posts snapshot lines with resolved pricing and del
     initial_status: 20,
     customer_id: CUSTOMER_ACME_ID,
     warehouse_id: WAREHOUSE_MAIN_ID,
-    delivery_city: "Leeds",
-    delivery_postcode: "LS1 1AA",
+    delivery_address_id: ACME_MAIN_ADDRESS_ID,
   });
+  // A saved address is sent by id alone; the server takes the values.
+  expect(body).not.toHaveProperty("delivery_city");
   const createdLines = body?.lines as Array<Record<string, unknown>>;
   expect(createdLines[0]).toMatchObject({
     product_id: P_STOCK_ID,
@@ -2401,4 +2503,148 @@ test("existing sales orders show exactly their own lines with no trailing blank"
   await expect(skuInputs).toHaveCount(0);
 });
 
+async function pickDeliveryAddress(page: Page, name: string) {
+  await page.getByRole("button", { name: "Browse delivery addresses" }).click();
+  await page.getByRole("dialog").getByRole("row").filter({ hasText: name }).click();
+}
 
+test("CDA-04 a new order takes the customer's default, not the billing address", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  for (const row of state.deliveryAddresses) {
+    if (row.customer_id === CUSTOMER_ACME_ID) {
+      row.is_default = row.id === ACME_CREWE_ADDRESS_ID;
+    }
+  }
+  await page.goto("/sales/sales-orders/new");
+  await pickCustomer(page, "Acme Manufacturing");
+  await expect(page.locator("#so-delivery-address")).toHaveValue("Crewe depot");
+  await expect(page.locator("#so-delivery-city")).toHaveValue("Crewe");
+
+  // Changing the customer resets the choice to the new customer's default.
+  await pickCustomer(page, "Beta Services");
+  await expect(page.locator("#so-delivery-address")).toHaveValue("Main address");
+  await expect(page.locator("#so-delivery-city")).toHaveValue("Manchester");
+});
+
+test("CDA-04 the picker offers active addresses and searches on the server", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  await page.goto(`/sales/sales-orders/${ORDER_A_ID}`);
+  await expect(page.locator("#so-delivery-address")).toHaveValue("Main address");
+
+  await page.getByRole("button", { name: "Browse delivery addresses" }).click();
+  const dialog = page.getByRole("dialog");
+  const rows = dialog.locator("tbody tr");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first()).toContainText("Default");
+  await expect(dialog.getByText("Closed depot")).toHaveCount(0);
+
+  const searched = page.waitForRequest((request) =>
+    request.url().includes("search=cw1"),
+  );
+  await dialog.getByRole("searchbox").fill("cw1");
+  await searched;
+  await expect(rows).toHaveCount(1);
+  await rows.first().click();
+
+  await expect(page.locator("#so-delivery-address")).toHaveValue("Crewe depot");
+  await expect(page.locator("#so-delivery-postcode")).toHaveValue("CW1 2AB");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect.poll(() => state.patchRequests.length).toBe(1);
+  expect(state.patchRequests[0]?.body).toMatchObject({
+    delivery_address_id: ACME_CREWE_ADDRESS_ID,
+  });
+  expect(state.patchRequests[0]?.body).not.toHaveProperty("delivery_city");
+});
+
+test("CDA-04 typing over the fields makes a one-off address", async ({ page }) => {
+  const state = await setup(page);
+  await page.goto(`/sales/sales-orders/${ORDER_A_ID}`);
+  await expect(page.locator("#so-delivery-address")).toHaveValue("Main address");
+  await page.locator("#so-delivery-line1").fill("Site cabin, Gate 3");
+  await expect(page.locator("#so-delivery-address")).toHaveValue("One-off address");
+
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect.poll(() => state.patchRequests.length).toBe(1);
+  expect(state.patchRequests[0]?.body).toMatchObject({
+    delivery_address_id: null,
+    delivery_address_line1: "Site cabin, Gate 3",
+    delivery_city: "Leeds",
+  });
+  await expect(page.locator("#so-delivery-address")).toHaveValue("One-off address");
+});
+
+test("CDA-04 saving before the default has loaded still uses the default", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  let failures = 1;
+  await page.route("**/api/v1/customers/*/delivery-addresses**", async (route) => {
+    if (failures > 0) {
+      failures -= 1;
+      return json(route, errorBody("Try again.", "server_error"), 500);
+    }
+    return route.fallback();
+  });
+  await page.goto("/sales/sales-orders/new");
+  await page.getByRole("button", { name: "Planned", exact: true }).click();
+  await pickCustomer(page, "Acme Manufacturing");
+  await expect(page.locator("#so-delivery-address-error")).toBeVisible();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect.poll(() => state.createBodies.length).toBe(1);
+  expect(state.createBodies[0]).toMatchObject({
+    delivery_address_id: ACME_MAIN_ADDRESS_ID,
+  });
+});
+
+test("CDA-05 an order keeps its saved address when the customer's changes", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  const main = state.deliveryAddresses.find((row) => row.id === ACME_MAIN_ADDRESS_ID)!;
+  main.city = "York";
+  await page.goto(`/sales/sales-orders/${ORDER_A_ID}`);
+  await expect(page.locator("#so-delivery-city")).toHaveValue("Leeds");
+  // The server ignores the same choice, so the screen must not promise York.
+  await pickDeliveryAddress(page, "Main address");
+  await expect(page.locator("#so-delivery-city")).toHaveValue("Leeds");
+});
+
+test("CDA-06 the billing address can be updated on an acknowledged order", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  await page.goto(`/sales/sales-orders/${ORDER_C_ID}`);
+  await expect(page.getByTestId("so-billing-address")).toContainText("Canal Works");
+  const button = page.getByRole("button", { name: "Update billing address" });
+  await expect(button).toHaveCount(0);
+
+  state.customers[0]!.address_line1 = "2 New Street";
+  await page.reload();
+  await button.click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("2 New Street");
+  await dialog.getByRole("button", { name: "Update address" }).click();
+  await expect(page.getByTestId("so-billing-address")).toContainText("2 New Street");
+  await expect(button).toHaveCount(0);
+  expect(state.requestLog).toContain("UPDATE_BILLING_ADDRESS");
+});
+
+test("CDA-06 a fully invoiced order cannot take a new billing address", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  state.customers[0]!.address_line1 = "2 New Street";
+  const order = state.orders.find((row) => row.id === ORDER_C_ID)!;
+  for (const line of order.lines as MockRecord[]) {
+    line.quantity_invoiced = line.quantity;
+  }
+  await page.goto(`/sales/sales-orders/${ORDER_C_ID}`);
+  await expect(page.getByTestId("so-billing-address")).toContainText("Canal Works");
+  await expect(
+    page.getByRole("button", { name: "Update billing address" }),
+  ).toHaveCount(0);
+});

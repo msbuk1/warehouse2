@@ -1,4 +1,4 @@
-import { queryOptions } from "@tanstack/react-query";
+import { queryOptions, type QueryClient } from "@tanstack/react-query";
 
 import {
   getCustomerGroupRecord,
@@ -6,13 +6,16 @@ import {
   getPaymentMethodRecord,
   getPaymentTermRecord,
   getSupplierRecord,
+  listCustomerDeliveryAddresses,
   listCustomerGroups,
   listCustomers,
   listPaymentMethods,
   listPaymentTerms,
   listSuppliers,
+  type CustomerDeliveryAddressOut,
   type CustomerGroupListParams,
   type CustomerListParams,
+  type PartnersPageParams,
   type PaymentMethodListParams,
   type PaymentTermListParams,
   type SupplierListParams,
@@ -27,6 +30,8 @@ export const partnersKeys = {
     ["partners", "customers", params] as const,
   customer: (customerId: string) =>
     ["partners", "customer", customerId] as const,
+  deliveryAddresses: (customerId: string, params: PartnersPageParams) =>
+    ["partners", "delivery-addresses", customerId, params] as const,
   customerGroups: (params: CustomerGroupListParams) =>
     ["partners", "customer-groups", params] as const,
   customerGroup: (groupId: string) =>
@@ -69,6 +74,33 @@ export function customerQueryOptions(customerId: string) {
     queryFn: ({ signal }) => getCustomerRecord(customerId, signal),
     enabled: Boolean(customerId),
   });
+}
+
+/** A customer's saved delivery addresses, the default first (CDA-02). */
+export function customerDeliveryAddressesQueryOptions(
+  customerId: string,
+  params: PartnersPageParams = {},
+) {
+  return queryOptions({
+    queryKey: partnersKeys.deliveryAddresses(customerId, params),
+    queryFn: ({ signal }) =>
+      listCustomerDeliveryAddresses(customerId, params, signal),
+    enabled: Boolean(customerId),
+  });
+}
+
+/** The address a new sales order starts with: the default is listed first. */
+export async function fetchDefaultDeliveryAddress(
+  queryClient: QueryClient,
+  customerId: string,
+): Promise<CustomerDeliveryAddressOut | null> {
+  const page = await queryClient.fetchQuery(
+    customerDeliveryAddressesQueryOptions(customerId, {
+      isActive: true,
+      pageSize: 1,
+    }),
+  );
+  return page.data.find((address) => address.is_default) ?? null;
 }
 
 export function customerGroupsQueryOptions(
