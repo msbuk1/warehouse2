@@ -2335,6 +2335,12 @@ html[data-document-rail="hidden"] .document-layout > .rail {
   table-layout: fixed;
 }
 
+/* Issue 111: columns fit their content, for a table that mostly shows text.
+   Fixed layout gives columns without a width an equal share, so long text
+   runs into the next one. */
+.doc-table.doc-table-auto {
+  table-layout: auto;
+}
 
 .doc-table .desc {
   white-space: normal;
