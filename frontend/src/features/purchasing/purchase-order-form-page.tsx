@@ -16,6 +16,7 @@ import { StatusDot } from "@/components/ui/status-dot";
 import { StatusPill } from "@/components/ui/status-pill";
 import { useToast } from "@/components/ui/toast";
 import { WorkflowStrip, type WorkflowStep } from "@/components/ui/workflow-strip";
+import { duplicateLineAt } from "@/lib/copy-line";
 import { AttachmentsPanel } from "@/features/attachments/attachments-panel";
 import { SharedChargesPanel } from "@/features/charges/charges-panel";
 import { trimDecimalZeros } from "@/features/charges/constants";
@@ -138,10 +139,15 @@ interface DraftLine {
 
 let draftLineCounter = 0;
 
-function blankLine(expectedDate: string): DraftLine {
+/** Fresh draft-line identity; every line key and every copy gets its own. */
+function nextLineKey(): string {
   draftLineCounter += 1;
+  return `po-line-${draftLineCounter}`;
+}
+
+function blankLine(expectedDate: string): DraftLine {
   return {
-    key: `po-line-${draftLineCounter}`,
+    key: nextLineKey(),
     id: null,
     productId: "",
     productSku: "",
@@ -203,9 +209,8 @@ function dimensionsFromLine(
 }
 
 function draftLineFromServer(line: PurchaseOrderLineOut): DraftLine {
-  draftLineCounter += 1;
   return {
-    key: `po-line-${draftLineCounter}`,
+    key: nextLineKey(),
     id: line.id,
     productId: line.product_id,
     productSku: line.product_sku,
@@ -1116,6 +1121,38 @@ export function PurchaseOrderFormPage({
     setProductPickerIndex(lastIndex + 1);
   };
 
+  // Issue 63: copy a line through the shared behaviour — the duplicate lands
+  // straight after the original, carries every value (product, quantity, cost,
+  // discount, expected date, dimensions) and takes a fresh line key with no
+  // server id, so saving writes it as a new line beside the original. From
+  // there it is an ordinary draft: the same validation, permissions and
+  // unsaved-changes flag as a line typed by hand. Received/invoiced counters
+  // belong to the original row only, so the copy starts clear like blankLine().
+  const copyLine = (index: number) => {
+    const source = lines[index];
+    setLines((current) =>
+      duplicateLineAt(current, index, (line) => ({
+        ...line,
+        key: nextLineKey(),
+        id: null,
+        quantityReceived: "0",
+        quantityClosed: "0",
+        quantityInvoiced: "0",
+        dimensions: { ...line.dimensions },
+      })),
+    );
+    // Copying carried values marks the form unsaved exactly as typing them
+    // would; copying a blank line mirrors [ ADD LINE ] and leaves it clean.
+    if (
+      source &&
+      (source.productId ||
+        source.quantity.trim() ||
+        source.unitCost.trim())
+    ) {
+      setIsDirty(true);
+    }
+  };
+
   const actuallyRemoveLine = (index: number) => {
     setLines((current) => {
       const next = current.filter((_, i) => i !== index);
@@ -1887,14 +1924,25 @@ export function PurchaseOrderFormPage({
                         ) : null}
                         {editable ? (
                           <td className="col-remove">
-                            <Button
-                              type="button"
-                              size="sm"
-                              aria-label={`Remove line ${index + 1}`}
-                              onClick={() => requestRemoveLine(index)}
-                            >
-                              ×
-                            </Button>
+                            <span className="row-actions">
+                              <Button
+                                type="button"
+                                size="sm"
+                                data-testid={`po-line-${index}-copy`}
+                                aria-label={`Copy line ${index + 1}`}
+                                onClick={() => copyLine(index)}
+                              >
+                                [ COPY ]
+                              </Button>
+                              <Button
+                                type="button"
+                                size="sm"
+                                aria-label={`Remove line ${index + 1}`}
+                                onClick={() => requestRemoveLine(index)}
+                              >
+                                ×
+                              </Button>
+                            </span>
                           </td>
                         ) : null}
                       </tr>
