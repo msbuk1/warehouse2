@@ -29,7 +29,7 @@ from app.core.db import get_db
 from app.domains.finance.banking.services import seed_banking_defaults
 from app.domains.finance.currency.models import Currency, ExchangeRate
 from app.domains.finance.currency.service import seed_currency_defaults
-from app.domains.finance.ledger.models import JournalEntry, JournalLine
+from app.domains.finance.ledger.models import Account, JournalEntry, JournalLine
 from app.domains.finance.ledger.service import seed_ledger_defaults
 from app.domains.finance.payments.models import PartyCredit, Payment, PaymentAllocation
 from app.domains.finance.payments.services import (
@@ -72,6 +72,7 @@ from app.tests.sales.test_fulfilment import (
 )
 from app.tests.sales.test_sales_invoices import (
     credit_line,
+    get_invoice,
     issue_credit_note,
     issue_invoice_ok,
     post_receipt_ok,
@@ -164,6 +165,22 @@ def _rate_rows(session: Session) -> int:
 def _journal_count(session: Session) -> int:
     session.expire_all()
     return _count(session, JournalEntry)
+
+
+def _control_balance(session: Session, code: str) -> Decimal:
+    """Posted base balance of one control account, summed from journal lines.
+
+    Reversal pairs (original plus mirror) net to zero, so every line counts.
+    """
+
+    session.expire_all()
+    rows = session.execute(
+        select(JournalLine.debit, JournalLine.credit)
+        .join(JournalEntry, JournalLine.journal_entry_id == JournalEntry.id)
+        .join(Account, JournalLine.account_id == Account.id)
+        .where(Account.code == code)
+    ).all()
+    return sum((debit - credit for debit, credit in rows), Decimal("0.00"))
 
 
 def _credit_row(session: Session, credit_id: str) -> PartyCredit:
@@ -720,8 +737,179 @@ def test_FX_06_reversal_mirrors_realised_fx_and_restores_bases(
 
 
 # ---------------------------------------------------------------------------
-# Regression pins: sterling unchanged and the flag-off path unchanged
+# FX-06 — the cash path (32C section 6.1 / section 7, D-C3/D-C4/D-C7)
 # ---------------------------------------------------------------------------
+
+
+def test_FX_06_receipt_allocation_posts_realised_fx_against_booked_base(
+    fx_admin_client: TestClient,
+    fx_session: Session,
+    platform_engine: Engine,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Section 6.1 worked example end to end: the receipt takes the bank at
+    its own rate while the allocation releases the invoice's booked base, and
+    the difference lands on 5180."""
+    _enable_flag(monkeypatch)
+    _activate(fx_session, EUR)
+    _feed_rate(fx_session, EUR, date.today(), "1.200000000000")
+    w = sales_world(fx_admin_client, fx_session)
+
+    # EUR100 invoice booked at r_inv = 1.20 -> booked base twin 83.33.
+    invoice = _fx_sales_invoice(fx_admin_client, w)
+    assert invoice["currency_code"] == EUR
+    assert dec(invoice["grand_total"]) == Decimal("100.00")
+    assert dec(invoice["grand_total_base"]) == Decimal("83.33")
+
+    # EUR100 receipt at r_pay = 1.25 -> amount_base 80.00 (D-C4).
+    receipt = post_receipt_ok(
+        fx_admin_client,
+        w["customer"]["id"],
+        "100.00",
+        [receipt_alloc(invoice["id"], "100.00")],
+        currency_code=EUR,
+        exchange_rate="1.250000000000",
+        rate_source="MANUAL",
+    )
+    assert dec(receipt["amount_base"]) == Decimal("80.00")
+    line = receipt["allocations"][0]
+    assert dec(line["amount"]) == Decimal("100.00")
+    assert dec(line["amount_base"]) == Decimal("83.33")  # released, D-C3
+    assert dec(line["funding_base"]) == Decimal("80.00")
+
+    assert journal_map(platform_engine, str(receipt["journal_entry_id"])) == {
+        "1100": (Decimal("80.00"), Decimal("0.00")),  # Dr BANK 80.00
+        "1200": (Decimal("0.00"), Decimal("83.33")),  # Cr AR control 83.33
+        "5180": (Decimal("3.33"), Decimal("0.00")),  # Dr FX loss 3.33
+    }
+
+    detail = get_invoice(fx_admin_client, invoice["id"])
+    assert detail["status"] == "PAID"
+    assert dec(detail["open_balance"]) == Decimal("0.00")
+    # Invariant 1: the invoice is settled with no base residue left behind.
+    assert dec(invoice["grand_total_base"]) - dec(line["amount_base"]) == Decimal("0.00")
+
+
+def test_FX_06_part_payment_releases_booked_base_and_final_allocation_takes_remainder(
+    fx_admin_client: TestClient,
+    fx_session: Session,
+    platform_engine: Engine,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """D-C3/D-C4: two part receipts at different rates release booked base
+    with the remainder rule, so the released bases sum to the header twin."""
+    _enable_flag(monkeypatch)
+    _activate(fx_session, EUR)
+    _feed_rate(fx_session, EUR, date.today(), "1.200000000000")
+    w = sales_world(fx_admin_client, fx_session)
+    invoice = _fx_sales_invoice(fx_admin_client, w)
+    assert dec(invoice["grand_total"]) == Decimal("100.00")
+    assert dec(invoice["grand_total_base"]) == Decimal("83.33")
+
+    # First part receipt: 33.33 EUR at 1.25.
+    part_one = post_receipt_ok(
+        fx_admin_client,
+        w["customer"]["id"],
+        "33.33",
+        [receipt_alloc(invoice["id"], "33.33")],
+        currency_code=EUR,
+        exchange_rate="1.250000000000",
+        rate_source="MANUAL",
+    )
+    assert dec(part_one["amount_base"]) == Decimal("26.66")  # 33.33 / 1.25
+    one = part_one["allocations"][0]
+    assert dec(one["amount_base"]) == Decimal("27.78")  # round(33.33 / 1.20)
+    assert dec(one["funding_base"]) == Decimal("26.66")
+    assert journal_map(platform_engine, str(part_one["journal_entry_id"])) == {
+        "1100": (Decimal("26.66"), Decimal("0.00")),
+        "1200": (Decimal("0.00"), Decimal("27.78")),
+        "5180": (Decimal("1.12"), Decimal("0.00")),
+    }
+    halfway = get_invoice(fx_admin_client, invoice["id"])
+    assert dec(halfway["open_balance"]) == Decimal("66.67")
+
+    # Second part receipt: the remainder 66.67 EUR at 1.30. Straight division
+    # would give 55.56; D-C3 lands the last allocation on 55.55 so the bases
+    # tie to the header twin exactly.
+    part_two = post_receipt_ok(
+        fx_admin_client,
+        w["customer"]["id"],
+        "66.67",
+        [receipt_alloc(invoice["id"], "66.67")],
+        currency_code=EUR,
+        exchange_rate="1.300000000000",
+        rate_source="MANUAL",
+    )
+    assert dec(part_two["amount_base"]) == Decimal("51.28")  # 66.67 / 1.30
+    two = part_two["allocations"][0]
+    assert dec(two["amount_base"]) == Decimal("55.55")  # 83.33 - 27.78
+    assert dec(two["funding_base"]) == Decimal("51.28")
+    assert journal_map(platform_engine, str(part_two["journal_entry_id"])) == {
+        "1100": (Decimal("51.28"), Decimal("0.00")),
+        "1200": (Decimal("0.00"), Decimal("55.55")),
+        "5180": (Decimal("4.27"), Decimal("0.00")),
+    }
+
+    # Invariant 1: settled, the released bases equal the booked base twin.
+    released = dec(one["amount_base"]) + dec(two["amount_base"])
+    funding = dec(one["funding_base"]) + dec(two["funding_base"])
+    assert released == dec(invoice["grand_total_base"]) == Decimal("83.33")
+    assert funding == Decimal("77.94")
+    settled = get_invoice(fx_admin_client, invoice["id"])
+    assert settled["status"] == "PAID"
+    assert dec(settled["open_balance"]) == Decimal("0.00")
+
+
+def test_FX_06_unapplied_cash_holds_party_credit_at_origin_base(
+    fx_admin_client: TestClient,
+    fx_session: Session,
+    platform_engine: Engine,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """D-C7/section 7: unapplied cash is held as credit at the payment's own
+    rate and base, and before application the control balance still agrees
+    with the open invoice plus the signed credit (section 8 identity)."""
+    _enable_flag(monkeypatch)
+    _activate(fx_session, EUR)
+    _feed_rate(fx_session, EUR, date.today(), "1.200000000000")
+    w = sales_world(fx_admin_client, fx_session)
+    invoice = _fx_sales_invoice(fx_admin_client, w)
+    assert dec(invoice["grand_total_base"]) == Decimal("83.33")
+
+    receipt = post_receipt_ok(
+        fx_admin_client,
+        w["customer"]["id"],
+        "100.00",
+        currency_code=EUR,
+        exchange_rate="1.250000000000",
+        rate_source="MANUAL",
+    )
+    assert receipt["party_credit_id"] is not None
+    assert dec(receipt["amount_base"]) == Decimal("80.00")
+    # The receipt itself is a cash pair only: no allocation, no FX line.
+    assert journal_map(platform_engine, str(receipt["journal_entry_id"])) == {
+        "1100": (Decimal("80.00"), Decimal("0.00")),  # Dr BANK 80.00
+        "1200": (Decimal("0.00"), Decimal("80.00")),  # Cr AR control 80.00
+    }
+    credit = _credit_row(fx_session, str(receipt["party_credit_id"]))
+    assert credit.currency_code == EUR
+    assert dec(credit.exchange_rate) == Decimal("1.25")
+    assert dec(credit.amount_base) == Decimal("80.00")
+    assert dec(credit.remaining_amount) == Decimal("100.00")
+    assert credit.status == "OPEN"
+
+    # The invoice is untouched: still open at its booked base.
+    detail = get_invoice(fx_admin_client, invoice["id"])
+    assert detail["status"] != "PAID"
+    assert dec(detail["open_balance"]) == Decimal("100.00")
+
+    # Section 8 identity on base, before the application:
+    #   control_balance == open booked base + signed unapplied credit base.
+    control_base = _control_balance(fx_session, "1200")
+    open_booked_base = dec(detail["grand_total_base"])
+    assert control_base == Decimal("3.33")  # 83.33 - 80.00
+    residual = control_base - (open_booked_base - dec(credit.amount_base))
+    assert residual == Decimal("0.00")
 
 
 def test_gbp_allocations_unchanged_by_slice_four(
