@@ -12,6 +12,9 @@ const REPORTING = [
   "identity:self",
   "partners:customer:view",
   "partners:customer:edit",
+  "sales:order:view",
+  "purchasing:order:view",
+  "sales:invoice:view",
   "reports:query:view",
   "reports:query:run",
   "reports:query:save",
@@ -107,6 +110,56 @@ function relatedPage(page: number) {
   };
 }
 
+/** The three document pages, each with its number and the query it starts on. */
+const DOCUMENTS = [
+  {
+    type: "sales_order",
+    page: `/sales/sales-orders/${ORDER_ID}`,
+    api: `/api/v1/sales-orders/${ORDER_ID}`,
+    number: "SO-1001",
+    status: { stored: 30, shown: "Acknowledged" },
+    party: field("customer_name", "Customer name on the order", "text", "Northwind Traders"),
+    views: ["Sales order lines"],
+    sql: "SELECT * FROM reporting_sales_order_lines WHERE sales_order_id = :record_id",
+  },
+  {
+    type: "purchase_order",
+    page: `/purchasing/purchase-orders/${ORDER_ID}`,
+    api: `/api/v1/purchase-orders/${ORDER_ID}`,
+    number: "PO-2001",
+    status: { stored: 30, shown: "Confirmed" },
+    party: field("supplier_name", "Supplier name on the order", "text", "Mill Supplies"),
+    views: ["Purchase order lines", "Purchase invoice lines"],
+    sql: "SELECT * FROM reporting_purchase_order_lines WHERE purchase_order_id = :record_id",
+  },
+  {
+    type: "sales_invoice",
+    page: `/sales/sales-invoices/${ORDER_ID}`,
+    api: `/api/v1/sales-invoices/${ORDER_ID}`,
+    number: "SI-3001",
+    status: { stored: "PARTIALLY_PAID", shown: "Partially paid" },
+    party: field("customer_name", "Customer name on the invoice", "text", "Northwind Traders"),
+    // Purchase invoice lines also have an invoice_id, but never this invoice's.
+    views: ["Sales invoice lines", "Settlement allocations"],
+    sql: "SELECT * FROM reporting_sales_invoice_lines WHERE invoice_id = :record_id",
+  },
+];
+
+const documentRecord = ({ type, number, status, party }: (typeof DOCUMENTS)[number]) => ({
+  record_type: type,
+  label: sentence(type),
+  id: ORDER_ID,
+  fields: [
+    field("document_number", "Number", "text", number),
+    field("status", "Status", "status", status.stored),
+    party,
+    field("exchange_rate", "Exchange rate", "rate", "1.171500000000"),
+  ],
+  related: [{ key: "lines", label: "Lines", count: 2 }],
+});
+
+const sentence = (type: string) => type.replace("_", " ").replace(/^./, (c) => c.toUpperCase());
+
 interface Mock {
   enabled: boolean;
   permissions: string[];
@@ -131,10 +184,13 @@ const view = (name: string, ...columns: string[]) => ({
 });
 
 const VIEWS = [
-  view("reporting_allocations", "party_id", "amount"),
+  view("reporting_allocations", "party_id", "sales_invoice_id", "amount"),
   view("reporting_stock_balances", "product_id", "on_hand"),
   view("reporting_sales_order_lines", "sales_order_id", "customer_id", "product_id"),
   view("reporting_customers", "customer_id", "customer_code", "credit_limit"),
+  view("reporting_purchase_order_lines", "purchase_order_id", "supplier_id", "product_id"),
+  view("reporting_purchase_invoice_lines", "invoice_id", "purchase_order_id", "supplier_id"),
+  view("reporting_sales_invoice_lines", "invoice_id", "customer_id"),
 ];
 
 async function setUp(page: Pick<Page, "route">, options: Partial<Mock> = {}): Promise<Mock> {
@@ -196,6 +252,15 @@ async function setUp(page: Pick<Page, "route">, options: Partial<Mock> = {}): Pr
     if (path === RECORD_PATH) {
       mock.recordRequests += 1;
       return json(route, RECORD);
+    }
+    for (const document of DOCUMENTS) {
+      if (path === `/api/v1/inspector/${document.type}/${ORDER_ID}`) {
+        return json(route, documentRecord(document));
+      }
+      // The inspector reads the address, so the page itself can stay empty here.
+      if (path === document.api) {
+        return json(route, { error: { code: "not_found", message: "Not found." } }, 404);
+      }
     }
     if (path === "/api/v1/reports/query/schema") {
       const limits = { default_limit: 1000, max_limit: 5000, timeout_ms: 30000 };
@@ -416,6 +481,7 @@ test("INS-06 the popup starts on the record and runs through Query Writer", asyn
     "reporting_customers",
     "reporting_allocations",
     "reporting_sales_order_lines",
+    "reporting_sales_invoice_lines",
   ]);
   await expect(popup(page).getByLabel(":record_id")).toHaveValue(CUSTOMER_ID);
 
@@ -541,3 +607,29 @@ test("the tab covers no control, fits the screen and does not print", async ({ p
   await expect(page.locator(".inspector-tab")).toBeHidden();
   await expect(panel(page)).toBeHidden();
 });
+
+for (const document of DOCUMENTS) {
+  test(`INS-03 the ${document.type} page has its own panel and query`, async ({ page }) => {
+    const mock = await setUp(page);
+    await page.goto(document.page);
+    await openTab(page).click();
+    await expect(panel(page).getByRole("heading", { name: document.number })).toBeVisible();
+    await expect(panel(page).locator("header")).toContainText(String(document.party.content.value));
+    await expect(panel(page).locator('[data-field="status"]')).toContainText(
+      document.status.shown,
+    );
+    await panel(page).getByRole("searchbox").fill(document.status.shown);
+    await expect(panel(page).locator("[data-field]")).toHaveCount(1);
+
+    await panel(page).getByRole("button", { name: "Query" }).click();
+    const views = popup(page).getByRole("navigation").getByRole("button");
+    await expect(views).toHaveCount(document.views.length);
+    for (const [index, title] of document.views.entries()) {
+      await expect(views.nth(index)).toContainText(title);
+    }
+    await popup(page).getByRole("button", { name: "Run" }).click();
+    await expect(popup(page).getByRole("table")).toBeVisible();
+    expect(String(mock.runs[0].sql).replace(/\s+/g, " ")).toBe(document.sql);
+    expect(mock.runs[0].params).toEqual({ record_id: ORDER_ID });
+  });
+}

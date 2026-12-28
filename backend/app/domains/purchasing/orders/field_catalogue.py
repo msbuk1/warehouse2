@@ -1,0 +1,160 @@
+"""Field declarations for purchase orders (INS-05, feature 40)."""
+
+from __future__ import annotations
+
+from app.domains.purchasing.orders.models import PurchaseOrder
+from app.domains.purchasing.orders.schemas import PurchaseOrderOut
+from app.domains.reporting.field_catalogue import (
+    CHARGE_FIELDS,
+    DOCUMENT_API_ONLY,
+    PAYMENT_TERM_FIELD,
+    WAREHOUSE_LINK,
+    FieldKind,
+    FieldSpec,
+    RecordLink,
+    RecordTypeSpec,
+    RelationSpec,
+    address_fields,
+    document_fields,
+    document_header_fields,
+    document_total_fields,
+    line_fields,
+    restricted,
+    user_link,
+)
+
+_VIEW = "purchasing:order:view"
+
+_RELATIONS = (
+    RelationSpec(
+        "lines",
+        "Lines",
+        "purchase_order_line",
+        "purchase_order_id",
+        _VIEW,
+        (
+            *line_fields("unit_cost", "Unit cost"),
+            FieldSpec("expected_date", "Expected date", FieldKind.DATE),
+            FieldSpec("quantity_received", "Received", FieldKind.QUANTITY),
+            FieldSpec("quantity_invoiced", "Invoiced", FieldKind.QUANTITY),
+        ),
+        order_by="line_number",
+    ),
+    RelationSpec(
+        "charges",
+        "Charges",
+        "purchase_order_charge",
+        "purchase_order_id",
+        _VIEW,
+        CHARGE_FIELDS,
+        order_by="line_number",
+    ),
+    RelationSpec(
+        "goods_receipts",
+        "Goods receipts",
+        "goods_receipt",
+        "purchase_order_id",
+        "purchasing:receipt:view",
+        document_fields("receipt_date", total=False),
+    ),
+    RelationSpec(
+        "receiving_discrepancies",
+        "Receiving discrepancies",
+        "receiving_discrepancy",
+        "purchase_order_id",
+        "purchasing:receipt:view",
+        (
+            FieldSpec(
+                "goods_receipt_id",
+                "Goods receipt",
+                FieldKind.ID,
+                link=RecordLink(
+                    "goods_receipt",
+                    "goods_receipt",
+                    name_column="document_number",
+                    code_column=None,
+                    view_permission="purchasing:receipt:view",
+                ),
+            ),
+            FieldSpec("discrepancy_type", "Type"),
+            FieldSpec("status", "Status", FieldKind.STATUS),
+            FieldSpec("ordered_quantity", "Ordered", FieldKind.QUANTITY),
+            FieldSpec("received_quantity", "Received", FieldKind.QUANTITY),
+            FieldSpec("created_at", "Created", FieldKind.TIMESTAMP),
+        ),
+    ),
+    RelationSpec(
+        "purchase_invoices",
+        "Purchase invoices",
+        "purchase_invoice",
+        "purchase_order_id",
+        "purchasing:invoice:view",
+        document_fields("document_date"),
+    ),
+    RelationSpec(
+        "purchase_returns",
+        "Purchase returns",
+        "purchase_return",
+        "purchase_order_id",
+        "purchasing:return:view",
+        document_fields("document_date"),
+    ),
+)
+
+PURCHASE_ORDER_RECORD = RecordTypeSpec(
+    key="purchase_order",
+    label="Purchase order",
+    view_name=None,
+    model=PurchaseOrder,
+    api_schema=PurchaseOrderOut,
+    view_permission=_VIEW,
+    fields=(
+        FieldSpec("id", "Purchase order ID", FieldKind.ID),
+        FieldSpec("document_number", "Order number"),
+        FieldSpec("status", "Status", FieldKind.STATUS),
+        FieldSpec(
+            "supplier_id",
+            "Supplier",
+            FieldKind.ID,
+            link=RecordLink("supplier", "supplier", view_permission="partners:supplier:view"),
+        ),
+        FieldSpec("reference", "Supplier reference"),
+        FieldSpec("order_date", "Order date", FieldKind.DATE),
+        PAYMENT_TERM_FIELD,
+        FieldSpec("warehouse_id", "Warehouse", FieldKind.ID, link=WAREHOUSE_LINK),
+        *document_total_fields(),
+        FieldSpec("supplier_code", "Supplier code on the order"),
+        FieldSpec("supplier_name", "Supplier name on the order"),
+        *address_fields("supplier", "Supplier", _VIEW),
+        FieldSpec("warehouse_code", "Warehouse code on the order"),
+        FieldSpec("warehouse_name", "Warehouse name on the order"),
+        FieldSpec(
+            "planned_po_id",
+            "Planned purchase order",
+            FieldKind.ID,
+            link=RecordLink(
+                "planned_purchase_order",
+                "planned_po",
+                name_column="document_number",
+                code_column=None,
+                view_permission="planning:suggestion:view",
+            ),
+        ),
+        FieldSpec("confirmed_at", "Confirmed", FieldKind.TIMESTAMP),
+        restricted("confirmed_by", "Confirmed by", _VIEW),
+        user_link("confirmed_by_user_id", "Confirmed by (user)", _VIEW),
+        FieldSpec("cancel_reason", "Cancellation reason"),
+        FieldSpec("cancelled_at", "Cancelled", FieldKind.TIMESTAMP),
+        restricted("cancelled_by", "Cancelled by", _VIEW),
+        FieldSpec("closed_at", "Closed", FieldKind.TIMESTAMP),
+        restricted("closed_by", "Closed by", _VIEW),
+        *document_header_fields(_VIEW),
+        user_link("created_by_user_id", "Created by (user)", _VIEW),
+    ),
+    api_only={
+        **DOCUMENT_API_ONLY,
+        "earliest_expected_date": "worked out from the lines",
+        "received_pct": "worked out from the lines",
+    },
+    relations=_RELATIONS,
+)

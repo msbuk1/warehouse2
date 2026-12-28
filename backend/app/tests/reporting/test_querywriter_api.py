@@ -205,10 +205,15 @@ def test_INS_06_panel_query_is_validated_and_audited(
     # The starting query for every view that holds the record's ID.
     views = introspect_views(reporting_session)
     ran = 0
-    for record_type in RECORD_TYPES:
-        assert f"{record_type}_id" in {c.name for c in views[f"reporting_{record_type}s"]}
+    for record_type, record in RECORD_TYPES.items():
+        main = record.view_name or f"reporting_{record_type}_lines"
         for view, columns in views.items():
-            for column in {c.name for c in columns} & {f"{record_type}_id", "party_id"}:
+            wanted = {f"{record_type}_id", "party_id"}
+            if view == main == "reporting_sales_invoice_lines":
+                wanted = {"invoice_id"}
+            names = {c.name for c in columns} & wanted
+            assert names or view != main
+            for column in names:
                 sql = f"SELECT * FROM {view}\nWHERE {column} = :record_id"
                 body = {"mode": "RAW", "sql": sql, "params": {"record_id": record_id}}
                 response = reporting_client.post(f"{BASE}/run", json=body)

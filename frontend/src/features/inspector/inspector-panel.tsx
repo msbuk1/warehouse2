@@ -106,7 +106,7 @@ export function InspectorPanel({ record, onQuery, onClose }: InspectorPanelProps
             </Button>
           </div>
           {view === "fields" ? (
-            <FieldList fields={data.fields} newTab={unsaved} />
+            <FieldList fields={data.fields} table={type} newTab={unsaved} />
           ) : (
             <RelatedRecords record={record} related={data.related} newTab={unsaved} />
           )}

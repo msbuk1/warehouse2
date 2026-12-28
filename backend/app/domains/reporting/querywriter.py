@@ -49,7 +49,7 @@ APPROVED_VIEWS: tuple[str, ...] = (
     "reporting_goods_receipt_lines",
     "reporting_shipment_lines",
     # Generated from the field catalogue (feature 40, INS-07).
-    *(record.view_name for record in RECORD_TYPES.values()),
+    *(record.view_name for record in RECORD_TYPES.values() if record.view_name),
 )
 
 MAX_RAW_SQL_LENGTH = 20_000
