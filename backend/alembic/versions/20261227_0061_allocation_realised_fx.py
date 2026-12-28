@@ -109,10 +109,21 @@ def upgrade() -> None:
             if table != "sales_invoice":
                 op.alter_column(table, twin, nullable=False)
 
+    # 4. ``payment_allocation.funding_base`` has no document-currency
+    #    counterpart: it is the base consumed from the funding source, so it
+    #    is added on its own and backfilled from ``amount`` like the rest.
+    op.add_column(
+        "payment_allocation", sa.Column("funding_base", sa.Numeric(18, 4), nullable=True)
+    )
+    bind.execute(sa.text("UPDATE payment_allocation SET funding_base = amount"))
+    op.alter_column("payment_allocation", "funding_base", nullable=False)
+
 
 def downgrade() -> None:
-    # Reverse of the upgrade: twins first, then the party-credit rate fields,
-    # then the payment header rate fields.
+    # Reverse of the upgrade: the funding base first, then the twins, then
+    # the party-credit rate fields and the payment header rate fields.
+    op.drop_column("payment_allocation", "funding_base")
+
     for table, fields in _TWIN_TABLES.items():
         for field in fields:
             op.drop_column(table, f"{field}_base")

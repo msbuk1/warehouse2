@@ -1004,8 +1004,6 @@ class PaymentService:
             updated_by=login,
             posted_at=datetime.now(UTC),
         )
-        self._session.add(payment)
-        self._session.flush()
         # 32C section 5: the one write path for the four currency fields —
         # the rate resolves at the date _resolve_cash_date posts to (D-C1),
         # never at today and never at the document date when the close
@@ -1024,6 +1022,9 @@ class PaymentService:
         )
         # D-C1: the base twin of the cash amount, frozen at posting.
         payment.amount_base = currency_service.base_amount(cash_amount, payment.exchange_rate)
+        # The row joins the session only once its rate and base twin are
+        # set: any query inside resolution would autoflush a partial row.
+        self._session.add(payment)
         self._session.flush()
 
         # D-C3/D-C4: both base sides of every allocation, computed before
@@ -1410,8 +1411,6 @@ class PaymentService:
             updated_by=login,
             posted_at=datetime.now(UTC),
         )
-        self._session.add(payment)
-        self._session.flush()
         # 32C section 5: the one write path for the four currency fields,
         # resolved at the date the receipt posts to (D-C1); the
         # payment.receipt_posted payload carries the rate fields, so audit
@@ -1429,6 +1428,9 @@ class PaymentService:
         )
         # D-C1: the base twin of the cash amount, frozen at posting.
         payment.amount_base = currency_service.base_amount(cash_amount, payment.exchange_rate)
+        # The row joins the session only once its rate and base twin are
+        # set: any query inside resolution would autoflush a partial row.
+        self._session.add(payment)
         self._session.flush()
 
         # D-C3/D-C4: both base sides of every allocation, computed before
