@@ -33,6 +33,7 @@ function toUser(record: AuthUserRecord): AuthUser {
     theme: record.theme,
     themeMode: record.theme_mode,
     density: record.density,
+    inspectorEnabled: record.inspector_enabled,
     breakGlass: record.break_glass.map((grant) => ({
       assignmentId: grant.assignment_id,
       roleCode: grant.role_code,
@@ -140,6 +141,10 @@ const adapter: AuthAdapter = {
       }
       throw error;
     }
+  },
+
+  async setInspectorEnabled(enabled: boolean) {
+    await updatePreferencesRequest({ inspector_enabled: enabled });
   },
 
   hasPermission(session: AuthSession | null, scope: string) {

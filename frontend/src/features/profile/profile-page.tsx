@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { useRouter } from "@tanstack/react-router";
 import { Check } from "lucide-react";
 
 import { PageHeader } from "@/components/layout/page-header";
@@ -45,6 +47,59 @@ const READY_MADE_THEMES: ReadyMadeTheme[] = [
   },
 ];
 
+/** Whether the user may switch the inspector on; the server checks it again (INS-02). */
+const INSPECTOR_PERMISSION = "reports:query:view";
+
+function ReportingTools({ enabled }: { enabled: boolean }) {
+  const router = useRouter();
+  const { showToast } = useToast();
+  const [saving, setSaving] = useState(false);
+
+  const change = async () => {
+    setSaving(true);
+    try {
+      await auth.setInspectorEnabled(!enabled);
+      // Reads the session again, which adds or removes the inspector at once.
+      await router.invalidate();
+    } catch {
+      showToast("The record inspector setting could not be saved, so it has not changed.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Panel aria-labelledby="profile-reporting-title">
+      <PanelHead
+        title="Reporting tools"
+        id="profile-reporting-title"
+        meta="Shown because you have the Reporting role"
+      />
+      <PanelBody>
+        <div className="setting-row">
+          <div>
+            <strong id="inspector-switch-label">Record inspector</strong>
+            <p id="inspector-switch-hint">
+              Adds a small tab to the right-hand edge of every page. Use it to see all the
+              data behind a customer, supplier or product.
+            </p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            className="switch"
+            aria-checked={enabled}
+            aria-labelledby="inspector-switch-label"
+            aria-describedby="inspector-switch-hint"
+            disabled={saving}
+            onClick={() => void change()}
+          />
+        </div>
+      </PanelBody>
+    </Panel>
+  );
+}
+
 export function ProfilePage({ user }: { user: AuthUser }) {
   const { theme, mode, setDisplay } = useTheme();
   const { showToast } = useToast();
@@ -63,49 +118,54 @@ export function ProfilePage({ user }: { user: AuthUser }) {
         breadcrumbs={[{ label: "User profile" }]}
       />
       <div className="profile-grid">
-        <Panel aria-labelledby="profile-theme-title">
-          <PanelHead title="Theme" id="profile-theme-title" meta="Saved to your account" />
-          <PanelBody>
-            <div className="theme-options" role="group" aria-labelledby="profile-theme-title">
-              {READY_MADE_THEMES.map((option) => {
-                const active = option.theme === theme && option.mode === mode;
-                const [page, navigation, ...status] = option.swatch;
-                return (
-                  <button
-                    key={option.label}
-                    type="button"
-                    className="theme-option"
-                    aria-pressed={active}
-                    onClick={() => change({ theme: option.theme, mode: option.mode })}
-                  >
-                    <span className="theme-swatch" aria-hidden="true">
-                      <span style={{ background: navigation }} />
-                      <span className="theme-swatch-body" style={{ background: page }}>
-                        {status.map((colour) => (
-                          <i key={colour} style={{ background: colour }} />
-                        ))}
+        <div className="stack">
+          <Panel aria-labelledby="profile-theme-title">
+            <PanelHead title="Theme" id="profile-theme-title" meta="Saved to your account" />
+            <PanelBody>
+              <div className="theme-options" role="group" aria-labelledby="profile-theme-title">
+                {READY_MADE_THEMES.map((option) => {
+                  const active = option.theme === theme && option.mode === mode;
+                  const [page, navigation, ...status] = option.swatch;
+                  return (
+                    <button
+                      key={option.label}
+                      type="button"
+                      className="theme-option"
+                      aria-pressed={active}
+                      onClick={() => change({ theme: option.theme, mode: option.mode })}
+                    >
+                      <span className="theme-swatch" aria-hidden="true">
+                        <span style={{ background: navigation }} />
+                        <span className="theme-swatch-body" style={{ background: page }}>
+                          {status.map((colour) => (
+                            <i key={colour} style={{ background: colour }} />
+                          ))}
+                        </span>
                       </span>
-                    </span>
-                    <span className="theme-option-label">
-                      {option.label}
-                      {active ? <Check aria-hidden="true" /> : null}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </PanelBody>
-          <PanelFoot>
-            <span>Changes apply straight away</span>
-            <Button
-              onClick={() =>
-                change({ theme: DISPLAY_DEFAULTS.theme, mode: DISPLAY_DEFAULTS.mode })
-              }
-            >
-              Reset to default
-            </Button>
-          </PanelFoot>
-        </Panel>
+                      <span className="theme-option-label">
+                        {option.label}
+                        {active ? <Check aria-hidden="true" /> : null}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </PanelBody>
+            <PanelFoot>
+              <span>Changes apply straight away</span>
+              <Button
+                onClick={() =>
+                  change({ theme: DISPLAY_DEFAULTS.theme, mode: DISPLAY_DEFAULTS.mode })
+                }
+              >
+                Reset to default
+              </Button>
+            </PanelFoot>
+          </Panel>
+          {user.permissions.includes(INSPECTOR_PERMISSION) ? (
+            <ReportingTools enabled={user.inspectorEnabled === true} />
+          ) : null}
+        </div>
         <Panel aria-labelledby="profile-details-title">
           <PanelHead title="Your details" id="profile-details-title" />
           <PanelBody>

@@ -126,6 +126,7 @@ Touch screens use 44px controls and sidebar rows (40px for small controls) in bo
 - **Top bar:** 58px, sticky, `screen-soft`. The user menu is on the right.
 - **Main:** breadcrumb, page header, then panels. It uses the full width.
 - **Status bar:** one quiet line at the end of the page with connection, currency, time, user and version.
+- **Record inspector:** only for reporting users who switch it on (feature 40). A 30px tab (40px on a touch screen) sits on the right-hand edge at every width, and the page keeps that much room free so the tab never covers a control. It opens a side panel over the page.
 
 ### User menu
 
@@ -253,12 +254,14 @@ A4 portrait with 12mm margins, black on white. The sidebar, top bar, actions, fi
 - **Data table:** heads in `ink-dim`, 1px dividers, `hover` on the row under the pointer, `reverse-bg` on selected rows. Text is left-aligned, numbers right-aligned.
 - **Dialog:** the native `<dialog>`, at most `min(560px, 100vw - 28px)` wide, with a title, a body and a foot. The primary action is on the right.
 - **Record picker:** search has focus when it opens and filters as the user types. Up and Down move, `Enter` selects, `Escape` closes, and focus returns to the field.
+- **Switch:** a native `<button role="switch">` for a personal setting that is saved at once. The knob's position shows the state, not only the colour. If saving fails, it does not move and a message says so.
+- **Side panel:** at most 480px wide, over the page without blocking it, so the page keeps its edits and scroll position. The head and foot stay and the body scrolls. Focus moves to its heading; `Escape`, Close or the tab closes it, and focus returns to the tab. It does not print.
 - **Message (toast):** bottom centre, one at a time. It appears in 140ms.
 - **Empty state:** says what is missing and what to do next. No illustrations.
 - **Focus:** a 2px `ring` outline that is always visible. Never `outline: none` without a replacement.
 - **Movement:** only the message and the sidebar arrow. `prefers-reduced-motion` turns them off.
 
-Layers, lowest first: sticky top bar 30, drawer backdrop 40, drawer 50, message 80, skip link 100. Dialogs use the browser's top layer.
+Layers, lowest first: sticky top bar 30, record inspector tab and panel 35, drawer backdrop 40, drawer 50, message 80, skip link 100. Dialogs use the browser's top layer.
 
 ## Accessibility
 

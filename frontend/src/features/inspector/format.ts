@@ -1,0 +1,42 @@
+import { STATUS_LABELS as PURCHASE_ORDER_STATUSES } from "@/features/purchasing/constants";
+import { STATUS_LABELS as SALES_ORDER_STATUSES } from "@/features/sales/constants";
+import { sentenceCase } from "@/lib/wording";
+
+import type { InspectorColumn, InspectorValue } from "./api";
+
+/** Tables that store the status as a number. The same number can mean different things. */
+const STATUS_NUMBERS: Record<string, Record<number, string>> = {
+  goods_receipt: { 30: "Posted", 99: "Reversed" },
+  purchase_order: PURCHASE_ORDER_STATUSES,
+  sales_order: SALES_ORDER_STATUSES,
+};
+
+/**
+ * Show a stored value as text, or null when the field is empty. Amounts keep
+ * every stored digit, because the point is to see what is really held.
+ */
+export function valueText(
+  { kind }: InspectorColumn,
+  { value }: InspectorValue,
+  table?: string,
+): string | null {
+  if (value === null || value === "") {
+    return null;
+  }
+  if (typeof value === "boolean") {
+    return value ? "Yes" : "No";
+  }
+  if (kind === "timestamp") {
+    return `${new Date(value).toISOString().slice(0, 19).replace("T", " ")} UTC`;
+  }
+  if (kind === "status") {
+    const label = STATUS_NUMBERS[table ?? ""]?.[Number(value)];
+    return label ?? sentenceCase(String(value));
+  }
+  return String(value);
+}
+
+/** The code and name of a linked record, such as "NET30 · Net 30 days". */
+export function linkText({ link }: InspectorValue): string | null {
+  return link ? [link.code, link.name].filter(Boolean).join(" · ") || null : null;
+}
