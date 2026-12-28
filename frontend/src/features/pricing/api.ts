@@ -297,15 +297,15 @@ export function rangePeriodLabel(
   validTo: string | null,
 ): string {
   if (!validFrom && !validTo) {
-    return "ALWAYS";
+    return "Always";
   }
   if (validFrom && validTo) {
     return `${validFrom} — ${validTo}`;
   }
   if (validFrom) {
-    return `FROM ${validFrom}`;
+    return `From ${validFrom}`;
   }
-  return `TO ${validTo}`;
+  return `To ${validTo}`;
 }
 
 export function priceListRangeCount(
@@ -340,17 +340,17 @@ export function priceListProductLabel(
   const parts = [product.product_code, product.product_name].filter(
     (part): part is string => Boolean(part && part.trim()),
   );
-  return parts.length > 0 ? parts.join(" · ") : "PRODUCT";
+  return parts.length > 0 ? parts.join(" · ") : "Product";
 }
 
 export function scopeLabel(scope: DiscountScopeType): string {
   if (scope === "PRODUCT") {
-    return "PRODUCT";
+    return "Product";
   }
   if (scope === "TYPE") {
-    return "TYPE";
+    return "Type";
   }
-  return "CATEGORY";
+  return "Category";
 }
 
 export function discountTargetLabel(discount: DiscountOut): string {
@@ -358,16 +358,16 @@ export function discountTargetLabel(discount: DiscountOut): string {
     return namedLabel(
       discount.product_code,
       discount.product_name,
-      "PRODUCT",
+      "Product",
     );
   }
   if (discount.scope_type === "TYPE") {
     return (
       discount.product_type_name ??
-      namedLabel(null, null, "PRODUCT TYPE")
+      namedLabel(null, null, "Product type")
     );
   }
-  return discount.category_name ?? namedLabel(null, null, "CATEGORY");
+  return discount.category_name ?? namedLabel(null, null, "Category");
 }
 
 // ---------------------------------------------------------------------------
