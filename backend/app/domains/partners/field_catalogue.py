@@ -9,7 +9,9 @@ from app.domains.reporting.field_catalogue import (
     FieldSpec,
     RecordLink,
     RecordTypeSpec,
+    RelationSpec,
     Sensitivity,
+    document_fields,
     master_data_fields,
     restricted,
 )
@@ -40,10 +42,13 @@ _PAYMENT_TERM = FieldSpec(
     "payment_term_id",
     "Payment terms",
     FieldKind.ID,
-    link=RecordLink("payment_term", "payment_term"),
+    link=RecordLink("payment_term", "payment_term", view_permission="partners:payment-term:view"),
 )
 _VAT_CODE = FieldSpec(
-    "vat_code_id", "Default VAT code", FieldKind.ID, link=RecordLink("vat_code", "vat_code")
+    "vat_code_id",
+    "Default VAT code",
+    FieldKind.ID,
+    link=RecordLink("vat_code", "vat_code", view_permission="accounting:vat:view"),
 )
 # One of our own bank accounts, not the partner's. Only its name is linked, and
 # it needs the permission that already guards the company bank accounts.
@@ -53,7 +58,151 @@ _DEFAULT_BANK_ACCOUNT = FieldSpec(
     FieldKind.ID,
     Sensitivity.RESTRICTED,
     "accounting:bank:view",
-    RecordLink("bank_account", "default_bank_account", code_column=None),
+    RecordLink(
+        "bank_account",
+        "default_bank_account",
+        code_column=None,
+        view_permission="accounting:bank:view",
+    ),
+)
+
+_PAYMENT_FIELDS = (
+    FieldSpec("document_number", "Number"),
+    FieldSpec("document_date", "Date", FieldKind.DATE),
+    FieldSpec("status", "Status", FieldKind.STATUS),
+    FieldSpec("amount", "Amount", FieldKind.MONEY),
+    FieldSpec("unallocated_amount", "Unallocated", FieldKind.MONEY),
+    FieldSpec("currency_code", "Currency"),
+    FieldSpec("reference", "Reference"),
+)
+
+# Partner bank details are left out of both lists on purpose (X-16).
+_CUSTOMER_RELATIONS = (
+    RelationSpec(
+        "delivery_addresses",
+        "Delivery addresses",
+        "customer_delivery_address",
+        "customer_id",
+        "partners:customer:view",
+        (
+            FieldSpec("code", "Code"),
+            FieldSpec("name", "Name"),
+            FieldSpec("city", "Town or city"),
+            FieldSpec("postcode", "Postcode"),
+            FieldSpec("is_default", "Default", FieldKind.BOOLEAN),
+            FieldSpec("is_active", "Active", FieldKind.BOOLEAN),
+        ),
+    ),
+    RelationSpec(
+        "sales_orders",
+        "Sales orders",
+        "sales_order",
+        "customer_id",
+        "sales:order:view",
+        document_fields("order_date"),
+    ),
+    RelationSpec(
+        "shipments",
+        "Shipments",
+        "shipment",
+        "customer_id",
+        "sales:shipment:view",
+        document_fields("dispatch_date", total=False),
+    ),
+    RelationSpec(
+        "sales_invoices",
+        "Sales invoices and credit notes",
+        "sales_invoice",
+        "customer_id",
+        "sales:invoice:view",
+        (FieldSpec("invoice_type", "Type"), *document_fields("document_date")),
+    ),
+    RelationSpec(
+        "sales_returns",
+        "Sales returns",
+        "sales_return",
+        "customer_id",
+        "sales:return:view",
+        document_fields(total=False),
+    ),
+    RelationSpec(
+        "receipts",
+        "Receipts",
+        "payment",
+        "customer_id",
+        "finance:receipt:view",
+        _PAYMENT_FIELDS,
+        only=("payment_type", "RECEIPT"),
+    ),
+)
+
+_SUPPLIER_RELATIONS = (
+    RelationSpec(
+        "products",
+        "Products supplied",
+        "item_supplier",
+        "supplier_id",
+        "catalog:product:view",
+        (
+            FieldSpec(
+                "product_id",
+                "Product",
+                FieldKind.ID,
+                link=RecordLink(
+                    "product",
+                    "product",
+                    name_column="description",
+                    code_column="sku",
+                    view_permission="catalog:product:view",
+                ),
+            ),
+            FieldSpec("unit_cost", "Unit cost", FieldKind.MONEY),
+            FieldSpec("lead_time_days", "Lead time (days)", FieldKind.INTEGER),
+            FieldSpec("is_default", "Default supplier", FieldKind.BOOLEAN),
+            FieldSpec("is_active", "Active", FieldKind.BOOLEAN),
+        ),
+    ),
+    RelationSpec(
+        "purchase_orders",
+        "Purchase orders",
+        "purchase_order",
+        "supplier_id",
+        "purchasing:order:view",
+        document_fields("order_date"),
+    ),
+    RelationSpec(
+        "goods_receipts",
+        "Goods receipts",
+        "goods_receipt",
+        "supplier_id",
+        "purchasing:receipt:view",
+        document_fields("receipt_date", total=False),
+    ),
+    RelationSpec(
+        "purchase_invoices",
+        "Purchase invoices",
+        "purchase_invoice",
+        "supplier_id",
+        "purchasing:invoice:view",
+        document_fields("document_date"),
+    ),
+    RelationSpec(
+        "purchase_returns",
+        "Purchase returns",
+        "purchase_return",
+        "supplier_id",
+        "purchasing:return:view",
+        document_fields("document_date"),
+    ),
+    RelationSpec(
+        "payments",
+        "Payments",
+        "payment",
+        "supplier_id",
+        "purchasing:payment:view",
+        _PAYMENT_FIELDS,
+        only=("payment_type", "PAYMENT"),
+    ),
 )
 
 CUSTOMER_RECORD = RecordTypeSpec(
@@ -71,7 +220,9 @@ CUSTOMER_RECORD = RecordTypeSpec(
             "customer_group_id",
             "Customer group",
             FieldKind.ID,
-            link=RecordLink("customer_group", "customer_group"),
+            link=RecordLink(
+                "customer_group", "customer_group", view_permission="partners:customer-group:view"
+            ),
         ),
         _PAYMENT_TERM,
         FieldSpec("credit_limit", "Credit limit", FieldKind.MONEY),
@@ -86,6 +237,7 @@ CUSTOMER_RECORD = RecordTypeSpec(
         *master_data_fields("partners:customer:view"),
     ),
     api_only=_API_ONLY,
+    relations=_CUSTOMER_RELATIONS,
 )
 
 SUPPLIER_RECORD = RecordTypeSpec(
@@ -110,4 +262,5 @@ SUPPLIER_RECORD = RecordTypeSpec(
         *master_data_fields("partners:supplier:view"),
     ),
     api_only=_API_ONLY,
+    relations=_SUPPLIER_RELATIONS,
 )
