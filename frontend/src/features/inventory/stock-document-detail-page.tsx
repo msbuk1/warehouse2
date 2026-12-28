@@ -317,7 +317,7 @@ export function StockDocumentDetailPage({
               meta={`${String(document.lines.length).padStart(2, "0")} lines`}
             />
             <div className="table-scroll">
-              <table className="data-table doc-table">
+              <table className="data-table doc-table doc-table-auto">
                 <caption className="sr-only">
                   Stock document lines with product, locations, quantity,
                   unit cost and dimensions.

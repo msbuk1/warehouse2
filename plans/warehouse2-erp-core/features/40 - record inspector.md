@@ -15,7 +15,8 @@ remaining record types follow, a few at a time.
 2. Contact details stay out of the bulk reporting views.
 3. The page-edge tab is accepted: opt-in, and only for reporting users.
 4. Each record type declares its fields once. The reporting view and the
-   inspector are both built from that declaration.
+   inspector are both built from that declaration. Documents have no generated
+   view, so theirs builds the inspector only (ADR-0052).
 
 **Mock-up:** [the four main screens](../../../docs/02-reviews/images/feature-40-mock-up.png),
 in the feature 38 look, with sample data. There is also a
@@ -37,7 +38,8 @@ the Salesforce Inspector Reloaded browser extension.
 The views have a second problem: they are written by hand, so a field added to a
 screen can be missing from its view without anyone noticing.
 
-**Decision record:** ADR-0051 (field catalogue and generated views). ADR-0009 stands unchanged: user SQL still reads
+**Decision record:** ADR-0051 (field catalogue and generated views) and
+ADR-0052 (documents have no generated view). ADR-0009 stands unchanged: user SQL still reads
 approved reporting views only, through the read-only database role.
 
 **Rules:** QRY-01…QRY-09; X-13, X-14, X-16, X-19, X-23; UI-01 (feature 38)
@@ -72,9 +74,13 @@ approved reporting views only, through the read-only database role.
 
   | Sensitivity | Reporting view and export | Inspector |
   |---|---|---|
-  | Open | Yes | Yes |
+  | Open | Yes, except as below for documents | Yes |
   | Restricted | No | Only with the permission named on the field |
   | Hidden | No | Named as "Hidden", with no value |
+
+  An Open field of a sales order, purchase order or sales invoice is in a view
+  only if the hand-written line view holds it. Others, such as the payment terms
+  and price list, show in the inspector but cannot be queried or exported.
 
 - **Customers and suppliers:** email, phone and street address lines are
   Restricted. Code, name, town, county, postcode, country, terms, credit and VAT
@@ -111,8 +117,9 @@ approved reporting views only, through the read-only database role.
 - **First three:** `reporting_customers`, `reporting_suppliers` and
   `reporting_products`, one row per record.
 - **Documents have no generated view.** Sales orders, purchase orders and sales
-  invoices declare their fields for the inspector only. Their hand-written line
-  views already carry the document's header on every row.
+  invoices declare their fields for the inspector only (ADR-0052). Their
+  hand-written line views carry part of the document's header on every row, and
+  are what the Query popup starts on.
 - **The 11 existing views stay hand-written.** They join several tables and hold
   calculations at line level. The inspector links to them as they are.
 

@@ -5,6 +5,7 @@ import { expect, test, type Page, type Route } from "@playwright/test";
 const CUSTOMER_ID = "00000000-0000-0000-0000-000000000801";
 const TERM_ID = "00000000-0000-0000-0000-000000000901";
 const ORDER_ID = "00000000-0000-0000-0000-000000000c01";
+const RECEIPT_ID = "00000000-0000-0000-0000-0000000000b1";
 const RECORD_PATH = `/api/v1/inspector/customer/${CUSTOMER_ID}`;
 
 const REPORTING = [
@@ -110,6 +111,30 @@ function relatedPage(page: number) {
   };
 }
 
+/** A receipt applied to the sales invoice, linked to the receipt's own page. */
+const RECEIPT_ALLOCATIONS = {
+  key: "receipt_allocations",
+  label: "Receipts and credits applied",
+  table: "payment_allocation",
+  columns: [
+    { key: "source_type", label: "Source", kind: "text" },
+    { key: "payment_id", label: "Receipt", kind: "id" },
+  ],
+  data: [
+    {
+      id: "00000000-0000-0000-0000-0000000000a1",
+      values: {
+        source_type: { value: "CASH", link: null },
+        payment_id: {
+          value: RECEIPT_ID,
+          link: { table: "payment", code: null, name: "RCT-4001", can_open: true },
+        },
+      },
+    },
+  ],
+  pagination: { page: 1, page_size: 20, total: 1, pages: 1 },
+};
+
 /** The three document pages, each with its number and the query it starts on. */
 const DOCUMENTS = [
   {
@@ -155,7 +180,12 @@ const documentRecord = ({ type, number, status, party }: (typeof DOCUMENTS)[numb
     party,
     field("exchange_rate", "Exchange rate", "rate", "1.171500000000"),
   ],
-  related: [{ key: "lines", label: "Lines", count: 2 }],
+  related: [
+    { key: "lines", label: "Lines", count: 2 },
+    ...(type === "sales_invoice"
+      ? [{ key: "receipt_allocations", label: RECEIPT_ALLOCATIONS.label, count: 1 }]
+      : []),
+  ],
 });
 
 const sentence = (type: string) => type.replace("_", " ").replace(/^./, (c) => c.toUpperCase());
@@ -184,7 +214,7 @@ const view = (name: string, ...columns: string[]) => ({
 });
 
 const VIEWS = [
-  view("reporting_allocations", "party_id", "sales_invoice_id", "amount"),
+  view("reporting_allocations", "allocation_id", "party_id", "sales_invoice_id", "amount"),
   view("reporting_stock_balances", "product_id", "on_hand"),
   view("reporting_sales_order_lines", "sales_order_id", "customer_id", "product_id"),
   view("reporting_customers", "customer_id", "customer_code", "credit_limit"),
@@ -300,6 +330,9 @@ async function setUp(page: Pick<Page, "route">, options: Partial<Mock> = {}): Pr
     if (/^\/api\/v1\/reports\/query\/(saved|runs)$/.test(path)) return json(route, []);
     if (path === `${RECORD_PATH}/related/sales_orders`) {
       return json(route, relatedPage(Number(url.searchParams.get("page"))));
+    }
+    if (path === `/api/v1/inspector/sales_invoice/${ORDER_ID}/related/receipt_allocations`) {
+      return json(route, RECEIPT_ALLOCATIONS);
     }
     return json(route, {
       data: [],
@@ -633,3 +666,31 @@ for (const document of DOCUMENTS) {
     expect(mock.runs[0].params).toEqual({ record_id: ORDER_ID });
   });
 }
+
+test("INS-06 the settlements query finds an invoice or a credit note", async ({ page }) => {
+  const mock = await setUp(page);
+  await page.goto(`/sales/sales-invoices/${ORDER_ID}`);
+  await openTab(page).click();
+  await panel(page).getByRole("button", { name: "Query" }).click();
+  await popup(page).getByRole("button", { name: "Settlement allocations" }).click();
+  await popup(page).getByRole("button", { name: "Run" }).click();
+  await expect(popup(page).getByRole("table")).toBeVisible();
+  // An applied credit note is the allocation itself, not its sales_invoice_id.
+  expect(String(mock.runs[0].sql).replace(/\s+/g, " ")).toBe(
+    "SELECT * FROM reporting_allocations " +
+      "WHERE sales_invoice_id = :record_id OR allocation_id = :record_id",
+  );
+  expect(mock.runs[0].params).toEqual({ record_id: ORDER_ID });
+});
+
+test("INS-03 a receipt applied to an invoice links to the receipt", async ({ page }) => {
+  await setUp(page);
+  await page.goto(`/sales/sales-invoices/${ORDER_ID}`);
+  await openTab(page).click();
+  await panel(page).getByRole("button", { name: "Related records" }).click();
+  await panel(page).getByRole("button", { name: RECEIPT_ALLOCATIONS.label }).click();
+  await expect(panel(page).getByRole("link", { name: "RCT-4001" })).toHaveAttribute(
+    "href",
+    `/sales/customer-receipts/${RECEIPT_ID}`,
+  );
+});

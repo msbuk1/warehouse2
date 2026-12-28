@@ -865,7 +865,7 @@ export function CountDetailPage({
             ) : (
               <>
                 <div className="table-scroll">
-                  <table className="data-table doc-table">
+                  <table className="data-table doc-table doc-table-auto">
                     <caption className="sr-only">
                       Count sheet grouped by location with product, lot or
                       serial, counted quantity and counter.

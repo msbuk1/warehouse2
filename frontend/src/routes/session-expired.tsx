@@ -27,19 +27,19 @@ function SessionExpiredPage() {
 
   return (
     <AuthFrame
-      eyebrow="SESSION"
-      title="SESSION EXPIRED"
-      subtitle="IDLE OR ABSOLUTE TIMEOUT REACHED"
-      note="SIGNING IN AGAIN REPLACES THE SERVER-SIDE SESSION; THE THEME COOKIES STAY IN PLACE."
+      eyebrow="Session"
+      title="Session expired"
+      subtitle="Idle or absolute timeout reached"
+      note="Signing in again replaces the server-side session; the theme cookies stay in place."
     >
       <div className="auth-body">
         <div className="auth-state">
           <div className="error-state" role="alert">
-            [!] THE SESSION IS NO LONGER VALID. NO COMMAND WAS SENT.
+            The session is no longer valid. No command was sent.
           </div>
           <div className="empty-state">
-            <strong>RE-AUTHENTICATE</strong>
-            SIGN IN AGAIN TO CONTINUE. UNSAVED WORK IS NOT RECOVERED BY THE SHELL.
+            <strong>Re-authenticate</strong>
+            Sign in again to continue. Unsaved work is not recovered by the shell.
           </div>
         </div>
         <Button
@@ -47,12 +47,12 @@ function SessionExpiredPage() {
           className="btn-block"
           onClick={() => void signInAgain()}
         >
-          [ SIGN IN AGAIN ]
+          Sign in again
         </Button>
       </div>
       <div className="auth-foot">
-        <span>SERVER-SIDE SESSION · HTTPONLY</span>
-        <span>IDLE AND ABSOLUTE TIMEOUTS</span>
+        <span>Server-side session · HttpOnly</span>
+        <span>Idle and absolute timeouts</span>
       </div>
     </AuthFrame>
   );

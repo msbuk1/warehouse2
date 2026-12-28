@@ -1491,6 +1491,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/supplier-items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List and search supplier items */
+        get: operations["list_supplier_items_api_v1_supplier_items_get"];
+        put?: never;
+        /** Create a supplier item */
+        post: operations["create_supplier_item_api_v1_supplier_items_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/supplier-items/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read one supplier item */
+        get: operations["get_supplier_item_api_v1_supplier_items__item_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update a supplier item */
+        patch: operations["update_supplier_item_api_v1_supplier_items__item_id__patch"];
+        trace?: never;
+    };
     "/api/v1/warehouses": {
         parameters: {
             query?: never;
@@ -2222,6 +2258,78 @@ export interface paths {
         put?: never;
         /** Deactivate a payment method */
         post: operations["deactivate_payment_method_api_v1_payment_methods__method_id__deactivate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fulfilment-methods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List fulfilment methods */
+        get: operations["list_fulfilment_methods_api_v1_fulfilment_methods_get"];
+        put?: never;
+        /** Create a fulfilment method */
+        post: operations["create_fulfilment_method_api_v1_fulfilment_methods_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fulfilment-methods/company-default": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the company default fulfilment method */
+        get: operations["get_company_default_fulfilment_method_api_v1_fulfilment_methods_company_default_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Set the company default fulfilment method */
+        patch: operations["update_company_default_fulfilment_method_api_v1_fulfilment_methods_company_default_patch"];
+        trace?: never;
+    };
+    "/api/v1/fulfilment-methods/{method_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one fulfilment method */
+        get: operations["get_fulfilment_method_api_v1_fulfilment_methods__method_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete an unused fulfilment method */
+        delete: operations["delete_fulfilment_method_api_v1_fulfilment_methods__method_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update a fulfilment method */
+        patch: operations["update_fulfilment_method_api_v1_fulfilment_methods__method_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/fulfilment-methods/{method_id}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Deactivate a fulfilment method */
+        post: operations["deactivate_fulfilment_method_api_v1_fulfilment_methods__method_id__deactivate_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5742,7 +5850,7 @@ export interface paths {
         };
         /**
          * List one kind of related record
-         * @description Return one page of a record's related records, newest first.
+         * @description Return one page of a record's related records: lines in order, others newest first.
          */
         get: operations["list_related_records_api_v1_inspector__record_type___record_id__related__relation__get"];
         put?: never;
@@ -8130,6 +8238,17 @@ export interface components {
             /** Blocks */
             blocks?: (components["schemas"]["LogoBlock"] | components["schemas"]["TextBlock"] | components["schemas"]["FieldBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["TotalsBlock"] | components["schemas"]["BarcodeBlock"] | components["schemas"]["QrBlock"] | components["schemas"]["RuleBlock"] | components["schemas"]["SpacerBlock"])[];
         };
+        /**
+         * CompanyDefaultFulfilmentMethodUpdateRequest
+         * @description Pick the company's default fulfilment method for customers with none.
+         */
+        CompanyDefaultFulfilmentMethodUpdateRequest: {
+            /**
+             * Fulfilment Method Id
+             * Format: uuid
+             */
+            fulfilment_method_id: string;
+        };
         /** CompanyProfileOut */
         CompanyProfileOut: {
             /** Id */
@@ -8164,6 +8283,10 @@ export interface components {
             accounts_payable_email: string;
             /** Purchase Terms Location */
             purchase_terms_location: string;
+            /** Invoice Terms */
+            invoice_terms: string;
+            /** Payment Note */
+            payment_note: string;
             /** Invoice Bank Account Id */
             invoice_bank_account_id: string | null;
             /** Logo Id */
@@ -8223,6 +8346,10 @@ export interface components {
             accounts_payable_email?: string | null;
             /** Purchase Terms Location */
             purchase_terms_location?: string | null;
+            /** Invoice Terms */
+            invoice_terms?: string | null;
+            /** Payment Note */
+            payment_note?: string | null;
             /** Invoice Bank Account Id */
             invoice_bank_account_id?: string | null;
         };
@@ -8390,6 +8517,8 @@ export interface components {
              * @default false
              */
             credit_warn_only: boolean;
+            /** Fulfilment Method Id */
+            fulfilment_method_id?: string | null;
             /** Email */
             email?: string | null;
             /** Phone */
@@ -8655,6 +8784,8 @@ export interface components {
              * @default false
              */
             credit_warn_only: boolean;
+            /** Fulfilment Method Id */
+            fulfilment_method_id?: string | null;
             /** Email */
             email: string | null;
             /** Phone */
@@ -8723,6 +8854,8 @@ export interface components {
             tax_status?: string | null;
             /** Customer Group Id */
             customer_group_id?: string | null;
+            /** Fulfilment Method Id */
+            fulfilment_method_id?: string | null;
             /** Credit Hold */
             credit_hold?: boolean | null;
             /** Credit Warn Only */
@@ -10174,6 +10307,115 @@ export interface components {
             source: "MANUAL" | "STATISTICAL" | "PROMOTIONAL";
         };
         /**
+         * FulfilmentMethodCreateRequest
+         * @description Create a fulfilment method; omitted settings default to Standard's.
+         */
+        FulfilmentMethodCreateRequest: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /**
+             * Allocation Mode
+             * @default AUTOMATIC
+             * @enum {string}
+             */
+            allocation_mode: "AUTOMATIC" | "MANUAL";
+            /**
+             * Ship Complete
+             * @default false
+             */
+            ship_complete: boolean;
+            /**
+             * Non Stock Invoicing
+             * @default WITH_GOODS
+             * @enum {string}
+             */
+            non_stock_invoicing: "STRAIGHT_TO_INVOICE" | "WITH_GOODS";
+            /**
+             * Invoice Timing
+             * @default ON_DESPATCH
+             * @enum {string}
+             */
+            invoice_timing: "ON_DESPATCH" | "ON_ACKNOWLEDGEMENT";
+            /** Despatch Method Id */
+            despatch_method_id?: string | null;
+            /** Default Warehouse Id */
+            default_warehouse_id?: string | null;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+        };
+        /**
+         * FulfilmentMethodOut
+         * @description A fulfilment method as returned by the API.
+         */
+        FulfilmentMethodOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Allocation Mode */
+            allocation_mode: string;
+            /** Ship Complete */
+            ship_complete: boolean;
+            /** Non Stock Invoicing */
+            non_stock_invoicing: string;
+            /** Invoice Timing */
+            invoice_timing: string;
+            /** Despatch Method Id */
+            despatch_method_id: string | null;
+            /** Default Warehouse Id */
+            default_warehouse_id: string | null;
+            /** Version */
+            version: number;
+            /** Created By */
+            created_by: string;
+            /** Updated By */
+            updated_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * FulfilmentMethodUpdateRequest
+         * @description Change an editable fulfilment-method setting; omitted fields are unchanged.
+         */
+        FulfilmentMethodUpdateRequest: {
+            /** Name */
+            name?: string | null;
+            /** Allocation Mode */
+            allocation_mode?: ("AUTOMATIC" | "MANUAL") | null;
+            /** Ship Complete */
+            ship_complete?: boolean | null;
+            /** Non Stock Invoicing */
+            non_stock_invoicing?: ("STRAIGHT_TO_INVOICE" | "WITH_GOODS") | null;
+            /** Invoice Timing */
+            invoice_timing?: ("ON_DESPATCH" | "ON_ACKNOWLEDGEMENT") | null;
+            /** Despatch Method Id */
+            despatch_method_id?: string | null;
+            /** Default Warehouse Id */
+            default_warehouse_id?: string | null;
+            /** Is Active */
+            is_active?: boolean | null;
+        };
+        /**
          * GeneratePdfRequest
          * @description Optional body for PDF generation; empty means the resolved default.
          */
@@ -10789,6 +11031,8 @@ export interface components {
              * Format: uuid
              */
             supplier_id: string;
+            /** Supplier Part Number */
+            supplier_part_number?: string | null;
             /** Lead Time Days */
             lead_time_days?: number | null;
             /** Unit Cost */
@@ -10828,10 +11072,14 @@ export interface components {
              * Format: uuid
              */
             supplier_id: string;
+            /** Supplier Part Number */
+            supplier_part_number: string | null;
             /** Lead Time Days */
             lead_time_days: number | null;
             /** Unit Cost */
             unit_cost: string | null;
+            /** Currency Code */
+            currency_code: string;
             /** Moq */
             moq: string | null;
             /** Order Multiple */
@@ -10859,9 +11107,11 @@ export interface components {
         };
         /**
          * ItemSupplierUpdateRequest
-         * @description Change an editable item-supplier field; omitted fields are unchanged.
+         * @description Change a supplier item: a null clears a field, a field left out is unchanged.
          */
         ItemSupplierUpdateRequest: {
+            /** Supplier Part Number */
+            supplier_part_number?: string | null;
             /** Lead Time Days */
             lead_time_days?: number | null;
             /** Unit Cost */
@@ -11874,6 +12124,12 @@ export interface components {
             data: components["schemas"]["ForecastOut"][];
             pagination: components["schemas"]["PageMeta"];
         };
+        /** Page[FulfilmentMethodOut] */
+        Page_FulfilmentMethodOut_: {
+            /** Data */
+            data: components["schemas"]["FulfilmentMethodOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
         /** Page[ImportBatchResponse] */
         Page_ImportBatchResponse_: {
             /** Data */
@@ -12052,6 +12308,12 @@ export interface components {
         Page_StockLogOut_: {
             /** Data */
             data: components["schemas"]["StockLogOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
+        /** Page[SupplierItemOut] */
+        Page_SupplierItemOut_: {
+            /** Data */
+            data: components["schemas"]["SupplierItemOut"][];
             pagination: components["schemas"]["PageMeta"];
         };
         /** Page[SupplierOut] */
@@ -17628,6 +17890,27 @@ export interface components {
             /** Warehouse Name */
             warehouse_name: string | null;
             /**
+             * Fulfilment Method Id
+             * Format: uuid
+             */
+            fulfilment_method_id: string;
+            /** Fulfilment Method Code */
+            fulfilment_method_code: string;
+            /** Fulfilment Method Name */
+            fulfilment_method_name: string;
+            /** Fulfilment Allocation Mode */
+            fulfilment_allocation_mode: string;
+            /** Fulfilment Ship Complete */
+            fulfilment_ship_complete: boolean;
+            /** Fulfilment Non Stock Invoicing */
+            fulfilment_non_stock_invoicing: string;
+            /** Fulfilment Invoice Timing */
+            fulfilment_invoice_timing: string;
+            /** Fulfilment Despatch Method Id */
+            fulfilment_despatch_method_id?: string | null;
+            /** Fulfilment Default Warehouse Id */
+            fulfilment_default_warehouse_id?: string | null;
+            /**
              * Order Date
              * Format: date
              */
@@ -17868,6 +18151,8 @@ export interface components {
             payment_term_id?: string | null;
             /** Price List Id */
             price_list_id?: string | null;
+            /** Fulfilment Method Id */
+            fulfilment_method_id?: string | null;
             /** Reference */
             reference?: string | null;
             /** Lines */
@@ -18198,6 +18483,27 @@ export interface components {
             /** Warehouse Name */
             warehouse_name: string | null;
             /**
+             * Fulfilment Method Id
+             * Format: uuid
+             */
+            fulfilment_method_id: string;
+            /** Fulfilment Method Code */
+            fulfilment_method_code: string;
+            /** Fulfilment Method Name */
+            fulfilment_method_name: string;
+            /** Fulfilment Allocation Mode */
+            fulfilment_allocation_mode: string;
+            /** Fulfilment Ship Complete */
+            fulfilment_ship_complete: boolean;
+            /** Fulfilment Non Stock Invoicing */
+            fulfilment_non_stock_invoicing: string;
+            /** Fulfilment Invoice Timing */
+            fulfilment_invoice_timing: string;
+            /** Fulfilment Despatch Method Id */
+            fulfilment_despatch_method_id?: string | null;
+            /** Fulfilment Default Warehouse Id */
+            fulfilment_default_warehouse_id?: string | null;
+            /**
              * Order Date
              * Format: date
              */
@@ -18355,6 +18661,8 @@ export interface components {
             payment_term_id?: string | null;
             /** Price List Id */
             price_list_id?: string | null;
+            /** Fulfilment Method Id */
+            fulfilment_method_id?: string | null;
             /** Reference */
             reference?: string | null;
             /** Lines */
@@ -20154,6 +20462,105 @@ export interface components {
              * @default true
              */
             is_active: boolean;
+        };
+        /**
+         * SupplierItemCreateRequest
+         * @description Create a supplier item for any product.
+         */
+        SupplierItemCreateRequest: {
+            /**
+             * Supplier Id
+             * Format: uuid
+             */
+            supplier_id: string;
+            /** Supplier Part Number */
+            supplier_part_number?: string | null;
+            /** Lead Time Days */
+            lead_time_days?: number | null;
+            /** Unit Cost */
+            unit_cost?: number | string | null;
+            /** Moq */
+            moq?: number | string | null;
+            /** Order Multiple */
+            order_multiple?: number | string | null;
+            /**
+             * Is Default
+             * @default false
+             */
+            is_default: boolean;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+        };
+        /**
+         * SupplierItemOut
+         * @description A supplier item with the names a list needs (SIT-01).
+         */
+        SupplierItemOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /**
+             * Supplier Id
+             * Format: uuid
+             */
+            supplier_id: string;
+            /** Supplier Part Number */
+            supplier_part_number: string | null;
+            /** Lead Time Days */
+            lead_time_days: number | null;
+            /** Unit Cost */
+            unit_cost: string | null;
+            /** Currency Code */
+            currency_code: string;
+            /** Moq */
+            moq: string | null;
+            /** Order Multiple */
+            order_multiple: string | null;
+            /** Is Default */
+            is_default: boolean;
+            /** Is Active */
+            is_active: boolean;
+            /** Version */
+            version: number;
+            /** Created By */
+            created_by: string;
+            /** Updated By */
+            updated_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Product Sku */
+            product_sku: string;
+            /** Product Description */
+            product_description: string;
+            /** Supplier Code */
+            supplier_code: string;
+            /** Supplier Name */
+            supplier_name: string;
+            /** Repeated Part Number Skus */
+            repeated_part_number_skus: string[];
         };
         /**
          * SupplierOut
@@ -25170,6 +25577,157 @@ export interface operations {
             };
         };
     };
+    list_supplier_items_api_v1_supplier_items_get: {
+        parameters: {
+            query?: {
+                search?: string | null;
+                supplier_id?: string | null;
+                product_id?: string | null;
+                is_active?: boolean | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_SupplierItemOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_supplier_item_api_v1_supplier_items_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierItemCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierItemOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_supplier_item_api_v1_supplier_items__item_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierItemOut"];
+                };
+            };
+            /** @description Supplier item not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_supplier_item_api_v1_supplier_items__item_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItemSupplierUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierItemOut"];
+                };
+            };
+            /** @description Supplier item not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_warehouses_api_v1_warehouses_get: {
         parameters: {
             query?: {
@@ -27628,6 +28186,289 @@ export interface operations {
                 };
             };
             /** @description Payment method not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_fulfilment_methods_api_v1_fulfilment_methods_get: {
+        parameters: {
+            query?: {
+                search?: string | null;
+                is_active?: boolean | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_FulfilmentMethodOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_fulfilment_method_api_v1_fulfilment_methods_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FulfilmentMethodCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FulfilmentMethodOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_company_default_fulfilment_method_api_v1_fulfilment_methods_company_default_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FulfilmentMethodOut"];
+                };
+            };
+        };
+    };
+    update_company_default_fulfilment_method_api_v1_fulfilment_methods_company_default_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompanyDefaultFulfilmentMethodUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FulfilmentMethodOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_fulfilment_method_api_v1_fulfilment_methods__method_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                method_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FulfilmentMethodOut"];
+                };
+            };
+            /** @description Fulfilment method not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_fulfilment_method_api_v1_fulfilment_methods__method_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                method_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Fulfilment method not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Fulfilment method is in use. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_fulfilment_method_api_v1_fulfilment_methods__method_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                method_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FulfilmentMethodUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FulfilmentMethodOut"];
+                };
+            };
+            /** @description Fulfilment method not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deactivate_fulfilment_method_api_v1_fulfilment_methods__method_id__deactivate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                method_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FulfilmentMethodOut"];
+                };
+            };
+            /** @description Fulfilment method not found. */
             404: {
                 headers: {
                     [name: string]: unknown;

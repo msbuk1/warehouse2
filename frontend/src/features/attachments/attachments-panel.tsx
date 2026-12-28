@@ -26,7 +26,6 @@ import {
   useUploadAttachment,
 } from "./queries";
 import { apiErrorMessage } from "@/features/master-data/errors";
-import { sentenceCase } from "@/lib/wording";
 
 export const ATTACHMENT_ACCEPT =
   ".pdf,.png,.jpg,.jpeg,.tif,.tiff,.csv,.xlsx,.docx";
@@ -178,7 +177,7 @@ export function AttachmentsPanel({
       header: "Filename",
       render: (row) => (
         <span style={superseded(row) ? { color: "var(--ink-dim)" } : undefined}>
-          {row.status === "ACTIVE" ? "Attached " : null}
+          {row.status === "ACTIVE" ? "Attached · " : null}
           {row.original_filename}
           {superseded(row) && row.supersede_reason ? (
             <span className="cell-sub">Superseded · {row.supersede_reason}</span>
@@ -208,7 +207,7 @@ export function AttachmentsPanel({
       header: "Status",
       render: (row) => (
         <StatusPill tone={superseded(row) ? "muted" : "default"}>
-          {sentenceCase(row.status)}
+          {row.status}
         </StatusPill>
       ),
     },
@@ -330,7 +329,6 @@ export function AttachmentsPanel({
           ) : query.isError ? (
             <>
               <div className="error-state" role="alert">
-                {" "}
                 {apiErrorMessage(
                   query.error,
                   "The attachments could not be loaded.",

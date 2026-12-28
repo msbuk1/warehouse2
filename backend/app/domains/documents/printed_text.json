@@ -4,5 +4,8 @@
   "printed.purchase-order-note": "Please quote the purchase order number on all correspondence.",
   "printed.purchase-order-authorised": "Authorised electronically by {name} on {date}.",
   "printed.purchase-order-terms": "This order is subject to our standard terms and conditions of purchase, available at {location}.",
+  "printed.payment-request": "Please pay by {due_date}, quoting invoice number {invoice_number}.",
+  "printed.invoice-contact": "Questions about this invoice? Contact us on {contact}, quoting the invoice number.",
+  "printed.credit-note-contact": "Questions about this credit note? Contact us on {contact}, quoting the credit note number.",
   "printed.contact": "Questions about this order? Contact us on {contact}, quoting the order number above."
 }

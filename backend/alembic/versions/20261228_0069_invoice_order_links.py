@@ -1,7 +1,7 @@
 """Link sales invoice lines to their order and shipment (feature 40, slice 6).
 
-Revision ID: 20261228_0067
-Revises: 20261228_0066
+Revision ID: 20261228_0069
+Revises: 20261228_0068
 Create Date: 2026-12-28
 
 Adds ``sales_order_id``, ``sales_order_number``, ``shipment_id`` and
@@ -22,8 +22,8 @@ from collections.abc import Sequence
 from alembic import op
 
 # revision identifiers, used by Alembic.
-revision: str = "20261228_0067"
-down_revision: str | None = "20261228_0066"
+revision: str = "20261228_0069"
+down_revision: str | None = "20261228_0068"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

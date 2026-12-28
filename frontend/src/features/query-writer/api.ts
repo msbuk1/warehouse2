@@ -160,24 +160,24 @@ export interface QueryExportCreatedOut {
 }
 
 export const OPERATOR_OPTIONS: { value: BuilderOperator; label: string }[] = [
-  { value: "eq", label: "EQUALS" },
-  { value: "ne", label: "NOT EQUALS" },
-  { value: "lt", label: "LESS THAN" },
-  { value: "lte", label: "LESS OR EQUAL" },
-  { value: "gt", label: "GREATER THAN" },
-  { value: "gte", label: "GREATER OR EQUAL" },
-  { value: "contains", label: "CONTAINS" },
-  { value: "in_list", label: "IN LIST" },
-  { value: "is_null", label: "IS NULL" },
-  { value: "is_not_null", label: "IS NOT NULL" },
+  { value: "eq", label: "Equals" },
+  { value: "ne", label: "Does not equal" },
+  { value: "lt", label: "Less than" },
+  { value: "lte", label: "Less than or equal" },
+  { value: "gt", label: "Greater than" },
+  { value: "gte", label: "Greater than or equal" },
+  { value: "contains", label: "Contains" },
+  { value: "in_list", label: "In list" },
+  { value: "is_null", label: "Is null" },
+  { value: "is_not_null", label: "Is not null" },
 ];
 
 export const AGGREGATE_OPTIONS: { value: AggregateFunction; label: string }[] = [
-  { value: "sum", label: "SUM" },
-  { value: "count", label: "COUNT" },
-  { value: "avg", label: "AVG" },
-  { value: "min", label: "MIN" },
-  { value: "max", label: "MAX" },
+  { value: "sum", label: "Sum" },
+  { value: "count", label: "Count" },
+  { value: "avg", label: "Average" },
+  { value: "min", label: "Min" },
+  { value: "max", label: "Max" },
 ];
 
 export interface ViewCube {
@@ -194,86 +194,86 @@ export interface ViewCube {
 export const VIEW_CUBES: Record<string, ViewCube> = {
   reporting_journal_lines: {
     title: "Journal lines",
-    grain: "ONE ROW PER JOURNAL LINE",
+    grain: "One row per journal line",
     description:
-      "POSTED JOURNAL ENTRY, LINE, ACCOUNT AND DIMENSION MAPS ALREADY JOINED.",
+      "Posted journal entry, line, account and dimension maps already joined.",
   },
   reporting_account_daily_balances: {
     title: "Account daily balances",
-    grain: "ACCOUNT × ACCOUNTING DATE",
-    description: "POSTED DEBIT AND CREDIT TOTALS PER ACCOUNT PER DAY.",
+    grain: "Account × accounting date",
+    description: "Posted debit and credit totals per account per day.",
   },
   reporting_sales_invoice_lines: {
     title: "Sales invoice lines",
-    grain: "INVOICE LINE ∪ CHARGE ROW",
+    grain: "Invoice line ∪ charge row",
     description:
-      "INVOICE HEADER, CUSTOMER, PRODUCT, VAT AND ACCOUNTS ALREADY JOINED.",
+      "Invoice header, customer, product, VAT and accounts already joined.",
   },
   reporting_purchase_invoice_lines: {
     title: "Purchase invoice lines",
-    grain: "INVOICE LINE ∪ CHARGE ROW",
+    grain: "Invoice line ∪ charge row",
     description:
-      "INVOICE HEADER, SUPPLIER, PURCHASE ORDER, WAREHOUSE, PRODUCT, VAT AND ACCOUNTS ALREADY JOINED.",
+      "Invoice header, supplier, purchase order, warehouse, product, VAT and accounts already joined.",
   },
   reporting_sales_order_lines: {
     title: "Sales order lines",
-    grain: "ORDER LINE ∪ CHARGE ROW",
+    grain: "Order line ∪ charge row",
     description:
-      "ORDER HEADER, CUSTOMER, WAREHOUSE, PRODUCT, VAT, FULFILMENT QUANTITIES AND CHARGES ALREADY JOINED.",
+      "Order header, customer, warehouse, product, VAT, fulfilment quantities and charges already joined.",
   },
   reporting_purchase_order_lines: {
     title: "Purchase order lines",
-    grain: "ORDER LINE ∪ CHARGE ROW",
+    grain: "Order line ∪ charge row",
     description:
-      "ORDER HEADER, SUPPLIER, WAREHOUSE, PRODUCT, VAT, RECEIPT/INVOICE PROGRESS AND CHARGES ALREADY JOINED.",
+      "Order header, supplier, warehouse, product, VAT, receipt/invoice progress and charges already joined.",
   },
   reporting_goods_receipt_lines: {
     title: "Goods receipt lines",
-    grain: "RECEIPT LINE ∪ CHARGE ROW",
+    grain: "Receipt line ∪ charge row",
     description:
-      "RECEIPT HEADER, PURCHASE ORDER, SUPPLIER, WAREHOUSE, PRODUCT, LOCATION, LOT AND CHARGES ALREADY JOINED.",
+      "Receipt header, purchase order, supplier, warehouse, product, location, lot and charges already joined.",
   },
   reporting_shipment_lines: {
     title: "Shipment lines",
-    grain: "SHIPMENT LINE ∪ CHARGE ROW",
+    grain: "Shipment line ∪ charge row",
     description:
-      "SHIPMENT HEADER, SALES ORDER, CUSTOMER, WAREHOUSE, PRODUCT, PICKED/SHIPPED QUANTITIES AND COGS ALREADY JOINED.",
+      "Shipment header, sales order, customer, warehouse, product, picked/shipped quantities and COGS already joined.",
   },
   reporting_allocations: {
     title: "Settlement allocations",
-    grain: "ONE ROW PER SETTLEMENT EVENT",
+    grain: "One row per settlement event",
     description:
-      "PAYMENT, CREDIT NOTE AND WRITE-OFF SETTLEMENTS JOINED TO INVOICE HEADER AND PARTY/CONTROL ACCOUNT.",
+      "Payment, credit note and write-off settlements joined to invoice header and party/control account.",
   },
   reporting_stock_balances: {
     title: "Stock balances",
-    grain: "PRODUCT × LOCATION (CURRENT)",
+    grain: "Product × current location",
     description:
-      "PRODUCT, CATEGORY, LOCATION AND WAREHOUSE LABELS ALREADY JOINED; ON-HAND AND ALLOCATED.",
+      "Product, category, location and warehouse labels already joined; on-hand and allocated.",
   },
   reporting_stock_movements: {
     title: "Stock movements",
-    grain: "ONE ROW PER STOCK-LOG ENTRY",
+    grain: "One row per stock-log entry",
     description:
-      "MOVEMENT JOINED TO STOCK DOCUMENT, PRODUCT, LOCATION, WAREHOUSE AND LOT.",
+      "Movement joined to stock document, product, location, warehouse and lot.",
   },
   reporting_customers: {
     title: "Customers",
-    grain: "ONE ROW PER CUSTOMER",
+    grain: "One row per customer",
     description:
-      "GROUP, PAYMENT TERMS, CREDIT, VAT AND AREA. NO CONTACT DETAILS.",
+      "Group, payment terms, credit, VAT and area. No contact details.",
   },
   reporting_suppliers: {
     title: "Suppliers",
-    grain: "ONE ROW PER SUPPLIER",
+    grain: "One row per supplier",
     description:
-      "PAYMENT TERMS, LEAD TIME, VAT AND AREA. NO CONTACT DETAILS.",
+      "Payment terms, lead time, VAT and area. No contact details.",
   },
   reporting_products: {
     title: "Products",
-    grain: "ONE ROW PER PRODUCT",
+    grain: "One row per product",
     description:
-      "CATEGORY, TYPE, UNITS, PRICE, COST, VAT, WEIGHTS AND TRACKING SETTINGS.",
+      "Category, type, units, price, cost, VAT, weights and tracking settings.",
   },
 };
 
@@ -281,8 +281,8 @@ export function viewCubeFor(viewName: string): ViewCube {
   return (
     VIEW_CUBES[viewName] ?? {
       title: viewName,
-      grain: "APPROVED REPORTING CUBE",
-      description: "PRE-JOINED REPORTING CUBE APPROVED FOR AD-HOC QUERIES.",
+      grain: "Approved reporting cube",
+      description: "Pre-joined reporting cube approved for ad-hoc queries.",
     }
   );
 }

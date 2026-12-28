@@ -614,7 +614,7 @@ export function GoodsReceiptEntryPage({
               </div>
             ) : (
               <div className="table-scroll">
-                <table className="data-table doc-table doc-edit-table">
+                <table className="data-table doc-table doc-edit-table entry-lines-table">
                   <caption className="sr-only">
                     Open purchase order lines with ordered, received, closed
                     and open quantities, plus the quantity to receive now.

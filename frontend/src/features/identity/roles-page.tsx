@@ -105,22 +105,22 @@ export function RolesPage({ canManage }: RolesPageProps) {
       setCreating(false);
       setSelectedId(role.id);
       void queryClient.invalidateQueries({ queryKey: identityKeys.roles });
-      showToast("ROLE SAVED.");
+      showToast("Role saved.");
     },
     onError: (cause) => {
-      setError(cause instanceof ApiError ? cause.message : "THE ROLE COULD NOT BE SAVED.");
+      setError(cause instanceof ApiError ? cause.message : "The role could not be saved.");
     },
   });
 
   const columns: DataTableColumn<RoleRecord>[] = [
     {
       key: "code",
-      header: "CODE",
+      header: "Code",
       render: (role) => <span className="sku">{role.code}</span>,
     },
     {
       key: "name",
-      header: "NAME",
+      header: "Name",
       render: (role) => role.name,
     },
     {
@@ -128,20 +128,20 @@ export function RolesPage({ canManage }: RolesPageProps) {
       header: "MFA",
       render: (role) =>
         role.requires_mfa ? (
-          <StatusPill tone="warning">REQUIRED</StatusPill>
+          <StatusPill tone="warning">Required</StatusPill>
         ) : (
-          <StatusPill tone="muted">OPTIONAL</StatusPill>
+          <StatusPill tone="muted">Optional</StatusPill>
         ),
     },
     {
       key: "count",
-      header: "SCOPES",
+      header: "Scopes",
       numeric: true,
       render: (role) => role.permissions.length,
     },
     {
       key: "actions",
-      header: "ACTION",
+      header: "Action",
       render: (role) => (
         <button
           type="button"
@@ -150,7 +150,7 @@ export function RolesPage({ canManage }: RolesPageProps) {
             selectRole(role);
           }}
         >
-          [ EDIT ]
+          Edit
         </button>
       ),
     },
@@ -165,20 +165,20 @@ export function RolesPage({ canManage }: RolesPageProps) {
   return (
     <>
       <PageHeader
-        title="ROLES"
-        subtitle="PERMISSION BUNDLES · EFFECTIVE GRANTS ARE THE UNION"
-        breadcrumbs={[{ label: "SYSTEM" }, { label: "ROLES" }]}
+        title="Roles"
+        subtitle="Permission bundles · Effective grants are the union"
+        breadcrumbs={[{ label: "System" }, { label: "Roles" }]}
         actions={
           canManage ? (
             <Button variant="primary" onClick={startCreate}>
-              [ NEW ROLE ]
+              New role
             </Button>
           ) : undefined
         }
       />
       {error ? (
         <div className="error-state" role="alert">
-          [!] {error}
+          {error}
         </div>
       ) : null}
       {creating || selectedRole ? (
@@ -189,9 +189,9 @@ export function RolesPage({ canManage }: RolesPageProps) {
           aria-label="Role save bar"
         >
           <div className="role-save-bar-context">
-            <span className="mini-label">ROLE</span>
+            <span className="mini-label">Role</span>
             <strong>
-              {creating ? "NEW ROLE" : `EDIT ${selectedRole?.code ?? ""}`}
+              {creating ? "New role" : `Edit ${selectedRole?.code ?? ""}`}
             </strong>
           </div>
           <span
@@ -199,7 +199,7 @@ export function RolesPage({ canManage }: RolesPageProps) {
             data-testid="role-save-count"
             aria-live="polite"
           >
-            {editor.permissionCodes.length} SCOPES SELECTED
+            {editor.permissionCodes.length} scopes selected
           </span>
           <Button
             variant="primary"
@@ -207,23 +207,23 @@ export function RolesPage({ canManage }: RolesPageProps) {
             disabled={!canManage || save.isPending}
             onClick={() => save.mutate()}
           >
-            {save.isPending ? "[ SAVING ... ]" : "[ SAVE ROLE ]"}
+            {save.isPending ? "Saving…" : "Save role"}
           </Button>
         </div>
       ) : null}
       <div className="identity-stack">
         <Panel aria-labelledby="role-list-title" className="identity-role-list">
           <PanelHead
-            title="ROLE BUNDLES"
+            title="Role bundles"
             id="role-list-title"
-            meta={rolesQuery.data ? `${rolesQuery.data.length} ROLES` : "LOADING"}
+            meta={rolesQuery.data ? `${rolesQuery.data.length} roles` : "Loading"}
           />
           {rolesQuery.isPending ? (
-            <div className="empty-state">LOADING ROLES ...</div>
+            <div className="empty-state">Loading roles…</div>
           ) : rolesQuery.isError ? (
             <div className="panel-body">
               <div className="error-state" role="alert">
-                [!] ROLES COULD NOT BE LOADED.
+                Roles could not be loaded.
               </div>
             </div>
           ) : (
@@ -241,20 +241,20 @@ export function RolesPage({ canManage }: RolesPageProps) {
 
         <Panel aria-labelledby="role-editor-title" className="identity-role-editor">
           <PanelHead
-            title={creating ? "NEW ROLE" : selectedRole ? `EDIT ${selectedRole.code}` : "ROLE EDITOR"}
+            title={creating ? "New role" : selectedRole ? `Edit ${selectedRole.code}` : "Role editor"}
             id="role-editor-title"
-            meta={creating ? "CREATE" : selectedRole ? "EDIT" : "SELECT A ROLE"}
+            meta={creating ? "Create" : selectedRole ? "Edit" : "Select a role"}
           />
           <PanelBody>
             {!creating && !selectedRole ? (
               <div className="empty-state">
-                <strong>NO ROLE SELECTED</strong>
-                CHOOSE A ROLE FROM THE LIST OR CREATE A NEW ONE.
+                <strong>No role selected</strong>
+                Choose a role from the list or create a new one.
               </div>
             ) : (
               <div className="form-section identity-form-section">
                 <div className="form-grid identity-form-grid">
-                  <Field label="CODE" htmlFor="role-code" required>
+                  <Field label="Code" htmlFor="role-code" required>
                     <Input
                       id="role-code"
                       value={editor.code}
@@ -264,7 +264,7 @@ export function RolesPage({ canManage }: RolesPageProps) {
                       }
                     />
                   </Field>
-                  <Field label="NAME" htmlFor="role-name" required>
+                  <Field label="Name" htmlFor="role-name" required>
                     <Input
                       id="role-name"
                       value={editor.name}
@@ -274,7 +274,7 @@ export function RolesPage({ canManage }: RolesPageProps) {
                       }
                     />
                   </Field>
-                  <Field label="DESCRIPTION" htmlFor="role-description" className="field--full">
+                  <Field label="Description" htmlFor="role-description" className="field--full">
                     <Textarea
                       id="role-description"
                       rows={2}
@@ -301,15 +301,15 @@ export function RolesPage({ canManage }: RolesPageProps) {
                           }))
                         }
                       />
-                      <span>REQUIRE MFA</span>
+                      <span>Require MFA</span>
                     </label>
                   </div>
                 </div>
                 {!creating ? (
                   <Field
-                    label="SOD OVERRIDE REASON"
+                    label="SoD override reason"
                     htmlFor="role-sod-override-reason"
-                    hint="REQUIRED WHEN THE BUNDLE GIVES A HOLDER BOTH CREATE AND APPROVE DUTIES"
+                    hint="Required when the bundle gives a holder both create and approve duties"
                     className="field--full"
                   >
                     <Input
@@ -326,10 +326,10 @@ export function RolesPage({ canManage }: RolesPageProps) {
                   </Field>
                 ) : null}
                 {permissionsQuery.isPending ? (
-                  <div className="empty-state">LOADING PERMISSIONS ...</div>
+                  <div className="empty-state">Loading permissions…</div>
                 ) : permissionsQuery.isError ? (
                   <div className="error-state" role="alert">
-                    [!] THE PERMISSION CATALOGUE COULD NOT BE LOADED.
+                    The permission catalogue could not be loaded.
                   </div>
                 ) : (
                   <PermissionPicker

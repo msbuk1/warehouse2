@@ -90,7 +90,8 @@ def test_INS_05_links_match_the_foreign_keys(record: RecordTypeSpec) -> None:
 def test_INS_05_named_permissions_exist(record: RecordTypeSpec) -> None:
     fields = [*record.fields, *(spec for item in record.relations for spec in item.fields)]
     named = {spec.permission for spec in fields if spec.permission}
-    named |= {spec.link.view_permission for spec in fields if spec.link}
+    links = [spec.link for spec in fields if spec.link]
+    named |= {link.view_permission for link in links if link.view_permission}
     named |= {relation.view_permission for relation in record.relations}
 
     assert named | {record.view_permission} <= _PERMISSIONS
@@ -141,9 +142,9 @@ def test_INS_05_login_names_are_restricted(record: RecordTypeSpec) -> None:
 
 @every_record_type
 def test_INS_05_street_addresses_are_restricted(record: RecordTypeSpec) -> None:
-    shown = {spec.key for spec in record.fields_with(Sensitivity.OPEN)}
+    street_lines = {spec.key for spec in record.fields if "address_line" in spec.key}
 
-    assert not {key for key in shown if "address_line" in key}
+    assert street_lines <= {spec.key for spec in record.fields_with(Sensitivity.RESTRICTED)}
 
 
 def test_INS_05_restricted_field_must_name_a_permission() -> None:

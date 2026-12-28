@@ -1,6 +1,7 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 
 import type { AuthUser } from "../src/features/auth/auth-adapter";
+import { overlappingCells } from "./column-overlap";
 
 const SUPPLIER_ID = "00000000-0000-0000-0000-000000000101";
 const WAREHOUSE_ID = "00000000-0000-0000-0000-000000005001";
@@ -1207,6 +1208,23 @@ test("quantity above the remaining received quantity is blocked client-side", as
   expect(state.createBodies).toHaveLength(0);
 });
 
+test("invoice line and charge columns never overlap, with an error showing (issue 111)", async ({ page }) => {
+  await setup(page);
+  await page.goto(`/purchasing/purchase-invoices/new?purchaseOrderId=${PO_B_ID}`);
+  await expect(page.locator(".doc-table")).toHaveCount(2);
+  // Above the remaining quantity, so the longest error shows.
+  await page.locator("#invoice-line-0-quantity").fill("4");
+  await expect(page.locator(".doc-table .field-error").first()).toBeVisible();
+  for (const density of ["comfy", "compact"]) {
+    await page
+      .locator("html")
+      .evaluate((root, value) => root.setAttribute("data-density", value), density);
+    for (const table of await page.locator(".doc-table").all()) {
+      expect(await overlappingCells(table)).toEqual([]);
+    }
+  }
+});
+
 test("leading-dot unit cost posts as a normalized decimal on an EA line", async ({ page }) => {
   const state = await setup(page);
   await page.goto(`/purchasing/purchase-invoices/new?purchaseOrderId=${PO_B_ID}`);
@@ -1402,5 +1420,5 @@ test("route guard sends a session without the invoice view scope to /denied", as
   await setup(page, ["dashboard:view", "purchasing:order:view"]);
   await page.goto("/purchasing/purchase-invoices");
   await expect(page).toHaveURL(/\/denied\?scope=purchasing%3Ainvoice%3Aview/);
-  await expect(page.getByRole("heading", { name: "ACCESS DENIED" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Access denied" })).toBeVisible();
 });

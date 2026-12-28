@@ -30,45 +30,45 @@ export function UsersPage({ canManage }: UsersPageProps) {
   const columns: DataTableColumn<UserRecord>[] = [
     {
       key: "login",
-      header: "LOGIN",
+      header: "Login",
       render: (row) => <span className="sku">{row.login}</span>,
     },
     {
       key: "name",
-      header: "DISPLAY NAME",
+      header: "Display name",
       render: (row) => row.display_name,
     },
     {
       key: "roles",
-      header: "ROLES",
-      render: (row) => row.roles.map((role) => role.code).join(" · ") || "NONE",
+      header: "Roles",
+      render: (row) => row.roles.map((role) => role.code).join(" · ") || "None",
     },
     {
       key: "mfa",
       header: "MFA",
       render: (row) =>
         row.mfa_enrolled ? (
-          <StatusPill tone="default">ENROLLED</StatusPill>
+          <StatusPill tone="default">Enrolled</StatusPill>
         ) : row.mfa_required || row.roles.some((role) => role.requires_mfa) ? (
-          <StatusPill tone="warning">REQUIRED</StatusPill>
+          <StatusPill tone="warning">Required</StatusPill>
         ) : (
-          <StatusPill tone="muted">NOT ENROLLED</StatusPill>
+          <StatusPill tone="muted">Not enrolled</StatusPill>
         ),
     },
     {
       key: "scope",
-      header: "LOCATION SCOPE",
+      header: "Location scope",
       render: (row) =>
-        row.location_scope ? row.location_scope.join(" · ") : "ALL",
+        row.location_scope ? row.location_scope.join(" · ") : "All",
     },
     {
       key: "active",
-      header: "ACTIVE",
-      render: (row) => (row.is_active ? "YES" : "NO"),
+      header: "Active",
+      render: (row) => (row.is_active ? "Yes" : "No"),
     },
     {
       key: "actions",
-      header: "ACTION",
+      header: "Action",
       render: (row) =>
         canManage ? (
           <Link
@@ -76,10 +76,10 @@ export function UsersPage({ canManage }: UsersPageProps) {
             to="/admin/users/$userId"
             params={{ userId: row.id }}
           >
-            [ EDIT ]
+            Edit
           </Link>
         ) : (
-          <span className="cell-sub">VIEW ONLY</span>
+          <span className="cell-sub">View only</span>
         ),
     },
   ];
@@ -87,22 +87,22 @@ export function UsersPage({ canManage }: UsersPageProps) {
   return (
     <>
       <PageHeader
-        title="USERS"
-        subtitle="LOGINS · ROLES · MFA · LOCATION SCOPE"
-        breadcrumbs={[{ label: "SYSTEM" }, { label: "USERS" }]}
+        title="Users"
+        subtitle="Logins · Roles · MFA · Location scope"
+        breadcrumbs={[{ label: "System" }, { label: "Users" }]}
         actions={
           canManage ? (
             <Link className="btn btn-primary" to="/admin/users/new">
-              [ NEW USER ]
+              New user
             </Link>
           ) : undefined
         }
       />
       <Panel aria-labelledby="users-title">
         <PanelHead
-          title="APPLICATION USERS"
+          title="Application users"
           id="users-title"
-          meta={query.data ? `${query.data.pagination.total} RECORDS` : "LOADING"}
+          meta={query.data ? `${query.data.pagination.total} records` : "Loading"}
         />
         <form
           className="filter-bar"
@@ -113,15 +113,15 @@ export function UsersPage({ canManage }: UsersPageProps) {
           }}
         >
           <label className="filter-field filter-search">
-            <span>SEARCH</span>
+            <span>Search</span>
             <Input
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
-              placeholder="LOGIN OR DISPLAY NAME"
+              placeholder="Login or display name"
             />
           </label>
           <div className="filter-actions">
-            <Button type="submit">[ APPLY ]</Button>
+            <Button type="submit">Apply</Button>
             <Button
               onClick={() => {
                 setSearchInput("");
@@ -129,25 +129,24 @@ export function UsersPage({ canManage }: UsersPageProps) {
                 setPage(1);
               }}
             >
-              [ RESET ]
+              Reset
             </Button>
           </div>
         </form>
         {query.isPending ? (
           <div className="empty-state">
-            <strong>LOADING USERS</strong>
-            READING THE IDENTITY DIRECTORY.
+            <strong>Loading users</strong>
+            Reading the identity directory.
           </div>
         ) : query.isError ? (
           <div className="panel-body">
             <div className="error-state" role="alert">
-              [!]{" "}
               {query.error instanceof ApiError
                 ? query.error.message
-                : "THE USER LIST COULD NOT BE LOADED."}
+                : "The user list could not be loaded."}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void query.refetch()}>[ RETRY ]</Button>
+              <Button onClick={() => void query.refetch()}>Retry</Button>
             </div>
           </div>
         ) : (
@@ -156,8 +155,8 @@ export function UsersPage({ canManage }: UsersPageProps) {
             rows={query.data.data}
             getRowKey={(row) => row.id}
             caption="Application users with login, display name, roles, MFA state, location scope and active flag."
-            emptyTitle="NO USERS"
-            emptyMessage="NO MATCHES FOR THE CURRENT FILTERS."
+            emptyTitle="No users"
+            emptyMessage="No matches for the current filters."
           />
         )}
         {query.data ? (
@@ -167,7 +166,7 @@ export function UsersPage({ canManage }: UsersPageProps) {
               pageSize={query.data.pagination.page_size}
               total={query.data.pagination.total}
               onPageChange={setPage}
-              unit="USERS"
+              unit="users"
             />
           </PanelFoot>
         ) : null}

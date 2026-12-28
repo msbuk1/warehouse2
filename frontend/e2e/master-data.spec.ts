@@ -1123,7 +1123,7 @@ test("view-only sessions get the no-permission state and read-only screens", asy
   await mockProducts(page, [PRODUCT]);
 
   await page.goto("/inventory/products/new");
-  await expect(page.getByText("NO PERMISSION")).toBeVisible();
+  await expect(page.getByText("No permission")).toBeVisible();
   await expect(page.getByText("catalog:product:edit")).toBeVisible();
 
   await page.goto("/inventory/products");

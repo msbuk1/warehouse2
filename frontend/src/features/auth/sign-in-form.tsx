@@ -12,8 +12,8 @@ import { auth } from "@/features/auth";
 import { useTheme } from "@/lib/theme-context";
 
 const schema = z.object({
-  login: z.string().trim().min(1, "LOGIN IS REQUIRED."),
-  password: z.string().min(1, "PASSWORD IS REQUIRED."),
+  login: z.string().trim().min(1, "Login is required."),
+  password: z.string().min(1, "Password is required."),
 });
 
 type SignInValues = z.infer<typeof schema>;
@@ -50,7 +50,7 @@ export function SignInForm() {
       if (error instanceof AuthError) {
         setFormError(error.message);
       } else {
-        setFormError("SIGN-IN FAILED. TRY AGAIN.");
+        setFormError("Sign-in failed. Try again.");
       }
     }
   });
@@ -60,10 +60,10 @@ export function SignInForm() {
       <div className="auth-body">
         {formError ? (
           <p className="auth-error" role="alert">
-            [!] {formError}
+            {formError}
           </p>
         ) : null}
-        <Field label="LOGIN" htmlFor="login" required error={errors.login?.message}>
+        <Field label="Login" htmlFor="login" required error={errors.login?.message}>
           <Input
             id="login"
             autoComplete="username"
@@ -72,7 +72,7 @@ export function SignInForm() {
             {...register("login")}
           />
         </Field>
-        <Field label="PASSWORD" htmlFor="password" required error={errors.password?.message}>
+        <Field label="Password" htmlFor="password" required error={errors.password?.message}>
           <Input
             id="password"
             type="password"
@@ -82,16 +82,16 @@ export function SignInForm() {
           />
         </Field>
         <p className="auth-hint">
-          SESSIONS ARE SERVER-SIDE AND HTTPONLY. ADMINISTRATOR AND FINANCE ACCOUNTS REQUIRE A TOTP
-          CODE AFTER THE PASSWORD.
+          Sessions are server-side and HttpOnly. Administrator and finance accounts require a TOTP
+          code after the password.
         </p>
         <Button type="submit" variant="primary" className="btn-block" disabled={isSubmitting}>
-          {isSubmitting ? "[ SIGNING IN ... ]" : "[ SIGN IN ]"}
+          {isSubmitting ? "Signing in…" : "Sign in"}
         </Button>
       </div>
       <div className="auth-foot">
-        <span>SINGLE COMPANY · GBP</span>
-        <span>DENY BY DEFAULT · SESSION COOKIE</span>
+        <span>Single company · GBP</span>
+        <span>Deny by default · Session cookie</span>
       </div>
     </form>
   );

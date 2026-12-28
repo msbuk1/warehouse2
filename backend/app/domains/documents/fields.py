@@ -283,28 +283,25 @@ _SI_FIELDS: tuple[FieldDef, ...] = (
     _f("due_date", "Due date", "date"),
     _f("accounting_date", "Accounting date", "date"),
     _f("currency_code", "Currency"),
-    _f("payment_term_code", "Payment term"),
+    _f("payment_term_code", "Payment terms"),
     _f("status_label", "Status"),
     _f("invoice_type_label", "Document type"),
-    _f("customer_code", "Customer code", group="customer"),
-    _f("customer_name", "Customer name", group="customer"),
-    _f("customer_address_line1", "Customer address line 1", group="customer"),
-    _f("customer_address_line2", "Customer address line 2", group="customer"),
-    _f("customer_city", "Customer city", group="customer"),
-    _f("customer_county", "Customer county", group="customer"),
-    _f("customer_postcode", "Customer postcode", group="customer"),
-    _f("customer_country_code", "Customer country", group="customer"),
+    _f("original_invoice_number", "Credits invoice"),
+    _f("reference", "Reference"),
+    *_customer_and_delivery_fields(),
+    _f("customer_vat_number", "VAT number", group="customer"),
     _f("sales_order_number", "Sales order", group="document"),
     *_warehouse_fields(),
     _f("vat_by_rate_summary", "VAT by rate summary", group="totals"),
     _f("bank_details", "Bank details", group="payment"),
+    _f("payment_note", "Other ways to pay", group="payment"),
+    _f("payment_request", "Payment request", group="wording"),
+    _f("invoice_terms", "Invoice terms", group="wording"),
+    _f("contact_line", "Contact for questions", group="wording"),
     *_SI_LINES,
     *_charge_fields(),
-    _f("line_net_total", "Line net total", "money", group="totals", scope="totals"),
-    _f("line_vat_total", "Line VAT total", "money", group="totals", scope="totals"),
-    _f("charge_net_total", "Charges net total", "money", group="totals", scope="totals"),
-    _f("charge_vat_total", "Charges VAT total", "money", group="totals", scope="totals"),
-    _f("grand_total", "Grand total", "money", group="totals", scope="totals"),
+    *_vat_summary_fields(),
+    *_total_fields("line_net_total", "line_vat_total"),
     PAGE_NUMBER_FIELD,
 )
 
@@ -352,7 +349,7 @@ CATALOGUES: dict[str, tuple[FieldDef, ...]] = {
 ALLOWED_TABLE_SOURCES: dict[str, tuple[str, ...]] = {
     "purchase_order": ("lines", "charges", "vat_summary"),
     "sales_order_acknowledgement": ("lines", "charges", "vat_summary"),
-    "sales_invoice": ("lines", "charges"),
+    "sales_invoice": ("lines", "charges", "vat_summary"),
     "putaway_label": (),
     "package_label": (),
 }
@@ -676,8 +673,8 @@ def _table(source: str, columns: list[dict[str, Any]], width: int = 100) -> dict
 
 def _family_layout(
     *,
-    title: str,
-    date_field: str,
+    title: dict[str, Any],
+    date_field: dict[str, Any],
     pre_grid: list[dict[str, Any]],
     line_columns: list[dict[str, Any]],
     net_total: str,
@@ -693,10 +690,10 @@ def _family_layout(
                     _space(6),
                 ],
                 "document_header": [
-                    _txt(title, bold=True, size_pt=16),
+                    {**title, "bold": True, "size_pt": 16},
                     _space(2),
                     _fld("document_number", 50, show_label=False, bold=True, size_pt=12),
-                    _fld(date_field, 50, format="uk_long"),
+                    {**date_field, "width_pct": 50, "format": "uk_long"},
                     _space(5),
                 ],
                 "pre_grid": [*pre_grid, _space(6)],
@@ -763,8 +760,8 @@ def _family_layout(
 
 def _po_layout() -> dict[str, Any]:
     return _family_layout(
-        title="Purchase Order",
-        date_field="order_date",
+        title=_txt("Purchase Order"),
+        date_field=_fld("order_date"),
         pre_grid=[
             _address_column("Supplier", "supplier_name", "supplier_address"),
             _address_column("Deliver to", "warehouse_name", "warehouse_address"),
@@ -832,8 +829,8 @@ def _sales_line_columns() -> list[dict[str, Any]]:
 
 def _so_layout() -> dict[str, Any]:
     return _family_layout(
-        title="Sales Order Acknowledgement",
-        date_field="order_date",
+        title=_txt("Sales Order Acknowledgement"),
+        date_field=_fld("order_date"),
         pre_grid=[
             _address_column("Bill to", "customer_name", "customer_address"),
             _address_column("Deliver to", "customer_name", "delivery_address"),
@@ -861,111 +858,56 @@ def _so_layout() -> dict[str, Any]:
 
 
 def _si_layout() -> dict[str, Any]:
-    return _normalise(
-        {
-            "sections": {
-                "page_header": [
-                    {"type": "logo", "width_pct": 25, "align": "left"},
-                    _fld("company_name", 75, show_label=False, bold=True, size_pt=14),
-                ],
-                "document_header": [
+    """One layout for invoices and credit notes; the data says which it is."""
+    return _family_layout(
+        title=_fld("invoice_type_label", show_label=False),
+        date_field=_fld("document_date", label="Date (tax point)"),
+        pre_grid=[
+            _address_column(
+                "Bill to",
+                "customer_name",
+                "customer_address",
+                _when_set("customer_vat_number"),
+            ),
+            _address_column("Delivered to", "customer_name", "delivery_address"),
+            _column(
+                [
+                    _when_set("original_invoice_number"),
+                    _when_set("reference", label="Your reference"),
+                    _when_set("sales_order_number", label="Our order"),
+                    _when_set("payment_term_code"),
+                    _when_set("due_date", label="Payment due", format="uk_long"),
+                    _fld("currency_code"),
+                    # Settled, or part paid and so owing less than the total.
                     _fld(
-                        "invoice_type_label",
-                        100,
-                        show_label=False,
-                        bold=True,
-                        size_pt=16,
-                        font_family="serif",
-                    ),
-                    _fld("document_number", 50, show_label=False, bold=True, size_pt=12),
-                    _fld("document_date", 50, format="uk_long"),
-                    _fld("due_date", 50, format="uk_long"),
-                    _fld("payment_term_code", 50),
-                ],
-                "pre_grid": [
-                    _column(
-                        [
-                            _fld("customer_name", 100, bold=True),
-                            _fld("customer_address_line1", 100),
-                            _fld("customer_address_line2", 100),
-                            _fld("customer_city", 100),
-                            _fld("customer_postcode", 100),
-                        ]
-                    ),
-                    _column(
-                        [
-                            _fld("sales_order_number", 100),
-                            _fld("warehouse_name", 100),
-                            _fld("accounting_date", 100, format="uk_long"),
-                            _fld("status_label", 100),
-                        ]
+                        "status_label",
+                        visible_when={
+                            "field": "status_label",
+                            "op": "not_equals",
+                            "value": "Issued",
+                        },
                     ),
                 ],
-                "grid": [
-                    {
-                        "type": "table",
-                        "source": "lines",
-                        "width_pct": 100,
-                        "columns": [
-                            _col("product_sku", 12),
-                            _col("product_description", 26),
-                            _col("quantity", 8, align="right"),
-                            _col("uom_code", 6),
-                            _col("unit_price", 10, align="right"),
-                            _col("discount_percent", 8, align="right"),
-                            _col("net_amount", 9, align="right"),
-                            _col("vat_rate_pct", 6, align="right"),
-                            _col("vat_amount", 7, align="right"),
-                            _col("gross_amount", 8, align="right"),
-                        ],
-                    }
-                ],
-                "post_grid": [
-                    {
-                        "type": "table",
-                        "source": "charges",
-                        "width_pct": 100,
-                        "columns": [
-                            _col("definition_name", 35),
-                            _col("basis_quantity", 15, align="right"),
-                            _col("rate", 15, align="right"),
-                            _col("effective_amount", 15, align="right"),
-                            _col("vat_rate_pct", 10, align="right"),
-                            _col("vat_amount", 10, align="right"),
-                        ],
-                    },
-                    {"type": "spacer", "height_mm": 4, "width_pct": 100},
-                    {
-                        "type": "totals",
-                        "rows": [
-                            "line_net_total",
-                            "charge_net_total",
-                            "line_vat_total",
-                            "charge_vat_total",
-                            "grand_total",
-                        ],
-                        "width_pct": 50,
-                        "bold": True,
-                        # Position (row placement) is right; align (content
-                        # inside the block) stays at its "right" default.
-                        "position": "right",
-                    },
-                    _fld("vat_by_rate_summary", 100, show_label=False, size_pt=9),
-                ],
-                "document_footer": [
-                    _fld("bank_details", 100, show_label=False, size_pt=9),
-                    _txt(
-                        "Please quote the invoice number on all correspondence.",
-                        italic=True,
-                        size_pt=8,
-                    ),
-                ],
-                "page_footer": [
-                    _fld("document_number", 50, show_label=False, size_pt=8),
-                    _fld("page_number", 50, show_label=False, align="right", size_pt=8),
-                ],
-            }
-        }
+                36,
+            ),
+        ],
+        line_columns=_sales_line_columns(),
+        net_total="line_net_total",
+        footer=[
+            _when_set("payment_request", show_label=False, bold=True),
+            _space(2),
+            _when_set("invoice_terms", show_label=False),
+            _when_set("payment_note", show_label=False),
+            _space(2),
+            _txt(
+                "Bank details",
+                bold=True,
+                visible_when={"field": "bank_details", "op": "is_set"},
+            ),
+            _when_set("bank_details", show_label=False),
+            _space(2),
+            _fld("contact_line", show_label=False),
+        ],
     )
 
 

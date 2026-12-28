@@ -19,10 +19,10 @@ export const Route = createFileRoute("/login")({
 function LoginPage() {
   return (
     <AuthFrame
-      eyebrow="IDENTITY"
-      title="SIGN IN"
-      subtitle="WAREHOUSE 2 · SINGLE COMPANY · GBP"
-      note="DENY BY DEFAULT. THE SERVER CREATES A HTTPONLY SESSION AND REQUIRES MFA FOR ADMIN AND FINANCE."
+      eyebrow="Identity"
+      title="Sign in"
+      subtitle="Warehouse 2 · Single company · GBP"
+      note="Deny by default. The server creates an HttpOnly session and requires MFA for admin and finance."
     >
       <SignInForm />
     </AuthFrame>
