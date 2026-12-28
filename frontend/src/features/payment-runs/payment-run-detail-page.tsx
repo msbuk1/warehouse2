@@ -192,7 +192,7 @@ export function PaymentRunDetailPage({
     ) {
       setAmountErrors((current) => ({
         ...current,
-        [line.id]: `ABOVE OPEN BALANCE ${formatMoneyGBP(line.open_balance_at_proposal)} OR INVALID`,
+        [line.id]: `Above open balance ${formatMoneyGBP(line.open_balance_at_proposal)} or invalid`,
       }));
       return;
     }
@@ -250,8 +250,8 @@ export function PaymentRunDetailPage({
         });
         showToast(
           updatedLine
-            ? `LINE ADJUSTED. CASH NOW ${formatMoneyGBP(updatedLine.cash_amount)}.`
-            : "LINE ADJUSTED.",
+            ? `Line adjusted. Cash now ${formatMoneyGBP(updatedLine.cash_amount)}.`
+            : "Line adjusted.",
         );
       } else if (reasonAction.kind === "supplier") {
         await adjustPaymentRunSupplierAndInvalidate(
@@ -261,11 +261,11 @@ export function PaymentRunDetailPage({
           { included: reasonAction.included, reason },
         );
         showToast(
-          reasonAction.included ? "SUPPLIER INCLUDED." : "SUPPLIER EXCLUDED.",
+          reasonAction.included ? "Supplier included." : "Supplier excluded.",
         );
       } else if (reasonAction.kind === "cancel") {
         await cancelPaymentRunAndInvalidate(queryClient, run.id, { reason });
-        showToast("PAYMENT RUN CANCELLED.");
+        showToast("Payment run cancelled.");
       } else {
         await reverseStandaloneAllocationAndInvalidate(
           queryClient,
@@ -274,13 +274,13 @@ export function PaymentRunDetailPage({
           reasonAction.allocation.allocation_id,
           { reason },
         );
-        showToast("STAND-ALONE ALLOCATION REVERSED.");
+        showToast("Stand-alone allocation reversed.");
       }
       setReasonAction(null);
       setReasonText("");
     } catch (error) {
       setReasonError(
-        apiErrorMessage(error, "THE CHANGE COULD NOT BE SAVED."),
+        apiErrorMessage(error, "The change could not be saved."),
       );
     } finally {
       setReasonBusy(false);
@@ -295,7 +295,7 @@ export function PaymentRunDetailPage({
     try {
       await confirmPaymentRunAndInvalidate(queryClient, run.id);
       setConfirmOpen(false);
-      showToast("PAYMENT RUN CONFIRMED. BACS FILE READY.");
+      showToast("Payment run confirmed. BACS file ready.");
     } catch (error) {
       if (isReauthenticationRequired(error)) {
         setConfirmOpen(false);
@@ -307,7 +307,7 @@ export function PaymentRunDetailPage({
         setStaleLines(changed);
       }
       setConfirmError(
-        apiErrorMessage(error, "THE PAYMENT RUN COULD NOT BE CONFIRMED."),
+        apiErrorMessage(error, "The payment run could not be confirmed."),
       );
     } finally {
       setConfirmBusy(false);
@@ -325,7 +325,7 @@ export function PaymentRunDetailPage({
       );
       await saveBlob(blob, filename);
     } catch (error) {
-      setDownloadError(apiErrorMessage(error, "THE BACS FILE COULD NOT BE DOWNLOADED."));
+      setDownloadError(apiErrorMessage(error, "The BACS file could not be downloaded."));
     } finally {
       setDownloadBusy(null);
     }
@@ -345,7 +345,7 @@ export function PaymentRunDetailPage({
       await saveBlob(blob, filename);
     } catch (error) {
       setDownloadError(
-        apiErrorMessage(error, "THE REMITTANCE COULD NOT BE DOWNLOADED."),
+        apiErrorMessage(error, "The remittance could not be downloaded."),
       );
     } finally {
       setDownloadBusy(null);
@@ -356,17 +356,17 @@ export function PaymentRunDetailPage({
     return (
       <>
         <PageHeader
-          title="PAYMENT RUN"
-          subtitle="LOADING PAYMENT RUN"
+          title="Payment run"
+          subtitle="Loading payment run"
           breadcrumbs={[
-            { label: "BANKING" },
-            { label: "PAYMENT RUNS", to: "/purchasing/payment-runs" },
-            { label: "DOCUMENT" },
+            { label: "Banking" },
+            { label: "Payment runs", to: "/purchasing/payment-runs" },
+            { label: "Document" },
           ]}
         />
         <div className="empty-state">
-          <strong>LOADING PAYMENT RUN</strong>
-          READING THE PROPOSAL.
+          <strong>Loading payment run</strong>
+          Reading the proposal.
         </div>
       </>
     );
@@ -376,30 +376,29 @@ export function PaymentRunDetailPage({
     return (
       <>
         <PageHeader
-          title="PAYMENT RUN"
-          subtitle="THE PAYMENT RUN COULD NOT BE LOADED"
+          title="Payment run"
+          subtitle="The payment run could not be loaded"
           breadcrumbs={[
-            { label: "BANKING" },
-            { label: "PAYMENT RUNS", to: "/purchasing/payment-runs" },
-            { label: "DOCUMENT" },
+            { label: "Banking" },
+            { label: "Payment runs", to: "/purchasing/payment-runs" },
+            { label: "Document" },
           ]}
         />
         <Panel aria-labelledby="payment-run-load-error-title">
-          <PanelHead title="PAYMENT RUN" id="payment-run-load-error-title" meta="[!]" />
+          <PanelHead title="Payment run" id="payment-run-load-error-title" meta="" />
           <PanelBody>
             <div className="error-state" role="alert">
-              [!]{" "}
-              {apiErrorMessage(detailQuery.error, "THE PAYMENT RUN COULD NOT BE LOADED.")}
+              {apiErrorMessage(detailQuery.error, "The payment run could not be loaded.")}
             </div>
             <div className="form-actions">
-              <Button onClick={() => void detailQuery.refetch()}>[ RETRY ]</Button>
+              <Button onClick={() => void detailQuery.refetch()}>Retry</Button>
               {isUnauthenticated(detailQuery.error) ? (
                 <Link className="btn" to="/login">
-                  [ SIGN IN ]
+                  Sign in
                 </Link>
               ) : null}
               <Link className="btn" to="/purchasing/payment-runs">
-                [ BACK TO PAYMENT RUNS ]
+                Back to payment runs
               </Link>
             </div>
           </PanelBody>
@@ -421,17 +420,17 @@ export function PaymentRunDetailPage({
   const exceptionColumns: DataTableColumn<PaymentRunExceptionOut>[] = [
     {
       key: "type",
-      header: "TYPE",
+      header: "Type",
       render: (row) => exceptionTypeLabel(row.exception_type),
     },
     {
       key: "supplier",
-      header: "SUPPLIER",
+      header: "Supplier",
       render: (row) => (row.supplier_id ? supplierLabel(row.supplier_id) : "—"),
     },
     {
       key: "invoice",
-      header: "INVOICE #",
+      header: "Invoice #",
       render: (row) => {
         if (!row.purchase_invoice_id) return "—";
         const number = invoiceNumberById.get(row.purchase_invoice_id);
@@ -450,13 +449,13 @@ export function PaymentRunDetailPage({
     },
     {
       key: "amount",
-      header: "AMOUNT",
+      header: "Amount",
       numeric: true,
       render: (row) => formatMoneyGBP(row.amount),
     },
     {
       key: "message",
-      header: "MESSAGE",
+      header: "Message",
       render: (row) => row.message,
     },
   ];
@@ -466,28 +465,28 @@ export function PaymentRunDetailPage({
   const reasonTitle = (action: ReasonAction): string => {
     switch (action.kind) {
       case "line":
-        if (action.adjustedAmount !== undefined) return "ADJUST LINE AMOUNT";
-        return action.included ? "INCLUDE LINE" : "EXCLUDE LINE";
+        if (action.adjustedAmount !== undefined) return "Adjust line amount";
+        return action.included ? "Include line" : "Exclude line";
       case "supplier":
-        return action.included ? "INCLUDE SUPPLIER" : "EXCLUDE SUPPLIER";
+        return action.included ? "Include supplier" : "Exclude supplier";
       case "cancel":
-        return "CANCEL PAYMENT RUN";
+        return "Cancel payment run";
       case "reverse-allocation":
-        return "REVERSE ALLOCATION";
+        return "Reverse allocation";
     }
   };
 
   const reasonSubmitLabel = (action: ReasonAction): string => {
     switch (action.kind) {
       case "line":
-        if (action.adjustedAmount !== undefined) return "[ SAVE ADJUSTMENT ]";
-        return action.included ? "[ INCLUDE LINE ]" : "[ EXCLUDE LINE ]";
+        if (action.adjustedAmount !== undefined) return "Save adjustment";
+        return action.included ? "Include line" : "Exclude line";
       case "supplier":
-        return action.included ? "[ INCLUDE SUPPLIER ]" : "[ EXCLUDE SUPPLIER ]";
+        return action.included ? "Include supplier" : "Exclude supplier";
       case "cancel":
-        return "[ CANCEL RUN ]";
+        return "Cancel run";
       case "reverse-allocation":
-        return "[ REVERSE ALLOCATION ]";
+        return "Reverse allocation";
     }
   };
 
@@ -497,14 +496,14 @@ export function PaymentRunDetailPage({
         documentRail
         title={run.document_number}
         subtitle={[
-          "PAYMENT RUN",
+          "Payment run",
           bankAccount ? bankAccount.name : "—",
-          `RUN DATE ${run.run_date}`,
-          `${run.payment_count} PAYMENTS`,
+          `Run date ${run.run_date}`,
+          `${run.payment_count} payment(s)`,
         ].join(" · ")}
         breadcrumbs={[
-          { label: "BANKING" },
-          { label: "PAYMENT RUNS", to: "/purchasing/payment-runs" },
+          { label: "Banking" },
+          { label: "Payment runs", to: "/purchasing/payment-runs" },
           { label: run.document_number },
         ]}
         actions={
@@ -515,7 +514,7 @@ export function PaymentRunDetailPage({
               </StatusPill>
             </span>
             <Link className="btn" to="/purchasing/payment-runs">
-              [ BACK ]
+              Back
             </Link>
             {isProposed && canCancel ? (
               <Button
@@ -523,7 +522,7 @@ export function PaymentRunDetailPage({
                 variant="danger"
                 onClick={() => openReason({ kind: "cancel" })}
               >
-                [ CANCEL RUN ]
+                Cancel run
               </Button>
             ) : null}
             {isProposed && canPay ? (
@@ -536,7 +535,7 @@ export function PaymentRunDetailPage({
                   setConfirmOpen(true);
                 }}
               >
-                [ CONFIRM RUN ]
+                Confirm run
               </Button>
             ) : null}
           </>
@@ -545,21 +544,21 @@ export function PaymentRunDetailPage({
 
       {downloadError ? (
         <div className="error-state" role="alert" data-testid="payment-run-download-error">
-          [!] {downloadError}
+          {downloadError}
         </div>
       ) : null}
 
       {isConfirmed ? (
         <Panel aria-labelledby="payment-run-confirmed-title">
-          <PanelHead title="CONFIRMED" id="payment-run-confirmed-title" meta="BACS READY" />
+          <PanelHead title="Confirmed" id="payment-run-confirmed-title" meta="BACS ready" />
           <PanelBody>
             <p className="doc-summary-note" data-testid="payment-run-confirmed-banner">
-              PAYMENT RUN CONFIRMED
-              {run.confirmed_at ? ` ON ${formatTimestamp(run.confirmed_at)}` : ""}
-              {run.confirmed_by ? ` BY ${run.confirmed_by}` : ""}. ONE BACS
-              PAYMENT PER SUPPLIER HAS POSTED.
+              Payment run confirmed
+              {run.confirmed_at ? ` on ${formatTimestamp(run.confirmed_at)}` : ""}
+              {run.confirmed_by ? ` by ${run.confirmed_by}` : ""}. One BACS
+              payment per supplier has posted.
               {run.file_name
-                ? ` FILE ${run.file_name}${run.file_byte_size !== null ? ` · ${run.file_byte_size} BYTES` : ""}${run.file_sha256 ? ` · SHA ${run.file_sha256.slice(0, 12)}…` : ""}.`
+                ? ` File ${run.file_name}${run.file_byte_size !== null ? ` · ${run.file_byte_size} bytes` : ""}${run.file_sha256 ? ` · SHA ${run.file_sha256.slice(0, 12)}…` : ""}.`
                 : ""}
             </p>
             {canPay ? (
@@ -571,8 +570,8 @@ export function PaymentRunDetailPage({
                   data-testid="payment-run-download-file"
                 >
                   {downloadBusy === "file"
-                    ? "[ DOWNLOADING ... ]"
-                    : "[ DOWNLOAD BACS FILE ]"}
+                    ? "Downloading…"
+                    : "Download BACS file"}
                 </Button>
               </div>
             ) : null}
@@ -582,17 +581,17 @@ export function PaymentRunDetailPage({
 
       {run.status === "CANCELLED" ? (
         <div className="error-state" role="alert" data-testid="payment-run-cancelled-notice">
-          [!] THIS PAYMENT RUN WAS CANCELLED
-          {run.cancelled_by ? ` BY ${run.cancelled_by}` : ""}
-          {run.cancelled_at ? ` ON ${formatTimestamp(run.cancelled_at)}` : "."}
-          {run.cancelled_reason ? ` REASON: ${run.cancelled_reason}` : ""}
+          This payment run was cancelled
+          {run.cancelled_by ? ` by ${run.cancelled_by}` : ""}
+          {run.cancelled_at ? ` on ${formatTimestamp(run.cancelled_at)}.` : "."}
+          {run.cancelled_reason ? ` Reason: ${run.cancelled_reason}` : ""}
         </div>
       ) : null}
 
       {staleLines.length > 0 ? (
         <div className="error-state" role="alert" data-testid="payment-run-stale">
-          [!] THE PROPOSAL HAS CHANGED SINCE IT WAS PROPOSED. REVIEW THE
-          CHANGED LINES BEFORE CONFIRMING.
+          The proposal has changed since it was proposed. Review the
+          changed lines before confirming.
           <ul>
             {staleLines.map((changed, index) => (
               <li key={`${changed.line_id ?? changed.purchase_invoice_id ?? "supplier"}-${index}`}>
@@ -606,46 +605,46 @@ export function PaymentRunDetailPage({
 
       {!isProposed ? (
         <p className="cell-sub" role="status" data-testid="payment-run-read-only">
-          READ ONLY · RUN {paymentRunStatusLabel(run.status, run.status_label)} —
-          CORRECTIONS USE PAYMENT REVERSAL
+          Read only · Run {paymentRunStatusLabel(run.status, run.status_label)} —
+          corrections use payment reversal
         </p>
       ) : !canRun ? (
         <p className="cell-sub" role="status" data-testid="payment-run-read-only">
-          READ ONLY · accounting:payment:run REQUIRED TO ADJUST THIS RUN
+          Read only · accounting:payment:run required to adjust this run
         </p>
       ) : null}
 
       <div className="document-layout">
         <div className="stack">
           <Panel aria-labelledby="payment-run-meta-title">
-            <PanelHead title="RUN" id="payment-run-meta-title" meta="PROPOSAL" />
+            <PanelHead title="Run" id="payment-run-meta-title" meta="Proposal" />
             <div className="doc-meta-grid">
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">BANK ACCOUNT</span>
+                <span className="doc-meta-label">Bank account</span>
                 <span className="doc-meta-value" data-testid="payment-run-bank-account">
                   {bankAccount ? bankAccount.name : "—"}
                 </span>
               </div>
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">RUN DATE</span>
+                <span className="doc-meta-label">Run date</span>
                 <span className="doc-meta-value">{run.run_date}</span>
               </div>
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">STATUS</span>
+                <span className="doc-meta-label">Status</span>
                 <span className="doc-meta-value">
                   {paymentRunStatusLabel(run.status, run.status_label)}
                 </span>
               </div>
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">SUPPLIER FILTER</span>
+                <span className="doc-meta-label">Supplier filter</span>
                 <span className="doc-meta-value">
                   {run.supplier_filter_id
                     ? supplierLabel(run.supplier_filter_id)
-                    : "ALL SUPPLIERS"}
+                    : "All suppliers"}
                 </span>
               </div>
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">FILE</span>
+                <span className="doc-meta-label">File</span>
                 <span className="doc-meta-value">
                   {run.file_name ?? "—"}
                   {run.file_sha256 ? (
@@ -654,14 +653,14 @@ export function PaymentRunDetailPage({
                 </span>
               </div>
               <div className="doc-meta-cell">
-                <span className="doc-meta-label">CREATED</span>
+                <span className="doc-meta-label">Created</span>
                 <span className="doc-meta-value">
                   {formatTimestamp(run.created_at)} · {run.created_by}
                 </span>
               </div>
               {run.confirmed_at ? (
                 <div className="doc-meta-cell">
-                  <span className="doc-meta-label">CONFIRMED</span>
+                  <span className="doc-meta-label">Confirmed</span>
                   <span className="doc-meta-value">
                     {formatTimestamp(run.confirmed_at)} · {run.confirmed_by ?? "—"}
                   </span>
@@ -671,32 +670,32 @@ export function PaymentRunDetailPage({
             <div className="doc-summary">
               <div className="doc-summary-left">
                 <p className="doc-summary-note">
-                  PER SUPPLIER: INVOICES − DEBIT NOTES − CREDITS = CASH.
-                  ADJUSTMENTS NEED A REASON; SPLITS RECOMPUTE ON SAVE.
+                  Per supplier: invoices − debit notes − credits = cash.
+                  Adjustments need a reason; splits recompute on save.
                 </p>
               </div>
               <div className="doc-totals">
                 <dl className="totals-list">
                   <div className="totals-row">
-                    <dt>INVOICES</dt>
+                    <dt>Invoices</dt>
                     <dd data-testid="payment-run-total-invoices">
                       {formatMoneyGBP(run.total_invoice_amount)}
                     </dd>
                   </div>
                   <div className="totals-row">
-                    <dt>DEBIT NOTES</dt>
+                    <dt>Debit notes</dt>
                     <dd>{formatMoneyGBP(run.total_debit_note_amount)}</dd>
                   </div>
                   <div className="totals-row">
-                    <dt>CREDITS</dt>
+                    <dt>Credits</dt>
                     <dd>{formatMoneyGBP(run.total_credit_amount)}</dd>
                   </div>
                   <div className="totals-row">
-                    <dt>PAYMENTS</dt>
-                    <dd>[ {run.payment_count} ]</dd>
+                    <dt>Payments</dt>
+                    <dd>{run.payment_count}</dd>
                   </div>
                   <div className="totals-row is-total">
-                    <dt>CASH TO PAY</dt>
+                    <dt>Cash to pay</dt>
                     <dd data-testid="payment-run-total-cash">
                       {formatMoneyGBP(run.total_cash_amount)}
                     </dd>
@@ -716,7 +715,7 @@ export function PaymentRunDetailPage({
                 <PanelHead
                   title={supplierLabel(supplier.supplier_id)}
                   id={`payment-run-supplier-${supplierIndex}-title`}
-                  meta={`${String(supplier.lines.length).padStart(2, "0")} LINES`}
+                  meta={`${String(supplier.lines.length).padStart(2, "0")} lines`}
                   actions={
                     <>
                       {supplier.resulting_payment_id ? (
@@ -726,7 +725,7 @@ export function PaymentRunDetailPage({
                           params={{ paymentId: supplier.resulting_payment_id }}
                           aria-label={`View resulting payment for ${supplierLabel(supplier.supplier_id)}`}
                         >
-                          [ VIEW PAYMENT ]
+                          View payment
                         </Link>
                       ) : null}
                       {isConfirmed && canPay && supplier.remittance_file_name ? (
@@ -737,8 +736,8 @@ export function PaymentRunDetailPage({
                           data-testid={`payment-run-remittance-${supplier.supplier_id}`}
                         >
                           {downloadBusy === `remittance-${supplier.supplier_id}`
-                            ? "[ DOWNLOADING ... ]"
-                            : "[ REMITTANCE ]"}
+                            ? "Downloading…"
+                            : "Remittance"}
                         </Button>
                       ) : null}
                       {editable ? (
@@ -754,7 +753,7 @@ export function PaymentRunDetailPage({
                           }
                           data-testid={`payment-run-supplier-toggle-${supplierIndex}`}
                         >
-                          {anyIncluded ? "[ EXCLUDE SUPPLIER ]" : "[ INCLUDE SUPPLIER ]"}
+                          {anyIncluded ? "Exclude supplier" : "Include supplier"}
                         </Button>
                       ) : null}
                     </>
@@ -765,21 +764,21 @@ export function PaymentRunDetailPage({
                     className="doc-summary-note"
                     data-testid={`payment-run-supplier-totals-${supplierIndex}`}
                   >
-                    INVOICES {formatMoneyGBP(supplier.total_invoice_amount)} −
-                    DEBIT NOTES {formatMoneyGBP(supplier.total_debit_note_amount)} −
-                    CREDITS {formatMoneyGBP(supplier.total_credit_amount)} = CASH{" "}
+                    Invoices {formatMoneyGBP(supplier.total_invoice_amount)} −
+                    debit notes {formatMoneyGBP(supplier.total_debit_note_amount)} −
+                    credits {formatMoneyGBP(supplier.total_credit_amount)} = cash{" "}
                     {formatMoneyGBP(supplier.total_cash_amount)}
                   </p>
                   {missingBankSupplierIds.has(supplier.supplier_id) ? (
                     <p className="doc-summary-note" role="alert">
-                      [!] MISSING BANK DETAILS — THIS SUPPLIER CANNOT BE PAID BY BACS.
+                      Missing bank details — this supplier cannot be paid by BACS.
                     </p>
                   ) : null}
                   {isConfirmed && !supplier.resulting_payment_id ? (
                     <p className="doc-summary-note">
-                      ZERO-NET SUPPLIER — DEBIT NOTES AND CREDIT SETTLED THESE
-                      INVOICES; NO PAYMENT POSTED. STAND-ALONE ALLOCATIONS CAN
-                      BE REVERSED BELOW.
+                      Zero-net supplier — debit notes and credit settled these
+                      invoices; no payment posted. Stand-alone allocations can
+                      be reversed below.
                     </p>
                   ) : null}
                 </PanelBody>
@@ -790,16 +789,16 @@ export function PaymentRunDetailPage({
                     </caption>
                     <thead>
                       <tr>
-                        <th scope="col">INCLUDED</th>
-                        <th scope="col">INVOICE #</th>
-                        <th scope="col">DUE DATE</th>
-                        <th scope="col" className="num">OPEN BALANCE</th>
-                        <th scope="col" className="num">DEBIT NOTE</th>
-                        <th scope="col" className="num">CREDIT</th>
-                        <th scope="col" className="num">CASH</th>
-                        <th scope="col" className="num">ADJUSTED</th>
-                        <th scope="col">ALLOCATIONS</th>
-                        {editable ? <th scope="col">ACTIONS</th> : null}
+                        <th scope="col">Included</th>
+                        <th scope="col">Invoice #</th>
+                        <th scope="col">Due date</th>
+                        <th scope="col" className="num">Open balance</th>
+                        <th scope="col" className="num">Debit note</th>
+                        <th scope="col" className="num">Credit</th>
+                        <th scope="col" className="num">Cash</th>
+                        <th scope="col" className="num">Adjusted</th>
+                        <th scope="col">Allocations</th>
+                        {editable ? <th scope="col">Actions</th> : null}
                       </tr>
                     </thead>
                     <tbody>
@@ -840,7 +839,7 @@ export function PaymentRunDetailPage({
                               </Link>
                               {!line.included && line.exclusion_reason ? (
                                 <span className="cell-sub">
-                                  EXCLUDED: {line.exclusion_reason}
+                                  Excluded: {line.exclusion_reason}
                                 </span>
                               ) : null}
                             </td>
@@ -881,10 +880,10 @@ export function PaymentRunDetailPage({
                                     onBlur={() => handleAmountBlur(line)}
                                   />
                                   {amountError ? (
-                                    <p className="field-error">[!] {amountError}</p>
+                                    <p className="field-error">{amountError}</p>
                                   ) : (
                                     <p className="field-hint">
-                                      BLANK = {formatMoneyGBP(line.open_balance_at_proposal)}
+                                      Blank = {formatMoneyGBP(line.open_balance_at_proposal)}
                                     </p>
                                   )}
                                 </>
@@ -918,7 +917,7 @@ export function PaymentRunDetailPage({
                                             }
                                             data-testid={`payment-run-reverse-${allocation.id}`}
                                           >
-                                            [ REVERSE ]
+                                            Reverse
                                           </Button>
                                         </>
                                       ) : null}
@@ -940,7 +939,7 @@ export function PaymentRunDetailPage({
                                   }
                                   data-testid={`payment-run-line-toggle-${supplierIndex}-${lineIndex}`}
                                 >
-                                  {line.included ? "[ EXCLUDE ]" : "[ INCLUDE ]"}
+                                  {line.included ? "Exclude" : "Include"}
                                 </Button>
                               </td>
                             ) : null}
@@ -956,43 +955,43 @@ export function PaymentRunDetailPage({
 
           {run.suppliers.length === 0 ? (
             <div className="empty-state">
-              <strong>NO SUPPLIERS PROPOSED</strong>
-              NO DUE INVOICES MATCHED THIS RUN. SEE THE EXCEPTIONS PANEL FOR
-              EVERY EXCLUSION.
+              <strong>No suppliers proposed</strong>
+              No due invoices matched this run. See the exceptions panel for
+              every exclusion.
             </div>
           ) : null}
 
           <Panel aria-labelledby="payment-run-exceptions-title">
             <PanelHead
-              title="EXCEPTIONS"
+              title="Exceptions"
               id="payment-run-exceptions-title"
-              meta={`${String(run.exceptions.length).padStart(2, "0")} REPORTED`}
+              meta={`${String(run.exceptions.length).padStart(2, "0")} reported`}
             />
             <DataTable
               columns={exceptionColumns}
               rows={run.exceptions}
               getRowKey={(row) => row.id}
               caption="Proposal exceptions: inactive suppliers, missing bank details, unapplied debit notes and credits, user exclusions and zero-net suppliers."
-              emptyTitle="NO EXCEPTIONS"
-              emptyMessage="EVERY PROPOSED INVOICE IS INCLUDED WITH COMPLETE DETAILS."
+              emptyTitle="No exceptions"
+              emptyMessage="Every proposed invoice is included with complete details."
             />
           </Panel>
         </div>
 
         <aside className="rail" aria-label="Payment run audit rail">
           <Panel aria-labelledby="payment-run-audit-title">
-            <PanelHead title="AUDIT TRAIL" id="payment-run-audit-title" meta="EVENTS" />
+            <PanelHead title="Audit trail" id="payment-run-audit-title" meta="Events" />
             <PanelBody>
               <dl>
                 <div className="kv">
-                  <dt>CREATED</dt>
+                  <dt>Created</dt>
                   <dd>
                     {formatTimestamp(run.created_at)} · {run.created_by}
                   </dd>
                 </div>
                 {run.confirmed_at ? (
                   <div className="kv">
-                    <dt>CONFIRMED</dt>
+                    <dt>Confirmed</dt>
                     <dd>
                       {formatTimestamp(run.confirmed_at)} · {run.confirmed_by ?? "—"}
                     </dd>
@@ -1000,18 +999,18 @@ export function PaymentRunDetailPage({
                 ) : null}
                 {run.cancelled_at ? (
                   <div className="kv">
-                    <dt>CANCELLED</dt>
+                    <dt>Cancelled</dt>
                     <dd>
                       {formatTimestamp(run.cancelled_at)} · {run.cancelled_by ?? "—"}
                     </dd>
                   </div>
                 ) : null}
                 <div className="kv">
-                  <dt>UPDATED</dt>
+                  <dt>Updated</dt>
                   <dd>{formatTimestamp(run.updated_at)}</dd>
                 </div>
                 <div className="kv">
-                  <dt>CURRENCY</dt>
+                  <dt>Currency</dt>
                   <dd>{run.currency_code}</dd>
                 </div>
               </dl>
@@ -1019,9 +1018,9 @@ export function PaymentRunDetailPage({
             {isProposed && canPay ? (
               <PanelBody>
                 <p className="checks-note">
-                  CONFIRMING POSTS ONE BACS PAYMENT PER SUPPLIER, GENERATES
-                  THE BACS FILE AND REMITTANCES, AND CANNOT BE UNDONE HERE —
-                  CORRECTIONS USE PAYMENT REVERSAL.
+                  Confirming posts one BACS payment per supplier, generates
+                  the BACS file and remittances, and cannot be undone here —
+                  corrections use payment reversal.
                 </p>
               </PanelBody>
             ) : null}
@@ -1039,7 +1038,7 @@ export function PaymentRunDetailPage({
           <>
             <div className="dialog-head">
               <div className="dialog-head-main">
-                <span className="dialog-eyebrow">REASON REQUIRED</span>
+                <span className="dialog-eyebrow">Reason required</span>
                 <h2 id={titleId} className="dialog-title">
                   {reasonTitle(reasonAction)}
                 </h2>
@@ -1050,7 +1049,7 @@ export function PaymentRunDetailPage({
                       ? supplierLabel(reasonAction.supplier.supplier_id)
                       : reasonAction.kind === "reverse-allocation"
                         ? `${reasonAction.line.invoice_number} · ${allocationSourceLabel(reasonAction.allocation.source_type)}`
-                        : `${run.document_number} · CASH ${formatMoneyGBP(run.total_cash_amount)}`}
+                        : `${run.document_number} · Cash ${formatMoneyGBP(run.total_cash_amount)}`}
                 </p>
               </div>
               <IconButton label="Close reason dialog" size="sm" onClick={closeReason}>
@@ -1060,76 +1059,76 @@ export function PaymentRunDetailPage({
             <div className="dialog-body">
               {reasonError ? (
                 <div className="error-state" role="alert">
-                  [!] {reasonError}
+                  {reasonError}
                 </div>
               ) : null}
               {reasonAction.kind === "line" ? (
                 <p className="doc-summary-note">
-                  OPEN BALANCE {formatMoneyGBP(reasonAction.line.open_balance_at_proposal)}{" "}
-                  · CURRENT TARGET {formatMoneyGBP(reasonAction.line.adjusted_amount)}{" "}
-                  · CASH NOW {formatMoneyGBP(reasonAction.line.cash_amount)}
+                  Open balance {formatMoneyGBP(reasonAction.line.open_balance_at_proposal)}{" "}
+                  · Current target {formatMoneyGBP(reasonAction.line.adjusted_amount)}{" "}
+                  · Cash now {formatMoneyGBP(reasonAction.line.cash_amount)}
                   {reasonAction.adjustedAmount !== undefined
-                    ? ` · NEW TARGET ${formatMoneyGBP(reasonAction.adjustedAmount)}`
+                    ? ` · New target ${formatMoneyGBP(reasonAction.adjustedAmount)}`
                     : ""}
                   {reasonAction.included !== undefined
-                    ? ` · ${reasonAction.included ? "WILL BE INCLUDED" : "WILL BE EXCLUDED"}`
+                    ? ` · ${reasonAction.included ? "will be included" : "will be excluded"}`
                     : ""}
-                  . SPLITS RECOMPUTE ON SAVE.
+                  . Splits recompute on save.
                 </p>
               ) : reasonAction.kind === "supplier" ? (
                 <p className="doc-summary-note">
-                  {reasonAction.supplier.lines.length} LINES · CASH{" "}
-                  {formatMoneyGBP(reasonAction.supplier.total_cash_amount)}. EVERY
-                  LINE {reasonAction.included ? "WILL BE INCLUDED" : "WILL BE EXCLUDED"}.
+                  {reasonAction.supplier.lines.length} lines · Cash{" "}
+                  {formatMoneyGBP(reasonAction.supplier.total_cash_amount)}. Every
+                  line {reasonAction.included ? "will be included" : "will be excluded"}.
                 </p>
               ) : reasonAction.kind === "cancel" ? (
                 <p className="doc-summary-note">
-                  {includedSupplierCount} SUPPLIERS · CASH{" "}
-                  {formatMoneyGBP(run.total_cash_amount)}. NO PAYMENT HAS POSTED;
-                  CANCELLING CLOSES THIS PROPOSAL.
+                  {includedSupplierCount} suppliers · Cash{" "}
+                  {formatMoneyGBP(run.total_cash_amount)}. No payment has posted;
+                  cancelling closes this proposal.
                 </p>
               ) : (
                 <p className="doc-summary-note">
-                  THIS STAND-ALONE {allocationSourceLabel(
+                  This stand-alone {allocationSourceLabel(
                     reasonAction.allocation.source_type,
                   )}{" "}
-                  ALLOCATION SETTLED THE INVOICE WITHOUT A PAYMENT. REVERSING
-                  REOPENS IT.
+                  allocation settled the invoice without a payment. Reversing
+                  reopens it.
                 </p>
               )}
               <div className="field">
-                <label htmlFor={reasonId}>REASON *</label>
+                <label htmlFor={reasonId}>Reason *</label>
                 <Input
                   id={reasonId}
                   value={reasonText}
                   autoComplete="off"
                   maxLength={500}
                   disabled={reasonBusy}
-                  placeholder="E.G. PAY NEXT RUN"
+                  placeholder="e.g. Pay next run"
                   onChange={(event) => setReasonText(event.target.value)}
                 />
                 <p className="field-hint">
-                  REQUIRED · AT LEAST {PAYMENT_RUN_REASON_MIN_LENGTH} CHARACTERS ·
-                  AUDITED
+                  Required · At least {PAYMENT_RUN_REASON_MIN_LENGTH} characters ·
+                  audited
                 </p>
                 {reasonText.trim() !== "" && reasonIsShort ? (
                   <p className="field-error">
-                    [!] REASON MUST BE AT LEAST {PAYMENT_RUN_REASON_MIN_LENGTH}{" "}
-                    CHARACTERS
+                    Reason must be at least {PAYMENT_RUN_REASON_MIN_LENGTH}{" "}
+                    characters
                   </p>
                 ) : null}
               </div>
             </div>
             <div className="dialog-foot">
               <Button onClick={closeReason} disabled={reasonBusy}>
-                [ CANCEL ]
+                Cancel
               </Button>
               <Button
                 variant="danger"
                 disabled={reasonBusy || reasonIsShort}
                 onClick={() => void submitReason()}
               >
-                {reasonBusy ? "[ SAVING ... ]" : reasonSubmitLabel(reasonAction)}
+                {reasonBusy ? "Saving…" : reasonSubmitLabel(reasonAction)}
               </Button>
             </div>
           </>
@@ -1146,9 +1145,9 @@ export function PaymentRunDetailPage({
       >
         <div className="dialog-head">
           <div className="dialog-head-main">
-            <span className="dialog-eyebrow">CONFIRM</span>
+            <span className="dialog-eyebrow">Confirm</span>
             <h2 id={confirmTitleId} className="dialog-title">
-              CONFIRM PAYMENT RUN
+              Confirm payment run
             </h2>
             <p className="dialog-sub">
               {run.document_number} · {formatMoneyGBP(run.total_cash_amount)}
@@ -1167,7 +1166,7 @@ export function PaymentRunDetailPage({
         <div className="dialog-body">
           {confirmError ? (
             <div className="error-state" role="alert">
-              [!] {confirmError}
+              {confirmError}
               {staleLines.length > 0 ? (
                 <ul>
                   {staleLines.map((changed, index) => (
@@ -1184,31 +1183,31 @@ export function PaymentRunDetailPage({
           ) : null}
           <dl className="totals-list">
             <div className="totals-row">
-              <dt>SUPPLIERS</dt>
-              <dd>[ {includedSupplierCount} ]</dd>
+              <dt>Suppliers</dt>
+              <dd>{includedSupplierCount}</dd>
             </div>
             <div className="totals-row">
-              <dt>INVOICES</dt>
+              <dt>Invoices</dt>
               <dd>{formatMoneyGBP(run.total_invoice_amount)}</dd>
             </div>
             <div className="totals-row">
-              <dt>DEBIT NOTES</dt>
+              <dt>Debit notes</dt>
               <dd>{formatMoneyGBP(run.total_debit_note_amount)}</dd>
             </div>
             <div className="totals-row">
-              <dt>CREDITS</dt>
+              <dt>Credits</dt>
               <dd>{formatMoneyGBP(run.total_credit_amount)}</dd>
             </div>
             <div className="totals-row is-total">
-              <dt>CASH TO PAY</dt>
+              <dt>Cash to pay</dt>
               <dd>{formatMoneyGBP(run.total_cash_amount)}</dd>
             </div>
           </dl>
           <p className="doc-summary-note">
-            ONE BACS PAYMENT PER INCLUDED SUPPLIER WILL POST ([{" "}
-            {run.payment_count} ] PAYMENTS). THE BACS FILE AND ONE REMITTANCE
-            PER SUPPLIER WILL BE GENERATED. THIS CANNOT BE UNDONE HERE —
-            CORRECTIONS USE PAYMENT REVERSAL.
+            One BACS payment per included supplier will post
+            ({run.payment_count} payment(s)). The BACS file and one remittance
+            per supplier will be generated. This cannot be undone here —
+            corrections use payment reversal.
           </p>
         </div>
         <div className="dialog-foot">
@@ -1216,14 +1215,14 @@ export function PaymentRunDetailPage({
             onClick={() => setConfirmOpen(false)}
             disabled={confirmBusy}
           >
-            [ CANCEL ]
+            Cancel
           </Button>
           <Button
             variant="primary"
             disabled={confirmBusy}
             onClick={() => void submitConfirm()}
           >
-            {confirmBusy ? "[ CONFIRMING ... ]" : "[ CONFIRM RUN ]"}
+            {confirmBusy ? "Confirming…" : "Confirm run"}
           </Button>
         </div>
       </Dialog>
@@ -1232,7 +1231,7 @@ export function PaymentRunDetailPage({
         open={reauthOpen}
         onClose={() => setReauthOpen(false)}
         onAuthenticated={() =>
-          showToast("RE-AUTHENTICATED. CONFIRM THE RUN AGAIN.")
+          showToast("Re-authenticated. Confirm the run again.")
         }
       />
     </>

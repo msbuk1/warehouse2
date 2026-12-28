@@ -38,7 +38,7 @@ export function ReauthDialog({
       setError(
         cause instanceof AuthError
           ? cause.message
-          : "RE-AUTHENTICATION FAILED. TRY AGAIN.",
+          : "Re-authentication failed. Try again.",
       );
     } finally {
       setPending(false);
@@ -55,11 +55,11 @@ export function ReauthDialog({
       <form onSubmit={submit}>
         <div className="dialog-head">
           <div className="dialog-head-main">
-            <span className="dialog-eyebrow">PRIVILEGED ACTION</span>
+            <span className="dialog-eyebrow">Privileged action</span>
             <h2 className="dialog-title" id="reauth-title">
-              RE-AUTHENTICATE
+              Re-authenticate
             </h2>
-            <p className="dialog-sub">PASSWORD PLUS TOTP WHEN ENROLLED</p>
+            <p className="dialog-sub">Password plus TOTP when enrolled</p>
           </div>
           <button
             ref={closeRef}
@@ -68,16 +68,16 @@ export function ReauthDialog({
             aria-label="Close re-authentication"
             onClick={onClose}
           >
-            [ X ]
+            ×
           </button>
         </div>
         <div className="dialog-body">
           {error ? (
             <p className="auth-error" role="alert">
-              [!] {error}
+              {error}
             </p>
           ) : null}
-          <Field label="PASSWORD" htmlFor="reauth-password" required>
+          <Field label="Password" htmlFor="reauth-password" required>
             <Input
               id="reauth-password"
               type="password"
@@ -87,9 +87,9 @@ export function ReauthDialog({
             />
           </Field>
           <Field
-            label="AUTHENTICATOR CODE"
+            label="Authenticator code"
             htmlFor="reauth-code"
-            hint="SIX DIGITS · LEAVE BLANK IF NOT ENROLLED"
+            hint="Six digits · Leave blank if not enrolled"
           >
             <Input
               id="reauth-code"
@@ -102,9 +102,9 @@ export function ReauthDialog({
           </Field>
         </div>
         <div className="dialog-foot">
-          <Button onClick={onClose}>[ CANCEL ]</Button>
+          <Button onClick={onClose}>Cancel</Button>
           <Button type="submit" variant="primary" disabled={pending}>
-            {pending ? "[ CHECKING ... ]" : "[ CONFIRM ]"}
+            {pending ? "Checking…" : "Confirm"}
           </Button>
         </div>
       </form>

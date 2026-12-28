@@ -64,6 +64,7 @@ function wireUser(user: AuthUser) {
     location_scope: user.locationScope,
     theme: user.theme,
     theme_mode: user.themeMode,
+    density: user.density,
     break_glass: [],
     reauthenticated_until: null,
   };
@@ -861,28 +862,28 @@ async function setup(page: Page, permissions: string[] = FULL_PERMISSIONS) {
 test("list renders runs with bank name and cash total, filters apply", async ({ page }) => {
   await setup(page);
   await page.goto("/purchasing/payment-runs");
-  await expect(page.getByRole("heading", { name: "PAYMENT RUNS" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Payment runs" })).toBeVisible();
   await expect(page.getByText("PRUN-20261215-001")).toBeVisible();
   await expect(page.getByRole("cell", { name: "Current Account" }).first()).toBeVisible();
   await expect(page.getByText("£190.00").first()).toBeVisible();
 
   await page.locator("#payment-run-list-status").selectOption("CONFIRMED");
-  await page.getByRole("button", { name: "[ APPLY ]" }).click();
+  await page.getByRole("button", { name: "Apply" }).click();
   await expect(page.getByText("PRUN-20261215-001")).toHaveCount(0);
   await expect(page.getByText("PRUN-20261213-001")).toBeVisible();
 
-  await page.getByRole("button", { name: "[ RESET ]" }).click();
+  await page.getByRole("button", { name: "Reset" }).click();
   await expect(page.getByText("PRUN-20261215-001")).toBeVisible();
 });
 
 test("create posts bank, run date and supplier filter with idempotency key", async ({ page }) => {
   const state = await setup(page);
   await page.goto("/purchasing/payment-runs/new");
-  await expect(page.getByRole("heading", { name: "NEW PAYMENT RUN" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "New payment run" })).toBeVisible();
   await page.locator("#payment-run-bank-account").selectOption(BANK_1_ID);
   await page.locator("#payment-run-date").fill("2026-12-15");
   await page.locator("#payment-run-supplier").selectOption(SUPPLIER_1_ID);
-  await page.getByRole("button", { name: "[ PROPOSE RUN ]" }).click();
+  await page.getByRole("button", { name: "Propose run" }).click();
 
   await expect(page.getByRole("heading", { name: "PRUN-20261215-009" })).toBeVisible();
   expect(state.createBodies).toHaveLength(1);
@@ -901,7 +902,7 @@ test("detail groups suppliers and lines with DN/credit/cash splits and totals", 
   await expect(page.getByTestId("payment-run-total-cash")).toContainText("£190.00");
   await expect(page.getByTestId("payment-run-total-invoices")).toContainText("£255.00");
   await expect(page.getByTestId("payment-run-supplier-totals-0")).toContainText(
-    "CASH £150.00",
+    "cash £150.00",
   );
   await expect(
     page.getByRole("heading", { name: "NW-001 · Northwind Components" }),
@@ -921,17 +922,17 @@ test("adjusting a line amount needs a reason, then PATCHes the decimal string", 
   await adjusted.fill("100");
   await adjusted.blur();
 
-  await expect(page.getByRole("heading", { name: "ADJUST LINE AMOUNT" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Adjust line amount" })).toBeVisible();
   const saveButton = page
     .getByRole("dialog")
-    .getByRole("button", { name: "[ SAVE ADJUSTMENT ]" });
+    .getByRole("button", { name: "Save adjustment" });
   await expect(saveButton).toBeDisabled();
 
   await page.locator("#payment-run-reason").fill("PAY PART NOW");
   await expect(saveButton).toBeEnabled();
   await saveButton.click();
 
-  await expect(page.getByText("LINE ADJUSTED.").first()).toBeVisible();
+  await expect(page.getByText("Line adjusted.").first()).toBeVisible();
   expect(state.adjustBodies).toHaveLength(1);
   expect(state.adjustBodies[0]).toMatchObject({
     adjusted_amount: "100.00",
@@ -945,33 +946,33 @@ test("excluding a supplier toggles every line with a reason", async ({ page }) =
   const state = await setup(page);
   await page.goto(`/purchasing/payment-runs/${RUN_PROPOSED_ID}`);
   await page.getByTestId("payment-run-supplier-toggle-0").click();
-  await expect(page.getByRole("heading", { name: "EXCLUDE SUPPLIER" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Exclude supplier" })).toBeVisible();
   await page.locator("#payment-run-reason").fill("HOLD THIS SUPPLIER");
   await page
     .getByRole("dialog")
-    .getByRole("button", { name: "[ EXCLUDE SUPPLIER ]" })
+    .getByRole("button", { name: "Exclude supplier" })
     .click();
 
-  await expect(page.getByText("SUPPLIER EXCLUDED.").first()).toBeVisible();
+  await expect(page.getByText("Supplier excluded.").first()).toBeVisible();
   expect(state.supplierAdjustBodies).toHaveLength(1);
   expect(state.supplierAdjustBodies[0]).toEqual({
     included: false,
     reason: "HOLD THIS SUPPLIER",
   });
   await expect(page.getByTestId("payment-run-supplier-totals-0")).toContainText(
-    "CASH £0.00",
+    "cash £0.00",
   );
 });
 
 test("exceptions panel reports missing bank details and unapplied remainders", async ({ page }) => {
   await setup(page);
   await page.goto(`/purchasing/payment-runs/${RUN_PROPOSED_ID}`);
-  await expect(page.getByText("MISSING BANK DETAILS").first()).toBeVisible();
+  await expect(page.getByText("Missing bank details").first()).toBeVisible();
   await expect(page.getByText(/missing complete bank details/).first()).toBeVisible();
-  await expect(page.getByText("UNAPPLIED CREDIT").first()).toBeVisible();
-  await expect(page.getByText("UNAPPLIED DEBIT NOTE").first()).toBeVisible();
-  await expect(page.getByText("ZERO-NET SUPPLIER").first()).toBeVisible();
-  await expect(page.getByText("INACTIVE SUPPLIER").first()).toBeVisible();
+  await expect(page.getByText("Unapplied credit").first()).toBeVisible();
+  await expect(page.getByText("Unapplied debit note").first()).toBeVisible();
+  await expect(page.getByText("Zero-net supplier").first()).toBeVisible();
+  await expect(page.getByText("Inactive supplier").first()).toBeVisible();
   await expect(page.getByText("£25.00").first()).toBeVisible();
 });
 
@@ -979,23 +980,23 @@ test("confirm goes through re-authentication, then downloads the BACS file", asy
   const state = await setup(page);
   await page.goto(`/purchasing/payment-runs/${RUN_PROPOSED_ID}`);
 
-  await page.getByRole("button", { name: "[ CONFIRM RUN ]" }).first().click();
-  await expect(page.getByRole("heading", { name: "CONFIRM PAYMENT RUN" })).toBeVisible();
+  await page.getByRole("button", { name: "Confirm run" }).first().click();
+  await expect(page.getByRole("heading", { name: "Confirm payment run" })).toBeVisible();
   await expect(page.getByRole("dialog")).toContainText("£190.00");
   await page
     .getByRole("dialog")
-    .getByRole("button", { name: "[ CONFIRM RUN ]" })
+    .getByRole("button", { name: "Confirm run" })
     .click();
 
-  await expect(page.getByRole("heading", { name: "RE-AUTHENTICATE" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Re-authenticate" })).toBeVisible();
   await page.locator("#reauth-password").fill("secret-password");
-  await page.getByRole("button", { name: "[ CONFIRM ]" }).click();
-  await expect(page.getByText("RE-AUTHENTICATED. CONFIRM THE RUN AGAIN.").first()).toBeVisible();
+  await page.getByRole("button", { name: "Confirm", exact: true }).click();
+  await expect(page.getByText("Re-authenticated. Confirm the run again.").first()).toBeVisible();
 
-  await page.getByRole("button", { name: "[ CONFIRM RUN ]" }).first().click();
+  await page.getByRole("button", { name: "Confirm run" }).first().click();
   await page
     .getByRole("dialog")
-    .getByRole("button", { name: "[ CONFIRM RUN ]" })
+    .getByRole("button", { name: "Confirm run" })
     .click();
 
   await expect(page.getByTestId("payment-run-confirmed-banner")).toContainText(
@@ -1018,14 +1019,14 @@ test("stand-alone DN allocation on a zero-net supplier can be reversed with a re
   const reverseButton = page.getByTestId(/payment-run-reverse-/).last();
   await expect(reverseButton).toBeVisible();
   await reverseButton.click();
-  await expect(page.getByRole("heading", { name: "REVERSE ALLOCATION" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Reverse allocation" })).toBeVisible();
   await page.locator("#payment-run-reason").fill("DN RAISED IN ERROR");
   await page
     .getByRole("dialog")
-    .getByRole("button", { name: "[ REVERSE ALLOCATION ]" })
+    .getByRole("button", { name: "Reverse allocation" })
     .click();
 
-  await expect(page.getByText("STAND-ALONE ALLOCATION REVERSED.").first()).toBeVisible();
+  await expect(page.getByText("Stand-alone allocation reversed.").first()).toBeVisible();
   expect(state.reverseBodies).toHaveLength(1);
   expect(state.reverseBodies[0]).toEqual({ reason: "DN RAISED IN ERROR" });
 });
@@ -1036,8 +1037,8 @@ test("cancelled run detail is read-only", async ({ page }) => {
   await expect(page.getByTestId("payment-run-cancelled-notice")).toContainText(
     "NO LONGER REQUIRED",
   );
-  await expect(page.getByTestId("payment-run-read-only")).toContainText("READ ONLY");
+  await expect(page.getByTestId("payment-run-read-only")).toContainText("Read only");
   await expect(page.locator("input[id*='-adjusted']")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "[ CONFIRM RUN ]" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "[ CANCEL RUN ]" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Confirm run" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Cancel run" })).toHaveCount(0);
 });

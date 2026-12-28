@@ -20,6 +20,7 @@ import type {
   BankChargeKind,
   BankTransactionLineOut,
 } from "./api";
+import { sentenceCase } from "@/lib/wording";
 
 export interface PostChargeInput {
   kind: BankChargeKind;
@@ -42,18 +43,18 @@ export interface PostChargeDialogProps {
 const accountColumns: EntityPickerColumn<AccountOut>[] = [
   {
     key: "code",
-    header: "CODE",
+    header: "Code",
     render: (row) => <span className="sku">{row.code}</span>,
   },
   {
     key: "name",
-    header: "NAME",
+    header: "Name",
     render: (row) => row.name,
   },
   {
     key: "type",
-    header: "TYPE",
-    render: (row) => row.account_type,
+    header: "Type",
+    render: (row) => sentenceCase(row.account_type),
   },
 ];
 
@@ -125,21 +126,21 @@ function PostChargeBody({
   if (!line) return null;
 
   const signHint = needsNegative
-    ? `LINE ${formatMoneyGBP(line.amount)} · ${kind} NEEDS A NEGATIVE (OUT) LINE`
-    : `LINE ${formatMoneyGBP(line.amount)} · INTEREST_RECEIVED NEEDS A POSITIVE (IN) LINE`;
+    ? `Line ${formatMoneyGBP(line.amount)} · ${sentenceCase(kind)} needs a negative (out) line`
+    : `Line ${formatMoneyGBP(line.amount)} · Interest received needs a positive (in) line`;
 
   return (
     <>
       <div className="dialog-head">
         <div className="dialog-head-main">
-          <span className="dialog-eyebrow">POST JOURNAL</span>
+          <span className="dialog-eyebrow">Post journal</span>
           <h2 id={titleId} className="dialog-title">
-            POST BANK CHARGE
+            Post bank charge
           </h2>
           <p className="dialog-sub">
-            {line.reference ?? line.description ?? "BANK LINE"} ·{" "}
-            {formatMoneyGBP(line.amount)}. POSTING CREATES THE JOURNAL AND
-            MATCHES THIS LINE AS A CHARGE.
+            {line.reference ?? line.description ?? "Bank line"} ·{" "}
+            {formatMoneyGBP(line.amount)}. Posting creates the journal and
+            matches this line as a charge.
           </p>
         </div>
         <IconButton label="Close post charge" size="sm" onClick={onClose} disabled={busy}>
@@ -149,12 +150,12 @@ function PostChargeBody({
       <div className="dialog-body">
         {error ? (
           <div className="error-state" role="alert">
-            [!] {error}
+            {error}
           </div>
         ) : null}
         <div className="form-grid">
           <div className="field">
-            <label htmlFor={kindId}>KIND *</label>
+            <label htmlFor={kindId}>Kind *</label>
             <div className="field-control">
               <Select
                 id={kindId}
@@ -167,30 +168,30 @@ function PostChargeBody({
                   setAccountId("");
                 }}
               >
-                <option value="CHARGE">CHARGE</option>
-                <option value="INTEREST_PAID">INTEREST PAID</option>
-                <option value="INTEREST_RECEIVED">INTEREST RECEIVED</option>
+                <option value="CHARGE">Charge</option>
+                <option value="INTEREST_PAID">Interest paid</option>
+                <option value="INTEREST_RECEIVED">Interest received</option>
               </Select>
             </div>
             <p className={signInvalid ? "field-error" : "field-hint"} data-testid="post-charge-sign-hint">
-              [!] {signHint}
-              {signInvalid ? " — CORRECT THE KIND BEFORE POSTING" : ""}
+              {signHint}
+              {signInvalid ? " — correct the kind before posting" : ""}
             </p>
           </div>
           <LookupField
             id="post-charge-account"
-            label={kind === "INTEREST_RECEIVED" ? "INTEREST ACCOUNT" : "CHARGE ACCOUNT"}
+            label={kind === "INTEREST_RECEIVED" ? "Interest account" : "Charge account"}
             value={
               selectedAccount
                 ? `${selectedAccount.code} · ${selectedAccount.name}`
-                : "DETERMINATION DEFAULT"
+                : "Determination default"
             }
-            placeholder="DETERMINATION DEFAULT"
+            placeholder="Determination default"
             disabled={busy}
             hint={
               accountsError
-                ? "THE CHART OF ACCOUNTS COULD NOT BE LOADED — THE DETERMINATION DEFAULT STILL APPLIES."
-                : "LEAVE BLANK FOR THE DETERMINATION DEFAULT"
+                ? "The chart of accounts could not be loaded — the determination default still applies."
+                : "Leave blank for the determination default"
             }
             onBrowse={() => setPickerOpen(true)}
             onClear={
@@ -202,7 +203,7 @@ function PostChargeBody({
             testId="post-charge-account-display"
           />
           <div className="field field--full">
-            <label htmlFor={descriptionId}>DESCRIPTION</label>
+            <label htmlFor={descriptionId}>Description</label>
             <div className="field-control">
               <Input
                 id={descriptionId}
@@ -218,12 +219,12 @@ function PostChargeBody({
           </div>
         </div>
         <p className="field-hint" data-testid="post-charge-default-label">
-          ACCOUNT BLANK = DETERMINATION DEFAULT
+          Account blank = determination default
         </p>
       </div>
       <div className="dialog-foot">
         <Button onClick={onClose} disabled={busy}>
-          [ CANCEL ]
+          Cancel
         </Button>
         <Button
           variant="primary"
@@ -237,26 +238,26 @@ function PostChargeBody({
             })
           }
         >
-          {busy ? "[ POSTING ... ]" : "[ POST CHARGE ]"}
+          {busy ? "Posting…" : "Post charge"}
         </Button>
       </div>
 
       <EntityPicker
         open={pickerOpen}
         title={
-          kind === "INTEREST_RECEIVED" ? "SELECT INTEREST ACCOUNT" : "SELECT CHARGE ACCOUNT"
+          kind === "INTEREST_RECEIVED" ? "Select interest account" : "Select charge account"
         }
         searchLabel="Search accounts"
-        searchPlaceholder="SEARCH CODE OR NAME"
+        searchPlaceholder="Search code or name"
         caption="Accounts eligible for this bank charge kind."
         records={filteredAccounts}
         getKey={(row) => row.id}
         getSearchText={(row) => `${row.code} ${row.name}`}
         columns={accountColumns}
         loading={accountsLoading}
-        error={accountsError ? "THE CHART OF ACCOUNTS COULD NOT BE LOADED." : undefined}
+        error={accountsError ? "The chart of accounts could not be loaded." : undefined}
         addedKeys={accountId ? [accountId] : []}
-        emptyMessage="NO ELIGIBLE ACCOUNTS"
+        emptyMessage="No eligible accounts"
         onSelect={(row) => {
           setAccountId(row.id);
           setPickerOpen(false);
@@ -313,14 +314,14 @@ function ExcludeBody({
     <>
       <div className="dialog-head">
         <div className="dialog-head-main">
-          <span className="dialog-eyebrow">EXCLUDE</span>
+          <span className="dialog-eyebrow">Exclude</span>
           <h2 id={titleId} className="dialog-title">
-            EXCLUDE BANK LINE
+            Exclude bank line
           </h2>
           <p className="dialog-sub">
-            {line.reference ?? line.description ?? "BANK LINE"} ·{" "}
-            {formatMoneyGBP(line.amount)}. EXCLUDED LINES LEAVE THE
-            RECONCILIATION UNTIL UNEXCLUDED.
+            {line.reference ?? line.description ?? "Bank line"} ·{" "}
+            {formatMoneyGBP(line.amount)}. Excluded lines leave the
+            reconciliation until unexcluded.
           </p>
         </div>
         <IconButton label="Close exclude" size="sm" onClick={onClose} disabled={busy}>
@@ -330,11 +331,11 @@ function ExcludeBody({
       <div className="dialog-body">
         {error ? (
           <div className="error-state" role="alert">
-            [!] {error}
+            {error}
           </div>
         ) : null}
         <div className="field">
-          <label htmlFor={reasonId}>REASON *</label>
+          <label htmlFor={reasonId}>Reason *</label>
           <div className="field-control">
             <Input
               id={reasonId}
@@ -345,22 +346,22 @@ function ExcludeBody({
               value={reason}
               disabled={busy}
               aria-invalid={reasonMissing ? true : undefined}
-              placeholder="E.G. DUPLICATE STATEMENT LINE"
+              placeholder="e.g. Duplicate statement line"
               onChange={(event) => setReason(event.target.value)}
             />
           </div>
           {reasonMissing ? (
             <p className="field-error" data-testid="exclude-reason-error">
-              [!] REASON IS REQUIRED
+              Reason is required
             </p>
           ) : (
-            <p className="field-hint">RECORDED ON THE EXCLUSION</p>
+            <p className="field-hint">Recorded on the exclusion</p>
           )}
         </div>
       </div>
       <div className="dialog-foot">
         <Button onClick={onClose} disabled={busy}>
-          [ CANCEL ]
+          Cancel
         </Button>
         <Button
           variant="danger"
@@ -368,7 +369,7 @@ function ExcludeBody({
           data-testid="exclude-submit"
           onClick={() => onConfirm(reason.trim())}
         >
-          {busy ? "[ EXCLUDING ... ]" : "[ EXCLUDE ]"}
+          {busy ? "Excluding…" : "Exclude"}
         </Button>
       </div>
     </>

@@ -14,32 +14,32 @@ export const bankAccountSchema = z
     name: z
       .string()
       .trim()
-      .min(1, "NAME IS REQUIRED.")
-      .max(100, "NAME MUST BE 100 CHARACTERS OR FEWER."),
-    glAccountId: z.string().min(1, "GL ACCOUNT IS REQUIRED."),
+      .min(1, "Name is required.")
+      .max(100, "Name must be 100 characters or fewer."),
+    glAccountId: z.string().min(1, "GL account is required."),
     accountNumber: z
       .string()
       .trim()
-      .max(50, "ACCOUNT NUMBER MUST BE 50 CHARACTERS OR FEWER."),
+      .max(50, "Account number must be 50 characters or fewer."),
     sortCode: z
       .string()
       .trim()
-      .max(20, "SORT CODE MUST BE 20 CHARACTERS OR FEWER."),
+      .max(20, "Sort code must be 20 characters or fewer."),
     currencyCode: z
       .string()
       .trim()
-      .min(1, "CURRENCY IS REQUIRED.")
-      .max(3, "CURRENCY MUST BE 3 CHARACTERS OR FEWER."),
+      .min(1, "Currency is required.")
+      .max(3, "Currency must be 3 characters or fewer."),
     openingBalance: z.string().superRefine((value, ctx) => {
       const text = value.trim();
       if (!text) {
-        ctx.addIssue({ code: "custom", message: "OPENING BALANCE IS REQUIRED." });
+        ctx.addIssue({ code: "custom", message: "Opening balance is required." });
         return;
       }
       if (!SIGNED_DECIMAL_PATTERN.test(text)) {
         ctx.addIssue({
           code: "custom",
-          message: "OPENING BALANCE MUST BE A NUMBER.",
+          message: "Opening balance must be a number.",
         });
         return;
       }
@@ -48,7 +48,7 @@ export const bankAccountSchema = z
       if (places > 2) {
         ctx.addIssue({
           code: "custom",
-          message: "OPENING BALANCE MUST HAVE AT MOST 2 DECIMAL PLACES.",
+          message: "Opening balance must have at most 2 decimal places.",
         });
       }
     }),
@@ -57,7 +57,7 @@ export const bankAccountSchema = z
       if (text && !DATE_PATTERN.test(text)) {
         ctx.addIssue({
           code: "custom",
-          message: "OPENING BALANCE DATE MUST BE A DATE (YYYY-MM-DD).",
+          message: "Opening balance date must be a date (YYYY-MM-DD).",
         });
       }
     }),
@@ -74,7 +74,7 @@ export const bankAccountSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["openingBalanceDate"],
-        message: "OPENING BALANCE DATE IS REQUIRED WHEN THE BALANCE IS NOT ZERO.",
+        message: "Opening balance date is required when the balance is not zero.",
       });
     }
   });
