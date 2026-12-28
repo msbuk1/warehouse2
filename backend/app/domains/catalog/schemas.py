@@ -271,6 +271,9 @@ class ItemSupplierOut(BaseModel):
     currency_code: str
     moq: Decimal | None
     order_multiple: Decimal | None
+    incoterm_code: str | None
+    incoterm_version: str | None
+    incoterm_location: str | None
     is_default: bool
     is_active: bool
     version: int
@@ -302,6 +305,11 @@ class ItemSupplierCreateRequest(BaseModel):
     unit_cost: Decimal | None = Field(default=None, ge=0, decimal_places=4)
     moq: Decimal | None = Field(default=None, ge=0, decimal_places=4)
     order_multiple: Decimal | None = Field(default=None, gt=0, decimal_places=4)
+    # Blank uses the supplier's own terms.
+    # The three change together: sending any one of them replaces all three.
+    incoterm_code: str | None = Field(default=None, max_length=3)
+    incoterm_version: str | None = Field(default=None, max_length=4)
+    incoterm_location: str | None = Field(default=None, max_length=100)
     is_default: bool = False
     is_active: bool = True
 
@@ -321,5 +329,10 @@ class ItemSupplierUpdateRequest(BaseModel):
     unit_cost: Decimal | None = Field(default=None, ge=0, decimal_places=4)
     moq: Decimal | None = Field(default=None, ge=0, decimal_places=4)
     order_multiple: Decimal | None = Field(default=None, gt=0, decimal_places=4)
+    # Blank uses the supplier's own terms.
+    # The three change together: sending any one of them replaces all three.
+    incoterm_code: str | None = Field(default=None, max_length=3)
+    incoterm_version: str | None = Field(default=None, max_length=4)
+    incoterm_location: str | None = Field(default=None, max_length=100)
     is_default: bool | None = None
     is_active: bool | None = None

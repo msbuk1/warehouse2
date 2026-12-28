@@ -39,6 +39,7 @@ from app.core.db import get_db
 from app.core.field_crypto import FieldCipher
 from app.domains.finance.ledger.determination import UNSET
 from app.domains.identity.sensitive import mask_value
+from app.domains.partners.incoterms import INCOTERM_FIELDS, IncotermChoice, IncotermService
 from app.domains.partners.models import Customer, CustomerDeliveryAddress, Supplier
 from app.domains.partners.schemas import (
     BankDetailsOut,
@@ -53,6 +54,8 @@ from app.domains.partners.schemas import (
     CustomerGroupUpdateRequest,
     CustomerOut,
     CustomerUpdateRequest,
+    IncotermOut,
+    IncotermUpdateRequest,
     PaymentMethodCreateRequest,
     PaymentMethodOut,
     PaymentMethodUpdateRequest,
@@ -80,6 +83,7 @@ from app.domains.partners.service import (
 suppliers_router = APIRouter(prefix="/suppliers", tags=["partners"])
 customers_router = APIRouter(prefix="/customers", tags=["partners"])
 customer_groups_router = APIRouter(prefix="/customer-groups", tags=["partners"])
+incoterms_router = APIRouter(prefix="/incoterms", tags=["partners"])
 payment_terms_router = APIRouter(prefix="/payment-terms", tags=["partners"])
 payment_methods_router = APIRouter(prefix="/payment-methods", tags=["partners"])
 
@@ -214,6 +218,7 @@ def create_supplier(
         email=payload.email,
         phone=payload.phone,
         lead_time_days=payload.lead_time_days,
+        incoterm=IncotermChoice.from_fields(payload.model_dump()),
         address_line1=payload.address_line1,
         address_line2=payload.address_line2,
         city=payload.city,
@@ -283,6 +288,11 @@ def update_supplier(
         email=payload.email,
         phone=payload.phone,
         lead_time_days=payload.lead_time_days,
+        incoterm=(
+            IncotermChoice.from_fields(payload.model_dump())
+            if INCOTERM_FIELDS & payload.model_fields_set
+            else UNSET
+        ),
         address_line1=payload.address_line1,
         address_line2=payload.address_line2,
         city=payload.city,
@@ -1251,6 +1261,55 @@ def deactivate_payment_method(
     )
     result = PaymentMethodOut.model_validate(method)
     headers = etag_headers(method.version)
+    idempotency.complete(status_code=200, body=result.model_dump(mode="json"), headers=headers)
+    session.commit()
+    response.headers.update(headers)
+    return result
+
+
+# --------------------------------------------------------------------------
+# Delivery terms (SIT-06)
+# --------------------------------------------------------------------------
+
+
+@incoterms_router.get(
+    "",
+    response_model=list[IncotermOut],
+    summary="List delivery terms",
+    description="A short fixed list of published rules, so it is not paged.",
+)
+def list_incoterms(
+    session: Annotated[Session, Depends(get_db)],
+    _permission: Annotated[PermissionScope, Depends(require_permission("partners:supplier:view"))],
+) -> list[IncotermOut]:
+    return [IncotermOut.model_validate(rule) for rule in IncotermService(session).list()]
+
+
+@incoterms_router.patch(
+    "/{code}/{version}",
+    response_model=IncotermOut,
+    summary="Offer or stop offering a delivery term",
+    responses={404: {"description": "Delivery term not found."}},
+)
+def update_incoterm(
+    code: str,
+    version: str,
+    payload: IncotermUpdateRequest,
+    response: Response,
+    request: Request,
+    session: Annotated[Session, Depends(get_db)],
+    actor: Annotated[ActorContext, Depends(require_authenticated)],
+    _permission: Annotated[PermissionScope, Depends(require_permission("partners:supplier:edit"))],
+    idempotency: Annotated[IdempotencyContext, Depends(require_idempotency)],
+) -> IncotermOut:
+    service = IncotermService(session)
+    rule = service.get(code, version)
+    require_if_match(request, rule.row_version)
+    service.set_active(
+        rule, actor=actor.login, is_active=payload.is_active, request_id=request_id(request)
+    )
+    result = IncotermOut.model_validate(rule)
+    headers = etag_headers(rule.row_version)
     idempotency.complete(status_code=200, body=result.model_dump(mode="json"), headers=headers)
     session.commit()
     response.headers.update(headers)

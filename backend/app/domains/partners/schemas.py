@@ -12,6 +12,7 @@ from __future__ import annotations
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -144,6 +145,29 @@ class CustomerGroupUpdateRequest(BaseModel):
     is_active: bool | None = None
 
 
+class IncotermOut(BaseModel):
+    """One delivery rule from the Incoterms list (SIT-06)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    code: str
+    version: str = Field(description="The edition, such as 2020")
+    name: str
+    transport_mode: Literal["ANY", "SEA"] = Field(description="SEA includes inland waterway")
+    seller_unloads: bool
+    requires_named_place: bool
+    is_active: bool
+    row_version: int = Field(description="Sent back as If-Match")
+
+
+class IncotermUpdateRequest(BaseModel):
+    """Only the active flag can change: the rules are the ICC's."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    is_active: bool
+
+
 class SupplierOut(BaseModel):
     """A supplier as returned by the API; bank data is masked or absent."""
 
@@ -160,6 +184,9 @@ class SupplierOut(BaseModel):
     email: str | None
     phone: str | None
     lead_time_days: int | None
+    incoterm_code: str | None
+    incoterm_version: str | None
+    incoterm_location: str | None
     address_line1: str | None
     address_line2: str | None
     city: str | None
@@ -193,6 +220,10 @@ class SupplierCreateRequest(BaseModel):
     email: str | None = Field(default=None, max_length=255)
     phone: str | None = Field(default=None, max_length=50)
     lead_time_days: int | None = Field(default=None, ge=0)
+    # The three change together: sending any one of them replaces all three.
+    incoterm_code: str | None = Field(default=None, max_length=3)
+    incoterm_version: str | None = Field(default=None, max_length=4)
+    incoterm_location: str | None = Field(default=None, max_length=100)
     address_line1: str | None = _ADDRESS_LINE1
     address_line2: str | None = _ADDRESS_LINE2
     city: str | None = _CITY
@@ -218,6 +249,10 @@ class SupplierUpdateRequest(BaseModel):
     email: str | None = Field(default=None, max_length=255)
     phone: str | None = Field(default=None, max_length=50)
     lead_time_days: int | None = Field(default=None, ge=0)
+    # The three change together: sending any one of them replaces all three.
+    incoterm_code: str | None = Field(default=None, max_length=3)
+    incoterm_version: str | None = Field(default=None, max_length=4)
+    incoterm_location: str | None = Field(default=None, max_length=100)
     address_line1: str | None = _ADDRESS_LINE1
     address_line2: str | None = _ADDRESS_LINE2
     city: str | None = _CITY
