@@ -1496,7 +1496,9 @@ async function mockApi(page: Page, permissions: string[]): Promise<MockState> {
 }
 
 async function setup(page: Page, permissions: string[] = FULL_PERMISSIONS) {
-  return mockApi(page, permissions);
+  const state = await mockApi(page, permissions);
+  await mockIncoterms(page);
+  return state;
 }
 
 async function gotoDesigner(page: Page) {
@@ -2014,7 +2016,6 @@ test("supplier form party design section sets the party default", async ({
   page,
 }) => {
   const state = await setup(page);
-  await mockIncoterms(page);
   await page.goto(`/master-data/suppliers/${SUPPLIER_NORTH_ID}`);
   await expect(
     page.getByRole("heading", { name: "Purchase order design" }),
