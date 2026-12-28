@@ -240,6 +240,14 @@ sales-order data with the acknowledgement PDF follow-up.
       the county, without empty lines (DOC-51).
 - [x] Migration `20261228_0063` updates these two defaults only where nobody has
       edited them (DOC-32).
+- [x] The default purchase order uses the same layout: supplier, delivery and
+      invoice addresses side by side, one address part per line, VAT by rate
+      and the seller footer (DOC-52).
+- [x] A purchase order names its buyer, who authorised it once it is confirmed,
+      the email address for invoices, and where the purchase terms are when the
+      company document profile says so (DOC-43).
+- [x] Migration `20261228_0065` updates the purchase order default only where
+      nobody has edited it (DOC-32).
 - [x] Amounts print in the document's own currency: a pound sign for GBP and the
       currency code for any other, and the grand total names it (DOC-50).
 - [x] Design actions require `documents:design:edit`; a purchase-order

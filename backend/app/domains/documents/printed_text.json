@@ -1,5 +1,8 @@
 {
   "printed.next-steps-heading": "What happens next",
   "printed.next-steps": "Please review this acknowledgement and notify us within 24 hours of any discrepancies. Dispatch confirmation and tracking details will follow.",
+  "printed.purchase-order-note": "Please quote the purchase order number on all correspondence.",
+  "printed.purchase-order-authorised": "Authorised electronically by {name} on {date}.",
+  "printed.purchase-order-terms": "This order is subject to our standard terms and conditions of purchase, available at {location}.",
   "printed.contact": "Questions about this order? Contact us on {contact}, quoting the order number above."
 }

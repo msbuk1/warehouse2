@@ -24,6 +24,8 @@ const TEXT_FIELDS = [
   { key: "vat_registration_number", label: "VAT REGISTRATION NUMBER", id: "company-profile-vat" },
   { key: "phone", label: "PHONE", id: "company-profile-phone" },
   { key: "email", label: "EMAIL", id: "company-profile-email" },
+  { key: "accounts_payable_email", label: "EMAIL FOR SUPPLIER INVOICES", id: "company-profile-accounts-email" },
+  { key: "purchase_terms_location", label: "WHERE TO FIND YOUR PURCHASE TERMS (E.G. WEB ADDRESS)", id: "company-profile-purchase-terms" },
 ] as const;
 
 type ProfileFieldKey = (typeof TEXT_FIELDS)[number]["key"] | "country_code";
@@ -43,6 +45,8 @@ const EMPTY_VALUES: ProfileValues = {
   vat_registration_number: "",
   phone: "",
   email: "",
+  accounts_payable_email: "",
+  purchase_terms_location: "",
 };
 
 /**
@@ -127,6 +131,8 @@ export function CompanyProfileSection({
       vat_registration_number: valueFor("vat_registration_number"),
       phone: valueFor("phone"),
       email: valueFor("email"),
+      accounts_payable_email: valueFor("accounts_payable_email"),
+      purchase_terms_location: valueFor("purchase_terms_location"),
       ...(bankAccountOverride === null
         ? {}
         : { invoice_bank_account_id: bankAccountOverride || null }),

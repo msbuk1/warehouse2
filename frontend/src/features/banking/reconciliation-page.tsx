@@ -47,6 +47,7 @@ import {
   type PostChargeInput,
 } from "./reconciliation-dialogs";
 import { StatementImportDialog } from "./statement-import-dialog";
+import { sentenceCase } from "@/lib/wording";
 
 export interface ReconciliationPageProps {
   canRun: boolean;
@@ -186,14 +187,14 @@ export function ReconciliationPage({ canRun, canFinalise }: ReconciliationPagePr
       setBrowseAll(false);
       setActionError(null);
       invalidateBanking();
-      showToast("RECONCILIATION SESSION OPENED.");
+      showToast("Reconciliation session opened.");
     },
-    onError: mutationError("THE RECONCILIATION SESSION COULD NOT BE OPENED."),
+    onError: mutationError("The reconciliation session could not be opened."),
   });
 
   const matchMutation = useMutation({
     mutationFn: (candidate: CandidateOut) => {
-      if (!sessionId || !selectedLineId) throw new Error("NO LINE SELECTED.");
+      if (!sessionId || !selectedLineId) throw new Error("No line selected.");
       return matchBankTransaction(
         sessionId,
         {
@@ -206,42 +207,42 @@ export function ReconciliationPage({ canRun, canFinalise }: ReconciliationPagePr
     onSuccess: (_result, candidate) => {
       setActionError(null);
       invalidateBanking();
-      showToast(`MATCHED TO ${candidate.journal_number ?? "JOURNAL LINE"}.`);
+      showToast(`Matched to ${candidate.journal_number ?? "journal line"}.`);
     },
-    onError: mutationError("THE LINE COULD NOT BE MATCHED."),
+    onError: mutationError("The line could not be matched."),
   });
 
   const unmatchMutation = useMutation({
     mutationFn: () => {
-      if (!sessionId || !selectedLineId) throw new Error("NO LINE SELECTED.");
+      if (!sessionId || !selectedLineId) throw new Error("No line selected.");
       return unmatchBankTransaction(sessionId, selectedLineId, sessionEtag);
     },
     onSuccess: () => {
       setConfirmAction(null);
       setActionError(null);
       invalidateBanking();
-      showToast("MATCH REMOVED.");
+      showToast("Match removed.");
     },
-    onError: mutationError("THE MATCH COULD NOT BE REMOVED."),
+    onError: mutationError("The match could not be removed."),
   });
 
   const unexcludeMutation = useMutation({
     mutationFn: () => {
-      if (!sessionId || !selectedLineId) throw new Error("NO LINE SELECTED.");
+      if (!sessionId || !selectedLineId) throw new Error("No line selected.");
       return unexcludeBankTransaction(sessionId, selectedLineId, sessionEtag);
     },
     onSuccess: () => {
       setConfirmAction(null);
       setActionError(null);
       invalidateBanking();
-      showToast("EXCLUSION CLEARED.");
+      showToast("Exclusion cleared.");
     },
-    onError: mutationError("THE EXCLUSION COULD NOT BE CLEARED."),
+    onError: mutationError("The exclusion could not be cleared."),
   });
 
   const excludeMutation = useMutation({
     mutationFn: (reason: string) => {
-      if (!sessionId || !selectedLineId) throw new Error("NO LINE SELECTED.");
+      if (!sessionId || !selectedLineId) throw new Error("No line selected.");
       return excludeBankTransaction(
         sessionId,
         { bank_transaction_id: selectedLineId, reason },
@@ -253,14 +254,14 @@ export function ReconciliationPage({ canRun, canFinalise }: ReconciliationPagePr
       setDialogError(null);
       setActionError(null);
       invalidateBanking();
-      showToast("BANK LINE EXCLUDED.");
+      showToast("Bank line excluded.");
     },
-    onError: mutationError("THE BANK LINE COULD NOT BE EXCLUDED."),
+    onError: mutationError("The bank line could not be excluded."),
   });
 
   const postChargeMutation = useMutation({
     mutationFn: (input: PostChargeInput) => {
-      if (!sessionId || !selectedLineId) throw new Error("NO LINE SELECTED.");
+      if (!sessionId || !selectedLineId) throw new Error("No line selected.");
       return postBankCharge(sessionId, selectedLineId, input, sessionEtag);
     },
     onSuccess: (result) => {
@@ -269,24 +270,24 @@ export function ReconciliationPage({ canRun, canFinalise }: ReconciliationPagePr
       setActionError(null);
       invalidateBanking();
       showToast(
-        `CHARGE POSTED${result.data.journal_number ? ` · ${result.data.journal_number}` : ""}.`,
+        `Charge posted${result.data.journal_number ? ` · ${result.data.journal_number}` : ""}.`,
       );
     },
-    onError: mutationError("THE CHARGE JOURNAL COULD NOT BE POSTED."),
+    onError: mutationError("The charge journal could not be posted."),
   });
 
   const finaliseMutation = useMutation({
     mutationFn: () => {
-      if (!sessionId) throw new Error("NO SESSION SELECTED.");
+      if (!sessionId) throw new Error("No session selected.");
       return finaliseReconciliation(sessionId, sessionEtag);
     },
     onSuccess: () => {
       setFinaliseOpen(false);
       setActionError(null);
       invalidateBanking();
-      showToast("RECONCILIATION FINALISED.");
+      showToast("Reconciliation finalised.");
     },
-    onError: mutationError("THE RECONCILIATION COULD NOT BE FINALISED."),
+    onError: mutationError("The reconciliation could not be finalised."),
   });
 
   const selectSession = (nextId: string) => {
@@ -322,7 +323,7 @@ export function ReconciliationPage({ canRun, canFinalise }: ReconciliationPagePr
     ? [
         {
           index: "01",
-          label: "UNMATCHED",
+          label: "Unmatched",
           value: String(unmatchedLines.length),
           meta: formatMoneyGBP(
             sumDecimalStrings(unmatchedLines.map((line) => line.amount)),
@@ -331,14 +332,14 @@ export function ReconciliationPage({ canRun, canFinalise }: ReconciliationPagePr
         },
         {
           index: "02",
-          label: "MATCHED",
+          label: "Matched",
           value: String(matchedLines.length),
-          meta: isFinalised ? "FINAL" : "IN SESSION",
+          meta: isFinalised ? "Final" : "In session",
           tone: "success" as const,
         },
         {
           index: "03",
-          label: "CHARGES POSTED",
+          label: "Charges posted",
           value: String(chargeLines.length),
           meta: formatMoneyGBP(
             sumDecimalStrings(chargeLines.map((line) => line.amount)),
@@ -347,16 +348,16 @@ export function ReconciliationPage({ canRun, canFinalise }: ReconciliationPagePr
         },
         {
           index: "04",
-          label: "EXCLUDED",
+          label: "Excluded",
           value: String(excludedLines.length),
-          meta: "WITH REASON",
+          meta: "With reason",
           tone: "primary" as const,
         },
       ]
     : [
         {
           index: "01",
-          label: "UNMATCHED (BANK)",
+          label: "Unmatched (bank)",
           value: bankAccountId
             ? String(unmatchedQuery.data?.pagination.total ?? 0)
             : "0",
@@ -366,28 +367,28 @@ export function ReconciliationPage({ canRun, canFinalise }: ReconciliationPagePr
                   (unmatchedQuery.data?.data ?? []).map((line) => line.amount),
                 ),
               )
-            : "SELECT A BANK",
+            : "Select a bank",
           tone: "warn" as const,
         },
         {
           index: "02",
-          label: "MATCHED",
+          label: "Matched",
           value: "0",
-          meta: selectedBank ? selectedBank.name.toUpperCase() : "NO SESSION",
+          meta: selectedBank ? selectedBank.name : "No session",
           tone: "success" as const,
         },
         {
           index: "03",
-          label: "CHARGES POSTED",
+          label: "Charges posted",
           value: "0",
-          meta: "NO SESSION",
+          meta: "No session",
           tone: "info" as const,
         },
         {
           index: "04",
-          label: "EXCLUDED",
+          label: "Excluded",
           value: "0",
-          meta: "NO SESSION",
+          meta: "No session",
           tone: "primary" as const,
         },
       ];
@@ -395,25 +396,25 @@ export function ReconciliationPage({ canRun, canFinalise }: ReconciliationPagePr
   const sessionColumns: DataTableColumn<ReconciliationOut>[] = [
     {
       key: "asAt",
-      header: "AS AT",
+      header: "As at",
       render: (row) => formatDate(row.as_at_date),
     },
     {
       key: "status",
-      header: "STATUS",
+      header: "Status",
       render: (row) => (
         <StatusPill tone={sessionTone(row.status)}>{row.status}</StatusPill>
       ),
     },
     {
       key: "closing",
-      header: "CLOSING (CURRENT)",
+      header: "Closing (current)",
       numeric: true,
       render: (row) => formatMoneyGBP(row.closing_current),
     },
     {
       key: "difference",
-      header: "DIFFERENCE",
+      header: "Difference",
       numeric: true,
       render: (row) =>
         row.difference_current !== null && row.difference_current !== undefined
@@ -422,7 +423,7 @@ export function ReconciliationPage({ canRun, canFinalise }: ReconciliationPagePr
     },
     {
       key: "actions",
-      header: "ACTION",
+      header: "Action",
       render: (row) => (
         <span className="row-actions">
           <button
@@ -431,7 +432,7 @@ export function ReconciliationPage({ canRun, canFinalise }: ReconciliationPagePr
             data-testid={`recon-session-open-${row.id}`}
             onClick={() => selectSession(row.id)}
           >
-            {row.id === sessionId ? "[ OPEN ]" : "[ OPEN ]"}
+            Open
           </button>
         </span>
       ),
@@ -441,12 +442,12 @@ export function ReconciliationPage({ canRun, canFinalise }: ReconciliationPagePr
   const lineColumns: DataTableColumn<BankTransactionLineOut>[] = [
     {
       key: "date",
-      header: "DATE",
+      header: "Date",
       render: (row) => formatDate(row.transaction_date),
     },
     {
       key: "description",
-      header: "REFERENCE / DESCRIPTION",
+      header: "Reference / description",
       render: (row) => (
         <span>
           {row.reference ?? row.description ?? "—"}
@@ -459,34 +460,34 @@ export function ReconciliationPage({ canRun, canFinalise }: ReconciliationPagePr
     },
     {
       key: "amount",
-      header: "AMOUNT",
+      header: "Amount",
       numeric: true,
       render: (row) => formatMoneyGBP(row.amount),
     },
     {
       key: "balance",
-      header: "STATEMENT BALANCE",
+      header: "Statement balance",
       numeric: true,
       render: (row) =>
         row.statement_balance ? formatMoneyGBP(row.statement_balance) : "—",
     },
     {
       key: "state",
-      header: "STATE",
+      header: "State",
       render: (row) => (
         <span className="row-flags">
           <StatusPill tone={stateTone(row.state)} done={row.state === "MATCHED"}>
             {row.state}
           </StatusPill>
           {row.matched_finalised ? (
-            <StatusPill tone="muted">FINALISED</StatusPill>
+            <StatusPill tone="muted">Finalised</StatusPill>
           ) : null}
         </span>
       ),
     },
     {
       key: "journal",
-      header: "JOURNAL",
+      header: "Journal",
       render: (row) =>
         row.journal_entry_id && row.journal_number ? (
           <Link
@@ -502,7 +503,7 @@ export function ReconciliationPage({ canRun, canFinalise }: ReconciliationPagePr
     },
     {
       key: "actions",
-      header: "ACTION",
+      header: "Action",
       render: (row) => (
         <span className="row-actions">
           <button
@@ -511,7 +512,7 @@ export function ReconciliationPage({ canRun, canFinalise }: ReconciliationPagePr
             data-testid={`recon-line-select-${row.id}`}
             onClick={() => selectLine(row)}
           >
-            {row.id === selectedLineId ? "[ SELECTED ]" : "[ SELECT ]"}
+            {row.id === selectedLineId ? "Selected" : "Select"}
           </button>
         </span>
       ),
@@ -521,7 +522,7 @@ export function ReconciliationPage({ canRun, canFinalise }: ReconciliationPagePr
   const candidateColumns: DataTableColumn<CandidateOut>[] = [
     {
       key: "journal",
-      header: "JOURNAL",
+      header: "Journal",
       render: (row) => (
         <Link
           className="row-link"
@@ -534,18 +535,18 @@ export function ReconciliationPage({ canRun, canFinalise }: ReconciliationPagePr
     },
     {
       key: "date",
-      header: "ACCOUNTING DATE",
+      header: "Accounting date",
       render: (row) => formatDate(row.accounting_date),
     },
     {
       key: "amount",
-      header: "SIGNED AMOUNT",
+      header: "Signed amount",
       numeric: true,
       render: (row) => formatMoneyGBP(row.signed_amount),
     },
     {
       key: "diff",
-      header: "DIFF",
+      header: "Diff",
       render: (row) => (
         <span>
           {row.amount_diff !== null && row.amount_diff !== undefined
@@ -559,12 +560,12 @@ export function ReconciliationPage({ canRun, canFinalise }: ReconciliationPagePr
     },
     {
       key: "description",
-      header: "DESCRIPTION",
+      header: "Description",
       render: (row) => row.description ?? row.source_type ?? "—",
     },
     {
       key: "actions",
-      header: "ACTION",
+      header: "Action",
       render: (row) => (
         <span className="row-actions">
           {canMutate ? (
@@ -575,7 +576,7 @@ export function ReconciliationPage({ canRun, canFinalise }: ReconciliationPagePr
               disabled={matchMutation.isPending}
               onClick={() => matchMutation.mutate(row)}
             >
-              [ MATCH ]
+              Match
             </button>
           ) : (
             "—"
@@ -594,14 +595,14 @@ export function ReconciliationPage({ canRun, canFinalise }: ReconciliationPagePr
     <>
       <PageHeader
         documentRail
-        title="BANK RECONCILIATION"
-        subtitle="MATCH BANK LINES TO POSTED JOURNALS · FINALISE LOCKS THE SESSION"
-        breadcrumbs={[{ label: "BANKING" }, { label: "BANK RECONCILIATION" }]}
+        title="Bank reconciliation"
+        subtitle="Match bank lines to posted journals · Finalise locks the session"
+        breadcrumbs={[{ label: "Banking" }, { label: "Bank reconciliation" }]}
         actions={
           <>
             <span className="doc-status-line">
               <StatusPill tone={session ? sessionTone(session.status) : "muted"}>
-                {session ? session.status : "NO SESSION"}
+                {session ? session.status : "No session"}
               </StatusPill>
             </span>
             {canRun ? (
@@ -610,7 +611,7 @@ export function ReconciliationPage({ canRun, canFinalise }: ReconciliationPagePr
                 data-testid="recon-import-open"
                 onClick={() => setImportOpen(true)}
               >
-                [ IMPORT STATEMENT ]
+                Import statement
               </Button>
             ) : null}
           </>
@@ -619,12 +620,12 @@ export function ReconciliationPage({ canRun, canFinalise }: ReconciliationPagePr
 
       {actionError && !chargeOpen && !excludeOpen ? (
         <div className="error-state" role="alert">
-          [!] {actionError}
+          {actionError}
         </div>
       ) : null}
 
       <Panel aria-labelledby="recon-session-title">
-        <PanelHead title="RECONCILIATION SESSION" id="recon-session-title" meta="BANK" />
+        <PanelHead title="Reconciliation session" id="recon-session-title" meta="Bank" />
         <form
           className="filter-bar"
           aria-label="Reconciliation session controls"
@@ -637,7 +638,7 @@ export function ReconciliationPage({ canRun, canFinalise }: ReconciliationPagePr
           }}
         >
           <div className="filter-field">
-            <label htmlFor="recon-bank">BANK ACCOUNT</label>
+            <label htmlFor="recon-bank">Bank account</label>
             <Select
               id="recon-bank"
               aria-label="Bank account"
@@ -646,7 +647,7 @@ export function ReconciliationPage({ canRun, canFinalise }: ReconciliationPagePr
               onChange={(event) => selectBank(event.target.value)}
             >
               <option value="">
-                {bankAccountsQuery.isPending ? "LOADING BANKS" : "SELECT BANK ACCOUNT"}
+                {bankAccountsQuery.isPending ? "Loading banks" : "Select bank account"}
               </option>
               {bankAccounts.map((account) => (
                 <option key={account.id} value={account.id}>
@@ -656,7 +657,7 @@ export function ReconciliationPage({ canRun, canFinalise }: ReconciliationPagePr
             </Select>
           </div>
           <div className="filter-field">
-            <label htmlFor="recon-as-at">AS AT DATE</label>
+            <label htmlFor="recon-as-at">As at date</label>
             <Input
               id="recon-as-at"
               aria-label="As at date"
@@ -673,8 +674,8 @@ export function ReconciliationPage({ canRun, canFinalise }: ReconciliationPagePr
               data-testid="recon-create-session"
             >
               {createSession.isPending
-                ? "[ OPENING ... ]"
-                : "[ NEW RECONCILIATION ]"}
+                ? "Opening…"
+                : "New reconciliation"}
             </Button>
             {canRun ? (
               <Button
@@ -683,26 +684,26 @@ export function ReconciliationPage({ canRun, canFinalise }: ReconciliationPagePr
                 data-testid="recon-import-open-2"
                 onClick={() => setImportOpen(true)}
               >
-                [ IMPORT ]
+                Import
               </Button>
             ) : null}
           </div>
         </form>
         {!bankAccountId ? (
           <div className="empty-state">
-            <strong>NO BANK SELECTED</strong>
-            SELECT A BANK ACCOUNT TO SEE ITS RECONCILIATION SESSIONS AND UNMATCHED
-            LINES.
+            <strong>No bank selected</strong>
+            Select a bank account to see its reconciliation sessions and unmatched
+            lines.
           </div>
         ) : sessionsQuery.isPending ? (
           <div className="empty-state">
-            <strong>LOADING SESSIONS</strong>
-            READING RECONCILIATION SESSIONS FOR THIS BANK ACCOUNT.
+            <strong>Loading sessions</strong>
+            Reading reconciliation sessions for this bank account.
           </div>
         ) : sessions.length === 0 ? (
           <div className="empty-state">
-            <strong>NO SESSIONS FOR THIS BANK</strong>
-            OPEN A NEW RECONCILIATION AS AT A DATE TO BEGIN MATCHING.
+            <strong>No sessions for this bank</strong>
+            Open a new reconciliation as at a date to begin matching.
           </div>
         ) : (
           <DataTable
@@ -711,8 +712,8 @@ export function ReconciliationPage({ canRun, canFinalise }: ReconciliationPagePr
             getRowKey={(row) => row.id}
             rowClassName={(row) => (row.id === sessionId ? "is-selected" : undefined)}
             caption="Reconciliation sessions for the selected bank account with as-at date, status, current closing and difference."
-            emptyTitle="NO SESSIONS"
-            emptyMessage="NO RECONCILIATION SESSIONS FOR THIS BANK ACCOUNT."
+            emptyTitle="No sessions"
+            emptyMessage="No reconciliation sessions for this bank account."
           />
         )}
       </Panel>
@@ -723,12 +724,12 @@ export function ReconciliationPage({ canRun, canFinalise }: ReconciliationPagePr
         <div className="stack">
           <Panel aria-labelledby="recon-lines-title">
             <PanelHead
-              title="BANK LINES"
+              title="Bank lines"
               id="recon-lines-title"
               meta={
                 session
-                  ? `${lines.length} LINES TO ${formatDate(session.as_at_date)}`
-                  : "NO SESSION OPEN"
+                  ? `${lines.length} lines to ${formatDate(session.as_at_date)}`
+                  : "No session open"
               }
             />
             <form
@@ -740,7 +741,7 @@ export function ReconciliationPage({ canRun, canFinalise }: ReconciliationPagePr
               }}
             >
               <div className="filter-field">
-                <label htmlFor="recon-line-state">STATE</label>
+                <label htmlFor="recon-line-state">State</label>
                 <Select
                   id="recon-line-state"
                   aria-label="Line state"
@@ -749,46 +750,45 @@ export function ReconciliationPage({ canRun, canFinalise }: ReconciliationPagePr
                     setStateInput(event.target.value as LineStateFilter)
                   }
                 >
-                  <option value="">ALL STATES</option>
-                  <option value="UNMATCHED">UNMATCHED</option>
-                  <option value="MATCHED">MATCHED</option>
-                  <option value="CHARGE">CHARGE</option>
-                  <option value="EXCLUDED">EXCLUDED</option>
+                  <option value="">All states</option>
+                  <option value="UNMATCHED">Unmatched</option>
+                  <option value="MATCHED">Matched</option>
+                  <option value="CHARGE">Charge</option>
+                  <option value="EXCLUDED">Excluded</option>
                 </Select>
               </div>
               <div className="filter-actions">
-                <Button type="submit">[ APPLY ]</Button>
+                <Button type="submit">Apply</Button>
                 <Button
                   onClick={() => {
                     setStateInput("");
                     setAppliedState("");
                   }}
                 >
-                  [ RESET ]
+                  Reset
                 </Button>
               </div>
             </form>
             {!session ? (
               <div className="empty-state">
-                <strong>NO SESSION OPEN</strong>
-                OPEN OR CREATE A SESSION TO WORK ITS BANK LINES.
+                <strong>No session open</strong>
+                Open or create a session to work its bank lines.
               </div>
             ) : detailQuery.isPending ? (
               <div className="empty-state">
-                <strong>LOADING BANK LINES</strong>
-                READING THE SESSION.
+                <strong>Loading bank lines</strong>
+                Reading the session.
               </div>
             ) : detailQuery.isError ? (
               <PanelBody>
                 <div className="error-state" role="alert">
-                  [!]{" "}
                   {apiErrorMessage(
                     detailQuery.error,
-                    "THE RECONCILIATION SESSION COULD NOT BE LOADED.",
+                    "The reconciliation session could not be loaded.",
                   )}
                 </div>
                 <div className="form-actions">
-                  <Button onClick={() => void detailQuery.refetch()}>[ RETRY ]</Button>
+                  <Button onClick={() => void detailQuery.refetch()}>Retry</Button>
                 </div>
               </PanelBody>
             ) : (
@@ -801,11 +801,11 @@ export function ReconciliationPage({ canRun, canFinalise }: ReconciliationPagePr
                   row.id === selectedLineId ? "is-selected" : undefined
                 }
                 caption="Bank transactions up to the session as-at date with signed amounts, derived reconciliation state and matched journal."
-                emptyTitle={filterActive ? "NO MATCHING LINES" : "NO BANK LINES"}
+                emptyTitle={filterActive ? "No matching lines" : "No bank lines"}
                 emptyMessage={
                   filterActive
-                    ? "NO LINES IN THIS STATE FOR THE CURRENT FILTERS."
-                    : "NO BANK TRANSACTIONS UP TO THE AS-AT DATE."
+                    ? "No lines in this state for the current filters."
+                    : "No bank transactions up to the as-at date."
                 }
               />
             )}
@@ -814,32 +814,32 @@ export function ReconciliationPage({ canRun, canFinalise }: ReconciliationPagePr
           {session ? (
             <Panel aria-labelledby="recon-selected-title">
               <PanelHead
-                title="SELECTED LINE"
+                title="Selected line"
                 id="recon-selected-title"
-                meta={selectedLine ? formatDate(selectedLine.transaction_date) : "NONE"}
+                meta={selectedLine ? formatDate(selectedLine.transaction_date) : "None"}
               />
               {!selectedLine ? (
                 <div className="empty-state">
-                  <strong>NO LINE SELECTED</strong>
-                  SELECT A BANK LINE TO SEE SUGGESTIONS AND ACTIONS.
+                  <strong>No line selected</strong>
+                  Select a bank line to see suggestions and actions.
                 </div>
               ) : (
                 <PanelBody>
                   <dl data-testid="recon-selected-line">
                     <div className="kv">
-                      <dt>REFERENCE</dt>
+                      <dt>Reference</dt>
                       <dd>{selectedLine.reference ?? "—"}</dd>
                     </div>
                     <div className="kv">
-                      <dt>DESCRIPTION</dt>
+                      <dt>Description</dt>
                       <dd>{selectedLine.description ?? "—"}</dd>
                     </div>
                     <div className="kv">
-                      <dt>AMOUNT</dt>
+                      <dt>Amount</dt>
                       <dd>{formatMoneyGBP(selectedLine.amount)}</dd>
                     </div>
                     <div className="kv">
-                      <dt>STATE</dt>
+                      <dt>State</dt>
                       <dd>
                         <StatusPill
                           tone={stateTone(selectedLine.state)}
@@ -850,14 +850,14 @@ export function ReconciliationPage({ canRun, canFinalise }: ReconciliationPagePr
                         {selectedLine.matched_finalised ? (
                           <>
                             {" "}
-                            <StatusPill tone="muted">FINALISED</StatusPill>
+                            <StatusPill tone="muted">Finalised</StatusPill>
                           </>
                         ) : null}
                       </dd>
                     </div>
                     {selectedLine.journal_number ? (
                       <div className="kv">
-                        <dt>JOURNAL</dt>
+                        <dt>Journal</dt>
                         <dd>
                           {selectedLine.journal_entry_id ? (
                             <Link
@@ -871,14 +871,14 @@ export function ReconciliationPage({ canRun, canFinalise }: ReconciliationPagePr
                             selectedLine.journal_number
                           )}
                           {selectedLine.match_type
-                            ? ` · ${selectedLine.match_type}`
+                            ? ` · ${sentenceCase(selectedLine.match_type)}`
                             : ""}
                         </dd>
                       </div>
                     ) : null}
                     {selectedLine.state === "EXCLUDED" && selectedLine.reason ? (
                       <div className="kv">
-                        <dt>REASON</dt>
+                        <dt>Reason</dt>
                         <dd>{selectedLine.reason}</dd>
                       </div>
                     ) : null}
@@ -886,8 +886,8 @@ export function ReconciliationPage({ canRun, canFinalise }: ReconciliationPagePr
 
                   {isFinalised ? (
                     <p className="field-hint" data-testid="recon-finalised-note">
-                      SESSION FINALISED — MATCHES ARE LOCKED. NO ACTIONS ARE
-                      AVAILABLE.
+                      Session finalised — matches are locked. No actions are
+                      available.
                     </p>
                   ) : null}
 
@@ -903,7 +903,7 @@ export function ReconciliationPage({ canRun, canFinalise }: ReconciliationPagePr
                             setChargeOpen(true);
                           }}
                         >
-                          [ POST CHARGE ]
+                          Post charge
                         </Button>
                         <Button
                           type="button"
@@ -914,7 +914,7 @@ export function ReconciliationPage({ canRun, canFinalise }: ReconciliationPagePr
                             setCandidatePage(1);
                           }}
                         >
-                          {browseAll ? "[ HIDE ALL UNMATCHED ]" : "[ BROWSE ALL UNMATCHED ]"}
+                          {browseAll ? "Hide all unmatched" : "Browse all unmatched"}
                         </Button>
                         <Button
                           type="button"
@@ -925,61 +925,59 @@ export function ReconciliationPage({ canRun, canFinalise }: ReconciliationPagePr
                             setExcludeOpen(true);
                           }}
                         >
-                          [ EXCLUDE ]
+                          Exclude
                         </Button>
                       </div>
 
-                      <h3 className="panel-meta">EXACT SUGGESTIONS</h3>
+                      <h3 className="panel-meta">Exact suggestions</h3>
                       {suggestionsQuery.isPending ? (
-                        <p className="field-hint">LOADING SUGGESTIONS ...</p>
+                        <p className="field-hint">Loading suggestions…</p>
                       ) : suggestionsQuery.isError ? (
                         <p className="field-error">
-                          [!]{" "}
                           {apiErrorMessage(
                             suggestionsQuery.error,
-                            "SUGGESTIONS COULD NOT BE LOADED.",
+                            "Suggestions could not be loaded.",
                           )}
                         </p>
                       ) : (suggestionsQuery.data?.exact.length ?? 0) === 0 ? (
-                        <p className="field-hint">NO EXACT SUGGESTIONS</p>
+                        <p className="field-hint">No exact suggestions</p>
                       ) : (
                         <DataTable
                           columns={candidateColumns}
                           rows={suggestionsQuery.data?.exact ?? []}
                           getRowKey={(row) => row.journal_line_id}
                           caption="Exact match suggestions: same signed amount and date."
-                          emptyTitle="NO EXACT SUGGESTIONS"
-                          emptyMessage="NO EXACT SUGGESTIONS FOR THIS LINE."
+                          emptyTitle="No exact suggestions"
+                          emptyMessage="No exact suggestions for this line."
                         />
                       )}
 
                       <h3 className="panel-meta">
-                        FUZZY SUGGESTIONS (±0.01 / ±3 DAYS)
+                        Fuzzy suggestions (±0.01 / ±3 days)
                       </h3>
                       {(suggestionsQuery.data?.fuzzy.length ?? 0) === 0 ? (
-                        <p className="field-hint">NO FUZZY SUGGESTIONS</p>
+                        <p className="field-hint">No fuzzy suggestions</p>
                       ) : (
                         <DataTable
                           columns={candidateColumns}
                           rows={suggestionsQuery.data?.fuzzy ?? []}
                           getRowKey={(row) => row.journal_line_id}
                           caption="Fuzzy match suggestions within 0.01 and 3 days, with amount and date differences."
-                          emptyTitle="NO FUZZY SUGGESTIONS"
-                          emptyMessage="NO FUZZY SUGGESTIONS FOR THIS LINE."
+                          emptyTitle="No fuzzy suggestions"
+                          emptyMessage="No fuzzy suggestions for this line."
                         />
                       )}
 
                       {browseAll ? (
                         <>
-                          <h3 className="panel-meta">ALL UNMATCHED JOURNALS</h3>
+                          <h3 className="panel-meta">All unmatched journals</h3>
                           {candidatesQuery.isPending ? (
-                            <p className="field-hint">LOADING CANDIDATES ...</p>
+                            <p className="field-hint">Loading candidates…</p>
                           ) : candidatesQuery.isError ? (
                             <p className="field-error">
-                              [!]{" "}
                               {apiErrorMessage(
                                 candidatesQuery.error,
-                                "THE CANDIDATE POOL COULD NOT BE LOADED.",
+                                "The candidate pool could not be loaded.",
                               )}
                             </p>
                           ) : (
@@ -989,8 +987,8 @@ export function ReconciliationPage({ canRun, canFinalise }: ReconciliationPagePr
                                 rows={candidatesQuery.data?.data ?? []}
                                 getRowKey={(row) => row.journal_line_id}
                                 caption="Manual matching pool of unmatched journal lines for this bank line."
-                                emptyTitle="NO CANDIDATES"
-                                emptyMessage="NO UNMATCHED JOURNALS ARE AVAILABLE TO MATCH."
+                                emptyTitle="No candidates"
+                                emptyMessage="No unmatched journals are available to match."
                               />
                               {candidatesQuery.data ? (
                                 <Pagination
@@ -998,7 +996,7 @@ export function ReconciliationPage({ canRun, canFinalise }: ReconciliationPagePr
                                   pageSize={candidatesQuery.data.pagination.page_size}
                                   total={candidatesQuery.data.pagination.total}
                                   onPageChange={setCandidatePage}
-                                  unit="CANDIDATES"
+                                  unit="Candidates"
                                 />
                               ) : null}
                             </>
@@ -1022,7 +1020,7 @@ export function ReconciliationPage({ canRun, canFinalise }: ReconciliationPagePr
                           setConfirmAction("unmatch");
                         }}
                       >
-                        [ UNMATCH ]
+                        Unmatch
                       </Button>
                     </div>
                   ) : null}
@@ -1037,18 +1035,18 @@ export function ReconciliationPage({ canRun, canFinalise }: ReconciliationPagePr
                           setConfirmAction("unexclude");
                         }}
                       >
-                        [ UNEXCLUDE ]
+                        Unexclude
                       </Button>
                     </div>
                   ) : null}
 
                   {selectedLine.state === "CHARGE" ? (
                     <p className="field-hint">
-                      CHARGE POSTED FOR THIS LINE
+                      Charge posted for this line
                       {selectedLine.journal_number
                         ? ` · ${selectedLine.journal_number}`
                         : ""}
-                      . CORRECT IT BY REVERSING THAT JOURNAL.
+                      . Correct it by reversing that journal.
                     </p>
                   ) : null}
                 </PanelBody>
@@ -1059,20 +1057,20 @@ export function ReconciliationPage({ canRun, canFinalise }: ReconciliationPagePr
 
         <aside className="rail" aria-label="Reconciliation summary rail">
           <Panel aria-labelledby="recon-summary-title">
-            <PanelHead title="SUMMARY" id="recon-summary-title" meta="SESSION" />
+            <PanelHead title="Summary" id="recon-summary-title" meta="Session" />
             <PanelBody>
               {session ? (
                 <dl data-testid="recon-summary">
                   <div className="kv">
-                    <dt>BANK ACCOUNT</dt>
+                    <dt>Bank account</dt>
                     <dd>{selectedBank?.name ?? "—"}</dd>
                   </div>
                   <div className="kv">
-                    <dt>AS AT</dt>
+                    <dt>As at</dt>
                     <dd>{formatDate(session.as_at_date)}</dd>
                   </div>
                   <div className="kv">
-                    <dt>STATUS</dt>
+                    <dt>Status</dt>
                     <dd>
                       <StatusPill tone={sessionTone(session.status)}>
                         {session.status}
@@ -1080,17 +1078,17 @@ export function ReconciliationPage({ canRun, canFinalise }: ReconciliationPagePr
                     </dd>
                   </div>
                   <div className="kv">
-                    <dt>OPENING</dt>
+                    <dt>Opening</dt>
                     <dd>{formatMoneyGBP(session.opening_balance)}</dd>
                   </div>
                   <div className="kv">
-                    <dt>CLOSING (CURRENT)</dt>
+                    <dt>Closing (current)</dt>
                     <dd data-testid="recon-closing-current">
                       {formatMoneyGBP(session.closing_current)}
                     </dd>
                   </div>
                   <div className="kv">
-                    <dt>STATEMENT CLOSING</dt>
+                    <dt>Statement closing</dt>
                     <dd>
                       {session.statement_closing_balance
                         ? formatMoneyGBP(session.statement_closing_balance)
@@ -1098,7 +1096,7 @@ export function ReconciliationPage({ canRun, canFinalise }: ReconciliationPagePr
                     </dd>
                   </div>
                   <div className="kv">
-                    <dt>DIFFERENCE (CURRENT)</dt>
+                    <dt>Difference (current)</dt>
                     <dd data-testid="recon-difference-current">
                       {session.difference_current !== null &&
                       session.difference_current !== undefined
@@ -1107,21 +1105,21 @@ export function ReconciliationPage({ canRun, canFinalise }: ReconciliationPagePr
                     </dd>
                   </div>
                   <div className="kv">
-                    <dt>MATCHED</dt>
+                    <dt>Matched</dt>
                     <dd>
-                      {matchedLines.length} · CHARGES {chargeLines.length} ·
-                      EXCLUDED {excludedLines.length}
+                      {matchedLines.length} · Charges {chargeLines.length} ·
+                      Excluded {excludedLines.length}
                     </dd>
                   </div>
                   <div className="kv">
-                    <dt>VERSION</dt>
+                    <dt>Version</dt>
                     <dd>{session.version}</dd>
                   </div>
                 </dl>
               ) : (
                 <p className="field-hint">
-                  NO SESSION OPEN. OPEN A SESSION TO SEE ITS OPENING, CLOSING AND
-                  DIFFERENCE.
+                  No session open. Open a session to see its opening, closing and
+                  difference.
                 </p>
               )}
             </PanelBody>
@@ -1137,7 +1135,7 @@ export function ReconciliationPage({ canRun, canFinalise }: ReconciliationPagePr
                     setFinaliseOpen(true);
                   }}
                 >
-                  [ FINALISE ]
+                  Finalise
                 </Button>
               </PanelFoot>
             ) : null}
@@ -1178,9 +1176,9 @@ export function ReconciliationPage({ canRun, canFinalise }: ReconciliationPagePr
 
       <ConfirmDialog
         open={finaliseOpen}
-        title="FINALISE RECONCILIATION"
-        description="FINALISING LOCKS ALL MATCHES PERMANENTLY. NO FURTHER MATCHING, CHARGES OR EXCLUSIONS CAN BE MADE IN THIS SESSION."
-        confirmLabel="[ FINALISE ]"
+        title="Finalise reconciliation"
+        description="Finalising locks all matches permanently. No further matching, charges or exclusions can be made in this session."
+        confirmLabel="Finalise"
         busy={finaliseMutation.isPending}
         error={actionError}
         onConfirm={() => finaliseMutation.mutate()}
@@ -1194,17 +1192,17 @@ export function ReconciliationPage({ canRun, canFinalise }: ReconciliationPagePr
 
       <ConfirmDialog
         open={confirmAction !== null}
-        title={confirmAction === "unmatch" ? "UNMATCH BANK LINE" : "UNEXCLUDE BANK LINE"}
+        title={confirmAction === "unmatch" ? "Unmatch bank line" : "Unexclude bank line"}
         description={
           selectedLine
-            ? `${selectedLine.reference ?? selectedLine.description ?? "BANK LINE"} · ${formatMoneyGBP(selectedLine.amount)}. ${
+            ? `${selectedLine.reference ?? selectedLine.description ?? "Bank line"} · ${formatMoneyGBP(selectedLine.amount)}. ${
                 confirmAction === "unmatch"
-                  ? "THE MATCH WILL BE REMOVED AND THE LINE RETURNS TO UNMATCHED."
-                  : "THE EXCLUSION WILL BE CLEARED AND THE LINE RETURNS TO UNMATCHED."
+                  ? "The match will be removed and the line returns to unmatched."
+                  : "The exclusion will be cleared and the line returns to unmatched."
               }`
             : undefined
         }
-        confirmLabel={confirmAction === "unmatch" ? "[ UNMATCH ]" : "[ UNEXCLUDE ]"}
+        confirmLabel={confirmAction === "unmatch" ? "Unmatch" : "Unexclude"}
         busy={unmatchMutation.isPending || unexcludeMutation.isPending}
         error={actionError}
         onConfirm={() => {
