@@ -1621,7 +1621,7 @@ test("template list redirects to denied without design permission", async ({
   await page.goto("/system/document-designer");
   await expect(page).toHaveURL(/\/denied\?scope=documents%3Adesign%3Aedit/);
   await expect(
-    page.getByRole("heading", { name: "ACCESS DENIED" }),
+    page.getByRole("heading", { name: "Access denied" }),
   ).toBeVisible();
 });
 

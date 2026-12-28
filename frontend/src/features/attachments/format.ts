@@ -1,4 +1,5 @@
 import type { RecordType } from "./api";
+import { sentenceCase } from "@/lib/wording";
 
 /** Same stamp shape the master-data form pages use for created/updated. */
 export function formatStamp(value: string | undefined): string {
@@ -23,7 +24,7 @@ export function formatByteSize(byteSize: number): string {
 }
 
 export function recordTypeLabel(recordType: RecordType | string): string {
-  return recordType.replaceAll("_", " ").toUpperCase();
+  return sentenceCase(recordType.toUpperCase());
 }
 
 export function recordLabel(recordType: RecordType | string, recordId: string): string {

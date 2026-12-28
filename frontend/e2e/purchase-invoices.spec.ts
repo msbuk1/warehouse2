@@ -1402,5 +1402,5 @@ test("route guard sends a session without the invoice view scope to /denied", as
   await setup(page, ["dashboard:view", "purchasing:order:view"]);
   await page.goto("/purchasing/purchase-invoices");
   await expect(page).toHaveURL(/\/denied\?scope=purchasing%3Ainvoice%3Aview/);
-  await expect(page.getByRole("heading", { name: "ACCESS DENIED" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Access denied" })).toBeVisible();
 });

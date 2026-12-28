@@ -21,10 +21,10 @@ function MfaPage() {
   const { challenge } = Route.useRouteContext();
   return (
     <AuthFrame
-      eyebrow="MFA CHALLENGE"
-      title="VERIFY"
-      subtitle="ADMIN AND FINANCE REQUIRE TOTP"
-      note="ADMINISTRATOR AND FINANCE ACCOUNTS MUST VERIFY A TOTP CODE BEFORE THE SESSION BECOMES ACTIVE."
+      eyebrow="MFA challenge"
+      title="Verify"
+      subtitle="Admin and finance require TOTP"
+      note="Administrator and finance accounts must verify a TOTP code before the session becomes active."
     >
       <MfaForm
         challengeId={challenge.challengeId}

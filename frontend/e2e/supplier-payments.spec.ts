@@ -1753,12 +1753,12 @@ test("route guard sends a session without the payment view scope to /denied", as
   await setup(page, ["dashboard:view", "partners:supplier:view"]);
   await page.goto("/purchasing/supplier-payments");
   await expect(page).toHaveURL(/\/denied\?scope=purchasing%3Apayment%3Aview/);
-  await expect(page.getByRole("heading", { name: "ACCESS DENIED" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Access denied" })).toBeVisible();
 });
 
 test("route guard sends a session without the return view scope to /denied", async ({ page }) => {
   await setup(page, ["dashboard:view", "partners:supplier:view"]);
   await page.goto("/purchasing/purchase-returns");
   await expect(page).toHaveURL(/\/denied\?scope=purchasing%3Areturn%3Aview/);
-  await expect(page.getByRole("heading", { name: "ACCESS DENIED" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Access denied" })).toBeVisible();
 });
