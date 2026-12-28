@@ -14,7 +14,10 @@ should default from the customer, grouped as one named thing. Matt's
 decision: **Fulfilment Method** — "needs to be it's own object in
 settings" — assigned to the customer, inherited by the order, and holding
 allocation mode, ship-complete, straight-to-invoice for non-stock lines,
-invoice timing, despatch method and default warehouse.
+invoice timing, despatch method and default warehouse. Matt's further
+decision (2026-12-28): **"It becomes a required field on the order
+header"** — every sales order carries a Fulfilment Method; there is no
+blank or implicit route.
 
 **Depends on:** 15 (sales orders), 16 (allocation, picking, packing and
 shipping), 04 (product, UoM and warehouse master), 38 (modern interface,
@@ -136,13 +139,20 @@ existing behaviour is unchanged until someone opts in.
 - A customer optionally carries a Fulfilment Method. Customers who behave
   the same share one method; editing the method changes future orders for
   all of them, which is the point.
-- A new sales order inherits the customer's method, or the company default
-  when the customer has none. The order stores the method reference **and a
-  snapshot of its settings** at entry, so editing a method never silently
-  re-routes orders already in flight. The snapshot is what allocation,
-  despatch and invoicing read.
-- Order entry shows the inherited method by name, with its settings
-  summarised in one line. Changing it is one picker, not six fields; the
+- **Fulfilment Method is a required field on the sales order header.**
+  A new sales order inherits the customer's method, or the company default
+  when the customer has none, so the field arrives populated; it can be
+  changed to another active method but never cleared. The order cannot be
+  saved — through the screen, the API, an import or a converted quotation —
+  without one, and validation says so plainly. The order stores the method
+  reference **and a snapshot of its settings** at entry, so editing a
+  method never silently re-routes orders already in flight. The snapshot
+  is what allocation, despatch and invoicing read. Existing orders are
+  backfilled with the company default (Standard out of the box) when the
+  field lands, so no order is left without a route.
+- Order entry shows the inherited method by name on the header, with its
+  settings summarised in one line. Changing it is one required picker, not
+  six fields; the
   individual settings are not editable on the order in v1 — to vary one,
   pick (or create) a method that says so. This is the discipline that
   keeps order entry clean.
@@ -160,8 +170,10 @@ existing behaviour is unchanged until someone opts in.
 
 Settings CRUD for Fulfilment Method (permission-gated, audited), seeded
 Standard/Service/Manual methods, company default-method setting, method
-picker on the customer form, inheritance and snapshot on sales order
-create, method name and one-line summary on the order screen, change with
+picker on the customer form, required method field on the sales order
+header with inheritance, snapshot and save validation on sales order
+create, backfill of existing orders to the company default, method name
+and one-line summary on the order screen, change with
 audit while Entered/Acknowledged. Behaviour still reads the snapshot only
 where slices below say so; this slice is the object and the plumbing, with
 Standard reproducing today's behaviour so nothing changes for existing
@@ -255,6 +267,11 @@ setting is where it would surface, so nothing in slices 1–5 blocks it.
 - **FFM-12** Non-stock behaviour keys off the explicit stocked flag on
   product type, not the `SERVICE` / `CHARGE` codes; existing data
   migrates to the same behaviour.
+- **FFM-13** Fulfilment Method is required on the sales order header: an
+  order cannot be created or saved without one by any route (screen, API,
+  import, quotation conversion), the field cannot be cleared once set, and
+  existing orders are backfilled to the company default when the field
+  lands.
 
 ## Sequencing
 
