@@ -1,8 +1,8 @@
 # Feature 41 — Supplier Items, Delivery Terms and Goods-in Instructions
 
 **Status:** APPROVED 2026-12-27 on pull request 32, with the amendments below
-included. In progress: slice 1's server side is built (the fields, price
-permission, clearing and API). Its screens follow.
+included. Slice 1, the supplier item record,
+is built (server and screens). Slices 2 to 6 follow.
 
 **Release:** v1, confirmed by the maintainer 2026-12-27 (issue 33).
 

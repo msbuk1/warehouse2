@@ -89,6 +89,7 @@ export interface ItemSupplierRecord {
   supplier_id: string;
   supplier_code?: string | null;
   supplier_name?: string | null;
+  supplier_part_number?: string | null;
   lead_time_days: number | null;
   /** Decimal strings end to end — never floats (backend Decimal fields). */
   unit_cost: string | null;
@@ -102,6 +103,7 @@ export interface ItemSupplierRecord {
 
 export interface ItemSupplierCreateInput {
   supplier_id: string;
+  supplier_part_number?: string | null;
   lead_time_days?: number | null;
   unit_cost?: string | null;
   moq?: string | null;
@@ -110,6 +112,7 @@ export interface ItemSupplierCreateInput {
 }
 
 export interface ItemSupplierUpdateInput {
+  supplier_part_number?: string | null;
   lead_time_days?: number | null;
   unit_cost?: string | null;
   moq?: string | null;
