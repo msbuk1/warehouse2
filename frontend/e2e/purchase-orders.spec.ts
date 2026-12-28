@@ -1,5 +1,7 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 
+import { mockIncoterms } from "./incoterms";
+
 import type { AuthUser } from "../src/features/auth/auth-adapter";
 import { overlappingCells } from "./column-overlap";
 
@@ -141,6 +143,9 @@ const SUPPLIERS = [
     is_active: true,
     payment_term_id: TERM_30_ID,
     vat_registration_number: "GB100200300",
+    incoterm_code: "DAP",
+    incoterm_version: "2020",
+    incoterm_location: "Crewe",
     tax_status: null,
     vat_code_id: VAT_ID,
     currency: "GBP",
@@ -262,6 +267,7 @@ const WAREHOUSES = [
     code: "MAIN",
     name: "Main Warehouse",
     address: null,
+    goods_in_instructions: "Deliveries 08:00 to 15:00, book a slot",
     is_active: true,
     version: 1,
     created_by: "MSBUK1",
@@ -422,6 +428,7 @@ async function mockShared(page: Page) {
     const body = route.request().postDataJSON() as {
       supplier_id: string;
       product_ids: string[];
+      order_date?: string;
     };
     const price = foundPrice(body.supplier_id);
     return json(
@@ -432,6 +439,9 @@ async function mockShared(page: Page) {
         price_source: price?.price_source ?? null,
         source_order_number: price?.source_order_number ?? null,
         source_order_date: price?.source_order_number ? "2026-11-01" : null,
+        ...supplierDetails(body.supplier_id),
+        ...supplierMinimums(body.supplier_id),
+        expected_date: leadTimeDate(body.order_date),
       })),
     );
   });
@@ -574,6 +584,7 @@ interface LineInput {
   quantity: string;
   unit_cost?: string | null;
   price_source?: string | null;
+  supplier_id?: unknown;
   discount_percent?: string;
   expected_date?: string | null;
   dimensions?: Record<string, string> | null;
@@ -596,9 +607,37 @@ function foundPrice(supplierId: unknown) {
   return null;
 }
 
+/** What the supplier item gives a line besides its price (SIT-05). */
+function supplierDetails(supplierId: unknown) {
+  const known = supplierId === SUPPLIER_NORTH_ID;
+  return {
+    supplier_part_number: known ? "NW-6204" : null,
+    incoterm_code: known ? "FCA" : null,
+    incoterm_version: known ? "2020" : null,
+    incoterm_location: known ? "Shanghai" : null,
+  };
+}
+
+function supplierMinimums(supplierId: unknown) {
+  const known = supplierId === SUPPLIER_NORTH_ID;
+  return { moq: known ? "50.0000" : null, order_multiple: known ? "20.0000" : null };
+}
+
+/** Every supplier here takes ten days. */
+function leadTimeDate(orderDate: unknown): string {
+  const due = new Date(`${String(orderDate ?? todayISO())}T00:00:00Z`);
+  due.setUTCDate(due.getUTCDate() + 10);
+  return due.toISOString().slice(0, 10);
+}
+
 /** Settles a sent line's price as the server does: typed, kept or found. */
 function pricedLine(input: LineInput, supplierId: unknown, saved: MockRecord[] = []): LineInput {
   const old = saved.find((line) => line.id === input.id);
+  input = {
+    ...input,
+    supplier_id: supplierId,
+    expected_date: input.expected_date ?? leadTimeDate(null),
+  };
   if (input.unit_cost) {
     const same = old && Number(old.unit_cost) === Number(input.unit_cost);
     return { ...input, price_source: same ? (old.price_source as string | null) : "TYPED" };
@@ -629,6 +668,7 @@ function computeLine(input: LineInput, lineNumber: number): MockRecord {
     value_code: "OPS",
   }));
   return {
+    ...supplierDetails(input.supplier_id),
     id:
       input.id ??
       `00000000-0000-0000-0000-0000000020${String(mockLineCounter).padStart(2, "0")}`,
@@ -838,11 +878,20 @@ function strictValidationError(body: Record<string, unknown>): string | null {
     if (!priced) {
       return `Line ${index + 1}: no price was found. Enter a unit cost.`;
     }
-    if (!line.expected_date) {
-      return `Line ${index}: an expected date is required.`;
-    }
   }
   return null;
+}
+
+/** The order's own terms and goods-in text: those sent, or the masters' (SIT-05). */
+function takeDetails(order: MockRecord, body: Record<string, unknown>) {
+  const from = "incoterm_code" in body ? body : supplierById(String(order.supplier_id));
+  Object.assign(order, {
+    incoterm_code: from?.incoterm_code ?? null,
+    incoterm_version: from?.incoterm_version ?? null,
+    incoterm_location: from?.incoterm_location ?? null,
+    goods_in_instructions:
+      warehouseById(String(order.warehouse_id))?.goods_in_instructions ?? null,
+  });
 }
 
 function applyBodyToOrder(order: MockRecord, body: Record<string, unknown>) {
@@ -875,6 +924,7 @@ function applyBodyToOrder(order: MockRecord, body: Record<string, unknown>) {
           : null;
   }
   if ("reference" in body) order.reference = (body.reference as string | null) ?? null;
+  takeDetails(order, body);
 
   let lines: MockRecord[] = [];
   if (Array.isArray(body.lines)) {
@@ -1091,6 +1141,7 @@ async function mockPurchaseOrders(page: Page, state: PoMockState) {
         lines,
         charges,
       };
+      takeDetails(order, body);
       state.orders = [order, ...state.orders];
       return json(route, order, 201, '"1"');
     }
@@ -1259,6 +1310,7 @@ async function setup(page: Page, permissions: string[] = FULL_PERMISSIONS) {
   const state = newPoState();
   await mockSession(page, permissions);
   await mockShared(page);
+  await mockIncoterms(page);
   await mockPurchaseOrders(page, state);
   return state;
 }
@@ -2129,4 +2181,85 @@ test("a slow price for an earlier supplier does not replace the later one", asyn
   await (await late).finished();
   await expect(cost).toHaveValue("5.1000");
   await expect(page.getByTestId("po-line-0-price-source")).toContainText("Last purchase");
+});
+
+// ---------------------------------------------------------------------------
+// What an order takes from its supplier and warehouse (feature 41, SIT-05)
+// ---------------------------------------------------------------------------
+
+test("a new order shows the part number, terms, lead time and goods-in text it will take", async ({
+  page,
+}) => {
+  const state = await setup(page);
+  await page.goto("/purchasing/purchase-orders/new");
+  await pickSupplier(page, "Northwind Components");
+  await page.locator("#po-warehouse").selectOption(WAREHOUSE_MAIN_ID);
+  await pickProduct(page, 1, "FG-001-01");
+
+  await expect(page.locator("#po-incoterm")).toHaveValue("DAP-2020");
+  await expect(page.locator("#po-incoterm-location")).toHaveValue("Crewe");
+  await expect(page.locator("#po-goods-in")).toHaveValue(
+    "Deliveries 08:00 to 15:00, book a slot",
+  );
+  await expect(page.getByTestId("po-line-0-part-number")).toHaveText("Supplier part NW-6204");
+  await expect(page.getByTestId("po-line-0-incoterm")).toHaveText(
+    "Delivery FCA Shanghai (Incoterms 2020)",
+  );
+  await expect(page.locator("#po-line-0-expected")).toHaveValue("");
+  await expect(page.getByTestId("po-line-0-lead-time-date")).toContainText("from the lead time");
+
+  // A quantity outside what was agreed warns, and still saves.
+  const quantity = page.locator("#po-line-0-quantity");
+  const warning = page.getByTestId("po-line-0-quantity-warning");
+  await quantity.fill("70");
+  await expect(warning).toHaveText("Not a multiple of 20");
+  await quantity.fill("80");
+  await expect(warning).toHaveCount(0);
+  await quantity.fill("30.5");
+  await expect(warning).toHaveText("Below the minimum of 50 and not a multiple of 20");
+
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "PO-20261210-011" })).toBeVisible();
+  // Nothing was changed by hand, so the server decides the terms and the date.
+  expect(state.createBodies[0]).not.toHaveProperty("incoterm_code");
+  const lines = state.createBodies[0]?.lines as Array<Record<string, unknown>>;
+  expect(lines[0]).toMatchObject({ expected_date: null });
+  await expect(page.locator("#po-line-0-expected")).toHaveValue(leadTimeDate(null));
+  await expect(page.getByTestId("po-line-0-part-number")).toHaveText("Supplier part NW-6204");
+});
+
+test("a supplier without a part number says so, and changed terms are sent", async ({ page }) => {
+  const state = await setup(page);
+  await page.goto("/purchasing/purchase-orders/new");
+  await pickSupplier(page, "Hydra");
+  await page.locator("#po-warehouse").selectOption(WAREHOUSE_MAIN_ID);
+  await pickProduct(page, 1, "FG-001-01");
+  await page.locator("#po-line-0-quantity").fill("1");
+  await expect(page.getByTestId("po-line-0-part-number")).toHaveText("No supplier part number");
+  await expect(page.getByTestId("po-line-0-incoterm")).toHaveCount(0);
+  await expect(page.locator("#po-incoterm")).toHaveValue("");
+
+  await page.locator("#po-incoterm").selectOption("EXW-2020");
+  await page.locator("#po-incoterm-location").fill(" Leeds ");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "PO-20261210-011" })).toBeVisible();
+  expect(state.createBodies[0]).toMatchObject({
+    incoterm_code: "EXW",
+    incoterm_version: "2020",
+    incoterm_location: "Leeds",
+  });
+});
+
+test("a saved line keeps its part number until the supplier changes", async ({ page }) => {
+  const state = await setup(page);
+  const order = state.orders.find((row) => row.id === ORDER_A_ID);
+  Object.assign((order?.lines as MockRecord[])[0] ?? {}, { supplier_part_number: "OLD-1" });
+  await page.goto(`/purchasing/purchase-orders/${ORDER_A_ID}`);
+
+  const partNumber = page.getByTestId("po-line-0-part-number");
+  await expect(partNumber).toHaveText("Supplier part OLD-1");
+  await pickSupplier(page, "Hydra");
+  await expect(partNumber).toHaveText("No supplier part number");
+  await pickSupplier(page, "Northwind Components");
+  await expect(partNumber).toHaveText("Supplier part OLD-1");
 });

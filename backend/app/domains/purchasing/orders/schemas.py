@@ -68,6 +68,10 @@ class PurchaseOrderCreateRequest(_StrictModel):
     order_date: date | None = None
     payment_term_id: uuid.UUID | None = None
     reference: str | None = Field(default=None, max_length=100)
+    # The three term fields are one choice: sending any replaces all three.
+    incoterm_code: str | None = Field(default=None, max_length=3)
+    incoterm_version: str | None = Field(default=None, max_length=4)
+    incoterm_location: str | None = Field(default=None, max_length=100)
     lines: list[PurchaseOrderLineRequest] = Field(default_factory=list)
     charges: list[PurchaseOrderChargeRequest] = Field(default_factory=list)
     # Feature 32 slice 2 (FX-04): the document currency and, optionally, an
@@ -97,6 +101,10 @@ class PurchaseOrderUpdateRequest(_StrictModel):
     order_date: date | None = None
     payment_term_id: uuid.UUID | None = None
     reference: str | None = Field(default=None, max_length=100)
+    # The three term fields are one choice: sending any replaces all three.
+    incoterm_code: str | None = Field(default=None, max_length=3)
+    incoterm_version: str | None = Field(default=None, max_length=4)
+    incoterm_location: str | None = Field(default=None, max_length=100)
     lines: list[PurchaseOrderLineRequest] | None = None
     charges: list[PurchaseOrderChargeRequest] | None = None
     # Omitted = unchanged (32B D-B5: these lock once the order is confirmed).
@@ -146,6 +154,11 @@ class PurchaseOrderLineOut(BaseModel):
     quantity: Decimal
     unit_cost: Decimal
     price_source: PriceSource | None
+    supplier_part_number: str | None
+    # Set only when the line's delivery terms differ from the order's.
+    incoterm_code: str | None
+    incoterm_version: str | None
+    incoterm_location: str | None
     discount_percent: Decimal
     expected_date: date | None
     vat_code_id: uuid.UUID | None
@@ -224,6 +237,10 @@ class PurchaseOrderOut(BaseModel):
     payment_term_id: uuid.UUID | None
     payment_term_code: str | None = None
     reference: str | None
+    incoterm_code: str | None
+    incoterm_version: str | None
+    incoterm_location: str | None
+    goods_in_instructions: str | None
     line_net_total: Decimal
     line_vat_total: Decimal
     charge_net_total: Decimal
@@ -346,9 +363,13 @@ __all__ = [
 
 
 class PurchasePricePreviewRequest(_StrictModel):
-    """Ask what a supplier's products would cost on an order."""
+    """Ask what lines for a supplier's products would take when the order is saved."""
 
     supplier_id: uuid.UUID
+    warehouse_id: uuid.UUID | None = None
+    order_date: date | None = Field(
+        default=None, description="Lead times count from this date, or from today"
+    )
     product_ids: list[uuid.UUID] = Field(min_length=1, max_length=100)
     currency_code: str = Field(default="GBP", pattern="^[A-Z]{3}$")
     purchase_order_id: uuid.UUID | None = Field(
@@ -357,10 +378,17 @@ class PurchasePricePreviewRequest(_StrictModel):
 
 
 class PurchasePricePreviewOut(BaseModel):
-    """One product's price, or nulls when it has none."""
+    """One product as this supplier sells it, with nulls for what is not agreed."""
 
     product_id: uuid.UUID
     unit_cost: Decimal | None
     price_source: PriceSource | None
     source_order_number: str | None
     source_order_date: date | None
+    supplier_part_number: str | None
+    incoterm_code: str | None
+    incoterm_version: str | None
+    incoterm_location: str | None
+    moq: Decimal | None
+    order_multiple: Decimal | None
+    expected_date: date | None

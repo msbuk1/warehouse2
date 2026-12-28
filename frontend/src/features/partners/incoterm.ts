@@ -21,3 +21,10 @@ export function cleanIncoterm(value: IncotermValues): IncotermValues {
     ? { ...value, incoterm_location: value.incoterm_location?.trim() || null }
     : NO_INCOTERM;
 }
+
+/** As it is written on a document, such as "DAP Crewe (Incoterms 2020)". */
+export function incotermLabel(value: IncotermValues): string {
+  if (!value.incoterm_code) return "";
+  const place = value.incoterm_location?.trim();
+  return `${value.incoterm_code}${place ? ` ${place}` : ""} (Incoterms ${value.incoterm_version ?? ""})`;
+}

@@ -3,7 +3,8 @@
 **Status:** APPROVED 2026-12-27 on pull request 32, with the amendments below
 included. Built, server and screens: slice 1
 (supplier item record), slice 2 (delivery terms), slice 3 (goods-in
-instructions) and slice 4 (prices, ADR-0053). Slices 5 and 6 follow.
+instructions), slice 4 (prices, ADR-0053) and slice 5 (copying to purchase
+orders). Slice 6 follows.
 
 **Release:** v1, confirmed by the maintainer 2026-12-27 (issue 33).
 
@@ -214,7 +215,8 @@ product, and keeps what it took:
 - the expected date, when the buyer leaves it blank: order date plus lead time.
   The lead time comes from the supplier item, then the warehouse's own setting for
   that product, as planned purchase orders do now, then the supplier's general
-  lead time, which nothing uses today
+  lead time. Linking a product to a warehouse sets that warehouse's lead time from
+  the product's own, so the supplier's general one is reached only when it is blank
 
 The order itself keeps its own delivery term and place, and the warehouse's goods-in
 instructions.

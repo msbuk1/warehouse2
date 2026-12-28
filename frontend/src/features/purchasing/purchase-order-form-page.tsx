@@ -12,6 +12,7 @@ import { LookupField } from "@/components/ui/lookup-field";
 import { Panel, PanelBody, PanelHead } from "@/components/ui/panel";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import { StatusDot } from "@/components/ui/status-dot";
 import { StatusPill } from "@/components/ui/status-pill";
 import { useToast } from "@/components/ui/toast";
@@ -27,6 +28,7 @@ import {
   subtractDecimalStrings,
 } from "@/features/inventory/format";
 import {
+  formatDate,
   addDecimalStrings,
   compareDecimalStrings,
   formatMoneyGBP,
@@ -50,6 +52,14 @@ import {
   generatePurchaseOrderPdf,
 } from "@/features/documents/api";
 import { activeTemplatesQueryOptions } from "@/features/documents/queries";
+import type { IncotermValues } from "@/features/partners/api";
+import {
+  cleanIncoterm,
+  incotermLabel,
+  incotermOf,
+  NO_INCOTERM,
+} from "@/features/partners/incoterm";
+import { IncotermFields } from "@/features/partners/incoterm-fields";
 import type { ProductRecord } from "@/lib/api/catalog";
 import type { ApiResult } from "@/lib/api/client";
 import { sentenceCase } from "@/lib/wording";
@@ -88,6 +98,7 @@ import {
   isValidDiscountPercent,
   isValidUnitCost,
   lineNetAmount,
+  quantityWarning,
   vatAmount,
 } from "./schemas";
 import { grnStatusLabel } from "./receiving-constants";
@@ -102,6 +113,7 @@ import {
   enterPurchaseOrderAndInvalidate,
   planPurchaseOrderAndInvalidate,
   purchaseOrderQueryOptions,
+  supplierLinesQueryOptions,
   updatePurchaseOrderAndInvalidate,
 } from "./queries";
 
@@ -125,6 +137,12 @@ export interface PurchaseOrderFormPageProps {
 }
 
 interface DraftLine extends PricedLine {
+  /** What a saved line took from the supplier item, and for which product. */
+  taken: {
+    productId: string;
+    supplierPartNumber: string | null;
+    incoterm: IncotermValues;
+  } | null;
   productSku: string;
   productDescription: string;
   productTypeCode: string;
@@ -159,6 +177,7 @@ function blankLine(expectedDate: string): DraftLine {
     uomCode: "",
     quantity: "",
     ...typedPrice(""),
+    taken: null,
     discountPercent: "0",
     expectedDate,
     vatCodeId: null,
@@ -225,6 +244,11 @@ function draftLineFromServer(line: PurchaseOrderLineOut): DraftLine {
     priceSource: line.price_source,
     priceOrderNumber: null,
     findPrice: false,
+    taken: {
+      productId: line.product_id,
+      supplierPartNumber: line.supplier_part_number,
+      incoterm: incotermOf(line),
+    },
     discountPercent: line.discount_percent,
     expectedDate: line.expected_date ?? "",
     vatCodeId: line.vat_code_id,
@@ -328,15 +352,12 @@ export function PurchaseOrderFormPage({
   const [supplierId, setSupplierId] = useState("");
   const [warehouseId, setWarehouseId] = useState("");
   const [orderDate, setOrderDate] = useState(() => todayISODate());
-  const [headerExpectedDate, setHeaderExpectedDate] = useState(() =>
-    addDaysToISODate(todayISODate(), 7),
-  );
+  const [headerExpectedDate, setHeaderExpectedDate] = useState("");
   const [paymentTermId, setPaymentTermId] = useState("");
+  const [incoterm, setIncoterm] = useState<IncotermValues>(NO_INCOTERM);
   const [reference, setReference] = useState("");
   const [intendedStatus, setIntendedStatus] = useState<10 | 20>(20);
-  const [lines, setLines] = useState<DraftLine[]>(() => [
-    blankLine(addDaysToISODate(todayISODate(), 7)),
-  ]);
+  const [lines, setLines] = useState<DraftLine[]>(() => [blankLine("")]);
   const [charges, setCharges] = useState<DocumentChargeSnapshot[]>([]);
   const [isDirty, setIsDirty] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -359,6 +380,8 @@ export function PurchaseOrderFormPage({
 
   const initializedRef = useRef<string | null>(null);
   const termsTouchedRef = useRef(false);
+  // Until the buyer changes them, the server decides the delivery terms.
+  const incotermTouchedRef = useRef(false);
   const documentTemplateTouchedRef = useRef(false);
 
   const applyResult = useCallback(
@@ -378,6 +401,8 @@ export function PurchaseOrderFormPage({
       setWarehouseId(draft.warehouseId);
       setOrderDate(draft.orderDate);
       setPaymentTermId(draft.paymentTermId);
+      setIncoterm(incotermOf(data));
+      incotermTouchedRef.current = false;
       setReference(draft.reference);
       setHeaderExpectedDate(draft.headerExpectedDate);
       setLines(
@@ -566,6 +591,28 @@ export function PurchaseOrderFormPage({
     );
   }, [detail?.supplier_id, documentTemplates]);
 
+  const supplierLinesQuery = useQuery({
+    ...supplierLinesQueryOptions({
+      supplier_id: supplierId,
+      product_ids: [
+        ...new Set(lines.map((line) => line.productId).filter(Boolean)),
+      ].sort(),
+      warehouse_id: warehouseId || null,
+      order_date: orderDate || null,
+    }),
+    ...(editable ? {} : { enabled: false }),
+  });
+  const supplierLineByProduct = useMemo(
+    () => new Map((supplierLinesQuery.data ?? []).map((row) => [row.product_id, row])),
+    [supplierLinesQuery.data],
+  );
+  /** The date the server fills in when the buyer leaves it blank. */
+  const leadTimeDate = useCallback(
+    (line: DraftLine) =>
+      line.expectedDate ? "" : (supplierLineByProduct.get(line.productId)?.expected_date ?? ""),
+    [supplierLineByProduct],
+  );
+
   const assessment = useMemo(
     () =>
       assessPurchaseOrder({
@@ -576,10 +623,10 @@ export function PurchaseOrderFormPage({
           quantity: line.quantity,
           unitCost: line.unitCost,
           discountPercent: line.discountPercent,
-          expectedDate: line.expectedDate,
+          expectedDate: line.expectedDate || leadTimeDate(line),
         })),
       }),
-    [supplierId, warehouseId, lines],
+    [supplierId, warehouseId, lines, leadTimeDate],
   );
 
   const pickedLines = useMemo(
@@ -766,6 +813,7 @@ export function PurchaseOrderFormPage({
     warehouse_id: warehouseId || null,
     order_date: orderDate || null,
     payment_term_id: paymentTermId || null,
+    ...(incotermTouchedRef.current ? cleanIncoterm(incoterm) : {}),
     reference: reference.trim() || null,
     lines: buildLinePayloads(mode),
     charges: buildChargePayloads(),
@@ -990,6 +1038,11 @@ export function PurchaseOrderFormPage({
     }
   };
 
+  const goodsInInstructions =
+    detail && detail.warehouse_id === (warehouseId || null)
+      ? detail.goods_in_instructions
+      : warehouses.find((row) => row.id === warehouseId)?.goods_in_instructions;
+
   // Line editing --------------------------------------------------------------
   const updateLine = (index: number, patch: Partial<DraftLine>) => {
     setLines((current) =>
@@ -1080,6 +1133,9 @@ export function PurchaseOrderFormPage({
     if (supplier && !termsTouchedRef.current) {
       setPaymentTermId(supplier.payment_term_id ?? "");
     }
+    if (!incotermTouchedRef.current) {
+      setIncoterm(incotermOf(supplier ?? {}));
+    }
     // A closed or part-received line is frozen with its price.
     void findPrices(
       lines.filter(
@@ -1129,6 +1185,7 @@ export function PurchaseOrderFormPage({
         ...line,
         key: copyKey,
         id: null,
+        taken: null,
         quantityReceived: "0",
         quantityClosed: "0",
         quantityInvoiced: "0",
@@ -1488,6 +1545,7 @@ export function PurchaseOrderFormPage({
                   editable
                     ? () => {
                         setSupplierId("");
+                        if (!incotermTouchedRef.current) setIncoterm(NO_INCOTERM);
                         setIsDirty(true);
                       }
                     : undefined
@@ -1535,7 +1593,7 @@ export function PurchaseOrderFormPage({
               <Field
                 label="Expected"
                 htmlFor="po-expected"
-                hint="Applied to new lines only"
+                hint="Applied to new lines only. Leave it blank to use each line's lead time."
               >
                 <Input
                   id="po-expected"
@@ -1560,7 +1618,7 @@ export function PurchaseOrderFormPage({
               <Field label="Currency" htmlFor="po-currency">
                 <Input id="po-currency" readOnly disabled value={detail?.currency_code ?? "GBP"} />
               </Field>
-              <Field label="Terms" htmlFor="po-terms">
+              <Field label="Payment terms" htmlFor="po-terms">
                 <Select
                   id="po-terms"
                   aria-label="Payment terms"
@@ -1598,6 +1656,17 @@ export function PurchaseOrderFormPage({
                   }}
                 />
               </Field>
+              <IncotermFields
+                idPrefix="po"
+                value={incoterm}
+                onChange={(next) => {
+                  incotermTouchedRef.current = true;
+                  setIncoterm(next);
+                  setIsDirty(true);
+                }}
+                disabled={!editable}
+                hint="Starts from the supplier's own terms"
+              />
               {toggleVisible ? (
                 <Field label="Status" htmlFor="po-status-toggle">
                   <SegmentedControl
@@ -1611,6 +1680,21 @@ export function PurchaseOrderFormPage({
                       setIntendedStatus(value === "10" ? 10 : 20);
                       setIsDirty(true);
                     }}
+                  />
+                </Field>
+              ) : null}
+              {goodsInInstructions ? (
+                <Field
+                  label="Goods-in instructions"
+                  htmlFor="po-goods-in"
+                  hint="From the warehouse. The order keeps this text once it is saved."
+                >
+                  <Textarea
+                    id="po-goods-in"
+                    readOnly
+                    disabled
+                    rows={3}
+                    value={goodsInInstructions}
                   />
                 </Field>
               ) : null}
@@ -1668,6 +1752,31 @@ export function PurchaseOrderFormPage({
                     const costError = Boolean(assessment.lineCostError[index]);
                     const discError = Boolean(assessment.lineDiscountError[index]);
                     const expectedError = Boolean(assessment.lineExpectedError[index]);
+                    const supplierLine = supplierLineByProduct.get(line.productId);
+                    // An unchanged line keeps what it took when it was saved.
+                    const keepsTaken =
+                      line.taken?.productId === line.productId &&
+                      supplierId === (detail?.supplier_id ?? "");
+                    const partNumber = keepsTaken
+                      ? (line.taken?.supplierPartNumber ?? null)
+                      : supplierLine?.supplier_part_number;
+                    const lineTerms = keepsTaken
+                      ? line.taken?.incoterm
+                      : supplierLine;
+                    const termsLabel =
+                      lineTerms?.incoterm_code &&
+                      incotermLabel(lineTerms) !== incotermLabel(incoterm)
+                        ? incotermLabel(lineTerms)
+                        : null;
+                    const qtyWarning =
+                      editable && supplierLine
+                        ? quantityWarning(
+                            line.quantity,
+                            supplierLine.moq,
+                            supplierLine.order_multiple,
+                          )
+                        : null;
+                    const dateFromLeadTime = editable ? leadTimeDate(line) : "";
                     const openQtyRaw = subtractDecimalStrings(
                       subtractDecimalStrings(
                         line.quantity,
@@ -1720,9 +1829,21 @@ export function PurchaseOrderFormPage({
                               {product?.sku ?? line.productSku ?? "—"}
                             </span>
                           )}
+                          {line.productId && supplierId && partNumber !== undefined ? (
+                            <span className="cell-sub" data-testid={`po-line-${index}-part-number`}>
+                              {partNumber
+                                ? `Supplier part ${partNumber}`
+                                : "No supplier part number"}
+                            </span>
+                          ) : null}
                         </td>
                         <td className="desc">
                           {product?.description ?? line.productDescription}
+                          {termsLabel ? (
+                            <span className="cell-sub" data-testid={`po-line-${index}-incoterm`}>
+                              Delivery {termsLabel}
+                            </span>
+                          ) : null}
                         </td>
                         <td className="num col-qty">
                           {editable ? (
@@ -1742,6 +1863,14 @@ export function PurchaseOrderFormPage({
                               />
                               {qtyError ? (
                                 <p className="field-error">Qty must be &gt; 0</p>
+                              ) : null}
+                              {qtyWarning ? (
+                                <span
+                                  className="cell-sub cell-warning"
+                                  data-testid={`po-line-${index}-quantity-warning`}
+                                >
+                                  {qtyWarning}
+                                </span>
                               ) : null}
                             </>
                           ) : (
@@ -1820,18 +1949,28 @@ export function PurchaseOrderFormPage({
                         </td>
                         <td>
                           {editable ? (
-                            <Input
-                              id={`po-line-${index}-expected`}
-                              type="date"
-                              aria-label={`Expected date for line ${index + 1}`}
-                              value={line.expectedDate}
-                              aria-invalid={expectedError ? true : undefined}
-                              onChange={(event) =>
-                                updateLine(index, {
-                                  expectedDate: event.target.value,
-                                })
-                              }
-                            />
+                            <>
+                              <Input
+                                id={`po-line-${index}-expected`}
+                                type="date"
+                                aria-label={`Expected date for line ${index + 1}`}
+                                value={line.expectedDate}
+                                aria-invalid={expectedError ? true : undefined}
+                                onChange={(event) =>
+                                  updateLine(index, {
+                                    expectedDate: event.target.value,
+                                  })
+                                }
+                              />
+                              {dateFromLeadTime ? (
+                                <span
+                                  className="cell-sub"
+                                  data-testid={`po-line-${index}-lead-time-date`}
+                                >
+                                  {formatDate(dateFromLeadTime)} from the lead time
+                                </span>
+                              ) : null}
+                            </>
                           ) : (
                             line.expectedDate || "—"
                           )}
@@ -2320,10 +2459,4 @@ function warehouseNameFor(
   warehouseId: string,
 ): string | undefined {
   return warehouses.find((row) => row.id === warehouseId)?.code;
-}
-
-function addDaysToISODate(dateISO: string, days: number): string {
-  const date = new Date(`${dateISO}T00:00:00Z`);
-  date.setUTCDate(date.getUTCDate() + days);
-  return date.toISOString().slice(0, 10);
 }
