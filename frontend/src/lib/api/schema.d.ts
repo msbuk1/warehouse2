@@ -2158,6 +2158,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/incoterms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List delivery terms
+         * @description A short fixed list of published rules, so it is not paged.
+         */
+        get: operations["list_incoterms_api_v1_incoterms_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/incoterms/{code}/{version}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Offer or stop offering a delivery term */
+        patch: operations["update_incoterm_api_v1_incoterms__code___version__patch"];
+        trace?: never;
+    };
     "/api/v1/payment-terms": {
         parameters: {
             query?: never;
@@ -10990,6 +11027,46 @@ export interface components {
             /** Value */
             value?: string | null;
         };
+        /**
+         * IncotermOut
+         * @description One delivery rule from the Incoterms list (SIT-06).
+         */
+        IncotermOut: {
+            /** Code */
+            code: string;
+            /**
+             * Version
+             * @description The edition, such as 2020
+             */
+            version: string;
+            /** Name */
+            name: string;
+            /**
+             * Transport Mode
+             * @description SEA includes inland waterway
+             * @enum {string}
+             */
+            transport_mode: "ANY" | "SEA";
+            /** Seller Unloads */
+            seller_unloads: boolean;
+            /** Requires Named Place */
+            requires_named_place: boolean;
+            /** Is Active */
+            is_active: boolean;
+            /**
+             * Row Version
+             * @description Sent back as If-Match
+             */
+            row_version: number;
+        };
+        /**
+         * IncotermUpdateRequest
+         * @description Only the active flag can change: the rules are the ICC's.
+         */
+        IncotermUpdateRequest: {
+            /** Is Active */
+            is_active: boolean;
+        };
         /** InspectorColumnOut */
         InspectorColumnOut: {
             /** Key */
@@ -11129,6 +11206,12 @@ export interface components {
             moq?: number | string | null;
             /** Order Multiple */
             order_multiple?: number | string | null;
+            /** Incoterm Code */
+            incoterm_code?: string | null;
+            /** Incoterm Version */
+            incoterm_version?: string | null;
+            /** Incoterm Location */
+            incoterm_location?: string | null;
             /**
              * Is Default
              * @default false
@@ -11172,6 +11255,12 @@ export interface components {
             moq: string | null;
             /** Order Multiple */
             order_multiple: string | null;
+            /** Incoterm Code */
+            incoterm_code: string | null;
+            /** Incoterm Version */
+            incoterm_version: string | null;
+            /** Incoterm Location */
+            incoterm_location: string | null;
             /** Is Default */
             is_default: boolean;
             /** Is Active */
@@ -11208,6 +11297,12 @@ export interface components {
             moq?: number | string | null;
             /** Order Multiple */
             order_multiple?: number | string | null;
+            /** Incoterm Code */
+            incoterm_code?: string | null;
+            /** Incoterm Version */
+            incoterm_version?: string | null;
+            /** Incoterm Location */
+            incoterm_location?: string | null;
             /** Is Default */
             is_default?: boolean | null;
             /** Is Active */
@@ -20600,6 +20695,12 @@ export interface components {
             phone?: string | null;
             /** Lead Time Days */
             lead_time_days?: number | null;
+            /** Incoterm Code */
+            incoterm_code?: string | null;
+            /** Incoterm Version */
+            incoterm_version?: string | null;
+            /** Incoterm Location */
+            incoterm_location?: string | null;
             /** Address Line1 */
             address_line1?: string | null;
             /** Address Line2 */
@@ -20645,6 +20746,12 @@ export interface components {
             moq?: number | string | null;
             /** Order Multiple */
             order_multiple?: number | string | null;
+            /** Incoterm Code */
+            incoterm_code?: string | null;
+            /** Incoterm Version */
+            incoterm_version?: string | null;
+            /** Incoterm Location */
+            incoterm_location?: string | null;
             /**
              * Is Default
              * @default false
@@ -20693,6 +20800,12 @@ export interface components {
             moq: string | null;
             /** Order Multiple */
             order_multiple: string | null;
+            /** Incoterm Code */
+            incoterm_code: string | null;
+            /** Incoterm Version */
+            incoterm_version: string | null;
+            /** Incoterm Location */
+            incoterm_location: string | null;
             /** Is Default */
             is_default: boolean;
             /** Is Active */
@@ -20754,6 +20867,12 @@ export interface components {
             phone: string | null;
             /** Lead Time Days */
             lead_time_days: number | null;
+            /** Incoterm Code */
+            incoterm_code: string | null;
+            /** Incoterm Version */
+            incoterm_version: string | null;
+            /** Incoterm Location */
+            incoterm_location: string | null;
             /** Address Line1 */
             address_line1: string | null;
             /** Address Line2 */
@@ -20865,6 +20984,12 @@ export interface components {
             phone?: string | null;
             /** Lead Time Days */
             lead_time_days?: number | null;
+            /** Incoterm Code */
+            incoterm_code?: string | null;
+            /** Incoterm Version */
+            incoterm_version?: string | null;
+            /** Incoterm Location */
+            incoterm_location?: string | null;
             /** Address Line1 */
             address_line1?: string | null;
             /** Address Line2 */
@@ -21876,6 +22001,8 @@ export interface components {
             name: string;
             /** Address */
             address?: string | null;
+            /** Goods In Instructions */
+            goods_in_instructions?: string | null;
             /**
              * Is Active
              * @default true
@@ -21898,6 +22025,8 @@ export interface components {
             name: string;
             /** Address */
             address: string | null;
+            /** Goods In Instructions */
+            goods_in_instructions: string | null;
             /** Is Active */
             is_active: boolean;
             /** Version */
@@ -21928,6 +22057,8 @@ export interface components {
             name?: string | null;
             /** Address */
             address?: string | null;
+            /** Goods In Instructions */
+            goods_in_instructions?: string | null;
             /** Is Active */
             is_active?: boolean | null;
         };
@@ -27974,6 +28105,69 @@ export interface operations {
                 };
             };
             /** @description Customer group not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_incoterms_api_v1_incoterms_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncotermOut"][];
+                };
+            };
+        };
+    };
+    update_incoterm_api_v1_incoterms__code___version__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                version: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IncotermUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncotermOut"];
+                };
+            };
+            /** @description Delivery term not found. */
             404: {
                 headers: {
                     [name: string]: unknown;

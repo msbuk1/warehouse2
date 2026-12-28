@@ -9,6 +9,7 @@ import {
   listCustomerDeliveryAddresses,
   listCustomerGroups,
   listCustomers,
+  listIncoterms,
   listPaymentMethods,
   listPaymentTerms,
   listSuppliers,
@@ -36,6 +37,7 @@ export const partnersKeys = {
     ["partners", "customer-groups", params] as const,
   customerGroup: (groupId: string) =>
     ["partners", "customer-group", groupId] as const,
+  incoterms: ["partners", "incoterms"] as const,
   paymentTerms: (params: PaymentTermListParams) =>
     ["partners", "payment-terms", params] as const,
   paymentTerm: (paymentTermId: string) =>
@@ -117,6 +119,14 @@ export function customerGroupQueryOptions(groupId: string) {
     queryKey: partnersKeys.customerGroup(groupId),
     queryFn: ({ signal }) => getCustomerGroupRecord(groupId, signal),
     enabled: Boolean(groupId),
+  });
+}
+
+/** The whole delivery terms list: a short, fixed set, so it is not paged. */
+export function incotermsQueryOptions() {
+  return queryOptions({
+    queryKey: partnersKeys.incoterms,
+    queryFn: ({ signal }) => listIncoterms(signal),
   });
 }
 

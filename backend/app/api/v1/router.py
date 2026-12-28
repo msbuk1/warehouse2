@@ -67,6 +67,7 @@ from app.domains.inventory.stock.routes import router as stock_router
 from app.domains.partners.routes import (
     customer_groups_router,
     customers_router,
+    incoterms_router,
     payment_methods_router,
     payment_terms_router,
     suppliers_router,
@@ -141,6 +142,7 @@ router.include_router(planned_pos_router)
 router.include_router(suppliers_router)
 router.include_router(customers_router)
 router.include_router(customer_groups_router)
+router.include_router(incoterms_router)
 router.include_router(payment_terms_router)
 router.include_router(payment_methods_router)
 router.include_router(fulfilment_methods_router)

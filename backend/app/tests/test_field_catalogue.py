@@ -7,8 +7,10 @@ model still runs these checks. They need no database.
 
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
-from sqlalchemy import Boolean, Date, DateTime, Integer, Numeric, String
+from sqlalchemy import Boolean, ColumnElement, Date, DateTime, Integer, Numeric, String
 from sqlalchemy.dialects.postgresql import UUID
 
 import app.api.v1.router  # noqa: F401  (registers every model, so links resolve)
@@ -40,6 +42,21 @@ _COLUMN_TYPES: dict[FieldKind, type | tuple[type, ...]] = {
     FieldKind.TIMESTAMP: DateTime,
     FieldKind.STATUS: (Integer, String),
 }
+
+
+def _linked_tables(column: ColumnElement[Any]) -> set[str]:
+    """Tables this column points to alone.
+
+    A key of several columns, such as a delivery term's code and version, is
+    already readable, so it needs no link to a record.
+    """
+
+    return {
+        key.column.table.name
+        for key in column.foreign_keys
+        if key.constraint is not None and len(key.constraint.elements) == 1
+    }
+
 
 _PERMISSIONS = {definition.code for definition in PERMISSION_CATALOGUE}
 
@@ -79,8 +96,7 @@ def test_INS_05_declared_kinds_match_the_columns(record: RecordTypeSpec) -> None
 def test_INS_05_links_match_the_foreign_keys(record: RecordTypeSpec) -> None:
     for spec in record.fields:
         column = record.model.__table__.columns[spec.key]
-        targets = {key.column.table.name for key in column.foreign_keys}
-        assert targets == ({spec.link.table} if spec.link else set()), spec.key
+        assert _linked_tables(column) == ({spec.link.table} if spec.link else set()), spec.key
         if spec.link:
             names = {spec.link.name_column, spec.link.code_column} - {None}
             assert names <= set(Base.metadata.tables[spec.link.table].columns.keys()), spec.key

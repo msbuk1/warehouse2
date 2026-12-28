@@ -1,5 +1,7 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 
+import { mockIncoterms } from "./incoterms";
+
 /**
  * Feature 28 e2e: self-contained mocks with the real backend shapes from
  * `backend/app/domains/documents/{schemas,fields,routes}.py`. One catch-all
@@ -2012,6 +2014,7 @@ test("supplier form party design section sets the party default", async ({
   page,
 }) => {
   const state = await setup(page);
+  await mockIncoterms(page);
   await page.goto(`/master-data/suppliers/${SUPPLIER_NORTH_ID}`);
   await expect(
     page.getByRole("heading", { name: "Purchase order design" }),

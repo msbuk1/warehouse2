@@ -5,6 +5,7 @@ import {
   apiRequestWithMeta,
   type ApiResult,
 } from "@/lib/api/client";
+import type { components } from "@/lib/api/schema";
 
 /**
  * Hand-written client for feature 05 (supplier and customer master). The
@@ -25,7 +26,17 @@ export interface PostalAddressFields {
   country_code: string | null;
 }
 
-export interface SupplierOut extends PostalAddressFields {
+/** One rule of the delivery terms list (SIT-06): code and version identify it. */
+export type IncotermOut = components["schemas"]["IncotermOut"];
+
+/** The three values any record stores for its delivery terms. */
+export interface IncotermValues {
+  incoterm_code: string | null;
+  incoterm_version: string | null;
+  incoterm_location: string | null;
+}
+
+export interface SupplierOut extends PostalAddressFields, Partial<IncotermValues> {
   id: string;
   code: string;
   name: string;
@@ -55,7 +66,7 @@ export function maskedBankLabel(
   return holder.account_number_masked ?? "No bank details on file";
 }
 
-export interface SupplierCreateInput {
+export interface SupplierCreateInput extends Partial<IncotermValues> {
   code: string;
   name: string;
   is_active?: boolean;
@@ -77,7 +88,7 @@ export interface SupplierCreateInput {
   country_code?: string | null;
 }
 
-export interface SupplierUpdateInput {
+export interface SupplierUpdateInput extends Partial<IncotermValues> {
   name?: string;
   is_active?: boolean;
   /** Feature 13: explicit null clears; omitted leaves unchanged (backend UNSET). */
@@ -588,6 +599,24 @@ export function deactivateCustomerGroup(
 // ---------------------------------------------------------------------------
 // Payment terms
 // ---------------------------------------------------------------------------
+
+export function listIncoterms(signal?: AbortSignal): Promise<IncotermOut[]> {
+  return apiRequest<IncotermOut[]>(`${BASE}/incoterms`, { signal });
+}
+
+export function setIncotermActive(
+  rule: IncotermOut,
+  isActive: boolean,
+): Promise<ApiResult<IncotermOut>> {
+  return apiMutationWithMeta<IncotermOut>(
+    `${BASE}/incoterms/${rule.code}/${rule.version}`,
+    {
+      method: "PATCH",
+      body: { is_active: isActive },
+      headers: { "If-Match": `"${rule.row_version}"` },
+    },
+  );
+}
 
 export function listPaymentTerms(
   params: PaymentTermListParams = {},

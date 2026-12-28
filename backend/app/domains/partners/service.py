@@ -36,6 +36,12 @@ from app.domains.identity.sensitive import (
     SensitiveFieldGate,
     mask_value,
 )
+from app.domains.partners.incoterms import (
+    NO_INCOTERM,
+    IncotermChoice,
+    IncotermService,
+    incoterm_snapshot,
+)
 from app.domains.partners.models import (
     Customer,
     CustomerBankDetails,
@@ -901,6 +907,7 @@ class SupplierService:
         email: str | None = None,
         phone: str | None = None,
         lead_time_days: int | None = None,
+        incoterm: IncotermChoice = NO_INCOTERM,
         address_line1: str | None = None,
         address_line2: str | None = None,
         city: str | None = None,
@@ -946,6 +953,7 @@ class SupplierService:
             created_by=actor,
             updated_by=actor,
         )
+        IncotermService(self._session).apply(supplier, incoterm)
         self._session.add(supplier)
         _flush(self._session, "Supplier code already exists.")
         self._audit.record(
@@ -973,6 +981,7 @@ class SupplierService:
         email: str | None = None,
         phone: str | None = None,
         lead_time_days: int | None = None,
+        incoterm: IncotermChoice | _Unset = UNSET,
         address_line1: str | None = None,
         address_line2: str | None = None,
         city: str | None = None,
@@ -1006,6 +1015,8 @@ class SupplierService:
             supplier.phone = _optional_text(phone, field="phone", max_length=50)
         if lead_time_days is not None:
             supplier.lead_time_days = self._validate_lead_time(lead_time_days)
+        if not isinstance(incoterm, _Unset):
+            IncotermService(self._session).apply(supplier, incoterm)
         if address_line1 is not None:
             supplier.address_line1 = _optional_text(
                 address_line1, field="address_line1", max_length=200
@@ -1090,6 +1101,7 @@ class SupplierService:
             "email": supplier.email,
             "phone": supplier.phone,
             "lead_time_days": supplier.lead_time_days,
+            **incoterm_snapshot(supplier),
             "address_line1": supplier.address_line1,
             "address_line2": supplier.address_line2,
             "city": supplier.city,

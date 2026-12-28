@@ -65,7 +65,7 @@ stated here.
 | `reporting_goods_receipt_lines` | Goods receipt line ∪ receipt charge (`row_kind`, 0047) | Header repeated per row (document number, status 30 Posted / 99 Reversed + `status_label`, receipt date, reference, purchase order number, supplier/warehouse codes and names, stock document number, totals, `is_reversed`/`reversed_at`). LINE rows carry PO-line link, frozen product snapshot, UoM, quantity/unit cost/`line_net_amount` (also `net_amount`; no VAT snapshot on receipt lines so VAT/gross NULL), ordered/before/after quantities, `is_stock_line`, location code/name, lot/serial/expiry snapshots and stock document line; CHARGE rows carry definition, basis/applies_per/rate/basis_quantity, effective net/VAT/gross, `account_role` and resolved posting account. Reversed receipts stay visible. |
 | `reporting_shipment_lines` | Shipment line ∪ shipment charge (`row_kind`, 0047) | Header repeated per row (document number, PACKED/DISPATCHED status + `status_label`, dispatch date/at, carrier, tracking, sales order number, customer/warehouse codes and names, stock document number, COGS journal number). LINE rows carry SO line/allocation links, product code snapshot + master product name, product type, allocated/picked/shipped quantities, short-pick reason, scanned barcode, COGS unit cost and stock document line (no monetary snapshot, so net/VAT/gross NULL); CHARGE rows carry definition, basis/applies_per/rate/basis_quantity, effective net/VAT/gross, `account_role` and resolved posting account. Packed and dispatched shipments stay visible. |
 | `reporting_customers` | One row per customer (generated) | Every Open field: `customer_id`/`customer_code`/`customer_name`, customer group, payment terms, credit limit and hold, currency, VAT and tax details, town, county, postcode and country, `is_active` and dates. |
-| `reporting_suppliers` | One row per supplier (generated) | Every Open field: `supplier_id`/`supplier_code`/`supplier_name`, payment terms, lead time, currency, VAT and tax details, town, county, postcode and country, `is_active` and dates. |
+| `reporting_suppliers` | One row per supplier (generated) | Every Open field: `supplier_id`/`supplier_code`/`supplier_name`, payment terms, lead time, delivery terms, currency, VAT and tax details, town, county, postcode and country, `is_active` and dates. |
 | `reporting_products` | One row per product (generated) | Every Open field: `product_id`/`product_code`/`product_name`, category, type, units of measure, retail price and WAC, VAT code, lead time, weights and volume, tracking settings, `is_active` and dates. |
 
 ## Generated views (feature 40, INS-07)
@@ -104,7 +104,7 @@ that creates or drops views. Migration 0047 creates the four new document
 cubes, so the database upgrade alone does not grant them to the existing
 role — rerun the GRANT block (or `reporting-role.sql`) after deploying 0047.
 Migration 0046 upgraded with `CREATE OR REPLACE VIEW` (preserving grants),
-but its downgrade, 0047's and 0069's drop views — rerun the script after a
+but its downgrade, 0047's, 0069's and 0070's drop views — rerun the script after a
 downgrade too. Its DSN lives in `WAREHOUSE2_REPORTING_DATABASE_URL`; when
 unset the query writer is disabled gracefully (QRY-04).
 

@@ -47,6 +47,9 @@ _LOCATION_TYPE_SQL = ", ".join(f"'{value}'" for value in LOCATION_TYPES)
 PLANNING_METHODS = ("MANUAL", "CALCULATED")
 _PLANNING_METHOD_SQL = ", ".join(f"'{value}'" for value in PLANNING_METHODS)
 
+# Free text for suppliers, such as opening hours. Purchase orders copy it (SIT-05).
+GOODS_IN_INSTRUCTIONS_MAX_LENGTH = 500
+
 
 class Warehouse(Base, MasterDataMixin):
     """A physical warehouse."""
@@ -59,11 +62,18 @@ class Warehouse(Base, MasterDataMixin):
     code: Mapped[str] = mapped_column(String(30), nullable=False)
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     address: Mapped[str | None] = mapped_column(Text, nullable=True)
+    goods_in_instructions: Mapped[str | None] = mapped_column(
+        String(GOODS_IN_INSTRUCTIONS_MAX_LENGTH), nullable=True
+    )
 
     __table_args__ = master_data_table_args(
         UniqueConstraint("code", name="uq_warehouse_code"),
         CheckConstraint("length(btrim(code)) BETWEEN 1 AND 30", name="code_present"),
         CheckConstraint("length(btrim(name)) BETWEEN 1 AND 100", name="name_present"),
+        CheckConstraint(
+            "goods_in_instructions IS NULL OR length(btrim(goods_in_instructions)) >= 1",
+            name="goods_in_instructions_present",
+        ),
     )
 
 
