@@ -442,6 +442,7 @@ async function mockProductAmendments(
           id: "00000000-0000-0000-0000-000000000902",
           product_id: supplierMatch[1],
           supplier_id: body.supplier_id,
+          supplier_part_number: body.supplier_part_number ?? null,
           lead_time_days: body.lead_time_days ?? null,
           unit_cost: body.unit_cost ?? null,
           moq: body.moq ?? null,
@@ -528,6 +529,7 @@ const PRODUCT_EDIT_PERMISSIONS = [
   "dashboard:view",
   "catalog:product:view",
   "catalog:product:edit",
+  "catalog:supplier-price:edit",
   "catalog:uom:view",
   "warehouse:warehouse:view",
   "accounting:vat:view",
@@ -749,6 +751,7 @@ test("item supplier default toggle posts is_default with a decimal-string cost",
   await expect(page.getByTestId("item-supplier-display")).toHaveValue(
     "SUP-001 · Acme Bearings Ltd",
   );
+  await page.locator("#item-supplier-part-number").fill("AB-6204");
   await page.locator("#item-supplier-cost").fill("4.5000");
   await page.locator("#item-supplier-default").check();
   await page.getByRole("button", { name: "Add supplier" }).click();
@@ -756,6 +759,7 @@ test("item supplier default toggle posts is_default with a decimal-string cost",
   await expect.poll(() => capture.itemSupplierPostBody).not.toBeNull();
   expect(capture.itemSupplierPostBody).toMatchObject({
     supplier_id: SUPPLIER_ID,
+    supplier_part_number: "AB-6204",
     unit_cost: "4.5000",
     is_default: true,
   });

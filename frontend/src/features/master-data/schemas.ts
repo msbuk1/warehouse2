@@ -395,8 +395,12 @@ function optionalWholeNumber(label: string) {
  */
 export const itemSupplierSchema = z.object({
   supplierId: z.string().min(1, "Supplier is required."),
+  supplierPartNumber: z
+    .string()
+    .trim()
+    .max(50, "Supplier part number must be 50 characters or fewer."),
   leadTimeDays: optionalWholeNumber("Lead time"),
-  unitCost: optionalDecimal("Unit cost"),
+  unitCost: optionalDecimal("Agreed price"),
   moq: optionalDecimal("MOQ"),
   orderMultiple: optionalPositiveDecimal("Order multiple"),
   isDefault: z.boolean(),
