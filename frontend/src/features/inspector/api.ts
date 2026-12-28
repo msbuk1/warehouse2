@@ -13,7 +13,13 @@ export type RelatedRow = Schemas["RelatedRowOut"];
 
 /** The record on the page. The type is one the server declares (INS-05). */
 export interface RecordRef {
-  type: "customer" | "supplier" | "product";
+  type:
+    | "customer"
+    | "supplier"
+    | "product"
+    | "sales_order"
+    | "purchase_order"
+    | "sales_invoice";
   id: string;
 }
 

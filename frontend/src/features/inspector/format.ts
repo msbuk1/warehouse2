@@ -47,7 +47,10 @@ export function recordHeading(record: InspectorRecord): { code: string; name: st
     const field = record.fields.find((item) => keys.includes(item.key));
     return String(field?.content?.value ?? "");
   };
-  return { code: read("code", "sku"), name: read("name", "description") };
+  return {
+    code: read("code", "sku", "document_number"),
+    name: read("name", "description", "customer_name", "supplier_name"),
+  };
 }
 
 /** The text the panel shows for a value, or null when the field is empty. */

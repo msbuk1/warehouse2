@@ -25,13 +25,16 @@ from app.domains.reporting.view_builder import (
     select_sql,
     view_columns,
     view_comment,
+    view_name,
 )
 
 _BACKEND_DIR = Path(__file__).resolve().parents[2]
 _CUSTOMER = RECORD_TYPES["customer"]
 
-every_record_type = pytest.mark.parametrize(
-    "record", RECORD_TYPES.values(), ids=lambda record: record.key
+every_generated_view = pytest.mark.parametrize(
+    "record",
+    [record for record in RECORD_TYPES.values() if record.view_name],
+    ids=lambda record: record.key,
 )
 
 
@@ -52,11 +55,11 @@ def _migration(existing: dict[str, ExistingView]) -> str:
     )
 
 
-@every_record_type
+@every_generated_view
 def test_INS_07_database_view_matches_declaration(
     record: RecordTypeSpec, connection: Connection
 ) -> None:
-    stored = read_view(connection, record.view_name)
+    stored = read_view(connection, view_name(record))
 
     assert stored is not None, "generate the view: python -m app.domains.reporting.view_builder"
     assert set(stored.columns) == set(view_columns(record)), "generate a migration for this view"
@@ -69,11 +72,11 @@ def test_INS_07_database_view_matches_declaration(
     assert stored.comment == view_comment(record)
 
 
-@every_record_type
+@every_generated_view
 def test_INS_07_generated_view_holds_only_open_fields(
     record: RecordTypeSpec, connection: Connection
 ) -> None:
-    stored = read_view(connection, record.view_name)
+    stored = read_view(connection, view_name(record))
     withheld = {
         key
         for spec in record.fields
@@ -97,6 +100,11 @@ def test_INS_07_new_columns_go_after_the_existing_ones() -> None:
 def test_INS_07_a_column_is_never_dropped_automatically() -> None:
     with pytest.raises(ViewBuildError, match="would lose old_name"):
         select_sql(_CUSTOMER, ["customer_id", "old_name"])
+
+
+def test_INS_07_a_document_has_no_generated_view() -> None:
+    with pytest.raises(ViewBuildError, match="Sales order has no generated view"):
+        view_name(RECORD_TYPES["sales_order"])
 
 
 def test_INS_07_new_view_migration_creates_and_drops_it() -> None:

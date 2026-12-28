@@ -16,7 +16,18 @@ from app.domains.reporting.inspector_routes import router
 from app.domains.reporting.record_types import RECORD_TYPES
 from app.tests.identity.conftest import create_role, create_user, sign_in
 from app.tests.masterdata_helpers import create_customer, create_supplier, idempotency_headers
-from app.tests.sales.test_sales_invoices import sales_world, shipped_order
+from app.tests.purchasing.test_purchase_orders import line_payload, make_vat, standard_po
+from app.tests.purchasing.test_purchase_orders import world as purchasing_world
+from app.tests.sales.test_sales_invoices import (
+    credit_line,
+    inv_line,
+    issue_credit_note,
+    issue_invoice_ok,
+    post_receipt_ok,
+    receipt_alloc,
+    sales_world,
+    shipped_order,
+)
 
 PASSWORD = "inspector-password-123"
 CUSTOMER_VIEW = "partners:customer:view"
@@ -127,12 +138,24 @@ def test_INS_03_every_related_list_opens_and_links_to_its_records(
     admin_client: TestClient, reporting_session: Session, platform_engine: Engine
 ) -> None:
     world = sales_world(admin_client, reporting_session)
-    order, _shipment = shipped_order(admin_client, world)
+    order, shipment = shipped_order(admin_client, world)
+    invoice = issue_invoice_ok(
+        admin_client, order, [inv_line(order, shipment["lines"][0]["id"], "5")]
+    )
     supplier = create_supplier(admin_client)
+    vat = make_vat(admin_client)
+    purchase_order = standard_po(
+        admin_client,
+        {**world, "supplier": supplier},
+        lines=[line_payload(world["product"]["id"], vat_code_id=vat["id"])],
+    )
     ids = {
         "customer": world["customer"]["id"],
         "supplier": supplier["id"],
         "product": world["product"]["id"],
+        "sales_order": order["id"],
+        "purchase_order": purchase_order["id"],
+        "sales_invoice": invoice["id"],
     }
     granted = {record.view_permission for record in RECORD_TYPES.values()}
     granted |= {
@@ -184,6 +207,73 @@ def test_INS_03_related_records_come_in_pages(
     assert codes_seen == [["D3", "D2"], ["D1", "MAIN"]]
     assert pages[0]["pagination"] == {"page": 1, "page_size": 2, "total": 4, "pages": 2}
     assert admin_client.get(f"{url}?page_size=101").status_code == 422
+
+
+def test_INS_03_document_lines_come_in_their_own_order(
+    admin_client: TestClient, reporting_session: Session, platform_engine: Engine
+) -> None:
+    world = purchasing_world(admin_client)
+    lines = [line_payload(world["product"]["id"], quantity=str(count)) for count in range(1, 9)]
+    order = standard_po(admin_client, world, lines=lines)
+    _sign_in_as(admin_client, reporting_session, platform_engine, "reader", "purchasing:order:view")
+
+    page = _get(admin_client, _url("purchase_order", order["id"], "lines"))
+    numbers = [row["values"]["line_number"]["value"] for row in page["data"]]
+    assert numbers == list(range(1, 9))
+
+
+def test_INS_03_sales_invoice_leads_to_its_order_receipts_and_credit_notes(
+    admin_client: TestClient, reporting_session: Session, platform_engine: Engine
+) -> None:
+    world = sales_world(admin_client, reporting_session)
+    order, shipment = shipped_order(admin_client, world)
+    invoice = issue_invoice_ok(
+        admin_client, order, [inv_line(order, shipment["lines"][0]["id"], "5")]
+    )
+    receipt = post_receipt_ok(
+        admin_client, world["customer"]["id"], "1.0000", [receipt_alloc(invoice["id"], "1.0000")]
+    )
+    credited = issue_credit_note(admin_client, invoice["id"], [credit_line(invoice, "1")])
+    assert credited.status_code == 201, credited.text
+    note = credited.json()
+    _sign_in_as(
+        admin_client,
+        reporting_session,
+        platform_engine,
+        "reader",
+        "sales:invoice:view",
+        "finance:receipt:view",
+    )
+
+    body = _get(admin_client, _url("sales_invoice", invoice["id"]))
+    fields = _fields(body)
+    # The order's number shows, but this user may not open the order.
+    assert fields["sales_order_id"]["content"]["link"] == {
+        "table": "sales_order",
+        "code": None,
+        "name": order["document_number"],
+        "can_open": False,
+    }
+    assert fields["shipment_id"]["content"]["link"]["name"] == shipment["document_number"]
+    assert fields["created_by"]["access"] == "visible"
+    counts = {item["key"]: item["count"] for item in body["related"]}
+    assert counts == {
+        "lines": 1,
+        "charges": 0,
+        "credit_notes": 1,
+        "receipt_allocations": 1,
+        "write_offs": 0,
+    }
+
+    (applied,) = _get(admin_client, _url("sales_invoice", invoice["id"], "receipt_allocations"))[
+        "data"
+    ]
+    assert applied["values"]["payment_id"]["link"]["name"] == receipt["document_number"]
+    credits_url = _url("sales_invoice", invoice["id"], "credit_notes")
+    assert [row["id"] for row in _get(admin_client, credits_url)["data"]] == [note["id"]]
+    original = _fields(_get(admin_client, _url("sales_invoice", note["id"])))
+    credited_link = original["original_invoice_id"]["content"]["link"]
+    assert credited_link["name"] == invoice["document_number"]
 
 
 # --- INS-04: read-only ------------------------------------------------------

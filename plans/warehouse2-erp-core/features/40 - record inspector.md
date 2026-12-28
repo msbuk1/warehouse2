@@ -1,9 +1,12 @@
 # Feature 40 — Record Inspector and Field Catalogue
 
-**Status:** IN PROGRESS. Spec merged 2026-12-26 (PR 16). Slices 1 to 5 of 6 are
-built: the field catalogue, the three generated views, the saved setting, the
-inspector endpoints, the panel with a record's fields and related records, and the
-Query popup with export. Only customers, suppliers and products are covered so far.
+**Status:** IN PROGRESS. Spec merged 2026-12-26 (PR 16). Slices 1 to 5, and the
+record types of slice 6, are built: the field catalogue, the three generated
+views, the saved setting, the inspector endpoints, the panel with a record's
+fields and related records, the Query popup with export, and the first three
+documents. Customers, suppliers, products, sales orders, purchase orders and
+sales invoices are covered. The invoice link columns come next, then the
+remaining record types, a few at a time.
 
 **Release:** v1, confirmed by the maintainer 2026-12-27 (issue 33).
 
@@ -81,6 +84,9 @@ approved reporting views only, through the read-only database role.
   record's own view permission.
 - **The default company bank account** on a customer or supplier is Restricted,
   behind `accounting:bank:view`.
+- **Documents:** street address lines, and the names of users who created or
+  changed a document, are Restricted in the same way, behind the document's own
+  view permission.
 - **Values the API works out**, such as a product's default supplier, are not
   stored on the record, so they are listed with a reason and not declared.
 - **Bank details** are held in separate tables, which are not declared in v1. If
@@ -105,6 +111,9 @@ approved reporting views only, through the read-only database role.
   removing one needs a migration written by hand.
 - **First three:** `reporting_customers`, `reporting_suppliers` and
   `reporting_products`, one row per record.
+- **Documents have no generated view.** Sales orders, purchase orders and sales
+  invoices declare their fields for the inspector only. Their hand-written line
+  views already carry the document's header on every row.
 - **The 11 existing views stay hand-written.** They join several tables and hold
   calculations at line level. The inspector links to them as they are.
 

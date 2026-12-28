@@ -9920,7 +9920,7 @@ export interface components {
          * @description What a field holds, which decides how its value is formatted.
          * @enum {string}
          */
-        FieldKind: "id" | "text" | "integer" | "money" | "quantity" | "measurement" | "boolean" | "date" | "timestamp" | "status";
+        FieldKind: "id" | "text" | "integer" | "money" | "quantity" | "measurement" | "rate" | "boolean" | "date" | "timestamp" | "status";
         /**
          * FiscalYearCloseRequest
          * @description Run the user-initiated year-end close.

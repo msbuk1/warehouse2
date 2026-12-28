@@ -8,7 +8,7 @@ model still runs these checks. They need no database.
 from __future__ import annotations
 
 import pytest
-from sqlalchemy import Boolean, Date, DateTime, Integer, String
+from sqlalchemy import Boolean, Date, DateTime, Integer, Numeric, String
 from sqlalchemy.dialects.postgresql import UUID
 
 import app.api.v1.router  # noqa: F401  (registers every model, so links resolve)
@@ -34,6 +34,7 @@ _COLUMN_TYPES: dict[FieldKind, type | tuple[type, ...]] = {
     FieldKind.MONEY: Money,
     FieldKind.QUANTITY: Quantity,
     FieldKind.MEASUREMENT: Measurement,
+    FieldKind.RATE: Numeric,
     FieldKind.BOOLEAN: Boolean,
     FieldKind.DATE: Date,
     FieldKind.TIMESTAMP: DateTime,
@@ -102,7 +103,8 @@ def test_INS_03_related_records_match_the_tables(record: RecordTypeSpec) -> None
         columns = Base.metadata.tables[relation.table].columns
         parents = {key.column.table.name for key in columns[relation.parent_column].foreign_keys}
         assert parents == {record.model.__tablename__}, relation.key
-        assert {"id", "created_at", *(relation.only or ())[:1]} <= set(columns.keys())
+        needed = {"id", "created_at", *(relation.only or ())[:1]}
+        assert needed | ({relation.order_by} - {None}) <= set(columns.keys())
         for spec in relation.fields:
             column = columns[spec.key]
             assert isinstance(column.type, _COLUMN_TYPES[spec.kind]), (relation.key, spec.key)
@@ -132,8 +134,16 @@ def test_INS_05_contact_details_are_restricted(key: str) -> None:
 @every_record_type
 def test_INS_05_login_names_are_restricted(record: RecordTypeSpec) -> None:
     fields = {spec.key for spec in record.fields_with(Sensitivity.RESTRICTED)}
+    logins = {spec.key for spec in record.fields if spec.key.endswith(("_by", "_by_user_id"))}
 
-    assert {"created_by", "updated_by"} <= fields
+    assert {"created_by", "updated_by"} <= logins <= fields
+
+
+@every_record_type
+def test_INS_05_street_addresses_are_restricted(record: RecordTypeSpec) -> None:
+    shown = {spec.key for spec in record.fields_with(Sensitivity.OPEN)}
+
+    assert not {key for key in shown if "address_line" in key}
 
 
 def test_INS_05_restricted_field_must_name_a_permission() -> None:
