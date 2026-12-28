@@ -70,7 +70,7 @@ SETTINGS_PAYLOAD: dict[str, Any] = {
 
 
 def test_emailing_permission_catalogue_grants_and_sensitive_manage() -> None:
-    assert PERMISSION_CATALOGUE_VERSION == "2026-12-28.19"
+    assert PERMISSION_CATALOGUE_VERSION == "2026-12-28.20"
     codes = {item.code for item in PERMISSION_CATALOGUE}
     assert codes >= EMAILING_SCOPES
 

@@ -37,6 +37,7 @@ include = ["app*"]
 
 [tool.setuptools.package-data]
 "app.domains.documents" = ["*.json"]
+"app.domains.labels" = ["*.json", "translations/*.json"]
 
 [tool.ruff]
 line-length = 100

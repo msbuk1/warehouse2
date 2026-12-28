@@ -63,6 +63,7 @@ MAPPING: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("app/domains/emailing/", ("emailing",)),
     ("app/domains/identity/", ("identity",)),
     ("app/domains/inventory/", ("stock", "lots", "counts")),
+    ("app/domains/labels/", ("labels",)),
     ("app/domains/partners/", ("partners",)),
     ("app/domains/planning/", ("planning",)),
     ("app/domains/platform/", ("platform",)),

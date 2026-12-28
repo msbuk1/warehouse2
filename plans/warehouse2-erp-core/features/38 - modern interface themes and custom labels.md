@@ -16,7 +16,7 @@ Touches the wording and styling of nearly every built screen.
 user can set up for themselves, and let a company reword or translate every
 on-screen label without a code change.
 
-**Decision record:** ADR-0050 (Accepted).
+**Decision records:** ADR-0050 (Accepted) and ADR-0053 (Proposed, custom labels).
 
 **Maintainer decisions (2026-12-26, pull request 6):**
 
@@ -45,7 +45,7 @@ COBALT chart colours stay.
 | Stage | Delivers | State |
 |---|---|---|
 | 1. New look and personal settings | Themes, spacing, plain wording, user menu, User profile page | Slices 1 to 3 built, slice 4 started; the rest of the wording is a working example on the fork |
-| 2. Custom labels | Label store, Labels screen, user language, every screen switched to labels | Not started |
+| 2. Custom labels | Label store, Labels screen, user language, every screen switched to labels | Label store built; nothing changes on screen yet |
 | 3. Translation files | XLIFF export and checked import | Not started |
 
 **Candidate rules (provisional IDs — confirm against canonical model):**
@@ -125,12 +125,13 @@ COBALT chart colours stay.
    `/profile` route; remove the display controls from the top bar.
 5. Rewrite `DESIGN.md`, add ADR-0050 and update the browser tests.
 
-**Stage 2 (proposed)**
+**Stage 2 (in progress)**
 
-6. Choose the label library; `react-i18next` is suggested because it has
-   built-in fallback languages. Record the choice in an ADR.
-7. Add the company label table, the user language column, the permission, the
-   endpoints and one reversible Alembic revision.
+6. Slice 1: add `app/domains/labels` with the language and label tables, the
+   user language column, the `labels:manage` permission, the endpoints and
+   migration `20261228_0071`. The catalogue of labels starts empty.
+7. Add `t`, `tn` and `tx` in `frontend/src/lib/labels.ts`. No label library is
+   needed; ADR-0053 records why.
 8. Build the Labels screen and the language choice on the User profile page.
 9. Move screen text into labels one area at a time, updating each area's browser
    tests with it. Add a check that fails on text written directly in a screen.

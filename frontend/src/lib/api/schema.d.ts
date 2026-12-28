@@ -538,6 +538,99 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/labels/text/{language}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get on-screen text for a language
+         * @description Public, because the sign-in page needs it. It holds on-screen text only.
+         */
+        get: operations["get_label_texts_api_v1_labels_text__language__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/labels/languages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List languages */
+        get: operations["list_languages_api_v1_labels_languages_get"];
+        put?: never;
+        /** Add a language */
+        post: operations["create_language_api_v1_labels_languages_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/labels/languages/{language}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Rename a language or switch it on or off */
+        patch: operations["update_language_api_v1_labels_languages__language__patch"];
+        trace?: never;
+    };
+    "/api/v1/labels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List labels in one language */
+        get: operations["list_labels_api_v1_labels_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/labels/{key}/texts/{language}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set the company's text for a label */
+        put: operations["set_label_text_api_v1_labels__key__texts__language__put"];
+        post?: never;
+        /**
+         * Reset a label to its default text
+         * @description Remove the company's text for this language only (UI-05).
+         */
+        delete: operations["reset_label_text_api_v1_labels__key__texts__language__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/jobs/{job_id}": {
         parameters: {
             query?: never;
@@ -2258,6 +2351,78 @@ export interface paths {
         put?: never;
         /** Deactivate a payment method */
         post: operations["deactivate_payment_method_api_v1_payment_methods__method_id__deactivate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fulfilment-methods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List fulfilment methods */
+        get: operations["list_fulfilment_methods_api_v1_fulfilment_methods_get"];
+        put?: never;
+        /** Create a fulfilment method */
+        post: operations["create_fulfilment_method_api_v1_fulfilment_methods_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fulfilment-methods/company-default": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the company default fulfilment method */
+        get: operations["get_company_default_fulfilment_method_api_v1_fulfilment_methods_company_default_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Set the company default fulfilment method */
+        patch: operations["update_company_default_fulfilment_method_api_v1_fulfilment_methods_company_default_patch"];
+        trace?: never;
+    };
+    "/api/v1/fulfilment-methods/{method_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one fulfilment method */
+        get: operations["get_fulfilment_method_api_v1_fulfilment_methods__method_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete an unused fulfilment method */
+        delete: operations["delete_fulfilment_method_api_v1_fulfilment_methods__method_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update a fulfilment method */
+        patch: operations["update_fulfilment_method_api_v1_fulfilment_methods__method_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/fulfilment-methods/{method_id}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Deactivate a fulfilment method */
+        post: operations["deactivate_fulfilment_method_api_v1_fulfilment_methods__method_id__deactivate_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5778,7 +5943,7 @@ export interface paths {
         };
         /**
          * List one kind of related record
-         * @description Return one page of a record's related records, newest first.
+         * @description Return one page of a record's related records: lines in order, others newest first.
          */
         get: operations["list_related_records_api_v1_inspector__record_type___record_id__related__relation__get"];
         put?: never;
@@ -7215,6 +7380,8 @@ export interface components {
             density: ("comfy" | "compact") | null;
             /** Inspector Enabled */
             inspector_enabled: boolean;
+            /** Language */
+            language: string | null;
             /** Break Glass */
             break_glass: components["schemas"]["ActiveBreakGlassOut"][];
             /** Reauthenticated Until */
@@ -8166,6 +8333,17 @@ export interface components {
             /** Blocks */
             blocks?: (components["schemas"]["LogoBlock"] | components["schemas"]["TextBlock"] | components["schemas"]["FieldBlock"] | components["schemas"]["TableBlock"] | components["schemas"]["TotalsBlock"] | components["schemas"]["BarcodeBlock"] | components["schemas"]["QrBlock"] | components["schemas"]["RuleBlock"] | components["schemas"]["SpacerBlock"])[];
         };
+        /**
+         * CompanyDefaultFulfilmentMethodUpdateRequest
+         * @description Pick the company's default fulfilment method for customers with none.
+         */
+        CompanyDefaultFulfilmentMethodUpdateRequest: {
+            /**
+             * Fulfilment Method Id
+             * Format: uuid
+             */
+            fulfilment_method_id: string;
+        };
         /** CompanyProfileOut */
         CompanyProfileOut: {
             /** Id */
@@ -8434,6 +8612,8 @@ export interface components {
              * @default false
              */
             credit_warn_only: boolean;
+            /** Fulfilment Method Id */
+            fulfilment_method_id?: string | null;
             /** Email */
             email?: string | null;
             /** Phone */
@@ -8699,6 +8879,8 @@ export interface components {
              * @default false
              */
             credit_warn_only: boolean;
+            /** Fulfilment Method Id */
+            fulfilment_method_id?: string | null;
             /** Email */
             email: string | null;
             /** Phone */
@@ -8767,6 +8949,8 @@ export interface components {
             tax_status?: string | null;
             /** Customer Group Id */
             customer_group_id?: string | null;
+            /** Fulfilment Method Id */
+            fulfilment_method_id?: string | null;
             /** Credit Hold */
             credit_hold?: boolean | null;
             /** Credit Warn Only */
@@ -9484,6 +9668,8 @@ export interface components {
             density?: ("comfy" | "compact") | null;
             /** Inspector Enabled */
             inspector_enabled?: boolean | null;
+            /** Language */
+            language?: string | null;
         };
         /**
          * DisputeCloseRequest
@@ -10216,6 +10402,115 @@ export interface components {
              * @enum {string}
              */
             source: "MANUAL" | "STATISTICAL" | "PROMOTIONAL";
+        };
+        /**
+         * FulfilmentMethodCreateRequest
+         * @description Create a fulfilment method; omitted settings default to Standard's.
+         */
+        FulfilmentMethodCreateRequest: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /**
+             * Allocation Mode
+             * @default AUTOMATIC
+             * @enum {string}
+             */
+            allocation_mode: "AUTOMATIC" | "MANUAL";
+            /**
+             * Ship Complete
+             * @default false
+             */
+            ship_complete: boolean;
+            /**
+             * Non Stock Invoicing
+             * @default WITH_GOODS
+             * @enum {string}
+             */
+            non_stock_invoicing: "STRAIGHT_TO_INVOICE" | "WITH_GOODS";
+            /**
+             * Invoice Timing
+             * @default ON_DESPATCH
+             * @enum {string}
+             */
+            invoice_timing: "ON_DESPATCH" | "ON_ACKNOWLEDGEMENT";
+            /** Despatch Method Id */
+            despatch_method_id?: string | null;
+            /** Default Warehouse Id */
+            default_warehouse_id?: string | null;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+        };
+        /**
+         * FulfilmentMethodOut
+         * @description A fulfilment method as returned by the API.
+         */
+        FulfilmentMethodOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Allocation Mode */
+            allocation_mode: string;
+            /** Ship Complete */
+            ship_complete: boolean;
+            /** Non Stock Invoicing */
+            non_stock_invoicing: string;
+            /** Invoice Timing */
+            invoice_timing: string;
+            /** Despatch Method Id */
+            despatch_method_id: string | null;
+            /** Default Warehouse Id */
+            default_warehouse_id: string | null;
+            /** Version */
+            version: number;
+            /** Created By */
+            created_by: string;
+            /** Updated By */
+            updated_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * FulfilmentMethodUpdateRequest
+         * @description Change an editable fulfilment-method setting; omitted fields are unchanged.
+         */
+        FulfilmentMethodUpdateRequest: {
+            /** Name */
+            name?: string | null;
+            /** Allocation Mode */
+            allocation_mode?: ("AUTOMATIC" | "MANUAL") | null;
+            /** Ship Complete */
+            ship_complete?: boolean | null;
+            /** Non Stock Invoicing */
+            non_stock_invoicing?: ("STRAIGHT_TO_INVOICE" | "WITH_GOODS") | null;
+            /** Invoice Timing */
+            invoice_timing?: ("ON_DESPATCH" | "ON_ACKNOWLEDGEMENT") | null;
+            /** Despatch Method Id */
+            despatch_method_id?: string | null;
+            /** Default Warehouse Id */
+            default_warehouse_id?: string | null;
+            /** Is Active */
+            is_active?: boolean | null;
         };
         /**
          * GeneratePdfRequest
@@ -11190,6 +11485,83 @@ export interface components {
             /** Lines */
             lines?: components["schemas"]["JournalLineRequest"][] | null;
         };
+        /** LabelOut */
+        LabelOut: {
+            /** Key */
+            key: string;
+            /** Area */
+            area: string;
+            /** Kind */
+            kind: string;
+            /** Used In */
+            used_in: string[];
+            /** Placeholders */
+            placeholders: string[];
+            /** Max Length */
+            max_length: number;
+            /** Built In English */
+            built_in_english: string;
+            /** English */
+            english: string;
+            /** Text */
+            text: string;
+            /** Default Text */
+            default_text: string;
+            /** Is Changed */
+            is_changed: boolean;
+            /** Is Translated */
+            is_translated: boolean;
+            /** Needs Review */
+            needs_review: boolean;
+            /** Version */
+            version: number | null;
+            /** Updated At */
+            updated_at: string | null;
+            /** Updated By */
+            updated_by: string | null;
+        };
+        /** LabelTextRequest */
+        LabelTextRequest: {
+            /** Text */
+            text: string;
+        };
+        /**
+         * LabelTextsOut
+         * @description Text that differs from built-in English, ready to show.
+         */
+        LabelTextsOut: {
+            /** Language */
+            language: string;
+            /** Texts */
+            texts: {
+                [key: string]: string;
+            };
+        };
+        /** LanguageCreateRequest */
+        LanguageCreateRequest: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+        };
+        /** LanguageOut */
+        LanguageOut: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Version */
+            version: number;
+        };
+        /** LanguageUpdateRequest */
+        LanguageUpdateRequest: {
+            /** Name */
+            name?: string | null;
+            /** Is Active */
+            is_active?: boolean | null;
+        };
         /**
          * LayoutSections
          * @description All seven sections, required on save (they may be empty lists).
@@ -11926,6 +12298,12 @@ export interface components {
             data: components["schemas"]["ForecastOut"][];
             pagination: components["schemas"]["PageMeta"];
         };
+        /** Page[FulfilmentMethodOut] */
+        Page_FulfilmentMethodOut_: {
+            /** Data */
+            data: components["schemas"]["FulfilmentMethodOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
         /** Page[ImportBatchResponse] */
         Page_ImportBatchResponse_: {
             /** Data */
@@ -11948,6 +12326,12 @@ export interface components {
         Page_JournalTemplateOut_: {
             /** Data */
             data: components["schemas"]["JournalTemplateOut"][];
+            pagination: components["schemas"]["PageMeta"];
+        };
+        /** Page[LabelOut] */
+        Page_LabelOut_: {
+            /** Data */
+            data: components["schemas"]["LabelOut"][];
             pagination: components["schemas"]["PageMeta"];
         };
         /** Page[LocationOut] */
@@ -17686,6 +18070,27 @@ export interface components {
             /** Warehouse Name */
             warehouse_name: string | null;
             /**
+             * Fulfilment Method Id
+             * Format: uuid
+             */
+            fulfilment_method_id: string;
+            /** Fulfilment Method Code */
+            fulfilment_method_code: string;
+            /** Fulfilment Method Name */
+            fulfilment_method_name: string;
+            /** Fulfilment Allocation Mode */
+            fulfilment_allocation_mode: string;
+            /** Fulfilment Ship Complete */
+            fulfilment_ship_complete: boolean;
+            /** Fulfilment Non Stock Invoicing */
+            fulfilment_non_stock_invoicing: string;
+            /** Fulfilment Invoice Timing */
+            fulfilment_invoice_timing: string;
+            /** Fulfilment Despatch Method Id */
+            fulfilment_despatch_method_id?: string | null;
+            /** Fulfilment Default Warehouse Id */
+            fulfilment_default_warehouse_id?: string | null;
+            /**
              * Order Date
              * Format: date
              */
@@ -17926,6 +18331,8 @@ export interface components {
             payment_term_id?: string | null;
             /** Price List Id */
             price_list_id?: string | null;
+            /** Fulfilment Method Id */
+            fulfilment_method_id?: string | null;
             /** Reference */
             reference?: string | null;
             /** Lines */
@@ -18256,6 +18663,27 @@ export interface components {
             /** Warehouse Name */
             warehouse_name: string | null;
             /**
+             * Fulfilment Method Id
+             * Format: uuid
+             */
+            fulfilment_method_id: string;
+            /** Fulfilment Method Code */
+            fulfilment_method_code: string;
+            /** Fulfilment Method Name */
+            fulfilment_method_name: string;
+            /** Fulfilment Allocation Mode */
+            fulfilment_allocation_mode: string;
+            /** Fulfilment Ship Complete */
+            fulfilment_ship_complete: boolean;
+            /** Fulfilment Non Stock Invoicing */
+            fulfilment_non_stock_invoicing: string;
+            /** Fulfilment Invoice Timing */
+            fulfilment_invoice_timing: string;
+            /** Fulfilment Despatch Method Id */
+            fulfilment_despatch_method_id?: string | null;
+            /** Fulfilment Default Warehouse Id */
+            fulfilment_default_warehouse_id?: string | null;
+            /**
              * Order Date
              * Format: date
              */
@@ -18413,6 +18841,8 @@ export interface components {
             payment_term_id?: string | null;
             /** Price List Id */
             price_list_id?: string | null;
+            /** Fulfilment Method Id */
+            fulfilment_method_id?: string | null;
             /** Reference */
             reference?: string | null;
             /** Lines */
@@ -21148,6 +21578,8 @@ export interface components {
             theme_mode: ("light" | "dark") | null;
             /** Density */
             density: ("comfy" | "compact") | null;
+            /** Language */
+            language: string | null;
             /** Roles */
             roles: components["schemas"]["RoleSummaryOut"][];
             /** Permissions */
@@ -22783,6 +23215,271 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Page_AuditEventOut_"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_label_texts_api_v1_labels_text__language__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                language: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabelTextsOut"];
+                };
+            };
+            /** @description The browser's copy is up to date. */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_languages_api_v1_labels_languages_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LanguageOut"][];
+                };
+            };
+        };
+    };
+    create_language_api_v1_labels_languages_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LanguageCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LanguageOut"];
+                };
+            };
+            /** @description The language has already been added. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_language_api_v1_labels_languages__language__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                language: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LanguageUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LanguageOut"];
+                };
+            };
+            /** @description Language not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_labels_api_v1_labels_get: {
+        parameters: {
+            query?: {
+                language?: string;
+                search?: string | null;
+                area?: string | null;
+                state?: "all" | "changed" | "untranslated" | "review";
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_LabelOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_label_text_api_v1_labels__key__texts__language__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                language: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabelTextRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabelOut"];
+                };
+            };
+            /** @description Label or language not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Someone else has changed the label. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The text is blank, too long or missing a placeholder. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    reset_label_text_api_v1_labels__key__texts__language__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+                language: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabelOut"];
+                };
+            };
+            /** @description Someone else has changed the label. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -27936,6 +28633,289 @@ export interface operations {
                 };
             };
             /** @description Payment method not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_fulfilment_methods_api_v1_fulfilment_methods_get: {
+        parameters: {
+            query?: {
+                search?: string | null;
+                is_active?: boolean | null;
+                page?: number;
+                page_size?: number;
+                sort?: string | null;
+                filter?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_FulfilmentMethodOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_fulfilment_method_api_v1_fulfilment_methods_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FulfilmentMethodCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FulfilmentMethodOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_company_default_fulfilment_method_api_v1_fulfilment_methods_company_default_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FulfilmentMethodOut"];
+                };
+            };
+        };
+    };
+    update_company_default_fulfilment_method_api_v1_fulfilment_methods_company_default_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompanyDefaultFulfilmentMethodUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FulfilmentMethodOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_fulfilment_method_api_v1_fulfilment_methods__method_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                method_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FulfilmentMethodOut"];
+                };
+            };
+            /** @description Fulfilment method not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_fulfilment_method_api_v1_fulfilment_methods__method_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                method_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Fulfilment method not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Fulfilment method is in use. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_fulfilment_method_api_v1_fulfilment_methods__method_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                method_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FulfilmentMethodUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FulfilmentMethodOut"];
+                };
+            };
+            /** @description Fulfilment method not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deactivate_fulfilment_method_api_v1_fulfilment_methods__method_id__deactivate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                method_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FulfilmentMethodOut"];
+                };
+            };
+            /** @description Fulfilment method not found. */
             404: {
                 headers: {
                     [name: string]: unknown;

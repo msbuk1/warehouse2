@@ -3,7 +3,7 @@
 The catalogue is the single source for the seed script and for the generated
 API contract. Scopes are atomic. ``identity:self`` is the baseline capability
 of every authenticated user: it covers self-service MFA enrolment, theme
-preferences and re-authentication.
+preferences, language and re-authentication.
 """
 
 from __future__ import annotations
@@ -898,6 +898,13 @@ PERMISSION_CATALOGUE: tuple[PermissionDefinition, ...] = (
         "Manage customer pricing",
         "Create, update and deactivate price lists, customer prices and discounts.",
     ),
+    # Custom labels and languages (feature 38, stage 2).
+    PermissionDefinition(
+        "labels:manage",
+        "labels",
+        "Manage labels",
+        "Reword or translate on-screen text and add languages.",
+    ),
     PermissionDefinition(
         "system:admin", "system", "System administration", "Administer system configuration."
     ),
@@ -1129,6 +1136,8 @@ BREAK_GLASS_WITHHELD_PERMISSIONS: frozenset[str] = frozenset(
         "purchasing:planned_po:release",
         "inventory:count:approve",
         "accounting:bank:reveal",
+        # Rewording screens is never an emergency task.
+        "labels:manage",
         # The query writer is a specialist tool held only by the REPORTING
         # bundle (QRY-01); emergency break-glass access never carries it.
         "reports:query:view",
@@ -1592,7 +1601,7 @@ ROLE_DEFINITIONS: tuple[dict[str, object], ...] = (
 
 ROLE_PERMISSION_BUNDLES: dict[str, frozenset[str]] = _ROLE_PERMISSIONS
 
-PERMISSION_CATALOGUE_VERSION = "2026-12-28.19"
+PERMISSION_CATALOGUE_VERSION = "2026-12-28.20"
 
 assert {definition.code for definition in PERMISSION_CATALOGUE} >= BREAK_GLASS_WITHHELD_PERMISSIONS
 
@@ -1688,6 +1697,8 @@ PUBLIC_ROUTES: frozenset[str] = frozenset(
         "/api/v1/auth/sign-out",
         "/api/v1/auth/session",
         "/api/v1/auth/mfa/verify",
+        # On-screen text only: the sign-in page is shown in the user's language.
+        "/api/v1/labels/text/{language}",
     }
 )
 
